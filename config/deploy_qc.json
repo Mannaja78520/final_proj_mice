@@ -48,5 +48,7 @@
     "^task .*(OneDrive|MicrosoftEdge|Edge|Copilot|Zero ?Trust|GoogleUpdate|User_Feed|PlatformExperiencesHelper_|SoftLanding(Deferral|Trigger)Task-)",
     "^program (Microsoft (Edge|OneDrive|Update Health|Teams|365|Windows Application Compatibility Fix Database).*|Update for .*|Microsoft Visual C\\+\\+.*WebView.*)",
     "^shortcut .*\\\\(Microsoft Edge|OneDrive|.*Copilot.*|Microsoft Store|Outlook.*|LinkedIn)\\.lnk$"
-  ]
+  ],
+  // Only when the PC had Firefox BEFORE the install (GitHub's has): its own daily task "Firefox Default Browser Agent" most likely makes these. MICE never starts Firefox.
+  "firefoxNoise": [ "^folder .*\\\\AppData\\\\(Local|Roaming)\\\\Mozilla$" ]
 }

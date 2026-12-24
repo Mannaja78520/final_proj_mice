@@ -82,11 +82,12 @@ def run_level(cfg, level, ask, say=print, sleep=time.sleep, clock=time.time):
         result["problem"] = "the PC could not be read before the install"
         return result
     steps = [s for s in lv["steps"] if s not in SKIPPED]
+    noise = cfg["windowsNoise"] + (cfg["firefoxNoise"] if any("Mozilla Firefox" in x for x in before["state"]) else [])
     for n, step in enumerate(steps, 1):
         say("%d/%d %s ..." % (n, len(steps), step))
         t, name = clock(), "%02d_%s" % (n, step)
         if step == "leftovers":
-            r = leftovers(before["state"], name, cfg["windowsNoise"], ask, sleep)
+            r = leftovers(before["state"], name, noise, ask, sleep)
         else:
             r = ask("install" if step == "repeat" else step, name, lv["minutes"])
         r = dict(r, step=step, minutes=round((clock() - t) / 60, 1))

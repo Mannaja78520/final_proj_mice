@@ -4289,4 +4289,5 @@ Verdict: a full pass of the 24 December version is **not proven yet**. The freez
 | Run | Level | Minutes | Result |
 | --- | --- | --- | --- |
 | 1 (`51553356857`) | quick | 2.3 | **pass**: install 1.7, check 0.1, uninstall 0.4, nothing left behind. |
+| 2 (`51554037939`) | full | 15.0 | **fail**: install 12.6 (friend apps 499 s, optional packages 62 s, speech model 40 s, Python packages 37 s, Ollama 25 s, AI models 25 s) and all 11 checks passed, 12 GB used, uninstall 0.7. Repeat failed: 7.9 GB free, 8 GB asked. Left behind: two Mozilla folders. Both Photobooth apps did not install (Node 22 on the PC; `Get-FileHash` missing). |
 

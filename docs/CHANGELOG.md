@@ -129,6 +129,11 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Problem:* after an install was cut off, running the same command again stopped with "Not enough disk space", because it asked for the full size again.
   - *Method:* the disk check takes off what is already there. The log now ends with one line that says how the install ended, and the clean-Windows test reads it and also notices when Windows restarts by itself.
   - *By:* 2026-12-24 01:09 claude - Installing again after a stop no longer asks for disk space it already used
+- Photobooth installs on a PC that has another Node, or when the installer starts from PowerShell 7 — `installer`
+  - *Problem:* both Photobooth apps accept Node 24 only, but the installer kept any Node from 22.12 up; started from PowerShell 7, a friend's setup lost the command Get-FileHash.
+  - *Method:* another Node on the PC now means our own Node 24 copy; programs the installer starts no longer get the module folders of PowerShell 7.
+  - *Numbers:* found by the first full install test on GitHub (2 of 4 friend apps missing); see docs/experiments/experiment-records.md.
+  - *By:* 2026-12-24 16:47 claude - Photobooth installs on a PC that has another Node, or when the installer starts from PowerShell 7
 - Help opens at once instead of after 4.6 seconds — `hub`
   - *Problem:* the Help page stayed empty for 4.6 s, because the Hub asked every partner program for its address before each help section and each picture. The next and previous buttons were in Thai in every language.
   - *Method:* Help now only reads which programs are installed. The buttons follow the chosen language, list dots stay inside their card, short cards are not stretched, and the line with program file names shows only with technical details on.

@@ -29,6 +29,7 @@ Plan (2026-12-24): four VirtualBox runs gave no complete result because the test
 2. `.github/workflows/install-test.yml` starts it by hand or by a label only, never by a push (user 2026-12-03: only when asked).
 3. `qc/checks/check_deploy_qc.py` guards both rules.
 4. Run quick, then full; fix the installer where a step fails; write the numbers in `docs/experiments/experiment-records.md`.
+5. Faults of the first full run: `config/install.json` and `tools/installer/steps.py` accept Node 24 only; `tools/installer/system.py` drops `PSModulePath` for every program it starts; `config/deploy_qc.json` ignores the folders of a Firefox that was there before; the workflow removes the Android tools of GitHub's PC to make room. Guarded in `qc/checks/check_installer.py` and `qc/checks/check_deploy_qc.py`.
 Risk: a broken test could remove MICE from a real PC, so the refusal is checked. Not proven there: Windows without Git and Python, a restart, private friend repos.
 
 ## File status

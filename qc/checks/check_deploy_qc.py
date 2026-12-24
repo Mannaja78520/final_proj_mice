@@ -193,6 +193,11 @@ def check_on_github(t, real):
     t.ok(not r["ok"] and asked == ["baseline", "install"], "a failed install stops the run and is a failure", repr(asked))
     r, asked = play("quick", state={"state": CLEAN + ["folder C:\\MICE"]})
     t.ok(not r["ok"] and r["steps"][-1]["new"] == ["folder C:\\MICE"] and asked.count("state") == 2, "a leftover is looked at twice and fails the run", repr(r["steps"][-1]))
+    fox, made = "folder C:\\Program Files\\Mozilla Firefox", "folder C:\\Users\\r\\AppData\\Local\\Mozilla"
+    r, asked = play("quick", baseline={"state": CLEAN + [fox]}, state={"state": CLEAN + [fox, made]})
+    t.ok(r["ok"], "the folders of a Firefox that was there before are not a leftover", repr(r["steps"][-1]))
+    r, asked = play("quick", state={"state": CLEAN + [made]})
+    t.ok(not r["ok"], "without Firefox the same folder is a leftover")
     box = Path(tempfile.mkdtemp())
 
     def hang(cmd, timeout, **kw):
