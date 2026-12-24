@@ -32,9 +32,26 @@ Make every app easy for people who are not engineers. Errors and Help are done (
 ## File status
 | File | Change | State | Verification | Commit |
 | --- | --- | --- | --- | --- |
+| apps/gacha/index.html | Plain labels (20 tuning/action/sensor strings) | committed | run_qc --changed (2298 pass, 0 code fail); web_look | 7703e20b |
+| apps/gacha/lang/ja.json | Japanese strings for reworded Gacha labels | committed | run_qc --changed | 7703e20b |
+| apps/gacha/lang/th.json | Thai strings for reworded Gacha labels | committed | run_qc --changed | 7703e20b |
+| apps/gacha/lang/zh.json | Chinese strings for reworded Gacha labels | committed | run_qc --changed | 7703e20b |
+| nong/main_python_set_nong/web/html_parts/pose.html | Plain labels (plane dropdown) | committed | run_qc --changed; web_look | 7703e20b |
+| nong/main_python_set_nong/web/html_parts/robot.html | Plain labels (USB direct, module number) | committed | run_qc --changed; web_look | 7703e20b |
+| nong/main_python_set_nong/web/html_parts/timeline.html | Plain label (Check for collisions) | committed | run_qc --changed; web_look | 7703e20b |
+| nong/main_python_set_nong/web/index.html | Rebuilt Studio HTML | committed | run_qc --changed; web_look | 7703e20b |
+| shared/web/lang/ja.json | Japanese strings for reworded Studio labels | committed | run_qc --changed | 7703e20b |
+| shared/web/lang/th.json | Thai strings for reworded Studio labels | committed | run_qc --changed | 7703e20b |
+| shared/web/lang/zh.json | Chinese strings for reworded Studio labels | committed | run_qc --changed | 7703e20b |
+| qc/checks/check_gacha_ui.py | Updated button text selectors | committed | run_qc --changed | 7703e20b |
+| docs/CHANGELOG.md | Rebuilt changelog | committed | run_qc --changed | 6788e295 |
+| docs/changelog/entries/2026-12-24-plain-gacha-studio-labels.md | Changelog entry with Web skills line | committed | run_qc --changed | 6788e295 |
+| docs/changelog/looks/ux-nonengineer-1120.json | web_look review record (gemini reviewed claude) | committed | run_qc --changed | 7703e20b |
 
 ## Next
-1. Start with step 1 of `## Doing now`.
+1. Open PR from `claude/ux-nonengineer-1120` with label `auto-merge`.
+2. Track GitHub `quick-qc` and `full-qc` until merged.
+3. Local QC note: `run_qc.py --changed --quiet` had 2298 passed, 4 failed due to shell `TEMP`/`TMP` pointing inside worktree (`.local/ai-scratch`). Re-ran `check_qc_probe_integrity` and `check_gestures` with `TEMP`/`TMP`/`TMPDIR` set to `C:\Users\manma\AppData\Local\Temp`: 71 passed, 0 failed (46.6s). `check_studio_music_ui` flaked in parallel, passed 2/2 alone.
 
 ## Blocked
 - nothing
