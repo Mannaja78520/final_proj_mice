@@ -330,7 +330,7 @@ try {
         # nothing waits: once `idle_next` is in the past, idle_improve.py looks for one small improvement (it may say no)
         $idleDue = $false
         foreach ($idleFile in @((Join-Path $Repo "_out\ai_watch\idle_next"), (Join-Path $Repo ".local\ai_watch\idle_next"))) {
-            try { if ((Test-Path $idleFile) -and [datetimeoffset]::Parse((Get-Content -Raw -Path $idleFile).Trim()) -lt [datetimeoffset]::Now) { $idleDue = $true } } catch {}
+            try { if ((Test-Path $idleFile) -and [datetimeoffset]::Parse((Get-Content -Raw -Path $idleFile).Trim(), [cultureinfo]::InvariantCulture) -lt [datetimeoffset]::Now) { $idleDue = $true } } catch {}
         }
         if ($idleDue -and (Test-Path (Join-Path $Repo "tools\idle_improve.py"))) {
             try {
@@ -344,6 +344,27 @@ try {
                 [System.Diagnostics.Process]::Start($psiIdle) | Out-Null
             } catch {}
         }
+    }
+    # once an hour: rules or skills that changed on origin/main go to the other repos by pull request
+    if (Test-Path (Join-Path $Repo "tools\share_rules.py")) {
+        try {
+            $shareFile = Join-Path $Repo ".local\share_rules_next"
+            $shareDue = $true
+            try { if ((Test-Path $shareFile) -and [datetimeoffset]::Parse((Get-Content -Raw -Path $shareFile).Trim(), [cultureinfo]::InvariantCulture) -gt [datetimeoffset]::Now) { $shareDue = $false } } catch {}
+            if ($shareDue) {
+                if (-not (Test-Path $LocalDir)) { New-Item -ItemType Directory -Path $LocalDir | Out-Null }
+                # the time is written before the start: this script runs every few minutes and must not start a second one
+                [System.IO.File]::WriteAllText($shareFile, [datetimeoffset]::Now.AddHours(1).ToString("yyyy-MM-ddTHH:mm:sszzz", [cultureinfo]::InvariantCulture))
+                $psiShare = New-Object System.Diagnostics.ProcessStartInfo
+                $psiShare.FileName = "python"
+                $psiShare.Arguments = "`"$(Join-Path $Repo 'tools\share_rules.py')`" run"
+                $psiShare.WorkingDirectory = $Repo
+                $psiShare.UseShellExecute = $false
+                $psiShare.CreateNoWindow = $true
+                $psiShare.WindowStyle = [System.Diagnostics.ProcessWindowStyle]::Hidden
+                [System.Diagnostics.Process]::Start($psiShare) | Out-Null
+            }
+        } catch {}
     }
     if ($d.Action -in @("restart", "launch")) {
         if ($d.Action -eq "restart" -and $d.Pid -gt 0) {

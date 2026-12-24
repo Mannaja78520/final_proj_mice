@@ -60,8 +60,13 @@ def plan_update(repo, fresh):
     repo, fresh = Path(repo), Path(fresh)
     man = repo / split_app.SPLIT_MANIFEST
     old = json.loads(man.read_text(encoding="utf-8")).get("files", {}) if man.exists() else None
-    have = set(split_app.built_files(repo))
-    new = set(split_app.built_files(fresh))
+    # rules and skills belong to tools/share_rules.py once it has written there: this sync leaves those files alone
+    shared = repo / split_app.SHARED_RECORD
+    sent = json.loads(shared.read_text(encoding="utf-8")) if shared.exists() else {}
+    # "kept" = edited in that repo before the first send: it must not be replaced here either
+    theirs = set(sent.get("files", {})) | set(sent.get("kept", [])) | ({split_app.SHARED_RECORD} if sent else set())
+    have = set(split_app.built_files(repo)) - theirs
+    new = set(split_app.built_files(fresh)) - theirs
     out = {k: [] for k in ("add", "change", "delete", "keep_own", "keep_edited", "first")}
     for f in sorted(new):
         if f not in have:
