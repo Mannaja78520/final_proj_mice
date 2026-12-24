@@ -1,4 +1,4 @@
-# AI report: who does what, what failed, overnight results, memory to check, reboot guard
+# AI report: who does what, what is stuck, what finished
 
 <!-- header lines are written by the program (new / claim / renew / sync); add no other line or field here -->
 Owner: claude
@@ -14,35 +14,34 @@ Last commit: -
 Plan: -
 
 ## Goal
-<the user's ask, in their words if possible>
+See in one place what each AI is doing, on which machine, what is stuck, what finished overnight and which memory notes to check.
 
 ## Requirements and decisions
-- Record each agreed requirement or decision, its date and source (chat/thread or document), and supersession when applicable. Keep unresolved questions separate. Do not put private data in this public repo.
+- 2026-12-24, relayed by the project coordinator (project thread): the user asked to finish the remaining work from the reviewed video.
+- 2026-12-24, user (project thread): AI activity belongs with Prasan and ai_watch, not the command room.
+- Memory notes are only listed; deleting one is the user's choice.
+- "Who is it answering" is not a field for coding agents; the command room already shows robot voice answers.
 
 ## Doing now
-<written and pushed BEFORE each step: what you are about to do, the files, the approach>
+Opening the PR.
 
 ## File status
-<!-- written by tools/handoff.py sync; you write only the Change and Verification cells -->
-Baseline: <starting SHA; reconcile owned commits, working diff and untracked files>
+Baseline: 8086aa93
 
 | File | Change | State | Verification | Commit |
 | --- | --- | --- | --- | --- |
-| `<repo/relative/path>` | <short change> | pending | not run | uncommitted |
-
-<One latest row per owned source/generated/test/config/doc file, including additions,
-deletions and renames. Use exact paths; link evidence and label quick/full or
-simulated/hardware. Do not attribute other owners' edits. No edits: say so.
-For this handoff file itself, Commit may be `this checkpoint`.>
-
-## Facts found
-- <file:line - what it does / why it matters; so the next AI does not read it again>
+| `tools/ai_report.py` | new report command | done | check_ai_report, real run | this branch |
+| `qc/checks/check_ai_report.py` | new check | done | changed QC | this branch |
+| `docs/systems.json` | own the new files | done | check_systems | this branch |
+| `docs/systems/*.md` | rebuilt | done | check_systems | this branch |
+| `docs/changelog/entries/2026-12-24-ai-report.md` | entry | done | check_changelog | this branch |
+| `docs/CHANGELOG.md` | rebuilt | done | check_changelog | this branch |
 
 ## Done
-- <what landed, with PR or commit and how it was verified>
+- Prasan tab that shows this report: Mannaja78520/prasan PR 27.
 
 ## Next
-1. <the next concrete step, with the command if there is one>
+1. Merge this PR, then click through the Prasan tab against the real report.
 
 ## Blocked
-- <what it waits on: robot, user account, a person, a decision; or "nothing">
+- nothing
