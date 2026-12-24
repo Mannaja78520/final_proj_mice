@@ -23,8 +23,8 @@ User 2026-12-24: "กดแชร์ไม่ได้ด้วย" (cannot tick
 ## Doing now
 Plan (file, why, how checked):
 - apps/camera/app.js, apps/camera/style.css, apps/camera/index.html (generated): log-in notice at the refused tick; agent-browser at 360/768/1440 and web_look.
-- apps/camera/lang/th.json, lang/ja.json, lang/zh.json: the two new strings; web check.
-- apps/camera/help/en.html, help/th.html, help/ja.html, help/zh.html: own virtual camera is not listed; web_look.
+- apps/camera/lang/th.json, apps/camera/lang/ja.json, apps/camera/lang/zh.json: the two new strings; web check.
+- apps/camera/help/en.html, apps/camera/help/th.html, apps/camera/help/ja.html, apps/camera/help/zh.html: own virtual camera is not listed; web_look.
 - apps/camera/cam_relay.py, config/faces.json: own output hidden and refused; check_pc_camera.
 - main_python/cam_uvc.py, main_python/cam_xu.py: release COM before CoUninitialize; check_cam_uvc.
 - qc/checks/check_cam_uvc.py, qc/checks/check_pc_camera.py: the two regression checks.

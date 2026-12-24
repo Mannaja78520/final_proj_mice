@@ -74,7 +74,8 @@
   "p1-desk: console: Failed to load resource: the server responded with a status of 401 (Unauthorized)"
  ],
  "answers": {
-  "p1-phone: console: Failed to load resource: the server responded with a status of 401 (Unauthorized)": "expected: the picture ticks Share while logged out, the server answers 401 and the page shows the log-in notice"
+  "p1-phone: console: Failed to load resource: the server responded with a status of 401 (Unauthorized)": "expected: the picture ticks Share while logged out, the server answers 401 and the page shows the log-in notice",
+  "p1-desk: console: Failed to load resource: the server responded with a status of 401 (Unauthorized)": "expected: the picture ticks Share while logged out, the server answers 401 and the page shows the log-in notice"
  },
  "look": {
   "by": "gemini",
