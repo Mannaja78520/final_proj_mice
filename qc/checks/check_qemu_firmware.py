@@ -28,6 +28,7 @@ build is absent (python tools/qemu_esp32.py install; pio run -e mice_nong).
 """
 import base64
 import hashlib
+import time
 from pathlib import Path
 
 import qc as F
@@ -148,6 +149,20 @@ def run(t):
         t.eq(b.cmd("PING"), "PONG 7 bench-one nong", "the board is still up after it")
         t.ok("abort()" not in b.log[mark:] and "Backtrace" not in b.log[mark:],
              "and it did not crash", b.log[mark:][-500:])
+
+        # no content at all used to panic the library (NULL root node), and a
+        # step after the bad ones must still run: the POSE moves J1 to 100
+        seq = b"# made by hand\nsteps:\n-\n- # nothing\n- pose: [90, 90\n- pose: [100, 140, 90, 90, 90, 40, 90, 90, 90, 90]\n"
+        t.contains(b.cmd("FBEGIN bad2.yaml"), "OK writing", "a sequence with empty steps uploads")
+        t.contains(b.cmd("FDATA " + base64.b64encode(seq).decode()), "OK", "its bytes are taken")
+        t.contains(b.cmd("FEND"), "OK", "and it is stored")
+        mark = len(b.log)
+        b.write("MOVE bad2.yaml")
+        t.ok(b.wait_for("yaml document!)", 8, since=mark), "the unreadable step is reported", b.log[mark:][-500:])
+        time.sleep(3)
+        t.contains(b.cmd("POSE?"), "100", "the step after the broken and empty ones ran")
+        t.ok("Guru Meditation" not in b.log[mark:] and "Backtrace" not in b.log[mark:],
+             "and nothing crashed", b.log[mark:][-500:])
 
         # ---- a good image switches the boot slot ---------------------
         t.contains(b.cmd("FWBEGIN %d %s" % (len(img), md5)), "OK FWBEGIN", "begin the good image")

@@ -83,10 +83,11 @@ bool SDStore::loadYaml(const char* path, JsonDocument& doc) {
         unlock();
         return false;
     }
-    String why;
-    bool ok = yamlLoad(doc, f, why);    // never throws: unlock always runs
+    String text = f.readString();   // settings files are small
     f.close();
     unlock();
+    String why;
+    bool ok = yamlLoad(doc, text.c_str(), why);
     if (!ok) {
         LOGF(sd, "yaml parse %s: %s", path, why.c_str());
         return false;
