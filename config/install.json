@@ -101,6 +101,9 @@
       "fullClone": true, "needs": ["python", "node"], "needsPython": "3.13",
       "setup": ["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", "scripts\\install-main.ps1",
                 "-Release", "dummy-patch-010-factory-login"],
+      // Their main moved to a new folder layout on 2026-12-13, but the only releases they have tagged are still the old
+      // one, so their setup must run from the tag it belongs to; Main/app then moves to main as before (VM, 2026-12-24)
+      "setupRef": "dummy-patch-010-factory-login",
       "approxGB": 1.2,
       // user 2026-12-03: factory login admin / admin123 (the script prints it; an old release tag falls back to a random one, saved by secretNote)
       "secretNote": "Photobooth factory login: admin / admin123 (change it after the first sign-in)" },
@@ -155,6 +158,11 @@
       "partner": "reconize",
       "startPath": "/api/faces/start",
       "healthUrl": "http://127.0.0.1:8769/health",
+      // The first start loads the face models, which takes minutes on a slow PC: wait for their app first, then
+      // give our watcher waitSeconds to sign in to it. A process that stopped is reported at once with its log.
+      "healthPath": "/api/partners/health",
+      "partnerWaitSeconds": 300,
+      "retrySeconds": 10,
       "waitSeconds": 45
     },
     "timeoutSeconds": 8

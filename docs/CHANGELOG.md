@@ -86,6 +86,10 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Method:* one Thai label, one repaired selector, descriptions start at the top of their row, and the "looking for modules" line breaks into two even lines.
   - *Numbers:* 4 languages at 360, 390 and 1280 px: 0 px sideways overflow, tool names 15 px, 7 of 7 tabs open. Web skills: webapp-design, impeccable, agent-browser, break-ui, fix-layout-shift Web proof: /, 360, 390 and 1280 px in 4 languages, console errors 1 (the 401 before login, expected), clicked all 7 tabs, tried the longest believable tool names
   - *By:* 2026-12-24 05:25 claude - Thai home page: clean Help label, tidy tool cards
+- The installer waits for the face app and installs Photobooth again — `installer`
+  - *Problem:* in an empty Windows test PC the installer ended red. Photobooth's own setup refused to run because their main has a new folder layout, and the face app got only 45 seconds for its first start, with no reason shown when it failed.
+  - *Method:* Photobooth's setup now runs from the release it belongs to and the app is then updated to main; the last check waits up to 5 minutes for the face app and, when it stops, shows the end of its log.
+  - *By:* 2026-12-24 09:43 claude - The installer waits for the face app and installs Photobooth again
 - Installing again after a stop no longer asks for disk space it already used — `installer`
   - *Problem:* after an install was cut off, running the same command again stopped with "Not enough disk space", because it asked for the full size again.
   - *Method:* the disk check takes off what is already there. The log now ends with one line that says how the install ended, and the clean-Windows test reads it and also notices when Windows restarts by itself.
