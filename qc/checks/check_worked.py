@@ -502,14 +502,20 @@ def _watcher(t, W, tmp):
         t.eq([(r["way"], r["evidence"]) for r in W.load(w.repo)], [("Use a queue", "abc1234")],
              "a worker that finished before AI Watch saw it has one success, not two")
 
-        w = world("done-elsewhere")                                                 # a person finished it while the job waited
-        worlds.append(w)
-        w.d.is_done, w.d._requeue_task = (lambda task: True), (lambda *a, **k: True)
-        w.d.completion._free = lambda *a, **k: True
-        job = w.d.state["auto_jobs"]["demo"]
-        w.d.completion._start_next("demo", job, job["agent"], at(5), {}, "WAKE")
-        t.eq(("demo" in w.d.state["deliveries"], "demo" in w.d.state["auto_jobs"]), (False, False),
-             "a task that somebody else finished ends its delivery")
+        for gone in (False, True):                                                  # a person finished it while the job waited
+            w = world("done-elsewhere%d" % gone)
+            worlds.append(w)
+            w.d.is_done, w.d._requeue_task = (lambda task: True), (lambda *a, **k: True)
+            w.d.completion._free = lambda *a, **k: True
+            job = w.d.state["auto_jobs"]["demo"]
+            if gone:                                                                # and closed it: its file is deleted
+                CC._git(w.repo, "rm", "-qf", "handoff/tasks/demo.md")
+            w.d.completion._start_next("demo", job, job["agent"], at(5), {}, "WAKE")
+            t.eq(("demo" in w.d.state["deliveries"], "demo" in w.d.state["auto_jobs"]), (False, False),
+                 "a task that somebody else finished ends its delivery (file deleted: %s)" % gone)
+            rec = w.d.state["token_budget"]["demo"]
+            t.eq((bool(rec.get("since")), rec.get("done")), (True, None),
+                 "only a part of its tokens is known, so it is no history for the limit (file deleted: %s)" % gone)
 
         w = world("start-version", on_main=True)
         worlds.append(w)

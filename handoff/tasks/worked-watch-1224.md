@@ -71,15 +71,18 @@ Undo: remove the calls to `note`; the records stay readable.
   - A worker sent by hand that finished before AI Watch woke up: the delivery now begins when the worker started. Fixed and tested.
   - A task that somebody else finished while the job waited: the delivery ends there. Fixed and tested. Left: a job that ended as blocked or paused, finished by a person in a chat, and later opened again under the same name counts as one success. Rare, and it loses one count, not a lesson.
   - A repair in another file: the lesson now also names the files changed after `release --done`. Fixed and tested.
+- Answers to the third code reading (gemini, 2026-12-24, CHANGES, two real gaps in the "somebody else finished it" fix):
+  - Our rounds are only a part of such a task's cost, so they are no longer history for the token limit. Fixed and tested.
+  - The delivery also ends when the task file was already deleted. Fixed and tested.
 Plan decision: claude - the plan stands, with the round 2 fixes above; every case in steps 2 to 7 has its own test
 
 ## File status
 | File | Change | State | Verification | Commit |
 |---|---|---|---|---|
-| tools/limitwatch/completion.py | note() at merge, loop and over-limit | modified | check_worked 89, check_ai_completion 73, check_token_budget 38 | this branch |
-| tools/worked.py | confirm (was add_units); failed tries keep the start versions | modified | check_worked 89 | this branch |
-| qc/checks/check_worked.py | 28 watcher cases | modified | self | this branch |
+| tools/limitwatch/completion.py | note() at merge, loop and over-limit | modified | check_worked 92, check_ai_completion 73, check_token_budget 38 | this branch |
+| tools/worked.py | confirm (was add_units); failed tries keep the start versions | modified | check_worked 92 | this branch |
+| qc/checks/check_worked.py | 29 watcher cases | modified | self | this branch |
 | docs/changelog/entries/2026-12-24-worked-watch.md | entry | new | changelog build | this branch |
 
 ## Next
-1. `--changed` QC. 2. The same reader looks at the last three fixes. 3. PR.
+1. `--changed` QC. 2. The same reader looks at the last two fixes. 3. PR.
