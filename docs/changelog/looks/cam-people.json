@@ -1,0 +1,131 @@
+{
+ "taken": "2026-12-25T00:41:15+07:00",
+ "screens": {
+  "apps/camera/app.js": "c25ff8566f391d4e",
+  "apps/camera/help/en.html": "d9178ee75f24627b",
+  "apps/camera/help/ja.html": "242f70ad1d356abb",
+  "apps/camera/help/th.html": "58cbdd132dcec315",
+  "apps/camera/help/zh.html": "e8c232d824b03c26",
+  "apps/camera/index.html": "199b7f7c87ed7616",
+  "apps/camera/style.css": "ea2cc9037a083353"
+ },
+ "shots": [
+  {
+   "name": "p1-phone",
+   "page": "/app/camera/",
+   "w": 390,
+   "sha": "3950f756f5f4f623",
+   "overflow": false,
+   "blank": false,
+   "errors": []
+  },
+  {
+   "name": "p1-desk",
+   "page": "/app/camera/",
+   "w": 1280,
+   "sha": "d46fa391f201dbb4",
+   "overflow": false,
+   "blank": false,
+   "errors": []
+  },
+  {
+   "name": "p2-phone",
+   "page": "/app/camera/help/en.html",
+   "w": 390,
+   "sha": "0a92566f1a274d49",
+   "overflow": false,
+   "blank": false,
+   "errors": []
+  },
+  {
+   "name": "p2-desk",
+   "page": "/app/camera/help/en.html",
+   "w": 1280,
+   "sha": "4c62e4dfbf07655c",
+   "overflow": false,
+   "blank": false,
+   "errors": []
+  },
+  {
+   "name": "p3-phone",
+   "page": "/app/camera/help/th.html",
+   "w": 390,
+   "sha": "b1a604385668497c",
+   "overflow": false,
+   "blank": false,
+   "errors": []
+  },
+  {
+   "name": "p3-desk",
+   "page": "/app/camera/help/th.html",
+   "w": 1280,
+   "sha": "455404b85eed49ce",
+   "overflow": false,
+   "blank": false,
+   "errors": []
+  },
+  {
+   "name": "p4-phone",
+   "page": "/app/camera/help/ja.html",
+   "w": 390,
+   "sha": "4334087469ca730a",
+   "overflow": false,
+   "blank": false,
+   "errors": []
+  },
+  {
+   "name": "p4-desk",
+   "page": "/app/camera/help/ja.html",
+   "w": 1280,
+   "sha": "ee03ccab32120287",
+   "overflow": false,
+   "blank": false,
+   "errors": []
+  },
+  {
+   "name": "p5-phone",
+   "page": "/app/camera/help/zh.html",
+   "w": 390,
+   "sha": "a553729327c46adf",
+   "overflow": false,
+   "blank": false,
+   "errors": []
+  },
+  {
+   "name": "p5-desk",
+   "page": "/app/camera/help/zh.html",
+   "w": 1280,
+   "sha": "7c898cfabb16be77",
+   "overflow": false,
+   "blank": false,
+   "errors": []
+  }
+ ],
+ "machine": [],
+ "answers": {
+  "p1-phone.png, p1-desk.png: The Spare camera card says \"เข้าสู่ระบบแล้วจะเห็นชื่อและโค้ดเนม\" (log in to see names and codenames), contradicting the top account bar that shows the user is already logged in as super_admin and the first card that already lists names.": "Test data mixes a guest card and a logged-in card on purpose; the real hub gives one login state to all cards.",
+  "p1-phone.png, p1-desk.png: On the Spare camera card, the face-recognition checkbox (\"จำใบหน้าด้วยกล้องตัวนี้\") is unchecked, yet the card still shows face-recognition counts (\"ลงทะเบียนแล้ว: 0 · ยังไม่ลงทะเบียน: 4\").": "Test data: the real hub reports counts only while the face app is really looking at that camera, so they are true even if the card switch is off.",
+  "p4-phone.png: The page cuts off mid-sentence at the bottom (\"JPEG の画像ファイルは送れませ\"), hiding the rest of the Japanese Help page including the face recognition section.": "The picture tool cuts very tall pages at 4000 px; the Japanese Help page itself is complete, and the desktop picture shows it.",
+  "p1-phone.png, p1-desk.png: The counts line (\"ลงทะเบียนแล้ว: 2 · ยังไม่ลงทะเบียน: 1\" and \"ลงทะเบียนแล้ว: 0 · ยังไม่ลงทะเบียน: 4\") appears directly below the camera-mount dropdown without saying it counts people, which is unclear on the Spare card where no names appear.": "The words registered and not registered sit under the face recognition switch of the same card and are explained in Help.",
+  "p1-desk.png: The top logged-in account bar (\"เข้าสู่ระบบแล้ว super_admin\") has an empty blank gap filling the lower half of its rounded box.": "The login bar is shared by every MICE page and is older than this change.",
+  "p1-phone.png: In the top header, the third row (language picker and technical details checkbox) is shifted right instead of aligned with the controls above it.": "The top header is shared by every MICE page and is older than this change.",
+  "p2-phone.png, p2-desk.png, p3-phone.png, p3-desk.png, p4-phone.png, p4-desk.png, p5-phone.png, p5-desk.png: Two illustrations near the top of the older Help page sections fail to load and show broken-image icons.": "These Help illustrations are older than this change and are not part of it."
+ },
+ "look": {
+  "by": "gemini",
+  "author": "claude",
+  "verdict": "FIX",
+  "notes": [
+   "p1-phone.png, p1-desk.png: The Spare camera card says \"เข้าสู่ระบบแล้วจะเห็นชื่อและโค้ดเนม\" (log in to see names and codenames), contradicting the top account bar that shows the user is already logged in as super_admin and the first card that already lists names.",
+   "p1-phone.png, p1-desk.png: On the Spare camera card, the face-recognition checkbox (\"จำใบหน้าด้วยกล้องตัวนี้\") is unchecked, yet the card still shows face-recognition counts (\"ลงทะเบียนแล้ว: 0 · ยังไม่ลงทะเบียน: 4\").",
+   "p4-phone.png: The page cuts off mid-sentence at the bottom (\"JPEG の画像ファイルは送れませ\"), hiding the rest of the Japanese Help page including the face recognition section.",
+   "p1-phone.png, p1-desk.png: The counts line (\"ลงทะเบียนแล้ว: 2 · ยังไม่ลงทะเบียน: 1\" and \"ลงทะเบียนแล้ว: 0 · ยังไม่ลงทะเบียน: 4\") appears directly below the camera-mount dropdown without saying it counts people, which is unclear on the Spare card where no names appear.",
+   "p1-desk.png: The top logged-in account bar (\"เข้าสู่ระบบแล้ว super_admin\") has an empty blank gap filling the lower half of its rounded box.",
+   "p1-phone.png: In the top header, the third row (language picker and technical details checkbox) is shifted right instead of aligned with the controls above it.",
+   "p2-phone.png, p2-desk.png, p3-phone.png, p3-desk.png, p4-phone.png, p4-desk.png, p5-phone.png, p5-desk.png: Two illustrations near the top of the older Help page sections fail to load and show broken-image icons."
+  ],
+  "shots": "3978332307d2dc8d",
+  "at": "2026-12-25T00:43:12+07:00"
+ },
+ "rounds": 3
+}

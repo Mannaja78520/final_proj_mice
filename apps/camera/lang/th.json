@@ -56,7 +56,7 @@
   "Virtual camera driver is not installed. Run the MICE installer add-ons picker to install it.": "ยังไม่ได้ติดตั้งไดรเวอร์กล้องเสมือน รันตัวติดตั้ง MICE แล้วเลือกส่วนเสริมกล้องเสมือนเพื่อติดตั้ง",
   "Registered:": "ลงทะเบียนแล้ว:",
   "Not registered:": "ยังไม่ลงทะเบียน:",
-  "Names and codenames show after you log in.": "เข้าสู่ระบบแล้วจะเห็นชื่อและ codename",
+  "Names and codenames show after you log in.": "เข้าสู่ระบบแล้วจะเห็นชื่อและโค้ดเนม",
   "Face recognition is not running, so nobody is counted.": "ระบบจำหน้าไม่ได้ทำงาน จึงไม่ได้นับคน"
  }
 }

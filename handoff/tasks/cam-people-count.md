@@ -14,13 +14,15 @@ Last commit: 647c5849
 Plan: -
 
 ## Goal
-<the user's ask, in their words if possible>
+The camera page shows, per camera, how many registered and unregistered people are there now, with names or codenames ("ทำได้ไหมเอาดึงมาด้วย แล้วก็โค้ดเนมอะไรชื่ออะไร", user 2026-12-24).
 
 ## Requirements and decisions
 - Record each agreed requirement or decision, its date and source (chat/thread or document), and supersession when applicable. Keep unresolved questions separate. Do not put private data in this public repo.
 
 ## Doing now
-<written and pushed BEFORE each step: what you are about to do, the files, the approach>
+Deliver by PR. Files: main_python/hub_api_faces.py, main_python/hub_api_cameras.py, apps/camera/app.js, style.css, lang/, help/, qc/checks/check_camera_people.py.
+How it is checked: qc/checks/check_camera_people.py, qc --changed, pictures in docs/changelog/looks/cam-people.json.
+Approach: the hub asks the face app's own /present for that camera; names only for logged-in staff.
 
 ## File status
 <!-- written by tools/handoff.py sync; you write only the Change and Verification cells -->
@@ -42,7 +44,7 @@ For this handoff file itself, Commit may be `this checkpoint`.>
 - Camera page card and face switch: apps/camera/index.html around the "Recognise faces with this camera" checkbox. Map camera dev id to the watcher camera name before asking.
 
 ## Done
-- Worktree .staging/cam-people, branch claude/cam-people, from origin/main. No code changed yet.
+- Code, Help, four languages, check and pictures done on claude/cam-people (2026-12-24/25). Not yet seen with the real face app and a real person.
 
 ## Next
 1. Add a hub answer for one camera: counts for everyone, names and codenames only when logged in (same source as Command room, no scanning of its own).

@@ -176,13 +176,13 @@ class CameraApp extends (window.MICE && window.MICE.App ? window.MICE.App : Obje
         (c.removable ? `<button class="secondary rm">Remove</button>` : '') +
       `</div>` +
       (live ? `<div class="mini vcam-status" aria-live="polite"></div>` : '') +
-      (live ? `<div class="mini people" aria-live="polite"></div>` : '') +
       (c.previous && c.previous.length ?
         `<div class="row old"><span class="mini">New on this USB port. Same camera as before?</span>` +
         c.previous.map(p => `<button class="secondary use-old" data-from="${this.esc(p.key)}">` +
           `<span>Use the settings of</span> <span data-user-text>${this.esc(p.name)}</span></button>`).join('') +
         `</div>` : '') +
       `<div class="mini say"></div>` +
+      (live ? `<div class="mini people" aria-live="polite"></div>` : '') +
       (c.kind === 'usb' || c.kind === 'esp32' ? `<div class="mini">Use this camera for faces only through the switch above. Do not also pick the same camera inside Face_Regonize: a USB camera can be held by one program only, and a camera board allows one connection.</div>` : '') +
       (live ? '' : `<div class="mini">Reachable only on a cable. Pictures need WiFi — a JPEG does not fit down a command line. Put this camera on the network to see it here; its settings still work over the cable.</div>`) +
       `<div class="mini tech">${this.esc(dev)} · ${this.esc(c.where || '')}${watching ? ' · ' + this.esc(watching) : ''}<br>Link for other programs: <code>${this.esc(streamUrl)}</code></div>`;
