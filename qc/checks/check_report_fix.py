@@ -158,11 +158,15 @@ def run(t):
     disp._busy = lambda name: False
     t.ok(LeaseDispatcher._try_reassign(disp, task, {}, "codex", dt.datetime.now().astimezone()) is False,
          "a closed job is not reassigned")
-    said, dropped = [], {"x": {"branch": branch, "agent": "codex"}}
-    closed.event, closed.state["auto_jobs"], closed.repo_root = said.append, dropped, "."
-    tracker = type("C", (), {"d": closed, "budget_done": lambda self, *a, **k: None})()
-    t.ok(Completion._start_next(tracker, "x", dropped["x"], "codex", dt.datetime.now().astimezone(), None, "REPAIR_PR") == []
-         and not dropped and said[0].startswith("CLOSED"), "the tracker drops a closed job instead of starting it", repr(said))
+    said, gone = [], dict(branch=branch, agent="codex", awaiting_merge=True)
+    closed.event, closed.repo_root, closed._procs = said.append, ".", {}
+    closed.state.update(auto_jobs={"x": gone, "y": dict(gone, waiting=True, awaiting_merge=False)}, reassigned={"x": {}})
+    tracker = type("C", (), {"d": closed, "adopt": lambda self, *a: None, "budget_done": lambda self, *a, **k: None,
+                             "burn": type("B", (), {"note": lambda self, *a: None})(),
+                             "procs": type("P", (), {"alive": lambda self, *a: False})()})()
+    t.ok(Completion.check(tracker, dt.datetime.now().astimezone()) == [] and not closed.state["auto_jobs"]
+         and not closed.state["reassigned"] and len(said) == 2,
+         "the tracker drops a closed job before any repair, wake or takeover", repr(said))
     closed._open_prs = {branch: draft}
     LeaseDispatcher._note_closed_drafts(closed, [])
     t.ok(closed.state["closed_drafts"] == [], "a reopened PR is work again")

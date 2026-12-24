@@ -491,6 +491,13 @@ class CompletionTracker:
         actions = []
         for name, job in list(jobs.items()):
             job.setdefault("task", name)
+            # A closed PR ends the job before any repair, rescue or takeover path; a running worker ends first.
+            if d.closed_by_person(job.get("branch", "")) and not self.procs.alive(job, d._procs.get(name)):
+                self.budget_done(name, now, ours=False)
+                jobs.pop(name, None)
+                d.state.get("reassigned", {}).pop(name, None)
+                d.event("CLOSED %s: a person closed its pull request" % name)
+                continue
             if job.get("after"):
                 actions += self._take_when_free(name, job, now, quotas)
                 continue
@@ -859,11 +866,6 @@ class CompletionTracker:
         if fields.get("Queue") == "paused":
             jobs.pop(name, None)
             d.event("PAUSED %s: explicit user pause" % name)
-            return []
-        if d.closed_by_person(job.get("branch") or fields.get("Branch", "")):
-            self.budget_done(name, now, ours=False)
-            jobs.pop(name, None)
-            d.event("CLOSED %s: a person closed its pull request" % name)
             return []
         if job.get("one_shot"):
             return OS.end(self, name, job, now, "it would have to start again (%s)" % tag.lower())
