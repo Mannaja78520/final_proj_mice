@@ -1,17 +1,17 @@
 # Last two page jumps: Hub first-visit banner and Voice on a phone
 
 <!-- header lines are written by the program (new / claim / renew / sync); add no other line or field here -->
-Owner: claude_agy
-Queue-reason: explicit queue
+Owner: gemini
+Queue-reason: handoff
 Priority: urgent
 Queue: auto
 Tier: normal
 Kind: project
-Conversation: auto-202612241308
-Lease-until: 2026-12-24 20:53 +0700
+Conversation: auto-202612241316
+Lease-until: 2026-12-24 21:01 +0700
 Status: doing
 Waiting-for:
-Updated: 2026-12-24 20:08 +0700
+Updated: 2026-12-24 20:16 +0700
 Branch: claude/web-jump-rest-1224
 Last commit: -
 Plan: -
