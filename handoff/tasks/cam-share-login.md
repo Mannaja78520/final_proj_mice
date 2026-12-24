@@ -1,14 +1,14 @@
 # Camera page: say why Share cannot be ticked, at the tick itself
 
 <!-- header lines are written by the program (new / claim / renew / sync); add no other line or field here -->
-Owner:
+Owner: claude-camera
 Tier: simple
 Kind: project
-Conversation:
-Lease-until:
+Conversation: d3d6299e
+Lease-until: 2026-12-24 15:19 +0700
 Status: doing
 Waiting-for:
-Updated: 2026-12-24 14:25 +0700
+Updated: 2026-12-24 14:34 +0700
 Branch: claude/cam-share-login
 Last commit: -
 Plan: -
