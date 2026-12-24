@@ -1,14 +1,15 @@
 # Watcher looks at one camera once
 
 <!-- header lines are written by the program (new / claim / renew / sync); add no other line or field here -->
-Owner: claude
+Owner: claude_agy:ai-watch
+Queue: auto
 Tier: normal
 Kind: project
-Conversation: d3d6299e
-Lease-until: 2026-12-25 04:43 +0700
+Conversation: agy dispatch
+Lease-until: 2026-12-25 05:48 +0700
 Status: doing
 Waiting-for:
-Updated: 2026-12-25 03:58 +0700
+Updated: 2026-12-25 05:03 +0700
 Branch: claude/cam-look-once
 Last commit: -
 Plan: -
