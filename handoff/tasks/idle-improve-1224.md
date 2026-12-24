@@ -11,9 +11,9 @@ Last commit:
 Plan: claude 2026-12-24
 Tier: hard
 Kind: project
-Queue: paused
-Queue-reason: code done; the PR waits for worked-watch-1224 (PR 661) to merge
-After: worked-watch-1224
+Queue:
+Queue-reason:
+After:
 
 ## Goal
 Once a day, when no AI work is waiting, AI Watch starts one small job that fixes one thing with real evidence behind it. It stays inside a token limit and goes through the normal PR and QC.

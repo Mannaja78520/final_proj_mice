@@ -261,6 +261,7 @@ def make_task(root, c, agent, now, s, run=HL.run):
         return "", "", "no new branch: " + out[:120]
     wt, err = ensure_worktree(root, branch)
     if not wt:
+        git("branch", "-D", branch)              # made just above and empty; left there it blocks every later try today
         return "", "", err
     path = Path(wt) / "handoff" / "tasks" / (name + ".md")
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -271,6 +272,8 @@ def make_task(root, c, agent, now, s, run=HL.run):
         rc, out = git("commit", "-m", "WIP: idle job %s" % name, "--", rel, cwd=wt)
     if rc:
         path.unlink(missing_ok=True)             # an uncommitted task file would still be started
+        git("worktree", "remove", "--force", str(wt))       # both made just above: nothing of anyone is in them
+        git("branch", "-D", branch)
         return "", "", "the task file could not be committed: " + out[-120:]
     return name, branch, ""
 

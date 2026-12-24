@@ -68,10 +68,12 @@ def step(c, name, job, popen, now, quotas):
     return end(c, name, job, now, why, failed)
 
 
-def close_file(path, why):
-    """Write the end into the task file; it is out of the queue and waits for nobody."""
+def close_file(path, why, now):
+    """Write the end into the task file; it is out of the queue and waits for nobody. The new time makes this copy the
+    newest: with the old one a failed push leaves two copies nobody can choose between, and the watcher never stops."""
     text = path.read_text(encoding="utf-8").replace("\r\n", "\n")
-    for field, value in (("Status", "blocked"), ("Waiting-for", ENDED), ("Queue", ""), ("Queue-reason", "idle run ended")):
+    for field, value in (("Status", "blocked"), ("Waiting-for", ENDED), ("Queue", ""), ("Queue-reason", "idle run ended"),
+                         ("Owner", ""), ("Lease-until", ""), ("Updated", L.stamp(now))):
         text = L.set_field(text, field, value)
     path.write_bytes((text.rstrip() + "\n\n## Blocked\nThe idle run ended: %s. Nobody has to do anything.\n" % why).encode("utf-8"))
 
@@ -80,7 +82,7 @@ def end(c, name, job, now, why, failed=False):
     d = c.d
     path = Path(job.get("cwd") or d.repo_root) / "handoff" / "tasks" / (name + ".md")
     if d._requeue_task(path, job["agent"], "idle run ended", now, tier=job.get("tier"), queue=""):
-        close_file(path, why)
+        close_file(path, why, now)
     c.save_wip(job)
     if failed:                       # says something about the approach; a limit or a switched-off AI does not
         c.note(name, job, "failed", why, now)
@@ -106,6 +108,6 @@ def expire(d, task, copy, now):
     wt, path, branch = d._resolve_task_target(task, copy)
     if not path:
         return
-    close_file(path, "its AI was not free for %d hours" % QUEUE_HOURS)
+    close_file(path, "its AI was not free for %d hours" % QUEUE_HOURS, now)
     d.completion.save_wip({"task": task.name, "cwd": str(wt), "branch": branch, "agent": "idle run"})
     d.event("IDLE_END %s: its AI was not free for %d hours" % (task.name, QUEUE_HOURS))

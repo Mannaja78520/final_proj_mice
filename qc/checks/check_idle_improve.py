@@ -144,15 +144,45 @@ def check_job(t, tmp):
     # while it waits it blocks the next one; ended by itself it does not
     t.ok(not w.go(after=20 * HOUR) and "other work" in w.said(), "yesterday's job still waits: no second one", w.said())
     path = next(p for p in Path(tmp).rglob(h["task"] + ".md"))
-    one_shot.close_file(path, "over its time")
+    # its pull request is open: discovery clears that list (GitHub fills it in real life), so it is filled again after
+    seen, ended_at = w.dispatcher.discover_tasks, L.stamp(w.clock)
+
+    def discover(*a, **k):
+        got = seen(*a, **k)
+        w.dispatcher._open_prs = {h["branch"]: {}}
+        return got
+    w.dispatcher.discover_tasks = discover
+    path.write_bytes(path.read_bytes().replace(b"Queue: auto", b"Queue:").replace(b"Status: doing", b"Status: blocked"))
+    w.CC._git(path.parent, "commit", "-qam", "waits for a person")
+    t.ok(not w.go(after=2 * HOUR) and "pull request of the last job is open" in w.said(), "its open pull request holds the next one back", w.said())
+    one_shot.close_file(path, "over its time", w.clock)
     w.CC._git(path.parent, "commit", "-qam", "ended")
     ended = L.Task(h["task"], path.read_text(encoding="utf-8"))
     t.eq((ended.status, ended.f.get("Queue"), ended.f.get("Waiting-for")), ("blocked", "", "idle run"), "ended: out of the queue, waits for nobody")
-    w.dispatcher._open_prs = {h["branch"]: {}}
+    t.ok(ended.f.get("Updated") == L.stamp(w.clock) != ended_at and not ended.f.get("Lease-until"), "and it is the newest copy", ended.f)
     w.learn(*[lesson("poll the port in a loop", "failed", w.clock - i * HOUR) for i in (1, 2)],
             *[lesson("restart the service", "failed", w.clock - i * HOUR, ["tools/b.py"]) for i in (1, 2)])
     t.ok(w.go(after=2 * HOUR), "a job that ended yesterday does not block today", w.said())
     t.ok("restart the service" in w.text(), "and the same way is not tried again within 14 days")
+
+
+def check_leftovers(t, tmp):
+    """A job that could not be made leaves nothing behind: the same name works on the next try."""
+    import idle_improve as II
+    real_wt, real_run = II.ensure_worktree, II.make_task.__defaults__
+    for name in ("no-folder", "no-commit"):
+        w = Idle(tmp, name)
+        before = (w.git("branch", "--list"), w.git("worktree", "list"))
+        try:
+            if name == "no-folder":
+                II.ensure_worktree = lambda root, branch: (None, "disk full")
+            else:
+                II.make_task.__defaults__ = (lambda cmd, cwd: (1, "", "commit refused") if cmd[1] == "commit" else II.HL.run(cmd, cwd),)
+            t.ok(not w.go() and not w.history(), "%s: no job" % name, w.said())
+        finally:
+            II.ensure_worktree, II.make_task.__defaults__ = real_wt, real_run
+        t.eq((w.git("branch", "--list"), w.git("worktree", "list")), before, "%s: no branch and no folder stay behind" % name)
+        t.ok(w.go(after=2 * HOUR), "%s: the next try makes the job" % name, w.said())
 
 
 def check_sources(t, tmp):
@@ -231,6 +261,22 @@ def check_round(t, tmp):
     finally:
         w.stop_all()
 
+    # nothing to repair is a good end: done and pushed without a pull request, and no lesson is written about it
+    w = world("nothing-to-do")
+    try:
+        w.stop_all()
+        w.task.write_text(w.task.read_text().replace("Status: doing", "Status: done"), newline="\n")
+        CC._git(w.repo, "commit", "-qam", "nothing to repair")
+        CC._git(w.repo, "push", "-q")
+        notes = []
+        w.d.completion.note = lambda *a: notes.append(a[2])
+        w.d._cloud_delivery = True
+        w.d.check_auto_jobs(CC.NOW + dt.timedelta(minutes=3))
+        t.ok("demo" not in w.jobs and there(w).status == "done" and any("AUTO_DONE" in e for e in w.events), "nothing to repair: it ends done", "\n".join(w.events))
+        t.eq(notes, [], "and nothing is learned from it")
+    finally:
+        w.stop_all()
+
     # its AI is switched off: nobody else gets it, and after 6 hours it ends
     w = CC.World(tmp, "pinned")
     w.task.write_text(w.task.read_text().replace("Queue: auto\n", "Queue: auto\nTier: normal\nOne-shot: claude 1000 40\n"), newline="\n")
@@ -296,6 +342,7 @@ def run(t):
     with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as tmp:
         check_no(t, tmp)
         check_job(t, tmp)
+        check_leftovers(t, tmp)
         check_sources(t, tmp)
         check_round(t, tmp)
         check_start(t, tmp)

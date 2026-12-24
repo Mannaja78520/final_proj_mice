@@ -691,10 +691,13 @@ class CompletionTracker:
             job.update(awaiting_merge=True, pid=None)
             return self._follow_merge(name, job, now, quotas)
         task = L.Task(name, path.read_text(encoding="utf-8"))
-        if d.is_done(task, {"source": "worktree", "branch": job.get("branch", "")}) or (not d._cloud_delivery and self.pushed_done(task, job)):
+        proven = d.is_done(task, {"source": "worktree", "branch": job.get("branch", "")}) or (not d._cloud_delivery and self.pushed_done(task, job))
+        # an idle job may find that there is nothing to do: done and pushed, with no pull request
+        if proven or (job.get("one_shot") and self.pushed_done(task, job)):
             jobs.pop(name, None)
             d.failover.record_success(agent, name)
-            self.note(name, job, "worked", "done and on origin", now)
+            if proven:
+                self.note(name, job, "worked", "done and on origin", now)
             self.budget_done(name, now)
             d.event("AUTO_DONE %s (%s)" % (name, agent))
             return []
