@@ -297,7 +297,7 @@ class LeaseDispatcher:
             if copy.get("unsure"):
                 self.event("UNSURE %s: %s (skip)" % (task.name, copy["unsure"]))
                 continue
-            if self.waits_for_person(task.branch) and not task.live(now):
+            if self.closed_by_person(task.branch) or (self.waits_for_person(task.branch) and not task.live(now)):
                 self.state["reassigned"].pop(task.name, None)   # healthy draft: never handed back to any AI
                 continue
             if self._try_return(task, copy, now):
@@ -489,8 +489,8 @@ class LeaseDispatcher:
         return owner_proof.stopped(self.repo_root, task.name, task.owner, task.f.get("Lease-until", ""))[0]
 
     def _try_reassign(self, task, copy, owner_agent, now):
-        if self._busy(task.name):
-            return False             # the completion tracker owns this job
+        if self._busy(task.name) or self.closed_by_person(task.branch):
+            return False             # the completion tracker owns this job, or a person closed its PR
         if task.owner and not self.owner_stopped(task, owner_agent, self._quotas, now):
             return False
         empty = self._out_of_quota(task, owner_agent, now)
@@ -884,13 +884,17 @@ class LeaseDispatcher:
         """A draft-report branch whose PR is healthy, or was closed by a person: nothing for any AI to do."""
         from .draft_only import is_draft_only
         pr = self._open_prs.get(branch)
-        if not pr and branch in self.state.get("closed_drafts", ()):
+        if self.closed_by_person(branch):
             return True
         if not (pr and is_draft_only(branch) and pr.get("isDraft") and pr.get("mergeable") == "MERGEABLE"):
             return False
         import handoff_live as HL
         commits = (pr.get("commits") or {}).get("nodes") or []
         return bool(commits) and HL.ci_state(commits[-1].get("commit"), HL.REQUIRED)[0] == "GREEN"
+
+    def closed_by_person(self, branch):
+        """A draft-report PR a person closed and has not reopened: no AI starts, resumes or takes over that job."""
+        return branch not in self._open_prs and branch in self.state.get("closed_drafts", ())
 
     def _note_closed_drafts(self, closed):
         """A person closed a draft-report PR. Kept in state: it drops out of GitHub's newest 50 later."""

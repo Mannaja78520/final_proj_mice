@@ -860,6 +860,11 @@ class CompletionTracker:
             jobs.pop(name, None)
             d.event("PAUSED %s: explicit user pause" % name)
             return []
+        if d.closed_by_person(job.get("branch") or fields.get("Branch", "")):
+            self.budget_done(name, now, ours=False)
+            jobs.pop(name, None)
+            d.event("CLOSED %s: a person closed its pull request" % name)
+            return []
         if job.get("one_shot"):
             return OS.end(self, name, job, now, "it would have to start again (%s)" % tag.lower())
         role, wrote = fields.get("Role", ""), fields.get("Written-by", "")
