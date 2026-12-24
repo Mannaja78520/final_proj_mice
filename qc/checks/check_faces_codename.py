@@ -10,6 +10,10 @@
 """
 import importlib.util
 import sys
+import urllib.request
+import threading
+import json
+import http.server
 import time
 
 import qc as F
@@ -86,5 +90,19 @@ def places(t, S, fake):
             door = st.place("Door", 10)
             t.ok(door["from"] == "zone" and door["people"] == [] and door["facesNow"] == 0,
                  "another place has nobody", door)
+            web = http.server.ThreadingHTTPServer(("127.0.0.1", 0), S.Handler)
+            S.Handler.state = st
+            threading.Thread(target=web.serve_forever, daemon=True).start()
+            try:
+                def get(path):
+                    with urllib.request.urlopen("http://127.0.0.1:%d%s" % (web.server_port, path), timeout=20) as r:
+                        return json.loads(r.read().decode("utf-8"))
+                by_name = get("/present?zone=Central%20hall&codename=1")
+                t.ok(by_name["from"] == "zone" and by_name["facesNow"] == 2 and by_name["visitors"],
+                     "the address a booth calls answers for that place", by_name)
+                t.ok(get("/zones")["zones"] == ["Central hall", "Door"], "and lists the places")
+            finally:
+                web.shutdown()
+                web.server_close()
         finally:
             friend.stop()

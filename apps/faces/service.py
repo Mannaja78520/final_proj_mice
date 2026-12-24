@@ -576,6 +576,8 @@ class State:
             self.visitors("")
         got, why = friend_api.zone_present(entry, token, zone, seconds)
         if not got:
+            if why.endswith("answered 401"):
+                self.invalidate_token(token)
             return dict(out, why=why)
         everyone = got.pop("people")
         out.update(got, **{"from": "zone", "people": [p for p in everyone if p["known"]]})
@@ -586,12 +588,15 @@ class State:
     def zones(self):
         """The places set up in their app, for a game or photobooth to pick from."""
         entry = self.entry()
-        if not friend_api.offers(entry, "zoneNames", timeout=1.0)[0]:
-            return {"zones": [], "why": friend_api.offers(entry, "zoneNames", timeout=1.0)[1]}
+        ok, why = friend_api.offers(entry, "zoneNames", timeout=1.0)
+        if not ok:
+            return {"zones": [], "why": why}
         token, why = self.token_now()
         if not token:
             return {"zones": [], "why": why}
         names, why = friend_api.zone_names(entry, token)
+        if why.endswith("answered 401"):
+            self.invalidate_token(token)
         return {"zones": names, "why": why}
 
     def visitors(self, camera=""):
