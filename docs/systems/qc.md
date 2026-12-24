@@ -377,7 +377,7 @@ The QC suite, the gate (`promote.py`) and the tools that keep checks honest.
 - `qc/checks/check_resource_policy_browser.py` - Use the actual Hub settings page to save the isolated machine policy in Edge.
 - `qc/checks/check_responsive.py` - Every web app has to work on a phone at the robot and on a shop monitor.
 - `qc/checks/check_review_brief.py` - Verify minimal reviewer context builder: diff + task/rules pointers only, bounded size.
-- `qc/checks/check_review_gate.py` - A hard task's PR waits as a draft until an AI of another vendor approved it (user 2026-12-23).
+- `qc/checks/check_review_gate.py` - A hard task's PR waits as a draft until another AI approved it (user 2026-12-23, 2026-12-25).
 - `qc/checks/check_rgb_pin.py` - Dual 3-wire MOSFET RGB panel pins are chosen on the page, not hardcoded.
 - `qc/checks/check_rig_presets.py` - The real robot's size is something you PICK, not something you type.
 - `qc/checks/check_rl_compare.py` - The RL-vs-planner experiment scores every contender honestly and the same way.
