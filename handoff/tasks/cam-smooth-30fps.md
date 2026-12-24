@@ -9,7 +9,7 @@ Status: doing
 Waiting-for:
 Updated: 2026-12-24 20:45 +0700
 Branch: claude/cam-smooth
-Last commit: -
+Last commit: db674744
 Plan: -
 
 ## Goal
@@ -23,11 +23,17 @@ Open the PR; verify on the real camera after the main hub restarts.
 
 ## File status
 <!-- written by tools/handoff.py sync; you write only the Change and Verification cells -->
-Baseline: <starting SHA; reconcile owned commits, working diff and untracked files>
+Baseline: ca97bdd1
 
 | File | Change | State | Verification | Commit |
 | --- | --- | --- | --- | --- |
-| `<repo/relative/path>` | <short change> | pending | not run | uncommitted |
+| `apps/camera/cam_relay.py` | - | modified | not run | db674744 |
+| `config/camera_profiles.json` | - | modified | not run | db674744 |
+| `config/faces.json` | - | modified | not run | db674744 |
+| `docs/CHANGELOG.md` | - | modified | not run | db674744 |
+| `docs/changelog/entries/2026-12-24-cam-smooth.md` | - | added | not run | db674744 |
+| `docs/experiments/experiment-records.md` | - | modified | not run | db674744 |
+| `qc/checks/check_cam_caps.py` | - | modified | not run | db674744 |
 
 <One latest row per owned source/generated/test/config/doc file, including additions,
 deletions and renames. Use exact paths; link evidence and label quick/full or
