@@ -38,6 +38,7 @@ Plan (one PR, one coherent change):
 
 Risks: a wrong login could lock the hub (5 tries), so one try and a remembered refusal; a fake device on the same WiFi could ask for the shared password, so the board check and private-address rule reduce it but plain HTTP cannot remove it.
 Not doing: a password in git, a login on friend apps, any motor movement in this task.
+- Added while testing: `qc/checks/check_ai_watch.py` waits up to 80 s for the idle-priority test watcher to stop. With every QC lane busy it needed over 20 s and was killed, so this check failed in 2 of 3 full `--changed` runs and passed 66/0 alone. The real watcher setting stays 20 s.
 
 ## File status
 <!-- written by tools/handoff.py sync; you write only the Change and Verification cells -->
