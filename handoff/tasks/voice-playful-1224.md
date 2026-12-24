@@ -1,13 +1,13 @@
 # Voice: more natural and playful
 
 <!-- header lines are written by the program (new / claim / renew / sync); add no other line or field here -->
-Owner:
+Owner: claude
 Kind: project
-Conversation:
-Lease-until:
+Conversation: project-thread-laptop
+Lease-until: 2026-12-24 23:49 +0700
 Status: doing
 Waiting-for:
-Updated: 2026-12-24 14:11 +0000
+Updated: 2026-12-24 23:04 +0700
 Branch: claude/project-thread-esv74f
 Last commit: -
 Plan: -
