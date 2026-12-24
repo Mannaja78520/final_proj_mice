@@ -163,8 +163,9 @@ def reconize_package(t, app_help):
     t.eq(contents(booth) == contents(F.CODE / "apps/photobooth/help"), True,
          "Photobooth drop-in Help matches the installed fallback byte for byte")
     partner = {"folder": str(package.parent)}
+    asked = []                                      # did Help ask the programs where they answer now?
     hub = SimpleNamespace(
-        read_partners=lambda: {"partners": {"reconize": partner}},
+        read_partners=lambda live=True: asked.append(live) or {"partners": {"reconize": partner}},
         hub_apps=lambda **_: [{"id": "faces", "needs": "reconize", "help": "faces",
                                "manifest_dir": original.parent}],
     )
@@ -172,6 +173,21 @@ def reconize_package(t, app_help):
     t.eq(catalog.available()["faces"][0], package, "Hub prefers the partner's drop-in Help")
     partner.clear()
     t.eq(catalog.available()["faces"][0], original, "Hub keeps the fallback when partner has no folder")
+    t.eq(set(asked), {False}, "Help never waits for the partner programs (the page stayed empty for 4.6 s)")
+
+
+def help_asks_nobody(t, base):
+    """A real Help request on a real hub, counting the questions sent to the partner programs."""
+    import main
+    real, asked = main.partner_launch.live, []
+    main.partner_launch.live = lambda pid, entry: asked.append(pid) or entry
+    try:
+        F.get(base + "/api/help/apps")
+        t.eq(asked, [], "opening Help sends no question to a partner program")
+        main.read_partners()
+        t.ok(asked, "the counter works: the normal list does ask the partner programs", asked)
+    finally:
+        main.partner_launch.live = real
 
 
 def run(t):
@@ -189,4 +205,5 @@ def run(t):
     t.ok({"studio", "voice"} <= guides.keys() <= shown,
          "Hub Help shows the installed apps with guides", sorted(guides))
     served_images(t, base)
+    help_asks_nobody(t, base)
     install_round_trip(t, base, hub_api_help.LANGS)

@@ -71,6 +71,11 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
 
 **Fixed**
 
+- The graphics memory test prints its help instead of starting — `qc`
+  - *Problem:* `python tools/vram_measure.py --help` or a typing mistake took the PC-wide QC lock and would have stopped the real Voice.
+  - *Method:* An unknown word prints the help and ends. A test runs `--help` and a wrong word.
+  - *Numbers:* -
+  - *By:* 2026-12-24 07:09 claude - The graphics memory test prints its help instead of starting
 - The Update button never puts an older MICE in place of a newer one — `hub`
   - *Problem:* the button offered every published build that was different, even one made four months before the program running here.
   - *Method:* compare the two build dates; an older build on GitHub or on the hub next door is refused, and the page says why. A hub now tells its neighbours when its program was built, not when the file was copied. Building the program now stops only the copy it overwrites; before, it closed every MICE program running on the PC.
@@ -85,6 +90,11 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Problem:* after an install was cut off, running the same command again stopped with "Not enough disk space", because it asked for the full size again.
   - *Method:* the disk check takes off what is already there. The log now ends with one line that says how the install ended, and the clean-Windows test reads it and also notices when Windows restarts by itself.
   - *By:* 2026-12-24 01:09 claude - Installing again after a stop no longer asks for disk space it already used
+- Help opens at once instead of after 4.6 seconds — `hub`
+  - *Problem:* the Help page stayed empty for 4.6 s, because the Hub asked every partner program for its address before each help section and each picture. The next and previous buttons were in Thai in every language.
+  - *Method:* Help now only reads which programs are installed. The buttons follow the chosen language, list dots stay inside their card, short cards are not stretched, and the line with program file names shows only with technical details on.
+  - *Numbers:* text visible after 261 to 405 ms (before: 4624 to 4779 ms), Thai and English at 390 and 1280 px. 0 px sideways overflow in 4 languages at 360, 390 and 1280 px.
+  - *By:* 2026-12-24 05:38 claude - Help opens at once instead of after 4.6 seconds
 - Camera page shows why the virtual camera is unavailable in Thai, Japanese and Chinese — `camera`
   - *Problem:* the reason the virtual camera is unavailable stayed English on Thai, Japanese and Chinese pages.
   - *Method:* added the five server messages to the camera app language files.
@@ -93,6 +103,10 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Problem:* the board's stream header said boundary=MICE but each part said --mice (Chrome and Edge match case); an uninstalled OBS left a virtual camera listed that no program could open, and the app called it ready.
   - *Method:* the parts use --MICE like the header; a driver counts only when its registered file exists.
   - *By:* 2026-12-24 01:06 claude - Camera board live view shows in the browser after a firmware update; a removed virtual camera driver is now reported
+- Two booth cards are told apart: the APOE one reads Photobooth APOE when both are listed — `hub`
+  - *Problem:* with both booths installed, the guest and Hub screens showed two cards named Photobooth.
+  - *Method:* the APOE app has a second name that is used only while the other booth is listed too.
+  - *By:* 2026-12-24 07:11 claude - Two booth cards are told apart: the APOE one reads Photobooth APOE when both are listed
 
 ## 2026-12-23
 

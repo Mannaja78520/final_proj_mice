@@ -194,6 +194,15 @@ class Extensions:
         wanted = set(chosen)
         return [a for a in public if a.get("id") in wanted]
 
+    @staticmethod
+    def tell_apart(apps):
+        """Two listed cards with one name: an app that has a "twinName" in its
+        app.json takes it, so a visitor can choose. Alone it keeps its name."""
+        names = [a.get("name") for a in apps]
+        return [dict(a, name=a["twinName"])
+                if a.get("twinName") and names.count(a.get("name")) > 1 else a
+                for a in apps]
+
     def _shipped_ids(self):
         return {a.get("id") for a in (self.apps() or [])}
 

@@ -1,5 +1,7 @@
 {
   "name": "Photobooth",
+  // shown instead when the other booth is listed too, under the same name
+  "twinName": "Photobooth APOE",
   "blurb": "ตู้ถ่ายภาพ APOE ถ่ายภาพและรับรูปผ่าน QR",
   "icon": "📸",
   "image": "/img/apps/photobooth.webp",

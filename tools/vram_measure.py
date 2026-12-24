@@ -380,6 +380,8 @@ def main():
     phase = sys.argv[1] if len(sys.argv) > 1 else "smoke"
     if phase == "side-hub":
         return side_hub_main(int(sys.argv[2]))
+    if phase not in ("smoke", "calibrate", "caps", "strategies", "all", "reduced"):
+        sys.exit(__doc__)                                # `--help` or a typo must not stop the real Voice
     OUT.mkdir(parents=True, exist_ok=True)
     make_clips()
     quick = phase == "smoke"
