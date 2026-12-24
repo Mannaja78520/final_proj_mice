@@ -92,6 +92,11 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
 
 **Fixed**
 
+- Gacha, Lab test and Photobooth no longer jump while loading on a phone — `web`
+  - *Problem:* on a slow phone the header, tab list and login strip of the app pages arrived late and pushed the page down (Gacha, Lab test, Photobooth).
+  - *Method:* keep the header status line and login strip the same size from the first paint, hold the Hub link and language boxes for 8 s not 1.5 s, put the status line on its own row on a phone, and keep room for the Gacha tab list and prize select.
+  - *Numbers:* layout shift, slow 4G, no cache, local hub, same harness before / after: Gacha phone 0.384 / 0.001, Gacha desktop 0.068 to 0.307 / 0.004, Lab test phone 0.198 / 0.000, Photobooth phone 0.177 / 0.010. Hub home 0.06-0.07 and Voice phone 0.084 unchanged. Web skills: fix-layout-shift, agent-browser, webapp-design. See docs/experiments/experiment-records.md. Web skills: webapp-design, impeccable, agent-browser, break-ui, fix-layout-shift, animate, review-animations (measured with Playwright Chrome on Slow 4G; pictures looked at by another AI via web_look) Web proof: /app/gacha/, /app/lab-test/ and /app/photobooth/, 390 and 1280 px, console errors 0, switched the second Gacha tab (demo hub, Slow 4G, cache off; load shift 0.01 at most)
+  - *By:* 2026-12-24 16:06 claude - Gacha, Lab test and Photobooth no longer jump while loading on a phone
 - The graphics memory test prints its help instead of starting — `qc`
   - *Problem:* `python tools/vram_measure.py --help` or a typing mistake took the PC-wide QC lock and would have stopped the real Voice.
   - *Method:* An unknown word prints the help and ends. A test runs `--help` and a wrong word.
@@ -116,6 +121,11 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Problem:* a queued task whose branch did not exist yet failed every time with "not found locally or on origin", and nobody made the branch. Two old tasks waited for that on 24 December.
   - *Method:* AI Watch makes the branch from main, only for a queued task with no owner and no commit. A task that has commits but lost its branch is still reported, never restarted.
   - *By:* 2026-12-24 15:47 claude - AI Watch starts queued work that has no branch yet
+- The language check no longer reads the names of real boards on the network — `qc`
+  - *Problem:* with two prize machines on the network, their names showed on the home page and the check called them untranslated English.
+  - *Method:* the check now looks only at the fake cable, as four other checks already do.
+  - *Numbers:* 7 failed language items before, 165 passed and 0 failed after, with both machines still on.
+  - *By:* 2026-12-24 17:09 claude - The language check no longer reads the names of real boards on the network
 - The Write over WiFi button is translated — `home`
   - *Problem:* on the home page in zh and ja the firmware button still said Write over WiFi in English.
   - *Method:* added the missing zh, ja and th strings to shared/web/lang.

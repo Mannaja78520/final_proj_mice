@@ -1,0 +1,92 @@
+{
+ "taken": "2026-12-24T16:18:54+07:00",
+ "screens": {
+  "apps/gacha/index.html": "2d6018d926699d73",
+  "shared/web/MICE.css": "2aaaa4df34f76d6d"
+ },
+ "shots": [
+  {
+   "name": "p1-phone",
+   "page": "/app/gacha/",
+   "w": 390,
+   "sha": "e9f76d31afdb1e76",
+   "overflow": false,
+   "blank": false,
+   "errors": []
+  },
+  {
+   "name": "p1-desk",
+   "page": "/app/gacha/",
+   "w": 1280,
+   "sha": "b9a1b9891a3c4785",
+   "overflow": false,
+   "blank": false,
+   "errors": []
+  },
+  {
+   "name": "p2-phone",
+   "page": "/app/lab-test/",
+   "w": 390,
+   "sha": "49785387288e5a16",
+   "overflow": false,
+   "blank": false,
+   "errors": []
+  },
+  {
+   "name": "p2-desk",
+   "page": "/app/lab-test/",
+   "w": 1280,
+   "sha": "7478deade9c9e92d",
+   "overflow": false,
+   "blank": false,
+   "errors": []
+  },
+  {
+   "name": "p3-phone",
+   "page": "/app/photobooth/",
+   "w": 390,
+   "sha": "d086de31f0f95d45",
+   "overflow": false,
+   "blank": false,
+   "errors": []
+  },
+  {
+   "name": "p3-desk",
+   "page": "/app/photobooth/",
+   "w": 1280,
+   "sha": "7ca092f1c4538064",
+   "overflow": false,
+   "blank": false,
+   "errors": []
+  }
+ ],
+ "machine": [],
+ "answers": {
+  "p1-phone: the prize-type dropdown under \"ชนิด\" cuts off its text mid-word (\"…ในแท็บ \"ตู้และชนิดรางวั\").": "Existing long option text in the select; not touched by the jump fix",
+  "p1-desk: the login card (\"เข้าสู่ระบบแล้ว super_admin\") has a large empty band below its buttons, so the card looks half blank.": "Login strip keeps the 2026-12-19 reserved height (PR 570) so the page does not jump when login state arrives",
+  "p1-desk: mixed language in the presets card: \"(Quick Event Presets)\" and \"แล้วกด Save\" sit inside Thai sentences.": "Existing mixed Thai and English copy, out of scope for the jump fix",
+  "p1-phone: the same mixed English (\"Quick Event Presets\", \"Save\") appears in the presets card.": "Existing mixed Thai and English copy, out of scope for the jump fix",
+  "p2-desk: mixed language in the item title \"ตู้กาชาปอง (หมุน/ปล่อยลูก/jam)\", where \"jam\" is English in a Thai label.": "Existing label text, out of scope for the jump fix",
+  "p1-desk: the \"แจกรางวัล\" card and the \"งาน\" card touch with no gap between them. The 3 cards on p2-desk (\"รายการทดสอบ\", \"ทดสอบตู้รางวัล\", \"ผลการรันล่าสุด\") also touch with no gap.": "Card spacing is the existing stylesheet rule and was not changed by this fix",
+  "p1-phone: the language selector \"ไทย\" floats in the middle of its own row and does not line up with the left-aligned buttons above it. The same happens in p2-phone and p3-phone.": "Language selector row placement is the existing header layout, with its space held on purpose to stop the jump",
+  "p3-phone: the grid icon button sits alone on its own row, with a wide empty gap before the language selector.": "Apps button and language row are the existing phone header wrap; the held boxes keep their place to stop the jump"
+ },
+ "look": {
+  "by": "claude",
+  "author": "claude",
+  "verdict": "FIX",
+  "notes": [
+   "p1-phone: the prize-type dropdown under \"ชนิด\" cuts off its text mid-word (\"…ในแท็บ \"ตู้และชนิดรางวั\").",
+   "p1-desk: the login card (\"เข้าสู่ระบบแล้ว super_admin\") has a large empty band below its buttons, so the card looks half blank.",
+   "p1-desk: mixed language in the presets card: \"(Quick Event Presets)\" and \"แล้วกด Save\" sit inside Thai sentences.",
+   "p1-phone: the same mixed English (\"Quick Event Presets\", \"Save\") appears in the presets card.",
+   "p2-desk: mixed language in the item title \"ตู้กาชาปอง (หมุน/ปล่อยลูก/jam)\", where \"jam\" is English in a Thai label.",
+   "p1-desk: the \"แจกรางวัล\" card and the \"งาน\" card touch with no gap between them. The 3 cards on p2-desk (\"รายการทดสอบ\", \"ทดสอบตู้รางวัล\", \"ผลการรันล่าสุด\") also touch with no gap.",
+   "p1-phone: the language selector \"ไทย\" floats in the middle of its own row and does not line up with the left-aligned buttons above it. The same happens in p2-phone and p3-phone.",
+   "p3-phone: the grid icon button sits alone on its own row, with a wide empty gap before the language selector."
+  ],
+  "shots": "b1a6426e633ca21e",
+  "at": "2026-12-24T16:21:50+07:00"
+ },
+ "rounds": 3
+}
