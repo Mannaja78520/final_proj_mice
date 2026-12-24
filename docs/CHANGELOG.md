@@ -35,6 +35,10 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Problem:* from 25 December the Hub's New Year theme replaced the theme a web test had saved, so 8 of its 17 colour checks failed on every branch with no code change.
   - *Method:* the throwaway Hub that tests start has the seasonal schedule off. The colour limits and the theme itself are unchanged, and the check now proves it with the date 25 December passed in.
   - *By:* 2026-12-25 01:10 claude - The New Year theme no longer makes the web tests fail
+- Share as virtual camera works in the installed Hub — `camera`
+  - *Problem:* the installed Hub (MiceHub.exe) always said the virtual camera package was not installed, even when the PC had it.
+  - *Method:* the Hub now loads that one package from the Python of the same version on the PC; the package is still not shipped inside the program.
+  - *By:* 2026-12-25 03:35 claude - found on the real laptop and fixed
 - Face watcher looks at the PC camera once, not twice — `camera`
   - *Problem:* with face recognition on for the FHD Camera, the face watcher opened the same camera twice and used twice the work.
   - *Method:* when the config already lists the PC camera, the first local camera of the Hub list is not added a second time.
