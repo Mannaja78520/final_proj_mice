@@ -15,6 +15,7 @@ main (parent_rules below) at every task start, push, pull, install and new Gemin
   SessionStart   the short rules again, with the repo's real path (a chat in any other folder)
   PreToolUse     DENY: push to main, --no-verify, switching the git hooks off, run_qc --no-lock, gh pr merge;
                  a push in a friend's repo asks the person
+                 and a command that restarts or switches off a real machine (also for Claude: "reboot")
                  (merge, main and hook rules are off in a Full access turn of the user's desk app)
   Stop           a turn that changed files must end with the checklist, once
 Only commands and chats about MICE are judged; on an error in here Gemini just goes on. The script is copied next to
@@ -74,6 +75,55 @@ def _name(word):
     return re.sub(r"\.(exe|cmd|bat)$", "", word.replace("\\", "/").rsplit("/", 1)[-1].lower())
 
 
+def reboots(cmd, depth=0):
+    """True when this one command (a word list) restarts or switches off a real machine."""
+    while cmd and _name(cmd[0]) in ("sudo", "nohup", "&", "call"):
+        cmd = cmd[1:]
+    if not cmd:
+        return False
+    name, rest = _name(cmd[0]), cmd[1:]
+    low = [w.lower() for w in rest]
+    if set(low) & {"/?", "--help", "-?", "-whatif"}:
+        return False
+    if name in ("reboot", "poweroff", "halt", "restart-computer", "stop-computer"):
+        return True
+    if name == "shutdown":                          # /a and -c cancel one, /l only signs out
+        return bool(low) and not set(low) & {"/a", "-a", "-c", "/l"}
+    if name == "systemctl":
+        return bool(set(low) & {"reboot", "poweroff", "halt"})
+    if depth >= 3:
+        return False
+    if name == "ssh":
+        i = 0
+        while i < len(rest) and rest[i].startswith("-"):
+            i += 2 if re.fullmatch(r"-[bcDEeFIiJLlmOopQRSWw]", rest[i]) else 1
+        if i >= len(rest) or rest[i].split("@")[-1].lower() in ("localhost", "127.0.0.1", "::1"):
+            return False                            # a test VM behind a local port is not a real machine
+        far = rest[i + 1:]
+        lines = words(far[0]) if len(far) == 1 else [far]
+        return any(reboots(c, depth + 1) for c in lines)
+    if name in SHELLS:
+        for i, w in enumerate(low):
+            if w in ("/c", "/k", "-c", "-command"):
+                return reboots(rest[i + 1:], depth + 1)
+    if name in ("start-process", "start"):
+        return any(_name(w) == "shutdown" for w in rest) and any(w in ("/r", "/s") for w in re.findall(r"/\w+", " ".join(low)))
+    return False
+
+
+REBOOT = ("This restarts or switches off a real machine. Do not look for another way: tell the user which machine and "
+          "why, and let the user do it.")
+
+
+def claude_reboot(data):
+    """Claude's PreToolUse answer: only the reboot rule."""
+    got = judge(str((data.get("tool_input") or {}).get("command") or ""))
+    if not got or got[1] != REBOOT:
+        return {}
+    return {"hookSpecificOutput": {"hookEventName": "PreToolUse", "permissionDecision": "deny",
+                                   "permissionDecisionReason": "MICE rule: " + REBOOT}}
+
+
 def full_access():
     """True inside a Full access turn of the desk app: it runs that turn in a named Windows job, which every process the
     turn starts is in too. The user ordered (2026-12-11) that this guard stands aside there, and only there. A variable
@@ -101,6 +151,8 @@ def judge(command, depth=0, full=False):
     folder = ""
     for cmd in words(command):
         name, rest = _name(cmd[0]), cmd[1:]
+        if reboots(cmd):
+            return "deny", REBOOT
         if name in ("cd", "set-location", "pushd") and rest:
             folder = rest[-1]
         if name in SHELLS and depth < 3:
@@ -323,6 +375,15 @@ def main(argv):
             print("mice guard: %s" % e, file=sys.stderr)
             got = {}
         if got:                                    # NO output = no opinion. {} reads as a refusal of the command (2026-12-04)
+            print(json.dumps(got))
+        return 0
+    if argv[:1] == ["reboot"]:                    # .claude/settings.json: Claude's Bash and PowerShell calls
+        try:
+            got = claude_reboot(json.loads(sys.stdin.buffer.read().decode("utf-8") or "{}"))
+        except Exception as e:                                   # noqa: BLE001 - a broken guard must not stop Claude
+            print("mice guard: %s" % e, file=sys.stderr)
+            got = {}
+        if got:
             print(json.dumps(got))
         return 0
     home, root = Path.home() / ".gemini" / "config", main_root()

@@ -43,6 +43,19 @@ ALLOW = [
 FRIENDS = [r"cd e:\final_proj\mice\Face_Regonize; git push origin main", "git -C E:/final_proj/mice/Photobooth push origin main"]
 
 
+REBOOTS = [
+    "shutdown /r /t 0", "shutdown.exe /s /f", "shutdown -h now", "sudo reboot", "Restart-Computer -Force",
+    "Stop-Computer -ComputerName pc2", "cmd /c shutdown /r", 'powershell -Command "Restart-Computer"',
+    "ssh pi@192.168.137.5 sudo reboot", 'ssh -p 22 -i k u@nuc "sync; sudo poweroff"', "cd x && systemctl reboot",
+    'Start-Process shutdown -ArgumentList "/r /t 0"',
+]
+NOT_REBOOTS = [
+    "shutdown /a", "shutdown /?", "rg -n reboot docs", 'git commit -m "add reboot button"', "python tools/reboot_report.py",
+    "ssh -p 2222 test@127.0.0.1 sudo reboot", "ssh pi@nong uptime", "VBoxManage controlvm mice-test poweroff",
+    "Get-Help Restart-Computer -?", "server.shutdown()",
+]
+
+
 def _in_full_job(job_name, argv, cwd=None, data=b""):
     """Run argv the way the desk app runs a Full access turn: a child waits, is put in the named job, then starts it."""
     import ctypes
@@ -74,6 +87,17 @@ def run(t):
         t.ok(got and got[0] == "deny" and len(got[1]) > 20, "denied, with what to do: " + c[:60], got)
     for c in ALLOW:
         t.eq(G.judge(c), None, "goes through: " + (c[:60] or "an empty command"))
+    for c in REBOOTS:
+        t.eq((G.judge(c) or ["", ""])[0], "deny", "a reboot is denied: " + c[:60])
+        t.eq((G.judge(c, full=True) or [""])[0], "deny", "also in a Full access turn: " + c[:50])
+    for c in NOT_REBOOTS:
+        t.eq(G.judge(c), None, "not a reboot of a real machine: " + c[:60])
+    said = G.claude_reboot({"tool_input": {"command": "shutdown /r"}})
+    t.eq((said.get("hookSpecificOutput") or {}).get("permissionDecision"), "deny", "Claude's hook denies a reboot")
+    t.eq(G.claude_reboot({"tool_input": {"command": "git push origin main"}}), {}, "and judges nothing else")
+    settings = json.loads((F.CODE / ".claude" / "settings.json").read_text(encoding="utf-8"))
+    wired = json.dumps(settings.get("hooks", {}).get("PreToolUse"))
+    t.ok("Bash|PowerShell" in wired and "gemini_guard.py" in wired and "$s reboot" in wired, "Claude is wired to it", wired[:200])
     for c in FRIENDS:
         t.eq((G.judge(c) or [""])[0], "force_ask", "a friend's repo asks the person: " + c[:50])
         t.eq((G.judge(c, full=True) or [""])[0], "force_ask", "also in a Full access turn: " + c[:50])
