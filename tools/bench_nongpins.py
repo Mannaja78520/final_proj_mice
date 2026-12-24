@@ -19,10 +19,10 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "qc" / "lib"))
 import nongpins                                            # noqa: E402
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import board_login                                         # noqa: E402
 
 HUB = sys.argv[1] if len(sys.argv) > 1 else "http://127.0.0.1:8642"
-# The shipped demo login — the convention everywhere in this project.
-USER, PASSWORD = "manny", "12345678"
 
 
 def _post(path: str, data: dict):
@@ -39,12 +39,12 @@ def _get(path: str):
         return e.read().decode()
 
 
-opener = urllib.request.build_opener(urllib.request.HTTPCookieProcessor())
-req = urllib.request.Request(HUB + "/api/login",
-                             json.dumps({"user": USER, "password": PASSWORD}
-                                        ).encode(),
-                             {"Content-Type": "application/json"})
-opener.open(req, timeout=15)
+try:
+    session = board_login.login(HUB, hub=True)
+    opener, HUB = session.op, session.place.url        # the cookie belongs to this address
+except board_login.LoginProblem as e:
+    print(e)
+    sys.exit(1)
 
 
 def ask(dev: str, c: str) -> str:

@@ -9,6 +9,7 @@ config/lab_noncam.json (`text`), every number in `params`; nothing is typed here
 import http.cookiejar
 import json
 import re
+import sys
 import time
 import urllib.parse
 import urllib.request
@@ -91,9 +92,16 @@ class Hub:
         except ValueError:
             return {}
 
-    def login(self, password):
-        st, body = self.post("/api/login", {"password": password})
-        return st == 200, body[:120]
+    def login(self):
+        """The hub login saved on this PC, else the shipped one (tools/board_login.py). (ok, what to do)."""
+        sys.path.insert(0, str(ROOT / "tools"))
+        import board_login
+        try:
+            # The same address the cookie belongs to: a cookie for 127.0.0.1 is not sent to "localhost".
+            self.url = board_login.login(self.url, jar=self.jar, hub=True).place.url
+        except board_login.LoginProblem as e:
+            return False, str(e)
+        return True, ""
 
     def modules(self):
         return (self.json("/api/modules", 180) or {}).get("modules", [])
@@ -226,13 +234,6 @@ class LabTest:
 
     def need_login(self):
         def check():
-            import sys
-            sys.path.insert(0, str(ROOT / "main_python"))
-            try:
-                import hub_auth
-                pw = hub_auth.DEFAULT_PASSWORD
-            except Exception:                                        # noqa: BLE001
-                pw = ""
-            ok, why = self.s.hub.login(pw)
+            ok, why = self.s.hub.login()
             return ok, self.s.t("need.login.no") + " " + why
         return Need(self.s.t("need.login"), check)

@@ -56,6 +56,11 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Method:* /present?codename=1 asks Face_Regonize for a codename, only once it offers that route.
   - *Numbers:* -
   - *By:* 2026-12-24 00:21 claude - Games can show a codename for a visitor who is not registered
+- AI tools log in to boards and the hub with the login saved on this PC — `hub`
+  - *Problem:* (optional, notable items only) what was wrong, one line.
+  - *Method:* (optional) how we solved it, one line.
+  - *Numbers:* (optional) measured before/after; link docs/experiments/.
+  - *By:* 2026-12-24 20:51 claude - AI tools log in to boards and the hub with the login saved on this PC
 - One report of what every AI is doing, what failed and what got done — `tools`
   - *Problem:* no single place showed what each AI did overnight, what failed and which memory notes went stale.
   - *Method:* tools/ai_report.py reads task files, AI Watch events, worked records and memory; it changes nothing.
