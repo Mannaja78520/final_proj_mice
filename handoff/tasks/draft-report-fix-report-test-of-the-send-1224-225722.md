@@ -1,16 +1,16 @@
 # Fix report: TEST of the send button (safe to close). The small file docs/report-button-test.
 
-Owner:
-Conversation: -
-Lease-until:
-Status: cancelled
-Queue: off
+Owner: gemini
+Conversation: auto-202612241606
+Lease-until: 2026-12-24 23:51 +0700
+Status: doing
+Queue: auto
 Priority: urgent
-Queue-reason: -
+Queue-reason: resend
 Kind: project
 Tier: normal
 Topic: problem reports
-Updated: 2026-12-24 23:08 +0700
+Updated: 2026-12-24 23:06 +0700
 Branch: claude/draft-report-fix-report-test-of-the-send-1224-225722
 Last commit: -
 Plan: -
