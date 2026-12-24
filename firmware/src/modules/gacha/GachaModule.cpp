@@ -335,7 +335,7 @@ void GachaModule::loop() {
         skipNear_ = false;
         // Less than half a pocket of travel: this is the old magnet again.
         if ((uint64_t)area_ * 2 < learnedArea_) {
-            area_ = 0;
+            area_ = decelStart_ = 0;
             fullRun_ = true;
             lastPassMs_ = now;
             return;
@@ -347,7 +347,7 @@ void GachaModule::loop() {
         lastPassMs_ = now;
         const int ps = perSlot();
         if (ps > 0 && got_ % ps == 0) pos_ = ((pos_ + sign_) % slots_ + slots_) % slots_;
-        if (fullRun_) learnedArea_ = area_;
+        if (fullRun_ && area_) learnedArea_ = area_;
         fullRun_ = true;
         area_ = 0;
         if (got_ >= want_) {

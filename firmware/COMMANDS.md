@@ -842,7 +842,7 @@ Wiring defaults (change with `PIN`, reboot): motor `motor_a` 25, `motor_b` 26,
 | `GITEM [<type>]` | `OK item "keychain"` | which item type this machine holds; the hub's gacha app routes "give type X" by it |
 | `GCFG <key> <value>` / `GCFG CLEAR` | `OK drop=2` | `magnets` `slots` (pockets) `drop` `speed` (50-1023) `dir` (1/-1) `timeout` `debounce` `settle` (ms) `active_low` (0/1), `intake` (gravity dwell, ms), `overshoot`/`return` (ms) and their `_speed`, `center_speed` (creep into the hall), `advance` (0–100 ms), `first` (pockets of the first dispense, default 2), `first_speed` (its slow speed), `accel`/`decel` (ramp, ms), `brake_at` (start slowing at this % of the learned travel), `seek` (first search leg when the hall was coasted past, ms), `pause` (ms), `fallback` (ms, 0 disables). Magnets must be a whole multiple of pockets. CLEAR restores every setting, including learned advance, and is refused while moving |
 | `GPRIME RESET` | `OK next dispense is the first one` | the wheel is empty again: the next dispense turns `first` pockets at `first_speed`. `GEVENT RESET` does the same; `G?` reports `primed` |
-| `GCFG?` | `{"magnets":4,"slots":4,"drop":2,...,"per_slot":1}` | the settings |
+| `GCFG?` | `{"magnets":4,"slots":4,"drop":1,...,"per_slot":1}` | the settings |
 | `G?` | `{"state":"idle","at_hall":true,"hits":42,"pos":0,"item":"","event":"","open":true,"stock":12,"empty":false,"loaded":12,"given":3,"forced":1,"total":40,"last":{"seq":3,"result":"done","who":"","forced":false,"ms":1830},"cfg":{...},"motor":true}` | everything; the same object is `module` in `INFO` / `/api/status` |
 | `GCOUNT RESET` | `OK lifetime counts cleared` | `hits` and `total` to zero |
 

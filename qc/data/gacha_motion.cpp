@@ -372,6 +372,7 @@ int main() {
         check(m.countSaves == 1 && m.learnedArea_ == 0, "CLEAR also forgets the stored pocket length");
         String speed[] = {"GCFG", "center_speed", "300"}; m.learnedArea_ = 5000; m.config(speed, 3, reply);
         check(m.learnedArea_ == 0 && m.countSaves == 2, "a new creep speed forgets the learned pocket length");
+        m.saves = 1;
         m.state_ = GachaModule::TURNING; m.config(args, 2, reply);
         check(reply == "ERR busy" && removedCfg == 1 && m.saves == 1, "busy CLEAR cannot erase persisted settings");
     }

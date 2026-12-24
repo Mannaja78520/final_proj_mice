@@ -653,7 +653,7 @@ class _Gacha:
                 "given": self.given, "forced": self.forced, "total": self.seq,
                 "last": {"seq": self.seq, "result": self.result, "who": self.who,
                          "forced": self.last_forced, "ms": 300},
-                "cfg": {"magnets": 4, "slots": 4, "drop": 2}, "motor": True}
+                "cfg": {"magnets": 4, "slots": 4, "drop": 1}, "motor": True}
 
     def line(self, cmd):
         c = cmd.strip()
