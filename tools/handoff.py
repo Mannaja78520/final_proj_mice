@@ -684,11 +684,11 @@ def _send(a, popen_fn, git_fn, quota_reader):
             return
         sys.exit("no free AI available")
 
-    if finder.has_git and not first and (is_protected_branch(handoff_fields.current_branch(work))
-                                         or (_named_branch(task) and is_protected_branch(task.branch))):
-        sys.exit("not sent: no branch found for %s (Branch: %s), and no AI may work on main. New work: python "
-                 "tools/handoff.py queue %s. Started work: write its real branch in the file"
-                 % (path.stem, _named_branch(task) or "(nothing)", path.stem))
+    here, named = handoff_fields.current_branch(work) if finder.has_git else "", _named_branch(task)
+    if finder.has_git and not first and (is_protected_branch(here) or (named and here != named)):
+        sys.exit("not sent: no branch found for %s (Branch: %s; this folder is on %s), and no AI may work on main or on "
+                 "another task's branch. New work: python tools/handoff.py queue %s. Started work: write its real "
+                 "branch in the file" % (path.stem, named or "(nothing)", here or "(nothing)", path.stem))
 
     if held:             # keep the order; the watcher hands it over on release or when the owner hits its limit
         if a.dry_run:

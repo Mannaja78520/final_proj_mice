@@ -818,6 +818,13 @@ def _check_worktree_end_to_end(t, ai_watch, Watcher, LeaseDispatcher, AgentRegis
             outs = [send("task-here", "--tier", "normal"), send("task-here", "--tier", "normal", "--dry-run")]
             t.ok(all("no branch found" in o for o in outs) and len(launched) == before,
                  "send from another task's folder never starts it on that task's branch, and --dry-run says the same", str(outs))
+            text = here.read_text(encoding="utf-8")
+            here.write_text(L.set_field(L.set_field(text, "Branch", "claude/task-gone"), "Last commit", "aaaa1111"), encoding="utf-8")
+            before = len(launched)
+            outs = [send("task-here", "--tier", "normal"), send("task-here", "--tier", "normal", "--dry-run")]
+            t.ok(all("no branch found" in o for o in outs) and len(launched) == before,
+                 "a task whose named branch is gone is not started on the branch of the folder it is sent from", str(outs))
+            here.write_text(text, encoding="utf-8")
             for empty in ("", "-"):
                 here.write_text(L.set_field(here.read_text(encoding="utf-8"), "Branch", empty), encoding="utf-8")
                 refusal(lambda: handoff.cmd_queue("task-here", "normal"))
