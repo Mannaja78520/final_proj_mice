@@ -184,7 +184,7 @@ def load(root=None):
 
 def confirm(root, task, units, at):
     """The newest success of `task` without a cost was merged at `at`. release --done records it while the round still
-    runs: a repair may fail and change the files after it. So the time, the file versions and the cost (when known, all
+    runs: a repair may change more files after it. So the time, the files, their versions and the cost (when known, all
     tokens up to `at`) become those of the merge. True when written."""
     path = store_path(root)
     with _locked(path):
@@ -196,7 +196,8 @@ def confirm(root, task, units, at):
                 continue
             if not isinstance(rec, dict) or (rec.get("task"), rec.get("outcome"), rec.get("units")) != (task, "worked", None):
                 continue
-            new_rec = dict(rec, at=at, blobs=blobs(root, rec.get("files") or []))
+            files = sorted(set(rec.get("files") or []) | set(branch_files(root)))
+            new_rec = dict(rec, at=at, files=files, systems=systems_for(root, files), blobs=blobs(root, files))
             if units:
                 new_rec.update(units=int(units), counted=at)
             lines[i] = json.dumps(new_rec, ensure_ascii=False)

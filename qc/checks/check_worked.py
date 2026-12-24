@@ -478,6 +478,39 @@ def _watcher(t, W, tmp):
              "a repair that failed before the merge is not the last word, also when no tokens were reported")
         t.eq(W.changed(w.repo, one[0]), None, "after the merge the lesson has the merged file versions, so it is not called old")
 
+        w = world("repair-other-file", title="Use a queue")
+        worlds.append(w)
+        W.record(w.repo, task="demo", agent="claude", way="Use a queue", outcome="worked", why="", evidence="abc1234",
+                 files=["tools/x.py"], at=at(1).isoformat())
+        (w.repo / "tools" / "y.py").write_text("b = 1\n", newline="\n")
+        CC._git(w.repo, "add", "tools/y.py")
+        CC._git(w.repo, "commit", "-qm", "repair in another file")
+        merge(w, 6)
+        got = W.load(w.repo)
+        t.eq([(r["files"], sorted(k for k, v in r["blobs"].items() if v)) for r in got], [(["tools/x.py", "tools/y.py"],) * 2],
+             "a repair in another file is part of the lesson after the merge")
+
+        w = world("seen-late", title="Use a queue")                                 # sent by hand, done before AI Watch woke up
+        worlds.append(w)
+        w.d.state["deliveries"].clear()
+        W.record(w.repo, task="demo", agent="claude", way="Use a queue", outcome="worked", why="", evidence="abc1234",
+                 files=["tools/x.py"], at=at(1).isoformat())
+        job = w.d.state["auto_jobs"]["demo"]
+        job["started_at"] = at(0).astimezone(dt.timezone.utc).isoformat()
+        w.d.completion.start_record(job, at(2))
+        merge(w, 6)
+        t.eq([(r["way"], r["evidence"]) for r in W.load(w.repo)], [("Use a queue", "abc1234")],
+             "a worker that finished before AI Watch saw it has one success, not two")
+
+        w = world("done-elsewhere")                                                 # a person finished it while the job waited
+        worlds.append(w)
+        w.d.is_done, w.d._requeue_task = (lambda task: True), (lambda *a, **k: True)
+        w.d.completion._free = lambda *a, **k: True
+        job = w.d.state["auto_jobs"]["demo"]
+        w.d.completion._start_next("demo", job, job["agent"], at(5), {}, "WAKE")
+        t.eq(("demo" in w.d.state["deliveries"], "demo" in w.d.state["auto_jobs"]), (False, False),
+             "a task that somebody else finished ends its delivery")
+
         w = world("start-version", on_main=True)
         worlds.append(w)
         first, now_there = (CC._git(w.repo, "rev-parse", r + ":tools/x.py").strip() for r in ("origin/main", "HEAD"))

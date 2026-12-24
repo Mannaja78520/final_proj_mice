@@ -208,8 +208,10 @@ class CompletionTracker:
             job.setdefault("writers", before["writers"])
         job["progress_at"] = _iso(now)
         job.setdefault("started_at", _iso(now))
-        # When this delivery began. It outlives folds and transfers; budget_done ends it.
-        self.d.state.setdefault("deliveries", {}).setdefault(job.get("task", ""), now.astimezone().isoformat())
+        # When this delivery began: the start of the worker, which may be minutes before we see it. It outlives folds and
+        # transfers; budget_done ends it.
+        begun = min(_t(job["started_at"]) or now, now)
+        self.d.state.setdefault("deliveries", {}).setdefault(job.get("task", ""), begun.astimezone().isoformat())
         job["start_work"] = job["work"] = self.work_signature(job)
         job["start_code"] = job["code"] = self.code_signature(job)
         path = Path(job.get("cwd") or self.d.repo_root) / "handoff" / "tasks" / (job.get("task", "") + ".md")
@@ -850,7 +852,8 @@ class CompletionTracker:
             d.event("HANDS_OFF %s: requeue refused" % name)
             return []
         task = L.Task(name, path.read_text(encoding="utf-8"))
-        if d.is_done(task):
+        if d.is_done(task):                                  # somebody else finished it: that delivery is over
+            self.budget_done(name, now)
             jobs.pop(name, None)
             return []
         old = job["agent"]
