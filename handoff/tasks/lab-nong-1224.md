@@ -7,9 +7,9 @@ Conversation:
 Lease-until:
 Status: doing
 Waiting-for:
-Updated: 2026-12-24 13:39 +0700
+Updated: 2026-12-24 13:50 +0700
 Branch: claude/lab-nong-1224
-Last commit: c8c65b60
+Last commit: 4f1a4877
 Plan: -
 
 ## Goal
@@ -31,12 +31,13 @@ Baseline: bae858f0
 | --- | --- | --- | --- | --- |
 | `docs/CHANGELOG.md` | - | modified | not run | 0925eb0b |
 | `docs/changelog/entries/2026-12-24-seq-bad-step.md` | - | added | not run | 38632683 |
+| `docs/experiments/experiment-records.md` | - | modified | not run | uncommitted |
 | `docs/systems/fw-core.md` | - | modified | not run | 0925eb0b |
 | `firmware/src/core/SDStore.cpp` | - | modified | not run | c8c65b60 |
 | `firmware/src/core/SequencePlayer.cpp` | - | modified | not run | 0925eb0b |
 | `firmware/src/core/YamlSafe.h` | - | added | not run | c8c65b60 |
-| `qc/checks/check_qemu_firmware.py` | - | modified | not run | c8c65b60 |
-| `qc/checks/check_seq_steps.py` | - | modified | not run | 0925eb0b |
+| `qc/checks/check_qemu_firmware.py` | - | modified | not run | 4f1a4877 |
+| `qc/checks/check_seq_steps.py` | - | modified | not run | 4f1a4877 |
 
 <One latest row per owned source/generated/test/config/doc file, including additions,
 deletions and renames. Use exact paths; link evidence and label quick/full or
@@ -50,13 +51,12 @@ For this handoff file itself, Commit may be `this checkpoint`.>
 
 ## Done
 - 0925eb0b try/catch: check_qemu_firmware, peripherals, bus passed; OTA to nong 67; a broken step did not reboot it.
+- Lab run 2026-12-24: joints, 4 shows, 5 sequences, audio status, bad-file tests passed on nong 67; raw numbers in docs/experiments/experiment-records.md. c8c65b60 flashed.
 - c8c65b60 empty documents: 123 checks passed (3 QEMU checks, check_firmware_build, check_ota); not yet flashed.
 
 ## Next
-1. Robot run over WiFi with the camera: every joint both ends (accept: POSE? within 1 degree, boots unchanged), the five sequences and four shows (accept: MOVE OK, running false at the end, boots unchanged, motion visible). Raw numbers to docs/experiments/experiment-records.md.
-2. OTA c8c65b60 to nong 67 when the running joint and show pass ends (do not flash mid-run), repeat one show on it (the shipped binary), then play a comment-only-step file and a comment-only-header file (accept: boots unchanged); delete both files.
-3. RS485 ping on COM9 (accept: reply to `#67 PING`); audio play of one track (accept: PLAY answers OK playing and INFO shows module.audio.playing).
-4. python qc/run_qc.py --changed --quiet, push, draft PR.
+1. Push and draft PR; merge needs the other-vendor approval.
+2. RS485: user checks the A/B wires between the CH340 adapter and Nong, then `#67 PING` on COM9.
 
 ## Blocked
 - Second board, gachapon, ears and eyes are not on the bench: not tested.
