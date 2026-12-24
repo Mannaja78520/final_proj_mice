@@ -1,7 +1,7 @@
 ---
 date: 2026-12-25
 kind: improved
-prs: -
+prs: 700
 area: agents
 title: AI helpers look for real problems in every new task and say them before they start
 ---
