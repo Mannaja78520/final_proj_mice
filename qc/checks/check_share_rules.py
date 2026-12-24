@@ -2,11 +2,14 @@
 
 Runs on throwaway git repos in a temp folder. No network and no GitHub: a stand-in takes the pull request calls.
 """
+import contextlib
+import io
 import json
 import re
 import subprocess
 import sys
 import tempfile
+import time
 from pathlib import Path
 
 import qc as F
@@ -45,7 +48,7 @@ class FakeHub:
         self.calls.append(("open", repo, text))
         return "pr/" + repo, ""
 
-    def renew(self, repo, url, text, label):
+    def renew(self, repo, url, text):
         self.calls.append(("renew", repo, text))
 
 
@@ -117,7 +120,7 @@ def rounds(t, box):
     g(mice, "init", "-q", "-b", "main")
     source = {S.CONFIG: "// note\n" + json.dumps(CFG), "config/split_apps.json": json.dumps(
                   {"core": {"repo": "mice-core"}, "apps": {"demo": {"split_on": "2026-12-11"}}}),
-              "AI_RULES.md": "shared rules 1\n", "CLAUDE.md": "claude 1\n", "AGENTS.md": "agents 1\n", "GEMINI.md": "gemini 1\n",
+              "AI_RULES.md": "shared rules 1\n", "CLAUDE.md": "claude 1\n", "AGENTS.md": "agents 1\n", "GEMINI.md": "gemini 1\r\n",
               ".agents/skills/one/SKILL.md": "skill 1\n", ".agents/skills/two/SKILL.md": "not sent\n",
               "tools/shared_rules/friend_rules.md": "friend rules 1\n", "tools/shared_rules/a.md": "read the rules\n",
               "tools/shared_rules/skills_readme.md": "list\n",
@@ -176,7 +179,69 @@ def rounds(t, box):
     t.eq((split / "qc/run_qc.py").read_bytes(), b"qc 1\n", "a split app gets the QC script that skips the skills")
     t.eq(set(json.loads((split / S.RECORD).read_text(encoding="utf-8"))["files"]),
          {"AGENTS.md", "GEMINI.md", "AI_RULES.md", "qc/run_qc.py", ".agents/skills/one/SKILL.md", S.README}, "the record lists what we sent, not the kept file")
+    t.eq(json.loads((split / S.RECORD).read_text(encoding="utf-8"))["kept"], ["CLAUDE.md"], "and names the kept file apart, for tools/publish_split.py")
+    t.ok(b"\r" not in (split / "GEMINI.md").read_bytes(), "a rule file stored with Windows line ends arrives with plain ones", "")
     t.contains(go("split"), "up to date", "a second run changes nothing")
+
+    put(mice, {".agents/skills/one/old.md": "a page we stop sending\n"})
+    go("split")
+    merge(box, hub, "split")
+    t.ok((split / ".agents/skills/one/old.md").exists(), "a new page of a skill arrives", "")
+    put(mice, {".agents/skills/one/old.md": None})
+    t.contains(go("split"), "0 new, 0 updated, 1 removed", "a page we no longer send is taken away again")
+    merge(box, hub, "split")
+    t.ok(not (split / ".agents/skills/one/old.md").exists() and (split / "AGENTS.md").exists(), "only that page is gone after the merge", "")
+
+
+def hourly(t, box):
+    """The run the watchdog starts: when it waits, what it skips, what it tries again."""
+    mice, hub, sent, fail = box / "mice", FakeHub(box), [], set()
+    g(mice, "remote", "add", "origin", str(mice))
+    (mice / ".git" / "info" / "exclude").write_text(".local/\n", encoding="utf-8")
+
+    def send(src, entry, hub, again=False, dry=False):
+        sent.append(entry["repo"])
+        if entry["repo"] in fail:
+            raise S.Failed("no network")
+        return "up to date."
+
+    def tick(**kw):
+        sent.clear()
+        code = S.run(mice, hub, **kw)
+        return code, list(sent)
+
+    def minutes():
+        when = S.dt.datetime.fromisoformat((mice / S.NEXT).read_text(encoding="utf-8"))
+        return round((when - S.dt.datetime.now().astimezone()).total_seconds() / 60)
+
+    both, real, state = ["x/friend", "x/split"], S.send, mice / ".local" / "share_rules.json"
+    S.send = send
+    try:
+        with contextlib.redirect_stdout(io.StringIO()):
+            state.parent.mkdir(exist_ok=True)
+            state.write_text(json.dumps({"sent_at": time.time()}), encoding="utf-8")
+            t.eq(tick(), (0, []), "a change of a minute ago waits for the last change")
+            t.eq((tick(dry=True)[1], "repos" in json.loads(state.read_text(encoding="utf-8"))), (both, False), "show looks at all and notes nothing")
+            state.unlink()
+            fail.add("x/split")
+            t.eq((tick(), minutes()), ((1, both), 30), "one repo that fails does not stop the others, and the next try is sooner")
+            t.ok("sent_at" not in json.loads(state.read_text(encoding="utf-8")), "a round with a failure does not count as sent", "")
+            fail.clear()
+            t.eq((tick(), minutes()), ((0, ["x/split"]), 60), "the next round looks only at the repo that failed")
+            state.write_text(json.dumps(dict(json.loads(state.read_text(encoding="utf-8")), sent_at=0)), encoding="utf-8")
+            t.eq(tick(), (0, []), "nothing new: no repo is copied again every hour")
+            t.eq(tick(now=True), (0, both), "asked by hand, it looks at every repo")
+            old = json.loads(state.read_text(encoding="utf-8"))
+            old["sent_at"] = old["repos"]["x/friend"]["looked"] = 0
+            state.write_text(json.dumps(old), encoding="utf-8")
+            t.eq(tick(), (0, ["x/friend"]), "once a day it looks again anyway")
+            put(mice, {S.CONFIG: json.dumps(dict(CFG, quiet_hours=0))})
+            t.eq(tick(), (0, both), "a change to the list of repos is a change too")
+            put(mice, {S.CONFIG: json.dumps(dict(CFG, enabled=False))})
+            t.eq(tick(), (0, []), "switched off in the config, it sends nothing")
+            t.ok(not (mice / ".local" / "share_rules.lock").exists(), "the lock is gone after each run", "")
+    finally:
+        S.send = real
 
 
 def real_files(t):
@@ -205,6 +270,7 @@ def run(t):
     with tempfile.TemporaryDirectory(prefix="qc_share_", ignore_cleanup_errors=True) as d:
         root = Path(d)
         rounds(t, root)
+        hourly(t, root)
         lock = S.take_lock(root)
         t.ok(lock and S.take_lock(root) is None, "two runs never work at the same time", "")
     real_files(t)

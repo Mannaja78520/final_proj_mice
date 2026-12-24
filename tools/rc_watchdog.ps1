@@ -352,6 +352,7 @@ try {
             $shareDue = $true
             try { if ((Test-Path $shareFile) -and [datetimeoffset]::Parse((Get-Content -Raw -Path $shareFile).Trim(), [cultureinfo]::InvariantCulture) -gt [datetimeoffset]::Now) { $shareDue = $false } } catch {}
             if ($shareDue) {
+                if (-not (Test-Path $LocalDir)) { New-Item -ItemType Directory -Path $LocalDir | Out-Null }
                 # the time is written before the start: this script runs every few minutes and must not start a second one
                 [System.IO.File]::WriteAllText($shareFile, [datetimeoffset]::Now.AddHours(1).ToString("yyyy-MM-ddTHH:mm:sszzz", [cultureinfo]::InvariantCulture))
                 $psiShare = New-Object System.Diagnostics.ProcessStartInfo

@@ -90,17 +90,20 @@ class Source:
         self._history = None
 
     def text(self, path):
-        return git(self.root, "show", "%s:%s" % (self.sha, path)).decode("utf-8")
+        """With plain line ends, as split_app.write() makes them: some rule files are stored with Windows ones."""
+        return git(self.root, "show", "%s:%s" % (self.sha, path)).decode("utf-8").replace("\r\n", "\n")
 
     def sources(self):
         """The MICE paths that can change what a repo gets."""
-        out = [".agents/skills/" + s for s in self.cfg["skills"]] + ["tools/shared_rules", "tools/split_template", *split_app.RULE_FILES]
+        out = [CONFIG, "config/split_apps.json"] + [".agents/skills/" + s for s in self.cfg["skills"]] + ["tools/shared_rules", "tools/split_template", *split_app.RULE_FILES]
         for kind in self.cfg["kinds"].values():
             out += list(kind["files"].values()) + list(kind.get("if_missing", {}).values())
         return sorted(set(out))
 
-    def changed_at(self):
-        return int(git(self.root, "log", "-1", "--format=%ct", self.sha, "--", *self.sources()).strip() or 0)
+    def changed(self):
+        """(time, commit) of the last change to anything a repo gets."""
+        when, _, commit = git(self.root, "log", "-1", "--format=%ct %H", self.sha, "--", *self.sources()).decode().strip().partition(" ")
+        return int(when or 0), commit
 
     def history(self):
         """Every blob id the shared files ever had in MICE: an older copy in a repo is ours, not an edit."""
@@ -181,7 +184,7 @@ def prepare(src, entry, url, box):
     files = {p: s for p, s in record.items() if p in want}          # a kept file stays on the list as we last sent it
     files.update({p: ids[p] for p in ids if p in writes or tip.get(p, ("", ""))[1] == ids[p]})
     body = json.dumps({"about": "Files MICE sent here (tools/share_rules.py). A file edited here is kept and never overwritten.",
-                       "from": src.sha, "files": files}, indent=1, sort_keys=True) + "\n"
+                       "from": src.sha, "files": files, "kept": todo["kept"]}, indent=1, sort_keys=True) + "\n"
     lines.append("100644 %s\t%s" % (git(repo, "hash-object", "-w", "--stdin", data=body.encode()).decode().strip(), RECORD))
     lines += ["0 %s\t%s" % ("0" * 40, p) for p in todo["delete"]]
     git(repo, "read-tree", base)
@@ -234,9 +237,9 @@ class GitHub:
         url = gh("pr", "create", "-R", repo, "--head", branch, "--title", title, "--body-file", "-", data=text.encode("utf-8")).strip()
         return url, self.label(repo, url, label)
 
-    def renew(self, repo, url, text, label):
+    def renew(self, repo, url, text):
+        """The label is not set again: a person who took it off wants to hold the pull request."""
         gh("pr", "edit", url, "-R", repo, "--body-file", "-", data=text.encode("utf-8"))
-        self.label(repo, url, label)
 
     def label(self, repo, url, label):
         try:
@@ -278,7 +281,7 @@ def send(src, entry, hub, again=False, dry=False):
         git(clone, "push", "-q", "--force-with-lease=%s:%s" % (ref, old), "origin", "%s:%s" % (commit, ref))
         text = body(entry, todo)
         if last and last["state"] == "OPEN":
-            hub.renew(repo, last["url"], text, label)
+            hub.renew(repo, last["url"], text)
             return "renewed %s: %s.%s" % (last["url"], count, kept)
         url, note = hub.open(repo, branch, "Update shared AI rules and skills from MICE", text, label)
         return "opened %s: %s.%s%s" % (url, count, kept, note)
@@ -349,24 +352,31 @@ def _run(root, hub, part, now, again, dry):
         state = json.loads(state_file.read_text(encoding="utf-8"))
     except (OSError, ValueError):
         state = {}
+    changed_at, commit = src.changed()
     if not dry:
         write_next(root, src.cfg["every_minutes"])
         if not src.cfg["enabled"] and not now:
             print("switched off in", CONFIG)
             return 0
-        if not now and not due(src.cfg, src.changed_at(), state.get("sent_at", 0), time.time()):
+        if not now and not due(src.cfg, changed_at, state.get("sent_at", 0), time.time()):
             print("the rules changed less than %s hours ago: waiting for the last change" % src.cfg["quiet_hours"])
             return 0
     bad, repos = 0, state.setdefault("repos", {})
     for entry in src.cfg["repos"]:
         if part.lower() not in entry["repo"].lower():
             continue
+        before = repos.get(entry["repo"], {})
+        if not (dry or now or again) and before.get("done") == commit and time.time() - before.get("looked", 0) < src.cfg["max_wait_hours"] * 3600:
+            continue                    # this version was handled there: one look a day is enough, not one clone an hour
+        done = commit
         try:
             line = send(src, entry, hub, again, dry)
         except (Failed, OSError, ValueError, KeyError, subprocess.TimeoutExpired) as e:
-            bad, line = bad + 1, "FAILED: %s" % e
+            bad, line, done = bad + 1, "FAILED: %s" % e, ""
         print("%s: %s" % (entry["repo"], line), flush=True)
-        repos[entry["repo"]] = {"at": dt.datetime.now().astimezone().isoformat(timespec="seconds"), "from": src.sha[:8], "said": line}
+        if dry:
+            continue
+        repos[entry["repo"]] = {"done": done, "looked": time.time(), "at": dt.datetime.now().astimezone().isoformat(timespec="seconds"), "from": src.sha[:8], "said": line}
     if not dry:
         if not bad and not part:
             state["sent_at"] = time.time()

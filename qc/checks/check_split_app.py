@@ -78,8 +78,15 @@ def sync(t, split_app, built):
          and not (repo / "CHANGELOG.md").exists(), "after the sync the repo's own work is still there")
     record = repo / split_app.SHARED_RECORD
     record.parent.mkdir(parents=True, exist_ok=True)
-    record.write_text('{"files": {"index.html": "x"}}', encoding="utf-8")
+    record.write_text('{"files": {"index.html": "x"}, "kept": ["CLAUDE.md"]}', encoding="utf-8")
     (repo / "index.html").write_text("newer, from share_rules", encoding="utf-8")
+    (repo / "CLAUDE.md").write_text("their own rules", encoding="utf-8")
+    man = repo / split_app.SPLIT_MANIFEST
+    old = man.read_bytes()
+    man.unlink()                                           # the live app repos have no such record yet
+    t.ok("CLAUDE.md" not in sum((v for v in publish_split.plan_update(repo, fresh).values() if isinstance(v, list)), []),
+         "a rule file edited there before the first send is not replaced by the sync either")
+    man.write_bytes(old)
     t.ok("index.html" not in sum((v for v in publish_split.plan_update(repo, fresh).values() if isinstance(v, list)), []),
          "sync leaves the files tools/share_rules.py sends alone, so the two never undo each other")
     shutil.rmtree(box, ignore_errors=True)

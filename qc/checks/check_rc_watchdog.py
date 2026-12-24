@@ -212,6 +212,8 @@ def run(t):
     t.ok("elseif (-not $awStop -and -not $awRunning)" in wd_txt and "idle_improve.py')`\" run" in wd_txt,
          "rc_watchdog.ps1 asks for an idle improvement only when AI Watch is neither running nor switched off", "")
     due, start_at = wd_txt.find("WriteAllText($shareFile"), wd_txt.find("Process]::Start($psiShare)")
+    t.ok("New-Item -ItemType Directory -Path $LocalDir" in wd_txt[wd_txt.find("if ($shareDue)"):due],
+         "rc_watchdog.ps1 makes .local first, so a new checkout does not lose its first send", "")
     t.ok("share_rules.py')`\" run" in wd_txt and 0 < due < start_at,
          "rc_watchdog.ps1 sends changed rules to the other repos, and writes the next time before it starts", "")
     dated = [line for line in wd_txt.splitlines() if "[datetimeoffset]::Parse(" in line or "Now.AddHours(1).ToString(" in line]
