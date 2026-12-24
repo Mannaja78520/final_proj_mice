@@ -4,12 +4,12 @@
 Owner: claude
 Kind: project
 Conversation: project-thread-laptop
-Lease-until: 2026-12-25 01:18 +0700
+Lease-until: 2026-12-25 01:43 +0700
 Status: doing
 Waiting-for:
-Updated: 2026-12-25 00:33 +0700
+Updated: 2026-12-25 00:58 +0700
 Branch: claude/voice-laptop-checks-1224
-Last commit: 49bc3f4e
+Last commit: 89697c17
 Plan: -
 
 ## Goal
@@ -29,9 +29,15 @@ Baseline: a60fbf1c
 | File | Change | State | Verification | Commit |
 | --- | --- | --- | --- | --- |
 | `apps/voice/answerer.py` | the prompt no longer adds คุณ before a name such as พี่บอส | modified | QC --changed | 49bc3f4e |
-| `docs/CHANGELOG.md` | - | modified | not run | 49bc3f4e |
+| `apps/voice/user_voice.py` | - | modified | not run | uncommitted |
+| `config/voice_clips.json` | - | modified | not run | uncommitted |
+| `docs/CHANGELOG.md` | - | modified | not run | uncommitted |
 | `docs/changelog/entries/2026-12-24-voice-title-once.md` | - | added | not run | 49bc3f4e |
+| `docs/changelog/entries/2026-12-25-voice-gpu-wait.md` | - | added | not run | uncommitted |
+| `docs/experiments/experiment-records.md` | - | modified | not run | uncommitted |
+| `main_python/resource_hardware.py` | - | modified | not run | uncommitted |
 | `qc/checks/check_voice_styles.py` | check for it | modified | QC --changed | 49bc3f4e |
+| `qc/checks/check_voice_user_clips.py` | - | modified | not run | uncommitted |
 
 ## Facts found
 - Manner wording reaches model answers only, not saved answers (answerer.py `_think_prompt`).
@@ -44,13 +50,18 @@ Baseline: a60fbf1c
 
 - 2026-12-25 user: all the Microsoft samples sound too AI; asks if the natural voice they tried is gone.
 - It is not gone: `.local/tts_spark` in the main folder is a junction to D:\moved_from_E\tts_spark, which no longer exists; the whole install (12 GB) is at D:\Projects\MICE\backups\moved_from_E\tts_spark. So the feeling voice and the six saved voices do not start on this PC.
-- Started from that folder (`server.py --runtime`), it answers; it chose the CPU here (25-40 s a line) although torch sees the RTX 5070 Ti. Why is not checked.
+- 2026-12-25 link repointed to D:\Projects\MICE\backups\moved_from_E\tts_spark (old target D:\moved_from_E\tts_spark).
+- CPU cause: the GPU query gave up after 1.5 s; a sleeping GPU answers in 2.3 s. Now 5 s; 0.9-5.1 s a line.
+- Own voice is on for this PC only (voice/own_voice.json + speaker.json in the active character folder, ignored by Git); tokens from speaker_B. Default voice unchanged.
 - The old `scratch/voice-human|clear|a45-24` sample folders were not found on D: or E:.
 - New samples (PC only): .local/voice-samples-2026-12-25 in the main folder.
 
+- 2026-12-25 check_voice_user_clips failed twice: (1) a broken own_voice.json raised registry.RegistryError, which is not a ValueError; fixed in user_voice.py. (2) "a broken own_voice.json changes nothing": wrong idea was that `off` and `on_ref` keep their own settings; they share one temp voice_clips.json, so the test itself was wrong. Fixed by writing the settings right before each assertion.
+
 ## Next
-1. User picks a voice from the samples; hears it on the robot speaker.
-2. User decides: fix the Ollama models folder; better teasing by saved answers or a bigger/online model.
+1. Full changed QC, PR, merge; update the main folder and restart the hub if it runs this code.
+2. User picks a voice on the Voice page; hears it on the robot speaker.
+3. User decides: fix the Ollama models folder; better teasing by saved answers or a bigger/online model.
 
 ## Blocked
-- Nothing; both choices are the user's.
+- Nothing.
