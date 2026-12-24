@@ -35,17 +35,18 @@ claude 2026-12-24 (claude/gacha-bench): PR with smooth stop + live status (sim a
 mechanism). Next: after the user confirms wiring, flash gacha-1 (warn first), set overshoot 0 / return 0,
 test one pocket and a game-win dispense.
 Files (why; how checked):
-- apps/gacha/help/en.html (page and help text, 4 languages; web and i18n checks, check_docs)
-- apps/gacha/help/ja.html (page and help text, 4 languages; web and i18n checks, check_docs)
-- apps/gacha/help/th.html (page and help text, 4 languages; web and i18n checks, check_docs)
-- apps/gacha/help/zh.html (page and help text, 4 languages; web and i18n checks, check_docs)
-- apps/gacha/index.html (page and help text, 4 languages; web and i18n checks, check_docs)
-- apps/gacha/lang/ja.json (page and help text, 4 languages; web and i18n checks, check_docs)
-- apps/gacha/lang/th.json (page and help text, 4 languages; web and i18n checks, check_docs)
-- apps/gacha/lang/zh.json (page and help text, 4 languages; web and i18n checks, check_docs)
-- docs/PLAN.html (test of the change above; run by QC)
-- docs/experiments/experiment-records.md (test of the change above; run by QC)
-- docs/plan_state.js (test of the change above; run by QC)
+- apps/gacha/help/en.html (page, live status and help in 4 languages; web and i18n checks, check_docs)
+- apps/gacha/help/ja.html (page, live status and help in 4 languages; web and i18n checks, check_docs)
+- apps/gacha/help/th.html (page, live status and help in 4 languages; web and i18n checks, check_docs)
+- apps/gacha/help/zh.html (page, live status and help in 4 languages; web and i18n checks, check_docs)
+- apps/gacha/index.html (page, live status and help in 4 languages; web and i18n checks, check_docs)
+- apps/gacha/lang/ja.json (page, live status and help in 4 languages; web and i18n checks, check_docs)
+- apps/gacha/lang/th.json (page, live status and help in 4 languages; web and i18n checks, check_docs)
+- apps/gacha/lang/zh.json (page, live status and help in 4 languages; web and i18n checks, check_docs)
+- docs/CHANGELOG.md (change-log entry and web look proof; check_changelog)
+- docs/changelog/entries/2026-12-24-gacha-live-status.md (change-log entry and web look proof; check_changelog)
+- docs/changelog/entries/2026-12-24-gacha-smooth-stop.md (change-log entry and web look proof; check_changelog)
+- docs/changelog/looks/gacha-bench.json (change-log entry and web look proof; check_changelog)
 - firmware/COMMANDS.md (command and settings reference; check_docs, firmware build)
 - firmware/config/commands.json (command and settings reference; check_docs, firmware build)
 - firmware/config/esp32_hardware_gacha_module.h (command and settings reference; check_docs, firmware build)
@@ -53,14 +54,15 @@ Files (why; how checked):
 - firmware/src/modules/gacha/GachaModule.cpp (motion and status; check_gacha_motion, native tests)
 - firmware/src/modules/gacha/GachaModule.h (motion and status; check_gacha_motion, native tests)
 - firmware/src/web/WebUI.h (motion and status; check_gacha_motion, native tests)
-- firmware/test/test_logic/test_main.cpp (motion and status; check_gacha_motion, native tests)
-- handoff/tasks/lab-nong-1224.md (test of the change above; run by QC)
-- handoff/tasks/web-audit-jump-1218.md (test of the change above; run by QC)
-- qc/checks/check_gacha_motion.py (test of the change above; run by QC)
-- qc/checks/check_visual_language.py (test of the change above; run by QC)
-- qc/data/gacha_motion.cpp (test of the change above; run by QC)
-- qc/lib/fake_serial.py (test of the change above; run by QC)
-- shared/web/MICE.css (test of the change above; run by QC)
+- firmware/test/test_logic/test_main.cpp (native tests)
+- handoff/tasks/gachapon.md (this task)
+- qc/checks/check_gacha_motion.py (tests of the change above)
+- qc/data/gacha_motion.cpp (tests of the change above)
+- qc/lib/fake_serial.py (tests of the change above)
+
+Added 2026-12-24 after the user reported it: a magnet the holder slid back past is not counted again
+(check_gacha_motion fails without the fix). Still to do on the mechanism: flash gacha-1, check `GCFG?`
+says drop 1 (old saved settings can say 2), then several prizes in a row.
 
 ## Done
 - A47-1 firmware written: firmware/src/modules/gacha/, env mice_gacha builds (71.3% flash), web cards, COMMANDS.md, commands.json, native tests. Not on hardware.
@@ -103,3 +105,12 @@ Files (why; how checked):
 
 ## Blocked
 - A47-5 needs the board on the bench (user).
+
+## Plan review
+- Round 1, gemini: CHANGES
+  - 1. Unrelated work from other branches is mixed into [gachapon.md](file:///E:/final_proj/MICE/mice_system/.staging/gacha-bench/handoff/tasks/gachapon.md#L44-L61) (`lab-nong-1224.md`, `web-audit-jump-1218.md`, [MICE.css](file:///E:/final_proj/MICE/mice_system/.staging/gacha-bench/shared/web/MICE.css), [experiment-records.md](file:///E:/final_proj/MICE/mice_system/.staging/gacha-bench/docs/experiments/experiment-records.md), `PLAN.html`, `plan_state.js`, all mislabeled as QC tests) while omitting the actual changelog entries; rebase onto clean `origin/main` so PR 674 and `lab-nong-1224` are not overwritten or conflicted.
+  - 2. Stale `learnedArea_` bug in [GachaModule.cpp](file:///E:/final_proj/MICE/mice_system/.staging/gacha-bench/firmware/src/modules/gacha/GachaModule.cpp#L609-L656): `GCFG CLEAR` clears `learnedArea_` in RAM but skips `saveCounts()` (`area` at [GachaModule.cpp](file:///E:/final_proj/MICE/mice_system/.staging/gacha-bench/firmware/src/modules/gacha/GachaModule.cpp#L790)), so rebooting reloads the old value ([GachaModule.cpp](file:///E:/final_proj/MICE/mice_system/.staging/gacha-bench/firmware/src/modules/gacha/GachaModule.cpp#L838)); `GCFG` changes to `magnets`/`slots`/`dir`/`center_speed`/`active_low` never reset `learnedArea_`, and `pwm_ <= dead` ([GachaModule.cpp](file:///E:/final_proj/MICE/mice_system/.staging/gacha-bench/firmware/src/modules/gacha/GachaModule.cpp#L93-L95), [GachaModule.cpp](file:///E:/final_proj/MICE/mice_system/.staging/gacha-bench/firmware/src/modules/gacha/GachaModule.cpp#L333)) zeroes it out, breaking smooth braking.
+  - 3. Instant motor reversal in `GCALIB` at [GachaModule.cpp](file:///E:/final_proj/MICE/mice_system/.staging/gacha-bench/firmware/src/modules/gacha/GachaModule.cpp#L217-L223): `CALIB_SPAN` calls `motorOff()` and immediately calls `motor_->spin(-dir_ * centerSpeed_)` on the same tick with no rest phase (unlike `CALIB_REVERSE -> CALIB_REST`).
+  - 4. Missed bench NVS step in [gachapon.md](file:///E:/final_proj/MICE/mice_system/.staging/gacha-bench/handoff/tasks/gachapon.md#L33): flashing `gacha-1` preserves old NVS `drop` ([GachaModule.cpp](file:///E:/final_proj/MICE/mice_system/.staging/gacha-bench/firmware/src/modules/gacha/GachaModule.cpp#L802)), which previously defaulted to `2` ([COMMANDS.md](file:///E:/final_proj/MICE/mice_system/.staging/gacha-bench/firmware/COMMANDS.md#L835)), so setting only `overshoot 0 / return 0` leaves later dispenses turning 2 pockets instead of 1 — also set `GCFG drop 1` (or `GCFG CLEAR` after fixing `area` persistence).
+  - 5. Missed UI parity and polling bug: [WebUI.h](file:///E:/final_proj/MICE/mice_system/.staging/gacha-bench/firmware/src/web/WebUI.h#L511-L570) lacks a `GPRIME RESET` control and neither UI shows `primed`; [index.html](file:///E:/final_proj/MICE/mice_system/.staging/gacha-bench/apps/gacha/index.html#L526-L546) polls `/api/gacha` every 2s across all tabs (querying every board even off `machines`) and sets green `"Live again"` on recovery even when 0 machines answer.
+  - 6. Missing tests: [check_gacha_motion.py](file:///E:/final_proj/MICE/mice_system/.staging/gacha-bench/qc/checks/check_gacha_motion.py#L32-L41) and [gacha_motion.cpp](file:///E:/final_proj/MICE/mice_system/.staging/gacha-bench/qc/data/gacha_motion.cpp#L302-L320) never test `GDISPENSE`, `GPRIME RESET`, `GEVENT RESET` (`primed_` on `done`/`timed`/`jam`/`stopped`) or `GCFG`/`CLEAR` for the 6 new keys and `learnedArea_`; [check_gacha_ui.py](file:///E:/final_proj/MICE/mice_system/.staging/gacha-bench/qc/checks/check_gacha_ui.py) never tests `pollLive()`, `Magnets passed`/`Board`, the 6 new tuning inputs, or `GPRIME RESET`.

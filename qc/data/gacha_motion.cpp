@@ -369,6 +369,9 @@ int main() {
         check(m.saves == 1 && m.stock_ == 7 && m.given_ == 4, "CLEAR persists settings without changing stock/counts");
         check(m.intakeDwellMs_ == GACHA_INTAKE_DWELL_MS && m.advanceMs_ == GACHA_CENTER_ADVANCE_MS,
               "CLEAR restores intake and learned advance defaults");
+        check(m.countSaves == 1 && m.learnedArea_ == 0, "CLEAR also forgets the stored pocket length");
+        String speed[] = {"GCFG", "center_speed", "300"}; m.learnedArea_ = 5000; m.config(speed, 3, reply);
+        check(m.learnedArea_ == 0 && m.countSaves == 2, "a new creep speed forgets the learned pocket length");
         m.state_ = GachaModule::TURNING; m.config(args, 2, reply);
         check(reply == "ERR busy" && removedCfg == 1 && m.saves == 1, "busy CLEAR cannot erase persisted settings");
     }

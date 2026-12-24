@@ -516,7 +516,7 @@ class GachaApp extends (window.MICE && window.MICE.App ? window.MICE.App : Objec
 
   // Keeps the live cells fresh without redrawing the inputs someone may be typing in.
   async pollLive() {
-    if (this.polling || document.hidden || !this.S || !this.S.machines.length) return;
+    if (this.polling || document.hidden || !this.S || !this.S.machines.length || !this.$("mTable").offsetParent) return;
     this.polling = true;
     try {
       const a = await MICE.Api.get("/api/gacha", {timeout: 15000});
