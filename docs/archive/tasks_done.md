@@ -86,3 +86,4 @@ file stays in the git history: `git log --diff-filter=D -- handoff/tasks/<task>.
 | 2026-12-24 10:18 +0700 | `worked-watch-1224` | PR 661 merged 2026-12-24 | Nothing in these tasks. The second full VM install test continues in deploy-full-1223. |
 | 2026-12-24 10:18 +0700 | `install-verify-1224` | PR 663 merged 2026-12-24 | Nothing in these tasks. The second full VM install test continues in deploy-full-1223. |
 | 2026-12-24 10:18 +0700 | `full-install-test-shows-that-1224-072311` | PR 662 merged 2026-12-24 | Nothing in these tasks. The second full VM install test continues in deploy-full-1223. |
+| 2026-12-24 13:18 +0700 | `idle-improve-1224` | PR 664 merged 2026-12-24 | nothing |
