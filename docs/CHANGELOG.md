@@ -57,9 +57,8 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Numbers:* -
   - *By:* 2026-12-24 00:21 claude - Games can show a codename for a visitor who is not registered
 - AI tools log in to boards and the hub with the login saved on this PC — `hub`
-  - *Problem:* (optional, notable items only) what was wrong, one line.
-  - *Method:* (optional) how we solved it, one line.
-  - *Numbers:* (optional) measured before/after; link docs/experiments/.
+  - *Problem:* the login helper lived in a folder on one PC that git ignores, so other AIs did not know it and asked the user to log in.
+  - *Method:* tools/board_login.py reads the login saved in Windows, tries once, never shows it, and prints one line for a person when it is missing or refused. The lab tests use it.
   - *By:* 2026-12-24 20:51 claude - AI tools log in to boards and the hub with the login saved on this PC
 - One report of what every AI is doing, what failed and what got done — `tools`
   - *Problem:* no single place showed what each AI did overnight, what failed and which memory notes went stale.
