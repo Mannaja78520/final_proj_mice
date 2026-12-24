@@ -210,4 +210,7 @@
   <div class="f"><h3>独立运行或与其他 MICE 应用共享摄像头<span class="tag t-new">new</span></h3>
     <p>人脸监听服务可在没有 MICE Hub 或 Camera 应用的情况下独立运行，并通过 <code>GET /health</code> 返回带版本号的健康状态（<code>schemaVersion</code>、<code>standalone</code>、<code>hubPresent</code>、<code>cameraAppPresent</code>）。当 MICE Camera 应用运行时，人脸服务会读取其共享视频流；若未打开 Camera 应用，首个应用占用物理摄像头，第二个应用会显示提示信息，提醒安装或打开 MICE Camera 应用以共享摄像头。</p>
   </div>
+  <div class="f"><h3>游戏和拍照亭共用一个地点<span class="tag t-new">new</span></h3>
+    <p>在 Reconize 中设置每个摄像头的地点（CCTV 页面的 <b>Places and linked apps</b>）。游戏或拍照亭按地点查询：在 <code>/api/faces/present</code> 后加上 <code>?zone=Central%20hall</code>。多个程序可以同时查询同一地点，每个程序也可以单独使用。<code>/api/faces/zones</code> 列出所有地点。需要支持地点设置的 Reconize 版本。</p>
+  </div>
 </section>
