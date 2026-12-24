@@ -95,6 +95,10 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Method:* all firmware YAML reading goes through core/YamlSafe.h, which turns the throw into a skipped step or an error reply.
   - *Numbers:* emulated ESP32, one broken step: before = abort and reboot, after = step skipped, board keeps running.
   - *By:* 2026-12-24 13:21 claude - A broken step in a sequence is skipped instead of restarting the robot
+- The Write over WiFi button is translated — `home`
+  - *Problem:* on the home page in zh and ja the firmware button still said Write over WiFi in English.
+  - *Method:* added the missing zh, ja and th strings to shared/web/lang.
+  - *By:* 2026-12-24 13:26 claude - The Write over WiFi button is translated
 - The installer waits for the face app and installs Photobooth again — `installer`
   - *Problem:* in an empty Windows test PC the installer ended red. Photobooth's own setup refused to run because their main has a new folder layout, and the face app got only 45 seconds for its first start, with no reason shown when it failed.
   - *Method:* Photobooth's setup now runs from the release it belongs to and the app is then updated to main; the last check waits up to 5 minutes for the face app and, when it stops, shows the end of its log.
