@@ -47,6 +47,11 @@ def topic_of(text, data=None):
     return None
 
 
+def gesture_for(text, data=None):
+    """The arm gesture of `text`'s topic (config/gestures.json), or ""."""
+    return str((topic_of(text, data) or {}).get("gesture") or "")
+
+
 def line_for(topic, me, end, name="", last=None, choose=random.choice):
     """One line of `topic` in this voice's words, never the same twice running.
     `last` is a dict the caller keeps: topic id -> the line said last."""

@@ -9,6 +9,7 @@ TITLE = "teasing lines: small talk only, this voice's words, no repeat"
 sys.path.insert(0, str(F.CODE / "apps" / "voice"))
 import teasing                                        # noqa: E402
 import speaker                                        # noqa: E402
+import spoken_form                                    # noqa: E402
 
 
 def run(t):
@@ -51,3 +52,32 @@ def run(t):
     t.ok((got.get("answer") or {}).get("lines"), "an old copy still gets the shipped answer block", got)
     got = Old({"says": "x", "answer": {}}).style_choice("playful")[1]
     t.eq(got.get("answer"), {}, "a character can switch it off")
+
+    # น้อง MICE (2026-12-25): one self-word per voice, the written word said right.
+    class Voice(speaker.Speaker):
+        def __init__(self, gender):
+            self.cfg, self.g = {}, gender
+
+        def styles(self):
+            return {"styles": {"playful": {"answer": {"pronounByGender": {"female": "หนู", "male": "ผม"}}}},
+                    "default": "playful"}
+
+        def style_choice(self, style=None):
+            return "playful", self.styles()["styles"]["playful"]
+
+        def voice_gender(self, lang):
+            return self.g
+
+        def answer_cfg(self):
+            return {}
+
+        def people(self):
+            return {"agree": {"th": {"female": {"particle": "ค่ะ", "pronoun": "ดิฉัน"},
+                                     "male": {"particle": "ครับ", "pronoun": "ผม"}}}}
+
+    t.eq(Voice("female").manner_answer("th")[:2], ("ค่ะ", "หนู"), "a girl's voice says หนู")
+    t.eq(Voice("male").manner_answer("th")[:2], ("ครับ", "ผม"), "a boy's voice says ผม")
+    t.eq(spoken_form.spoken("ผมน้อง MICE ครับ", "th"), "ผมน้องไมซ์ ครับ", "MICE is said ไมซ์")
+    t.eq(spoken_form.spoken("MICEHUB", "th"), "MICEHUB", "a longer word is left alone")
+    for topic in data["topics"]:
+        t.ok(teasing.gesture_for(topic["match"][0], data), "%s: has a gesture" % topic["id"])

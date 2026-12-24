@@ -106,6 +106,7 @@ from face_history import HistoryCursor, local_when    # noqa: E402
 sys.path.insert(0, str(CODE / "apps" / "voice"))
 import providers                                     # noqa: E402
 import first_part                                    # noqa: E402
+import teasing                                       # noqa: E402
 import local_ai                                      # noqa: E402
 from profiles import Profiles, ProfileError, guarded, SharedLock  # noqa: E402
 from user_voice import UserVoice, PERSON as USER_PERSON  # noqa: E402
@@ -952,6 +953,9 @@ class VoiceHandler(BaseHTTPRequestHandler):
             line = self.brain.teasing_line(question, person, eff_lang)
             if line:
                 out = {"ok": True, "answer": line, "source": "lines", "lang": eff_lang}
+                move = teasing.gesture_for(question)
+                if move:
+                    out["gesture"] = move
                 if person:
                     out["person"] = person
                 return self._answer(out)
@@ -1092,7 +1096,8 @@ class VoiceHandler(BaseHTTPRequestHandler):
         try:
             voice_name = str(req.get("voice") or "").strip()
             if req.get("agree"):
-                text = self.brain.agree_text(text, req.get("lang") or "", voice_name)
+                text = self.brain.agree_text(text, req.get("lang") or "", voice_name,
+                                                 style=req.get("style"))
             # "speed" / "pitch": the page's Try it, heard before saving.
             # Not "rate" - that is the robot speaker's sample rate below.
             folder = getattr(self.brain, "user_voice_folder", lambda: None)()

@@ -1,0 +1,110 @@
+{
+ "taken": "2026-12-25T03:31:12+07:00",
+ "screens": {
+  "apps/voice/app.js": "cdc730f2f380f967",
+  "apps/voice/help/en.html": "4b8c4e26eb4b6bc4",
+  "apps/voice/help/ja.html": "c87d94a72ba75113",
+  "apps/voice/help/th.html": "4b4cf2ff21346bcc",
+  "apps/voice/help/zh.html": "e51d571ebe37f538",
+  "apps/voice/index.html": "b43b6d27ead572c4",
+  "apps/voice/style.css": "d5c6c9bc5054507d"
+ },
+ "shots": [
+  {
+   "name": "p1-phone",
+   "page": "/app/voice/|eval:(()=>{for(let e=document.getElementById('toneTiles');e;e=e.parentElement){e.hidden=false};const b=document.getElementById('toneTiles');b.textContent='';['เป็นกันเอง (Friendly)','ขี้เล่น (Playful)','อ้อน (Sweet)'].forEach(l=>window.voiceApp.quickTile(b,{label:l,pick(){},tryIt:()=>new Promise(r=>r)}));b.scrollIntoView();b.querySelector('.try-it').click()})()|wait:500",
+   "w": 390,
+   "sha": "7e2ead392643c601",
+   "overflow": false,
+   "blank": false,
+   "errors": [
+    "console: Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+   ]
+  },
+  {
+   "name": "p1-desk",
+   "page": "/app/voice/|eval:(()=>{for(let e=document.getElementById('toneTiles');e;e=e.parentElement){e.hidden=false};const b=document.getElementById('toneTiles');b.textContent='';['เป็นกันเอง (Friendly)','ขี้เล่น (Playful)','อ้อน (Sweet)'].forEach(l=>window.voiceApp.quickTile(b,{label:l,pick(){},tryIt:()=>new Promise(r=>r)}));b.scrollIntoView();b.querySelector('.try-it').click()})()|wait:500",
+   "w": 1280,
+   "sha": "307ee238e3364f47",
+   "overflow": false,
+   "blank": false,
+   "errors": [
+    "console: Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+   ]
+  },
+  {
+   "name": "p2-phone",
+   "page": "/app/voice/help/th.html",
+   "w": 390,
+   "sha": "7724afd47bd6a15b",
+   "overflow": false,
+   "blank": false,
+   "errors": []
+  },
+  {
+   "name": "p2-desk",
+   "page": "/app/voice/help/th.html",
+   "w": 1280,
+   "sha": "4a37a984974b3db2",
+   "overflow": false,
+   "blank": false,
+   "errors": []
+  },
+  {
+   "name": "p3-phone",
+   "page": "/app/voice/help/en.html",
+   "w": 390,
+   "sha": "f7c2db94d09b959e",
+   "overflow": false,
+   "blank": false,
+   "errors": []
+  },
+  {
+   "name": "p3-desk",
+   "page": "/app/voice/help/en.html",
+   "w": 1280,
+   "sha": "9599cf51c0635082",
+   "overflow": false,
+   "blank": false,
+   "errors": []
+  }
+ ],
+ "machine": [
+  "apps/voice/help/ja.html: no picture shows its new lines (old copy, or a page that does not use it)",
+  "apps/voice/help/zh.html: no picture shows its new lines (old copy, or a page that does not use it)",
+  "p1-phone: console: Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
+  "p1-desk: console: Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+ ],
+ "answers": {
+  "apps/voice/help/ja.html: no picture shows its new lines (old copy, or a page that does not use it)": "Same one list item as th and en, inserted after the playful-manner item by the same script; read in the diff.",
+  "apps/voice/help/zh.html: no picture shows its new lines (old copy, or a page that does not use it)": "Same one list item as th and en, inserted after the playful-manner item by the same script; read in the diff.",
+  "p1-phone: console: Failed to load resource: the server responded with a status of 503 (Service Unavailable)": "Expected: the demo hub has no voice helper, so its endpoints answer 503.",
+  "p1-desk: console: Failed to load resource: the server responded with a status of 503 (Service Unavailable)": "Expected: the demo hub has no voice helper, so its endpoints answer 503.",
+  "p2-desk / p3-desk / p2-phone / p3-phone: The Help page has no styling. It is plain black serif text on white, with no layout and no margins. Images are broken and show only their alt text (\"Voice Chat Box\", \"Set up the speaking voice\", \"กล่องสนทนาด้วยเสียง\", \"ตั้งค่าเสียงพูด\").": "Pre-existing: a Help fragment opened alone has no styling; inside the Hub Help it is styled. Not changed here.",
+  "p3-desk: Headings have \"new\" stuck to the last word with no space: \"The helper starts by itselfnew\", \"Speak instead of typingnew\", \"One voice at a timenew\", \"The rig speaks one thing at a timenew\", \"Edit the table in Excelnew\", \"Running alone or sharing a cameranew\".": "Pre-existing new-feature badges in the fragment opened without its stylesheet; not from this change.",
+  "p2-desk: The Thai headings have the same \"new\" stuck on: \"แก้ตารางใน Excelnew\", \"ทำงานแบบเดี่ยวหรือแชร์กล้องร่วมกับแอป MICE อื่นnew\". Some other Thai headings show no \"new\" at all, so the two languages do not match.": "Pre-existing new-feature badges in the fragment opened without its stylesheet; not from this change.",
+  "p2-phone / p2-desk / p3-phone / p3-desk: The page starts in the middle of a technical paragraph (thread budget, MiB, config/scheduler.json, code/apps/voice) before the title \"Voice — talk and give commands by voice\". A customer cannot follow this, and it is technical jargon.": "Pre-existing Help text order; not changed here.",
+  "p2-desk / p3-desk: The new line uses developer words a customer will not know: \"add a 'written, said' pair to config/voice_say.json\". Other sections also show raw file names and code (\"GET /health (schemaVersion, standalone…)\", \"idleUnloadMinutes\", \"yieldVramWhen\").": "The spoken-word dictionary has no screen of its own yet, so the Help names the file, as other items on this page do.",
+  "p1-phone / p1-desk: Under \"น้ำเสียง\", the \"ความเร็ว\" (speed) heading has nothing under it. There is an empty gap before \"เสียง\".": "Test artefact and pre-existing: the script fills only the tone tiles; without a voice helper the speed tiles stay empty.",
+  "p1-phone / p1-desk: The voice, speed, pitch and main-language dropdowns are blank, and it says \"กำลังอ่านรายการเสียง...\" (still loading voices), but the \"ลองฟัง\" (try) and \"บันทึกเสียง\" (save) buttons still look ready to press.": "Pre-existing loading state of the demo hub without a voice helper; not changed here.",
+  "p1-desk: The left menu (พูดคุย, คำตอบ…) starts lower than the panel next to it. It lines up with neither the top box nor the \"น้ำเสียง\" card, so it looks out of place.": "Pre-existing side menu position; not changed here."
+ },
+ "look": {
+  "by": "claude_agy",
+  "author": "claude",
+  "verdict": "FIX",
+  "notes": [
+   "p2-desk / p3-desk / p2-phone / p3-phone: The Help page has no styling. It is plain black serif text on white, with no layout and no margins. Images are broken and show only their alt text (\"Voice Chat Box\", \"Set up the speaking voice\", \"กล่องสนทนาด้วยเสียง\", \"ตั้งค่าเสียงพูด\").",
+   "p3-desk: Headings have \"new\" stuck to the last word with no space: \"The helper starts by itselfnew\", \"Speak instead of typingnew\", \"One voice at a timenew\", \"The rig speaks one thing at a timenew\", \"Edit the table in Excelnew\", \"Running alone or sharing a cameranew\".",
+   "p2-desk: The Thai headings have the same \"new\" stuck on: \"แก้ตารางใน Excelnew\", \"ทำงานแบบเดี่ยวหรือแชร์กล้องร่วมกับแอป MICE อื่นnew\". Some other Thai headings show no \"new\" at all, so the two languages do not match.",
+   "p2-phone / p2-desk / p3-phone / p3-desk: The page starts in the middle of a technical paragraph (thread budget, MiB, config/scheduler.json, code/apps/voice) before the title \"Voice — talk and give commands by voice\". A customer cannot follow this, and it is technical jargon.",
+   "p2-desk / p3-desk: The new line uses developer words a customer will not know: \"add a 'written, said' pair to config/voice_say.json\". Other sections also show raw file names and code (\"GET /health (schemaVersion, standalone…)\", \"idleUnloadMinutes\", \"yieldVramWhen\").",
+   "p1-phone / p1-desk: Under \"น้ำเสียง\", the \"ความเร็ว\" (speed) heading has nothing under it. There is an empty gap before \"เสียง\".",
+   "p1-phone / p1-desk: The voice, speed, pitch and main-language dropdowns are blank, and it says \"กำลังอ่านรายการเสียง...\" (still loading voices), but the \"ลองฟัง\" (try) and \"บันทึกเสียง\" (save) buttons still look ready to press.",
+   "p1-desk: The left menu (พูดคุย, คำตอบ…) starts lower than the panel next to it. It lines up with neither the top box nor the \"น้ำเสียง\" card, so it looks out of place."
+  ],
+  "shots": "f8b41399ff17eecd",
+  "at": "2026-12-25T03:31:51+07:00"
+ },
+ "rounds": 1
+}
