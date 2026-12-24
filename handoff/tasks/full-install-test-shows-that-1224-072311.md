@@ -1,8 +1,8 @@
 # Full install test shows that a long step is still alive
 
-Owner:
-Conversation:
-Lease-until:
+Owner: claude_agy
+Conversation: auto-202612240023
+Lease-until: 2026-12-24 08:08 +0700
 Status: doing
 Queue: auto
 Priority: urgent
