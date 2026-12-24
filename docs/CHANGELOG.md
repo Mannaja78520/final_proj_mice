@@ -5,6 +5,13 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
 
 ## 2026-12-25
 
+**Improved**
+
+- AI helpers must object before doing a request that is wrong or not possible — `hub`
+  - *Problem:* when an AI said nothing, the user took the request as possible, but the rules did not say so.
+  - *Method:* the existing rule about disagreeing now covers every task and requests that cannot be done. Friend repos and Prasan get the same rule.
+  - *By:* 2026-12-25 02:21 claude - AI helpers must object before doing a request that is wrong or not possible
+
 **Fixed**
 
 - The feeling voice waits for a sleeping laptop GPU — `voice`

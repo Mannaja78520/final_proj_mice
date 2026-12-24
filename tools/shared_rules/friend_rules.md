@@ -17,3 +17,4 @@ This repo's own rule files (AGENTS.md, CLAUDE.md, PROJECT_RULES.md and the like)
    - If a skill or a tool it needs is missing, say so. Never claim a skill was used when it was not.
 10. Work on a branch and open a pull request. Do not push to `main`. Before starting, fetch and check that nobody else is working on the same files.
 11. From 4 files or about 150 changed lines, write a short plan first. For 8 files or more, or risky work (login, data, install, update), have a second AI argue against the plan, at most 2 rounds.
+12. If a request is wrong, risky or not possible, say so with the reason and a better option BEFORE doing it, then follow the person's decision. No objection means "this can be done".
