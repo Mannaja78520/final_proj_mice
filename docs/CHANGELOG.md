@@ -12,6 +12,10 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Method:* wait up to 5 s. This PC can also switch its own recorded voice on with voice/own_voice.json, with no file changed in Git.
   - *Numbers:* on the GPU, 0.9-5.1 s a line for 1.8-10.5 s of audio (RTX 5070 Ti Laptop).
   - *By:* 2026-12-25 01:19 claude - The feeling voice waits for a sleeping laptop GPU
+- The New Year theme no longer makes the web tests fail — `qc`
+  - *Problem:* from 25 December the Hub's New Year theme replaced the theme a web test had saved, so 8 of its 17 colour checks failed on every branch with no code change.
+  - *Method:* the throwaway Hub that tests start has the seasonal schedule off. The colour limits and the theme itself are unchanged, and the check now proves it with the date 25 December passed in.
+  - *By:* 2026-12-25 01:10 claude - The New Year theme no longer makes the web tests fail
 
 ## 2026-12-24
 

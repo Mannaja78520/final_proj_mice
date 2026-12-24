@@ -5,6 +5,10 @@ time while Studio loaded showed a frame with content and no data-theme, because 
 it) sits at the end of that page. A person on the daylight theme saw a dark flash on every open.
 Every page of the hub is loaded here with a theme saved and watched frame by frame.
 """
+import datetime
+import os
+from pathlib import Path
+
 import browser
 import fake_serial
 import qc as F
@@ -58,6 +62,14 @@ def run(t):
         t.give_up("headless browser not found")
     fake_serial.reset()
     base, _main = F.start_hub()
+    # The day this runs must not matter: on 25 December the New Year theme replaced the saved one here.
+    import theme_settings
+    shipped = Path(__file__).resolve().parents[2] / "config" / "themes.json"
+    day = datetime.date(2026, 12, 25)
+    t.ok(theme_settings.active_event(theme_settings.read(shipped, "no-such-file"), today=day),
+         "the shipped schedule has a holiday theme on 25 December")
+    t.ok(theme_settings.active_event(theme_settings.read(shipped, os.environ["MICE_THEME_CONFIG"]), today=day) is None,
+         "the QC hub shows no holiday theme on that day")
     browser.raw_page("<h1>wrapper</h1><script>" + DRIVER + "</script>", base, seconds=90)
     got = {}
     for m in fake_serial.qc_marks:
