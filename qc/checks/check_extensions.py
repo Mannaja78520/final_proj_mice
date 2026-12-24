@@ -189,6 +189,17 @@ def run(t):
                                    if not l.strip().startswith("//")))
         t.eq(cfg.get("needs"), pid, "the %s tile needs %s installed" % (app, pid))
 
+    # two booths on one screen must not read the same (2026-12-24, seen on the NUC)
+    two = [json.loads("\n".join(l for l in (F.CODE / "apps" / a / "app.json").read_text(encoding="utf-8")
+                                 .splitlines() if not l.lstrip().startswith("//")))
+           for a in ("photobooth", "photobooth-apoe")]
+    from extensions import Extensions
+    both = [a["name"] for a in Extensions.tell_apart(two)]
+    alone = [a["name"] for a in Extensions.tell_apart(two[1:])]
+    t.ok(both == ["Photobooth", "Photobooth APOE"] and alone == ["Photobooth"],
+         "the APOE booth card is told apart only when both booths are listed",
+         "both=%s alone=%s" % (both, alone))
+
     # ---- through the hub --------------------------------------------------------------
     base, main = F.start_hub()
     code, body = F.get(base + "/api/extensions")

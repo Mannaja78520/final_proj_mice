@@ -39,7 +39,9 @@ class AppHelp:
             return None
 
     def available(self, only=None):
-        partners = self.hub.read_partners().get("partners") or {}
+        # Only the folder and "installed" are used here. Asking every program for its address took 1.3 s,
+        # for each help section and each picture (2026-12-24).
+        partners = self.hub.read_partners(live=False).get("partners") or {}
         found = {}
         for app in self.hub.hub_apps(partners=partners):
             app_id = app["id"]
