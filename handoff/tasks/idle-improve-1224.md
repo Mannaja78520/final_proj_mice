@@ -45,6 +45,7 @@ What can go: no web page and no setting in the app. Closing merged tasks and pro
 ## Doing now
 - `tools/limitwatch/one_shot.py`: new; the one-AI, one-limit rules live here so `completion.py` stays small. Checked by check_idle_improve.
 - `config/handoff_fields.json`: the `One-shot` field and the `idle run` value have to be allowed there. Checked by check_handoff_fields.
+- `tools/limitwatch/watcher.py`: one line in `has_active_work()`, so an idle job that is done no longer keeps AI Watch on (Gemini reading 2). Checked by check_idle_improve, block "nothing-to-do".
 
 ## File status
 | File | Change | State | Verification | Commit |
@@ -53,6 +54,7 @@ What can go: no web page and no setting in the app. Closing merged tasks and pro
 | tools/limitwatch/one_shot.py | new: one AI, one limit, ends without asking | done | check_idle_improve 57/57, check_rc_watchdog 43/43; --changed QC PASS 1442/0 | this branch |
 | tools/limitwatch/completion.py | asks one_shot before folding or handing over | done | check_idle_improve 57/57, check_rc_watchdog 43/43; --changed QC PASS 1442/0 | this branch |
 | tools/limitwatch/lease_dispatch.py | gives the task to its own AI only | done | check_idle_improve 57/57, check_rc_watchdog 43/43; --changed QC PASS 1442/0 | this branch |
+| tools/limitwatch/watcher.py | a done idle job is not active work | done | check_idle_improve 71/71 | this branch |
 | tools/ai_watch.py | tries one job before it stops by itself | done | check_idle_improve 57/57, check_rc_watchdog 43/43; --changed QC PASS 1442/0 | this branch |
 | tools/rc_watchdog.ps1 | tries again when idle_next has passed | done | check_idle_improve 57/57, check_rc_watchdog 43/43; --changed QC PASS 1442/0 | this branch |
 | config/ai_watch.json | idle_improve limits | done | check_idle_improve 57/57, check_rc_watchdog 43/43; --changed QC PASS 1442/0 | this branch |
