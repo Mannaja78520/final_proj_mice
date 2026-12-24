@@ -1,9 +1,12 @@
 # Gachapon prize dispenser (firmware + hub app + voice)
 
 Owner:
-Updated: 2026-12-24 10:30Z
+Status: doing
+Lease-until:
+Conversation:
+Updated: 2026-12-24 20:30 +0700
 Branch: claude/gacha-bench
-Last commit: (none yet)
+Last commit: 38d609ae
 Plan: A47-1 firmware, A47-2 hub app, A47-3 voice, A47-4 friend list, A47-5 [hw] bench
 
 ## Goal
@@ -63,6 +66,36 @@ Files (why; how checked):
 Added 2026-12-24 after the user reported it: a magnet the holder slid back past is not counted again
 (check_gacha_motion fails without the fix). Still to do on the mechanism: flash gacha-1, check `GCFG?`
 says drop 1 (old saved settings can say 2), then several prizes in a row.
+
+## File status
+<!-- written by tools/handoff.py sync; you write only the Change and Verification cells -->
+Baseline: 287498ee
+
+| File | Change | State | Verification | Commit |
+| --- | --- | --- | --- | --- |
+| `apps/gacha/help/en.html` | - | modified | not run | 7c1a2d5b |
+| `apps/gacha/help/ja.html` | - | modified | not run | 7c1a2d5b |
+| `apps/gacha/help/th.html` | - | modified | not run | 7c1a2d5b |
+| `apps/gacha/help/zh.html` | - | modified | not run | 7c1a2d5b |
+| `apps/gacha/index.html` | - | modified | not run | 3d62a6e4 |
+| `apps/gacha/lang/ja.json` | - | modified | not run | 38d609ae |
+| `apps/gacha/lang/th.json` | - | modified | not run | 38d609ae |
+| `apps/gacha/lang/zh.json` | - | modified | not run | 38d609ae |
+| `docs/CHANGELOG.md` | - | modified | not run | 83cd039e |
+| `docs/changelog/entries/2026-12-24-gacha-live-status.md` | - | added | not run | d0e34d1f |
+| `docs/changelog/entries/2026-12-24-gacha-smooth-stop.md` | - | added | not run | 83cd039e |
+| `docs/changelog/looks/gacha-bench.json` | - | added | not run | 0cfe58fb |
+| `firmware/COMMANDS.md` | - | modified | not run | 83cd039e |
+| `firmware/config/commands.json` | - | modified | not run | d0e34d1f |
+| `firmware/config/esp32_hardware_gacha_module.h` | - | modified | not run | 06c5c469 |
+| `firmware/src/modules/gacha/GachaMath.h` | - | modified | not run | 06c5c469 |
+| `firmware/src/modules/gacha/GachaModule.cpp` | - | modified | not run | 83cd039e |
+| `firmware/src/modules/gacha/GachaModule.h` | - | modified | not run | 2d178f2d |
+| `firmware/src/web/WebUI.h` | - | modified | not run | d0e34d1f |
+| `firmware/test/test_logic/test_main.cpp` | - | modified | not run | d0e34d1f |
+| `qc/checks/check_gacha_motion.py` | - | modified | not run | d0e34d1f |
+| `qc/data/gacha_motion.cpp` | - | modified | not run | 83cd039e |
+| `qc/lib/fake_serial.py` | - | modified | not run | 83cd039e |
 
 ## Done
 - A47-1 firmware written: firmware/src/modules/gacha/, env mice_gacha builds (71.3% flash), web cards, COMMANDS.md, commands.json, native tests. Not on hardware.
