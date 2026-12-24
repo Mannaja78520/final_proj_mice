@@ -85,3 +85,16 @@ Plan decision: claude - go on. Round 2 points 1, 2 and 4 are applied; point 3 (p
 - Verdict CHANGES. Fixed: deep nesting, self-alias and non-scalar keys rebooted the board (bounded tree walk in `YamlSafe.h`), double parse, `loadYaml` on a directory, static check missing other library entry points, weak QEMU asserts.
 - Not changed: no size cap on settings files read by `loadYaml` (files are small; not reproduced).
 - STUCK note: QEMU check failed twice. Wrong idea: the fix did not work. Real cause: `check_qemu_firmware` boots the already built image, and it ran before `check_firmware_build` rebuilt, so it tested the old code. Build first, then run QEMU.
+
+## Simulation run and what is left for the real hardware (2026-12-24)
+User, project chat 15:49: switching the real robot off to work on the power; says they now know everything works; test everything that needs no real hardware first.
+
+Simulated, from main at fc8177be, on this PC:
+- Every firmware env builds (check_firmware_build, check_build_split: 70 passed).
+- Full QC: 15420 passed, 3 failed (2 in check_ota, 1 timing check in check_qemu_census) while other QC runs were on the machine. Both files rerun alone twice: 59 passed, 0 failed. check_safe_motion failed in the parallel run and passed alone.
+
+Try on the real robot when it is on again (not run since):
+- Flash the current build (the robot runs c8c65b60, without the YAML depth limit).
+- RS485 through the COM9 adapter: silent both ways, cause not known.
+- Sound: en.mp3 played at max volume, not confirmed heard.
+- Second board, ears, eyes. Gachapon is in its own thread.
