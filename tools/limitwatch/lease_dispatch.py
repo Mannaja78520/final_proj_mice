@@ -207,6 +207,13 @@ class LeaseDispatcher:
             found.append((path.stem, task, copy))
         return found
 
+    @staticmethod
+    def _never_started(task):
+        """Queued work with no owner and no commit yet: its branch may be made now. A task that has commits
+        but lost its branch stays an error, so nobody restarts it from nothing."""
+        return (task.f.get("Queue", "").strip().lower() == "auto" and not task.owner
+                and not task.f.get("Last commit", "").strip(" -"))
+
     def _resolve_task_target(self, task, copy):
         """Return (worktree_path, task_path, branch) for a job, creating a worktree if needed; never main."""
         branch = (task.branch or "").strip() or (copy.get("branch") or "").strip()
@@ -214,13 +221,19 @@ class LeaseDispatcher:
             self.event("SKIP_MAIN %s: refusing to run job on %s" % (task.name, branch or "main"))
             return None, None, branch
         if not self._custom_git and is_git_repo(self.repo_root):
-            wt_fn = self.worktree_fn or ensure_worktree
-            wt_path, err = wt_fn(self.repo_root, branch)
+            fresh = self._never_started(task)
+            if self.worktree_fn:
+                wt_path, err = self.worktree_fn(self.repo_root, branch)
+            else:
+                wt_path, err = ensure_worktree(self.repo_root, branch, start="origin/main" if fresh else None)
             if err or not wt_path:
                 self.event("WORKTREE_ERROR %s (%s): %s" % (task.name, branch, err or "unknown"))
                 return None, None, branch
             wt_path = Path(wt_path)
             task_path = wt_path / "handoff" / "tasks" / (task.name + ".md")
+            if not task_path.is_file() and fresh and copy.get("text"):
+                task_path.parent.mkdir(parents=True, exist_ok=True)      # queued before its file reached main
+                task_path.write_bytes(copy["text"].replace("\r\n", "\n").encode("utf-8"))
             if not task_path.is_file():
                 self.event("WORKTREE_ERROR %s (%s): task file missing in %s" % (task.name, branch, wt_path))
                 return None, None, branch

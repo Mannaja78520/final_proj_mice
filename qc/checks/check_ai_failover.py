@@ -635,6 +635,26 @@ def _check_worktree_end_to_end(t, ai_watch, Watcher, LeaseDispatcher, AgentRegis
         t.ok(all(Path(j["log"]).resolve().parent == (main_repo / ".local" / "ai_watch").resolve()
                  for j in state["auto_jobs"].values()),
              "job logs stay under the main worktree")
+
+        # Queued work whose branch nobody made yet starts on a fresh branch from main; work that has
+        # commits but lost its branch must not be restarted from nothing.
+        for name, commit in (("task-new", ""), ("task-lost", "aaaa1111")):
+            (main_repo / "handoff" / "tasks" / (name + ".md")).write_text(
+                BASE_TASK.replace("Branch: claude/demo", "Branch: claude/" + name)
+                .replace("Last commit: aaaa1111", "Last commit: " + commit).format(
+                    owner="", lease="", status="doing", queue="auto", tier="normal", updated=L.stamp(now)),
+                encoding="utf-8")
+        disp.auto_dispatch(now)
+        wt_new = worktree_for_branch(main_repo, "claude/task-new")
+        t.ok(wt_new is not None and "task-new" in state["auto_jobs"],
+             "queued task without a branch gets one and starts", str(events[-4:]))
+        t.eq(_git(main_repo, "ls-remote", "--heads", "origin", "claude/task-new").split("\t")[-1],
+             "refs/heads/claude/task-new", "the new branch is pushed under its own name")
+        t.eq(_git(main_repo, "ls-remote", "--heads", "origin", "main").split("\t")[0], main_head_before,
+             "the new branch never pushes to main")
+        t.ok(worktree_for_branch(main_repo, "claude/task-lost") is None and "task-lost" not in state["auto_jobs"]
+             and any("WORKTREE_ERROR task-lost" in e for e in events),
+             "a task with commits but no branch is reported, not restarted", str(events[-4:]))
     finally:
         # Remove linked worktrees before rmtree so Windows git handles release cleanly
         try:
