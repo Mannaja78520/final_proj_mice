@@ -74,7 +74,7 @@ class TechRoomPage {
     const button = this.$("search");
     button.disabled = true;
     button.textContent = "Searching…";
-    const result = await MICE.Api.get("/api/modules/all?force=1", {timeout: 30000});
+    const result = await MICE.Api.get("/api/modules?force=1", {timeout: 30000});
     button.disabled = false;
     if (document.activeElement === document.body) button.focus();
     button.textContent = "Search again";

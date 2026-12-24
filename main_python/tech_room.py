@@ -11,6 +11,7 @@ import re
 import time
 
 import peers
+from hub_modules import board_key
 
 # one line of hub.log worth showing to the person who has to fix it
 _BAD = re.compile(r"Traceback|Error\b|Exception\b|\berror:|\bfailed\b|\bFAIL", re.I)
@@ -27,11 +28,12 @@ class TechRoom:
         found = {}
 
         def add(mod, route):
-            key = str(mod.get("chip") or "%s/%s" % (mod.get("type"), mod.get("id")))
+            key = board_key(mod)        # the same rule as every other board list
             board = found.setdefault(key, {"name": "", "type": "", "id": "", "fw": "",
                                            "routes": []})
             for field in ("name", "type", "id", "fw"):
-                if mod.get(field) not in (None, ""):
+                # a late WiFi record may add a fact, never replace one
+                if mod.get(field) not in (None, "") and not (mod.get("stale") and board[field] != ""):
                     board[field] = mod[field]
             if route not in board["routes"]:
                 board["routes"].append(route)
@@ -40,19 +42,18 @@ class TechRoom:
             if port.get("module"):
                 add(port["module"], {"how": "cable", "at": port.get("port", "")})
             for mod in port.get("rs485") or []:
-                add(mod, {"how": "bus", "at": port.get("port", "")})
+                add(dict(mod, _bus=port.get("port", "")), {"how": "bus", "at": port.get("port", "")})
         for mod in self.hub.MODULES.cached():
             if mod.get("ip"):
                 add(mod, {"how": "wifi", "at": mod["ip"], "stale": bool(mod.get("stale"))})
         return sorted(found.values(), key=lambda b: (str(b["type"]), str(b["name"])))
 
     def searched(self):
-        """Seconds since the older of the two searches ran; None when one never has."""
+        """Age in seconds of the oldest search that has run; None when none has."""
         cable = self.hub._usbscan_cache["at"]
-        wifi = self.hub.MODULES.age
-        if not cable or wifi is None:
-            return None
-        return int(max(time.time() - cable, wifi))
+        ages = [age for age in (time.time() - cable if cable else None, self.hub.MODULES.age)
+                if age is not None]
+        return int(max(ages)) if ages else None
 
     def ports(self):
         """Every serial port and what the hub is doing with it."""
