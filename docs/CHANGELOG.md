@@ -5,6 +5,13 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
 
 ## 2026-12-25
 
+**New**
+
+- Hub can say who the face app sees at one camera — `camera`
+  - *Problem:* the Cameras page had no way to ask who was in front of one camera.
+  - *Method:* GET /api/cameras/people gives counts to everyone and names with codenames after log in; no picture is sent a second time.
+  - *By:* 2026-12-25 03:00 claude - hub answer for the camera page; the page follows in the next change
+
 **Fixed**
 
 - The feeling voice waits for a sleeping laptop GPU — `voice`
@@ -85,6 +92,10 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Problem:* the Cameras page did not say who was in front of a camera.
   - *Method:* the card shows the face app's own registered and unregistered counts; names and codenames only after log in.
   - *By:* 2026-12-24 23:10 claude - Camera page shows who the face app sees
+- AI tools log in to boards and the hub with the login saved on this PC — `hub`
+  - *Problem:* the login helper lived in a folder on one PC that git ignores, so other AIs did not know it and asked the user to log in.
+  - *Method:* tools/board_login.py reads the login saved in Windows, tries once, never shows it, and prints one line for a person when it is missing or refused. The lab tests use it.
+  - *By:* 2026-12-24 20:51 claude - AI tools log in to boards and the hub with the login saved on this PC
 - One report of what every AI is doing, what failed and what got done — `tools`
   - *Problem:* no single place showed what each AI did overnight, what failed and which memory notes went stale.
   - *Method:* tools/ai_report.py reads task files, AI Watch events, worked records and memory; it changes nothing.
@@ -181,6 +192,10 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Method:* all firmware YAML reading goes through core/YamlSafe.h, which turns the throw into a skipped step or an error reply.
   - *Numbers:* emulated ESP32, one broken step: before = abort and reboot, after = step skipped, board keeps running.
   - *By:* 2026-12-24 13:21 claude - A broken step in a sequence is skipped instead of restarting the robot
+- A closed send-to-AI pull request stays closed — `agents`
+  - *Problem:* after a person closed a send-to-AI draft pull request, AI Watch still held the job as queued and could hand it to an AI again.
+  - *Method:* AI Watch now reads closed pull requests and leaves a closed draft-report job alone until someone reopens it.
+  - *By:* 2026-12-24 23:07 claude - A closed send-to-AI pull request stays closed
 - Guides in other languages can quote a Thai button name — `help`
   - *Problem:* a guide that quoted a Thai-only button name failed the language check as untranslated text.
   - *Method:* text marked with the ui-quote class is read as a quoted button label.

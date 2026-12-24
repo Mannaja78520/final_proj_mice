@@ -19,9 +19,12 @@ The camera page shows, per camera, how many registered and unregistered people a
 ## Requirements and decisions
 - 2026-12-24, user (project thread): the camera view shows registered and not registered people for that camera, with names or codenames, pulled from face recognition. The user agreed it does no scanning of its own and the picture still shows when face recognition is off.
 - 2026-12-24, coordinator: names and codenames for logged-in staff only.
-- Trade-off (2026-12-25, chosen by the AI, told to the user in the report): only registered people get a codename. An unregistered person is counted only, because their codename needs a second picture sent to identify, which also records a visit.
+- Trade-off (2026-12-25, confirmed by the user, see above): only registered people get a codename. An unregistered person is counted only, because their codename needs a second picture sent to identify, which also records a visit.
+- 2026-12-25 02:42 +07, user (project thread): the camera page shows names for registered people only, others are counted; ship the finished part now.
+- 2026-12-25, user: later registration should put the real name on earlier sightings, with a codename/name switch (not a database rewrite). That belongs to the visitors work in the face app, not this task.
 
 ## Doing now
+Two PRs, one app each: claude/cam-people-faces (watcher and hub answer), then claude/cam-people (camera page).
 Deliver by PR. Files: main_python/hub_api_faces.py, main_python/hub_api_cameras.py, apps/camera/app.js, apps/camera/style.css, apps/camera/index.html, apps/camera/lang/th.json, apps/camera/lang/ja.json, apps/camera/lang/zh.json, apps/camera/help/en.html, apps/camera/help/th.html, apps/camera/help/ja.html, apps/camera/help/zh.html, apps/faces/service.py, apps/faces/friend_api.py, config/partners.json, qc/lib/fake_friend.py, main_python/api_index.json, docs/HUB_API.md, qc/checks/check_camera_people.py, docs/systems/ (rebuilt), docs/experiments/experiment-records.md, docs/CHANGELOG.md.
 How it is checked: qc/checks/check_camera_people.py, qc --changed, pictures in docs/changelog/looks/cam-people.json.
 Approach: the hub asks the watcher /present for that camera; names only for logged-in staff. No picture is sent a second time: codenames come from their read-only list GET /api/visitors (matched by name), so only registered people have one; unregistered faces are counted. Their app off reads as "not running". One request per card every 5 s is kept (few cameras, local, cheap), no bulk route.
@@ -77,3 +80,4 @@ Approach: the hub asks the watcher /present for that camera; names only for logg
 
 
 - Answer to round 2 (2026-12-25): 2 fixed (a name faces.json gives another camera is skipped); 3 and 4 tested in check_camera_people; 5 corrected; 1 recorded above and told to the user; 6 declined: the watched list is a cheap local call and the camera name must be chosen before asking for one camera.
+Plan decision: man - names for registered people only and ship the finished part now (user message 2026-12-25 02:42 +07).
