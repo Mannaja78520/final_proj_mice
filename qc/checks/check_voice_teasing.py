@@ -8,6 +8,7 @@ TITLE = "teasing lines: small talk only, this voice's words, no repeat"
 
 sys.path.insert(0, str(F.CODE / "apps" / "voice"))
 import teasing                                        # noqa: E402
+import speaker                                        # noqa: E402
 
 
 def run(t):
@@ -34,3 +35,19 @@ def run(t):
     t.ok("คุณต้น" in named, "a registered name is said", named)
     plain = teasing.line_for(partner, "ดิฉัน", "ค่ะ", choose=lambda x: x[0])
     t.ok("คุณ" not in plain and "  " not in plain, "no name, no gap", plain)
+
+    # A character's copy of the styles made before `answer` existed.
+    class Old(speaker.Speaker):
+        def __init__(self, entry):
+            self.entry = entry
+
+        def styles(self):
+            return {"styles": {"playful": self.entry}}
+
+        def _m(self):
+            return type("M", (), {"CODE": F.CODE})
+
+    got = Old({"says": "x"}).style_choice("playful")[1]
+    t.ok((got.get("answer") or {}).get("lines"), "an old copy still gets the shipped answer block", got)
+    got = Old({"says": "x", "answer": {}}).style_choice("playful")[1]
+    t.eq(got.get("answer"), {}, "a character can switch it off")
