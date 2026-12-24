@@ -47,6 +47,10 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Problem:* An AI session could run shutdown or reboot on the PC, a robot or the NUC by itself.
   - *Method:* tools/gemini_guard.py denies those commands for Gemini and, through a PreToolUse hook, for Claude in the repo. Not covered: Codex, chats opened outside the repo, reboots made from inside a script.
   - *By:* 2026-12-24 14:29 claude - AI can no longer restart or switch off a real machine
+- A booth PC opens the guest screen by itself after a restart — `install`
+  - *Problem:* after a Windows restart the hub came back but no page opened.
+  - *Method:* sign-in opens the guest page (config/install.json autostart.openPath, or install_mice.py --open-path); a power-on install adds a Startup shortcut for it.
+  - *By:* 2026-12-24 23:14 claude - A booth PC opens the guest screen by itself after a restart
 - The install test can run on a throw-away Windows of GitHub — `installer`
   - *Problem:* four full install tests in VirtualBox gave no complete result, because the test PC froze.
   - *Method:* the same steps run on a Windows PC that GitHub throws away afterwards. It starts by hand or by a label only, and refuses to run on any other PC.
@@ -157,6 +161,11 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Problem:* after a person closed a send-to-AI draft pull request, AI Watch still held the job as queued and could hand it to an AI again.
   - *Method:* AI Watch now reads closed pull requests and leaves a closed draft-report job alone until someone reopens it.
   - *By:* 2026-12-24 23:07 claude - A closed send-to-AI pull request stays closed
+- Guides in other languages can quote a Thai button name — `help`
+  - *Problem:* a guide that quoted a Thai-only button name failed the language check as untranslated text.
+  - *Method:* text marked with the ui-quote class is read as a quoted button label.
+  - *Numbers:* language check 162 passed 3 failed before, 165 passed 0 failed after.
+  - *By:* 2026-12-24 23:26 claude - Guides in other languages can quote a Thai button name
 - A task queued from the main folder starts — `tools`
   - *Problem:* a task written in the main folder says `Branch: main`. AI Watch refused it with SKIP_MAIN, so it waited in the queue for ever. A direct `send` could even start an AI in the main folder.
   - *Method:* `queue`, `split`, `yield` and a `send` that has to wait now give a task that never started a branch name of its own. They refuse when that branch already exists here or on GitHub, and when started work still says main (`yield` only warns). `send` never starts an AI in a folder that is on main, also when the branch named in the file does not exist. An empty Branch line counts as no name.
