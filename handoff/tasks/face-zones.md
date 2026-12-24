@@ -1,13 +1,13 @@
 # Games and photobooths pick a place: hub asks who is there
 
 <!-- header lines are written by the program (new / claim / renew / sync); add no other line or field here -->
-Owner: claude-opus
+Owner:
 Kind: project
 Conversation: face-zones-thread
-Lease-until: 2026-12-25 01:58 +0700
+Lease-until:
 Status: doing
 Waiting-for:
-Updated: 2026-12-25 01:13 +0700
+Updated: 2026-12-25 01:25 +0700
 Branch: claude/face-zones
 Last commit: fb31502b
 Plan: -
