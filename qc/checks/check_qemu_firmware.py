@@ -157,12 +157,22 @@ def run(t):
         t.contains(b.cmd("FDATA " + base64.b64encode(seq).decode()), "OK", "its bytes are taken")
         t.contains(b.cmd("FEND"), "OK", "and it is stored")
         mark = len(b.log)
-        b.write("MOVE bad2.yaml")
+        t.contains(b.cmd("MOVE bad2.yaml"), "OK playing", "the show with bad steps starts")
         t.ok(b.wait_for("yaml document!)", 8, since=mark), "the unreadable step is reported", b.log[mark:][-500:])
         time.sleep(3)
         t.contains(b.cmd("POSE?"), "100", "the step after the broken and empty ones ran")
         t.ok("Guru Meditation" not in b.log[mark:] and "Backtrace" not in b.log[mark:],
              "and nothing crashed", b.log[mark:][-500:])
+
+        # a header the library cannot load is refused, not a reboot
+        t.contains(b.cmd("FBEGIN bad3.yaml"), "OK writing", "a sequence with a broken header uploads")
+        t.contains(b.cmd("FDATA " + base64.b64encode(b"loop: [1\nsteps:\n- wait: 1\n").decode()), "OK", "its bytes are taken")
+        t.contains(b.cmd("FEND"), "OK", "and it is stored")
+        mark = len(b.log)
+        b.write("MOVE bad3.yaml")   # the reason is logged first, then the reply
+        t.ok(b.wait_for("ERR cannot parse (memory)", 8, since=mark), "MOVE says the header is unreadable", b.log[mark:][-500:])
+        time.sleep(1)
+        t.contains(b.cmd("PING"), "PONG", "the board still answers")
 
         # ---- a good image switches the boot slot ---------------------
         t.contains(b.cmd("FWBEGIN %d %s" % (len(img), md5)), "OK FWBEGIN", "begin the good image")
