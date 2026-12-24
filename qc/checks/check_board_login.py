@@ -59,6 +59,7 @@ class Fake(BaseHTTPRequestHandler):
 
     def do_GET(self):                                     # noqa: N802
         s = self.server
+        s.seen.append(self.path)
         inside = "sid=1" in (self.headers.get("Cookie") or "")
         if self.path == "/api/whoami" and s.mode in ("old", "other"):
             return self.answer(404 if s.mode == "old" else 200, "hello")
@@ -89,7 +90,7 @@ class Store:
 def serve(mode="board", password=GOOD):
     s = ThreadingHTTPServer(("127.0.0.1", 0), Fake)
     s.daemon_threads = True
-    s.mode, s.password, s.logins, s.other = mode, password, [], ""
+    s.mode, s.password, s.logins, s.seen, s.other = mode, password, [], [], ""
     s.where = "127.0.0.1:%d" % s.server_address[1]
     threading.Thread(target=s.serve_forever, daemon=True).start()
     return s
@@ -214,7 +215,11 @@ def _wrong_places(t, B, new, fails):
     hop.other = "http://" + end.where
     own = Store({B.PREFIX + hop.where: ("super_admin", GOOD, 1)})
     t.ok(fails(lambda: B.login(hop.where, box=own)), "a redirect is not a login")
-    t.eq(end.logins, [], "the password does not follow a redirect")
+    t.eq((end.logins, end.seen), ([], []), "nothing at all is sent to where a redirect points")
+    good, dull = new(), new("nocookie")
+    jar = B.login(good.where, box=Store({B.PREFIX + good.where: ("super_admin", GOOD, 1)})).jar
+    own = Store({B.PREFIX + dull.where: ("super_admin", GOOD, 1)})
+    t.ok(len(jar) and fails(lambda: B.login(dull.where, jar=jar, box=own)), "a cookie from an earlier login does not count as a new login")
 
 
 def _hub(t, B, core, new, fails, cli):

@@ -8,9 +8,9 @@ Conversation:
 Lease-until:
 Status: doing
 Waiting-for:
-Updated: 2026-12-24 20:57 +0700
+Updated: 2026-12-24 23:05 +0700
 Branch: claude/board-login-1224
-Last commit: -
+Last commit: 6a71ed59
 Plan: -
 
 ## Goal
@@ -40,10 +40,34 @@ Not doing: a password in git, a login on friend apps, any motor movement in this
 
 ## File status
 <!-- written by tools/handoff.py sync; you write only the Change and Verification cells -->
-Baseline: ca97bdd1
+Baseline: eb5c88b3
 
 | File | Change | State | Verification | Commit |
 | --- | --- | --- | --- | --- |
+| `AGENTS.md` | - | modified | not run | d0ea9110 |
+| `AI_RULES.md` | - | modified | not run | d0ea9110 |
+| `CLAUDE.md` | - | modified | not run | d0ea9110 |
+| `GEMINI.md` | - | modified | not run | d0ea9110 |
+| `HANDOFF.md` | - | modified | not run | d0ea9110 |
+| `config/lab_noncam.json` | - | modified | not run | d0ea9110 |
+| `docs/CHANGELOG.md` | - | modified | not run | cbd5baa7 |
+| `docs/ai_rules/packs/friend_and_public.md` | - | modified | not run | cbd5baa7 |
+| `docs/ai_rules/packs/qc_and_merge.md` | - | modified | not run | d0ea9110 |
+| `docs/ai_rules/safety_and_repos.md` | - | modified | not run | d0ea9110 |
+| `docs/changelog/entries/2026-12-24-board-login.md` | - | added | not run | cbd5baa7 |
+| `docs/systems.json` | - | modified | not run | cbd5baa7 |
+| `docs/systems/hub-auth.md` | - | modified | not run | cbd5baa7 |
+| `docs/systems/installer.md` | - | modified | not run | d0ea9110 |
+| `docs/systems/motion-smooth.md` | - | modified | not run | d0ea9110 |
+| `handoff/memory/robot-lab-rules.md` | - | modified | not run | cbd5baa7 |
+| `qc/checks/check_board_login.py` | - | added | not run | 6a71ed59 |
+| `tools/bench_nongpins.py` | - | modified | not run | 6a71ed59 |
+| `tools/bench_perf.py` | - | modified | not run | d0ea9110 |
+| `tools/board_login.py` | - | added | not run | 6a71ed59 |
+| `tools/lab_tests/core.py` | - | modified | not run | d0ea9110 |
+| `tools/lab_tests/fake.py` | - | modified | not run | d0ea9110 |
+| `tools/rs485_test.py` | - | modified | not run | d0ea9110 |
+| `tools/shared_rules/checked.txt` | - | modified | not run | cbd5baa7 |
 
 ## Next
 Plan review is finished (2 rounds) and its points are done. Left: `--changed` QC, diff review by another vendor until APPROVE, PR, merge, close this task, `python tools/share_rules.py run`, tell man.
