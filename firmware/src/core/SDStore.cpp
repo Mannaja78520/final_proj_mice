@@ -3,7 +3,7 @@
 #include "core/HwConfig.h"
 #include <SPI.h>
 #include "ff.h"
-#include <YAMLDuino.h>
+#include "core/YamlSafe.h"    // yamlLoad: never throws
 #include <config.h>
 #if MICE_HAS_LIFT && !MICE_HAS_NONG
 #include <LittleFS.h>
@@ -67,9 +67,9 @@ void SDStore::unlock() {
 bool SDStore::parseYaml(const String& text, JsonDocument& doc) {
     // No card, no lock, no file — just the text. Nothing here touches SD, so
     // it works on a board that has none.
-    DeserializationError err = deserializeYml(doc, text.c_str());
-    if (err) {
-        LOGF(seq, "yaml parse (memory): %s", err.c_str());
+    String why;
+    if (!yamlLoad(doc, text.c_str(), why)) {
+        LOGF(seq, "yaml parse (memory): %s", why.c_str());
         return false;
     }
     return true;
@@ -83,11 +83,12 @@ bool SDStore::loadYaml(const char* path, JsonDocument& doc) {
         unlock();
         return false;
     }
-    DeserializationError err = deserializeYml(doc, f);
+    String why;
+    bool ok = yamlLoad(doc, f, why);    // never throws: unlock always runs
     f.close();
     unlock();
-    if (err) {
-        LOGF(sd, "yaml parse %s: %s", path, err.c_str());
+    if (!ok) {
+        LOGF(sd, "yaml parse %s: %s", path, why.c_str());
         return false;
     }
     return true;

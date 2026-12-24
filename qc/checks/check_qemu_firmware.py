@@ -135,6 +135,20 @@ def run(t):
         t.ok(b.reboot(), "REBOOT comes back to ready", b.log[-400:])
         t.eq(b.cmd("PING"), "PONG 7 bench-one nong", "the name saved to NVS survives the reboot")
 
+        # ---- a step the YAML library cannot load must not reboot it ---
+        # lab crash 2026-12-23: the library throws, uncaught = abort mid-show
+        seq = b"steps:\n- pose: [90, 90\n- wait: 0.2\n"
+        t.contains(b.cmd("FBEGIN bad.yaml"), "OK writing", "a sequence with one broken step uploads")
+        t.contains(b.cmd("FDATA " + base64.b64encode(seq).decode()), "OK", "its bytes are taken")
+        t.contains(b.cmd("FEND"), "OK", "and it is stored")
+        mark = len(b.log)
+        t.contains(b.cmd("MOVE bad.yaml"), "OK playing", "it plays")
+        t.ok(b.wait_for("yaml document!)", 8, since=mark),   # the whole line is out
+             "the broken step is skipped with a log line", b.log[mark:][-500:])
+        t.eq(b.cmd("PING"), "PONG 7 QEMU-NONG nong", "the board is still up after it")
+        t.ok("abort()" not in b.log[mark:] and "Backtrace" not in b.log[mark:],
+             "and it did not crash", b.log[mark:][-500:])
+
         # ---- a good image switches the boot slot ---------------------
         t.contains(b.cmd("FWBEGIN %d %s" % (len(img), md5)), "OK FWBEGIN", "begin the good image")
         for _, ln in lines.items():

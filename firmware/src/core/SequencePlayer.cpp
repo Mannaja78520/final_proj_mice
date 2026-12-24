@@ -3,7 +3,7 @@
 #include "core/Log.h"            // LOGF: the skipped-step trace
 #include "core/SDStore.h"
 #include "core/SeqSteps.h"
-#include <YAMLDuino.h>          // deserializeYml: one step at a time      // generated from config/commands.json
+#include "core/YamlSafe.h"    // yamlLoad: never throws
 #include "modules/Module.h"
 
 void SequencePlayer::begin(SDStore* sd, CommandRouter* router) {
@@ -131,8 +131,9 @@ void SequencePlayer::loop() {
     // One small document for one step, reused: a 447-pose show costs what a
     // 1-pose show costs.
     step_.clear();
-    if (deserializeYml(step_, item.c_str())) {
-        LOGF(seq, "step not readable in %s - skipped", file_.c_str());
+    String why;
+    if (!yamlLoad(step_, item.c_str(), why)) {
+        LOGF(seq, "step not readable in %s - skipped (%s)", file_.c_str(), why.c_str());
         return;
     }
     execStep(step_.as<JsonVariant>());
