@@ -527,7 +527,11 @@ class State:
         if looks or camera in ours:
             faces = [f for sc in looks for f in sc.get("faces") or []]
             known = [f for f in faces if f.get("known")]
-            return dict(out, **{"from": "look", "facesNow": len(faces),
+            # False = their app is off or refused us: 0 faces then means
+            # "not counted", not "nobody there".
+            looking = bool(looks) or any(lk.status.get("state") == "looking"
+                                         for lk in self.lookers if lk.camera == camera)
+            return dict(out, **{"from": "look", "facesNow": len(faces), "looking": looking,
                                 "unknownNow": len(faces) - len(known),
                                 "people": friend_api.nearest_first(known)})
         entry = self.entry()
@@ -556,6 +560,20 @@ class State:
                         if not f.get("known"))
         return dict(out, **{"from": "feed", "facesNow": len(people) + strangers,
                             "unknownNow": strangers, "people": people})
+
+    def codenames(self, seconds=30.0):
+        """{name: codename} of registered people, asked at most every
+        `seconds`. It reads their list: nothing is scanned again."""
+        at, got = getattr(self, "_codes", (0.0, {}))
+        if time.time() - at < seconds:
+            return got
+        entry, got = self.entry(), {}
+        if friend_api.offers(entry, "visitors", timeout=1.0)[0]:
+            token, _why = self.token_now()
+            if token:
+                got = friend_api.codenames(entry, token, timeout=2.0) or {}
+        self._codes = (time.time(), got)
+        return got
 
     def visitors(self, camera=""):
         """Who is at `camera` now, with codenames (their /api/visitors/identify).
@@ -1040,6 +1058,10 @@ class Handler(BaseHTTPRequestHandler):
                 res["visitors"] = [
                     {"codename": v["codename"], "who": v["who"], "id": v["id"], "known": v["known"]}
                     for v in self.state.visitors(cam)]
+            if (q.get("codenames") or [""])[0] == "1" and not cors:
+                codes = self.state.codenames()
+                res["codenames"] = {p["who"]: codes[p["who"]] for p in res.get("people") or []
+                                    if p.get("who") in codes}
             if cors:
                 # Cross-origin callers (e.g. APOE) receive alias/id only, never boxes/photos.
                 res["people"] = [

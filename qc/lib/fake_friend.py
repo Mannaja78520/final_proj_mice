@@ -61,6 +61,9 @@ class FakeFriend:
                        {"participant_id": "P0123", "name": "Boss Somchai",
                         "call_as": "พี่บอส", "title": "นาย",
                         "last_seen": "2026-10-09T13:01:02", "box": [0.41, 0.22, 0.55, 0.47]}]}}
+        # Their codename list: one registered person, one stranger.
+        self.visitors = [{"codename": "Amber-Otter-000", "name": "Boss Somchai", "person_id": 7},
+                         {"codename": "Blue-Fox-001", "name": None, "person_id": None}]
         fake = self
 
         class H(BaseHTTPRequestHandler):
@@ -92,6 +95,8 @@ class FakeFriend:
                         paths["/api/node/{node_id}/present"] = {"get": {"parameters": [
                             {"name": "node_id", "in": "path"},
                             {"name": "seconds", "in": "query"}]}}
+                    if "visitors" in fake.offers:
+                        paths["/api/visitors"] = {"get": {"parameters": []}}
                     return self._send({"openapi": "3.1.0", "paths": paths})
                 if u.path == "/api/health":
                     return self._send({"status": "ok"})
@@ -103,6 +108,8 @@ class FakeFriend:
                     got = fake.present.get(node)
                     return self._send(got or {"node_id": node, "faces_now": 0,
                                               "people": [], "unknown_now": 0})
+                if u.path == "/api/visitors" and "visitors" in fake.offers:
+                    return self._send(fake.visitors)
                 if u.path == "/api/node/status":
                     return self._send({"nodes": [{"node_id": "kiosk-1", "online": True,
                                                   "camera_label": "Front desk"}]})

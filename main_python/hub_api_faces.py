@@ -76,29 +76,29 @@ def people_at(dev, name, staff):
         first = next(iter(_hub.cam_relay.pc_devices(pc_camera())), "")
     names = [c.get("name") for c in fixed
              if c.get("dev") == dev or (c.get("dev") == "pc:" and first and dev == "pc:" + first)]
-    camera = next((n for n in names + [name] if n and n in watched), "")
+    # The card's own name counts only when faces.json has not given that
+    # name to another camera.
+    if name not in [c.get("name") for c in fixed]:
+        names.append(name)
+    camera = next((n for n in names if n and n in watched), "")
     if not camera:
         return none
     query = {"camera": camera}
     if staff:
-        query["codename"] = "1"
+        query["codenames"] = "1"
     got, code = ask("GET", what="/present?" + urlencode(query), timeout=4)
-    if code != 200 or not isinstance(got, dict) or got.get("from") != "look":
+    if (code != 200 or not isinstance(got, dict) or got.get("from") != "look"
+            or not got.get("looking")):
         return none
     unknown = int(got.get("unknownNow") or 0)
     known = max(0, int(got.get("facesNow") or 0) - unknown)
     people = []
     if staff:
-        codes = {}
-        for v in got.get("visitors") or []:
-            if v.get("codename") and v.get("known"):
-                codes[v.get("id") or v.get("who")] = v["codename"]
+        # A codename comes from their list, so only a registered person has one.
+        codes = got.get("codenames") or {}
         for p in got.get("people") or []:
             people.append({"name": p.get("callAs") or p.get("who") or "",
-                           "codename": codes.get(p.get("id") or p.get("who"), "")})
-        people += [{"name": "", "codename": v["codename"]}
-                   for v in got.get("visitors") or []
-                   if v.get("codename") and not v.get("known")]
+                           "codename": codes.get(p.get("who"), "")})
     return {"ok": True, "watching": True, "known": known, "unknown": unknown,
             "people": people, "named": bool(staff)}
 
