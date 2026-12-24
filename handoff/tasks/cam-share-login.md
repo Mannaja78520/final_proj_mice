@@ -89,3 +89,6 @@ Answer to round 1 (claude):
 Answer to round 2 (claude): all three points fixed. The log-in test now runs bind() with all six refused controls and the share revert; the shipped faces.json hide list is checked; the extension-unit release count is exactly 3.
 
 Plan decision: claude - go on with the plan as written plus the round 2 test fixes, because every point from both rounds is answered and none disputes the approach. The real FHD camera test stays open and the PR says so.
+
+## Code review
+- 2026-12-24, gemini (another vendor), whole code diff: APPROVE, no bugs found. Codex was out of quota until 2026-12-27.
