@@ -290,6 +290,15 @@ def _relist(cfg, key):
         _list_lock.release()
 
 
+# This hub's own shared picture is a "camera" to Windows. Watching it feeds the
+# output back into itself (user 2026-12-24). Names from config/virtual_camera.json.
+OWN_OUTPUT = ["Unity Video Capture"]
+
+
+def own_output(cfg, name):
+    return name in (cfg.get("hide", OWN_OUTPUT) or [])
+
+
 def _list_now(cfg, key):
     """Run the `list` command now and remember what it named."""
     try:
@@ -298,7 +307,7 @@ def _list_now(cfg, key):
         text = (r.stdout + r.stderr).decode("utf-8", "replace")
     except (OSError, subprocess.SubprocessError, ValueError):
         return []
-    devices = cam_caps.DShowParser.parse_devices(text)
+    devices = [d for d in cam_caps.DShowParser.parse_devices(text) if not own_output(cfg, d.name)]
     skip = [w.lower() for w in cfg.get("skip") or []]
     devices = sorted(devices, key=lambda d: any(w in d.name.lower() for w in skip))
     names = [d.name for d in devices]
@@ -375,6 +384,8 @@ def pc_relay(cfg, name="", job=None, caps=None, stream="", uvc=None):
         if not found:
             return None, "no camera was found on this PC"
         name = found[0]
+    if own_output(cfg, name):
+        return None, "that is this hub's own shared picture, not a camera"
     dev = pc_device_info(cfg, name)
     use_uvc = uvc if uvc is not None else (_uvc if cfg.get("probe") else None)
     run, plan = build_pc_run(cfg, dev, job=job, caps=caps, uvc=use_uvc)

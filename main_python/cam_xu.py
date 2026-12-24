@@ -110,6 +110,7 @@ class KsXuBackend:
             co_inited = True
         except OSError:
             co_inited = False
+        enum = base = topo = handle = None
         try:
             top_cls, _, _, GUID, _ = self._build()
             enum = SystemDeviceEnum()
@@ -121,10 +122,14 @@ class KsXuBackend:
             topo = base.QueryInterface(top_cls)
             xu_nodes = [i for i in range(int(topo.get_NumNodes()))
                         if str(topo.get_NodeType(i)).upper() == _NODE_DEV_SPECIFIC]
-            yield {"topo": topo, "nodes": xu_nodes, "filter": base}
+            handle = {"topo": topo, "nodes": xu_nodes, "filter": base}
+            yield handle
         except Exception:                                     # noqa: BLE001
             yield None
         finally:
+            if handle:
+                handle.clear()      # let go before CoUninitialize, as cam_uvc does
+            enum = base = topo = None
             if co_inited:
                 try:
                     comtypes.CoUninitialize()

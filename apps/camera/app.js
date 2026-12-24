@@ -27,6 +27,11 @@ class CameraApp extends (window.MICE && window.MICE.App ? window.MICE.App : Obje
     if (window.MICELogin) {
       window.MICELogin.mount(this.$('loginHere'));
     }
+    const gone = e => {
+      if (e.detail && e.detail.authed) document.querySelectorAll('.need-login').forEach(n => n.remove());
+    };
+    document.addEventListener('mice-auth', gone);
+    document.addEventListener('mice-login', gone);
     this.$('addKind').onchange = () => this.showKind();
   }
 
@@ -68,6 +73,30 @@ class CameraApp extends (window.MICE && window.MICE.App ? window.MICE.App : Obje
       this.$('addLink').value = '';
       this.load(false);
     } catch (_) { say.textContent = 'the hub did not answer'; }
+  }
+
+  // Say "log in first" right where the person clicked: the card's status line
+  // is far from the tick and the login box is off the screen (user 2026-12-24).
+  needLogin(at, words) {
+    const card = at.closest('.cam') || at.parentNode;
+    card.querySelectorAll('.need-login').forEach(n => n.remove());
+    const box = document.createElement('div');
+    box.className = 'need-login';
+    box.setAttribute('role', 'alert');
+    const text = document.createElement('span');
+    text.textContent = words;
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.textContent = 'Log in';
+    btn.onclick = () => {
+      const login = this.$('loginHere');
+      login.classList.remove('mlfold');
+      login.scrollIntoView({block: 'center'});
+      const user = login.querySelector('.mlUser');
+      if (user) user.focus();
+    };
+    box.append(text, btn);
+    (at.closest('label') || at).after(box);
   }
 
   async load(force) {
@@ -191,7 +220,7 @@ class CameraApp extends (window.MICE && window.MICE.App ? window.MICE.App : Obje
       try {
         const r = await fetch('/api/cameras/live',
           {method: 'POST', body: JSON.stringify({dev: c.dev, on})});
-        if (r.status === 401) say.textContent = 'Log in first (the box at the top) to keep this choice';
+        if (r.status === 401) this.needLogin(box, 'Not saved. Log in first, then try again.');
       } catch (_) { say.textContent = 'the hub did not answer'; }
     };
     if (wasLive && live) { box.checked = true; start(); }
@@ -204,7 +233,7 @@ class CameraApp extends (window.MICE && window.MICE.App ? window.MICE.App : Obje
           {method: 'POST', body: JSON.stringify({dev: c.dev, on: face.checked})});
         if (r.status === 401) {
           face.checked = !face.checked;
-          say.textContent = 'Log in first (the box at the top)';
+          this.needLogin(face, 'Not saved. Log in first, then try again.');
         } else {
           say.textContent = face.checked
             ? 'The face app now looks through this camera (within a few seconds).'
@@ -226,7 +255,7 @@ class CameraApp extends (window.MICE && window.MICE.App ? window.MICE.App : Obje
           const d = await r.json().catch(() => ({}));
           if (r.status === 401) {
             vcam.checked = !want;
-            say.textContent = 'Log in first (the box at the top)';
+            this.needLogin(vcam, 'Not shared. Log in first, then tick it again.');
           } else if (!r.ok || d.ok === false) {
             vcam.checked = !want;
             say.textContent = d.error || 'Virtual camera could not start.';
@@ -253,7 +282,8 @@ class CameraApp extends (window.MICE && window.MICE.App ? window.MICE.App : Obje
       try {
         const r = await fetch('/api/cameras/turn', {method: 'POST', body: JSON.stringify({dev: c.dev, deg})});
         if (r.ok) { c.turn = deg; say.textContent = 'Saved. The picture follows in a few seconds.'; return; }
-        say.textContent = r.status === 401 ? 'Log in first (the box at the top)' : 'That was not saved';
+        if (r.status === 401) this.needLogin(turn, 'Not saved. Log in first, then try again.');
+        else say.textContent = 'That was not saved';
       } catch (_) { say.textContent = 'the hub did not answer'; }
       turn.value = String(c.turn || 0);
     };
@@ -262,7 +292,7 @@ class CameraApp extends (window.MICE && window.MICE.App ? window.MICE.App : Obje
       btn.onclick = async () => {
         const r = await fetch('/api/cameras/use-old',
           {method: 'POST', body: JSON.stringify({dev: c.dev, from: btn.dataset.from})});
-        if (r.status === 401) { say.textContent = 'Log in first (the box at the top)'; return; }
+        if (r.status === 401) { this.needLogin(btn, 'Not saved. Log in first, then try again.'); return; }
         this.seen.delete(c.dev);
         this.load(false);
       };
@@ -272,7 +302,7 @@ class CameraApp extends (window.MICE && window.MICE.App ? window.MICE.App : Obje
     if (rm) rm.onclick = async () => {
       img.removeAttribute('src');
       const r = await fetch('/api/cameras/remove', {method: 'POST', body: JSON.stringify({id: c.id})});
-      if (r.status === 401) { say.textContent = 'Log in first (the box at the top)'; return; }
+      if (r.status === 401) { this.needLogin(rm, 'Not saved. Log in first, then try again.'); return; }
       this.load(false);
     };
   }

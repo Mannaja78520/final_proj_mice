@@ -14,6 +14,7 @@ Proves against fake DirectShow backends (no real webcam or COM calls):
 from contextlib import contextmanager
 import copy
 import sys
+import types
 
 import qc as F
 
@@ -103,11 +104,58 @@ class _FakeXuBackend:
         return True
 
 
+def _release_order(uvc_mod):
+    """Fake COM stack -> the order pointers were let go vs CoUninitialize."""
+    events = []
+
+    class Ptr:
+        def __del__(self):
+            events.append("release")
+
+    class Filter(Ptr):
+        def QueryInterface(self, cls):
+            return Ptr()
+
+    class Enum(Ptr):
+        def get_available_filters(self, category):
+            return ["FHD Camera"]
+
+        def get_filter_by_index(self, category, idx):
+            return Filter(), "FHD Camera"
+
+    fakes = {name: types.ModuleType(name) for name in
+             ("comtypes", "pygrabber", "pygrabber.dshow_graph", "pygrabber.dshow_ids")}
+    fakes["comtypes"].CoInitialize = lambda: None
+    fakes["comtypes"].CoUninitialize = lambda: events.append("uninit")
+    fakes["pygrabber.dshow_graph"].SystemDeviceEnum = Enum
+    fakes["pygrabber.dshow_ids"].DeviceCategories = types.SimpleNamespace(VideoInputDevice=0)
+    saved = {name: sys.modules.get(name) for name in fakes}
+    sys.modules.update(fakes)
+    try:
+        backend = uvc_mod.DirectShowUvcBackend()
+        backend.available = lambda: True
+        backend._ifaces = {"IAMCameraControl": object, "IAMVideoProcAmp": object}
+        with backend.open_device("FHD Camera") as ifaces:
+            assert ifaces
+    finally:
+        for name, mod in saved.items():
+            if mod is None:
+                sys.modules.pop(name, None)
+            else:
+                sys.modules[name] = mod
+    return events
+
+
 def run(t):
     if str(F.CODE) not in sys.path:
         sys.path.insert(0, str(F.CODE))
     from main_python import cam_caps, cam_uvc
     from tools import registry
+
+    # A pointer let go after CoUninitialize calls into an unloaded driver DLL.
+    order = _release_order(cam_uvc)
+    t.ok(order.count("release") == 4 and order[-1] == "uninit",
+         "every COM pointer is let go before CoUninitialize", order)
 
     R = cam_uvc.UvcRange
     # Laptop FHD Camera: exposure/backlight/wb/brightness/contrast/sharpness ONLY (no zoom/pan/tilt/focus).
