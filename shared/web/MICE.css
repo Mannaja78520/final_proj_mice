@@ -422,8 +422,8 @@ header.topbar:not(.nohold):not(:has(.topbar-end))::after{content:"";flex:none;or
 }
 @keyframes mice-hold-off{to{display:none;width:0;height:0;margin:0}}
 /* The status text in the header starts as "checking..." (one line) and becomes a sentence (two lines), which moved the page. Keep two lines of room from the first paint. */
-header.topbar > .statline{min-height:3.3em;box-sizing:border-box}
 /* On a phone the sentence wraps onto its own row anyway; start it there so the button below does not drop a row when the text arrives. */
+header.topbar > .statline{min-height:3.3em;box-sizing:border-box;display:flex;align-items:center}
 @media (max-width:700px){header.topbar > .statline{flex:1 1 100%}
 /* The apps menu (44px) joins the button's row after load; a 44px button row keeps the header the same height. */
 header.topbar > button{min-height:44px}}
