@@ -44,6 +44,7 @@ def build(argv=None):
     ap.add_argument("--list-profiles", action="store_true", help="print the kinds of PC and what each installs, then stop")
     ap.add_argument("--hub-port", type=int, default=0, help="the hub's port when not 8642 (tests); shortcuts and auto-start carry it")
     ap.add_argument("--task-name", default="", help="Task Scheduler name for auto-start (tests use a throw-away one)")
+    ap.add_argument("--open-path", default="", help="page opened at every sign-in, e.g. /guest/ (default from config/install.json); none = open nothing")
     ap.add_argument("--ollama-host", default="", help="host:port for this PC's Ollama (default from config/install.json)")
     ap.add_argument("--boot-start", action="store_true", help="also start MICE at power-on, before anyone signs in")
     for flag in ("autostart", "keep-awake", "friend-apps", "models", "start"):
@@ -55,7 +56,7 @@ def build(argv=None):
     opt = Options(lang=a.lang, only=[s for s in a.only.split(",") if s], skip=[s for s in a.skip.split(",") if s],
                   dry_run=a.dry_run, autostart=not a.no_autostart, boot_start=a.boot_start, keep_awake=not a.no_keep_awake,
                   friend_apps=not a.no_friend_apps, models=not a.no_models, start_hub=not a.no_start,
-                  hub_port=a.hub_port or None, task_name=a.task_name,
+                  open_path=a.open_path, hub_port=a.hub_port or None, task_name=a.task_name,
                   profile=a.profile, ask_profile=a.ask_profile, signin=not a.no_signin, forget_key=a.forget_key, optional=a.optional, ask_optional=a.ask_optional)
     # the code lives in <root>\mice_system; run from somewhere else (a checkout) and its parent is the root
     root = Path(a.root) if a.root else (CODE.parent if CODE.name.lower() == config["ourFolder"].lower() else Path(config["defaultRoot"]))
