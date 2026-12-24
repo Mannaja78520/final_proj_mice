@@ -444,6 +444,40 @@ def _watcher(t, W, tmp):
         t.eq([(r["outcome"], r["units"]) for r in W.load(w.repo)][2:], [("worked", 4_000_000)],
              "a second delivery of a reopened task is its own success")
 
+        w = world("older-delivery")                                                 # a person finished it once, in a chat
+        worlds.append(w)
+        W.record(w.repo, task="demo", agent="claude", way="First fix", outcome="worked", why="", evidence="aaa1111",
+                 files=["tools/x.py"], at=at(-600).isoformat())
+        spend(w, 4_000_000)
+        merge(w, 6)
+        t.eq([(r["way"], r["evidence"][:7], r["units"]) for r in W.load(w.repo)], [("First fix", "aaa1111", None), ("demo", "claude/", 4_000_000)],
+             "a success of an older delivery keeps its own record and gets no foreign tokens")
+
+        w = world("silent-ai-twice", title="Use a queue")                           # its AI never reports tokens
+        worlds.append(w)
+        merge(w, 6)
+        w.d._merged_when.clear()
+        w.task.write_text(CC.TASK, newline="\n")
+        CC._git(w.repo, "commit", "-qam", "open again")
+        w.start("mute")
+        w.d.state["deliveries"]["demo"] = at(10).isoformat()                         # start() always uses the same clock
+        merge(w, 25)
+        t.eq([(r["outcome"], r["units"]) for r in W.load(w.repo)], [("worked", None)] * 2,
+             "two deliveries by an AI that reports no tokens are two successes")
+
+        w = world("done-loop-merge", on_main=True, title="Use a queue")
+        worlds.append(w)
+        W.record(w.repo, task="demo", agent="claude", way="Use a queue", outcome="worked", why="", evidence="abc1234",
+                 files=["tools/x.py"], at=at(1).isoformat())
+        loop(w, 3)
+        (w.repo / "tools" / "x.py").write_text("a = 2\n", newline="\n")
+        CC._git(w.repo, "commit", "-qam", "repair")
+        merge(w, 6)
+        one = W.group(W.load(w.repo))
+        t.eq([(x["worked"], x["failed"], x["last"]) for x in one], [(1, 1, "worked")],
+             "a repair that failed before the merge is not the last word, also when no tokens were reported")
+        t.eq(W.changed(w.repo, one[0]), None, "after the merge the lesson has the merged file versions, so it is not called old")
+
         w = world("start-version", on_main=True)
         worlds.append(w)
         first, now_there = (CC._git(w.repo, "rev-parse", r + ":tools/x.py").strip() for r in ("origin/main", "HEAD"))

@@ -182,9 +182,10 @@ def load(root=None):
     return out
 
 
-def add_units(root, task, units, at):
-    """Write the token cost into the newest success of `task` that has none. release --done records a success while
-    the round still runs, so its cost is only known later. `at` = tokens up to this moment are counted. True when written."""
+def confirm(root, task, units, at):
+    """The newest success of `task` without a cost was merged at `at`. release --done records it while the round still
+    runs: a repair may fail and change the files after it. So the time, the file versions and the cost (when known, all
+    tokens up to `at`) become those of the merge. True when written."""
     path = store_path(root)
     with _locked(path):
         lines = path.read_text(encoding="utf-8", errors="surrogateescape").splitlines() if path.exists() else []
@@ -195,7 +196,10 @@ def add_units(root, task, units, at):
                 continue
             if not isinstance(rec, dict) or (rec.get("task"), rec.get("outcome"), rec.get("units")) != (task, "worked", None):
                 continue
-            lines[i] = json.dumps(dict(rec, units=int(units), counted=at), ensure_ascii=False)
+            new_rec = dict(rec, at=at, blobs=blobs(root, rec.get("files") or []))
+            if units:
+                new_rec.update(units=int(units), counted=at)
+            lines[i] = json.dumps(new_rec, ensure_ascii=False)
             new = path.with_suffix(".tmp")
             new.write_text("\n".join(lines) + "\n", encoding="utf-8", errors="surrogateescape")
             os.replace(new, path)
