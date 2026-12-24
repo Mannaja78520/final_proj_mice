@@ -1119,6 +1119,12 @@
     "We haven't found any modules yet. Please plug one in over USB, or put it on this WiFi, then press Refresh.": "ยังไม่พบโมดูล เสียบโมดูลทาง USB หรือต่อเข้า WiFi นี้ แล้วกดรีเฟรช",
     "probe anyway": "ลองตรวจต่อไป",
     "no modules found on {} — are they powered and on the same WiFi? (⟳ Rescan)": "ไม่พบโมดูลใน {} เปิดไฟและอยู่ WiFi เดียวกันหรือยัง (⟳ สแกนใหม่)",
-    "the face helper is not running on this PC, so the rules cannot be read or saved. Press Start following Reconize.": "ตัวช่วยจำใบหน้ายังไม่ทำงานบนเครื่องนี้ จึงอ่านหรือบันทึกกติกาไม่ได้ กดปุ่มเริ่มติดตาม Reconize"
+    "the face helper is not running on this PC, so the rules cannot be read or saved. Press Start following Reconize.": "ตัวช่วยจำใบหน้ายังไม่ทำงานบนเครื่องนี้ จึงอ่านหรือบันทึกกติกาไม่ได้ กดปุ่มเริ่มติดตาม Reconize",
+  "module number": "หมายเลขโมดูล",
+  "+ USB direct (only this tab can use it)": "+ USB ตรง (ใช้ได้เฉพาะแท็บนี้)",
+  "⚠ Check for collisions": "⚠ ตรวจการชน",
+  "front (left/right + up/down)": "ด้านหน้า (ซ้าย/ขวา + ขึ้น/ลง)",
+  "side (forward + up/down)": "ด้านข้าง (หน้า/หลัง + ขึ้น/ลง)",
+  "top (left/right + forward)": "ด้านบน (ซ้าย/ขวา + หน้า/หลัง)"
   }
 }
