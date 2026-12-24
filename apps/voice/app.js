@@ -3453,6 +3453,91 @@ static SAMPLES = {
   this.svc = got;
   this.fillServices();
 }
+// ---- Google AI Studio voice (optional) --------------------------------
+  async googleCall(body){
+  const r = await fetch("/api/voice/google", body ? {method: "POST",
+    headers: {"Content-Type": "application/json"}, body: JSON.stringify(body)} : {})
+    .catch(() => null);
+  if (!r) return {ok: false, code: "no_helper"};
+  if (r.status === 401) return {ok: false, code: "login"};
+  if (r.ok && (r.headers.get("Content-Type") || "").indexOf("audio") === 0)
+    return {ok: true, sound: await r.blob()};
+  return await r.json().catch(() => ({ok: false, code: "bad"}));
+}
+  googleWhy(got){
+  if (got.code === "login") return MICELogin.required("This needs a login — log in at the top of this page.");
+  if (got.code === "no_helper") return "The voice helper is not answering.";
+  if (got.code === "no_key") return "Save a Gemini key under Keys first.";
+  if (got.code === "already_running") return "The lines are already being made.";
+  if (got.code === "google_said_no") return "Google did not make the sound: " + (got.why || "");
+  return "That did not work — try again.";
+}
+  async loadGoogle(){
+  if (!this.$("gvoice").open) return;
+  const got = await this.googleCall();
+  if (!got.ok) { this.$("gvStat").textContent = this.googleWhy(got); return; }
+  this.showGoogle(got, true);
+}
+  showGoogle(got, fill){
+  const s = got.settings, p = got.progress || {};
+  if (fill) {
+    const pick = this.$("gvVoice");
+    pick.textContent = "";
+    got.voices.forEach(([name, how]) => {
+      const o = document.createElement("option");
+      o.value = name;
+      addText(o, name + " — " + how);
+      pick.appendChild(o);
+    });
+    pick.value = s.voice;
+    this.$("gvGender").value = s.gender;
+    this.$("gvStyle").value = s.style;
+    this.$("gvLive").checked = s.live;
+    this.$("gvNames").checked = s.names;
+    this.$("gvPaid").checked = s.paid;
+    this.$("gvNames").onchange = this.$("gvPaid").onchange = () => {
+      this.$("gvWho").hidden = !(this.$("gvNames").checked && this.$("gvPaid").checked);
+    };
+    this.$("gvNames").onchange();
+    this.$("gvHow").textContent = got.chosen ? ""
+      : "To use it, pick Google for speaking above and press Save choices.";
+  }
+  this.$("gvStop").hidden = !p.running;
+  if (p.total) this.$("gvStat").textContent = (p.running ? "Making lines: " : "Lines made: ")
+    + p.done + " / " + p.total + (p.failed ? " — " + p.why : "");
+  clearTimeout(this.gvTimer);
+  if (p.running) this.gvTimer = setTimeout(async () => {
+    const next = await this.googleCall();
+    if (next.ok) this.showGoogle(next, false);
+  }, 3000);
+}
+  googleSettings(){
+  return {voice: this.$("gvVoice").value, gender: this.$("gvGender").value,
+    style: this.$("gvStyle").value.trim(), live: this.$("gvLive").checked,
+    names: this.$("gvNames").checked, paid: this.$("gvPaid").checked};
+}
+  async googleDo(action){
+  const stat = this.$("gvStat");
+  // Listening and making use what is on screen, so save that first.
+  if (action !== "stop") {
+    stat.textContent = "saving…";
+    const saved = await this.googleCall({action: "save", settings: this.googleSettings()});
+    if (!saved.ok) { stat.textContent = this.googleWhy(saved); return; }
+    this.cfg.google = saved.settings;      // so another Save keeps it
+    stat.textContent = "Saved.";
+    if (action === "save") return;
+  }
+  const names = this.$("gvList").value.split("\n").map(x => x.trim()).filter(Boolean);
+  if (action === "try") stat.textContent = "Asking Google…";
+  const got = await this.googleCall({action, names});
+  if (!got.ok) { stat.textContent = this.googleWhy(got); return; }
+  if (got.sound) {
+    stat.textContent = "";
+    new Audio(URL.createObjectURL(got.sound)).play();
+    return;
+  }
+  this.showGoogle(got, false);
+}
   fillServices(){
   const g = this.svc;
   const box = this.$("svcJobs");

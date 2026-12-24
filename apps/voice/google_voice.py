@@ -1,0 +1,150 @@
+"""Google AI Studio (Gemini) voices: the settings, what may be sent, and lines
+made ahead of time (2026-12-25).
+
+Nothing here is on by default. Three rules the owner set:
+  * live speaking (sending a new line to Google while someone waits) is a
+    switch, off until a signed-in person turns it on;
+  * a registered visitor's name goes to Google only when names are switched on
+    AND the person says the key is a paid one (Google may use free-tier text to
+    improve its products); otherwise the name becomes "คุณพี่";
+  * one conversation, one voice: when Google is the chosen speaker no other
+    voice stands in, not even with the network down.
+Only text is ever sent. Keys live in the key file (providers.py), not here.
+"""
+import hashlib
+import re
+import threading
+
+# Name -> Google's one-word description (speech generation docs, read 2026-12-25).
+VOICES = (
+    ("Zephyr", "Bright"), ("Puck", "Upbeat"), ("Charon", "Informative"), ("Kore", "Firm"),
+    ("Fenrir", "Excitable"), ("Leda", "Youthful"), ("Orus", "Firm"), ("Aoede", "Breezy"),
+    ("Callirrhoe", "Easy-going"), ("Autonoe", "Bright"), ("Enceladus", "Breathy"),
+    ("Iapetus", "Clear"), ("Umbriel", "Easy-going"), ("Algieba", "Smooth"),
+    ("Despina", "Smooth"), ("Erinome", "Clear"), ("Algenib", "Gravelly"),
+    ("Rasalgethi", "Informative"), ("Laomedeia", "Upbeat"), ("Achernar", "Soft"),
+    ("Alnilam", "Firm"), ("Schedar", "Even"), ("Gacrux", "Mature"),
+    ("Pulcherrima", "Forward"), ("Achird", "Friendly"), ("Zubenelgenubi", "Casual"),
+    ("Vindemiatrix", "Gentle"), ("Sadachbia", "Lively"), ("Sadaltager", "Knowledgeable"),
+    ("Sulafat", "Warm"),
+)
+PROVIDER = "gemini"
+STAND_IN_NAME = "คุณพี่"
+LIVE_OFF = "live speaking with Google is off, so only lines made ahead are spoken"
+# About 10 requests a minute on a free key.
+PAUSE_SECONDS = 7.0
+_names = set()
+
+
+def settings(cfg):
+    got = (cfg or {}).get("google") or {}
+    voice = str(got.get("voice") or "Kore")
+    return {
+        "voice": voice if voice in dict(VOICES) else "Kore",
+        "gender": "male" if got.get("gender") == "male" else "female",
+        "style": str(got.get("style") or "").strip()[:200],
+        # Only a real true turns a switch on: a typo in voice.json stays off.
+        "live": got.get("live") is True,
+        "names": got.get("names") is True,
+        "paid": got.get("paid") is True,
+    }
+
+
+def chosen(brain):
+    """Is Google the first speaker on this PC?"""
+    try:
+        chain = brain.chain("speak")
+    except AttributeError:          # a check's stand-in with no services
+        return False
+    return bool(chain) and chain[0] == PROVIDER
+
+
+def names_allowed(s):
+    return s["names"] and s["paid"]
+
+
+def remember(person):
+    """Every visitor name the helper handled, so it can be taken out again."""
+    for name in re.split(r"\s+(?:และ|and)\s+|,\s*", str(person or "")):
+        name = name.strip()
+        if len(name) >= 2 and name != "ทุกท่าน":
+            _names.add(name)
+
+
+def strip_names(text):
+    for name in sorted(_names, key=len, reverse=True):
+        text = re.sub(r"(?:คุณพี่|คุณน้อง|คุณ|พี่|น้อง)?\s*" + re.escape(name), STAND_IN_NAME,
+                      text, flags=re.I)
+    return text
+
+
+def request(cfg, job, text, manner_style):
+    """(job to send, text to send, style, cache name) for one line."""
+    s = settings(cfg)
+    job = dict(job, voice=s["voice"])
+    sent = text if names_allowed(s) else strip_names(text)
+    style = "; ".join(x for x in (s["style"], manner_style) if x)
+    ident = "%s:%s:%s:%s" % (PROVIDER, job.get("model"), s["voice"], style)
+    return job, sent, style, ident
+
+
+def kept_path(cache_dir, ident, text):
+    """Lines made ahead live in their own folder: the nightly tidy of the sound
+    cache looks only at the folder above."""
+    key = hashlib.md5(("%s\n%s" % (ident, text)).encode("utf-8")).hexdigest()
+    return cache_dir / "google_kept" / (key + ".wav")
+
+
+class Preparing:
+    """Make a list of lines ahead, one at a time, in the background."""
+
+    def __init__(self, pause=PAUSE_SECONDS):
+        self.pause = pause
+        self.lock = threading.Lock()
+        self.stopping = threading.Event()
+        self.state = {"running": False, "done": 0, "total": 0, "failed": 0, "why": ""}
+
+    def view(self):
+        with self.lock:
+            return dict(self.state)
+
+    def start(self, lines, make):
+        """make(text, lang) -> (made a request?, why-not or "")."""
+        with self.lock:
+            if self.state["running"]:
+                return False
+            self.state = {"running": True, "done": 0, "total": len(lines), "failed": 0, "why": ""}
+            self.stopping.clear()
+        threading.Thread(target=self._run, args=(lines, make), name="google-prepare",
+                         daemon=True).start()
+        return True
+
+    def stop(self):
+        self.stopping.set()
+
+    def _run(self, lines, make):
+        in_a_row = 0
+        try:
+            for text, lang in lines:
+                if self.stopping.is_set():
+                    break
+                try:
+                    asked, why = make(text, lang)
+                except Exception as e:                      # noqa: BLE001
+                    asked, why = True, "%s: %s" % (e.__class__.__name__, e)
+                with self.lock:
+                    if why:
+                        self.state["failed"] += 1
+                        self.state["why"] = why[:300]
+                    else:
+                        self.state["done"] += 1
+                # Out of allowance or no network: stop, do not hammer.
+                in_a_row = in_a_row + 1 if why else 0
+                if in_a_row >= 3 or "429" in (why or ""):
+                    break
+                if asked and self.stopping.wait(self.pause):
+                    break
+        finally:
+            with self.lock:
+                self.state["running"] = False
+            self.stopping.clear()

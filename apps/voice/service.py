@@ -111,6 +111,7 @@ import local_ai                                      # noqa: E402
 from profiles import Profiles, ProfileError, guarded, SharedLock  # noqa: E402
 from user_voice import UserVoice, PERSON as USER_PERSON  # noqa: E402
 import voice_import  # noqa: E402
+import google_voice
 # What a question asks for beyond its words (A45-24): reply language,
 # read-aloud, a new verse, Thai-letter loanwords. Data in voice_intents.json.
 import intents                                       # noqa: E402
@@ -701,6 +702,8 @@ class VoiceHandler(BaseHTTPRequestHandler):
             except Exception as e:                      # noqa: BLE001
                 return self._json({"ok": False, "error": "the voice list could not be "
                                                          "read: %s" % e}, 500)
+        if path == "/google":
+            return self._json(self.google_view())
         if path in ("/import", "/import/preview"):
             return self.do_import_look(path)
         return self._json({"ok": False, "error": "unknown address"}, 404)
@@ -806,7 +809,7 @@ class VoiceHandler(BaseHTTPRequestHandler):
         # one after a sleep is the one that wakes them and gets its cost measured
         idle = getattr(self.brain, "idle_unload", None)
         path = urlparse(self.path).path
-        counted = bool(idle) and path not in ("/unload", "/stop", "/config", "/faq", "/keys", "/first", "/import")
+        counted = bool(idle) and path not in ("/unload", "/stop", "/config", "/faq", "/keys", "/first", "/import", "/google")
         if counted:
             idle.request_start(path)
         try:
@@ -830,6 +833,8 @@ class VoiceHandler(BaseHTTPRequestHandler):
             return self.do_identify()
         if path == "/keys":
             return self.do_keys()
+        if path == "/google":
+            return self.do_google()
         if path == "/import":
             return self.do_import()
         if path == "/transcribe":
@@ -1018,6 +1023,62 @@ class VoiceHandler(BaseHTTPRequestHandler):
             return self._json({"ok": False, "error": why}, 400)
         return self._json(dict({"ok": True}, **self.brain.services_view()))
 
+    # Google AI Studio voices (google_voice.py). The hub has already checked
+    # that the person saving or making lines is signed in.
+    def google_view(self):
+        b = self.brain
+        if not hasattr(b, "_google_prep"):
+            b._google_prep = google_voice.Preparing()
+        return {"ok": True, "settings": google_voice.settings(b.cfg),
+                "voices": google_voice.VOICES, "chosen": google_voice.chosen(b),
+                "hasKey": bool(b.key_for(google_voice.PROVIDER)),
+                "progress": b._google_prep.view()}
+
+    def do_google(self):
+        """{action: "save", settings} | {action: "try"} |
+        {action: "prepare", names: [...]} | {action: "stop"}"""
+        length = int(self.headers.get("Content-Length") or 0)
+        if length > 64 * 1024:
+            return self._json({"ok": False, "code": "too_big"}, 400)
+        try:
+            req = json.loads(self.rfile.read(length).decode("utf-8")) if length else {}
+            action = req.get("action")
+        except (ValueError, AttributeError):
+            return self._json({"ok": False, "code": "unreadable"}, 400)
+        b = self.brain
+        self.google_view()                  # makes the maker on first use
+        if action == "save":
+            fresh = dict(b.cfg)
+            fresh["google"] = google_voice.settings({"google": req.get("settings") or {}})
+            try:
+                b.write_store(b.cfg_path, fresh)
+            except OSError:
+                return self._json({"ok": False, "code": "not_saved"}, 500)
+            b.cfg = fresh
+            return self._json(self.google_view())
+        if action == "stop":
+            b._google_prep.stop()
+            return self._json(self.google_view())
+        if action not in ("try", "prepare"):
+            return self._json({"ok": False, "code": "unreadable"}, 400)
+        if not b.key_for(google_voice.PROVIDER):
+            return self._json({"ok": False, "code": "no_key"}, 400)
+        if action == "try":
+            text = b.agree_text("สวัสดีค่ะ ยินดีต้อนรับนะคะ", "th")
+            sound, why = b.say(text, "th", keep=True)
+            if sound is None:
+                return self._json({"ok": False, "code": "google_said_no", "why": why}, 502)
+            return self._audio(sound)
+        names = [str(n).strip()[:40] for n in (req.get("names") or []) if str(n).strip()][:50]
+
+        def make(text, lang):
+            sound, why = b.say(text, lang, keep=True)
+            return getattr(b._made, "asked", True), "" if sound else (why or "no sound")
+
+        if not b._google_prep.start(b.lines_to_make(names), make):
+            return self._json({"ok": False, "code": "already_running"}, 409)
+        return self._json(self.google_view())
+
     # A voice added from a file (apps/voice/voice_import.py). Only the hub on
     # this PC may ask: the hub has already checked that the person is signed in.
     def imports(self):
@@ -1025,6 +1086,14 @@ class VoiceHandler(BaseHTTPRequestHandler):
         if folder is None:
             raise voice_import.Refused("no_character")
         return voice_import.Imports(folder)
+
+    def _audio(self, body):
+        self.send_response(200)
+        self.send_header("Content-Type", "audio/wav")
+        self.send_header("Content-Length", str(len(body)))
+        self.send_header("Cache-Control", "no-store")
+        self.end_headers()
+        self.wfile.write(body)
 
     def do_import_look(self, path):
         if self.client_address[0] not in ("127.0.0.1", "::1"):
@@ -1035,12 +1104,7 @@ class VoiceHandler(BaseHTTPRequestHandler):
             body = self.imports().preview(parse_qs(urlparse(self.path).query).get("id", [""])[0])
         except voice_import.Refused as e:
             return self._json({"ok": False, "code": str(e)}, 404)
-        self.send_response(200)
-        self.send_header("Content-Type", "audio/wav")
-        self.send_header("Content-Length", str(len(body)))
-        self.send_header("Cache-Control", "no-store")
-        self.end_headers()
-        self.wfile.write(body)
+        self._audio(body)
 
     def do_import(self):
         """?step=check (the file as the body) | save | delete (JSON)."""
