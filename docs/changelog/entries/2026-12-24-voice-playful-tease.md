@@ -1,7 +1,7 @@
 ---
 date: 2026-12-24
 kind: improved
-prs: -
+prs: 686
 area: voice
 title: The playful voice manner now teases lightly and uses the person's name
 ---

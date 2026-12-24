@@ -20,7 +20,7 @@ User 2026-12-24 (thread "Make voice natural and playful"): the voice sounds unna
 - Voice choice is the user's: samples first, then wire it in. Open: which sample.
 
 ## Doing now
-Waiting for the user to pick a voice sample.
+PR 686 open with auto-merge. Voice samples sent; waiting for the user to pick one.
 
 ## File status
 | File | Change | State | Verification | Commit |
