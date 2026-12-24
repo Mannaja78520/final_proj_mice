@@ -8,9 +8,9 @@ Conversation:
 Lease-until:
 Status: doing
 Waiting-for:
-Updated: 2026-12-25 02:22 +0700
+Updated: 2026-12-25 02:43 +0700
 Branch: claude/close-done-1225
-Last commit: 075797e9
+Last commit: c1c69488
 Plan: -
 
 ## Goal
@@ -37,22 +37,22 @@ Baseline: 5ae243f1
 
 | File | Change | State | Verification | Commit |
 | --- | --- | --- | --- | --- |
-| `AGENTS.md` | - | modified | not run | 075797e9 |
-| `AI_RULES.md` | - | modified | not run | 075797e9 |
-| `CLAUDE.md` | - | modified | not run | 075797e9 |
-| `GEMINI.md` | - | modified | not run | 075797e9 |
-| `docs/CHANGELOG.md` | - | modified | not run | 075797e9 |
-| `docs/ai_rules/brief_style.md` | - | modified | not run | 075797e9 |
-| `docs/ai_rules/start_here.md` | - | modified | not run | 075797e9 |
+| `AGENTS.md` | - | modified | not run | c1c69488 |
+| `AI_RULES.md` | - | modified | not run | c1c69488 |
+| `CLAUDE.md` | - | modified | not run | c1c69488 |
+| `GEMINI.md` | - | modified | not run | c1c69488 |
+| `docs/CHANGELOG.md` | - | modified | not run | c1c69488 |
+| `docs/ai_rules/brief_style.md` | - | modified | not run | c1c69488 |
+| `docs/ai_rules/start_here.md` | - | modified | not run | c1c69488 |
 | `docs/archive/tasks_done.md` | - | modified | not run | 6c4427c2 |
-| `docs/changelog/entries/2026-12-25-argue-rule.md` | - | added | not run | 075797e9 |
+| `docs/changelog/entries/2026-12-25-argue-rule.md` | - | added | not run | c1c69488 |
 | `handoff/tasks/board-login-1224.md` | - | deleted | not run | 6c4427c2 |
 | `handoff/tasks/qc-holiday-theme-1225.md` | - | deleted | not run | 6c4427c2 |
 | `handoff/tasks/queue-own-branch-1224.md` | - | deleted | not run | 6c4427c2 |
-| `tools/ai_brief.txt` | - | modified | not run | 075797e9 |
-| `tools/shared_rules/checked.txt` | - | modified | not run | 075797e9 |
-| `tools/shared_rules/friend_rules.md` | - | modified | not run | 075797e9 |
-| `tools/shared_rules/prasan_AGENTS.md` | - | modified | not run | 075797e9 |
+| `tools/ai_brief.txt` | - | modified | not run | c1c69488 |
+| `tools/shared_rules/checked.txt` | - | modified | not run | c1c69488 |
+| `tools/shared_rules/friend_rules.md` | - | modified | not run | c1c69488 |
+| `tools/shared_rules/prasan_AGENTS.md` | - | modified | not run | c1c69488 |
 
 <One latest row per owned source/generated/test/config/doc file, including additions,
 deletions and renames. Use exact paths; link evidence and label quick/full or
