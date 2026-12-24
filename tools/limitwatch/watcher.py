@@ -138,6 +138,8 @@ class Watcher:
                 continue
             if task.status == "done" and (not self.dispatcher or "One-shot" in task.f):
                 continue
+            if self.dispatcher and self.dispatcher.waits_for_person(task.branch) and not task.live(now):
+                continue          # a healthy draft-report PR: a person's turn, not ours
             if task.live(now) or task.f.get("Queue", "").strip().lower() == "auto":
                 return True
         return False
