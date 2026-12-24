@@ -34,6 +34,10 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Method:* Added Checks run: and Not run: lines to the PR template, tools/pr_body.py reading GITHUB_EVENT_PATH (skipping notes-only and older branches), ci.yml step, and qc/checks/check_pr_body.py.
   - *Numbers:* 32 of 142 PRs reported what was not run before this check.
   - *By:* 2026-12-24 00:43 gemini - Add PR body Not run check, template lines, CI step, and QC check
+- AI can no longer restart or switch off a real machine — `tools`
+  - *Problem:* An AI session could run shutdown or reboot on the PC, a robot or the NUC by itself.
+  - *Method:* tools/gemini_guard.py denies those commands for Gemini and, through a PreToolUse hook, for Claude in the repo. Not covered: Codex, chats opened outside the repo, reboots made from inside a script.
+  - *By:* 2026-12-24 14:29 claude - AI can no longer restart or switch off a real machine
 - AI Watch makes one small improvement a day by itself — `tools`
   - *Problem:* when no work was waiting, the AIs' unused quota did nothing, and ways that kept failing stayed as they were.
   - *Method:* once a day, only when an AI has quota to spare and no full-screen program runs, AI Watch starts one small job from fresh evidence (a way that failed twice, or a check a merged PR says was not run). One fixed AI, a limit of 600,000 units and 40 minutes a round; over it the work is saved and nobody is asked. Off switch: `idle_improve.enabled` in `config/ai_watch.json`.
