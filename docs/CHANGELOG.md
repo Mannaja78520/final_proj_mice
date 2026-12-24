@@ -42,6 +42,11 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Problem:* An AI session could run shutdown or reboot on the PC, a robot or the NUC by itself.
   - *Method:* tools/gemini_guard.py denies those commands for Gemini and, through a PreToolUse hook, for Claude in the repo. Not covered: Codex, chats opened outside the repo, reboots made from inside a script.
   - *By:* 2026-12-24 14:29 claude - AI can no longer restart or switch off a real machine
+- The install test can run on a throw-away Windows of GitHub — `installer`
+  - *Problem:* four full install tests in VirtualBox gave no complete result, because the test PC froze.
+  - *Method:* the same steps run on a Windows PC that GitHub throws away afterwards. It starts by hand or by a label only, and refuses to run on any other PC.
+  - *Numbers:* first quick run on GitHub passed all 4 steps in 2.3 minutes (install 1.7).
+  - *By:* 2026-12-24 16:13 claude - The install test can run on a throw-away Windows of GitHub
 - AI Watch makes one small improvement a day by itself — `tools`
   - *Problem:* when no work was waiting, the AIs' unused quota did nothing, and ways that kept failing stayed as they were.
   - *Method:* once a day, only when an AI has quota to spare and no full-screen program runs, AI Watch starts one small job from fresh evidence (a way that failed twice, or a check a merged PR says was not run). One fixed AI, a limit of 600,000 units and 40 minutes a round; over it the work is saved and nobody is asked. Off switch: `idle_improve.enabled` in `config/ai_watch.json`.
@@ -150,6 +155,11 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Problem:* after an install was cut off, running the same command again stopped with "Not enough disk space", because it asked for the full size again.
   - *Method:* the disk check takes off what is already there. The log now ends with one line that says how the install ended, and the clean-Windows test reads it and also notices when Windows restarts by itself.
   - *By:* 2026-12-24 01:09 claude - Installing again after a stop no longer asks for disk space it already used
+- Photobooth installs on a PC that has another Node, or when the installer starts from PowerShell 7 — `installer`
+  - *Problem:* both Photobooth apps accept Node 24 only, but the installer kept any Node from 22.12 up; started from PowerShell 7, a friend's setup lost the command Get-FileHash.
+  - *Method:* another Node on the PC now means our own Node 24 copy; programs the installer starts no longer get the module folders of PowerShell 7, and the search for the graphics card and NPU does not either.
+  - *Numbers:* found by the first full install test on GitHub (2 of 4 friend apps missing); see docs/experiments/experiment-records.md.
+  - *By:* 2026-12-24 16:47 claude - Photobooth installs on a PC that has another Node, or when the installer starts from PowerShell 7
 - Help opens at once instead of after 4.6 seconds — `hub`
   - *Problem:* the Help page stayed empty for 4.6 s, because the Hub asked every partner program for its address before each help section and each picture. The next and previous buttons were in Thai in every language.
   - *Method:* Help now only reads which programs are installed. The buttons follow the chosen language, list dots stay inside their card, short cards are not stretched, and the line with program file names shows only with technical details on.

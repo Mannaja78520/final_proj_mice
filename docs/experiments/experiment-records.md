@@ -4271,7 +4271,7 @@ Setup: nong id 67, PC hotspot, commands over /api/cmd. Joint and show pass on bu
 - RS485: FAIL. COM9 sends `#67 PING` 3 times: no reply. Nong sends `#99 PING`: COM9 receives nothing. Cause not determined.
 - Verdict: motion, shows, sequences, audio status and the crash fix pass; RS485 open. Second board, gachapon, ears and eyes not on the bench.
 
-## 2026-12-24 Windows 11 VM full deploy test (three runs, claude)
+## 2026-12-24 Windows 11 VM full deploy test (four runs, claude)
 
 Setup: same laptop and base VM as Run 10c (`mice-win11-test`, 6 GB RAM, 4 vCPUs), `python tools/deploy_qc.py run --level full --wait`, kind of PC picked by itself.
 
@@ -4280,8 +4280,19 @@ Setup: same laptop and base VM as Run 10c (`mice-win11-test`, 6 GB RAM, 4 vCPUs)
 | 1 (`20261224-0639`) | 06:39 | 136 | **fail** at install step 16 (check): the face app of the friend program answered "connection refused" on 127.0.0.1:8000. Photobooth was not installed (the installer looked for the new `Sandbox/app` folders), All-Jao Games could not be downloaded, the virtual camera driver was not installed (no answer to the y/N question). The installer part was changed in PR 663. |
 | 2 (`mice-deploy-1224-095814`) | 09:58 | 45 | **not finished**: the PC was shut down at 10:56. |
 | 3 (`mice-deploy-1224-124228`) | 12:42 | 165 | **not finished**: the test PC froze at 15:00 while Ollama was at 30% (526 MB). Seven freezes in total; the first two went away with pause and resume. The last one did not go away with pause and resume (2 s and 25 s) nor with save state and start. The test PC used 3 processor cores and no disk while frozen. |
+| 4 (`20261224-152116`, `--cpus 2`) | 15:21 | 25 | **fail** before any install step: Windows in the test PC did not reach its desktop in 15 minutes. |
 
-Verdict: a full pass of the 24 December version is **not proven yet**. The freeze is the known VirtualBox 7.2 one (see 2026-12-20). Next: run 4 with `--cpus 2`, to see whether fewer processors avoid the freeze.
+Verdict: a full pass of the 24 December version is **not proven yet**. The freeze is the known VirtualBox 7.2 one (see 2026-12-20). Run 4 with `--cpus 2` did not avoid the trouble (cause of run 4 not proven). Next: the same steps on a throw-away Windows of GitHub (`.github/workflows/install-test.yml`).
+
+### The same steps on GitHub's Windows (Windows Server 2025, 10.0.26100)
+
+| Run | Level | Minutes | Result |
+| --- | --- | --- | --- |
+| 1 (`51553356857`) | quick | 2.3 | **pass**: install 1.7, check 0.1, uninstall 0.4, nothing left behind. |
+| 2 (`51554037939`) | full | 15.0 | **fail**: install 12.6 (friend apps 499 s, optional packages 62 s, speech model 40 s, Python packages 37 s, Ollama 25 s, AI models 25 s) and all 11 checks passed, 12 GB used, uninstall 0.7. Repeat failed: 7.9 GB free, 8 GB asked. Left behind: two Mozilla folders. Both Photobooth apps did not install (Node 22 on the PC; `Get-FileHash` missing). |
+| 3 (`51559477120`, commit `f031135d`) | full | 23.9 | **pass**: install 17.2 (friend apps 765 s, optional packages 62 s, Python packages 42 s, speech model 41 s, Ollama 26 s, AI models 23 s, FFmpeg 17 s, final check 11 s), two checks 0.4 and 0.2, repeat install 4.9, check 0.2, uninstall 1.0, nothing left behind. Both Photobooth apps and the face app installed. 34.4 GB free at the start. |
+
+Verdict: the full install, repeat and uninstall of the 24 December version **pass** on GitHub's Windows after the fixes of run 2. Not covered there: a restart of the PC, a Windows without Git and Python, a real graphics card, the virtual camera driver (needs a person to answer y) and All-Jao Games (private repo, not downloaded). The VirtualBox runs above stay incomplete.
 
 ## 2026-12-24 Layout shift on load, Gacha / Lab test / Photobooth (claude, web-audit-jump-1218)
 
