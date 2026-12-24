@@ -20,6 +20,7 @@ from pathlib import Path
 
 import handoff_lease as L
 
+from . import one_shot as OS
 from . import token_budget as TB
 from .burn import BurnRate
 from .review_gate import ReviewGate
@@ -215,7 +216,10 @@ class CompletionTracker:
         job["start_work"] = job["work"] = self.work_signature(job)
         job["start_code"] = job["code"] = self.code_signature(job)
         path = Path(job.get("cwd") or self.d.repo_root) / "handoff" / "tasks" / (job.get("task", "") + ".md")
-        job["start_sign"] = self.moved_signature(job, path.read_text(encoding="utf-8", errors="replace") if path.is_file() else "")
+        text = path.read_text(encoding="utf-8", errors="replace") if path.is_file() else ""
+        job["start_sign"] = self.moved_signature(job, text)
+        if OS.parse(text):                                   # kept on the job: the worker cannot lift its own limit
+            job["one_shot"] = list(OS.parse(text))
         job["log_size"] = self.log_size(job)
         job["cpu"] = 0.0
         job.update(flat=0, check_at=job["progress_at"], check_work=job["work"], check_size=job["log_size"])
@@ -518,6 +522,8 @@ class CompletionTracker:
             return []
         if d._unsure_reason:
             return []
+        if OS.waited_too_long(job, now):
+            return OS.end(self, name, job, now, "its pull request did not merge within a day")
         pr = d._open_prs.get(branch)
         if pr:
             labels = {node.get("name") for node in (pr.get("labels") or {}).get("nodes") or []}
@@ -611,6 +617,8 @@ class CompletionTracker:
                 d.state["auto_jobs"].pop(name, None)
                 d.event("PAUSED %s: managed worker stopped; work retained" % name)
                 return []
+        if job.get("one_shot"):
+            return OS.step(self, name, job, popen, now, quotas)
         if not d.registry.enabled(agent):
             if not self._stop(job, popen, now):
                 return []
@@ -683,10 +691,15 @@ class CompletionTracker:
             job.update(awaiting_merge=True, pid=None)
             return self._follow_merge(name, job, now, quotas)
         task = L.Task(name, path.read_text(encoding="utf-8"))
-        if d.is_done(task, {"source": "worktree", "branch": job.get("branch", "")}) or (not d._cloud_delivery and self.pushed_done(task, job)):
+        proven = d.is_done(task, {"source": "worktree", "branch": job.get("branch", "")}) or (not d._cloud_delivery and self.pushed_done(task, job))
+        # an idle job may find that there is nothing to do: done and pushed, with no pull request
+        if proven or (job.get("one_shot") and self.pushed_done(task, job)):
             jobs.pop(name, None)
             d.failover.record_success(agent, name)
-            self.note(name, job, "worked", "done and on origin", now)
+            if proven:
+                self.note(name, job, "worked", "done and on origin", now)
+            else:
+                OS.found_nothing(self, job, path, now)
             self.budget_done(name, now)
             d.event("AUTO_DONE %s (%s)" % (name, agent))
             return []
@@ -694,7 +707,7 @@ class CompletionTracker:
             jobs.pop(name, None)
             d.event("PAUSED %s: explicit user pause" % name)
             return []
-        if task.status == "blocked":
+        if task.status == "blocked" and not job.get("one_shot"):
             jobs.pop(name, None)
             d.event("BLOCKED %s: needs a person (see its ## Blocked)" % name)
             return [("blocked", name, agent, job.get("tier"))]
@@ -709,6 +722,9 @@ class CompletionTracker:
         kind = d.failover.classify(agent, rc, output)
         res = d.failover.record_outcome(agent, name, rc, output, now, tier=job.get("tier"),
                                         is_available_fn=lambda a, t: self._free(a, job, t, quotas))
+        if job.get("one_shot"):
+            why, failed = OS.over(self, name, job, now)
+            return OS.end(self, name, job, now, why or "its round ended without a finished result", failed)
         if kind == "limit":
             d.event("LIMIT_HIT %s: %s" % (name, agent))
             self.save_wip(job)
@@ -833,6 +849,8 @@ class CompletionTracker:
             jobs.pop(name, None)
             d.event("PAUSED %s: explicit user pause" % name)
             return []
+        if job.get("one_shot"):
+            return OS.end(self, name, job, now, "it would have to start again (%s)" % tag.lower())
         role, wrote = fields.get("Role", ""), fields.get("Written-by", "")
         if job.get("untried_only"):
             remaining = self.untried_providers(job, fields)

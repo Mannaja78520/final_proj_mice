@@ -210,6 +210,8 @@ def cmd_run(args):
                 w.save()
             pidf.touch()
             if control(w.cfg).get("auto_stop_when_idle", True) and w.providers and not w.has_active_work():
+                if idle_job(w):
+                    continue
                 w.event("WATCHER AUTO-STOP: no live lease, no queued task, no running job")
                 w.save()
                 break
@@ -250,6 +252,16 @@ def say(args, cfg, key, extra=""):
     if getattr(args, "popup", False) and os.name == "nt":
         import ctypes
         ctypes.windll.user32.MessageBoxW(None, text, "AI Watch", 0x40 | 0x10000 | 0x40000)
+
+
+def idle_job(w):
+    """Nothing is left to do: one small improvement a day may start now (tools/idle_improve.py)."""
+    try:
+        import idle_improve
+        return idle_improve.run(w)
+    except Exception as e:                       # noqa: BLE001 - never a reason to stay on
+        w.event("IDLE ERROR %r" % e)
+        return False
 
 
 def cmd_start(args):
