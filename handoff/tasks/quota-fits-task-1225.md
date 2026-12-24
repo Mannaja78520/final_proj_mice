@@ -8,9 +8,9 @@ Conversation: quota-thread
 Lease-until: 2026-12-25 03:10 +0700
 Status: doing
 Waiting-for:
-Updated: 2026-12-25 02:35 +0700
+Updated: 2026-12-25 02:38 +0700
 Branch: claude/quota-fits-task-1225
-Last commit: 5ae243f1
+Last commit: f24ed4bd
 Plan: -
 
 ## Goal
@@ -22,7 +22,7 @@ Before AI Watch sends a queued task, check that the AI's remaining quota can hol
 - Unknown tokens or calibration never blocks; a window with 90% or more left takes any round; one-shot and explicit send are a person's order.
 
 ## Doing now
-Running python qc/run_qc.py --changed, then commit, push, PR.
+PR 697 open with auto-merge; waiting for GitHub QC.
 
 ## File status
 <!-- written by tools/handoff.py sync; you write only the Change and Verification cells -->
@@ -30,13 +30,13 @@ Baseline: 5ae243f1
 
 | File | Change | State | Verification | Commit |
 | --- | --- | --- | --- | --- |
-| `docs/CHANGELOG.md` | - | modified | not run | uncommitted |
-| `docs/changelog/entries/2026-12-25-quota-fits-task.md` | - | added | not run | uncommitted |
-| `qc/checks/check_quota_share.py` | - | modified | not run | uncommitted |
-| `tools/limitwatch/calibration.py` | - | modified | not run | uncommitted |
-| `tools/limitwatch/lease_dispatch.py` | - | modified | not run | uncommitted |
-| `tools/limitwatch/share.py` | - | modified | not run | uncommitted |
-| `tools/limitwatch/token_budget.py` | - | modified | not run | uncommitted |
+| `docs/CHANGELOG.md` | - | modified | not run | f24ed4bd |
+| `docs/changelog/entries/2026-12-25-quota-fits-task.md` | - | added | not run | f24ed4bd |
+| `qc/checks/check_quota_share.py` | - | modified | not run | f24ed4bd |
+| `tools/limitwatch/calibration.py` | - | modified | not run | f24ed4bd |
+| `tools/limitwatch/lease_dispatch.py` | - | modified | not run | f24ed4bd |
+| `tools/limitwatch/share.py` | - | modified | not run | f24ed4bd |
+| `tools/limitwatch/token_budget.py` | - | modified | not run | f24ed4bd |
 
 <One latest row per owned source/generated/test/config/doc file, including additions,
 deletions and renames. Use exact paths; link evidence and label quick/full or
@@ -47,10 +47,10 @@ For this handoff file itself, Commit may be `this checkpoint`.>
 - <file:line - what it does / why it matters; so the next AI does not read it again>
 
 ## Done
-- <what landed, with PR or commit and how it was verified>
+- PR 697; related checks 296 passed, 0 failed. A live dispatch was not run.
 
 ## Next
-1. Finish QC, sync, commit, push, open PR.
+1. When PR 697 merges, delete this task file (handoff.py tidy).
 
 ## Blocked
 - nothing
