@@ -45,3 +45,6 @@ Baseline: 8086aa93
 
 ## Blocked
 - nothing
+
+## Status check
+- 2026-12-24 14:31 +0700 (claude): Ignoring 9 permissions.allow entries from .claude/settings.json: this workspace has not been trusted. Run Claude Code interactively here once and accept the trust dialog, or set projects["E:/final_proj/MICE/mice_system"].hasTrustDialogAccep
