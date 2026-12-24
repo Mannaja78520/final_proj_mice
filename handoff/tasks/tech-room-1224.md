@@ -1,14 +1,15 @@
 # Technician page
 
 <!-- header lines are written by the program (new / claim / renew / sync); add no other line or field here -->
-Owner: claude
+Owner: gemini:ai-watch
+Queue: auto
 Tier: normal
 Kind: project
-Conversation: 2bb8a2b8
-Lease-until: 2026-12-24 15:42 +0700
+Conversation: agy dispatch
+Lease-until: 2026-12-24 20:33 +0700
 Status: doing
 Waiting-for:
-Updated: 2026-12-24 14:57 +0700
+Updated: 2026-12-24 19:48 +0700
 Branch: claude/tech-room-1224
 Last commit: -
 Plan: -
