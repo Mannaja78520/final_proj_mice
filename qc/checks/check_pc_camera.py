@@ -118,6 +118,9 @@ def run(t):
         drivers = (F.CODE / "config" / "virtual_camera.json").read_text(encoding="utf-8")
         t.contains(drivers, '"label": "%s"' % relay_mod.OWN_OUTPUT[0],
                    "the built-in hidden name is the driver's own label")
+        t.contains((F.CODE / "config" / "faces.json").read_text(encoding="utf-8"),
+                   '"hide": ["%s"]' % relay_mod.OWN_OUTPUT[0],
+                   "the shipped faces.json hides our own output")
 
         url = base + "/api/dev/cam.stream?dev=pc:"
         out = {}

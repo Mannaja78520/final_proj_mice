@@ -47,6 +47,25 @@ const App = new Function(src)();
   out.keptWhenNotAuthed = boxes.length;
   listeners["mice-login"]({detail: {authed: true}});
   out.afterLogin = boxes.length;
+  // Every control on a card that the hub refuses with 401 must say so.
+  global.location = {origin: ""};
+  global.fetch = async () => ({status: 401, ok: false, json: async () => ({})});
+  const made = {};
+  const node = name => made[name] || (made[name] = {name, checked: true, value: "90",
+    dataset: {from: "old"}, classList: {}, removeAttribute() {}});
+  const oldBtn = node(".use-old");
+  const fakeCard = {querySelector: node, querySelectorAll: () => [oldBtn]};
+  const said = [];
+  app.needLogin = at => said.push(at.name);
+  app._syncVcamCard = () => {};
+  app.vcam = {available: true};
+  app.bind(fakeCard, {dev: "pc:x", turn: 0}, true, false);
+  await made["[data-live]"].onchange();
+  for (const s of [".face", ".vcam", ".turn"]) { made[s].checked = true; await made[s].onchange(); }
+  await made[".rm"].onclick();
+  await oldBtn.onclick();
+  out.said = said;
+  out.vcamReverted = made[".vcam"].checked;
   console.log(JSON.stringify(out));
 })();
 """
@@ -70,3 +89,6 @@ def run(t):
     t.ok(o["refreshOnShow"] == 1 + 1, "a stale login box is asked again", o)
     t.ok(o["unfolded"] and o["focus"] == 1, "its button opens the login box and focuses it", o)
     t.eq((o["keptWhenNotAuthed"], o["afterLogin"]), (1, 0), "the notice goes once logged in")
+    t.eq(o["said"], ["[data-live]", ".face", ".vcam", ".turn", ".rm", ".use-old"],
+         "every refused control says to log in, at that control")
+    t.ok(o["vcamReverted"] is False, "a refused share leaves the tick off", o)

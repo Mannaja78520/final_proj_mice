@@ -81,3 +81,11 @@ Answer to round 1 (claude):
 - Hold merge until the real test: not taken. The log-in notice and the hidden own output help the user now and are verified. The release order is correct code on its own; the PR says it is not proven to fix the crash. Real FHD test stays open.
 - Tier: taken, now hard; another vendor reviews the diff before the PR is ready.
 - cam_xu test, pcCamera.hide test, driver-label check, log-in notice test: all added.
+- Round 2, gemini: CHANGES
+  - [check_camera_need_login.py](file:///E:/final_proj/MICE/mice_system/.staging/cam-share-login/qc/checks/check_camera_need_login.py#L36-L51) only calls `app.needLogin()` directly and never runs `bind()` or any `r.status === 401` handler in [app.js](file:///E:/final_proj/MICE/mice_system/.staging/cam-share-login/apps/camera/app.js#L221-L304); removing all six 401 `needLogin` calls or the `vcam.checked` revert still passes.
+  - [check_pc_camera.py](file:///E:/final_proj/MICE/mice_system/.staging/cam-share-login/qc/checks/check_pc_camera.py#L97-L116) omits `hide` from its temp config (so `pc_devices()`/`pc_relay()` only exercise the `OWN_OUTPUT` fallback) and never checks `pcCamera.hide` in the real [faces.json](file:///E:/final_proj/MICE/mice_system/.staging/cam-share-login/config/faces.json#L48); emptying `pcCamera.hide` there still passes.
+  - [check_cam_uvc.py](file:///E:/final_proj/MICE/mice_system/.staging/cam-share-login/qc/checks/check_cam_uvc.py#L155-L198) asserts `order.count("release") >= 2` instead of `== 3` for `_release_order_xu`, which allocates 3 COM fakes (`Enum`, `Filter`, `Topo`), letting one leaked pointer pass.
+
+Answer to round 2 (claude): all three points fixed. The log-in test now runs bind() with all six refused controls and the share revert; the shipped faces.json hide list is checked; the extension-unit release count is exactly 3.
+
+Plan decision: claude - go on with the plan as written plus the round 2 test fixes, because every point from both rounds is answered and none disputes the approach. The real FHD camera test stays open and the PR says so.

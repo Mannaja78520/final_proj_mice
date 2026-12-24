@@ -204,7 +204,7 @@ def run(t):
          "every COM pointer is let go before CoUninitialize", order)
     import cam_xu
     order = _release_order_xu(cam_xu)
-    t.ok(order.count("release") >= 2 and order[-1] == "uninit",
+    t.ok(order.count("release") == 3 and order[-1] == "uninit",
          "the extension-unit backend lets go before CoUninitialize too", order)
 
     R = cam_uvc.UvcRange
