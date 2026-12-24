@@ -101,6 +101,17 @@ def _switches(t, uv, cfg, tmp):
          "reference on: speaker.json is a saved voice with its gender and backup", who)
     t.ok(on_ref.person(tmp / "nowhere") is None and on_ref.person(None) is None,
          "reference on but no speaker.json yet: no voice is offered")
+    local = folder / "own_voice.json"
+    local.write_text(json.dumps({"reference": {"enabled": True, "gender": "female"}}), encoding="utf-8")
+    mine = user({}).person(folder)
+    t.ok(mine and mine["gender"] == "female" and mine["speaker"] == list(range(32)),
+         "this PC's own_voice.json switches the voice on without editing Git's file", mine)
+    local.write_text(json.dumps({"reference": {"enabled": False}}), encoding="utf-8")
+    t.ok(user({"reference": {"enabled": True}}).person(folder) is None, "this PC's own_voice.json can also switch it off")
+    local.write_text("not json", encoding="utf-8")
+    t.ok(user({}).person(folder) is None and user({"reference": {"enabled": True}}).person(folder) is not None,
+         "a broken own_voice.json changes nothing")
+    local.unlink()
     on_ev = user({"events": {"enabled": True, "clips": {"welcome": "hello.wav", "gone": "nope.wav",
                                                         "evil": "../outside.wav", "text": "hello.txt"}}})
     t.eq(on_ev.event_clip(folder, "welcome"), folder / "hello.wav", "events on: the event's clip is returned")

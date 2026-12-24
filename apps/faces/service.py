@@ -557,6 +557,48 @@ class State:
         return dict(out, **{"from": "feed", "facesNow": len(people) + strangers,
                             "unknownNow": strangers, "people": people})
 
+    def place(self, zone, seconds=10.0, codename=False):
+        """Who is at a PLACE now, whichever camera saw them. The places and what
+        each camera sees there belong to their app, so there is no fallback: a
+        game must never be told about somebody at another place."""
+        out = {"camera": "", "zone": zone, "cameras": sorted(lk.camera for lk in self.lookers),
+               "from": "", "facesNow": 0, "unknownNow": 0, "people": [], "why": ""}
+        entry = self.entry()
+        ok, why = friend_api.offers(entry, "zonePresent", timeout=1.0)
+        token = ""
+        if ok:
+            token, why = self.token_now()
+        if not token:
+            return dict(out, why=why or "the face app is not ready")
+        if codename:
+            # Asking for a codename is what makes their app give one, and what it
+            # saw is logged under the camera's place before we read that place.
+            self.visitors("")
+        got, why = friend_api.zone_present(entry, token, zone, seconds)
+        if not got:
+            if why.endswith("answered 401"):
+                self.invalidate_token(token)
+            return dict(out, why=why)
+        everyone = got.pop("people")
+        out.update(got, **{"from": "zone", "people": [p for p in everyone if p["known"]]})
+        if codename:
+            out["visitors"] = [p for p in everyone if p["known"] or p["codename"]]
+        return out
+
+    def zones(self):
+        """The places set up in their app, for a game or photobooth to pick from."""
+        entry = self.entry()
+        ok, why = friend_api.offers(entry, "zoneNames", timeout=1.0)
+        if not ok:
+            return {"zones": [], "why": why}
+        token, why = self.token_now()
+        if not token:
+            return {"zones": [], "why": why}
+        names, why = friend_api.zone_names(entry, token)
+        if why.endswith("answered 401"):
+            self.invalidate_token(token)
+        return {"zones": names, "why": why}
+
     def visitors(self, camera=""):
         """Who is at `camera` now, with codenames (their /api/visitors/identify).
 
@@ -1035,11 +1077,18 @@ class Handler(BaseHTTPRequestHandler):
                 secs = 10.0
             cors = self._present_cors_origin()
             cam = (q.get("camera") or [""])[0]
-            res = dict({"ok": True}, **self.state.present(cam, secs))
-            if (q.get("codename") or [""])[0] == "1":
+            zone = (q.get("zone") or [""])[0].strip()
+            want = (q.get("codename") or [""])[0] == "1"
+            if zone:
+                res = dict({"ok": True}, **self.state.place(zone, secs, want))
+            else:
+                res = dict({"ok": True}, **self.state.present(cam, secs))
+                if want:
+                    res["visitors"] = self.state.visitors(cam)
+            if want:
                 res["visitors"] = [
                     {"codename": v["codename"], "who": v["who"], "id": v["id"], "known": v["known"]}
-                    for v in self.state.visitors(cam)]
+                    for v in res.get("visitors") or []]
             if cors:
                 # Cross-origin callers (e.g. APOE) receive alias/id only, never boxes/photos.
                 res["people"] = [
@@ -1047,6 +1096,9 @@ class Handler(BaseHTTPRequestHandler):
                     for p in (res.get("people") or []) if isinstance(p, dict) and p.get("known")
                 ]
             return self._json(res, cors_origin=cors)
+        if path == "/zones":
+            return self._json(dict({"ok": True}, **self.state.zones()),
+                              cors_origin=self._present_cors_origin())
         if path == "/backup":
             got, code = self.state.backup_settings()
             return self._json(got, code)
@@ -1068,7 +1120,7 @@ class Handler(BaseHTTPRequestHandler):
             got, code = self.state.enroller().check_alias(alias)
             return self._json(got, code)
         return self._json({"ok": False, "error": "no such address: %s" % path,
-                           "try": ["/health", "/state", "/presence", "/present",
+                           "try": ["/health", "/state", "/presence", "/present", "/zones",
                                    "/rules", "/enroll", "/enroll/check"]}, 404)
 
     def do_POST(self):                                       # noqa: N802

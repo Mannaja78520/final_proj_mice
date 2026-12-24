@@ -103,6 +103,7 @@ class Options:
         self.dry_run = bool(kw.get("dry_run"))
         self.autostart = kw.get("autostart", True)
         self.boot_start = bool(kw.get("boot_start"))
+        self.open_path = kw.get("open_path") or ""      # "" = config default, "none" = open no page at sign-in
         self.keep_awake = kw.get("keep_awake", True)
         self.friend_apps = kw.get("friend_apps", True)
         self.models = kw.get("models", True)
