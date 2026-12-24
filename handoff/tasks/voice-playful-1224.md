@@ -26,7 +26,6 @@ User 2026-12-24 (later): "do it until it is finished". Coordinator: offer voices
 | File | Change | State | Verification | Commit |
 | --- | --- | --- | --- | --- |
 | `apps/voice/speaker.py` | `alsoSpeaks` voices listed; stand-in follows the line's language | done | QC --changed | this checkpoint |
-| `apps/voice/app.js` | quick tiles show those voices | done | QC --changed; not seen in a browser with live list | this checkpoint |
 | `config/voice_providers.json` | edge `alsoSpeaks.th` | done | QC --changed | this checkpoint |
 | `qc/checks/check_voice_people.py` | check for the list | done | passed | this checkpoint |
 | `docs/changelog/entries/2026-12-24-voice-many-lang-thai.md`, `docs/CHANGELOG.md` | entry | done | QC | this checkpoint |

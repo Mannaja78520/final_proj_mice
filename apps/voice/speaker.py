@@ -344,7 +344,10 @@ class Speaker:
         by_name = {str(v.get("ShortName") or ""): v for v in self._edge_voices()}
         for l, names in also.items():
             have = {r["name"] for r in out.get(l, ())}
-            out.get(l, []).extend(dict(self._voice_row(by_name[n]), also=True)
+            # Listed under the language's own locale ("th-TH"): the page's quick
+            # tiles show only the chosen voice's country.
+            loc = next((r["locale"] for r in out.get(l, ()) if "-" in r["locale"]), l)
+            out.get(l, []).extend(dict(self._voice_row(by_name[n]), also=True, locale=loc)
                                   for n in names if n in by_name and n not in have)
         return out
 
