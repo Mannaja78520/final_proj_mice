@@ -25,7 +25,7 @@ A person closes a draft-report pull request: AI Watch hands the job to no AI aga
 | tools/handoff_live.py | read closed PRs | done | check_report_fix 31 passed | 7c14fa08 |
 | tools/limitwatch/lease_dispatch.py | closed draft waits for a person | done | check_report_fix 31 passed | 7c14fa08 |
 | tools/limitwatch/completion.py | drop a closed job in check() | done | check_report_fix | 8c96e26a |
-| tools/limitwatch/watcher.py | closed job is not active work | done | check_report_fix, QC --changed | uncommitted |
+| tools/limitwatch/watcher.py | closed job is not active work | done | check_report_fix, QC --changed | 128e7fdb |
 | qc/checks/check_report_fix.py | cover closed and reopened | done | 31 passed | 7c14fa08 |
 | docs/CHANGELOG.md, docs/changelog/ | record | done | QC --changed | 7c14fa08 |
 
