@@ -1,0 +1,15 @@
+# Rules for AI helpers in Prasan
+
+1. Read `README.md` first, then only the file or section you need.
+2. Tests: `python -m unittest discover tests`. Say what was not tested.
+3. Never commit or show keys, passwords, sign-in files, real chats, names or face pictures. Pictures for a review use test data from `tests/demo_app.py`.
+4. Tests that delete, move or change data use a temporary folder and their own free port. Never touch a running Prasan's data.
+5. Stop only the programs you started.
+6. Shared skills (`.agents/skills/`, list in its `README.md`): bundled in git so every PC and AI (Claude, Codex, Gemini) uses the same skills. Read the matching `SKILL.md` yourself, without being asked:
+   - Before making or changing a web page: `webapp-design` and `impeccable` (and `frontend-design` for a new look)
+   - After changing a web page: open the real page and look at it at phone and desktop width with test data, then go through `agent-browser`, `break-ui` and `fix-layout-shift`. Say which of these you ran.
+   - Animation: `animate` before, `review-animations` after (`animation-performance` when it is not smooth)
+   - Communication & token thrift: `caveman`, `plain-speak`, `token-thrift`
+   - If a skill or a tool it needs is missing, say so. Never claim a skill was used when it was not.
+7. Work on a branch and open a pull request. Do not push to `main`. Before starting, fetch and check that nobody else is working on the same files.
+8. From 4 files or about 150 changed lines, write a short plan first. For 8 files or more, or risky work (login, data, install, update), have a second AI argue against the plan, at most 2 rounds.
