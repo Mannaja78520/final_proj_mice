@@ -1,14 +1,15 @@
 # Shorter handoff board (token saving)
 
 <!-- header lines are written by the program (new / claim / renew / sync); add no other line or field here -->
-Owner: claude
+Owner: claude:ai-watch
+Queue: auto
 Tier: simple
 Kind: project
-Conversation:
-Lease-until: 2026-12-25 04:10 +0700
+Conversation: claude dispatch
+Lease-until: 2026-12-25 07:35 +0700
 Status: doing
 Waiting-for:
-Updated: 2026-12-25 03:25 +0700
+Updated: 2026-12-25 06:50 +0700
 Branch: claude/board-short-1225
 Last commit: -
 Plan: -
