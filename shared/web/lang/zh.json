@@ -1287,6 +1287,12 @@
     "We haven't found any modules yet. Please plug one in over USB, or put it on this WiFi, then press Refresh.": "尚未找到任何模块。请用 USB 连接，或让它加入此 WiFi，然后按刷新。",
     "probe anyway": "仍然检测",
     "no modules found on {} — are they powered and on the same WiFi? (⟳ Rescan)": "在 {} 上未找到模块。模块是否已通电并连接到同一 WiFi？（⟳ 重新扫描）",
-    "the face helper is not running on this PC, so the rules cannot be read or saved. Press Start following Reconize.": "此电脑上的人脸助手未运行，因此无法读取或保存规则。请按“开始跟随 Reconize”。"
+    "the face helper is not running on this PC, so the rules cannot be read or saved. Press Start following Reconize.": "此电脑上的人脸助手未运行，因此无法读取或保存规则。请按“开始跟随 Reconize”。",
+  "module number": "模块编号",
+  "+ USB direct (only this tab can use it)": "+ USB 直连（仅此标签页可用）",
+  "⚠ Check for collisions": "⚠ 检查碰撞",
+  "front (left/right + up/down)": "正面（左右 + 上下）",
+  "side (forward + up/down)": "侧面（前后 + 上下）",
+  "top (left/right + forward)": "顶部（左右 + 前后）"
   }
 }

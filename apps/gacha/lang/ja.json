@@ -342,6 +342,27 @@
   "add balls": "ボールを追加",
   "set balls": "ボール数を設定",
   "to loading": "装填位置へ",
-  "closed": "停止中"
+  "closed": "停止中",
+  "What the machine was told": "マシンに送った指示",
+  "🟢 Slot sensor: slot found": "🟢 スロットセンサー：スロット検出",
+  "⚪ Slot sensor: no slot": "⚪ スロットセンサー：検出なし",
+  "Give 1 prize right now, even if the machine is empty or the event is closed (for testing)": "空でもイベント終了後でも、今すぐ景品を1個出します（テスト用）",
+  "⚡ Give 1 prize now": "⚡ 今すぐ景品を1個出す",
+  "Keep giving prizes until none are left or you stop it": "景品がなくなるか停止するまで出し続けます",
+  "🌀 Give out every prize": "🌀 景品を全部出す",
+  "Let the machine work out the extra turn after the sensor; check the machine afterwards": "センサー後の追加回転をマシンが計算します。あとでマシンを確認してください",
+  "⚡ Auto-set the extra turn now": "⚡ 追加回転を今すぐ自動設定",
+  "⚡ Auto-set the extra turn": "⚡ 追加回転を自動設定",
+  "Turn the machine one slot as a test": "テストとして1スロット回します",
+  "🧪 Test one slot": "🧪 1スロットをテスト",
+  "Test each slot you set up and check the sensor sees it": "設定した全スロットをテストし、センサーが検出するか確認します",
+  "🔄 Test every slot": "🔄 全スロットをテスト",
+  "Change speeds, waits and slots per prize": "速度・待ち時間・1回あたりのスロット数を調整",
+  "Slots to turn for each prize:": "景品1個あたりに回すスロット数：",
+  "Wait for the ball to drop in (ms):": "ボールが落ちるまでの待ち時間 (ms)：",
+  "Extra push past the slot (ms / speed):": "スロットを越える追加の押し (ms / 速度)：",
+  "Back-and-forth shake (ms / speed):": "前後に揺らす (ms / 速度)：",
+  "Extra turn after the sensor (ms):": "センサー検出後の追加回転 (ms)：",
+  "Slow speed near the center (50-1023):": "中央付近のゆっくりした速度 (50-1023)："
  }
 }

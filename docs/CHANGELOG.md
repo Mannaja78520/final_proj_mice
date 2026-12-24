@@ -67,6 +67,10 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Problem:* Auto-dispatch ignored reset times, left the Antigravity Claude pool unused, and mixed promo with normal calibration samples.
   - *Method:* Added pure surplus ranking in share.py, registered claude_agy with vendor independence and switch cascade, cached agy usage, and split promo/normal fits via config/ai_promos.json.
   - *By:* 2026-12-24 02:47 gemini - Share AI work by quota surplus, add claude_agy pool, and split promo calibration
+- Plainer words on the Prize machines and Studio panels — `web`
+  - *Problem:* Hall, pocket, drain and bus id are words only an engineer knows.
+  - *Method:* Reworded 20 labels on the Prize machines tuning panel and 6 in Studio, in four languages. UI impact: unchanged - English is the page's own text and en.json only maps Thai source lines; th, ja and zh were updated. Web skills: none - words only, no layout or style change; real pictures at 390 and desktop width were looked at by a second AI (tools/web_look.py).
+  - *By:* 2026-12-24 15:48 claude - Plainer words on the Prize machines and Studio panels
 - AIs must look at real pictures in Prasan and friend apps too — `qc`
   - *Problem:* only MICE asked an AI to look at the page it changed. In Prasan and the friends' apps nothing asked for it.
   - *Method:* `tools/web_look.py --repo <folder>` takes the pictures of another running app and lets another AI, or a fresh chat when no other one is free, look at them. Prasan keeps the record and its own test checks it; for a friend's repo the record stays on this PC.
