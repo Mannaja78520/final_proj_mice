@@ -11,7 +11,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
-from contextlib import redirect_stdout
+from contextlib import redirect_stderr, redirect_stdout
 from pathlib import Path
 
 import qc as F
@@ -387,9 +387,11 @@ def _check_board_send_yield_and_autostart(t, ai_watch, handoff, L, HL, cfg, Agen
              "board lists queued unfinished tasks with reason", rendered)
 
         # send --dry-run skips low-quota codex for normal tier and chooses claude
+        _git(repo, "checkout", "-b", "claude/demo")       # the branch the file names; on main send refuses
         buf = io.StringIO()
         with redirect_stdout(buf):
             handoff.send_cmd(["work1", "--tier", "normal", "--dry-run"], quota_reader=FakeQR())
+        _git(repo, "checkout", "main")
         sout = buf.getvalue()
         t.ok("skipped codex: quota low" in sout and "chosen claude (tier normal)" in sout,
              "send skips low-quota AI and follows tier prefer order", sout)
@@ -718,6 +720,122 @@ def _check_worktree_end_to_end(t, ai_watch, Watcher, LeaseDispatcher, AgentRegis
             out = send("task-send", "--tier", "normal")
             t.ok("sent task-send" in out and not no_start("task-send") and len(launched) == before + 1,
                  "the next send starts it on its new branch", out)
+            # written in the main folder: `handoff.py new` can only say Branch: main (2026-12-24)
+            on_main = new_file.parent / "task-main.md"
+            on_main.write_text(L.set_field(L.set_field(queued("task-main", "").replace(L.stamp(now), real),
+                                                       "Branch", "main"), "Queue", ""), encoding="utf-8")
+            before = len(launched)
+            out = send("task-main", "--tier", "normal")
+            t.ok("no branch found" in out and len(launched) == before, "send never starts an AI in the main folder", out)
+            on_main_dry = send("task-main", "--tier", "normal", "--dry-run")
+            t.ok("no branch found" in on_main_dry, "send --dry-run says the same", on_main_dry)
+            with redirect_stdout(io.StringIO()):
+                handoff.cmd_queue("task-main", "normal")
+            t.eq(L.Task("task-main", on_main.read_text(encoding="utf-8")).branch, "claude/task-main",
+                 "queue gives a task from the main folder a branch of its own")
+            t.ok(no_start("task-main"), "queue only writes the name; the branch is made when the work starts")
+            out = send("task-main", "--tier", "normal")
+            t.ok("sent task-main" in out and not no_start("task-main"), "it starts on its own branch", out)
+            again = new_file.parent / "task-send.md"
+            again.write_text(L.set_field(queued("task-send", "").replace(L.stamp(now), real), "Branch", "main"), encoding="utf-8")
+            try:
+                handoff.cmd_queue("task-send", "normal")
+                out = "queued"
+            except SystemExit as exc:
+                out = str(exc)
+            t.ok("already exists" in out, "queue never takes over a branch that exists", out)
+            again.unlink()
+
+            def made_in_main(name, commit="", owner="", folder=new_file.parent):
+                file = folder / (name + ".md")
+                body = L.set_field(queued(name, commit).replace(L.stamp(now), real), "Branch", "main")
+                file.write_text(L.set_field(L.set_field(body, "Queue", ""), "Owner", owner), encoding="utf-8")
+                return file
+
+            def refusal(call):
+                try:
+                    with redirect_stdout(io.StringIO()), redirect_stderr(io.StringIO()):
+                        call()
+                except SystemExit as exc:
+                    return str(exc)
+                return ""
+            started = made_in_main("task-begun", commit="aaaa1111")
+            before = started.read_text(encoding="utf-8")
+            out = refusal(lambda: handoff.cmd_queue("task-begun", "normal"))
+            t.ok("work has started" in out and started.read_text(encoding="utf-8") == before,
+                 "queue asks for the real branch of started work and changes nothing", out)
+            started.unlink()
+            for empty in ("", "-"):
+                loose = made_in_main("task-loose", commit="aaaa1111")
+                loose.write_text(L.set_field(loose.read_text(encoding="utf-8"), "Branch", empty), encoding="utf-8")
+                out = refusal(lambda: handoff.cmd_queue("task-loose", "normal"))
+                outs = [send("task-loose", "--tier", "normal"), send("task-loose", "--tier", "normal", "--dry-run")]
+                t.ok("work has started" in out and all("no branch found" in o for o in outs),
+                     "started work with Branch: %r is never queued or sent on main" % empty, str([out] + outs))
+                loose.unlink()
+            gone = made_in_main("task-gone", commit="aaaa1111")
+            gone.write_text(L.set_field(gone.read_text(encoding="utf-8"), "Branch", "claude/task-gone"), encoding="utf-8")
+            before = len(launched)
+            out = send("task-gone", "--tier", "normal")
+            t.ok("no branch found" in out and len(launched) == before, "work whose branch is gone never starts on main", out)
+            gone.unlink()
+            busy = made_in_main("task-busy", owner="claude:1")
+            until = L.stamp(dt.datetime.now().astimezone() + dt.timedelta(hours=1))
+            busy.write_text(L.set_field(busy.read_text(encoding="utf-8"), "Lease-until", until), encoding="utf-8")
+            out = send("task-busy", "--tier", "normal")
+            t.ok("no branch found" in out and "waiting:" not in out, "no order waits for a held task that says main", out)
+            busy.unlink()
+            far = made_in_main("task-far")
+            _git(main_repo, "push", "origin", "HEAD:refs/heads/claude/task-far")
+            _git(main_repo, "update-ref", "-d", "refs/remotes/origin/claude/task-far")
+            out = refusal(lambda: handoff.cmd_queue("task-far", "normal"))
+            t.ok("already exists" in out, "queue sees a branch that another PC pushed and this one never fetched", out)
+            far.unlink()
+
+            class NoQuota:
+                def read(self, aid, when=None):
+                    at = when or dt.datetime.now().astimezone()
+                    return AgentQuota(aid, "ok", [QuotaBucket("5h", 0, at + dt.timedelta(hours=1))], observed_at=at)
+            full = made_in_main("task-full")
+            out = refusal(lambda: handoff.send_cmd(["task-full", "--tier", "normal"], popen_fn=fake_popen, quota_reader=NoQuota()))
+            got = L.Task("task-full", full.read_text(encoding="utf-8"))
+            t.eq((out, got.branch, got.f.get("Queue")), ("", "claude/task-full", "auto"),
+                 "with no free AI, send queues it on a branch of its own")
+            full.unlink()
+            back = made_in_main("task-back", owner="claude:1")
+            refusal(lambda: handoff.yield_cmd(["task-back", "--agent", "claude:1"]))
+            got = L.Task("task-back", back.read_text(encoding="utf-8"))
+            t.eq((got.owner, got.branch), ("", "claude/task-back"), "work given back before its first commit gets its own branch too")
+            back = made_in_main("task-back", commit="aaaa1111", owner="claude:1")
+            out = refusal(lambda: handoff.yield_cmd(["task-back", "--agent", "claude:1"]))
+            got = L.Task("task-back", back.read_text(encoding="utf-8"))
+            t.eq((out, got.owner, got.branch), ("", "", "main"), "started work can always be given back")
+            back.unlink()
+            other = worktree_for_branch(main_repo, "claude/task-send")
+            handoff.ROOT, handoff.TASKS = Path(other), Path(other) / "handoff" / "tasks"
+            here = made_in_main("task-here", folder=handoff.TASKS)
+            before = len(launched)
+            outs = [send("task-here", "--tier", "normal"), send("task-here", "--tier", "normal", "--dry-run")]
+            t.ok(all("no branch found" in o for o in outs) and len(launched) == before,
+                 "send from another task's folder never starts it on that task's branch, and --dry-run says the same", str(outs))
+            text = here.read_text(encoding="utf-8")
+            here.write_text(L.set_field(L.set_field(text, "Branch", "claude/task-gone"), "Last commit", "aaaa1111"), encoding="utf-8")
+            before = len(launched)
+            outs = [send("task-here", "--tier", "normal"), send("task-here", "--tier", "normal", "--dry-run")]
+            t.ok(all("no branch found" in o for o in outs) and len(launched) == before,
+                 "a task whose named branch is gone is not started on the branch of the folder it is sent from", str(outs))
+            here.write_text(text, encoding="utf-8")
+            for empty in ("", "-"):
+                here.write_text(L.set_field(here.read_text(encoding="utf-8"), "Branch", empty), encoding="utf-8")
+                before = len(launched)
+                outs = [send("task-here", "--tier", "normal"), send("task-here", "--tier", "normal", "--dry-run")]
+                t.ok(all("no branch found" in o for o in outs) and len(launched) == before,
+                     "with Branch: %r, send never starts it on the branch of the folder it is sent from" % empty, str(outs))
+                refusal(lambda: handoff.cmd_queue("task-here", "normal"))
+                t.eq(L.Task("task-here", here.read_text(encoding="utf-8")).branch, "claude/task-send",
+                     "with Branch: %r in a task folder, queue names that folder's branch" % empty)
+            here.unlink()
+            handoff.ROOT, handoff.TASKS = main_repo, new_file.parent
             waits = new_file.parent / "task-waits.md"
             text = L.set_field(queued("task-waits", "").replace(L.stamp(now), real), "Waiting-for", "hardware")
             waits.write_text(text, encoding="utf-8")

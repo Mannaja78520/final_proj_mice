@@ -1174,12 +1174,17 @@ class Autostart(Step):
         name = c.opt.task_name or a["taskName"]
         boot = c.opt.boot_start
         run = ["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass"]
+        path = c.opt.open_path or a.get("openPath", "")
+        page = [] if path.lower() in ("", "none") else ["--open-page", "--page-path", path]
+        start = ['"%s"' % sup] + c.port_args()
         # an earlier --boot-start stays: a plain repair or update must not turn it back into sign-in only
         if not boot and self.sh(run + ["-Command", self.has_boot_trigger(name)]).code == 10:
+            self.page_at_signin(run, ps, name, " ".join(start + page) if page else "")
             raise Skip("skip_done")
 
         def register(at_boot):
-            ps.write_text(self.ps_script(name, str(c.venv_pythonw), " ".join(['"%s"' % sup] + c.port_args()), str(c.ours / "main_python"),
+            # a power-on start has no desktop to open a page on: sign-in does that through its own shortcut
+            ps.write_text(self.ps_script(name, str(c.venv_pythonw), " ".join(start if at_boot else start + page), str(c.ours / "main_python"),
                                          a["delaySeconds"], boot=at_boot, user=windows_user()), encoding="utf-8-sig")
             elevate = at_boot and not firewall.is_admin()          # a power-on task needs one "Yes" from Windows
             return self.sh(firewall.elevate_command(ps) if elevate else run + ["-File", str(ps)])
@@ -1190,7 +1195,28 @@ class Autostart(Step):
             boot, res = False, register(False)
         if not res.ok:
             raise Abort("autostart_failed", why=self.tail(res))
+        self.page_at_signin(run, ps, name, " ".join(start + page) if boot and page else "")
         self.say("autostart_boot_ok" if boot else "autostart_ok")
+
+    def page_at_signin(self, run, ps, task, args):
+        """A shortcut in the person's Startup folder that opens the page; no args = remove it."""
+        ps.write_text(self.page_script(task, str(self.ctx.venv_pythonw), args, str(self.ctx.ours / "main_python")),
+                      encoding="utf-8-sig")
+        if not self.sh(run + ["-File", str(ps)]).ok:
+            self.warn("autostart_page_failed")
+
+    @staticmethod
+    def page_script(task, exe, args, wd):
+        q = lambda s: "'" + str(s).replace("'", "''") + "'"           # noqa: E731
+        lines = ["$ErrorActionPreference = 'Stop'",
+                 "$lnk = Join-Path ([Environment]::GetFolderPath('Startup')) %s" % q(str(task) + " page.lnk")]
+        if args:
+            lines += ["$l = (New-Object -ComObject WScript.Shell).CreateShortcut($lnk)",
+                      "$l.TargetPath = %s" % q(exe), "$l.Arguments = %s" % q(args),
+                      "$l.WorkingDirectory = %s" % q(wd), "$l.Save()"]
+        else:
+            lines += ["if (Test-Path $lnk) { Remove-Item $lnk }"]
+        return "\r\n".join(lines) + "\r\n"
 
     @staticmethod
     def has_boot_trigger(task):

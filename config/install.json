@@ -139,7 +139,9 @@
   "keepAwake": { "standbyMinutesAc": 0, "hibernateMinutesAc": 0, "monitorMinutesAc": 0 },
 
   // Start the hub at Windows sign-in and bring it back if it ever stops.
-  "autostart": { "taskName": "MICE Hub", "delaySeconds": 30 },
+  // openPath: the page opened in the browser at every sign-in (the guest screen of a booth PC); "" = open nothing.
+  // Change it later with: python tools/install_mice.py --only autostart --open-path /guest/   (or --open-path none)
+  "autostart": { "taskName": "MICE Hub", "delaySeconds": 30, "openPath": "/guest/" },
 
   // Shortcuts (names are what a person sees).
   // ONE desktop icon (user 2026-12-02: three looked cluttered); Update and Stop MICE are buttons in the hub's Settings.
