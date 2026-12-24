@@ -7,10 +7,10 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
 
 **Improved**
 
-- AI helpers must object before doing a request that is wrong or not possible — `hub`
-  - *Problem:* when an AI said nothing, the user took the request as possible, but the rules did not say so.
-  - *Method:* the existing rule about disagreeing now covers every task and requests that cannot be done. Friend repos and Prasan get the same rule.
-  - *By:* 2026-12-25 02:21 claude - AI helpers must object before doing a request that is wrong or not possible
+- AI helpers look for problems in every request and object before they start — `hub`
+  - *Problem:* AIs often stayed silent about a doubt, and the user took silence as "this can be done".
+  - *Method:* the existing rule now says to look for problems and a better way before every task, say them unasked, and never make one up. Friend repos and Prasan get the same rule.
+  - *By:* 2026-12-25 02:21 claude - AI helpers look for problems in every request and object before they start
 
 **Fixed**
 

@@ -1,4 +1,4 @@
-# Argue before doing; no objection means it can be done
+# AIs look for problems themselves and object before doing
 
 <!-- header lines are written by the program (new / claim / renew / sync); add no other line or field here -->
 Owner: claude
@@ -19,6 +19,8 @@ Every AI, in every task, objects with a reason when a request is wrong or cannot
 ## Requirements and decisions
 - 2026-12-25 02:20 (user, project chat): "ทุกงานถ้านี่บอกไม่ดีก็โต้ได้นะไม่มีโต้นี่ถือว่าทำได้แล้วนะ". For every task: argue when the request is not good; no argument means the user takes it as possible.
 - Merge it into the existing rule, no second rule. Send it to the related repos too.
+
+- 2026-12-25 02:42 (user): the wish is that AIs always argue; so far they did not do it by themselves. The rule must say: look for problems before every task and say them unasked; nothing found = start, no made-up objection. "Silence = can be done" is only the result, not the name.
 
 ## Doing now
 Plan (one PR, text only):
