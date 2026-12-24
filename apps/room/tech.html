@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Technician page — MICE</title>
+<link rel="stylesheet" href="/mice.css">
+<link rel="stylesheet" href="/app/room/room.css">
+<body class="page">
+<header class="topbar">
+  <h1>Technician page</h1>
+  <a class="btn" href="/app/room/">Command room</a>
+  <a class="btn" href="/help#room">Help</a>
+</header>
+<main>
+  <p id="tech-status" class="statline" aria-live="polite">Reading what the Hub knows…</p>
+  <div id="tech-login" hidden></div>
+  <div id="tech-body" hidden>
+    <div class="room-acts">
+      <a class="btn" href="/app/lab-test/">Lab Test</a>
+      <a class="btn" href="/app/ai-status/">AI work</a>
+    </div>
+    <h2>Boards and robots</h2>
+    <p class="mini room-facts"><span id="tech-searched"></span></p>
+    <button type="button" id="tech-search">Search again</button>
+    <ul id="tech-boards" class="room-list"></ul>
+    <h2>USB ports</h2>
+    <ul id="tech-ports" class="room-list"></ul>
+    <h2>Cameras in use</h2>
+    <ul id="tech-cameras" class="room-list"></ul>
+    <h2>Open reports</h2>
+    <ul id="tech-reports" class="room-list"></ul>
+    <section id="tech-logbox" hidden>
+      <h2>Latest errors in the log</h2>
+      <ul id="tech-log" class="room-list"></ul>
+    </section>
+  </div>
+</main>
+<script src="/mice.js"></script>
+<script src="/MICE-ui.js"></script>
+<script src="/app/room/tech.js"></script>
+</body>
+</html>

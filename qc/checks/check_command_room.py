@@ -82,3 +82,39 @@ def run(t):
         t.eq(room.now()["ai"], [], "other staff do not")
     command_room.AI_SEEN.update(at=0.0, rows=[])
     command_room.ANSWERS.clear()
+
+    # the technician page: staff only, reads caches, never searches
+    import tech_room
+
+    def no_search(*a, **k):
+        raise AssertionError("the technician page must not search")
+
+    with tempfile.TemporaryDirectory() as tmp:
+        base_dir = Path(tmp).resolve()
+        (base_dir / ".local" / "logs").mkdir(parents=True)
+        (base_dir / ".local" / "logs" / "hub.log").write_text(
+            "all fine\n[hub] usb probe: failed\n", encoding="utf-8")
+        tech = tech_room.TechRoom(types.SimpleNamespace(
+            DATA=base_dir, REPORTS=base_dir / "reports", _reports_lock=None,
+            _usbscan_cache={"at": 0.0, "usb": [
+                {"port": "COM9", "module": {"chip": "a", "name": "Nong", "type": "nong"}}]},
+            MODULES=types.SimpleNamespace(age=None, find=no_search, cached=lambda: [
+                {"chip": "a", "ip": "10.0.0.5"}]),
+            serial_ports_cached=lambda: [{"port": "COM9"}, {"port": "COM10"}],
+            _flash_ports=set(), usb_in_use=lambda port: port == "COM9", _usb_open={},
+            probe_usb_all=no_search, scan_modules=no_search))
+        got = tech.read(admin=True)
+        t.eq([(b["name"], [r["how"] for r in b["routes"]]) for b in got["boards"]],
+             [("Nong", ["cable", "wifi"])], "one board, both ways in, from the last search")
+        t.eq([p["state"] for p in got["ports"]], ["busy", "free"], "what each port is doing")
+        t.eq((got["searched"], got["failed"]), (None, []), "never searched, and every part answered")
+        t.eq(got["log"], ["[hub] usb probe: failed"], "an administrator sees the error lines")
+        t.eq(tech.read()["log"], None, "other staff do not")
+
+    code, _ = F.get(base + "/api/tech-room")
+    t.eq(code, 200, "the technician page answers a signed-in person")
+    F.logout_qc()
+    code, _ = F.get(base + "/api/tech-room")
+    t.eq(code, 401, "not signed in: refused")
+    code, _ = F.get(base + "/app/room/tech.html")
+    t.eq(code, 200, "the page itself is served")
