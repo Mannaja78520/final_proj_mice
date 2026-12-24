@@ -34,6 +34,17 @@ User 2026-12-03: simulate a real install in a VM, only when asked, and choose ho
 - It waits while a normal QC run is going on (`--now` does not). With `--wait` it also waits until the PC has enough free memory.
 - Results: `_out/deploy_qc/<time>_<level>_<kind>/`: `result.json`, the window's text and `install.log` of each step, a picture of the screen.
 
+## The same test on GitHub's Windows (when VirtualBox freezes)
+
+GitHub lends a real Windows PC for up to six hours and throws it away afterwards. `.github/workflows/install-test.yml` runs the
+same steps there (`tools/deploy_vm/on_github.py`). It starts only when somebody asks:
+
+- put the label `install-test` (the program only) or `install-test-full` (AI models and friend apps too) on a PR. To run again, take the label off and put it back.
+- or start it by hand: GitHub, Actions, Install test, Run workflow.
+
+The answer is the file `result.json` in the download `install-test-quick` or `install-test-full` of that run.
+It does not prove: a Windows without Git and Python (GitHub's PC has them), a restart of Windows, and private friend repos.
+
 ## What it cannot prove
 
 The VM has no graphics card, NPU, camera or microphone. `--profile nvidia` proves the packages install, not that the card

@@ -8,8 +8,8 @@ Conversation: deploy-full
 Lease-until:
 Status: doing
 Waiting-for:
-Updated: 2026-12-24 06:27 +0700
-Branch: claude/deploy-full-1223
+Updated: 2026-12-24 16:13 +0700
+Branch: claude/install-github-1224
 Last commit:
 Plan:
 
@@ -24,7 +24,12 @@ User 2026-12-23: run the leftover install test: install and uninstall on a clean
 - Accepted when: `run --level full` passes install, check, reboot, check, repeat, check, uninstall and leftovers; the packaged MiceHub.exe updates itself and a partner app from throwaway repos without losing data; numbers are in `docs/experiments/experiment-records.md`. Two earlier test PCs (mice-deploy-1205-*) are kept until the user agrees to delete them.
 
 ## Doing now
-Plan: `main_python/hub_update.py`, `main_python/hub_api_support.py` and `qc/checks/check_self_update.py` for the Update button. Also run the full level from origin/main, read the log of the first step that fails, fix the cause in the installer on this branch, run again. The same failure twice means a different approach. Then the Update test.
+Plan (2026-12-24): four VirtualBox runs gave no complete result because the test PC freezes. Run the same steps on a throw-away Windows of GitHub.
+1. `tools/deploy_vm/on_github.py` runs the phases of `tools/deploy_vm/guest.ps1` there; it refuses any PC that is not GitHub's own.
+2. `.github/workflows/install-test.yml` starts it by hand or by a label only, never by a push (user 2026-12-03: only when asked).
+3. `qc/checks/check_deploy_qc.py` guards both rules.
+4. Run quick, then full; fix the installer where a step fails; write the numbers in `docs/experiments/experiment-records.md`.
+Risk: a broken test could remove MICE from a real PC, so the refusal is checked. Not proven there: Windows without Git and Python, a restart, private friend repos.
 
 ## File status
 <!-- written by tools/handoff.py sync; you write only the Change and Verification cells -->
@@ -44,9 +49,11 @@ Baseline: 274dc12e
 - 2026-12-24 06:39: Update button test with the real packaged program 13/13 (numbers in the experiment records). `MICEHub.spec` stops only the program in its own output folder.
 - 2026-12-24 06:39: second full VM run started.
 
+- 2026-12-24 15:46: VM runs 2, 3 and 4 gave no complete result (cut by a shutdown, froze, no desktop). See the experiment records.
+
 ## Next
-1. Second full run: `python tools/deploy_qc.py run --level full --wait`, log in `.local/deploy_run2.log`.
-2. Read its result, fix what fails, record the numbers.
+1. Second AI reviews the plan and the diff, then run the label `install-test`, then `install-test-full`.
+2. Fix what fails, record the numbers, update `leftover-verify-1223` items 1 and 2.
 3. Ask the user once whether to publish a new `app` branch.
 
 ## Blocked

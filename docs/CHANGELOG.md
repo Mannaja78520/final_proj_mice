@@ -38,6 +38,10 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Problem:* An AI session could run shutdown or reboot on the PC, a robot or the NUC by itself.
   - *Method:* tools/gemini_guard.py denies those commands for Gemini and, through a PreToolUse hook, for Claude in the repo. Not covered: Codex, chats opened outside the repo, reboots made from inside a script.
   - *By:* 2026-12-24 14:29 claude - AI can no longer restart or switch off a real machine
+- The install test can run on a throw-away Windows of GitHub — `installer`
+  - *Problem:* four full install tests in VirtualBox gave no complete result, because the test PC froze.
+  - *Method:* the same steps run on a Windows PC that GitHub throws away afterwards. It starts by hand or by a label only, and refuses to run on any other PC.
+  - *By:* 2026-12-24 16:13 claude - The install test can run on a throw-away Windows of GitHub
 - AI Watch makes one small improvement a day by itself — `tools`
   - *Problem:* when no work was waiting, the AIs' unused quota did nothing, and ways that kept failing stayed as they were.
   - *Method:* once a day, only when an AI has quota to spare and no full-screen program runs, AI Watch starts one small job from fresh evidence (a way that failed twice, or a check a merged PR says was not run). One fixed AI, a limit of 600,000 units and 40 minutes a round; over it the work is saved and nobody is asked. Off switch: `idle_improve.enabled` in `config/ai_watch.json`.
