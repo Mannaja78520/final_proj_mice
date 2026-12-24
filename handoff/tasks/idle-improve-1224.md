@@ -5,15 +5,15 @@ Conversation:
 Lease-until:
 Status: doing
 Waiting-for:
-Updated: 2026-12-24 06:10 +0700
+Updated: 2026-12-24 07:42 +0700
 Branch: claude/idle-improve-1224
 Last commit:
 Plan: claude 2026-12-24
 Tier: hard
 Kind: project
 Queue: paused
-Queue-reason: code done; the PR waits for quota-share-1224, worked-memory-1224 and worked-watch-1224 to merge
-After: quota-share-1224, worked-memory-1224, worked-watch-1224
+Queue-reason: code done; the PR waits for worked-watch-1224 (PR 661) to merge
+After: worked-watch-1224
 
 ## Goal
 Once a day, when no AI work is waiting, AI Watch starts one small job that fixes one thing with real evidence behind it. It stays inside a token limit and goes through the normal PR and QC.
@@ -49,17 +49,17 @@ What can go: no web page and no setting in the app. Closing merged tasks and pro
 ## File status
 | File | Change | State | Verification | Commit |
 |---|---|---|---|---|
-| tools/idle_improve.py | new: finds the evidence, decides, makes the task | done | check_idle_improve 57/57, check_rc_watchdog 43/43; --changed QC not run | this branch |
-| tools/limitwatch/one_shot.py | new: one AI, one limit, ends without asking | done | check_idle_improve 57/57, check_rc_watchdog 43/43; --changed QC not run | this branch |
-| tools/limitwatch/completion.py | asks one_shot before folding or handing over | done | check_idle_improve 57/57, check_rc_watchdog 43/43; --changed QC not run | this branch |
-| tools/limitwatch/lease_dispatch.py | gives the task to its own AI only | done | check_idle_improve 57/57, check_rc_watchdog 43/43; --changed QC not run | this branch |
-| tools/ai_watch.py | tries one job before it stops by itself | done | check_idle_improve 57/57, check_rc_watchdog 43/43; --changed QC not run | this branch |
-| tools/rc_watchdog.ps1 | tries again when idle_next has passed | done | check_idle_improve 57/57, check_rc_watchdog 43/43; --changed QC not run | this branch |
-| config/ai_watch.json | idle_improve limits | done | check_idle_improve 57/57, check_rc_watchdog 43/43; --changed QC not run | this branch |
-| config/handoff_fields.json | One-shot field, `idle run` | done | check_idle_improve 57/57, check_rc_watchdog 43/43; --changed QC not run | this branch |
-| qc/checks/check_idle_improve.py | new check | done | check_idle_improve 57/57, check_rc_watchdog 43/43; --changed QC not run | this branch |
-| qc/checks/check_rc_watchdog.py | one line for the new start | done | check_idle_improve 57/57, check_rc_watchdog 43/43; --changed QC not run | this branch |
-| docs/systems.json | owns the new files | done | check_idle_improve 57/57, check_rc_watchdog 43/43; --changed QC not run | this branch |
+| tools/idle_improve.py | new: finds the evidence, decides, makes the task | done | check_idle_improve 57/57, check_rc_watchdog 43/43; --changed QC PASS 1442/0 | this branch |
+| tools/limitwatch/one_shot.py | new: one AI, one limit, ends without asking | done | check_idle_improve 57/57, check_rc_watchdog 43/43; --changed QC PASS 1442/0 | this branch |
+| tools/limitwatch/completion.py | asks one_shot before folding or handing over | done | check_idle_improve 57/57, check_rc_watchdog 43/43; --changed QC PASS 1442/0 | this branch |
+| tools/limitwatch/lease_dispatch.py | gives the task to its own AI only | done | check_idle_improve 57/57, check_rc_watchdog 43/43; --changed QC PASS 1442/0 | this branch |
+| tools/ai_watch.py | tries one job before it stops by itself | done | check_idle_improve 57/57, check_rc_watchdog 43/43; --changed QC PASS 1442/0 | this branch |
+| tools/rc_watchdog.ps1 | tries again when idle_next has passed | done | check_idle_improve 57/57, check_rc_watchdog 43/43; --changed QC PASS 1442/0 | this branch |
+| config/ai_watch.json | idle_improve limits | done | check_idle_improve 57/57, check_rc_watchdog 43/43; --changed QC PASS 1442/0 | this branch |
+| config/handoff_fields.json | One-shot field, `idle run` | done | check_idle_improve 57/57, check_rc_watchdog 43/43; --changed QC PASS 1442/0 | this branch |
+| qc/checks/check_idle_improve.py | new check | done | check_idle_improve 57/57, check_rc_watchdog 43/43; --changed QC PASS 1442/0 | this branch |
+| qc/checks/check_rc_watchdog.py | one line for the new start | done | check_idle_improve 57/57, check_rc_watchdog 43/43; --changed QC PASS 1442/0 | this branch |
+| docs/systems.json | owns the new files | done | check_idle_improve 57/57, check_rc_watchdog 43/43; --changed QC PASS 1442/0 | this branch |
 
 ## Facts found
 - `tools/ai_watch.py` cmd_run: the stop is at `auto_stop_when_idle and not w.has_active_work()`.
