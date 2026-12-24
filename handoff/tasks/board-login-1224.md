@@ -44,30 +44,30 @@ Baseline: eb5c88b3
 
 | File | Change | State | Verification | Commit |
 | --- | --- | --- | --- | --- |
-| `AGENTS.md` | - | modified | not run | d0ea9110 |
-| `AI_RULES.md` | - | modified | not run | d0ea9110 |
-| `CLAUDE.md` | - | modified | not run | d0ea9110 |
-| `GEMINI.md` | - | modified | not run | d0ea9110 |
-| `HANDOFF.md` | - | modified | not run | d0ea9110 |
-| `config/lab_noncam.json` | - | modified | not run | d0ea9110 |
-| `docs/CHANGELOG.md` | - | modified | not run | cbd5baa7 |
-| `docs/ai_rules/packs/friend_and_public.md` | - | modified | not run | cbd5baa7 |
-| `docs/ai_rules/packs/qc_and_merge.md` | - | modified | not run | d0ea9110 |
-| `docs/ai_rules/safety_and_repos.md` | - | modified | not run | d0ea9110 |
-| `docs/changelog/entries/2026-12-24-board-login.md` | - | added | not run | cbd5baa7 |
-| `docs/systems.json` | - | modified | not run | cbd5baa7 |
-| `docs/systems/hub-auth.md` | - | modified | not run | cbd5baa7 |
-| `docs/systems/installer.md` | - | modified | not run | d0ea9110 |
-| `docs/systems/motion-smooth.md` | - | modified | not run | d0ea9110 |
-| `handoff/memory/robot-lab-rules.md` | - | modified | not run | cbd5baa7 |
-| `qc/checks/check_board_login.py` | - | added | not run | 6a71ed59 |
-| `tools/bench_nongpins.py` | - | modified | not run | 6a71ed59 |
-| `tools/bench_perf.py` | - | modified | not run | d0ea9110 |
-| `tools/board_login.py` | - | added | not run | 6a71ed59 |
-| `tools/lab_tests/core.py` | - | modified | not run | d0ea9110 |
-| `tools/lab_tests/fake.py` | - | modified | not run | d0ea9110 |
-| `tools/rs485_test.py` | - | modified | not run | d0ea9110 |
-| `tools/shared_rules/checked.txt` | - | modified | not run | cbd5baa7 |
+| `AGENTS.md` | generated | modified | by its builder | d0ea9110 |
+| `AI_RULES.md` | generated | modified | by its builder | d0ea9110 |
+| `CLAUDE.md` | generated | modified | by its builder | d0ea9110 |
+| `GEMINI.md` | generated | modified | by its builder | d0ea9110 |
+| `HANDOFF.md` | the login rule | modified | read again | d0ea9110 |
+| `config/lab_noncam.json` | text | modified | check_lab_noncam 14/0 | d0ea9110 |
+| `docs/CHANGELOG.md` | generated | modified | by its builder | cbd5baa7 |
+| `docs/ai_rules/packs/friend_and_public.md` | the login rule | modified | read again | cbd5baa7 |
+| `docs/ai_rules/packs/qc_and_merge.md` | the login rule | modified | read again | d0ea9110 |
+| `docs/ai_rules/safety_and_repos.md` | the login rule | modified | read again | d0ea9110 |
+| `docs/changelog/entries/2026-12-24-board-login.md` | change log | added | check_changelog 12/0 | cbd5baa7 |
+| `docs/systems.json` | generated | modified | by its builder | cbd5baa7 |
+| `docs/systems/hub-auth.md` | generated | modified | by its builder | cbd5baa7 |
+| `docs/systems/installer.md` | generated | modified | by its builder | d0ea9110 |
+| `docs/systems/motion-smooth.md` | generated | modified | by its builder | d0ea9110 |
+| `handoff/memory/robot-lab-rules.md` | the login rule | modified | read again | cbd5baa7 |
+| `qc/checks/check_board_login.py` | check with a fake board, hub and store | added | 44/0 | 6a71ed59 |
+| `tools/bench_nongpins.py` | logs in with the tool | modified | check_bench_nongpins 8/0 | 6a71ed59 |
+| `tools/bench_perf.py` | says which login to use | modified | pyflakes | d0ea9110 |
+| `tools/board_login.py` | the login tool | added | check_board_login 44/0, 5 of 5 breaks caught | 6a71ed59 |
+| `tools/lab_tests/core.py` | logs in with the tool | modified | check_board_login 44/0 | d0ea9110 |
+| `tools/lab_tests/fake.py` | fake hub fits the new login | modified | check_board_login 44/0 | d0ea9110 |
+| `tools/rs485_test.py` | logs in with the tool | modified | pyflakes | d0ea9110 |
+| `tools/shared_rules/checked.txt` | confirmed after the rule edit | modified | check_share_rules 71/0 | cbd5baa7 |
 
 ## Next
 Plan review is finished (2 rounds) and its points are done. Left: `--changed` QC, diff review by another vendor until APPROVE, PR, merge, close this task, `python tools/share_rules.py run`, tell man.
