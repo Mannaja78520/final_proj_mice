@@ -79,3 +79,49 @@ file stays in the git history: `git log --diff-filter=D -- handoff/tasks/<task>.
 | 2026-12-24 05:43 +0700 | `install-resume-1224` | PR 647 merged 2026-12-24 | 1. After the merge: a fresh full run, `python tools/deploy_qc.py run --level full --now`. |
 | 2026-12-24 05:43 +0700 | `stuck-asks-stronger-1223` | PR 645 merged 2026-12-24 | 1. Push updated task file to re-trigger `quick-qc` with the updated PR body, then confirm auto-merge completes. |
 | 2026-12-24 05:43 +0700 | `token-budget-1224` | PR 646 merged 2026-12-24 | nothing |
+| 2026-12-24 10:18 +0700 | `help-fast-1224` | PR 657 merged 2026-12-24 | Nothing in these tasks. The second full VM install test continues in deploy-full-1223. |
+| 2026-12-24 10:18 +0700 | `look-other-repos-1224` | PR 654 merged 2026-12-24 | Nothing in these tasks. The second full VM install test continues in deploy-full-1223. |
+| 2026-12-24 10:18 +0700 | `quota-share-1224` | PR 653 merged 2026-12-24 | Nothing in these tasks. The second full VM install test continues in deploy-full-1223. |
+| 2026-12-24 10:18 +0700 | `worked-memory-1224` | PR 652 merged 2026-12-24 | Nothing in these tasks. The second full VM install test continues in deploy-full-1223. |
+| 2026-12-24 10:18 +0700 | `worked-watch-1224` | PR 661 merged 2026-12-24 | Nothing in these tasks. The second full VM install test continues in deploy-full-1223. |
+| 2026-12-24 10:18 +0700 | `install-verify-1224` | PR 663 merged 2026-12-24 | Nothing in these tasks. The second full VM install test continues in deploy-full-1223. |
+| 2026-12-24 10:18 +0700 | `full-install-test-shows-that-1224-072311` | PR 662 merged 2026-12-24 | Nothing in these tasks. The second full VM install test continues in deploy-full-1223. |
+| 2026-12-24 13:18 +0700 | `idle-improve-1224` | PR 664 merged 2026-12-24 | nothing |
+| 2026-12-24 15:06 +0700 | `cheer-rig-1026` | the files and results named in the task are on main; PRs 79, 81, 101, 107, 110, 111, 112, 113 merged; checked 2026-12-24 | nothing |
+| 2026-12-24 15:06 +0700 | `friend-game-1105` | the files and results named in the task are on main; PRs 79, 81, 101, 107, 110, 111, 112, 113 merged; checked 2026-12-24 | nothing |
+| 2026-12-24 15:06 +0700 | `gemini-studio-tv-help-1024` | the files and results named in the task are on main; PRs 79, 81, 101, 107, 110, 111, 112, 113 merged; checked 2026-12-24 | nothing |
+| 2026-12-24 15:06 +0700 | `model-routing-1106` | the files and results named in the task are on main; PRs 79, 81, 101, 107, 110, 111, 112, 113 merged; checked 2026-12-24 | nothing |
+| 2026-12-24 15:06 +0700 | `native-axis-1023` | the files and results named in the task are on main; PRs 79, 81, 101, 107, 110, 111, 112, 113 merged; checked 2026-12-24 | nothing |
+| 2026-12-24 15:06 +0700 | `pc-rl-visuals-1028` | the files and results named in the task are on main; PRs 79, 81, 101, 107, 110, 111, 112, 113 merged; checked 2026-12-24 | nothing |
+| 2026-12-24 15:06 +0700 | `rl-30fps-1029` | the files and results named in the task are on main; PRs 79, 81, 101, 107, 110, 111, 112, 113 merged; checked 2026-12-24 | nothing |
+| 2026-12-24 15:06 +0700 | `rl-lift-1030` | the files and results named in the task are on main; PRs 79, 81, 101, 107, 110, 111, 112, 113 merged; checked 2026-12-24 | nothing |
+| 2026-12-24 15:06 +0700 | `ui-ux-overhaul-1025` | the files and results named in the task are on main; PRs 79, 81, 101, 107, 110, 111, 112, 113 merged; checked 2026-12-24 | nothing |
+| 2026-12-24 15:06 +0700 | `voice-fix-all-1029` | the files and results named in the task are on main; PRs 79, 81, 101, 107, 110, 111, 112, 113 merged; checked 2026-12-24 | nothing |
+| 2026-12-24 15:06 +0700 | `come-4view-1119` | offline motion work, results kept on the PC, not in git; checked 2026-12-24 | 8 of 49 arm pulls still differ and the overhead X shape is open; a new task is needed to continue, the files stay in results/come-four-view |
+| 2026-12-24 15:06 +0700 | `come-dual-arm-1119` | offline motion work, results kept on the PC, not in git; checked 2026-12-24 | 8 of 49 arm pulls still differ and the overhead X shape is open; a new task is needed to continue, the files stay in results/come-four-view |
+| 2026-12-24 15:06 +0700 | `come-elbow-1119` | offline motion work, results kept on the PC, not in git; checked 2026-12-24 | 8 of 49 arm pulls still differ and the overhead X shape is open; a new task is needed to continue, the files stay in results/come-four-view |
+| 2026-12-24 15:06 +0700 | `come-full-review-1119` | offline motion work, results kept on the PC, not in git; checked 2026-12-24 | 8 of 49 arm pulls still differ and the overhead X shape is open; a new task is needed to continue, the files stay in results/come-four-view |
+| 2026-12-24 15:06 +0700 | `come-methods-1119` | offline motion work, results kept on the PC, not in git; checked 2026-12-24 | 8 of 49 arm pulls still differ and the overhead X shape is open; a new task is needed to continue, the files stay in results/come-four-view |
+| 2026-12-24 15:06 +0700 | `come-preposition-1119` | offline motion work, results kept on the PC, not in git; checked 2026-12-24 | 8 of 49 arm pulls still differ and the overhead X shape is open; a new task is needed to continue, the files stay in results/come-four-view |
+| 2026-12-24 15:06 +0700 | `come-pull-events-1119` | offline motion work, results kept on the PC, not in git; checked 2026-12-24 | 8 of 49 arm pulls still differ and the overhead X shape is open; a new task is needed to continue, the files stay in results/come-four-view |
+| 2026-12-24 15:06 +0700 | `come-wrist-timing-1119` | offline motion work, results kept on the PC, not in git; checked 2026-12-24 | 8 of 49 arm pulls still differ and the overhead X shape is open; a new task is needed to continue, the files stay in results/come-four-view |
+| 2026-12-24 15:06 +0700 | `session-coordination-1023` | replaced by tools/handoff.py and tools/ai_watch.py | nothing |
+| 2026-12-24 15:06 +0700 | `adaptive-activity-toolbar` | PRs 374, 432, 332, 659, 384, 362, 650, 293, 385, 147, 305, 308, 649, 92, 431, 115, 346, 259, 269, 280, 282 are merged; checked 2026-12-24 | nothing |
+| 2026-12-24 15:06 +0700 | `ai-watch-split-1211` | PRs 374, 432, 332, 659, 384, 362, 650, 293, 385, 147, 305, 308, 649, 92, 431, 115, 346, 259, 269, 280, 282 are merged; checked 2026-12-24 | nothing |
+| 2026-12-24 15:06 +0700 | `batch-qc-1202` | PRs 374, 432, 332, 659, 384, 362, 650, 293, 385, 147, 305, 308, 649, 92, 431, 115, 346, 259, 269, 280, 282 are merged; checked 2026-12-24 | nothing |
+| 2026-12-24 15:06 +0700 | `booth-card-names-1224` | PRs 374, 432, 332, 659, 384, 362, 650, 293, 385, 147, 305, 308, 649, 92, 431, 115, 346, 259, 269, 280, 282 are merged; checked 2026-12-24 | nothing |
+| 2026-12-24 15:06 +0700 | `code-map-1210` | PRs 374, 432, 332, 659, 384, 362, 650, 293, 385, 147, 305, 308, 649, 92, 431, 115, 346, 259, 269, 280, 282 are merged; checked 2026-12-24 | nothing |
+| 2026-12-24 15:06 +0700 | `full-test-progress-1204` | PRs 374, 432, 332, 659, 384, 362, 650, 293, 385, 147, 305, 308, 649, 92, 431, 115, 346, 259, 269, 280, 282 are merged; checked 2026-12-24 | nothing |
+| 2026-12-24 15:06 +0700 | `guest-fullscreen-1224` | PRs 374, 432, 332, 659, 384, 362, 650, 293, 385, 147, 305, 308, 649, 92, 431, 115, 346, 259, 269, 280, 282 are merged; checked 2026-12-24 | nothing |
+| 2026-12-24 15:06 +0700 | `hub-login-1127` | PRs 374, 432, 332, 659, 384, 362, 650, 293, 385, 147, 305, 308, 649, 92, 431, 115, 346, 259, 269, 280, 282 are merged; checked 2026-12-24 | nothing |
+| 2026-12-24 15:06 +0700 | `lang-split-test-1210` | PRs 374, 432, 332, 659, 384, 362, 650, 293, 385, 147, 305, 308, 649, 92, 431, 115, 346, 259, 269, 280, 282 are merged; checked 2026-12-24 | nothing |
+| 2026-12-24 15:06 +0700 | `latest-results-studio-1105` | PRs 374, 432, 332, 659, 384, 362, 650, 293, 385, 147, 305, 308, 649, 92, 431, 115, 346, 259, 269, 280, 282 are merged; checked 2026-12-24 | nothing |
+| 2026-12-24 15:06 +0700 | `npu-face-moe-1202` | PRs 374, 432, 332, 659, 384, 362, 650, 293, 385, 147, 305, 308, 649, 92, 431, 115, 346, 259, 269, 280, 282 are merged; checked 2026-12-24 | nothing |
+| 2026-12-24 15:06 +0700 | `rc-watchdog-fast-1224` | PRs 374, 432, 332, 659, 384, 362, 650, 293, 385, 147, 305, 308, 649, 92, 431, 115, 346, 259, 269, 280, 282 are merged; checked 2026-12-24 | nothing |
+| 2026-12-24 15:06 +0700 | `rl-compare-1027` | PRs 374, 432, 332, 659, 384, 362, 650, 293, 385, 147, 305, 308, 649, 92, 431, 115, 346, 259, 269, 280, 282 are merged; checked 2026-12-24 | nothing |
+| 2026-12-24 15:06 +0700 | `rl-songs-1211` | PRs 374, 432, 332, 659, 384, 362, 650, 293, 385, 147, 305, 308, 649, 92, 431, 115, 346, 259, 269, 280, 282 are merged; checked 2026-12-24 | nothing |
+| 2026-12-24 15:06 +0700 | `smoother-jerk-1030` | PRs 374, 432, 332, 659, 384, 362, 650, 293, 385, 147, 305, 308, 649, 92, 431, 115, 346, 259, 269, 280, 282 are merged; checked 2026-12-24 | nothing |
+| 2026-12-24 15:06 +0700 | `uppercase-mice-1203` | PRs 374, 432, 332, 659, 384, 362, 650, 293, 385, 147, 305, 308, 649, 92, 431, 115, 346, 259, 269, 280, 282 are merged; checked 2026-12-24 | nothing |
+| 2026-12-24 15:06 +0700 | `vram-plan-1126` | PRs 374, 432, 332, 659, 384, 362, 650, 293, 385, 147, 305, 308, 649, 92, 431, 115, 346, 259, 269, 280, 282 are merged; checked 2026-12-24 | nothing |
+| 2026-12-24 15:07 +0700 | `lang-leftovers-1123` | PRs 211, 226 and 188 merged; checked 2026-12-24 | softer icon plates (looks only); the hub window's X button was never tried on a real PC |
+| 2026-12-24 15:07 +0700 | `stop-and-voice-1122` | PRs 211, 226 and 188 merged; checked 2026-12-24 | softer icon plates (looks only); the hub window's X button was never tried on a real PC |

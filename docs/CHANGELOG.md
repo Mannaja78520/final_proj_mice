@@ -72,6 +72,11 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Problem:* A long install step printed nothing for 30+ minutes, so a slow download looked like a stopped test.
   - *Method:* While a step runs, one line about every 5 minutes: step, minutes so far, disk file growth (read only, no guest session).
   - *By:* 2026-12-24 07:27 claude - The install test prints a progress line every 5 minutes
+- Close 38 finished old tasks and record three install test runs — `tools`
+  - *Problem:* finished tasks still looked open, so nobody could see what was really left.
+  - *Method:* each task was compared with its merged pull request and the files on main, then archived; two that can still be done got a real goal.
+  - *Numbers:* 38 closed; the three install runs of 24 December did not pass, see docs/experiments/experiment-records.md.
+  - *By:* 2026-12-24 15:24 claude - Close 38 finished old tasks and record three install test runs
 - Four finished task files closed — `tools`
   - *By:* 2026-12-24 05:44 claude - Four finished task files closed
 - Close the task files of work that is already merged — `ai`
