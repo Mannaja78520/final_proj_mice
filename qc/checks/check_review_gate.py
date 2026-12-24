@@ -166,9 +166,9 @@ def run(t):
             if not w.reg.same_vendor(agent, "claude"):
                 w.reg.set_enabled(agent, False)
         got = _step(w, C, 1)
-        t.ok(got and got[0][0] == "review" and w.reg.same_vendor(got[0][2], "claude")
+        t.ok(got and got[0][0] == "review" and got[0][2] == "claude"
              and any(e.startswith("REVIEW demo") and "fresh chat" in e for e in w.events),
-             "no other vendor is free: a fresh chat of the writer's own vendor reads it", repr((got, w.events[-2:])))
+             "no other vendor is free: a fresh chat of the strongest AI of the writer's own vendor reads it", repr((got, w.events[-2:])))
         w.pr(C, draft=True)
         w.wait()
         _step(w, C, 2)

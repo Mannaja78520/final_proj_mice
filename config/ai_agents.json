@@ -575,6 +575,10 @@
    "hard",
    "architect"
   ],
+  "own_vendor_order": [
+   "claude",
+   "claude_agy"
+  ],
   "timeout_minutes": 20,
   "retry_minutes": 30,
   "max_rounds": 3

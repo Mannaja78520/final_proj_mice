@@ -70,6 +70,7 @@ class ReviewGate:
         self.minutes = float(cfg.get("timeout_minutes", 20))
         self.retry_minutes = float(cfg.get("retry_minutes", 30))
         self.max_rounds = int(cfg.get("max_rounds", 3))
+        self.strongest = list(cfg.get("own_vendor_order") or ())
         self.gh = _gh
 
     # ---- which work, which change ---------------------------------------------------
@@ -168,8 +169,11 @@ class ReviewGate:
                 and reg.takes(a, "reviewer")
                 and self.d._is_ready(a, now, quotas) and self.d.has_capacity(a, now, quotas, name + "-review", "normal")]
         # one that wrote nothing, then one that wrote only before a hand-over, then a fresh chat of the writer's own
-        return min(free, key=lambda a: (reg.same_vendor(a, job["agent"]), any(reg.same_vendor(a, w) for w in wrote)),
-                   default=None)
+        def rank(a):
+            own = reg.same_vendor(a, job["agent"])
+            strong = self.strongest.index(a) if own and a in self.strongest else len(self.strongest)
+            return own, any(reg.same_vendor(a, w) for w in wrote), strong
+        return min(free, key=rank, default=None)
 
     def _begin(self, name, job, mark, now, quotas):
         d, r = self.d, job["review"]

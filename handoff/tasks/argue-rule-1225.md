@@ -103,3 +103,4 @@ For this handoff file itself, Commit may be `this checkpoint`.>
 - Claude (a fresh chat) on the last wording: APPROVE. The user then changed the rule, so all reviews above are of older wordings.
 - Claude (a fresh chat) 02:55 on the user's final version: CHANGES. "Wait only when" clashed with the ask-first rules (user rules, safety guards, AI switches), and one unclear clause in the short brief. Both fixed.
 - Claude (a fresh chat) 03:00 after the fix: APPROVE. No AI of another vendor has read the final version.
+- Claude (a fresh chat, top tier, the new expert-who-argues role) 03:14 on the whole change with the review fallback: APPROVE. Its notes showed that the smaller Claude pool would have been picked first: `own_vendor_order` now puts the strongest first. A wrong PR list in the archive is fixed too.
