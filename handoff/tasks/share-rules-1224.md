@@ -42,6 +42,10 @@ Done when: QC is green, a real run opens the 7 split-app pull requests, and a se
 
 ## Doing now
 The files in the plan, all written and tested on throwaway repos; a dry run against the 13 real repos gave the expected lists.
+Added after the first plan:
+- `config/split_apps.json` - the split day is data now, so a rebuild writes the same text (`check_split_app`).
+- `tools/code_map_for.py` - skills are not listed as app code (`check_split_app`).
+- `tools/publish_split.py` - leaves the files the sender owns alone (`check_split_app`).
 
 ## File status
 | File | Change | State | Verification | Commit |
