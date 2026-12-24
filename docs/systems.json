@@ -828,6 +828,7 @@
       "checks": [
         "check_camera_hub",
         "check_cam*",
+        "check_camera_need_login",
         "check_pc_camera",
         "check_virtual_cam",
         "check_friend_camera_turn"

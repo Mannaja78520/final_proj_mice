@@ -2,7 +2,7 @@
 
 <!-- header lines are written by the program (new / claim / renew / sync); add no other line or field here -->
 Owner: claude-camera
-Tier: simple
+Tier: hard
 Kind: project
 Conversation: d3d6299e
 Lease-until: 2026-12-24 15:28 +0700
@@ -27,7 +27,7 @@ Plan (file, why, how checked):
 - apps/camera/help/en.html, apps/camera/help/th.html, apps/camera/help/ja.html, apps/camera/help/zh.html: own virtual camera is not listed; web_look.
 - apps/camera/cam_relay.py, config/faces.json: own output hidden and refused; check_pc_camera.
 - main_python/cam_uvc.py, main_python/cam_xu.py: release COM before CoUninitialize; check_cam_uvc.
-- qc/checks/check_cam_uvc.py, qc/checks/check_pc_camera.py: the two regression checks.
+- qc/checks/check_cam_uvc.py, qc/checks/check_pc_camera.py, qc/checks/check_camera_need_login.py, docs/systems.json, docs/systems/: regression checks and their ownership.
 - docs/changelog/entries/2026-12-24-cam-share-login.md, docs/CHANGELOG.md, docs/changelog/looks/cam-share-login.json: records.
 
 ## File status
@@ -60,7 +60,7 @@ Baseline: 73527c9d
 - Hub died 2026-12-24 14:24:54: python.exe in _ctypes.pyd 0xc0000005. COM release order is the suspected, unproven cause.
 
 ## Done
-- check_cam_uvc + check_pc_camera 58 passed (fakes).
+- check_cam_uvc + check_pc_camera + check_camera_need_login 65 passed (fakes).
 
 ## Next
 1. `python qc/run_qc.py --changed --quiet`, commit, PR, follow to merge, rebuild MiceHub.exe.
@@ -76,3 +76,8 @@ Baseline: 73527c9d
   - [cam_xu.py](file:///E:/final_proj/MICE/mice_system/.staging/cam-share-login/main_python/cam_xu.py#L109-L138) gets the COM release-order edit, but [check_cam_uvc.py](file:///E:/final_proj/MICE/mice_system/.staging/cam-share-login/qc/checks/check_cam_uvc.py#L99-L143) only tests `DirectShowUvcBackend`, never `KsXuBackend.open_device`.
   - [check_pc_camera.py](file:///E:/final_proj/MICE/mice_system/.staging/cam-share-login/qc/checks/check_pc_camera.py#L93-L108) omits `hide` from its temp `faces.json`, so it only tests the hardcoded `OWN_OUTPUT` default in [cam_relay.py](file:///E:/final_proj/MICE/mice_system/.staging/cam-share-login/apps/camera/cam_relay.py#L281-L287) and never tests `pcCamera.hide` in [faces.json](file:///E:/final_proj/MICE/mice_system/.staging/cam-share-login/config/faces.json#L47-L48); `cam_relay.py` also duplicates `"Unity Video Capture"` instead of reading [virtual_camera.json](file:///E:/final_proj/MICE/mice_system/.staging/cam-share-login/config/virtual_camera.json#L14-L29) as its comment claims.
   - No automated QC test covers the new `.need-login` flow in [app.js](file:///E:/final_proj/MICE/mice_system/.staging/cam-share-login/apps/camera/app.js#L76-L103) (notice on 401, unfolding/focusing login, removal on `mice-auth`/`mice-login`); [cam-share-login.json](file:///E:/final_proj/MICE/mice_system/.staging/cam-share-login/docs/changelog/looks/cam-share-login.json#L13-L25) is only a one-off snapshot of `.vcam`.
+
+Answer to round 1 (claude):
+- Hold merge until the real test: not taken. The log-in notice and the hidden own output help the user now and are verified. The release order is correct code on its own; the PR says it is not proven to fix the crash. Real FHD test stays open.
+- Tier: taken, now hard; another vendor reviews the diff before the PR is ready.
+- cam_xu test, pcCamera.hide test, driver-label check, log-in notice test: all added.
