@@ -8,6 +8,8 @@ import os
 import sys
 import tempfile
 import threading
+import urllib.error
+import urllib.request
 from pathlib import Path
 
 import qc as F
@@ -20,7 +22,45 @@ sys.path.insert(0, str(F.CODE / "tools"))
 sys.path.insert(0, str(F.CODE / "main_python"))
 
 
+def over_http(t):
+    """The route itself, on a QC hub. report_fix.send is replaced: nothing is queued."""
+    base, main = F.start_hub()
+    import report_fix as R
+    real_send, real_ready, sent = R.send, R.ready, []
+    R.send = lambda here, folder, lock, write, rid, words, run=None: sent.append((rid, words)) or {"ok": True, "name": "n"}
+    R.ready = lambda here: True
+    own = {"Origin": base}
+    body = json.dumps({"id": "r1", "text": "the words"}).encode()
+
+    def ask(method, headers):
+        req = F._with_cookie(urllib.request.Request(base + "/api/report/fix", method=method,
+                                                    data=body if method == "POST" else None))
+        for k, v in headers.items():
+            req.add_header(k, v)
+        try:
+            with urllib.request.urlopen(req, timeout=20) as r:
+                return r.status, r.read().decode(errors="replace")
+        except urllib.error.HTTPError as e:
+            return e.code, e.read().decode(errors="replace")
+
+    try:
+        for label, headers, want in (("no Origin (a program)", {}, 403),
+                                     ("another website", {"Origin": "https://evil.example"}, 403)):
+            code, text = ask("POST", headers)
+            t.ok(code == want and not sent, "signed in, %s cannot send" % label, repr((code, text[:160])))
+        code, text = ask("POST", own)
+        t.ok(code == 200 and sent == [("r1", "the words")], "signed in on the Hub page, it sends", repr((code, text[:160])))
+        t.ok('"show": true' in ask("GET", {})[1], "signed in on a PC that can, the button shows")
+        F.logout_qc()
+        code, text = ask("POST", own)
+        t.ok(code == 401 and len(sent) == 1, "without a sign-in nothing is sent", repr((code, text[:160])))
+        t.ok('"show": false' in ask("GET", {})[1], "without a sign-in the button is hidden")
+    finally:
+        R.send, R.ready = real_send, real_ready
+
+
 def run(t):
+    over_http(t)
     import new_job
     import report_fix as R
     from limitwatch.draft_only import is_draft_only

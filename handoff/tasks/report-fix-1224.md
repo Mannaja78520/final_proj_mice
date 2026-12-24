@@ -55,3 +55,9 @@ Plan decision: claude - both rounds taken. Round 2: tick already skips a healthy
 | main_python/web/hub.html, help.html, api_index.json, docs/HUB_API.md, docs/systems*, docs/CHANGELOG.md, docs/changelog/ | generated and records | done | QC --changed | 534dc83c |
 | tools/new_job.py, tools/limitwatch/, tools/batch_land.py, .github/workflows/auto-merge.yml | a draft-report PR waits for a person | done | QC --changed | 534dc83c |
 | qc/checks/check_report_fix.py, qc/checks/check_auto_merge_rules.py | checks | done | QC --changed | 534dc83c |
+
+## Checkpoint 2026-12-24 (stopped: the user is shutting the PC down)
+- Added an HTTP test of /api/report/fix to qc/checks/check_report_fix.py: `run_qc.py --only report_fix` 28 passed. `--changed` not run on this commit.
+- PR 683 is open: GitHub Full QC shard linux (3) failed in check_local_program (config/partners.json read as invalid). Passes alone locally (21/0). Cause not found; some checks edit real repo files, so a second check in the shard may be rewriting partners.json (guess). Next: read this push's CI run.
+- Help All-Jao Thai words (en/zh/ja): not found on origin/main 647c5849 (rendered /help); fixed earlier by PR 535.
+- After merge: one real test send, close its draft PR, check no AI picks it up again.
