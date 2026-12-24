@@ -157,6 +157,11 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Method:* all firmware YAML reading goes through core/YamlSafe.h, which turns the throw into a skipped step or an error reply.
   - *Numbers:* emulated ESP32, one broken step: before = abort and reboot, after = step skipped, board keeps running.
   - *By:* 2026-12-24 13:21 claude - A broken step in a sequence is skipped instead of restarting the robot
+- Guides in other languages can quote a Thai button name — `help`
+  - *Problem:* a guide that quoted a Thai-only button name failed the language check as untranslated text.
+  - *Method:* text marked with the ui-quote class is read as a quoted button label.
+  - *Numbers:* language check 162 passed 3 failed before, 165 passed 0 failed after.
+  - *By:* 2026-12-24 23:26 claude - Guides in other languages can quote a Thai button name
 - AI Watch starts queued work that has no branch yet — `tools`
   - *Problem:* a queued task whose branch did not exist yet failed every time with "not found locally or on origin", and nobody made the branch. Two old tasks waited for that on 24 December.
   - *Method:* AI Watch makes the branch from main, only for a queued task with no owner and no commit. A task that has commits but lost its branch is still reported, never restarted. A refused send or a failed first claim leaves no branch behind, and a queued task without a branch can be paused.
