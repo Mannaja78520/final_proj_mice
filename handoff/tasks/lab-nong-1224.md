@@ -98,3 +98,10 @@ Try on the real robot when it is on again (not run since):
 - RS485 through the COM9 adapter: silent both ways, cause not known.
 - Sound: en.mp3 played at max volume, not confirmed heard.
 - Second board, ears, eyes. Gachapon is in its own thread.
+
+## gacha-1 motor tests, stopped when the user left the lab (2026-12-24 ~20:56 +0700)
+Fix work belongs to the "Set up gacha ESP from hub" thread (worktree .staging/gacha-bench, branch claude/gacha-bench). Board http://192.168.137.231 (id 85), login with robot_login.py.
+- First flashed build md5 d553d26e: dispense 1 (2 slots) done on the magnet; dispense 2 jam (1 magnet, ended off the magnet). User saw the wheel reverse past the magnet.
+- Second build md5 d4d5ad5c: dispense 1 jam, 0 magnets, 5305 ms. User: the wheel did not turn, and power had dipped just then, so this run proves nothing.
+- Retest of d4d5ad5c did not start: the board no longer answered. No motor command was sent.
+- Next time: check power, rerun d4d5ad5c (first dispense, then 5 more, all done and at_hall=true), then GHOME with the user turning the wheel off by hand first.

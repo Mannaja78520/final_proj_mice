@@ -123,6 +123,8 @@ GATED_POST = {
     # importing a table from CSV / Excel, and undoing it (hub_api_tables.py)
     "/api/tables/preview", "/api/tables/apply", "/api/tables/undo",
     "/api/resources",
+    # A problem report sent to an AI (hub_api_support.py): signed in only.
+    "/api/report/fix",
     # The Hub's starting language and the apps locked to one language (2026-12-13): anyone may
     # read them (every page asks), only a logged-in person may change them for the whole PC.
     "/api/lang/settings",
