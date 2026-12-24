@@ -5,6 +5,13 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
 
 ## 2026-12-25
 
+**New**
+
+- Hub can say who the face app sees at one camera — `camera`
+  - *Problem:* the Cameras page had no way to ask who was in front of one camera.
+  - *Method:* GET /api/cameras/people gives counts to everyone and names with codenames after log in; no picture is sent a second time.
+  - *By:* 2026-12-25 03:00 claude - hub answer for the camera page; the page follows in the next change
+
 **Improved**
 
 - AI helpers look for real problems in every new task and say them before they start — `agents`
