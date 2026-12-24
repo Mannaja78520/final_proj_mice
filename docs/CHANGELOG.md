@@ -90,7 +90,7 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *By:* 2026-12-24 23:08 claude - zone on present, list of places
 - Camera page shows who the face app sees — `camera`
   - *Problem:* the Cameras page did not say who was in front of a camera.
-  - *Method:* the card shows the face app's own registered and unregistered counts; names and codenames only after log in.
+  - *Method:* the card shows how many people the face app sees now, in total, registered and unregistered; names and codenames only after log in.
   - *By:* 2026-12-24 23:10 claude - Camera page shows who the face app sees
 - AI tools log in to boards and the hub with the login saved on this PC — `hub`
   - *Problem:* the login helper lived in a folder on one PC that git ignores, so other AIs did not know it and asked the user to log in.
