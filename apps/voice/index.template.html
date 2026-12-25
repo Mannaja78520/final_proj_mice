@@ -306,7 +306,7 @@
         <div class="field"><span>Sounds like</span><select id="gvGender">
           <option value="female">a woman</option><option value="male">a man</option></select></div>
         <div class="field"><span>How to speak</span>
-          <input id="gvStyle" maxlength="200" placeholder="for example: warm and cheerful"></div>
+          <input id="gvStyle" maxlength="200" placeholder="warm, cheerful"></div>
         <label class="gvswitch"><input type="checkbox" id="gvLive"> Speak new answers live</label>
         <p class="mini">Off: only lines made ahead are spoken. Other answers
            appear as text.</p>
@@ -323,7 +323,7 @@
           <button onclick="voiceApp.googleDo('prepare')">Make the lines now</button>
           <button id="gvStop" onclick="voiceApp.googleDo('stop')" hidden>Stop</button>
         </div>
-        <p class="mini" id="gvStat" aria-live="polite"></p>
+        <p class="mini" id="gvStat" role="status" aria-live="polite"></p>
       </details>
     </div>
 

@@ -3460,6 +3460,8 @@ static SAMPLES = {
     .catch(() => null);
   if (!r) return {ok: false, code: "no_helper"};
   if (r.status === 401) return {ok: false, code: "login"};
+  if (r.status === 503) return {ok: false, code: "no_helper"};
+  if (r.status === 503) return {ok: false, code: "no_helper"};
   if (r.ok && (r.headers.get("Content-Type") || "").indexOf("audio") === 0)
     return {ok: true, sound: await r.blob()};
   return await r.json().catch(() => ({ok: false, code: "bad"}));
@@ -3475,7 +3477,13 @@ static SAMPLES = {
   async loadGoogle(){
   if (!this.$("gvoice").open) return;
   const got = await this.googleCall();
-  if (!got.ok) { this.$("gvStat").textContent = this.googleWhy(got); return; }
+  // No list means nothing to choose: the buttons would only fail.
+  this.$("gvoice").querySelectorAll("select, input, button").forEach(x => x.disabled = !got.ok);
+  if (!got.ok) {
+    this.$("gvStat").textContent = got.code === "no_helper"
+      ? "No voice list: the voice helper is not answering." : this.googleWhy(got);
+    return;
+  }
   this.showGoogle(got, true);
 }
   showGoogle(got, fill){

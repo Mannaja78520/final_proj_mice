@@ -1,0 +1,145 @@
+{
+ "taken": "2026-12-25T07:08:51+07:00",
+ "screens": {
+  "apps/voice/app.js": "22099204fbac4630",
+  "apps/voice/help/en.html": "1842e03a8ec34c55",
+  "apps/voice/help/ja.html": "e29365e0e881c827",
+  "apps/voice/help/th.html": "d132167171db970e",
+  "apps/voice/help/zh.html": "11b8915771202a46",
+  "apps/voice/index.html": "2f30c8a963c32765",
+  "apps/voice/index.template.html": "8ac57432aa8c5137",
+  "apps/voice/style.css": "0725c8abc077d334"
+ },
+ "shots": [
+  {
+   "name": "p1-phone",
+   "page": "/app/voice/|eval:(function(){var d=document.getElementById(\"gvoice\");for(var e=d;e;e=e.parentElement){e.hidden=false;if(e.tagName===\"DETAILS\")e.open=true}setTimeout(function(){d.querySelectorAll(\"select,input,button\").forEach(function(x){x.disabled=false});var names=[\"Zephyr\",\"Puck\",\"Charon\",\"Kore\"];voiceApp.showGoogle({settings:{voice:\"Kore\",gender:\"female\",style:\"\",live:false,names:false,paid:false},voices:names.map(function(n){return [n,\"Firm\"]}),chosen:false,progress:{running:false,done:12,total:40,failed:0,why:\"\"}},true);d.scrollIntoView()},2500)})()|wait:4000",
+   "w": 390,
+   "sha": "7b61a5f21c28c300",
+   "overflow": false,
+   "blank": false,
+   "errors": [
+    "console: Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+   ]
+  },
+  {
+   "name": "p1-desk",
+   "page": "/app/voice/|eval:(function(){var d=document.getElementById(\"gvoice\");for(var e=d;e;e=e.parentElement){e.hidden=false;if(e.tagName===\"DETAILS\")e.open=true}setTimeout(function(){d.querySelectorAll(\"select,input,button\").forEach(function(x){x.disabled=false});var names=[\"Zephyr\",\"Puck\",\"Charon\",\"Kore\"];voiceApp.showGoogle({settings:{voice:\"Kore\",gender:\"female\",style:\"\",live:false,names:false,paid:false},voices:names.map(function(n){return [n,\"Firm\"]}),chosen:false,progress:{running:false,done:12,total:40,failed:0,why:\"\"}},true);d.scrollIntoView()},2500)})()|wait:4000",
+   "w": 1280,
+   "sha": "dd3c00803825c6ab",
+   "overflow": false,
+   "blank": false,
+   "errors": [
+    "console: Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+   ]
+  },
+  {
+   "name": "p2-phone",
+   "page": "/app/voice/|eval:(function(){var d=document.getElementById(\"gvoice\");for(var e=d;e;e=e.parentElement){e.hidden=false;if(e.tagName===\"DETAILS\")e.open=true}voiceApp.loadGoogle();setTimeout(function(){d.scrollIntoView()},800)})()|wait:5000",
+   "w": 390,
+   "sha": "208942d226f4bb66",
+   "overflow": false,
+   "blank": false,
+   "errors": [
+    "console: Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+   ]
+  },
+  {
+   "name": "p2-desk",
+   "page": "/app/voice/|eval:(function(){var d=document.getElementById(\"gvoice\");for(var e=d;e;e=e.parentElement){e.hidden=false;if(e.tagName===\"DETAILS\")e.open=true}voiceApp.loadGoogle();setTimeout(function(){d.scrollIntoView()},800)})()|wait:5000",
+   "w": 1280,
+   "sha": "cc9c02f92b90f028",
+   "overflow": false,
+   "blank": false,
+   "errors": [
+    "console: Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+   ]
+  },
+  {
+   "name": "p3-phone",
+   "page": "/app/voice/help/en.html",
+   "w": 390,
+   "sha": "f7c2db94d09b959e",
+   "overflow": false,
+   "blank": false,
+   "errors": []
+  },
+  {
+   "name": "p3-desk",
+   "page": "/app/voice/help/en.html",
+   "w": 1280,
+   "sha": "01511325b82b90cc",
+   "overflow": false,
+   "blank": false,
+   "errors": []
+  },
+  {
+   "name": "p4-phone",
+   "page": "/app/voice/help/th.html",
+   "w": 390,
+   "sha": "7724afd47bd6a15b",
+   "overflow": false,
+   "blank": false,
+   "errors": []
+  },
+  {
+   "name": "p4-desk",
+   "page": "/app/voice/help/th.html",
+   "w": 1280,
+   "sha": "097992b9c578e73d",
+   "overflow": false,
+   "blank": false,
+   "errors": []
+  },
+  {
+   "name": "p5-phone",
+   "page": "/app/voice/help/ja.html",
+   "w": 390,
+   "sha": "c234699ea2548bb7",
+   "overflow": false,
+   "blank": false,
+   "errors": []
+  },
+  {
+   "name": "p5-desk",
+   "page": "/app/voice/help/ja.html",
+   "w": 1280,
+   "sha": "0b5730f88a266e1f",
+   "overflow": false,
+   "blank": false,
+   "errors": []
+  },
+  {
+   "name": "p6-phone",
+   "page": "/app/voice/help/zh.html",
+   "w": 390,
+   "sha": "b45ac906fede666f",
+   "overflow": false,
+   "blank": false,
+   "errors": []
+  },
+  {
+   "name": "p6-desk",
+   "page": "/app/voice/help/zh.html",
+   "w": 1280,
+   "sha": "4173126705982746",
+   "overflow": false,
+   "blank": false,
+   "errors": []
+  }
+ ],
+ "machine": [
+  "p1-phone: console: Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
+  "p1-desk: console: Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
+  "p2-phone: console: Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
+  "p2-desk: console: Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+ ],
+ "answers": {
+  "p1-phone: console: Failed to load resource: the server responded with a status of 503 (Service Unavailable)": "The demo hub runs without the voice helper, so the Google settings request returns 503; the page handles it and shows a message",
+  "p1-desk: console: Failed to load resource: the server responded with a status of 503 (Service Unavailable)": "The demo hub runs without the voice helper, so the Google settings request returns 503; the page handles it and shows a message",
+  "p2-phone: console: Failed to load resource: the server responded with a status of 503 (Service Unavailable)": "The demo hub runs without the voice helper, so the Google settings request returns 503; the page handles it and shows a message",
+  "p2-desk: console: Failed to load resource: the server responded with a status of 503 (Service Unavailable)": "The demo hub runs without the voice helper, so the Google settings request returns 503; the page handles it and shows a message"
+ },
+ "look": null,
+ "rounds": 2
+}

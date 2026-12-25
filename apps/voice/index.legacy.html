@@ -3873,6 +3873,8 @@ const _VoiceApp = class _VoiceApp extends (typeof MICE !== "undefined" && MICE.A
     } : {}).catch(() => null);
     if (!r) return { ok: false, code: "no_helper" };
     if (r.status === 401) return { ok: false, code: "login" };
+    if (r.status === 503) return { ok: false, code: "no_helper" };
+    if (r.status === 503) return { ok: false, code: "no_helper" };
     if (r.ok && (r.headers.get("Content-Type") || "").indexOf("audio") === 0)
       return { ok: true, sound: await r.blob() };
     return await r.json().catch(() => ({ ok: false, code: "bad" }));
@@ -3888,8 +3890,9 @@ const _VoiceApp = class _VoiceApp extends (typeof MICE !== "undefined" && MICE.A
   async loadGoogle() {
     if (!this.$("gvoice").open) return;
     const got = await this.googleCall();
+    this.$("gvoice").querySelectorAll("select, input, button").forEach((x) => x.disabled = !got.ok);
     if (!got.ok) {
-      this.$("gvStat").textContent = this.googleWhy(got);
+      this.$("gvStat").textContent = got.code === "no_helper" ? "No voice list: the voice helper is not answering." : this.googleWhy(got);
       return;
     }
     this.showGoogle(got, true);
@@ -4573,7 +4576,7 @@ if (document.readyState === "loading") {
         <div class="field"><span>Sounds like</span><select id="gvGender">
           <option value="female">a woman</option><option value="male">a man</option></select></div>
         <div class="field"><span>How to speak</span>
-          <input id="gvStyle" maxlength="200" placeholder="for example: warm and cheerful"></div>
+          <input id="gvStyle" maxlength="200" placeholder="warm, cheerful"></div>
         <label class="gvswitch"><input type="checkbox" id="gvLive"> Speak new answers live</label>
         <p class="mini">Off: only lines made ahead are spoken. Other answers
            appear as text.</p>
@@ -4590,7 +4593,7 @@ if (document.readyState === "loading") {
           <button onclick="voiceApp.googleDo('prepare')">Make the lines now</button>
           <button id="gvStop" onclick="voiceApp.googleDo('stop')" hidden>Stop</button>
         </div>
-        <p class="mini" id="gvStat" aria-live="polite"></p>
+        <p class="mini" id="gvStat" role="status" aria-live="polite"></p>
       </details>
     </div>
 

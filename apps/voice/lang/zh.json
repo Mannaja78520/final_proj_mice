@@ -275,7 +275,6 @@
   "a woman": "女声",
   "a man": "男声",
   "How to speak": "说话方式",
-  "for example: warm and cheerful": "例如：温暖而开朗",
   "Speak new answers live": "实时说出新回答",
   "Off: only lines made ahead are spoken. Other answers appear as text.": "关闭：只说预先生成的句子，其他回答只显示文字。",
   "Send registered people's names": "发送已登记人员的姓名",
@@ -291,6 +290,16 @@
   "The voice helper is not answering.": "语音助手没有响应。",
   "Save a Gemini key under Keys first.": "请先在密钥栏保存 Gemini 密钥。",
   "The lines are already being made.": "句子正在生成中。",
-  "Asking Google…": "正在请求 Google…"
+  "Asking Google…": "正在请求 Google…",
+  "Google did not make the sound: {}": "Google 没有生成声音：{}",
+  "That did not work — try again.": "操作失败，请重试。",
+  "Making lines: {} / {} — {}": "正在生成语句：{} / {} — {}",
+  "Lines made: {} / {} — {}": "已生成语句：{} / {} — {}",
+  "Making lines: {} / {}": "正在生成语句：{} / {}",
+  "Lines made: {} / {}": "已生成语句：{} / {}",
+  "saving…": "正在保存…",
+  "Saved.": "已保存。",
+  "No voice list: the voice helper is not answering.": "没有语音列表：语音助手没有响应。",
+  "warm, cheerful": "温暖、开朗"
  }
 }

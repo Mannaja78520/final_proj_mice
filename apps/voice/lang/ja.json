@@ -275,7 +275,6 @@
   "a woman": "女性",
   "a man": "男性",
   "How to speak": "話し方",
-  "for example: warm and cheerful": "例：温かく明るく",
   "Speak new answers live": "新しい回答をその場で話す",
   "Off: only lines made ahead are spoken. Other answers appear as text.": "オフ：作っておいた言葉だけを話し、他の回答は文字で表示します。",
   "Send registered people's names": "登録した人の名前を送る",
@@ -291,6 +290,16 @@
   "The voice helper is not answering.": "音声ヘルパーが応答しません。",
   "Save a Gemini key under Keys first.": "先にキー欄で Gemini キーを保存してください。",
   "The lines are already being made.": "すでに作成中です。",
-  "Asking Google…": "Google に依頼中…"
+  "Asking Google…": "Google に依頼中…",
+  "Google did not make the sound: {}": "Google は音声を作れませんでした: {}",
+  "That did not work — try again.": "うまくいきませんでした。もう一度お試しください。",
+  "Making lines: {} / {} — {}": "セリフを作成中: {} / {} — {}",
+  "Lines made: {} / {} — {}": "作成したセリフ: {} / {} — {}",
+  "Making lines: {} / {}": "セリフを作成中: {} / {}",
+  "Lines made: {} / {}": "作成したセリフ: {} / {}",
+  "saving…": "保存中…",
+  "Saved.": "保存しました。",
+  "No voice list: the voice helper is not answering.": "音声の一覧がありません。音声ヘルパーが応答していません。",
+  "warm, cheerful": "明るく温かく"
  }
 }

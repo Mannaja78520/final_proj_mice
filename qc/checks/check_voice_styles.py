@@ -150,6 +150,7 @@ def _others(t, brain, svc):
     svc.providers.WIRES["gemini"]["speak"] = fake_wire
     brain.key_for = lambda pid: "test-key"
     brain.cfg["use"] = {"speak": ["gemini"]}
+    brain.cfg["google"] = {"live": True}      # sending a new line is a switch, off by default
     snd, why = brain.say("สวัสดีครับ", "th", style="coaxing")
     want = (brain.styles()["styles"]["coaxing"]["instruct"])
     t.ok(snd and seen.get("style") == want,
