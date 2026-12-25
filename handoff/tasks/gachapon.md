@@ -1,10 +1,10 @@
 # Gachapon prize dispenser (firmware + hub app + voice)
 
-Owner: claude
+Owner:
 Status: doing
-Lease-until: 2026-12-25 12:46 +0700
+Lease-until:
 Conversation: e4b01439
-Updated: 2026-12-25 12:01 +0700
+Updated: 2026-12-25 12:26 +0700
 Branch: claude/gacha-bench
 Last commit: f01c61bd
 Plan: A47-1 firmware, A47-2 hub app, A47-3 voice, A47-4 friend list, A47-5 [hw] bench
