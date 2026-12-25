@@ -23,9 +23,10 @@ def run(t):
     with socket.socket() as s:
         s.bind(("127.0.0.1", 0))
         port = s.getsockname()[1]
-    os.environ["MICE_HTTPS_PORT"] = str(port)
+    before = os.environ.get("MICE_HTTPS_PORT")
     try:
-        base, main = F.start_hub()
+        base, main = F.start_hub()        # opens no HTTPS itself (qc.py sets "0")
+        os.environ["MICE_HTTPS_PORT"] = str(port)
         push = base + "/api/cameras/push?id=%s&name=Desk" % ID
         F.logout_qc()
         code, _ = F.post(push, JPEG)
@@ -59,11 +60,20 @@ def run(t):
         t.eq(seen, [401, 401], "a visitor on the network must log in to see it")
 
         import cam_web
+        code, _ = F.post(push, b"\xff\xd8" + b"x" * cam_web.MAX_FRAME + b"\xff\xd9")
+        t.ok(code == 413, "a picture over the size limit is refused", code)
+        for n in range(cam_web.MAX_SENDERS - 1):
+            cam_web.push("other%04d" % n, "x", JPEG)
+        t.ok(cam_web.push("onetoomany", "x", JPEG) != "", "only %d devices may send" % cam_web.MAX_SENDERS)
         cam_web._senders[ID].last -= cam_web.GONE_AFTER + 1
         code, text = F.get(base + "/api/cameras")
         t.ok("web:" + ID not in text, "a device that stopped leaves the list")
 
         import hub_https
+        t.eq([hub_https.port_for(*a) for a in (
+            (None, None, "", 8642), (None, None, "camera", 9000), (None, "qc", "", 8642),
+            (None, None, "voice", 8642), (None, None, "", 9000), ("0", None, "", 8642), ("7", "qc", "", 1))],
+            [8443, 8443, 0, 0, 0, 0, 7], "who opens the HTTPS port")
         if not hub_https.find_openssl():
             t.ok(True, "no openssl on this machine: HTTPS not checked")
             return
@@ -72,11 +82,17 @@ def run(t):
         t.ok(not why, "the HTTPS door opens", why)
         url = hub_https.sender_url()
         t.contains(url, "https://", "the page to open is an https address")
+        code, text = F.get(base + "/api/cameras/web")
+        t.contains(text, url, "the Cameras page is told that address")
         ctx = ssl._create_unverified_context()
         with urllib.request.urlopen("https://127.0.0.1:%d/app/camera/send.html" % port,
                                     timeout=10, context=ctx) as r:
             t.contains(r.read().decode("utf-8"), "getUserMedia", "the sender page is served over HTTPS")
     finally:
-        os.environ.pop("MICE_HTTPS_PORT", None)
+        os.environ["MICE_HTTPS_PORT"] = before or "0"
+        if "cam_web" in sys.modules:
+            sys.modules["cam_web"]._senders.clear()
+        if "hub_https" in sys.modules:
+            sys.modules["hub_https"].stop()
         os.environ.pop("MICE_CAMERAS_DATA", None)
         shutil.rmtree(tmp, ignore_errors=True)

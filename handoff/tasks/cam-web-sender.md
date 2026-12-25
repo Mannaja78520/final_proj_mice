@@ -48,6 +48,8 @@ Plan: -
 | docs/systems/hub-media.md | generated from systems.json | check_systems |
 | docs/systems/qc.md | generated from systems.json | check_systems |
 | qc/checks/check_camera_web.py | test of the feature | run itself |
+| apps/camera/watch.html | say "log in" when another device's camera answers 401 | lang check, by reading |
+| qc/lib/qc.py | check hubs never open port 8443 | check_camera_standalone, check_camera_web |
 | docs/CHANGELOG.md | generated change log | check_changelog |
 | docs/changelog/entries/2026-12-25-cam-web-sender.md | change log entry | check_changelog |
 
@@ -104,3 +106,31 @@ For this handoff file itself, Commit may be `this checkpoint`.>
 
 ## Blocked
 - nothing
+
+## Plan review
+- Round 1, gemini: CHANGES
+  - [main.py](file:///E:/final_proj/MICE/mice_system/.staging/cam-web-sender/main_python/main.py#L3461-L3469) binds port `8443` and writes `.local/https/` whenever `MICE_HUB_AUTH` is unset and `mode.app["id"] == "camera"`; missed caller [check_camera_standalone.py](file:///E:/final_proj/MICE/mice_system/.staging/cam-web-sender/qc/checks/check_camera_standalone.py#L110-L116) spawns `main.py --alone camera` before `start_hub()` with neither `MICE_HUB_AUTH` nor `MICE_HTTPS_PORT`, colliding with a live hub and writing certs into the real tree.
+  - [cam_stream.py](file:///E:/final_proj/MICE/mice_system/.staging/cam-web-sender/apps/camera/cam_stream.py#L33-L41) returns 401 for unauthenticated LAN viewers of `web:` cameras, but [app.js](file:///E:/final_proj/MICE/mice_system/.staging/cam-web-sender/apps/camera/app.js#L199-L216) puts `cam.jpg`/`cam.stream` directly in `<img src>` and misreports `"is the camera plugged in?"` / `"camera stopped answering"` instead of `needLogin`; [watch.html](file:///E:/final_proj/MICE/mice_system/.staging/cam-web-sender/apps/camera/watch.html#L42-L51) has no login control and retries the 401 forever.
+  - [app.js](file:///E:/final_proj/MICE/mice_system/.staging/cam-web-sender/apps/camera/app.js#L21-L22) omits `web` from `KIND_WORDS` and [th.json](file:///E:/final_proj/MICE/mice_system/.staging/cam-web-sender/apps/camera/lang/th.json) / [ja.json](file:///E:/final_proj/MICE/mice_system/.staging/cam-web-sender/apps/camera/lang/ja.json) / [zh.json](file:///E:/final_proj/MICE/mice_system/.staging/cam-web-sender/apps/camera/lang/zh.json) lack translations for `"web"` and `"another device's browser"` from [cam_sources.py](file:///E:/final_proj/MICE/mice_system/.staging/cam-web-sender/apps/camera/cam_sources.py#L372), rendering raw untranslated `"web"` on cards.
+  - Editing the device name in [send.html](file:///E:/final_proj/MICE/mice_system/.staging/cam-web-sender/apps/camera/send.html#L96) mutates `relay.name` live in [cam_web.py](file:///E:/final_proj/MICE/mice_system/.staging/cam-web-sender/apps/camera/cam_web.py#L67), but [look.py](file:///E:/final_proj/MICE/mice_system/.staging/cam-web-sender/apps/faces/look.py#L323-L327) only sets `Looker.camera` once per `dev`, breaking `/api/cameras/people` name lookup in [hub_api_faces.py](file:///E:/final_proj/MICE/mice_system/.staging/cam-web-sender/main_python/hub_api_faces.py#L81-L86).
+  - [check_camera_web.py](file:///E:/final_proj/MICE/mice_system/.staging/cam-web-sender/qc/checks/check_camera_web.py#L25-L82) sets `MICE_HTTPS_PORT` before `F.start_hub()` (which never runs `main()`), so `main.py`'s HTTPS startup gate is untested; it also skips `GET /api/cameras/web`, `MAX_FRAME` (413), and `MAX_SENDERS`, and leaks the started `hub_https._Server` thread and `_state["port"]` after deleting `tmp`.
+
+Answers to round 1 (claude-thread-camweb, 2026-12-25), all five taken:
+1. Port 8443 from a check hub: the gate is now `hub_https.port_for` (MICE_HTTPS_PORT, "0" = off) and `qc/lib/qc.py` sets "0" for every check; the gate is tested.
+2. Viewer not logged in: Cameras page shows the "Log in" box, watch.html says so with a link, for `web:` cameras.
+3. `web` added to KIND_WORDS; words added in th, ja, zh.
+4. Rename: `apps/faces/look.py` restarts the looker when a camera name changes.
+5. check_camera_web now covers GET /api/cameras/web, 413, MAX_SENDERS, stops the HTTPS server and restores the env.
+- Round 2, gemini: CHANGES
+  - Adding [look.py](file:///E:/final_proj/MICE/mice_system/.staging/cam-web-sender/apps/faces/look.py#L322-L324) alongside `apps/camera/*` triggers [check_one_app_per_pr.py](file:///E:/final_proj/MICE/mice_system/.staging/cam-web-sender/qc/checks/check_one_app_per_pr.py#L18-L29) (`camera` + `faces`): neither [cam-web-sender.md](file:///E:/final_proj/MICE/mice_system/.staging/cam-web-sender/handoff/tasks/cam-web-sender.md) nor [2026-12-25-cam-web-sender.md](file:///E:/final_proj/MICE/mice_system/.staging/cam-web-sender/docs/changelog/entries/2026-12-25-cam-web-sender.md) has the required `Cross-app reason:` plus `Part of \`<parent>\`.` (or `batch` label), so CI will fail unless justified or split.
+  - [watch.html](file:///E:/final_proj/MICE/mice_system/.staging/cam-web-sender/apps/camera/watch.html#L48-L63) still schedules `setTimeout(start, ...)` unconditionally before the `fetch` 401 check and never clears it; 2 s later `start()` overwrites `say.textContent = 'reconnecting…'`, wiping out the login `<a>` link and looping 401 forever.
+  - [check_camera_web.py](file:///E:/final_proj/MICE/mice_system/.staging/cam-web-sender/qc/checks/check_camera_web.py#L25-L28) sets `MICE_HTTPS_PORT` before `F.start_hub()`, which runs `main.main()` with real `main.DATA` ([qc.py](file:///E:/final_proj/MICE/mice_system/.staging/cam-web-sender/qc/lib/qc.py#L220-L246) never isolates `main.DATA`), so [main.py](file:///E:/final_proj/MICE/mice_system/.staging/cam-web-sender/main_python/main.py#L3490-L3493) writes certs into the real worktree's `.local/https/` (bypassing `tmp / "https"` on line 81) and can collide with a live hub or parallel QC run.
+  - [check_camera_web.py](file:///E:/final_proj/MICE/mice_system/.staging/cam-web-sender/qc/checks/check_camera_web.py#L63-L67) pushes 7 live `other000*` senders into `cam_web._senders` and never clears `cam_web._senders` in `finally:` (lines 92–96), leaking fake `web:` cameras into later checks run in the same QC worker process.
+  - [cam-web-sender.md](file:///E:/final_proj/MICE/mice_system/.staging/cam-web-sender/handoff/tasks/cam-web-sender.md#L48) lists `check_faces_standalone` and `check_camera_hub` as verification for the `look.py` rename restart, but neither [check_camera_hub.py](file:///E:/final_proj/MICE/mice_system/.staging/cam-web-sender/qc/checks/check_camera_hub.py#L217-L246) nor [check_faces_standalone.py](file:///E:/final_proj/MICE/mice_system/.staging/cam-web-sender/qc/checks/check_faces_standalone.py) tests renaming a camera in `look.sync`.
+
+Plan decision: claude-thread-camweb - 2026-12-25, go on with all five round 2 points taken:
+1. `apps/faces/look.py` is not changed (one app per PR). send.html locks the name while sending and a new name makes a new camera id.
+2. watch.html asks `cam.jpg` first; on 401 it keeps the login link and asks again quietly.
+3. check_camera_web sets MICE_HTTPS_PORT only after start_hub, so main() writes no certificate into the tree.
+4. The check clears `cam_web._senders` in `finally`.
+5. No rename code in `look.sync` any more, so no rename test is claimed.

@@ -41,9 +41,11 @@
   if (window.MICELogin) window.MICELogin.mount($('loginHere'));
 
   let id = '';
+  const newId = () => Array.from(crypto.getRandomValues(new Uint8Array(12)),
+    n => 'abcdefghijklmnopqrstuvwxyz0123456789'[n % 36]).join('');
   try { id = localStorage.getItem('mice_cam_sender') || ''; $('name').value = localStorage.getItem('mice_cam_name') || ''; } catch (e) {}
   if (!/^[a-z0-9]{6,20}$/.test(id)) {
-    id = Array.from(crypto.getRandomValues(new Uint8Array(12)), n => 'abcdefghijklmnopqrstuvwxyz0123456789'[n % 36]).join('');
+    id = newId();
     try { localStorage.setItem('mice_cam_sender', id); } catch (e) {}
   }
 
@@ -53,7 +55,7 @@
     if (lock) lock.release().catch(() => {});
     stream = lock = null;
     video.hidden = true;
-    go.disabled = false;
+    go.disabled = $('name').disabled = false;
     go.textContent = 'Start sending';
     say.textContent = words || 'Not sending.';
   }
@@ -112,8 +114,19 @@
       say.textContent = 'This browser opens a camera only on the https:// address. Copy it from the Cameras page.';
       return;
     }
-    try { localStorage.setItem('mice_cam_name', $('name').value); } catch (e) {}
     if (opening) return;      // a second press must not open a second camera
+    // A new name is a new camera on the hub: whatever watches the old one (face
+    // recognition) keeps the old name, so it must not be handed the new one.
+    try {
+      const was = localStorage.getItem('mice_cam_named');
+      if (was !== null && was !== $('name').value) {
+        id = newId();
+        localStorage.setItem('mice_cam_sender', id);
+      }
+      localStorage.setItem('mice_cam_name', $('name').value);
+      localStorage.setItem('mice_cam_named', $('name').value);
+    } catch (e) {}
+    $('name').disabled = true;
     opening = go.disabled = true;
     const mine = ++run;
     say.textContent = 'Opening the camera…';

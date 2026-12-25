@@ -48,8 +48,27 @@ html,body{height:100%;margin:0;background:#000;color:#fff}
   img.onerror = function () {
     tries++;
     say.textContent = 'the camera is not answering — trying again…';
-    setTimeout(start, Math.min(15000, 1000 * tries * 2));
+    var wait = Math.min(15000, 1000 * tries * 2);
+    var again = function () { setTimeout(start, wait); };
+    if (dev.indexOf('web:') !== 0 || !window.fetch) return again();
+    askLogin(again);
   };
+  // Another device's camera answers 401 until this screen is logged in: say so,
+  // give the door, and ask again quietly so the words stay on the screen.
+  function askLogin(again) {
+    fetch('/api/dev/cam.jpg?dev=' + encodeURIComponent(dev)).then(function (r) {
+      if (r.status !== 401) return again();
+      if (!say.querySelector('a')) {
+        say.textContent = '';
+        var a = document.createElement('a');
+        a.href = '/app/camera/index.html';
+        a.style.color = '#fff';
+        a.textContent = 'Log in on the Cameras page to see this camera.';
+        say.appendChild(a);
+      }
+      setTimeout(function () { askLogin(again); }, 5000);
+    }, again);
+  }
   if (!dev) say.textContent = 'No camera chosen: open this from the Cameras page.'; else start();
 })();
 </script>

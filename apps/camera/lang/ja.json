@@ -1,13 +1,15 @@
 {
  "strings": {
+  "Another device": "別の端末",
+  "another device's browser": "別の端末のブラウザ",
+  "Log in to see this camera.": "このカメラを見るにはログインしてください。",
+  "Log in on the Cameras page to see this camera.": "カメラページでログインすると、このカメラを見られます。",
   "Use this device as a camera — MICE": "この端末をカメラにする — MICE",
   "📷 Use this device as a camera": "📷 この端末をカメラにする",
   "The picture goes only to the hub on this network. Keep this page open and in front.": "映像はこのネットワーク内の Hub だけに送られます。このページを開いたまま前面に置いてください。",
   "Name shown on the hub": "Hub に表示する名前",
   "Front desk": "受付",
-  "Camera": "カメラ",
   "Start sending": "送信開始",
-  "Stop": "停止",
   "Not sending.": "送信していません。",
   "Log in first, then press Start again.": "先にログインしてから、もう一度開始を押してください。",
   "The hub did not take the picture.": "Hub が画像を受け付けませんでした。",

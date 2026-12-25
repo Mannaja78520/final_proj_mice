@@ -1,13 +1,15 @@
 {
  "strings": {
+  "Another device": "อีกเครื่อง",
+  "another device's browser": "เบราว์เซอร์ของอีกเครื่อง",
+  "Log in to see this camera.": "เข้าสู่ระบบเพื่อดูกล้องนี้",
+  "Log in on the Cameras page to see this camera.": "เข้าสู่ระบบที่หน้ากล้องเพื่อดูกล้องนี้",
   "Use this device as a camera — MICE": "ใช้เครื่องนี้เป็นกล้อง — MICE",
   "📷 Use this device as a camera": "📷 ใช้เครื่องนี้เป็นกล้อง",
   "The picture goes only to the hub on this network. Keep this page open and in front.": "ภาพส่งไปที่ Hub ในวงแลนนี้เท่านั้น เปิดหน้านี้ค้างไว้ให้อยู่ด้านหน้า",
   "Name shown on the hub": "ชื่อที่แสดงบน Hub",
   "Front desk": "โต๊ะหน้า",
-  "Camera": "กล้อง",
   "Start sending": "เริ่มส่งภาพ",
-  "Stop": "หยุด",
   "Not sending.": "ยังไม่ได้ส่ง",
   "Log in first, then press Start again.": "เข้าสู่ระบบก่อน แล้วกดเริ่มอีกครั้ง",
   "The hub did not take the picture.": "Hub ไม่รับภาพ",

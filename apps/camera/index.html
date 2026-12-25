@@ -107,7 +107,7 @@ class CameraApp extends (window.MICE && window.MICE.App ? window.MICE.App : Obje
     this.seen = new Set();
     this.vcam = {available: false, active: false, dev: '', device: '', missing_reason: ''};
     this.KIND_WORDS = {esp32: 'Camera board', usb: 'USB camera on this PC',
-                       link: 'Network camera', demo: 'Demo camera'};
+                       link: 'Network camera', demo: 'Demo camera', web: 'Another device'};
   }
 
   init() {
@@ -288,13 +288,23 @@ class CameraApp extends (window.MICE && window.MICE.App ? window.MICE.App : Obje
   bind(card, c, live, wasLive) {
     const img = card.querySelector('img.shot'), ph = card.querySelector('.ph'), say = card.querySelector('.say');
     const url = p => '/api/dev/' + p + '?dev=' + encodeURIComponent(c.dev);
+    // Another device's camera answers 401 to a visitor who is not logged in:
+    // say that, not "is it plugged in?".
+    const failed = (at, words) => {
+      say.textContent = words;
+      if (c.kind === 'web') fetch(url('cam.jpg')).then(r => {
+        if (r.status !== 401) return;
+        say.textContent = '';
+        this.needLogin(at, 'Log in to see this camera.');
+      }).catch(() => {});
+    };
     const shot = card.querySelector('.shotbtn'), box = card.querySelector('[data-live]');
     shot.disabled = box.disabled = !live;
     if (!live) shot.title = 'this camera is only on a cable — pictures need WiFi';
 
     shot.onclick = () => {
       say.textContent = 'taking…';
-      img.onerror = () => { say.textContent = 'no picture — is the camera plugged in?'; img.hidden = true; ph.hidden = false; };
+      img.onerror = () => { failed(shot, 'no picture — is the camera plugged in?'); img.hidden = true; ph.hidden = false; };
       img.onload = () => { say.textContent = ''; img.hidden = false; ph.hidden = true; };
       img.src = url('cam.jpg') + '&t=' + Date.now();
     };
@@ -303,7 +313,7 @@ class CameraApp extends (window.MICE && window.MICE.App ? window.MICE.App : Obje
       say.textContent = 'live';
       img.onload = () => { img.hidden = false; ph.hidden = true; };
       img.onerror = () => {
-        say.textContent = 'the live view stopped — the camera stopped answering';
+        failed(box, 'the live view stopped — the camera stopped answering');
         box.checked = false;
         img.hidden = true; ph.hidden = false;
       };

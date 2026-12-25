@@ -1,13 +1,15 @@
 {
  "strings": {
+  "Another device": "另一台设备",
+  "another device's browser": "另一台设备的浏览器",
+  "Log in to see this camera.": "请登录后查看此摄像头。",
+  "Log in on the Cameras page to see this camera.": "请在摄像头页面登录后查看此摄像头。",
   "Use this device as a camera — MICE": "把本设备当作摄像头 — MICE",
   "📷 Use this device as a camera": "📷 把本设备当作摄像头",
   "The picture goes only to the hub on this network. Keep this page open and in front.": "画面只发送到本网络内的 Hub。请保持本页打开并位于最前。",
   "Name shown on the hub": "在 Hub 上显示的名称",
   "Front desk": "前台",
-  "Camera": "摄像头",
   "Start sending": "开始发送",
-  "Stop": "停止",
   "Not sending.": "未在发送。",
   "Log in first, then press Start again.": "请先登录，然后再按开始。",
   "The hub did not take the picture.": "Hub 未接收画面。",

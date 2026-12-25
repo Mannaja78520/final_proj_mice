@@ -73,6 +73,24 @@ class _Server(ThreadingHTTPServer):
         return sock, addr
 
 
+def port_for(asked, qc, app_id, hub_port):
+    """The HTTPS port to open, 0 = none. `asked` is MICE_HTTPS_PORT ("0" = off).
+    Else only the real hub or the camera app: a QC hub must not take 8443."""
+    if asked:
+        return int(asked)
+    if qc or not (app_id == "camera" if app_id else hub_port == 8642):
+        return 0
+    return 8443
+
+
+def stop():
+    srv = _state.pop("server", None)
+    if srv:
+        srv.shutdown()
+        srv.server_close()
+    _state.update(port=0, ips=None)
+
+
 def start(host, port, handler, folder, names, ips):
     """Serve `handler` over TLS on `port`. `ips` is a function. -> why not."""
     try:
@@ -90,7 +108,7 @@ def start(host, port, handler, folder, names, ips):
     except (OSError, ssl.SSLError, subprocess.SubprocessError) as e:
         return str(e)
     threading.Thread(target=srv.serve_forever, name="mice-https", daemon=True).start()
-    _state.update(port=port, ips=ips)
+    _state.update(port=port, ips=ips, server=srv)
     return ""
 
 

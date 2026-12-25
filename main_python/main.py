@@ -3515,10 +3515,8 @@ def main():
               % NAME_SERVER[0].name)
     # HTTPS, only so another device's browser may use its camera (send.html). The
     # real hub, or a check that names a port: a QC hub must not take 8443.
-    https_port = int(os.environ.get("MICE_HTTPS_PORT") or 0)
-    if not https_port and not os.environ.get("MICE_HUB_AUTH") and (
-            mode.app["id"] == "camera" if mode else PORT == 8642):
-        https_port = 8443
+    https_port = hub_https.port_for(os.environ.get("MICE_HTTPS_PORT"), os.environ.get("MICE_HUB_AUTH"),
+                                    mode.app["id"] if mode else "", PORT)
     if https_port:
         why = hub_https.start(HOST, https_port, Handler, Path(DATA) / ".local" / "https",
                               [NAME_SERVER[0].name] if NAME_SERVER[0] else [], lan_ips)
