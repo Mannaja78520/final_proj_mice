@@ -59,6 +59,40 @@ def run(t):
                  "a nearly full disk keeps the text and drops the picture", two.error)
             two.see("cam", ann, "2026-12-25T17:00:00", "look")
             t.ok(two.error, "a sighting without a picture keeps the disk warning")
+        with tempfile.TemporaryDirectory() as stay:
+            log = m.SightLog(Path(stay) / "log", settings=Path(stay) / "s.json")
+            face = {"who": "Bo", "known": True, "box": [0.4, 0.2, 0.6, 0.6]}
+
+            def names(cam, secs, start=0, **more):
+                got = [log.see(cam, dict(face, **more), "2026-12-25T18:00:%02d" % (start + s), "look")
+                       for s in secs]
+                return [p.name[11:] for p in got if p]
+
+            t.eq(names("door", range(6)), ["18-00-00.txt", "18-00-03_engaged.txt"],
+                 "by default: seen at once, marked once after 3 seconds")
+            t.eq(names("walk", (0, 1, 2)), ["18-00-00.txt"], "walking past is not marked")
+            t.eq(log.set_rule("only", "only", 3, 0)[1], 200, "a camera can write only who stops")
+            t.eq(names("only", (0, 1, 8, 9, 10)), [], "a break starts the seconds again")
+            t.eq(names("only", (11,)), ["18-00-11_engaged.txt"], "and the stay is written when long enough")
+            log.set_rule("plain", "all", 3, 0)
+            t.eq(names("plain", range(6)), ["18-00-00.txt"], "everyone, with no mark")
+            log.set_rule("near", "only", 1, 0.3)
+            t.eq(names("near", range(4), box=[0.4, 0.4, 0.5, 0.5]), [], "a far face does not count")
+            t.eq(names("near", (4, 5)), ["18-00-05_engaged.txt"], "a near face does")
+            t.eq(log.set_rule("near", "maybe", 3, 0)[1], 400, "an unknown choice is refused")
+            t.eq(log.set_rule("near", "tag", 0, 0)[1], 400, "0 seconds is refused")
+            log.set_rule("twice", "only", 3, 0)
+            t.eq(names("twice", (0, 4)), [], "two passes 4 seconds apart are not a stay")
+            log.set_rule("two", "only", 3, 0.3)
+            for sec in range(4):   # one picture, a near stranger and a far one
+                for box in ([0, 0.1, 0.4, 0.8], [0.6, 0.1, 0.7, 0.2]):
+                    log.see("two", {"known": False, "box": box},
+                            "2026-12-25T18:00:%02d" % sec, "look")
+            t.eq(len(list((log.root / "two").rglob("*_engaged.txt"))), 1,
+                 "a far face in the same picture does not undo a near stay")
+            log.set_copy_to(stay)
+            t.eq((log.rule("near")["mode"], log.copy_to()), ("only", stay),
+                 "saving the folder keeps the camera choices")
         blocked = Path(tmp) / "file"
         blocked.write_text("x", encoding="utf-8")
         bad = m.SightLog(blocked)

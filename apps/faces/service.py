@@ -182,10 +182,28 @@ class State:
         # Set by main(): the who-was-seen folders (sight_log.py).
         self.sight_log = None
 
+    def front_cfg(self):
+        """The "who gets called" setting, read again when rules.json changes."""
+        path = rules.rules_file()
+        try:
+            stamp = path.stat().st_mtime_ns
+        except OSError:
+            stamp = None
+        if getattr(self, "_front_at", (None,))[0] != (path, stamp):
+            got, why = rules.load(path)
+            self._front_at = ((path, stamp), {} if why else got.get("front") or {})
+        return self._front_at[1]
+
     def greet(self, event):
         """Hand one new arrival to the greeter, off this thread: the hub call
         can take seconds and the live feed must keep reading meanwhile."""
         if self.greeter is not None and event is not None:
+            # Their feed and history carry no box: while our own look is
+            # choosing the front person at a camera, only its choice is greeted.
+            if event.get("source") != "look" and self.front_cfg().get("on"):
+                sc = self.scenes.get(event.get("camera")) or {}
+                if time.time() - sc.get("judged", -1e12) <= float(self.look.get("holdSeconds") or 10):
+                    return
             threading.Thread(target=self.greeter.consider, args=(dict(event),),
                              daemon=True).start()
 
@@ -505,23 +523,42 @@ class State:
             sc["last"] = {k: v for k, v in sc["last"].items() if now - v <= hold * 6}
             sc.update(at=now, when=stamp, source=source,
                       faces=[{k: v for k, v in f.items() if k != "codename"} for f in faces])
+            judged, who = friend_api.front(faces, self.front_cfg()) if source == "look" else (False, None)
+            stepped = None
+            if judged:
+                sc["judged"] = now
+            if who:
+                key = "id:" + (who.get("id") or who.get("who") or "") if who.get("known") else "unknown"
+                seen = sc.setdefault("front", {})
+                # Newly at the front, even if seen at the back for a while.
+                if now - seen.get(key, -1e12) > hold:
+                    stepped = who
+                seen[key] = now
         if self.sight_log is not None:
             # The switch is read again: it may have gone off during the look.
             if jpeg is not None and camera not in self.kept_cameras():
                 jpeg = None
             for f in faces:
-                self.sight_log.see(camera, f, stamp, source, jpeg)
+                self.sight_log.see(camera, f, when, source, jpeg)  # `when` empty: finer than stamp
+        def arrival(f):
+            return {"who": f.get("who") or "", "id": f.get("id") or "",
+                    "known": bool(f.get("known")), "status": f.get("status") or "",
+                    "when": stamp, "camera": camera, "hasCamera": False, "source": source,
+                    "callAs": f.get("callAs") or "", "title": f.get("title") or "",
+                    "lang": f.get("lang") or "", "box": f.get("box")}
+
         out = []
         for f in fresh:
-            ev = {"who": f.get("who") or "", "id": f.get("id") or "",
-                  "known": bool(f.get("known")), "status": f.get("status") or "",
-                  "when": stamp, "camera": camera, "hasCamera": False, "source": source,
-                  "callAs": f.get("callAs") or "", "title": f.get("title") or "",
-                  "lang": f.get("lang") or "", "box": f.get("box")}
-            kept = self.note(ev)
+            # judged: this camera calls only its front person, so the
+            # who-was-here-lately fallback in present() must not name these.
+            kept = self.note(dict(arrival(f), judged=judged))
             if kept:
                 out.append(kept)
-        return out
+        if not judged:
+            return out
+        # Everybody is counted above; only the one who stepped to the front is
+        # returned for greeting. The Greeter's own wait stops repeats.
+        return [dict(arrival(stepped), hasCamera=self.real_camera(camera))] if stepped else []
 
     def present(self, camera="", seconds=10.0, theirs=True):
         """Who is in front of `camera` now (A13-3), from the best source:
@@ -547,9 +584,11 @@ class State:
             # "not counted", not "nobody there".
             looking = bool(looks) or any(lk.status.get("state") == "looking"
                                          for lk in self.lookers if lk.camera == camera)
+            judged, who = friend_api.front(faces, self.front_cfg())
             return dict(out, **{"from": "look", "facesNow": len(faces), "looking": looking,
                                 "unknownNow": len(faces) - len(known),
-                                "people": friend_api.nearest_first(known)})
+                                "people": friend_api.nearest_first(known)},
+                        **({"front": who} if judged else {}))
         entry = self.entry()
         if theirs and camera and friend_api.offers(entry, "present", timeout=1.0)[0]:
             token, _why = self.token_now()
@@ -563,6 +602,8 @@ class State:
             for e in self.people:
                 when = _when(e.get("when"))
                 key = e.get("id") or e.get("who")
+                if e.get("judged"):
+                    continue
                 if "seq" in e and (not e.get("hasCamera") or not when or when > local_now):
                     continue
                 # Any camera at all counts only when no camera was asked for -
@@ -1214,6 +1255,7 @@ class Handler(BaseHTTPRequestHandler):
                                     if p.get("who") in codes}
             if cors:
                 # Cross-origin callers (e.g. APOE) receive alias/id only, never boxes/photos.
+                res.pop("front", None)
                 res["people"] = [
                     {"who": p.get("who") or "", "id": p.get("id") or "", "known": bool(p.get("known"))}
                     for p in (res.get("people") or []) if isinstance(p, dict) and p.get("known")
@@ -1326,8 +1368,11 @@ class Handler(BaseHTTPRequestHandler):
         if path == "/log-store":
             if not self.state.sight_log:
                 return self._json({"ok": False, "error": "no log"}, 503)
-            return self._json(*self.state.sight_log.set_copy_to(
-                d.get("copyTo") if isinstance(d, dict) else None))
+            d = d if isinstance(d, dict) else {}
+            if "camera" in d:
+                return self._json(*self.state.sight_log.set_rule(
+                    d.get("camera"), d.get("mode"), d.get("seconds"), d.get("size")))
+            return self._json(*self.state.sight_log.set_copy_to(d.get("copyTo")))
         if path == "/count":
             return self._json(dict({"ok": True}, **self.state.count_today()))
         if path == "/rules":

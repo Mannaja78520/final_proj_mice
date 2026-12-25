@@ -112,6 +112,28 @@ def nearest_first(people):
     return sorted(people, key=area, reverse=True)
 
 
+def front(faces, cfg):
+    """Who is being called (user 2026-12-25) -> (judged, face).
+
+    One face out of everybody, known or not: the biggest of those close enough
+    (`minSize`, face height as a part of the picture) and near the middle
+    (`centerWidth`, a part of the width). Judged with face None = nobody is in
+    front. Not judged = switched off, or boxes that are missing or not 0-1:
+    the caller then does what it did before."""
+    cfg = cfg if isinstance(cfg, dict) else {}
+    if not cfg.get("on"):
+        return False, None
+    near = []
+    for f in faces:
+        b = f.get("box")
+        if not b or len(b) != 4 or max(b) > 1.5:
+            return False, None
+        if (b[3] - b[1] >= float(cfg.get("minSize") or 0)
+                and abs((b[0] + b[2]) / 2 - 0.5) <= float(cfg.get("centerWidth") or 1) / 2):
+            near.append(f)
+    return True, max(near, key=area) if near else None
+
+
 def multipart(fields, file_field, jpeg):
     """(body, content type) for one JPEG plus plain fields."""
     b = uuid.uuid4().hex

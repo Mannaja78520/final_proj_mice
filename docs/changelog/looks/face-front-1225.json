@@ -1,0 +1,208 @@
+{
+ "taken": "2026-12-25T14:37:44+07:00",
+ "screens": {
+  "apps/faces/help/en.html": "aeac44c60678c684",
+  "apps/faces/help/ja.html": "b766804933302241",
+  "apps/faces/help/th.html": "28636539359be425",
+  "apps/faces/help/zh.html": "3da37a681b816e34",
+  "apps/faces/index.html": "fcecad73c02b5787",
+  "apps/tv/help/en.html": "b9b4421cf8fcfdef",
+  "apps/tv/help/ja.html": "ab4e6d6e53335fb7",
+  "apps/tv/help/th.html": "f041cc489d295b73",
+  "apps/tv/help/zh.html": "62ef5d7fee9eeb80",
+  "apps/tv/index.html": "32a512d4208b04c6"
+ },
+ "shots": [
+  {
+   "name": "p1-phone",
+   "page": "/app/faces/|click:#tabs button:nth-child(3)|wait:25000",
+   "w": 390,
+   "sha": "1d76ff6218d7f798",
+   "overflow": false,
+   "blank": false,
+   "errors": []
+  },
+  {
+   "name": "p1-desk",
+   "page": "/app/faces/|click:#tabs button:nth-child(3)|wait:25000",
+   "w": 1280,
+   "sha": "abe002c3e4a74c32",
+   "overflow": false,
+   "blank": false,
+   "errors": []
+  },
+  {
+   "name": "p2-phone",
+   "page": "/app/tv/|eval:app.authed=true;app.pollCaption=async function(){};document.getElementById('capHint').hidden=true;app.showCaption('สวัสดีครับ ยังไม่รู้จักกันเลย กรุณาไปลงทะเบียนก่อนนะครับ')",
+   "w": 390,
+   "sha": "ae49b0183e3a32fd",
+   "overflow": false,
+   "blank": false,
+   "errors": []
+  },
+  {
+   "name": "p2-desk",
+   "page": "/app/tv/|eval:app.authed=true;app.pollCaption=async function(){};document.getElementById('capHint').hidden=true;app.showCaption('สวัสดีครับ ยังไม่รู้จักกันเลย กรุณาไปลงทะเบียนก่อนนะครับ')",
+   "w": 1280,
+   "sha": "3bb5aadb3cd902d4",
+   "overflow": false,
+   "blank": false,
+   "errors": []
+  },
+  {
+   "name": "p3-phone",
+   "page": "/app/faces/help/en.html",
+   "w": 390,
+   "sha": "34919beb5155a2b7",
+   "overflow": false,
+   "blank": false,
+   "errors": []
+  },
+  {
+   "name": "p3-desk",
+   "page": "/app/faces/help/en.html",
+   "w": 1280,
+   "sha": "a90aa4f598a88630",
+   "overflow": false,
+   "blank": false,
+   "errors": []
+  },
+  {
+   "name": "p4-phone",
+   "page": "/app/faces/help/th.html",
+   "w": 390,
+   "sha": "64661caf29882bdd",
+   "overflow": false,
+   "blank": false,
+   "errors": []
+  },
+  {
+   "name": "p4-desk",
+   "page": "/app/faces/help/th.html",
+   "w": 1280,
+   "sha": "536a49da157a4db0",
+   "overflow": false,
+   "blank": false,
+   "errors": []
+  },
+  {
+   "name": "p5-phone",
+   "page": "/app/faces/help/ja.html",
+   "w": 390,
+   "sha": "b25307de565bbcf0",
+   "overflow": false,
+   "blank": false,
+   "errors": []
+  },
+  {
+   "name": "p5-desk",
+   "page": "/app/faces/help/ja.html",
+   "w": 1280,
+   "sha": "a600417988b2393e",
+   "overflow": false,
+   "blank": false,
+   "errors": []
+  },
+  {
+   "name": "p6-phone",
+   "page": "/app/faces/help/zh.html",
+   "w": 390,
+   "sha": "7c9639fbce3ce80b",
+   "overflow": false,
+   "blank": false,
+   "errors": []
+  },
+  {
+   "name": "p6-desk",
+   "page": "/app/faces/help/zh.html",
+   "w": 1280,
+   "sha": "33c6994b60cac988",
+   "overflow": false,
+   "blank": false,
+   "errors": []
+  },
+  {
+   "name": "p7-phone",
+   "page": "/app/tv/help/en.html",
+   "w": 390,
+   "sha": "65563c47ec052743",
+   "overflow": false,
+   "blank": false,
+   "errors": []
+  },
+  {
+   "name": "p7-desk",
+   "page": "/app/tv/help/en.html",
+   "w": 1280,
+   "sha": "54f6e3f1c772ed4b",
+   "overflow": false,
+   "blank": false,
+   "errors": []
+  },
+  {
+   "name": "p8-phone",
+   "page": "/app/tv/help/th.html",
+   "w": 390,
+   "sha": "126471a312cd26bc",
+   "overflow": false,
+   "blank": false,
+   "errors": []
+  },
+  {
+   "name": "p8-desk",
+   "page": "/app/tv/help/th.html",
+   "w": 1280,
+   "sha": "cac58e71952ff72b",
+   "overflow": false,
+   "blank": false,
+   "errors": []
+  },
+  {
+   "name": "p9-phone",
+   "page": "/app/tv/help/ja.html",
+   "w": 390,
+   "sha": "057c68714998a879",
+   "overflow": false,
+   "blank": false,
+   "errors": []
+  },
+  {
+   "name": "p9-desk",
+   "page": "/app/tv/help/ja.html",
+   "w": 1280,
+   "sha": "9ffb3d7b7d1c42ae",
+   "overflow": false,
+   "blank": false,
+   "errors": []
+  },
+  {
+   "name": "p10-phone",
+   "page": "/app/tv/help/zh.html",
+   "w": 390,
+   "sha": "c53f105b772083d5",
+   "overflow": false,
+   "blank": false,
+   "errors": []
+  },
+  {
+   "name": "p10-desk",
+   "page": "/app/tv/help/zh.html",
+   "w": 1280,
+   "sha": "e28443a1b23a1b58",
+   "overflow": false,
+   "blank": false,
+   "errors": []
+  }
+ ],
+ "machine": [],
+ "answers": {},
+ "look": {
+  "by": "gemini",
+  "author": "claude",
+  "verdict": "GOOD",
+  "notes": [],
+  "shots": "4ceb004ef427a09c",
+  "at": "2026-12-25T14:39:07+07:00"
+ },
+ "rounds": 5
+}

@@ -1,5 +1,11 @@
 {
  "strings": {
+    "Call only the person in front": "เรียกเฉพาะคนที่อยู่หน้าสุด",
+    "Close enough: face height at least": "ใกล้พอ: ใบหน้าสูงอย่างน้อย",
+    "% of the picture": "% ของภาพ",
+    "Middle of the picture:": "กลางภาพ:",
+    "% of its width": "% ของความกว้าง",
+    "Only one person is called: the biggest face that is close enough and near the middle. A person it does not know is not named; the words for somebody it does not know are used. A face 15% high is about 2 m away.": "เรียกครั้งละหนึ่งคน คือใบหน้าที่ใหญ่ที่สุดซึ่งใกล้พอและอยู่กลางภาพ คนที่ไม่รู้จักจะไม่ถูกเรียกชื่อ แต่ใช้คำพูดสำหรับคนที่ไม่รู้จัก ใบหน้าสูง 15% คือระยะประมาณ 2 เมตร",
   "Face pictures from these cameras": "รูปใบหน้าจากกล้องเหล่านี้",
   "Off: the face app looks and keeps no picture. On: it may keep pictures of the faces it sees, and each sighting in the log gets a picture.": "ปิด: แอปจำหน้าดูอย่างเดียว ไม่เก็บรูป เปิด: แอปเก็บรูปใบหน้าที่เห็นได้ และบันทึกการเจอแต่ละครั้งจะมีรูปด้วย",
   "Who was seen, where and when is always written on this PC, in the folder": "ใครถูกเจอ ที่ไหน เมื่อไหร่ จะถูกเขียนไว้ในเครื่องนี้เสมอ ในโฟลเดอร์",
@@ -90,6 +96,19 @@
   "This PC only.": "เก็บในเครื่องนี้อย่างเดียว",
   "Not saved: that folder is not on this PC, or the face helper is not running.": "ไม่ได้บันทึก: ไม่มีโฟลเดอร์นั้นในเครื่องนี้ หรือตัวช่วยจำหน้าไม่ได้เปิดอยู่",
   "Reading…": "กำลังอ่าน…",
-  "The face helper is not running on this PC.": "ตัวช่วยจำหน้าไม่ได้เปิดอยู่ในเครื่องนี้"
+  "The face helper is not running on this PC.": "ตัวช่วยจำหน้าไม่ได้เปิดอยู่ในเครื่องนี้",
+  "Who counts as stopping to look": "ใครนับว่า “ตั้งใจดู”",
+  "Somebody stops to look when a camera sees their face without a break for the seconds you set. Their file ends in": "นับว่าตั้งใจดูเมื่อกล้องเห็นหน้าต่อเนื่องครบจำนวนวินาทีที่ตั้งไว้ ชื่อไฟล์ของคนนั้นจะลงท้ายด้วย",
+  ". This works for cameras that MICE looks through itself.": " ใช้ได้กับกล้องที่ MICE ดูเองเท่านั้น",
+  "Everyone": "เก็บทุกคน",
+  "Everyone, and mark who stops to look": "เก็บทุกคน และติดป้ายคนที่ตั้งใจดู",
+  "Only who stops to look": "เก็บเฉพาะคนที่ตั้งใจดู",
+  "Any distance": "ระยะไหนก็ได้",
+  "Close to the camera": "ใกล้กล้อง",
+  "Very close to the camera": "ใกล้กล้องมาก",
+  "What to write down": "จะเก็บใครบ้าง",
+  "Seconds": "กี่วินาที",
+  "How close": "ต้องใกล้แค่ไหน",
+  "Not saved: use 1 to 60 seconds, and check that the face helper is running.": "ไม่ได้บันทึก: ใช้ 1 ถึง 60 วินาที และตรวจว่าตัวช่วยจำหน้าเปิดอยู่"
  }
 }

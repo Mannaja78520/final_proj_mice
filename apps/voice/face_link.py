@@ -22,6 +22,7 @@ sys.path.insert(0, str(CODE / "apps" / "faces"))
 import registry                                      # noqa: E402
 import camera_share                                  # noqa: E402
 import friend_api                                    # noqa: E402
+import rules as face_rules                           # noqa: E402
 from face_history import HistoryCursor, local_when    # noqa: E402
 import google_voice
 
@@ -102,6 +103,11 @@ class FaceLink:
         # and the page starts the watcher when it hears this is False.
         self._watcher_ok = got is not None
         if got is not None:
+            # "front" is there only when the watcher chose who is being
+            # called; empty then means nobody, not "name the others".
+            if "front" in got:
+                who = got["front"] or {}
+                return join_names([call_name(who)] if who.get("known") else [])
             return join_names([call_name(p) for p in got.get("people") or []])
         try:
             req = urllib.request.Request(where)
@@ -434,7 +440,10 @@ class FaceLink:
             if state != "ok":
                 return "", FACE_APP_SAYS.get(state, "the face app refused to look at that picture"), \
                     "%s: %s" % (state, detail)
-            return self._remember_look([call_name(f) for f in faces if f["known"]], len(faces))
+            rules_got, rules_why = face_rules.load()
+            judged, who = friend_api.front(faces, {} if rules_why else rules_got.get("front"))
+            called = ([who] if who else []) if judged else faces
+            return self._remember_look([call_name(f) for f in called if f["known"]], len(faces))
         ok, why, detail = self.look_allowed()
         if not ok:
             return "", why, detail

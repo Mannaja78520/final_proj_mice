@@ -172,6 +172,7 @@
     <p>Set the times in <b>Greet the same person at most once every</b> in minutes, and the time for someone not yet known in seconds per camera</p>
     <p>In the section <b>When they arrive</b> and <b>When they leave</b> put the words for someone coming the first time, someone coming back, and someone not yet known.</p>
     <p><code>{title}</code> in place of the title, and <code>{name}</code> in place of the name. If someone isn't recognized yet and has no name, use a general greeting such as "Hello, welcome!"</p>
+    <p>Turn on <b>Call only the person in front</b> so that only one person is called: the biggest face that is close enough and near the middle. Set the smallest face height and the middle width beside it. Somebody not registered is not named. The words for somebody it does not know are said, and the TV page shows them to a logged-in viewer. The two boxes are <b>Close enough: face height at least % of the picture</b> and <b>Middle of the picture: % of its width</b>.</p>
   </div>
   <div class="info-box">
     <div class="info-header"><b>3. Choose the behaviour and moves of each camera</b></div>
@@ -214,5 +215,6 @@
   </div>
   <div class="f"><h3>Who was seen, and when<span class="tag t-new">new</span></h3>
     <p>Every time a camera sees somebody, the watcher writes a small text file on this PC: <code>cctv/activity/camera/person/date_time.txt</code> inside the MICE folder. The person folder is <b>name(code name)</b>, the code name alone, or <b>unknown</b>. Open the folders to check that the face app named the right person. Someone who stays in front of a camera gets one file; a new one is written after they were away for a minute. A picture is saved beside it only for cameras you ticked under <b>Face pictures from these cameras</b>; it is the whole camera view, and the text file says where the face is. Nothing is deleted by itself, so remove old folders when you no longer need them. To keep a second copy, paste a folder under <b>Where the sighting log is kept</b> (the <b>Copy to folder</b> box, then <b>Save folder</b>): for Google Drive, install Google Drive for desktop, sign in, and choose a folder inside it that is not shared. The PC writes first and copies afterwards, so a lost network loses nothing. Below 5 GB free, pictures stop and the text goes on.</p>
+    <p><b>Who counts as stopping to look.</b> Under <b>Where the sighting log is kept</b> each camera has three choices: <b>What to write down</b> (Everyone; Everyone, and mark who stops to look; Only who stops to look), <b>Seconds</b> (3 at the start) and <b>How close</b>. A person stops to look when the camera sees their face without a break for that many seconds. That writes a file ending in <code>_engaged</code>. It works for cameras that MICE looks through itself.</p>
   </div>
 </section>

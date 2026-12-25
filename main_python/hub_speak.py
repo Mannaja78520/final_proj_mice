@@ -273,6 +273,8 @@ class Speech:
                "move": move, "module": str(d.get("module") or ""),
                "whenBusy": when, "take": bool(d.get("take")),
                "from": str(who or d.get("from") or ""), "at": time.time(),
+               # Which program's line it is (the TV shows the face watcher's).
+               "source": str(d.get("source") or "")[:40],
                "maxAge": max_age, "state": "queued", "why": ""}
         if job["take"]:
             # Explicit only: a greeting never sends it (A5-4). The STREAM OFFs
@@ -523,7 +525,7 @@ def _quiet_call(fn):
 
 def _public(job):
     """What a screen may see of a job: no internals."""
-    keys = ("id", "text", "to", "from", "state", "why", "move", "module", "whenBusy")
+    keys = ("id", "text", "to", "from", "state", "why", "move", "module", "whenBusy", "source")
     out = {k: job.get(k) for k in keys}
     out["age"] = round(time.time() - job.get("at", time.time()), 1)
     return out
