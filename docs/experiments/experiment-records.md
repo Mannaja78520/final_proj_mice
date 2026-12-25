@@ -4567,3 +4567,19 @@ Setup: task = the bug fixed by commit e5a5fb09 ("Hub: stop sweeping this PC for 
 | e | final: c + NotebookEdit,Agent,TodoWrite,TaskStop,Monitor | 15 | 347,870 | 54,962 | 3,107 | 0.28 | 33 | 20/0 |
 
 Verdict: adopt e (context -44%, price -27%, quality equal). b is rejected: without ToolSearch the context grew 2.4x (cause inferred: connector tool schemas load up front). d is rejected because it removes connectors. Limits: one sample per arm, one small task; price depends on cache warmth more than context tokens do.
+
+## 2026-12-26 Voice: OmniVoice, pronunciation search, and speed (claude)
+
+Setup: same 6 sentences as the 2026-12-25 voice records, no personal names. Judges: faster-whisper `medium`, and for Thai also a Thai Whisper `medium` model. A take passes when both hear every word and the Thai character match is 0.9 or more. Takes were searched over spellings, seeds and speed, so a pass describes the kept file, not live speech. OmniVoice (`k2-fsa/OmniVoice`, 0.6B, weights CC BY-NC) ran on the laptop GPU (4.7 GB was free) and cloned one synthetic Wayu clip, so no recording of a person was used. No person listened.
+
+| voice | words, plain text (first judge) | words, searched (first / both judges) | seconds per line | time to first sound |
+|---|---|---|---|---|
+| current feeling voice | 3/8 | not searched | 2.2-3.3 new, 0.07 repeated | same as the whole line |
+| Wayu-Paxa-TTS-Edge (CPU) | 4-5/8 | 8/8 / 7/8 | 0.6-1.0 (first 7-8) | same as the whole line |
+| OmniVoice (GPU) | 2/8 | 8/8 / 7/8 | 1.0-1.3 (first 14-21) | same as the whole line |
+
+- Both new voices: the second judge hears "sorry" as "โซรี" or "โซรี่" in every kept take. Wayu stopped after 120 takes, OmniVoice after 80 plus 60.
+- Searched spellings that passed: Wayu "MICE," at speed 0.75 with motor as มอเตอร์; OmniVoice "[M AY1 S S]," with ฮับ and มอเตอร์, and APOE as "[EY1] [P IY1] [OW1] [IY1]" (CMU sounds in brackets). OmniVoice needed 4 takes for the MICE line after 80 failed with the first spelling list.
+- OmniVoice: peak GPU memory 2.1 GB, model files 3.1 GB, load 13 s once downloaded. English sentence 1.00, Japanese 0.917.
+- Not tried (need an account or key, and the text leaves the PC). From their pages on 2026-12-26: Google Chirp 3 HD has th-TH and streaming, USD 30 per million characters with 1 million free, no custom pronunciation for Thai; Paxa TTS Flash v2 is THB 329 per million characters, about 10,000 free once for personal use, states first audio from 90 ms; Gemini TTS free tier differs between Google's two price pages.
+- Verdict: OmniVoice and Wayu are fast enough for live talk and read far more of the English words once spellings are chosen. Neither is connected to the Hub. Files: `.local/voice_samples/fixed-1226/` (not in git).
