@@ -1,14 +1,14 @@
 # Before a dispatch, check the AI's quota can hold a round of this task
 
 <!-- header lines are written by the program (new / claim / renew / sync); add no other line or field here -->
-Owner:
+Owner: claude
 Tier: normal
 Kind: project
-Conversation: quota-thread
-Lease-until:
+Conversation: camera-thread-1225
+Lease-until: 2026-12-25 08:29 +0700
 Status: doing
 Waiting-for:
-Updated: 2026-12-25 02:38 +0700
+Updated: 2026-12-25 07:44 +0700
 Branch: claude/quota-fits-task-1225
 Last commit: f24ed4bd
 Plan: -
