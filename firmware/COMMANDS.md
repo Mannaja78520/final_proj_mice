@@ -840,8 +840,9 @@ Wiring defaults (change with `PIN`, reboot): motor `motor_a` 25, `motor_b` 26,
 | `GSTOCK <n>` / `GSTOCK ADD <n>` / `GSTOCK OFF` | `OK stock=12` | balls in the machine now / put more in / stop counting (`stock` -1, never empty) |
 | `GEVENT NAME <text>` / `OPEN` / `CLOSE` / `RESET` | `OK event open` | the event name (40 chars), open or closed, `RESET` = this event's counts to zero (given, forced, loaded, seq) |
 | `GITEM [<type>]` | `OK item "keychain"` | which item type this machine holds; the hub's gacha app routes "give type X" by it |
-| `GCFG <key> <value>` / `GCFG CLEAR` | `OK drop=2` | `magnets` `slots` (pockets) `drop` `speed` (50-1023) `dir` (1/-1) `timeout` `debounce` `settle` (ms) `active_low` (0/1), `intake` (gravity dwell, ms), `overshoot`/`return` (ms) and their `_speed`, `center_speed`, `advance` (0–100 ms), `pause` (ms), `fallback` (ms, 0 disables). Magnets must be a whole multiple of pockets. CLEAR restores every setting, including learned advance, and is refused while moving |
-| `GCFG?` | `{"magnets":4,"slots":4,"drop":2,...,"per_slot":1}` | the settings |
+| `GCFG <key> <value>` / `GCFG CLEAR` | `OK drop=2` | `magnets` `slots` (pockets) `drop` `speed` (50-1023) `dir` (1/-1) `timeout` `debounce` `settle` (ms) `active_low` (0/1), `intake` (gravity dwell, ms), `overshoot`/`return` (ms) and their `_speed`, `center_speed` (creep into the hall), `advance` (0–100 ms), `first` (pockets of the first dispense, default 2), `first_speed` (its slow speed), `accel`/`decel` (ramp, ms), `brake_at` (start slowing at this % of the learned travel), `seek` (when the wheel stopped off the hall: the furthest it searches to each side, ms. It goes back and forth, and after running past the magnet it returns in shorter and shorter pulses. `GSTATUS` `seek_slips` counts those. No magnet for 2.5 s while travelling: the duty steps up to `speed` at most (`stall_pwm`); `jam_why` says `no_magnet` / `lost_magnet` / `off_magnet`), `pause` (ms), `fallback` (ms, 0 disables). Magnets must be a whole multiple of pockets. CLEAR restores every setting, including learned advance, and is refused while moving |
+| `GPRIME RESET` | `OK next dispense is the first one` | the wheel is empty again: the next dispense turns `first` pockets at `first_speed`. `GSTOCK` on an empty wheel (stock 0) does the same, `GEVENT RESET` does not (the balls stay in the wheel); `G?` reports `primed`. With stock not counted the board cannot tell an empty wheel: set the stock before testing, or send this after a test on an empty wheel |
+| `GCFG?` | `{"magnets":4,"slots":4,"drop":1,...,"per_slot":1}` | the settings |
 | `G?` | `{"state":"idle","at_hall":true,"hits":42,"pos":0,"item":"","event":"","open":true,"stock":12,"empty":false,"loaded":12,"given":3,"forced":1,"total":40,"last":{"seq":3,"result":"done","who":"","forced":false,"ms":1830},"cfg":{...},"motor":true}` | everything; the same object is `module` in `INFO` / `/api/status` |
 | `GCOUNT RESET` | `OK lifetime counts cleared` | `hits` and `total` to zero |
 
@@ -867,6 +868,11 @@ Changing `magnets`, `slots`, `dir` or `active_low` clears the logical pocket
 reference (`pos_known` false, `pos` 0); `GCFG CLEAR` also clears it. Polarity
 changes and CLEAR discard the previous Hall state and prime from fresh input.
 Rejected settings preserve the existing reference. Use GHOME to establish it again.
+
+A turn that starts off the Hall (the holder slid back past its magnet) does not
+count a magnet met within less than half a pocket of travel. The learned pocket
+length is forgotten on `GCFG CLEAR` and when `magnets`, `slots`, `dir`,
+`active_low` or `center_speed` change.
 
 Other apps (simple API): over WiFi `GET /api/cmd?c=G%3F` needs no login;
 `GDISPENSE` needs a login session (`POST /api/login`), or go through the hub's

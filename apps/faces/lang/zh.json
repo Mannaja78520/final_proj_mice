@@ -1,7 +1,8 @@
 {
  "strings": {
   "Face pictures from these cameras": "这些摄像头的人脸照片",
-  "Off: the face app looks and keeps no picture. On: it may keep pictures of the faces it sees.": "关闭：人脸应用只查看，不保存照片。开启：它可以保存所看到人脸的照片。",
+  "Off: the face app looks and keeps no picture. On: it may keep pictures of the faces it sees, and each sighting in the log gets a picture.": "关闭：人脸应用只查看，不保存照片。开启：它可以保存所看到人脸的照片，记录中的每次发现也会附带照片。",
+  "Who was seen, where and when is always written on this PC, in the folder": "谁在何时何地被看到，总是记录在本机的这个文件夹中：",
   "Let the face app keep pictures from": "允许人脸应用保存此摄像头的照片：",
   "Saved.": "已保存。",
   "Sign in on the hub page first.": "请先在中心页面登录。",
@@ -78,6 +79,17 @@
   "today so far:": "今天至今：",
   "somebody seen today…": "今天见过的人…",
   "(not ready)": "（未就绪）",
-  "today so far: {}": "今天到目前为止：{}"
+  "today so far: {}": "今天到目前为止：{}",
+  "Where the sighting log is kept": "目击记录保存位置",
+  "It is always written on this PC first. To keep a second copy, paste a folder here, for example one inside Google Drive for desktop. Empty means this PC only. Nothing is deleted. Do not share that folder.": "总是先写到这台电脑。如需第二份副本，请在此粘贴文件夹，例如 Google 云端硬盘电脑版里的文件夹。留空表示只存本机。不会删除任何内容。请勿共享该文件夹。",
+  "Copy to folder": "复制到文件夹",
+  "Save folder": "保存文件夹",
+  "The copy is failing; it is tried again every minute.": "复制失败，每分钟重试一次。",
+  "The disk is nearly full or cannot be written.": "磁盘快满或无法写入。",
+  "A second copy goes to that folder.": "会另存一份到该文件夹。",
+  "This PC only.": "仅保存在本机。",
+  "Not saved: that folder is not on this PC, or the face helper is not running.": "未保存：本机没有该文件夹，或人脸助手未运行。",
+  "Reading…": "读取中…",
+  "The face helper is not running on this PC.": "本机的人脸助手未运行。"
  }
 }

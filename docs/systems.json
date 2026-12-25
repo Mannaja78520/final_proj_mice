@@ -9,6 +9,7 @@
     ".claude/",
     ".agents/",
     "dist/",
+    "cctv/",
     "build/",
     "patches/",
     "patches_code/",

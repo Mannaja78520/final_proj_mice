@@ -7,6 +7,8 @@
     POST /api/faces/backup    {on, url, secret}: set it (login - hub_auth GATED_POST)
     GET  /api/faces/keep      cameras whose pictures the face app may keep
     POST /api/faces/keep      {camera, on} (login - hub_auth GATED_POST)
+    GET  /api/faces/log-store where the sighting log is, and its second copy
+    POST /api/faces/log-store {copyTo} (login - hub_auth GATED_POST)
     POST /api/faces/start     start Reconize (their start file) AND our watcher (A11-1)
                               ?only=watcher: just ours (Voice, A42-4)
 
@@ -241,6 +243,25 @@ class FacesRoutes:
             except (ValueError, UnicodeDecodeError):
                 return self.send_err("that request was not readable")
             got, code = ask("POST", d if isinstance(d, dict) else {}, what="/keep")
+            return self.send_json(got, code)
+        if path == "/api/faces/log-store":
+            if method != "POST":
+                got, code = ask("GET", what="/log-store")
+                # Folder paths of this PC are not for every visitor on the WiFi.
+                if code == 200 and not self.logged_in():
+                    got = {"ok": True, "hidden": True}
+                return self.send_json(got, code)
+            # The login cookie also travels from a page on another port of this
+            # PC, so the Origin must be this hub and the body must be JSON.
+            ctype = (self.headers.get("Content-Type") or "").split(";")[0].strip()
+            if not self.origin_is_hub() or ctype != "application/json":
+                self.drain()
+                return self.send_err("only the hub's own page may change this", 403)
+            try:
+                d = json.loads(self.body().decode("utf-8") or "{}")
+            except (ValueError, UnicodeDecodeError):
+                return self.send_err("that request was not readable")
+            got, code = ask("POST", d if isinstance(d, dict) else {}, what="/log-store")
             return self.send_json(got, code)
         if path == "/api/faces/enroll/check":
             from urllib.parse import urlencode

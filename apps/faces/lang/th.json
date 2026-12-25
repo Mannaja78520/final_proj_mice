@@ -1,7 +1,8 @@
 {
  "strings": {
   "Face pictures from these cameras": "รูปใบหน้าจากกล้องเหล่านี้",
-  "Off: the face app looks and keeps no picture. On: it may keep pictures of the faces it sees.": "ปิด: แอปจำหน้าดูอย่างเดียว ไม่เก็บรูป เปิด: แอปเก็บรูปใบหน้าที่เห็นได้",
+  "Off: the face app looks and keeps no picture. On: it may keep pictures of the faces it sees, and each sighting in the log gets a picture.": "ปิด: แอปจำหน้าดูอย่างเดียว ไม่เก็บรูป เปิด: แอปเก็บรูปใบหน้าที่เห็นได้ และบันทึกการเจอแต่ละครั้งจะมีรูปด้วย",
+  "Who was seen, where and when is always written on this PC, in the folder": "ใครถูกเจอ ที่ไหน เมื่อไหร่ จะถูกเขียนไว้ในเครื่องนี้เสมอ ในโฟลเดอร์",
   "Let the face app keep pictures from": "ให้แอปจำหน้าเก็บรูปจากกล้อง",
   "Saved.": "บันทึกแล้ว",
   "Sign in on the hub page first.": "เข้าสู่ระบบที่หน้าฮับก่อน",
@@ -78,6 +79,17 @@
   "today so far:": "วันนี้นับได้:",
   "somebody seen today…": "คนที่เห็นวันนี้…",
   "(not ready)": "(ยังไม่พร้อม)",
-  "today so far: {}": "วันนี้แล้ว: {}"
+  "today so far: {}": "วันนี้แล้ว: {}",
+  "Where the sighting log is kept": "ที่เก็บบันทึกการเจอคน",
+  "It is always written on this PC first. To keep a second copy, paste a folder here, for example one inside Google Drive for desktop. Empty means this PC only. Nothing is deleted. Do not share that folder.": "บันทึกลงเครื่องนี้ก่อนเสมอ ถ้าอยากมีสำเนาที่สอง ให้วางตำแหน่งโฟลเดอร์ตรงนี้ เช่น โฟลเดอร์ใน Google Drive for desktop ปล่อยว่างคือเก็บในเครื่องนี้อย่างเดียว ไม่มีการลบ และห้ามแชร์โฟลเดอร์นั้น",
+  "Copy to folder": "คัดลอกไปที่โฟลเดอร์",
+  "Save folder": "บันทึกโฟลเดอร์",
+  "The copy is failing; it is tried again every minute.": "คัดลอกไม่สำเร็จ ระบบจะลองใหม่ทุกนาที",
+  "The disk is nearly full or cannot be written.": "ดิสก์ใกล้เต็มหรือเขียนไม่ได้",
+  "A second copy goes to that folder.": "มีสำเนาที่สองไปที่โฟลเดอร์นั้น",
+  "This PC only.": "เก็บในเครื่องนี้อย่างเดียว",
+  "Not saved: that folder is not on this PC, or the face helper is not running.": "ไม่ได้บันทึก: ไม่มีโฟลเดอร์นั้นในเครื่องนี้ หรือตัวช่วยจำหน้าไม่ได้เปิดอยู่",
+  "Reading…": "กำลังอ่าน…",
+  "The face helper is not running on this PC.": "ตัวช่วยจำหน้าไม่ได้เปิดอยู่ในเครื่องนี้"
  }
 }

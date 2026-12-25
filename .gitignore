@@ -142,3 +142,6 @@ main_python/reports/img/
 dist/reports/img/
 qc/last_timing.json
 qc/last_progress.json
+
+# who was seen at which camera (apps/faces/sight_log.py): names and faces, never in git
+/cctv/

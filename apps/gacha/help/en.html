@@ -40,6 +40,9 @@
     </tbody>
   </table></div>
   <div class="f">
+    <h3>Watching a machine live</h3>
+    <p>The Machines table updates itself every 2 seconds. <b>Now</b> shows the stage, whether the Hall sensor sees a magnet, the pocket at the loading place, how many magnets have passed, and which board answered (with <b>Show technical details</b> on, also its address).</p>
+
     <h3>Give something once</h3>
     <ol>
       <li>in <b>Give a prize</b> Choose <b>Prize type</b> to match what you prepared</li>
@@ -105,14 +108,16 @@
   <div class="f">
     <h3>Number of slots turned per giving (drop)</h3>
     <p>This value sets how many slots the machine turns in one giving. <b>drop = 1</b> is one slot, and <b>drop = 2</b> is two slots. Choose according to the mechanism and the machine's real dispensing test.</p>
-    <p>The number of magnets alone does not tell the distance from the receive point to the drop point. So this picture cannot be used to conclude that it must be set to 1 or 2, and it does not say that 2 is used only when loading the first time.</p>
+    <p><b>The first giving is separate.</b> An empty wheel needs more turning before the gift reaches the drop point, so the first giving uses <b>Pockets for the first dispense</b> (2 to start with) at <b>First dispense speed</b>, slow enough to pick the gift up. Later givings use drop at the travel speed. If you empty the wheel by hand, press <b>Wheel is empty: next one is the first</b>.</p>
   </div>
   <details class="f">
     <summary>Set up and test the machine's mechanism</summary>
     <p>Open <b>Machines and kinds</b> then look at the machine you want. The test and tuning buttons really turn the motor, so check the area and be ready to catch the item before you use them.</p>
     <ul>
       <li><b>Speed and turning direction:</b> Used to set how the motor is driven.</li>
-      <li><b>Rock back-and-forth range and entering the Hall:</b> Used to adjust the stop after turning. You need to watch the real stop as well.</li>
+      <li><b>Stopping smoothly on the Hall:</b> The motor speeds up over <b>Speed up over (ms)</b>, starts slowing at <b>Start slowing at (% of the way)</b> over <b>Slow down over (ms)</b>, and brakes once on the magnet. If it stops past the magnet, make Start slowing at smaller or Slow down over longer. If it creeps for too long, do the opposite.</li>
+      <li><b>Missed the magnet:</b> The machine searches back and forth, each leg longer than the last, starting at <b>Search leg after passing (ms)</b>, until it finds the Hall or the time limit ends it as a jam.</li>
+      <li><b>Overshoot lip and Reverse shake:</b> Both are 0 to start with. Set them only if the gift needs a push or a shake to fall, then watch the real stop.</li>
       <li><b>Rest time:</b> The wait after each turn</li>
       <li><b>Number of slots / number of magnets:</b> Set to match this mechanism, which has 4 slots and 4 magnets.</li>
       <li><b>Auto Detect / Estimate Hall Advance:</b> Estimates the distance across the Hall band. It does not measure the weight of the prize.</li>
@@ -126,6 +131,7 @@
         <li><code>GCALIB</code> Scans the Hall strip with a 5-second timeout, reverses for half the measured time, and checks the Hall sensor while stopped. Saves advance only on success. Acknowledges with <code>OK calibrating</code> This isn’t the final confirmation of success. See <code>G? motion_result</code> as done / jam / stopped</li>
         <li><code>GTEST 1</code> or <code>GTEST 4</code> Test channels one by one; check <code>test_done / test_total</code> and the final result from the board</li>
         <li><code>GNUDGE &lt;pwm&gt; &lt;ms&gt;</code> accepted when the machine is free, 1–1000 ms, runs without blocking and can be cancelled with STOP</li>
+        <li><code>GPRIME RESET</code> the wheel is empty again, so the next dispense is a first one: more pockets, turned slowly</li>
         <li><code>GDRAIN [&lt;max&gt;]</code> no more than 999 times, and it stops when it reaches the limit, the items run out, the event is closed, it jams or STOP is pressed. The web page must have a positive stock that was counted; if the stock is not counted, a max must be given.</li>
       </ul>
     </div>

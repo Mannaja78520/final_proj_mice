@@ -1,7 +1,8 @@
 {
  "strings": {
   "Face pictures from these cameras": "これらのカメラの顔写真",
-  "Off: the face app looks and keeps no picture. On: it may keep pictures of the faces it sees.": "オフ：顔アプリは見るだけで、写真は保存しません。オン：見えた顔の写真を保存することがあります。",
+  "Off: the face app looks and keeps no picture. On: it may keep pictures of the faces it sees, and each sighting in the log gets a picture.": "オフ：顔アプリは見るだけで、写真は保存しません。オン：見えた顔の写真を保存することがあり、記録の各項目にも写真が付きます。",
+  "Who was seen, where and when is always written on this PC, in the folder": "誰がいつどこで認識されたかは、この PC の次のフォルダーに常に記録されます：",
   "Let the face app keep pictures from": "顔アプリに写真の保存を許可するカメラ：",
   "Saved.": "保存しました。",
   "Sign in on the hub page first.": "先にハブのページでサインインしてください。",
@@ -78,6 +79,17 @@
   "today so far:": "今日これまで：",
   "somebody seen today…": "今日見かけた人…",
   "(not ready)": "（準備未完了）",
-  "today so far: {}": "今日ここまで: {}"
+  "today so far: {}": "今日ここまで: {}",
+  "Where the sighting log is kept": "目撃ログの保存先",
+  "It is always written on this PC first. To keep a second copy, paste a folder here, for example one inside Google Drive for desktop. Empty means this PC only. Nothing is deleted. Do not share that folder.": "必ず最初にこの PC に書き込みます。コピーも残すにはフォルダーを貼り付けてください（例：パソコン版 Google ドライブ内のフォルダー）。空欄はこの PC のみです。何も削除しません。そのフォルダーは共有しないでください。",
+  "Copy to folder": "コピー先フォルダー",
+  "Save folder": "フォルダーを保存",
+  "The copy is failing; it is tried again every minute.": "コピーに失敗しています。1 分ごとに再試行します。",
+  "The disk is nearly full or cannot be written.": "ディスクがほぼ満杯か、書き込めません。",
+  "A second copy goes to that folder.": "そのフォルダーにもコピーします。",
+  "This PC only.": "この PC のみです。",
+  "Not saved: that folder is not on this PC, or the face helper is not running.": "保存できません。そのフォルダーがこの PC にないか、顔認識ヘルパーが動いていません。",
+  "Reading…": "読み込み中…",
+  "The face helper is not running on this PC.": "この PC で顔認識ヘルパーが動いていません。"
  }
 }

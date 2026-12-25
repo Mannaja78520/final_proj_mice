@@ -249,6 +249,13 @@
    "file": "hub_api_faces.py"
   },
   {
+   "path": "/api/faces/log-store",
+   "method": "GET",
+   "what": "",
+   "params": [],
+   "file": "hub_api_faces.py"
+  },
+  {
    "path": "/api/faces/present",
    "method": "GET",
    "what": "",
