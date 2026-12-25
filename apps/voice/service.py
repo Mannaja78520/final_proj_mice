@@ -805,13 +805,20 @@ class VoiceHandler(BaseHTTPRequestHandler):
         self.brain.maybe_reload()
         return self._json({"ok": True, **self.profile_state()})
 
-    @guarded
     def do_POST(self):                              # noqa: N802
+        if urlparse(self.path).path == "/import":
+            # minutes of work: holding the character lock would stop every question
+            # as soon as anything waited for a switch, so do_import takes it briefly
+            return None if self.refuse_web() else self.do_import()
+        return self._guarded_post()
+
+    @guarded
+    def _guarded_post(self):
         # idle unload (apps/voice/idle_unload.py): a request in flight keeps the models; the first
         # one after a sleep is the one that wakes them and gets its cost measured
         idle = getattr(self.brain, "idle_unload", None)
         path = urlparse(self.path).path
-        counted = bool(idle) and path not in ("/unload", "/stop", "/config", "/faq", "/keys", "/first", "/import")
+        counted = bool(idle) and path not in ("/unload", "/stop", "/config", "/faq", "/keys", "/first")
         if counted:
             idle.request_start(path)
         try:
@@ -835,8 +842,6 @@ class VoiceHandler(BaseHTTPRequestHandler):
             return self.do_identify()
         if path == "/keys":
             return self.do_keys()
-        if path == "/import":
-            return self.do_import()
         if path == "/transcribe":
             return self.do_transcribe()
         if path == "/first":
@@ -1047,6 +1052,17 @@ class VoiceHandler(BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(body)
 
+    @guarded
+    def import_place(self):
+        """The chosen character's imports, or None with the refusal already sent."""
+        store = getattr(self.brain, "profiles", None)
+        if store and store.active.lower() == "default":
+            return self._json({"ok": False, "code": "default_character"}, 409)
+        try:
+            return self.imports()
+        except voice_import.Refused as e:
+            return self._json({"ok": False, "code": str(e)}, 400)
+
     def do_import(self):
         """?step=check (the file as the body) | save | delete (JSON)."""
         length = int(self.headers.get("Content-Length") or 0)
@@ -1058,20 +1074,20 @@ class VoiceHandler(BaseHTTPRequestHandler):
             return self._json({"ok": False, "code": "too_big"}, 400)
         step = parse_qs(urlparse(self.path).query).get("step", [""])[0]
         body = self.rfile.read(length) if length else b""
-        store = getattr(self.brain, "profiles", None)
-        if store and store.active.lower() == "default":
-            return self._json({"ok": False, "code": "default_character"}, 409)
+        place = self.import_place()
+        if place is None:
+            return None
         try:
             with _IMPORT_LOCK:
                 if step == "check":
-                    return self._json(dict({"ok": True}, **self.imports().check(body)))
+                    return self._json(dict({"ok": True}, **place.check(body)))
                 req = json.loads(body.decode("utf-8") or "{}")
                 if step == "save":
-                    ident = self.imports().save(req.get("id"), req.get("name"), req.get("owner"),
+                    ident = place.save(req.get("id"), req.get("name"), req.get("owner"),
                                                 req.get("gender"), req.get("consent"))
                     return self._json({"ok": True, "id": ident})
                 if step == "delete":
-                    self.imports().delete(req.get("id"))
+                    place.delete(req.get("id"))
                     return self._json({"ok": True})
             return self._json({"ok": False, "code": "unreadable"}, 400)
         except voice_import.Refused as e:

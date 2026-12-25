@@ -26,11 +26,12 @@ Plan (file: why; how it is checked):
 - `main_python/hub_auth.py`, `main_python/main.py`: signed-in only, through the hub, and only from the PC that runs it (else `this_pc_only`); reason codes for too big; longer wait for the voice making.
 - `apps/voice/tts_spark/speaker.py`: the temp copy of the joined recording is removed after use.
 - Default character is never written (`default_character`), like every other save.
-- One import step at a time uses its own lock in `service.py`, not `exclusivePaths`: an exclusive lock would hold every new question while a voice is made (up to minutes). A character switch already waits for the shared lock.
+- One import step at a time uses its own lock in `service.py`, not `exclusivePaths`. `/import` holds the character lock only while it picks the folder: held for the whole import, one waiting switch would stop every question for minutes.
+- Code review 2026-12-25 (gemini): five findings, all fixed: a far `service` address gets no voice file; the lock above; clipped parts are judged at the level of the file; the voice maker's temp copy stays in the waiting folder; a deleted event voice leaves the chosen one.
 - `apps/voice/speaker.py`: a saved voice that is gone (deleted or switched off) is not chosen; the language's own voice speaks.
 - `qc/checks/check_voice_user_clips.py`: its text check follows the new line that adds the own voice.
 - `qc/checks/check_voice_import.py`: the check above, through the helper and through the hub.
-- `docs/changelog/entries/2026-12-25-voice-from-file.md`, `docs/changelog/looks/voice-from-file-1225.json`, `docs/CHANGELOG.md`, `docs/systems/app-camera.md`, `docs/systems/app-voice.md`, `docs/systems/hub-apps.md`, `docs/systems/hub-auth.md`, `docs/systems/hub-web.md`, `docs/systems/qc.md`, `docs/systems/studio.md`: records and maps.
+- `docs/changelog/entries/2026-12-25-voice-from-file.md`, `docs/changelog/looks/voice-from-file-1225.json`, `docs/CHANGELOG.md`, `docs/systems/app-camera.md`, `docs/systems/app-voice.md`, `docs/systems/hub-apps.md`, `docs/systems/hub-auth.md`, `docs/systems/hub-show.md`, `docs/systems/hub-web.md`, `docs/systems/qc.md`, `docs/systems/studio.md`: records and maps.
 
 ## File status
 | File | Change | State | Verification | Commit |
@@ -61,13 +62,14 @@ Plan (file: why; how it is checked):
 | `docs/systems/app-camera.md` | see plan | done | changed QC | this branch |
 | `docs/systems/app-voice.md` | see plan | done | changed QC | this branch |
 | `docs/systems/hub-apps.md` | see plan | done | changed QC | this branch |
+| `docs/systems/hub-show.md` | see plan | done | changed QC | this branch |
 | `docs/systems/hub-auth.md` | see plan | done | changed QC | this branch |
 | `docs/systems/hub-web.md` | see plan | done | changed QC | this branch |
 | `docs/systems/qc.md` | see plan | done | changed QC | this branch |
 | `docs/systems/studio.md` | see plan | done | changed QC | this branch |
 
 ## Next
-1. Full changed QC, open PR, label auto-merge.
+1. PR 710: second code review, then ready and auto-merge.
 2. After merge: Voice page check on this PC; a real voice file heard by a person is not done.
 
 ## Blocked

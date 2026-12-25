@@ -1871,6 +1871,13 @@ class Handler(hub_api_scheduler.SchedulerRoutes, hub_api_resources.ResourceRoute
         if not base:
             return self.send_err(
                 "the voice helper has no address - %s" % why_not, 500)
+        if path.startswith("/api/voice/import") and (
+                urllib.parse.urlsplit(base).hostname not in ("127.0.0.1", "localhost", "::1")):
+            # voice.json may point the helper at another computer: a person's voice does not go there
+            self.close_connection = True
+            self.drain()
+            return self.send_json({"ok": False, "code": "this_pc_only",
+                                   "error": "the voice helper is on another computer"}, code=403)
         try:
             target = base + (path[len("/api/voice"):] or "/")
             flat = {k: v[0] for k, v in q.items() if v}

@@ -174,9 +174,8 @@ class Speaker:
         # then the per-language map.
         # A saved voice that is gone (deleted, or switched off) is not chosen.
         gone = lambda n: n.startswith("person:") and not self.person(n)
-        one = (self.active_scenario().get("voice")
-               or str(tcfg.get("oneVoice") or "").strip())
-        if one and not gone(one):
+        one = self.chosen_voice()
+        if one:
             return one, one
         # Nobody chose one, but this line is in two languages at once. A voice
         # from the map can only read its own half, so borrow a voice that
@@ -201,6 +200,14 @@ class Speaker:
             name = voice_import.BACKUP["female"] if lang == "th" else ""
         return (name or "<windows default %s>" % lang), name
 
+    def chosen_voice(self):
+        """The one voice picked for every language and still there, or ""."""
+        for name in (self.active_scenario().get("voice"), (self.cfg.get("tts") or {}).get("oneVoice")):
+            name = str(name or "").strip()
+            if name and (not name.startswith("person:") or self.person(name)):
+                return name
+        return ""
+
     def split_voice(self, lang, first):
         """(ok, voice) for an answer said in two parts that starts with `first`.
 
@@ -211,7 +218,7 @@ class Speaker:
         two languages, the whole does too: ok, and that voice, which the rest
         must be said in; else the rest could still change it: not ok."""
         tcfg = self.cfg.get("tts") or {}
-        if self.active_scenario().get("voice") or str(tcfg.get("oneVoice") or "").strip():
+        if self.chosen_voice():
             return True, ""
         own, _name = self.resolve_voice(lang)
         mixed = self.mixed_voice((lang or "").strip() or self.main_language())

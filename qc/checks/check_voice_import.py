@@ -51,6 +51,7 @@ def run(t):
     stored(t, V, json)
     over_http(t, V, np, json)
     over_hub(t, json)
+    review_fixes(t, V, np)
     if not shutil.which("ffmpeg"):
         t.ok(True, "ffmpeg is not on this PC: the sound steps were not run")
         return
@@ -124,6 +125,7 @@ def stored(t, V, json):
 def over_hub(t, json):
     """The hub's door to the import: this PC, this hub's own pages, a login and a size limit."""
     import http.client
+    import os
 
     base, _main = F.start_hub()
     port = int(base.rsplit(":", 1)[1])
@@ -148,6 +150,34 @@ def over_hub(t, json):
     t.eq((status, got.get("code")), (403, "this_pc_only"), "another website cannot add a voice")
     status, got = post(dict(cookie, **{"Content-Length": str(64 * 1048576 + 1)}), b"")
     t.eq((status, got.get("code")), (400, "too_big"), "a file over 64 MB is refused before it is read")
+    with tempfile.TemporaryDirectory(prefix="qc_far_") as tmp:
+        far = Path(tmp) / "voice.json"
+        far.write_text(json.dumps({"service": "http://192.0.2.7:8767"}), encoding="utf-8")
+        old = os.environ.get("MICE_VOICE_CONFIG")
+        os.environ["MICE_VOICE_CONFIG"] = str(far)
+        try:
+            status, got = post(cookie)
+        finally:
+            os.environ.pop("MICE_VOICE_CONFIG")
+            if old is not None:
+                os.environ["MICE_VOICE_CONFIG"] = old
+    t.eq((status, got.get("code")), (403, "this_pc_only"), "a voice file never goes to a helper on another computer")
+
+
+def review_fixes(t, V, np):
+    """What an independent review found: clipping, the temporary copy, the far helper."""
+    x = np.zeros(int(V.RATE * 2), dtype="float32")
+    x[:V.RATE] = _talk(np, 200, 1.0)
+    x = np.clip(x * 8, -1, 1) * 0.9          # clipped in the file, then made quieter by the gain
+    try:
+        V.choose([(0.0, 1.0)], x, 0.99 * 0.9)
+        t.ok(False, "a clipped part is left out", "it was kept")
+    except V.Refused as e:
+        t.eq(str(e), "no_speech", "a clipped part is left out after the level is changed")
+    made = (F.CODE / "apps" / "voice" / "voice_import.py").read_text(encoding="utf-8")
+    t.contains(made, "TMP=tmp, TEMP=tmp", "the voice maker keeps its copy inside the waiting folder")
+    service = (F.CODE / "apps" / "voice" / "service.py").read_text(encoding="utf-8")
+    t.ok("    @guarded\n    def do_POST" not in service, "a long import does not hold the character lock")
 
 
 def over_http(t, V, np, json):
@@ -208,6 +238,9 @@ def over_http(t, V, np, json):
                  "the added voice is in the Thai voice list", str(brain.voices_by_lang().get("th"))[:120])
             brain.cfg["tts"]["oneVoice"] = added
             t.eq(brain.resolve_voice("th")[1], added, "and can be chosen")
+            brain.active_scenario = lambda: {"voice": "person:import-000000000000"}
+            t.eq(brain.resolve_voice("th")[1], added, "an event naming a deleted voice leaves the chosen one")
+            del brain.active_scenario
             t.eq(call("/import?step=delete", {"id": got.get("id")})[0], 200, "and deleted")
             t.eq(brain.resolve_voice("th")[1], "th-TH-NiwatNeural",
                  "a deleted voice that was chosen gives way to the voice for the language")
