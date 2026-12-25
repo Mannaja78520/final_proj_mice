@@ -5,7 +5,9 @@
 User 2026-12-25: keep a log and open it to check the face app got the right
 person. The text is always written. The picture is written only when the
 admin ticked "keep pictures" for that camera (Faces page); the caller decides
-that, this file never asks. cctv/ is not in git. An admin may also name a
+that, this file never asks. Somebody who only walks past is not the same as
+somebody who stops to look: per camera an admin picks whether that stay is
+marked (a second file ending _engaged), is the only thing written, or ignored. cctv/ is not in git. An admin may also name a
 folder to copy to (Google Drive for desktop uploads it): written here first,
 copied behind, so a dead network loses nothing. Nothing is ever deleted.
 """
@@ -24,6 +26,12 @@ GAP_SECONDS = 60.0
 # Below this much free space no more pictures are written; the text goes on.
 MIN_FREE_BYTES = 5 * 1024 ** 3
 COPY_NAME = "MICE-cctv"
+# Out of the picture for longer than this ends one stay in front of a camera.
+STAY_BREAK_SECONDS = 1.5
+# all = write everyone. tag = and mark who stopped to look. only = just those.
+MODES = ("all", "tag", "only")
+# size: least face height as a part of the picture height, 0 = any distance.
+DEFAULT_RULE = {"mode": "tag", "seconds": 3, "size": 0}
 _DEVICE_NAMES = {"CON", "PRN", "AUX", "NUL"} | {
     "%s%d" % (p, n) for p in ("COM", "LPT") for n in range(1, 10)}
 
@@ -47,9 +55,10 @@ class SightLog:
         self.settings = Path(settings) if settings else None
         self.min_free = MIN_FREE_BYTES
         self._wake = threading.Event()
-        self._last = {}                           # (camera, who) -> when last seen
+        self._last = {}                           # (camera, who) -> this visit
         self._lock = threading.Lock()
         self._set = threading.Lock()   # Windows cannot replace a file being read
+        self._edit = threading.Lock()
 
     def see(self, camera, face, when="", source="", jpeg=None):
         """One face in one picture. -> the text file written, or None."""
@@ -58,13 +67,32 @@ class SightLog:
         who = str((face.get("who") or face.get("id") or "") if known else "")
         code = str(face.get("codename") or "")
         key = (camera, who or code or "unknown")
+        rule = self.rule(camera)
+        # Only our own looking sends a frame each second, so only it can time a stay.
+        mode = rule["mode"] if source == "look" else "all"
+        box = face.get("box")
+        near = not rule["size"] or bool(box and box[3] - box[1] >= rule["size"])
         with self._lock:
-            before = self._last.get(key)
-            self._last[key] = stamp
-            if before is not None and abs((stamp - before).total_seconds()) <= self.gap:
-                return None
+            visit = self._last.get(key)
+            first = visit is None or abs((stamp - visit["seen"]).total_seconds()) > self.gap
+            if first:
+                visit = {"seen": stamp, "since": None, "near": stamp, "engaged": False}
+            visit["seen"] = stamp
+            # A far face is not looking, and must not undo the stay of a near one:
+            # strangers share one key, and one picture can hold both.
+            if near:
+                if (visit["since"] is None
+                        or (stamp - visit["near"]).total_seconds() > STAY_BREAK_SECONDS):
+                    visit["since"] = stamp
+                visit["near"] = stamp
+            engaged = (near and mode != "all" and not visit["engaged"]
+                       and (stamp - visit["since"]).total_seconds() >= rule["seconds"])
+            visit["engaged"] = visit["engaged"] or engaged
+            self._last[key] = visit
             if len(self._last) > 2000:
-                self._last = {key: stamp}
+                self._last = {key: visit}
+        if not (engaged or (first and mode != "only")):
+            return None
         if who and not code:
             try:
                 code = str(self.codes().get(who) or "")
@@ -79,14 +107,13 @@ class SightLog:
             full = shutil.disk_usage(folder).free < self.min_free
             if full:
                 jpeg = None
-            base = stamp.strftime("%Y-%m-%d_%H-%M-%S")
+            base = stamp.strftime("%Y-%m-%d_%H-%M-%S") + ("_engaged" if engaged else "")
             n, path = 1, folder / (base + ".txt")
             while path.exists():
                 n += 1
                 path = folder / ("%s_%d.txt" % (base, n))
             if jpeg:
                 path.with_suffix(".jpg").write_bytes(jpeg)
-            box = face.get("box")
             score = face.get("score")
             path.write_text("".join("%s: %s\n" % row for row in (
                 ("time", stamp.isoformat(sep=" ", timespec="seconds")),
@@ -97,6 +124,7 @@ class SightLog:
                 ("score", "-" if score is None else score),
                 ("box", "-" if not box else " ".join(str(v) for v in box)),
                 ("source", source or "-"),
+                ("stopped to look", "yes" if engaged else "-"),
                 ("picture", path.with_suffix(".jpg").name if jpeg else "-"),
             )), encoding="utf-8")
         except OSError as e:                      # a full disk never stops the watcher
@@ -107,20 +135,62 @@ class SightLog:
         self._wake.set()
         return path
 
+    # ---- what an admin chose -----------------------------------------
+
+    def _load(self):
+        try:
+            with self._set:
+                got = json.loads(self.settings.read_text(encoding="utf-8"))
+        except (AttributeError, OSError, ValueError):
+            return {}
+        return got if isinstance(got, dict) else {}
+
+    def _save(self, name, value):
+        """Change one setting and keep the others. -> an error, or ""."""
+        with self._edit:                  # two saves at once must not lose one
+            got = self._load()
+            got[name] = value(got.get(name))
+            try:
+                self.settings.parent.mkdir(parents=True, exist_ok=True)
+                temp = self.settings.with_suffix(".tmp")
+                temp.write_text(json.dumps(got), encoding="utf-8")
+                with self._set:
+                    os.replace(temp, self.settings)
+            except OSError as e:
+                return "could not save: %s" % e
+        return ""
+
+    def rules(self):
+        got = self._load().get("cameras")
+        return got if isinstance(got, dict) else {}
+
+    def rule(self, camera):
+        got = self.rules().get(camera)
+        return dict(DEFAULT_RULE, **got) if isinstance(got, dict) else dict(DEFAULT_RULE)
+
+    def set_rule(self, camera, mode, seconds, size):
+        """(answer, code). What one camera writes down."""
+        def number(v, low, high):
+            return type(v) in (int, float) and low <= v <= high
+        if not (isinstance(camera, str) and camera.strip() and self.settings and mode in MODES
+                and number(seconds, 1, 60) and number(size, 0, 0.9)):
+            return {"ok": False, "error": "send camera, mode (all, tag or only), "
+                                          "seconds (1-60) and size (0-0.9)"}, 400
+        rule = {"mode": mode, "seconds": seconds, "size": size}
+        why = self._save("cameras", lambda old: dict(old if isinstance(old, dict) else {},
+                                                     **{camera: rule}))
+        return ({"ok": False, "error": why}, 500) if why else (self.view(), 200)
+
     # ---- the second copy ---------------------------------------------
 
     def copy_to(self):
         """The folder an admin asked for, or "" (this PC only)."""
-        try:
-            with self._set:
-                text = self.settings.read_text(encoding="utf-8")
-            got = json.loads(text).get("copyTo")
-        except (AttributeError, OSError, ValueError):
-            return ""
+        got = self._load().get("copyTo")
         return got if isinstance(got, str) else ""
 
     def view(self):
         return {"ok": True, "folder": str(self.root), "copyTo": self.copy_to(),
+                "cameras": self.rules(), "defaults": DEFAULT_RULE,
                 "error": self.error, "copyError": self.copy_error}
 
     def set_copy_to(self, value):
@@ -134,14 +204,9 @@ class SightLog:
                 return {"ok": False, "error": "that folder is not on this PC"}, 400
             if dest.resolve() == root or root in dest.resolve().parents:
                 return {"ok": False, "error": "choose a folder outside the log itself"}, 400
-        try:
-            self.settings.parent.mkdir(parents=True, exist_ok=True)
-            temp = self.settings.with_suffix(".tmp")
-            temp.write_text(json.dumps({"copyTo": value}), encoding="utf-8")
-            with self._set:
-                os.replace(temp, self.settings)
-        except OSError as e:
-            return {"ok": False, "error": "could not save: %s" % e}, 500
+        why = self._save("copyTo", lambda old: value)
+        if why:
+            return {"ok": False, "error": why}, 500
         self.copy_error = ""
         self._wake.set()
         return self.view(), 200

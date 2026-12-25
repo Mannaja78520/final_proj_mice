@@ -78,6 +78,19 @@
   "This PC only.": "This PC only.",
   "Not saved: that folder is not on this PC, or the face helper is not running.": "Not saved: that folder is not on this PC, or the face helper is not running.",
   "Reading…": "Reading…",
-  "The face helper is not running on this PC.": "The face helper is not running on this PC."
+  "The face helper is not running on this PC.": "The face helper is not running on this PC.",
+  "Who counts as stopping to look": "Who counts as stopping to look",
+  "Somebody stops to look when a camera sees their face without a break for the seconds you set. Their file ends in": "Somebody stops to look when a camera sees their face without a break for the seconds you set. Their file ends in",
+  ". This works for cameras that MICE looks through itself.": ". This works for cameras that MICE looks through itself.",
+  "Everyone": "Everyone",
+  "Everyone, and mark who stops to look": "Everyone, and mark who stops to look",
+  "Only who stops to look": "Only who stops to look",
+  "Any distance": "Any distance",
+  "Close to the camera": "Close to the camera",
+  "Very close to the camera": "Very close to the camera",
+  "What to write down": "What to write down",
+  "Seconds": "Seconds",
+  "How close": "How close",
+  "Not saved: use 1 to 60 seconds, and check that the face helper is running.": "Not saved: use 1 to 60 seconds, and check that the face helper is running."
  }
 }

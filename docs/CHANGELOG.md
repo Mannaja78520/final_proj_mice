@@ -39,6 +39,10 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Problem:* the face app kept pictures on /api/look, so the camera sender stopped after one frame.
   - *Method:* MICE sends keep=false unless an admin ticks that camera; the answer must still say kept: false.
   - *By:* 2026-12-25 06:57 claude - Face pictures from the event cameras are not kept unless an admin switches it on per camera (Faces page)
+- Faces: mark who stops to look in the sighting log, per camera — `faces`
+  - *Problem:* somebody walking past a camera was logged the same as somebody who stopped to look.
+  - *Method:* per camera choose everyone, everyone plus a second file ending _engaged (default), or only those; seconds (start 3) and closeness adjustable on the Faces page. Web skills: webapp-design, impeccable, agent-browser, break-ui, fix-layout-shift Web proof: /app/faces/#follow from this branch with made-up data, agent-browser at 390 px: chose Only who stops to look, typed 5 seconds, both saved and the page showed Saved., page width 390, console errors 0. Playwright at 360, 768 and 1440 px with a long Thai camera name: it wraps, no sideways scroll. The block appears only after camera data arrives, below the other content.
+  - *By:* 2026-12-25 13:30 claude - Faces: mark who stops to look in the sighting log, per camera
 - Hub can say who the face app sees at one camera — `camera`
   - *Problem:* the Cameras page had no way to ask who was in front of one camera.
   - *Method:* GET /api/cameras/people gives counts to everyone and names with codenames after log in; no picture is sent a second time.
