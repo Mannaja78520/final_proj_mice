@@ -90,6 +90,19 @@
   "This PC only.": "仅保存在本机。",
   "Not saved: that folder is not on this PC, or the face helper is not running.": "未保存：本机没有该文件夹，或人脸助手未运行。",
   "Reading…": "读取中…",
-  "The face helper is not running on this PC.": "本机的人脸助手未运行。"
+  "The face helper is not running on this PC.": "本机的人脸助手未运行。",
+  "Who counts as stopping to look": "怎样算停下来看",
+  "Somebody stops to look when a camera sees their face without a break for the seconds you set. Their file ends in": "摄像头在设定的秒数内连续看到同一张脸，就算停下来看。此人的文件名以此结尾：",
+  ". This works for cameras that MICE looks through itself.": "。仅适用于由 MICE 自己查看的摄像头。",
+  "Everyone": "所有人",
+  "Everyone, and mark who stops to look": "所有人，并标记停下来看的人",
+  "Only who stops to look": "只记停下来看的人",
+  "Any distance": "任何距离",
+  "Close to the camera": "靠近摄像头",
+  "Very close to the camera": "非常靠近摄像头",
+  "What to write down": "记录内容",
+  "Seconds": "秒数",
+  "How close": "需要多近",
+  "Not saved: use 1 to 60 seconds, and check that the face helper is running.": "未保存：请填 1 到 60 秒，并确认人脸助手正在运行。"
  }
 }

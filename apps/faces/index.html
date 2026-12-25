@@ -112,6 +112,11 @@ p.warn{color:var(--warn)}
       <button id="lSave" disabled onclick="saveLogStore()">Save folder</button>
     </div>
     <span class="statline" id="lStat" role="status" aria-live="polite">Reading…</span>
+    <div id="lCams" style="margin-top:var(--sp-4)" hidden>
+      <h3>Who counts as stopping to look</h3>
+      <p class="mini">Somebody stops to look when a camera sees their face without a break for the seconds you set. Their file ends in <b>_engaged</b>. This works for cameras that MICE looks through itself.</p>
+      <div id="lList"></div>
+    </div>
   </div>
   <div id="wSrcs" class="tech" style="margin-top:var(--sp-4)" hidden>
     <p class="mini">What each source can report:</p>
@@ -515,9 +520,79 @@ function showLogStore(d, saved){
   document.getElementById("lSave").disabled = false;
   if (saved || (!logLoaded && document.activeElement !== box)) box.value = d.copyTo || "";
   logLoaded = true;
+  if (d.cameras) { logRules = d; drawLogCams(); }
   if (d.copyError) return line("lStat", "The copy is failing; it is tried again every minute.", "err");
   if (d.error) return line("lStat", "The disk is nearly full or cannot be written.", "err");
   line("lStat", d.copyTo ? "A second copy goes to that folder." : "This PC only.", "ok");
+}
+// The cameras come with the picture switches, what each one writes with the log.
+let logNames = [], logRules = null, logDrawn = "";
+function drawLogCams(){
+  if (!logRules || !logNames.length) return;
+  const drawn = JSON.stringify([logNames, logRules]);
+  const list = document.getElementById("lList");
+  if (drawn === logDrawn || list.contains(document.activeElement)) return;
+  logDrawn = drawn;
+  list.textContent = "";
+  const select = (pairs, value) => {
+    const s = document.createElement("select");
+    for (const [v, words] of pairs) s.add(new Option(words, v));
+    if (!pairs.some(p => String(p[0]) === String(value))) s.add(new Option(String(value), value));
+    s.value = String(value);
+    return s;
+  };
+  const field = (words, input) => {
+    const label = document.createElement("label");
+    label.style.cssText = "display:flex;flex-direction:column;gap:var(--sp-1);min-width:0;max-width:100%";
+    const span = document.createElement("span");
+    span.className = "mini";
+    span.textContent = words;
+    input.style.maxWidth = "100%";
+    label.append(span, input);
+    return label;
+  };
+  for (const name of logNames) {
+    const rule = {...logRules.defaults, ...logRules.cameras[name]};
+    const set = document.createElement("fieldset");
+    set.style.cssText = "border:0;padding:0;margin:var(--sp-2) 0 0;min-width:0";
+    const cam = document.createElement("legend");
+    cam.style.cssText = "font-weight:600;overflow-wrap:anywhere";
+    cam.textContent = name;
+    const mode = select([["all", "Everyone"], ["tag", "Everyone, and mark who stops to look"],
+                         ["only", "Only who stops to look"]], rule.mode);
+    const seconds = document.createElement("input");
+    seconds.type = "number";
+    seconds.min = 1;
+    seconds.max = 60;
+    seconds.value = rule.seconds;
+    seconds.style.width = "6rem";
+    const size = select([[0, "Any distance"], [0.15, "Close to the camera"],
+                         [0.3, "Very close to the camera"]], rule.size);
+    const save = async () => {
+      const a = await MICE.Api.post("/api/faces/log-store", {camera: name, mode: mode.value,
+        seconds: Number(seconds.value), size: Number(size.value)});
+      if (a.ok) {
+        logRules = a.data;
+        return line("lRule", "Saved.", "ok");
+      }
+      line("lRule", a.needLogin ? "Sign in on the hub page first."
+           : "Not saved: use 1 to 60 seconds, and check that the face helper is running.", "warn");
+    };
+    mode.onchange = seconds.onchange = size.onchange = save;
+    const row = document.createElement("div");
+    row.className = "row";
+    row.style.flexWrap = "wrap";
+    row.append(field("What to write down", mode), field("Seconds", seconds), field("How close", size));
+    set.append(cam, row);
+    list.append(set);
+  }
+  const stat = document.createElement("span");
+  stat.className = "statline";
+  stat.id = "lRule";
+  stat.setAttribute("role", "status");
+  stat.hidden = true;
+  list.append(stat);
+  document.getElementById("lCams").hidden = false;
 }
 async function loadLogStore(){
   if (logHold) return;
@@ -549,6 +624,8 @@ async function loadKeep(look){
   }
   const on = k.data.cameras || [];
   const names = [...new Set([...look.map(c => c.camera), ...on])];
+  logNames = names;
+  drawLogCams();
   const drawn = JSON.stringify(names);
   if (drawn === keepDrawn) {
     // Same cameras: only move the ticks. Redrawing would take the focus away.
