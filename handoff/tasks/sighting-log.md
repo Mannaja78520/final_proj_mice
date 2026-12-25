@@ -7,9 +7,9 @@ Conversation:
 Lease-until:
 Status: doing
 Waiting-for:
-Updated: 2026-12-25 10:12 +0700
+Updated: 2026-12-25 10:23 +0700
 Branch: claude/sighting-log
-Last commit: 0387a6cc
+Last commit: 42a7b51b
 Plan: -
 
 ## Goal
@@ -63,33 +63,33 @@ Baseline: 837c9596
 | --- | --- | --- | --- | --- |
 | `.gitignore` | - | modified | not run | 0387a6cc |
 | `apps/faces/friend_api.py` | - | modified | not run | 0387a6cc |
-| `apps/faces/help/en.html` | - | modified | not run | uncommitted |
-| `apps/faces/help/ja.html` | - | modified | not run | uncommitted |
-| `apps/faces/help/th.html` | - | modified | not run | uncommitted |
-| `apps/faces/help/zh.html` | - | modified | not run | uncommitted |
-| `apps/faces/index.html` | - | modified | not run | uncommitted |
-| `apps/faces/lang/en.json` | - | modified | not run | uncommitted |
-| `apps/faces/lang/ja.json` | - | modified | not run | uncommitted |
-| `apps/faces/lang/th.json` | - | modified | not run | uncommitted |
-| `apps/faces/lang/zh.json` | - | modified | not run | uncommitted |
+| `apps/faces/help/en.html` | - | modified | not run | 471b9395 |
+| `apps/faces/help/ja.html` | - | modified | not run | 471b9395 |
+| `apps/faces/help/th.html` | - | modified | not run | 471b9395 |
+| `apps/faces/help/zh.html` | - | modified | not run | 471b9395 |
+| `apps/faces/index.html` | - | modified | not run | 471b9395 |
+| `apps/faces/lang/en.json` | - | modified | not run | 471b9395 |
+| `apps/faces/lang/ja.json` | - | modified | not run | 471b9395 |
+| `apps/faces/lang/th.json` | - | modified | not run | 471b9395 |
+| `apps/faces/lang/zh.json` | - | modified | not run | 471b9395 |
 | `apps/faces/look.py` | - | modified | not run | 0387a6cc |
-| `apps/faces/service.py` | - | modified | not run | uncommitted |
-| `apps/faces/sight_log.py` | - | added | not run | uncommitted |
-| `docs/CHANGELOG.md` | - | modified | not run | uncommitted |
-| `docs/HUB_API.md` | - | modified | not run | uncommitted |
-| `docs/changelog/entries/2026-12-25-sighting-log.md` | - | added | not run | uncommitted |
-| `docs/changelog/looks/sighting-log.json` | - | added | not run | uncommitted |
-| `docs/friend/reconize_help_package/help/en.html` | - | modified | not run | uncommitted |
-| `docs/friend/reconize_help_package/help/ja.html` | - | modified | not run | uncommitted |
-| `docs/friend/reconize_help_package/help/th.html` | - | modified | not run | uncommitted |
-| `docs/friend/reconize_help_package/help/zh.html` | - | modified | not run | uncommitted |
+| `apps/faces/service.py` | - | modified | not run | 471b9395 |
+| `apps/faces/sight_log.py` | - | added | not run | 471b9395 |
+| `docs/CHANGELOG.md` | - | modified | not run | 42a7b51b |
+| `docs/HUB_API.md` | - | modified | not run | 471b9395 |
+| `docs/changelog/entries/2026-12-25-sighting-log.md` | - | added | not run | 42a7b51b |
+| `docs/changelog/looks/sighting-log.json` | - | added | not run | 471b9395 |
+| `docs/friend/reconize_help_package/help/en.html` | - | modified | not run | 471b9395 |
+| `docs/friend/reconize_help_package/help/ja.html` | - | modified | not run | 471b9395 |
+| `docs/friend/reconize_help_package/help/th.html` | - | modified | not run | 471b9395 |
+| `docs/friend/reconize_help_package/help/zh.html` | - | modified | not run | 471b9395 |
 | `docs/systems/app-faces.md` | - | modified | not run | 0387a6cc |
 | `docs/systems/qc.md` | - | modified | not run | 0387a6cc |
-| `main_python/api_index.json` | - | modified | not run | uncommitted |
-| `main_python/hub_api_faces.py` | - | modified | not run | uncommitted |
-| `main_python/hub_auth.py` | - | modified | not run | uncommitted |
-| `qc/checks/check_faces_sight_log.py` | - | added | not run | uncommitted |
-| `qc/checks/check_friend_api.py` | - | modified | not run | uncommitted |
+| `main_python/api_index.json` | - | modified | not run | 471b9395 |
+| `main_python/hub_api_faces.py` | - | modified | not run | 471b9395 |
+| `main_python/hub_auth.py` | - | modified | not run | 471b9395 |
+| `qc/checks/check_faces_sight_log.py` | - | added | not run | 471b9395 |
+| `qc/checks/check_friend_api.py` | - | modified | not run | 471b9395 |
 
 <One latest row per owned source/generated/test/config/doc file, including additions,
 deletions and renames. Use exact paths; link evidence and label quick/full or
