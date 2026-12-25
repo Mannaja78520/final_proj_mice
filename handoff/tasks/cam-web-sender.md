@@ -1,15 +1,15 @@
 # Another computer's browser sends its camera to the hub
 
 <!-- header lines are written by the program (new / claim / renew / sync); add no other line or field here -->
-Owner: claude-thread-camweb
+Owner:
 Kind: project
 Conversation: camweb-1225
-Lease-until: 2026-12-25 14:08 +0700
+Lease-until:
 Status: doing
 Waiting-for:
-Updated: 2026-12-25 13:39 +0700
+Updated: 2026-12-25 15:11 +0700
 Branch: claude/cam-web-sender
-Last commit: 38f73602
+Last commit: 950063e5
 Plan: -
 
 ## Goal
@@ -55,37 +55,40 @@ Plan: -
 
 ## File status
 <!-- written by tools/handoff.py sync; you write only the Change and Verification cells -->
-Baseline: 63a4fd4f
+Baseline: dc0b2e97
 
 | File | Change | State | Verification | Commit |
 | --- | --- | --- | --- | --- |
-| `apps/camera/app.js` | camera sender feature | modified | QC --changed 3589 pass, changelog check rerun green; fake-camera browser test | 38f73602 |
-| `apps/camera/cam_sources.py` | camera sender feature | modified | QC --changed 3589 pass, changelog check rerun green; fake-camera browser test | 38f73602 |
-| `apps/camera/cam_stream.py` | camera sender feature | modified | QC --changed 3589 pass, changelog check rerun green; fake-camera browser test | 38f73602 |
-| `apps/camera/cam_web.py` | camera sender feature | added | QC --changed 3589 pass, changelog check rerun green; fake-camera browser test | 38f73602 |
-| `apps/camera/help/en.html` | camera sender feature | modified | QC --changed 3589 pass, changelog check rerun green; fake-camera browser test | 38f73602 |
-| `apps/camera/help/ja.html` | camera sender feature | modified | QC --changed 3589 pass, changelog check rerun green; fake-camera browser test | 38f73602 |
-| `apps/camera/help/th.html` | camera sender feature | modified | QC --changed 3589 pass, changelog check rerun green; fake-camera browser test | 38f73602 |
-| `apps/camera/help/zh.html` | camera sender feature | modified | QC --changed 3589 pass, changelog check rerun green; fake-camera browser test | 38f73602 |
-| `apps/camera/index.html` | camera sender feature | modified | QC --changed 3589 pass, changelog check rerun green; fake-camera browser test | 38f73602 |
-| `apps/camera/index.template.html` | camera sender feature | modified | QC --changed 3589 pass, changelog check rerun green; fake-camera browser test | 38f73602 |
-| `apps/camera/lang/ja.json` | camera sender feature | modified | QC --changed 3589 pass, changelog check rerun green; fake-camera browser test | 38f73602 |
-| `apps/camera/lang/th.json` | camera sender feature | modified | QC --changed 3589 pass, changelog check rerun green; fake-camera browser test | 38f73602 |
-| `apps/camera/lang/zh.json` | camera sender feature | modified | QC --changed 3589 pass, changelog check rerun green; fake-camera browser test | 38f73602 |
-| `apps/camera/send.html` | camera sender feature | added | QC --changed 3589 pass, changelog check rerun green; fake-camera browser test | 38f73602 |
-| `docs/CHANGELOG.md` | camera sender feature | modified | QC --changed 3589 pass, changelog check rerun green; fake-camera browser test | 38f73602 |
-| `docs/HUB_API.md` | camera sender feature | modified | QC --changed 3589 pass, changelog check rerun green; fake-camera browser test | 38f73602 |
-| `docs/changelog/entries/2026-12-25-cam-web-sender.md` | camera sender feature | added | QC --changed 3589 pass, changelog check rerun green; fake-camera browser test | 38f73602 |
-| `docs/systems.json` | camera sender feature | modified | QC --changed 3589 pass, changelog check rerun green; fake-camera browser test | 38f73602 |
-| `docs/systems/app-camera.md` | camera sender feature | modified | QC --changed 3589 pass, changelog check rerun green; fake-camera browser test | 38f73602 |
-| `docs/systems/hub-media.md` | camera sender feature | modified | QC --changed 3589 pass, changelog check rerun green; fake-camera browser test | 38f73602 |
-| `docs/systems/qc.md` | camera sender feature | modified | QC --changed 3589 pass, changelog check rerun green; fake-camera browser test | 38f73602 |
-| `main_python/api_index.json` | camera sender feature | modified | QC --changed 3589 pass, changelog check rerun green; fake-camera browser test | 38f73602 |
-| `main_python/hub_api_cameras.py` | camera sender feature | modified | QC --changed 3589 pass, changelog check rerun green; fake-camera browser test | 38f73602 |
-| `main_python/hub_auth.py` | camera sender feature | modified | QC --changed 3589 pass, changelog check rerun green; fake-camera browser test | 38f73602 |
-| `main_python/hub_https.py` | camera sender feature | added | QC --changed 3589 pass, changelog check rerun green; fake-camera browser test | 38f73602 |
-| `main_python/main.py` | camera sender feature | modified | QC --changed 3589 pass, changelog check rerun green; fake-camera browser test | 38f73602 |
-| `qc/checks/check_camera_web.py` | camera sender feature | added | QC --changed 3589 pass, changelog check rerun green; fake-camera browser test | 38f73602 |
+| `apps/camera/app.js` | camera sender feature | modified | QC --changed 3589 pass, changelog check rerun green; fake-camera browser test | 39d8ca39 |
+| `apps/camera/cam_sources.py` | camera sender feature | modified | QC --changed 3589 pass, changelog check rerun green; fake-camera browser test | 8c7e53aa |
+| `apps/camera/cam_stream.py` | camera sender feature | modified | QC --changed 3589 pass, changelog check rerun green; fake-camera browser test | 8c7e53aa |
+| `apps/camera/cam_web.py` | camera sender feature | added | QC --changed 3589 pass, changelog check rerun green; fake-camera browser test | d8fb02f6 |
+| `apps/camera/help/en.html` | camera sender feature | modified | QC --changed 3589 pass, changelog check rerun green; fake-camera browser test | 8c7e53aa |
+| `apps/camera/help/ja.html` | camera sender feature | modified | QC --changed 3589 pass, changelog check rerun green; fake-camera browser test | 8c7e53aa |
+| `apps/camera/help/th.html` | camera sender feature | modified | QC --changed 3589 pass, changelog check rerun green; fake-camera browser test | 8c7e53aa |
+| `apps/camera/help/zh.html` | camera sender feature | modified | QC --changed 3589 pass, changelog check rerun green; fake-camera browser test | 8c7e53aa |
+| `apps/camera/index.html` | camera sender feature | modified | QC --changed 3589 pass, changelog check rerun green; fake-camera browser test | 39d8ca39 |
+| `apps/camera/index.template.html` | camera sender feature | modified | QC --changed 3589 pass, changelog check rerun green; fake-camera browser test | d8fb02f6 |
+| `apps/camera/lang/ja.json` | camera sender feature | modified | QC --changed 3589 pass, changelog check rerun green; fake-camera browser test | 39d8ca39 |
+| `apps/camera/lang/th.json` | camera sender feature | modified | QC --changed 3589 pass, changelog check rerun green; fake-camera browser test | 39d8ca39 |
+| `apps/camera/lang/zh.json` | camera sender feature | modified | QC --changed 3589 pass, changelog check rerun green; fake-camera browser test | 39d8ca39 |
+| `apps/camera/send.html` | camera sender feature | added | QC --changed 3589 pass, changelog check rerun green; fake-camera browser test | 39d8ca39 |
+| `apps/camera/watch.html` | - | modified | not run | 39d8ca39 |
+| `docs/CHANGELOG.md` | camera sender feature | modified | QC --changed 3589 pass, changelog check rerun green; fake-camera browser test | 6cf74697 |
+| `docs/HUB_API.md` | camera sender feature | modified | QC --changed 3589 pass, changelog check rerun green; fake-camera browser test | 8c7e53aa |
+| `docs/changelog/entries/2026-12-25-cam-web-sender.md` | camera sender feature | added | QC --changed 3589 pass, changelog check rerun green; fake-camera browser test | 6cf74697 |
+| `docs/changelog/looks/cam-web-sender.json` | - | added | not run | 950063e5 |
+| `docs/systems.json` | camera sender feature | modified | QC --changed 3589 pass, changelog check rerun green; fake-camera browser test | 8c7e53aa |
+| `docs/systems/app-camera.md` | camera sender feature | modified | QC --changed 3589 pass, changelog check rerun green; fake-camera browser test | uncommitted |
+| `docs/systems/hub-media.md` | camera sender feature | modified | QC --changed 3589 pass, changelog check rerun green; fake-camera browser test | uncommitted |
+| `docs/systems/qc.md` | camera sender feature | modified | QC --changed 3589 pass, changelog check rerun green; fake-camera browser test | d8fb02f6 |
+| `main_python/api_index.json` | camera sender feature | modified | QC --changed 3589 pass, changelog check rerun green; fake-camera browser test | 8c7e53aa |
+| `main_python/hub_api_cameras.py` | camera sender feature | modified | QC --changed 3589 pass, changelog check rerun green; fake-camera browser test | 8c7e53aa |
+| `main_python/hub_auth.py` | camera sender feature | modified | QC --changed 3589 pass, changelog check rerun green; fake-camera browser test | 8c7e53aa |
+| `main_python/hub_https.py` | camera sender feature | added | QC --changed 3589 pass, changelog check rerun green; fake-camera browser test | 39d8ca39 |
+| `main_python/main.py` | camera sender feature | modified | QC --changed 3589 pass, changelog check rerun green; fake-camera browser test | 39d8ca39 |
+| `qc/checks/check_camera_web.py` | camera sender feature | added | QC --changed 3589 pass, changelog check rerun green; fake-camera browser test | 39d8ca39 |
+| `qc/lib/qc.py` | - | modified | not run | 39d8ca39 |
 
 <One latest row per owned source/generated/test/config/doc file, including additions,
 deletions and renames. Use exact paths; link evidence and label quick/full or
@@ -134,3 +137,5 @@ Plan decision: claude-thread-camweb - 2026-12-25, go on with all five round 2 po
 3. check_camera_web sets MICE_HTTPS_PORT only after start_hub, so main() writes no certificate into the tree.
 4. The check clears `cam_web._senders` in `finally`.
 5. No rename code in `look.sync` any more, so no rename test is claimed.
+
+Last diff review (gemini via agy, 2026-12-25): (1) "handshake runs on the accept thread" is wrong, the socket is wrapped with do_handshake_on_connect=False; (2) true: os.chmod does not restrict key.pem on Windows, the key is protected only by the data folder rights (self-signed LAN certificate, not changed).
