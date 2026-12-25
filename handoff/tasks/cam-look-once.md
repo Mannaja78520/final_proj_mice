@@ -1,16 +1,16 @@
 # Watcher looks at one camera once
 
 <!-- header lines are written by the program (new / claim / renew / sync); add no other line or field here -->
-Owner: claude
+Owner:
 Queue-reason: wake
 Queue: auto
 Tier: normal
 Kind: project
 Conversation: auto-202612250152
-Lease-until: 2026-12-25 09:37 +0700
-Status: doing
+Lease-until:
+Status: done
 Waiting-for:
-Updated: 2026-12-25 08:52 +0700
+Updated: 2026-12-25 08:58 +0700
 Branch: claude/cam-look-once
 Last commit: -
 Plan: -
