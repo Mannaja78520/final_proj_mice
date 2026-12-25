@@ -19,6 +19,9 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
 - The playful voice manner teases with prepared lines — `voice`
   - *Numbers:* unseen small talk 3 of 10 matched, information 10 of 10 left to the model, 0 wrong matches (docs/experiments/experiment-records.md). Web skills: webapp-design, impeccable, agent-browser, break-ui, fix-layout-shift Web proof: /app/voice/ on the demo hub, 390, 768 and 1280 px, console errors 5 (all 503, the demo hub has no voice helper), typed a question, pressed Ask with a stubbed prepared-line answer: badge says prepared line, page width overflow 0, layout shift at most 0.002. Seen and not from this change: a very long unbroken word leaves the answer card.
   - *By:* 2026-12-25 02:12 claude - The playful voice manner teases with prepared lines
+- Make a voice from a sound file on the Voice page — `voice`
+  - *Numbers:* synthetic test voices, check 0.3-0.5 s, save 15-20 s, first line spoken 6.3 s; a man and a woman in one file was warned about, two women with close pitch was not. Web skills: webapp-design, impeccable, agent-browser, break-ui, fix-layout-shift Web proof: /app/voice/ section and the four Help pages on the demo hub, phone 390 and desktop 1280 px, review fields forced visible: long name wraps, buttons stay inside the box, console errors 3 or fewer (all 503, the demo hub has no voice helper).
+  - *By:* 2026-12-25 03:44 claude - Voice: add a voice from a sound file
 - Face pictures from the event cameras are not kept unless an admin switches it on per camera (Faces page) — `faces`
   - *Problem:* the face app kept pictures on /api/look, so the camera sender stopped after one frame.
   - *Method:* MICE sends keep=false unless an admin ticks that camera; the answer must still say kept: false.
@@ -45,6 +48,11 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
 - AI helpers write no more code than a task needs — `rules`
   - *Numbers:* the effect of this short rule is not measured; baseline is in docs/experiments/experiment-records.md (2026-12-25).
   - *By:* 2026-12-25 10:05 claude - AI helpers write no more code than a task needs
+- Codex helpers get a short task brief, not a copy of the whole chat — `tools`
+  - *Problem:* Codex copied the whole chat to 9 of 10 helpers on 2026-12-20; the rule was one clause inside a model list.
+  - *Method:* A rule of its own at the top of the Codex section: fork_turns="none" and a brief with goal, files, must-not, done-when.
+  - *Numbers:* Before: helper start about 118k tokens copied, 22k fresh. After: not measured until Codex is back (2026-12-27).
+  - *By:* 2026-12-25 06:54 claude - Codex helpers get a short task brief, not a copy of the whole chat
 - The handoff board is shorter: finished tasks are counted once, not listed one by one — `tools`
   - *Problem:* every AI reads the board many times, and finished tasks filled it with one line each.
   - *Method:* the short board keeps only the count; `board --all` still lists each one.
