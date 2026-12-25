@@ -98,6 +98,13 @@
    "file": "hub_api_cameras.py"
   },
   {
+   "path": "/api/cameras/push",
+   "method": "POST",
+   "what": "",
+   "params": [],
+   "file": "hub_api_cameras.py"
+  },
+  {
    "path": "/api/cameras/remove",
    "method": "GET",
    "what": "",
@@ -120,6 +127,13 @@
   },
   {
    "path": "/api/cameras/virtual",
+   "method": "GET",
+   "what": "",
+   "params": [],
+   "file": "hub_api_cameras.py"
+  },
+  {
+   "path": "/api/cameras/web",
    "method": "GET",
    "what": "",
    "params": [],

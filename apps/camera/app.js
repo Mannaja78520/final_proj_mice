@@ -27,6 +27,11 @@ class CameraApp extends (window.MICE && window.MICE.App ? window.MICE.App : Obje
     if (window.MICELogin) {
       window.MICELogin.mount(this.$('loginHere'));
     }
+    fetch('/api/cameras/web').then(r => r.json()).then(d => {
+      if (!d.url) return;
+      this.$('otherLink').textContent = this.$('otherLink').href = d.url;
+      this.$('otherDevice').hidden = false;
+    }).catch(() => {});
     const gone = e => {
       if (e.detail && e.detail.authed) document.querySelectorAll('.need-login').forEach(n => n.remove());
     };
@@ -170,7 +175,7 @@ class CameraApp extends (window.MICE && window.MICE.App ? window.MICE.App : Obje
         (live ? `<label class="vcam-lbl"><input type="checkbox" class="vcam"> Share as virtual camera (Discord / Zoom / Teams / OBS)</label>` : '') +
         `<span class="mini">In use right now:</span> <b>${c.viewers || 0}</b>` +
         (c.kind === 'esp32' ? `<a href="/mod?dev=${enc}">settings</a>` : '') +
-        (c.kind !== 'esp32' ? `<label>How is it mounted? <select class="turn">` +
+        (c.kind !== 'esp32' && c.kind !== 'web' ? `<label>How is it mounted? <select class="turn">` +
           `<option value="0">Straight</option><option value="90">On its side (turn the picture right)</option>` +
           `<option value="270">On its side (turn the picture left)</option><option value="180">Upside down</option></select></label>` : '') +
         (c.removable ? `<button class="secondary rm">Remove</button>` : '') +

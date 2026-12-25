@@ -127,6 +127,7 @@ import children                                            # noqa: E402
 import extensions                                          # noqa: E402
 import web_apps                                            # noqa: E402
 import hub_auth                                            # noqa: E402
+import hub_https                                           # noqa: E402
 import hub_pair                                            # noqa: E402
 import hub_questions                                       # noqa: E402
 import partner_launch
@@ -3512,6 +3513,16 @@ def main():
         # type an address that reaches the OTHER machine.
         print("  short name    -> http://%s/   (no port to type)"
               % NAME_SERVER[0].name)
+    # HTTPS, only so another device's browser may use its camera (send.html). The
+    # real hub, or a check that names a port: a QC hub must not take 8443.
+    https_port = int(os.environ.get("MICE_HTTPS_PORT") or 0)
+    if not https_port and not os.environ.get("MICE_HUB_AUTH") and (
+            mode.app["id"] == "camera" if mode else PORT == 8642):
+        https_port = 8443
+    if https_port:
+        why = hub_https.start(HOST, https_port, Handler, Path(DATA) / ".local" / "https",
+                              [NAME_SERVER[0].name] if NAME_SERVER[0] else [], lan_ips)
+        print("  camera page   -> %s" % (hub_https.sender_url() or "not available: " + why))
     if mode:
         print("%s is running by itself (no hub needed) - other apps that run on this PC "
               "are found and joined automatically." % mode.app["name"])

@@ -13,6 +13,8 @@
     GET  /api/cameras/virtual        virtual camera status and driver readiness
     POST /api/cameras/virtual        {dev, on}            (login, default OFF)
     GET  /api/cameras/health         versioned camera app status/health (standalone or integrated)
+    POST /api/cameras/push?id=&name= one JPEG from another device's browser (login)
+    GET  /api/cameras/web            the https address that device opens (send.html)
 
 Pictures are not here: any camera in the list is watched at
 /api/dev/cam.stream?dev=<dev> (live) and /api/dev/cam.jpg?dev=<dev> (one
@@ -25,6 +27,8 @@ import time
 
 import cam_relay
 import cam_sources
+import cam_web
+import hub_https
 import camera_share
 import virtual_cam
 
@@ -129,6 +133,18 @@ class CamerasRoutes:
                 port=getattr(_hub, "PORT", 0),
                 standalone=is_standalone,
                 extra={"virtualCamera": bool(virtual_cam.status().get("active"))}))
+        if path == "/api/cameras/push" and method == "POST":
+            sid, name = ((q.get(k) or [""])[0][:200] for k in ("id", "name"))
+            try:
+                jpeg = self.body(limit=cam_web.MAX_FRAME)
+            except ValueError as e:
+                return self.send_err(str(e), 413)
+            why = cam_web.push(sid, name, jpeg)
+            if why:
+                return self.send_err(why)
+            return self.send_json({"ok": True})
+        if path == "/api/cameras/web" and method == "GET":
+            return self.send_json({"ok": True, "url": hub_https.sender_url()})
         if method != "POST" or path not in ("/api/cameras/add", "/api/cameras/remove",
                                              "/api/cameras/face", "/api/cameras/turn",
                                              "/api/cameras/virtual", "/api/cameras/live",
