@@ -27,6 +27,10 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Method:* tools/task_cost.py shows added code, commits and Claude tokens per merged pull request.
   - *Numbers:* baseline in docs/experiments/experiment-records.md.
   - *By:* 2026-12-25 10:49 claude - Tokens per merged pull request can be measured
+- Who was seen at which camera, saved as folders — `faces`
+  - *Problem:* nobody could check afterwards whether the face app had named the right person.
+  - *Method:* each sighting is one file in cctv/activity/camera/person, on this PC; pictures only for cameras with the keep-picture switch on. A new box on the Faces page can also copy the log to a second folder, such as a Google Drive for desktop folder (off by default, nothing is deleted). Web skills: impeccable, break-ui, fix-layout-shift, webapp-design, agent-browser Web proof: apps/faces/index.html#follow, 390 and 1280 px, console errors 1 per width (demo hub has no POST), clicked Save folder in a browser harness with a long Thai path, a bad folder and an empty box
+  - *By:* 2026-12-25 09:44 claude - Who was seen at which camera, saved as folders
 - Face pictures from the event cameras are not kept unless an admin switches it on per camera (Faces page) — `faces`
   - *Problem:* the face app kept pictures on /api/look, so the camera sender stopped after one frame.
   - *Method:* MICE sends keep=false unless an admin ticks that camera; the answer must still say kept: false.

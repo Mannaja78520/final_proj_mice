@@ -117,6 +117,8 @@ SKIP_DIRS = {".git", ".pio", "__pycache__", "node_modules",
              ".vscode", "dist", "build",
              # _out  what tools and tests write on one PC (config/layout.json)
              "_out", ".local", "results",
+             # who was seen where (apps/faces/sight_log.py): this PC's own records
+             "cctv",
              # .claude  this machine's Claude Code settings and permissions.
              # Staging's copy is stale the moment it is made, and promoting it
              # put an old permissions file over the live one. Machine-local

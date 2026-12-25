@@ -52,6 +52,7 @@ A `-` in the table means the code has no comment for that URL yet.
 | GET | `/api/faces/enroll/check` | - | alias | hub_api_faces.py |
 | GET | `/api/faces/enroll/link` | - | - | hub_api_faces.py |
 | GET | `/api/faces/keep` | - | - | hub_api_faces.py |
+| GET | `/api/faces/log-store` | - | - | hub_api_faces.py |
 | GET | `/api/faces/present` | - | - | hub_api_faces.py |
 | GET | `/api/faces/start` | - | only | hub_api_faces.py |
 | GET | `/api/faces/state` | - | - | hub_api_faces.py |

@@ -1,7 +1,8 @@
 {
  "strings": {
   "Face pictures from these cameras": "Face pictures from these cameras",
-  "Off: the face app looks and keeps no picture. On: it may keep pictures of the faces it sees.": "Off: the face app looks and keeps no picture. On: it may keep pictures of the faces it sees.",
+  "Off: the face app looks and keeps no picture. On: it may keep pictures of the faces it sees, and each sighting in the log gets a picture.": "Off: the face app looks and keeps no picture. On: it may keep pictures of the faces it sees, and each sighting in the log gets a picture.",
+  "Who was seen, where and when is always written on this PC, in the folder": "Who was seen, where and when is always written on this PC, in the folder",
   "Let the face app keep pictures from": "Let the face app keep pictures from",
   "Saved.": "Saved.",
   "Sign in on the hub page first.": "Sign in on the hub page first.",
@@ -57,15 +58,26 @@
   "the address must start with https://script.google.com/": "the address must start with https://script.google.com/",
   "add the web app address first": "add the web app address first",
   "could not save the setting: {}": "could not save the setting: {}",
-    "(new: not set up yet)": "(new: not set up yet)",
-    "Its own words (empty uses the words above)": "Its own words (empty uses the words above)",
-    "These are the words the rig uses now.": "These are the words the rig uses now.",
-    "When they arrive": "When they arrive",
-    "When they leave": "When they leave",
-    "Yes - the rig sees who arrives.": "Yes - the rig sees who arrives.",
-    "already came today": "already came today",
-    "first time today": "first time today",
-    "somebody it does not know": "somebody it does not know",
-    "today so far: {}": "today so far: {}"
-  }
+  "(new: not set up yet)": "(new: not set up yet)",
+  "Its own words (empty uses the words above)": "Its own words (empty uses the words above)",
+  "These are the words the rig uses now.": "These are the words the rig uses now.",
+  "When they arrive": "When they arrive",
+  "When they leave": "When they leave",
+  "Yes - the rig sees who arrives.": "Yes - the rig sees who arrives.",
+  "already came today": "already came today",
+  "first time today": "first time today",
+  "somebody it does not know": "somebody it does not know",
+  "today so far: {}": "today so far: {}",
+  "Where the sighting log is kept": "Where the sighting log is kept",
+  "It is always written on this PC first. To keep a second copy, paste a folder here, for example one inside Google Drive for desktop. Empty means this PC only. Nothing is deleted. Do not share that folder.": "It is always written on this PC first. To keep a second copy, paste a folder here, for example one inside Google Drive for desktop. Empty means this PC only. Nothing is deleted. Do not share that folder.",
+  "Copy to folder": "Copy to folder",
+  "Save folder": "Save folder",
+  "The copy is failing; it is tried again every minute.": "The copy is failing; it is tried again every minute.",
+  "The disk is nearly full or cannot be written.": "The disk is nearly full or cannot be written.",
+  "A second copy goes to that folder.": "A second copy goes to that folder.",
+  "This PC only.": "This PC only.",
+  "Not saved: that folder is not on this PC, or the face helper is not running.": "Not saved: that folder is not on this PC, or the face helper is not running.",
+  "Reading…": "Reading…",
+  "The face helper is not running on this PC.": "The face helper is not running on this PC."
+ }
 }

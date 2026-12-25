@@ -52,6 +52,7 @@ import peers                                             # noqa: E402,F401  (rul
 import camera_share                                      # noqa: E402
 import friend_api                                        # noqa: E402
 from face_history import HistoryCursor, local_when        # noqa: E402
+from sight_log import GAP_SECONDS, SightLog                # noqa: E402
 
 HERE = Path(__file__).resolve().parent
 # The tree this copy belongs to. A working copy runs its own copy of this file
@@ -178,6 +179,8 @@ class State:
         # A report a source was not known for, seen arriving (their feed
         # starts sending strangers): shown, so the screen stops promising less.
         self.seen_reports = set()
+        # Set by main(): the who-was-seen folders (sight_log.py).
+        self.sight_log = None
 
     def greet(self, event):
         """Hand one new arrival to the greeter, off this thread: the hub call
@@ -477,7 +480,7 @@ class State:
         stranger = friend_api.person(self.entry(), {})
         return self.sighting(ev["camera"], [stranger] * ev["faces"], "ws", ev["when"])
 
-    def sighting(self, camera, faces, source, when=""):
+    def sighting(self, camera, faces, source, when="", jpeg=None):
         """Who one camera sees in one frame -> the NEW arrivals among them.
 
         Kept per camera as the scene /present answers from. A face counts as
@@ -500,7 +503,14 @@ class State:
                     fresh.append(f)
                 sc["last"][key] = now
             sc["last"] = {k: v for k, v in sc["last"].items() if now - v <= hold * 6}
-            sc.update(at=now, when=stamp, faces=[dict(f) for f in faces], source=source)
+            sc.update(at=now, when=stamp, source=source,
+                      faces=[{k: v for k, v in f.items() if k != "codename"} for f in faces])
+        if self.sight_log is not None:
+            # The switch is read again: it may have gone off during the look.
+            if jpeg is not None and camera not in self.kept_cameras():
+                jpeg = None
+            for f in faces:
+                self.sight_log.see(camera, f, stamp, source, jpeg)
         out = []
         for f in fresh:
             ev = {"who": f.get("who") or "", "id": f.get("id") or "",
@@ -685,7 +695,12 @@ class State:
 
     def note(self, event):
         with self._events_lock:
-            return self._note(event)
+            got = self._note(event)
+        # Their own cameras. Ours are logged by sighting(), with the picture.
+        if (self.sight_log is not None and got and got.get("known")
+                and got.get("hasCamera") and got.get("source") != "look"):
+            self.sight_log.see(got.get("camera"), got, got.get("when"), got.get("source"))
+        return got
 
     def _note(self, event):
         """One arrival from any source, through the same door as the poll.
@@ -1145,7 +1160,7 @@ class Handler(BaseHTTPRequestHandler):
         """A website can point its own name at 127.0.0.1 (DNS rebinding) and then
         call us with no Origin. Face pictures and the picture switch answer only
         a request that asked for this PC by its own name."""
-        if path not in ("/players", "/plays", "/keep"):
+        if path not in ("/players", "/plays", "/keep", "/log-store"):
             return False
         try:
             host = urlparse("//" + (self.headers.get("Host") or "")).hostname
@@ -1226,6 +1241,9 @@ class Handler(BaseHTTPRequestHandler):
             return self._json(got, code)
         if path == "/keep":
             return self._json(*self.state.keep_settings())
+        if path == "/log-store":
+            log = self.state.sight_log
+            return self._json(log.view() if log else {"ok": False, "error": "no log"}, 200 if log else 503)
         if path in ("/enroll", "/enroll.html"):
             page = Path(__file__).resolve().parent / "enroll.html"
             if not page.is_file():
@@ -1305,6 +1323,11 @@ class Handler(BaseHTTPRequestHandler):
             return self._json(got, code)
         if path == "/keep":
             return self._json(*self.state.keep_settings(d))
+        if path == "/log-store":
+            if not self.state.sight_log:
+                return self._json({"ok": False, "error": "no log"}, 503)
+            return self._json(*self.state.sight_log.set_copy_to(
+                d.get("copyTo") if isinstance(d, dict) else None))
         if path == "/count":
             return self._json(dict({"ok": True}, **self.state.count_today()))
         if path == "/rules":
@@ -1364,6 +1387,10 @@ def main(argv=None):
 
     state = State(a.partner)
     state.port = port
+    state.sight_log = SightLog(
+        os.environ.get("MICE_FACES_LOG") or CODE / "cctv" / "activity", state.codenames,
+        float(((cfg or {}).get("look") or {}).get("logGapSeconds") or GAP_SECONDS),
+        os.environ.get("MICE_FACES_LOG_SETTINGS") or CODE / ".local" / "faces_log.json").start()
     state.greeter = rules.Greeter(hub=(cfg or {}).get("hub") or "http://127.0.0.1:8642")
     fired = Path(os.environ.get("MICE_FACES_FIRED") or (CODE / FIRED_FILE))
     milestones = rules.Milestones(fired, state.greeter.post)

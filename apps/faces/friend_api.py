@@ -157,8 +157,13 @@ def look(entry, token, jpeg, camera="", timeout=5.0, keep=False):
     # nothing is stored, and an answer that does not say so is not trusted.
     if not keep and got.get(a.get("kept") or "kept") is not False:
         return "kept", [], "the answer did not say kept: false"
-    faces = [person(entry, f) for f in (got.get(a.get("faces") or "faces") or [])
-             if isinstance(f, dict)]
+    faces = []
+    for raw in got.get(a.get("faces") or "faces") or []:
+        if isinstance(raw, dict):
+            # A code name rides along when their app has code names on.
+            code = str(raw.get("codename") or "")
+            faces.append(dict(person(entry, raw), codename=code) if code
+                         else person(entry, raw))
     return "ok", nearest_first(faces), "%s ms" % got.get(a.get("took") or "took_ms", "?")
 
 
