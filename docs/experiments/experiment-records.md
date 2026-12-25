@@ -4389,3 +4389,11 @@ Verdict: the full install, repeat and uninstall of the 24 December version **pas
 - CER with good reference clips: mostly under 7%, worst 26.5%. With a poor reference clip: up to 24.4%.
 - Licence: the base weights are CC BY-NC (no commercial use); the model card says cc-by-4.0. Treat as non-commercial until checked.
 - Verdict: works for a trial. Not made the default and not wired into the app. Audio stays on this PC (.local/voice_samples/persona-1225/f5-clone/); nothing listened to by a person yet.
+
+## 2026-12-25 One wait call instead of repeated status checks (claude, wait-for-1225)
+
+- Question: does `tools/wait_for.py` cut the turns spent asking "done yet?".
+- Before: one studied long RL case spent about 13% of its tokens on waiting and check turns (estimate from local logs, one case, not a mean).
+- First real uses: 2 waits on a pull request's checks (PR 711), one wake each, and both results were right (a red check, then the merge).
+- Not measured yet: the effect on total tokens. Compare after 2 weeks of use: share of calls that only check a running job, from the Claude session logs.
+- Way back: delete `tools/wait_for.py`, its check and the rule sentence.

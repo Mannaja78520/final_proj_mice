@@ -989,6 +989,7 @@
         "tools/land.py",
         "tools/batch_land.py",
         "tools/ci_qc.py",
+        "tools/wait_for.py",
         "config/batch_qc.json",
         "tools/snapshot.py",
         "tools/save_code_patch.py",

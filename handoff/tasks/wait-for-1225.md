@@ -32,9 +32,12 @@ Reuse checked: `qc/run_qc.py --done-file` and `gh pr checks --watch` exist; neit
 | `tools/wait_for.py` | new | done | check_wait_for | uncommitted |
 | `qc/checks/check_wait_for.py` | new | done | check_wait_for | uncommitted |
 | `docs/systems.json`, `docs/systems/` | owner of the tool | done | check_systems | uncommitted |
+| `docs/ai_rules/start_here.md`, `AI_RULES.md`, `CLAUDE.md`, `AGENTS.md`, `GEMINI.md`, `tools/shared_rules/checked.txt` | rule sentence | done | QC --changed | uncommitted |
+| `HANDOFF.md` | how to wait | done | QC --changed | uncommitted |
+| `docs/experiments/experiment-records.md`, `docs/changelog/entries/2026-12-25-wait-for.md`, `docs/CHANGELOG.md` | record | done | QC --changed | uncommitted |
 
 ## Next
-1. Plan review, rule sentence, QC, PR.
+1. QC, PR, merge. After 2 weeks: compare check-only calls in the logs.
 
 ## Blocked
 nothing
