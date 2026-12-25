@@ -1,11 +1,11 @@
 # Before a dispatch, check the AI's quota can hold a round of this task
 
 <!-- header lines are written by the program (new / claim / renew / sync); add no other line or field here -->
-Owner: claude
+Owner:
 Tier: normal
 Kind: project
 Conversation: quota-thread
-Lease-until: 2026-12-25 03:10 +0700
+Lease-until:
 Status: doing
 Waiting-for:
 Updated: 2026-12-25 02:38 +0700
