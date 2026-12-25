@@ -105,7 +105,7 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Method:* wait up to 5 s. This PC can also switch its own recorded voice on with voice/own_voice.json, with no file changed in Git.
   - *Numbers:* on the GPU, 0.9-5.1 s a line for 1.8-10.5 s of audio (RTX 5070 Ti Laptop).
   - *By:* 2026-12-25 01:19 claude - The feeling voice waits for a sleeping laptop GPU
-- Sheet backup script: setup steps now point to the Faces page — `faces`
+- Sheet backup script: setup steps now point to the Faces page (#726) — `faces`
   - *Problem:* The script header told people to put the web app address in config/faces.json, which is public.
   - *Method:* The header now points to the Faces page, which keeps the address and secret on the PC.
   - *By:* 2026-12-25 11:30 claude - Sheet backup script: setup steps now point to the Faces page

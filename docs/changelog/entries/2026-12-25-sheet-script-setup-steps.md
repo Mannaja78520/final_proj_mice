@@ -1,7 +1,7 @@
 ---
 date: 2026-12-25
 kind: fixed
-prs: -
+prs: 726
 area: faces
 title: Sheet backup script: setup steps now point to the Faces page
 ---
