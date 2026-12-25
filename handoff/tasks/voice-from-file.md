@@ -28,6 +28,7 @@ Plan (file: why; how it is checked):
 - Default character is never written (`default_character`), like every other save.
 - One import step at a time uses its own lock in `service.py`, not `exclusivePaths`: an exclusive lock would hold every new question while a voice is made (up to minutes). A character switch already waits for the shared lock.
 - `apps/voice/speaker.py`: a saved voice that is gone (deleted or switched off) is not chosen; the language's own voice speaks.
+- `qc/checks/check_voice_user_clips.py`: its text check follows the new line that adds the own voice.
 - `qc/checks/check_voice_import.py`: the check above, through the helper and through the hub.
 - `docs/changelog/entries/2026-12-25-voice-from-file.md`, `docs/changelog/looks/voice-from-file-1225.json`, `docs/CHANGELOG.md`, `docs/systems/app-camera.md`, `docs/systems/app-voice.md`, `docs/systems/hub-apps.md`, `docs/systems/hub-auth.md`, `docs/systems/hub-web.md`, `docs/systems/qc.md`, `docs/systems/studio.md`: records and maps.
 
@@ -53,6 +54,7 @@ Plan (file: why; how it is checked):
 | `main_python/hub_auth.py` | see plan | done | changed QC | this branch |
 | `main_python/main.py` | see plan | done | changed QC | this branch |
 | `qc/checks/check_voice_import.py` | see plan | done | changed QC | this branch |
+| `qc/checks/check_voice_user_clips.py` | see plan | done | changed QC | this branch |
 | `docs/changelog/entries/2026-12-25-voice-from-file.md` | see plan | done | changed QC | this branch |
 | `docs/changelog/looks/voice-from-file-1225.json` | see plan | done | changed QC | this branch |
 | `docs/CHANGELOG.md` | see plan | done | changed QC | this branch |
