@@ -114,3 +114,29 @@ def run(t):
         hub = (F.CODE / "main_python" / "hub_api_faces.py").read_text(encoding="utf-8")
         part = hub.split('if path == "/api/faces/sightings":')[1].split("/api/faces/enroll/check")[0]
         t.eq(part.count("if not self.logged_in():"), 2, "list and picture both need a sign-in")
+
+        away = {"known": False, "box": [0.12, 0.2, 0.32, 0.4]}
+        log.see("gate", face, "2026-12-25T12:00:00", "look")
+        t.ok(log.see("gate", away, "2026-12-25T12:00:05", "look") is None,
+             "the same spot right after a name is that person turned away")
+        t.ok(log.see("gate", {"known": False, "box": [0.7, 0.2, 0.8, 0.4]}, "2026-12-25T12:00:06", "look"),
+             "somebody elsewhere in the picture is still written")
+        t.ok(log.see("gate", away, "2026-12-25T12:05:00", "look"),
+             "and so is a stranger there later")
+
+    import io
+    import friend_api
+    said = {"kept": False, "faces": [
+        {"status": "unknown", "face_score": 0.55},
+        {"status": "unknown", "face_score": 0.80},
+        {"status": "matched", "name": "Cy", "face_score": 0.55}]}
+    real = friend_api.urllib.request.urlopen
+    friend_api.urllib.request.urlopen = lambda *a, **k: io.BytesIO(json.dumps(said).encode("utf-8"))
+    try:
+        entry = {"api": "http://127.0.0.1:1", "asks": {"person": {"who": "name"}, "look": {
+            "path": "/x", "sure": "face_score", "minSure": 0.65}}}
+        state, faces, _ = friend_api.look(entry, "t", b"JPEG")
+    finally:
+        friend_api.urllib.request.urlopen = real
+    t.eq((state, sorted(f["known"] for f in faces)), ("ok", [False, True]),
+         "an unsure box of nobody is dropped; a recognised one is kept")

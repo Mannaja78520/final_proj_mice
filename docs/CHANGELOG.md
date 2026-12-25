@@ -126,6 +126,11 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Problem:* pressing again while the drum turned was refused (8 s wait, a turn takes about 9 s); a machine off WiFi read as "no machine holds it"; quick presses logged jams that did not happen.
   - *Method:* wait 15 s, own message for an unreachable machine, remember every finished turn seen.
   - *By:* 2026-12-25 16:41 claude - Gacha: a quick second press waits, an unreachable machine says so, no false jam
+- Faces: the sighting log skips unsure boxes that have no name, such as the back of a head — `faces`
+  - *Problem:* the sighting log held pictures whose box was the back of a head, logged as unknown and even as engaged.
+  - *Method:* an unnamed face below 0.65 detector confidence is skipped (config/partners.json minSure); no unknown record on the spot where a name was written in the last 10 s. Engaged still means stayed in view, not looked at the camera.
+  - *Numbers:* saved pictures of one room camera: back of a head 0.50-0.61, usable faces 0.71-0.90 (about 30 pictures).
+  - *By:* 2026-12-25 17:46 claude - Faces: the sighting log skips unsure boxes that have no name, such as the back of a head
 - Share as virtual camera works in the installed Hub — `camera`
   - *Problem:* the installed Hub (MiceHub.exe) always said the virtual camera package was not installed, even when the PC had it.
   - *Method:* the Hub now loads that one package from the Python of the same version on the PC; the package is still not shipped inside the program.

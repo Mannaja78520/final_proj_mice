@@ -174,6 +174,10 @@
       "look": { "path": "/api/look", "method": "post", "field": "photo",
                 "form": { "source": "{camera}", "want": "faces" },
                 "maxBytes": 2097152,
+                // Their "how sure this is a face" (0-1). An unrecognised box
+                // under it is dropped (real camera 2026-12-25: backs of heads
+                // 0.50-0.61, usable faces 0.71-0.90).
+                "sure": "face_score", "minSure": 0.65,
                 "faces": "faces", "kept": "kept", "image": "image", "took": "took_ms",
                 // What each refusal means to us. 429 = still on the last frame.
                 "codes": { "400": "badImage", "401": "login", "413": "tooBig",

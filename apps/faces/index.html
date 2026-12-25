@@ -288,7 +288,7 @@ async function showVersion(){
 }
 
 // Their picture sign-in cookie is SameSite=Strict: a frame on "localhost" inside
-// a hub page on "127.0.0.1" is another site, and every face picture fails.
+// a hub page on its number address is another site, and every face picture fails.
 // Use the hub's own name for them when they answer there.
 async function sameSite(where){
   const u = new URL(where, location.href), loop = h => h === "localhost" || h.startsWith("127.");

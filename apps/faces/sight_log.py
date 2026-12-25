@@ -26,6 +26,10 @@ GAP_SECONDS = 60.0
 # Below this much free space no more pictures are written; the text goes on.
 MIN_FREE_BYTES = 5 * 1024 ** 3
 COPY_NAME = "MICE-cctv"
+# An unrecognised face this soon after, and this much over, a named one is that
+# person turned away, not a second somebody.
+SAME_SPOT_SECONDS = 10.0
+SAME_SPOT_OVERLAP = 0.3
 # Out of the picture for longer than this ends one stay in front of a camera.
 STAY_BREAK_SECONDS = 1.5
 # all = write everyone. tag = and mark who stopped to look. only = just those.
@@ -45,6 +49,16 @@ def safe_name(text, fallback="unknown"):
     return "_" + out if out.split(".")[0].strip().upper() in _DEVICE_NAMES else out
 
 
+def overlap(a, b):
+    """Shared part of two x1 y1 x2 y2 boxes, 0 (apart) to 1 (the same)."""
+    wide = min(a[2], b[2]) - max(a[0], b[0])
+    high = min(a[3], b[3]) - max(a[1], b[1])
+    if wide <= 0 or high <= 0:
+        return 0.0
+    both = wide * high
+    return both / ((a[2] - a[0]) * (a[3] - a[1]) + (b[2] - b[0]) * (b[3] - b[1]) - both)
+
+
 class SightLog:
     def __init__(self, root, codes=None, gap=GAP_SECONDS, settings=None):
         self.root = Path(root)
@@ -56,6 +70,7 @@ class SightLog:
         self.min_free = MIN_FREE_BYTES
         self._wake = threading.Event()
         self._last = {}                           # (camera, who) -> this visit
+        self._named = {}                          # (camera, who) -> (when, box)
         self._lock = threading.Lock()
         self._set = threading.Lock()   # Windows cannot replace a file being read
         self._edit = threading.Lock()
@@ -73,6 +88,13 @@ class SightLog:
         box = face.get("box")
         near = not rule["size"] or bool(box and box[3] - box[1] >= rule["size"])
         with self._lock:
+            if box and known:
+                self._named[(camera, who)] = (stamp, box)
+            elif box and any(
+                    cam == camera and abs((stamp - at).total_seconds()) <= SAME_SPOT_SECONDS
+                    and overlap(box, was) >= SAME_SPOT_OVERLAP
+                    for (cam, _who), (at, was) in self._named.items()):
+                return None
             visit = self._last.get(key)
             first = visit is None or abs((stamp - visit["seen"]).total_seconds()) > self.gap
             if first:
