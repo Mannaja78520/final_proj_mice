@@ -82,7 +82,8 @@
   "p1-phone.png: The language selector visible at the top-right on desktop is missing completely on the phone layout.": "Page header is unchanged by this change.",
   "p1-phone.png: The \"Show technical details\" checkbox sits alone on a right-aligned row between \"Reconize\" and \"the face app that knows who is here\", visually detaching the subtitle from the title.": "Page header is unchanged by this change.",
   "p2-phone.png: In the Thai card the word \"อย่างเดียว\" breaks mid-word across lines (\"หรือโค้ดเนมอ\" / \"ย่างเดียว\"), and in the Japanese card \"フォルダー\" breaks before the small \"ォ\" (\"フ\" / \"ォルダー\").": "Browser line breaking inside long Help sentences; readable and like the other Help paragraphs.",
-  "p2-desk.png: The \"new\" badge beside each card heading stays in English on the Thai, Japanese, and Chinese cards (also seen in p2-phone.png).": "The new badge is the existing Help page convention."
+  "p2-desk.png: The \"new\" badge beside each card heading stays in English on the Thai, Japanese, and Chinese cards (also seen in p2-phone.png).": "The new badge is the existing Help page convention.",
+  "p1-desk.png: Both sections in the main card remain on \"checking...\" and \"Reading...\" with the \"Save folder\" button greyed out and no status or folder shown.": "Same reason as finding 8: shot before the demo hub answered."
  },
  "look": {
   "by": "gemini",
