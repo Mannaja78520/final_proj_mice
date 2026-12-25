@@ -48,14 +48,14 @@ Baseline: <starting SHA; reconcile owned commits, working diff and untracked fil
 
 | File | Change | State | Verification | Commit |
 | --- | --- | --- | --- | --- |
-| `apps/faces/friend_api.py, service.py, look.py` | pick one front face; greet only that one; our camera now greets | changed | check_faces_front 24/24; face checks passed; changed QC on this branch | this checkpoint |
-| `apps/faces/rules.py, rules.json` | front setting, checks, shipped words | changed | check_faces_front 24/24; face checks passed; changed QC on this branch | this checkpoint |
-| `apps/faces/index.html, lang/*, help/*, docs/friend/reconize_help_package/help/*` | settings and help, four languages | changed | check_faces_front 24/24; face checks passed; changed QC on this branch | this checkpoint |
-| `apps/voice/face_link.py` | names only the front person | changed | check_faces_front 24/24; face checks passed; changed QC on this branch | this checkpoint |
-| `main_python/hub_speak.py` | keeps the sender word source | changed | check_faces_front 24/24; face checks passed; changed QC on this branch | this checkpoint |
-| `apps/tv/index.html, lang/*, help/*` | shows the words on screen | changed | check_faces_front 24/24; face checks passed; changed QC on this branch | this checkpoint |
-| `qc/checks/check_faces_front.py` | new checks | changed | check_faces_front 24/24; face checks passed; changed QC on this branch | this checkpoint |
-| `docs/changelog, docs/CHANGELOG.md, docs/systems*` | change log and system map | changed | check_faces_front 24/24; face checks passed; changed QC on this branch | this checkpoint |
+| `apps/faces/friend_api.py, service.py, look.py` | pick one front face; greet only that one; our camera now greets | changed | check_faces_front 24/24; face checks passed; changed QC on this branch, after merging main | this checkpoint |
+| `apps/faces/rules.py, rules.json` | front setting, checks, shipped words | changed | check_faces_front 24/24; face checks passed; changed QC on this branch, after merging main | this checkpoint |
+| `apps/faces/index.html, lang/*, help/*, docs/friend/reconize_help_package/help/*` | settings and help, four languages | changed | check_faces_front 24/24; face checks passed; changed QC on this branch, after merging main | this checkpoint |
+| `apps/voice/face_link.py` | names only the front person | changed | check_faces_front 24/24; face checks passed; changed QC on this branch, after merging main | this checkpoint |
+| `main_python/hub_speak.py` | keeps the sender word source | changed | check_faces_front 24/24; face checks passed; changed QC on this branch, after merging main | this checkpoint |
+| `apps/tv/index.html, lang/*, help/*` | shows the words on screen | changed | check_faces_front 24/24; face checks passed; changed QC on this branch, after merging main | this checkpoint |
+| `qc/checks/check_faces_front.py` | new checks | changed | check_faces_front 24/24; face checks passed; changed QC on this branch, after merging main | this checkpoint |
+| `docs/changelog, docs/CHANGELOG.md, docs/systems*` | change log and system map | changed | check_faces_front 24/24; face checks passed; changed QC on this branch, after merging main | this checkpoint |
 
 ## Facts found
 - <file:line - what it does / why it matters; so the next AI does not read it again>
