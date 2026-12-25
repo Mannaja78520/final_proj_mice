@@ -1,0 +1,74 @@
+{
+ "taken": "2026-12-25T13:39:42+07:00",
+ "screens": {
+  "apps/faces/help/en.html": "b3b0bcfe773c41eb",
+  "apps/faces/help/ja.html": "e15efacc7295d191",
+  "apps/faces/help/th.html": "805ce9ac1ec33b43",
+  "apps/faces/help/zh.html": "a3fa495329ea87ad",
+  "apps/faces/index.html": "cc1440690d6aa98f"
+ },
+ "shots": [
+  {
+   "name": "p1-phone",
+   "page": "/app/faces/#follow|wait:2500|eval:logRules={cameras:{},defaults:{mode:'tag',seconds:3,size:0}};logNames=['PC camera'];drawLogCams()|wait:500",
+   "w": 390,
+   "sha": "9726dcbe6d29f8f6",
+   "overflow": false,
+   "blank": false,
+   "errors": []
+  },
+  {
+   "name": "p1-desk",
+   "page": "/app/faces/#follow|wait:2500|eval:logRules={cameras:{},defaults:{mode:'tag',seconds:3,size:0}};logNames=['PC camera'];drawLogCams()|wait:500",
+   "w": 1280,
+   "sha": "a0042cc80c899ce9",
+   "overflow": false,
+   "blank": false,
+   "errors": []
+  },
+  {
+   "name": "p2-phone",
+   "page": "/help#faces|wait:2000",
+   "w": 390,
+   "sha": "d57969fb250efa93",
+   "overflow": false,
+   "blank": false,
+   "errors": []
+  },
+  {
+   "name": "p2-desk",
+   "page": "/help#faces|wait:2000",
+   "w": 1280,
+   "sha": "75eb71b1b857dc57",
+   "overflow": false,
+   "blank": false,
+   "errors": []
+  }
+ ],
+ "machine": [
+  "apps/faces/help/en.html: no picture shows its new lines (old copy, or a page that does not use it)",
+  "apps/faces/help/ja.html: no picture shows its new lines (old copy, or a page that does not use it)",
+  "apps/faces/help/th.html: no picture shows its new lines (old copy, or a page that does not use it)",
+  "apps/faces/help/zh.html: no picture shows its new lines (old copy, or a page that does not use it)"
+ ],
+ "answers": {
+  "apps/faces/help/en.html: no picture shows its new lines (old copy, or a page that does not use it)": "The demo hub has no Reconize installed, so its Help page does not list this app. The change is one plain paragraph inside the existing section, same tags as the lines around it.",
+  "apps/faces/help/ja.html: no picture shows its new lines (old copy, or a page that does not use it)": "The demo hub has no Reconize installed, so its Help page does not list this app. The change is one plain paragraph inside the existing section, same tags as the lines around it.",
+  "apps/faces/help/th.html: no picture shows its new lines (old copy, or a page that does not use it)": "The demo hub has no Reconize installed, so its Help page does not list this app. The change is one plain paragraph inside the existing section, same tags as the lines around it.",
+  "apps/faces/help/zh.html: no picture shows its new lines (old copy, or a page that does not use it)": "The demo hub has no Reconize installed, so its Help page does not list this app. The change is one plain paragraph inside the existing section, same tags as the lines around it.",
+  "p2-phone.png: In the search box below the intro text, the placeholder text is cut off mid-word at the right edge (ending with `\"เ...`).": "The Help search placeholder is shared Help page text that this change does not touch.",
+  "p2-phone.png: The collapsed \"เมื่อมีปัญหา\" menu header shows a count of 4, whereas the expanded \"เมื่อมีปัญหา\" menu on p2-desk.png lists only 2 items.": "The Help menu group count is existing shared Help navigation that this change does not touch."
+ },
+ "look": {
+  "by": "gemini",
+  "author": "claude",
+  "verdict": "FIX",
+  "notes": [
+   "p2-phone.png: In the search box below the intro text, the placeholder text is cut off mid-word at the right edge (ending with `\"เ...`).",
+   "p2-phone.png: The collapsed \"เมื่อมีปัญหา\" menu header shows a count of 4, whereas the expanded \"เมื่อมีปัญหา\" menu on p2-desk.png lists only 2 items."
+  ],
+  "shots": "b5bd070627814896",
+  "at": "2026-12-25T13:42:10+07:00"
+ },
+ "rounds": 2
+}
