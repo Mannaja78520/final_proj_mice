@@ -19,6 +19,10 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
 - The playful voice manner teases with prepared lines — `voice`
   - *Numbers:* unseen small talk 3 of 10 matched, information 10 of 10 left to the model, 0 wrong matches (docs/experiments/experiment-records.md). Web skills: webapp-design, impeccable, agent-browser, break-ui, fix-layout-shift Web proof: /app/voice/ on the demo hub, 390, 768 and 1280 px, console errors 5 (all 503, the demo hub has no voice helper), typed a question, pressed Ask with a stubbed prepared-line answer: badge says prepared line, page width overflow 0, layout shift at most 0.002. Seen and not from this change: a very long unbroken word leaves the answer card.
   - *By:* 2026-12-25 02:12 claude - The playful voice manner teases with prepared lines
+- Optional Google AI Studio voices: live or made ahead, off by default — `voice`
+  - *Problem:* there was no easy way to use a Google AI Studio voice, and no control over what would be sent.
+  - *Method:* a card on the Voice page (voice, speaking style, live speaking, names, lines made ahead); live speaking and names are off until a signed-in person turns them on; checked with a stand-in for Google (no real key yet).
+  - *By:* 2026-12-25 06:56 claude - Optional Google AI Studio voices: live or made ahead, off by default
 - Make a voice from a sound file on the Voice page — `voice`
   - *Numbers:* synthetic test voices, check 0.3-0.5 s, save 15-20 s, first line spoken 6.3 s; a man and a woman in one file was warned about, two women with close pitch was not. Web skills: webapp-design, impeccable, agent-browser, break-ui, fix-layout-shift Web proof: /app/voice/ section and the four Help pages on the demo hub, phone 390 and desktop 1280 px, review fields forced visible: long name wraps, buttons stay inside the box, console errors 3 or fewer (all 503, the demo hub has no voice helper).
   - *By:* 2026-12-25 03:44 claude - Voice: add a voice from a sound file

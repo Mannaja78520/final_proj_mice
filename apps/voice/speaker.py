@@ -3,6 +3,7 @@
 Brain inherits Speaker. Uses from Brain: cfg, service(), chain(), run_job(), faqs(), _resources,
 _tts_lock, and the scenario/voice helpers defined here.
 """
+import contextlib
 import hashlib
 import itertools
 import json
@@ -18,6 +19,7 @@ import unicodedata
 from pathlib import Path
 
 import providers
+import google_voice
 import registry
 import friend_api
 import spoken_form
@@ -33,6 +35,7 @@ import itertools                                      # noqa: E402
 NO_WINDOW = getattr(subprocess, "CREATE_NO_WINDOW", 0) if os.name == "nt" else 0
 _tmp_seq = itertools.count()                        # one temp name per writer
 _VOICE_DOWN = {}      # Edge voice -> when a stand-in last had to speak for it
+_as_google = threading.local()   # .on: writing words for Google's voice
 _STAND_IN = threading.local()   # .spoke: this thread's last line was a stand-in's
 # A stand-in's line is not cached as the chosen voice, but kept here briefly:
 # /say right after /ask's pre-speak made it twice without this (2026-12-01).
@@ -437,7 +440,8 @@ class Speaker:
             return None        # an empty sound kept by an older helper: build again
         return got
 
-    def say(self, text, lang="", voice="", rate=None, pitch=None, prebuild=False, style=None):
+    def say(self, text, lang="", voice="", rate=None, pitch=None, prebuild=False, style=None,
+            keep=False):
         """Text -> sound bytes, or (None, why-not) in plain words.
 
         rate / pitch given (the page's "Try it", A42-1) win over the store,
@@ -445,7 +449,8 @@ class Speaker:
         chain (A45-1); each service's sound is cached under its own name, so
         a backup's line is never played as if the chosen voice said it.
         `prebuild` = the start-up sweep of saved answers, which skips services
-        with a small daily allowance.
+        with a small daily allowance. `keep` = a line made ahead with Google
+        (google_voice.py): made only by Google and never tidied away.
         """
         tcfg = self.cfg.get("tts", {})
         if not tcfg.get("enabled"):
@@ -474,11 +479,24 @@ class Speaker:
         skey, sty = self.style_choice(style)
         if not prebuild:                    # a sweep or pre-speak never changes what the page shows
             self._style_done = {"style": skey, "how": "", "by": ""}
-        order = self.speak_order(skey, who)
+        prebuild = prebuild or keep
+        order = [google_voice.PROVIDER] if keep else self.speak_order(skey, who)
+        # Google chosen: a manner's preferred voice never takes its lines. Only
+        # a saved voice asked for by name (its "listen") still speaks itself.
+        if google_voice.chosen(self) and not (voice and who):
+            order = [google_voice.PROVIDER]
+        # One talk, one voice: with Google chosen (also behind a saved voice's
+        # own service) nothing further down the list stands in.
+        if order[:1] == [google_voice.PROVIDER] or google_voice.chosen(self):
+            order = order[:1]
+            if not keep and order == [google_voice.PROVIDER]:
+                got = self._google_ready(text, sty)
+                if got:
+                    return got, None
 
         def one(pid, prov):
             kind = prov.get("kind")
-            if prebuild and prov.get("prebuild") is False:
+            if prebuild and not keep and prov.get("prebuild") is False:
                 return None, "not used to pre-speak saved answers"
             sjob = (prov.get("jobs") or {}).get("speak") or {}
             can = sjob.get("styles") or "none"
@@ -526,6 +544,17 @@ class Speaker:
             job = prov["jobs"]["speak"]
             # Its own voices, not Microsoft's names; speed and pitch do not apply.
             told = sty.get("instruct", "") if how == "instruct" else ""
+            if kind == "gemini":
+                job, sent, told, ident_g = google_voice.request(self.cfg, job, text, told)
+
+                def ask():
+                    return wire(prov, self.key_for(pid), job, sent, lang or main_lang(text), "",
+                                timeout=20, **({"style": told} if told else {}))
+                if keep:
+                    return self._google_keep(ident_g, sent, ask)
+                if not google_voice.settings(self.cfg)["live"]:
+                    return None, google_voice.LIVE_OFF
+                return self._spoken(ident_g, sent, "", "", ask)
             return self._spoken("%s:%s:%s%s" % (pid, job.get("model"), job.get("voice"), tag),
                                 text, "", "",
                                 lambda: wire(prov, self.key_for(pid), job, text,
@@ -545,6 +574,32 @@ class Speaker:
             else:
                 self._heard = {"natural": False, "why": "this PC's own voice is chosen"}
         return got, why
+
+    def _cache_folder(self):
+        return getattr(self, "cache_dir", self._m().CODE / "apps" / "voice" / "tts_cache")
+
+    def _google_ready(self, text, sty):
+        """A line already made ahead: it plays with no key, no net, no wait."""
+        prov = self.service(google_voice.PROVIDER)
+        job = (prov.get("jobs") or {}).get("speak") or {}
+        told = sty.get("instruct", "") if job.get("styles") == "instruct" else ""
+        _job, sent, _style, ident = google_voice.request(self.cfg, job, text, told)
+        return self._cached(google_voice.kept_path(self._cache_folder(), ident, sent), ident)
+
+    def _google_keep(self, ident, text, ask):
+        path = google_voice.kept_path(self._cache_folder(), ident, text)
+        got = self._cached(path, ident)
+        self._made.asked = not got
+        if got:
+            return got, None
+        data, why = ask()
+        if not data or providers.silent(data):
+            return None, why or "it gave back an empty sound"
+        path.parent.mkdir(parents=True, exist_ok=True)
+        tmp = path.with_suffix(".part%d" % next(_tmp_seq))
+        tmp.write_bytes(data)
+        os.replace(tmp, path)
+        return data, None
 
     def pre_speak(self, text, lang="", clip=None, voice=""):
         """Start making the sound of an answer the moment it exists.
@@ -755,9 +810,21 @@ class Speaker:
                 own.get("pronoun") or mine or g.get("pronoun") or a.get("politePronoun") or "ผม",
                 ((own.get("wording") or {}).get(lang) or "").strip())
 
+    @contextlib.contextmanager
+    def as_google(self):
+        """Words written here are for Google's voice, chosen or not yet."""
+        _as_google.on = True
+        try:
+            yield
+        finally:
+            _as_google.on = False
+
     def voice_gender(self, lang):
         """"female" / "male" / "" - the gender of the voice that speaks `lang`:
-        a saved voice says it, an Edge voice from Microsoft's own list."""
+        a saved voice says it, an Edge voice from Microsoft's own list, a
+        Google voice what was picked for it."""
+        if getattr(_as_google, "on", False) or google_voice.chosen(self):
+            return google_voice.settings(self.cfg)["gender"]
         try:
             ident, named = self.resolve_voice(lang)
         except Exception:                               # noqa: BLE001

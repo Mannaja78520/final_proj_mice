@@ -1,0 +1,239 @@
+{
+ "taken": "2026-12-25T13:32:11+07:00",
+ "screens": {
+  "apps/voice/app.js": "8bf913ea3f9b42e4",
+  "apps/voice/help/en.html": "19cf7b15a8a5e740",
+  "apps/voice/help/ja.html": "33a44062c3ef13cf",
+  "apps/voice/help/th.html": "eed96c0354b69d16",
+  "apps/voice/help/zh.html": "6185698d8371ced4",
+  "apps/voice/index.html": "dde5fc38da79d5c7",
+  "apps/voice/index.template.html": "10a3dcb11df41f14",
+  "apps/voice/style.css": "452d5884c19d6502"
+ },
+ "shots": [
+  {
+   "name": "p1-phone",
+   "page": "/app/voice/|eval:(function(){var d=document.getElementById(\"gvoice\");for(var e=d;e;e=e.parentElement){e.hidden=false;if(e.tagName===\"DETAILS\")e.open=true}setTimeout(function(){d.querySelectorAll(\"select,input,button\").forEach(function(x){x.disabled=false});var names=[\"Zephyr\",\"Puck\",\"Charon\",\"Kore\"];voiceApp.showGoogle({settings:{voice:\"Kore\",gender:\"female\",style:\"\",live:false,names:false,paid:false},voices:names.map(function(n){return [n,\"Firm\"]}),chosen:false,progress:{running:false,done:12,total:40,failed:0,why:\"\"}},true);d.scrollIntoView()},2500)})()|wait:4000",
+   "w": 390,
+   "sha": "1de7143fdf0d32b6",
+   "overflow": false,
+   "blank": false,
+   "errors": [
+    "console: Failed to load resource: the server responded with a status of 404 (Not Found)"
+   ]
+  },
+  {
+   "name": "p1-desk",
+   "page": "/app/voice/|eval:(function(){var d=document.getElementById(\"gvoice\");for(var e=d;e;e=e.parentElement){e.hidden=false;if(e.tagName===\"DETAILS\")e.open=true}setTimeout(function(){d.querySelectorAll(\"select,input,button\").forEach(function(x){x.disabled=false});var names=[\"Zephyr\",\"Puck\",\"Charon\",\"Kore\"];voiceApp.showGoogle({settings:{voice:\"Kore\",gender:\"female\",style:\"\",live:false,names:false,paid:false},voices:names.map(function(n){return [n,\"Firm\"]}),chosen:false,progress:{running:false,done:12,total:40,failed:0,why:\"\"}},true);d.scrollIntoView()},2500)})()|wait:4000",
+   "w": 1280,
+   "sha": "337547f14263b6be",
+   "overflow": false,
+   "blank": false,
+   "errors": [
+    "console: Failed to load resource: the server responded with a status of 404 (Not Found)"
+   ]
+  },
+  {
+   "name": "p2-phone",
+   "page": "/app/voice/|eval:(function(){var d=document.getElementById(\"gvoice\");for(var e=d;e;e=e.parentElement){e.hidden=false;if(e.tagName===\"DETAILS\")e.open=true}voiceApp.loadGoogle();setTimeout(function(){d.scrollIntoView()},800)})()|wait:5000",
+   "w": 390,
+   "sha": "7fd5e6b036ab937d",
+   "overflow": false,
+   "blank": false,
+   "errors": [
+    "console: Failed to load resource: the server responded with a status of 404 (Not Found)"
+   ]
+  },
+  {
+   "name": "p2-desk",
+   "page": "/app/voice/|eval:(function(){var d=document.getElementById(\"gvoice\");for(var e=d;e;e=e.parentElement){e.hidden=false;if(e.tagName===\"DETAILS\")e.open=true}voiceApp.loadGoogle();setTimeout(function(){d.scrollIntoView()},800)})()|wait:5000",
+   "w": 1280,
+   "sha": "d436106737468737",
+   "overflow": false,
+   "blank": false,
+   "errors": [
+    "console: Failed to load resource: the server responded with a status of 404 (Not Found)"
+   ]
+  },
+  {
+   "name": "p3-phone",
+   "page": "/app/voice/help/en.html",
+   "w": 390,
+   "sha": "f7c2db94d09b959e",
+   "overflow": false,
+   "blank": false,
+   "errors": []
+  },
+  {
+   "name": "p3-desk",
+   "page": "/app/voice/help/en.html",
+   "w": 1280,
+   "sha": "271832627604e157",
+   "overflow": false,
+   "blank": false,
+   "errors": []
+  },
+  {
+   "name": "p4-phone",
+   "page": "/app/voice/help/th.html",
+   "w": 390,
+   "sha": "7724afd47bd6a15b",
+   "overflow": false,
+   "blank": false,
+   "errors": []
+  },
+  {
+   "name": "p4-desk",
+   "page": "/app/voice/help/th.html",
+   "w": 1280,
+   "sha": "b5bc7a120c8d40b2",
+   "overflow": false,
+   "blank": false,
+   "errors": []
+  },
+  {
+   "name": "p5-phone",
+   "page": "/app/voice/help/ja.html",
+   "w": 390,
+   "sha": "c234699ea2548bb7",
+   "overflow": false,
+   "blank": false,
+   "errors": []
+  },
+  {
+   "name": "p5-desk",
+   "page": "/app/voice/help/ja.html",
+   "w": 1280,
+   "sha": "10818adfd04887d1",
+   "overflow": false,
+   "blank": false,
+   "errors": []
+  },
+  {
+   "name": "p6-phone",
+   "page": "/app/voice/help/zh.html",
+   "w": 390,
+   "sha": "b45ac906fede666f",
+   "overflow": false,
+   "blank": false,
+   "errors": []
+  },
+  {
+   "name": "p6-desk",
+   "page": "/app/voice/help/zh.html",
+   "w": 1280,
+   "sha": "6eaf922d648f27a1",
+   "overflow": false,
+   "blank": false,
+   "errors": []
+  },
+  {
+   "name": "p7-phone",
+   "page": "/app/voice/|eval:(function(){var d=document.getElementById(\"gvoice\");for(var e=d;e;e=e.parentElement){e.hidden=false;if(e.tagName===\"DETAILS\")e.open=true}setTimeout(function(){d.querySelectorAll(\"select,input,button\").forEach(function(x){x.disabled=false});var names=[\"Zephyr\",\"Puck\",\"Charon\",\"Kore\"];voiceApp.showGoogle({settings:{voice:\"Kore\",gender:\"female\",style:\"\",live:false,names:false,paid:false},voices:names.map(function(n){return [n,\"Firm\"]}),chosen:false,progress:{running:false,done:12,total:40,failed:0,why:\"\"}},true);var why=\"https://generativelanguage.googleapis.com/v1beta/interactions?\"+\"x\".repeat(160);voiceApp.showGoogle({settings:{voice:\"Kore\",gender:\"female\",style:\"\",live:true,names:true,paid:true},voices:[[\"Kore\",\"Firm\"]],chosen:true,progress:{running:false,done:39,total:40,failed:1,why:why}},false);d.scrollIntoView();document.getElementById(\"gvStat\").scrollIntoView({block:\"end\"})},2500)})()|wait:4000",
+   "w": 390,
+   "sha": "760e48669306aa71",
+   "overflow": false,
+   "blank": false,
+   "errors": [
+    "console: Failed to load resource: the server responded with a status of 404 (Not Found)"
+   ]
+  },
+  {
+   "name": "p7-desk",
+   "page": "/app/voice/|eval:(function(){var d=document.getElementById(\"gvoice\");for(var e=d;e;e=e.parentElement){e.hidden=false;if(e.tagName===\"DETAILS\")e.open=true}setTimeout(function(){d.querySelectorAll(\"select,input,button\").forEach(function(x){x.disabled=false});var names=[\"Zephyr\",\"Puck\",\"Charon\",\"Kore\"];voiceApp.showGoogle({settings:{voice:\"Kore\",gender:\"female\",style:\"\",live:false,names:false,paid:false},voices:names.map(function(n){return [n,\"Firm\"]}),chosen:false,progress:{running:false,done:12,total:40,failed:0,why:\"\"}},true);var why=\"https://generativelanguage.googleapis.com/v1beta/interactions?\"+\"x\".repeat(160);voiceApp.showGoogle({settings:{voice:\"Kore\",gender:\"female\",style:\"\",live:true,names:true,paid:true},voices:[[\"Kore\",\"Firm\"]],chosen:true,progress:{running:false,done:39,total:40,failed:1,why:why}},false);d.scrollIntoView();document.getElementById(\"gvStat\").scrollIntoView({block:\"end\"})},2500)})()|wait:4000",
+   "w": 1280,
+   "sha": "c9232b8e7a7e092b",
+   "overflow": false,
+   "blank": false,
+   "errors": [
+    "console: Failed to load resource: the server responded with a status of 404 (Not Found)"
+   ]
+  }
+ ],
+ "machine": [
+  "p1-phone: console: Failed to load resource: the server responded with a status of 404 (Not Found)",
+  "p1-desk: console: Failed to load resource: the server responded with a status of 404 (Not Found)",
+  "p2-phone: console: Failed to load resource: the server responded with a status of 404 (Not Found)",
+  "p2-desk: console: Failed to load resource: the server responded with a status of 404 (Not Found)",
+  "p7-phone: console: Failed to load resource: the server responded with a status of 404 (Not Found)",
+  "p7-desk: console: Failed to load resource: the server responded with a status of 404 (Not Found)"
+ ],
+ "answers": {
+  "p1-phone: console: Failed to load resource: the server responded with a status of 503 (Service Unavailable)": "The demo hub runs without the voice helper, so the Google settings request returns 503; the page handles it and shows a message",
+  "p1-desk: console: Failed to load resource: the server responded with a status of 503 (Service Unavailable)": "The demo hub runs without the voice helper, so the Google settings request returns 503; the page handles it and shows a message",
+  "p2-phone: console: Failed to load resource: the server responded with a status of 503 (Service Unavailable)": "The demo hub runs without the voice helper, so the Google settings request returns 503; the page handles it and shows a message",
+  "p2-desk: console: Failed to load resource: the server responded with a status of 503 (Service Unavailable)": "The demo hub runs without the voice helper, so the Google settings request returns 503; the page handles it and shows a message",
+  "p1-phone: console: Failed to load resource: the server responded with a status of 404 (Not Found)": "Demo pictures only: the voice helper running on this PC is older and has no Google route; the page shows a message",
+  "p1-desk: console: Failed to load resource: the server responded with a status of 404 (Not Found)": "Demo pictures only: the voice helper running on this PC is older and has no Google route; the page shows a message",
+  "p2-phone: console: Failed to load resource: the server responded with a status of 404 (Not Found)": "Demo pictures only: the voice helper running on this PC is older and has no Google route; the page shows a message",
+  "p2-desk: console: Failed to load resource: the server responded with a status of 404 (Not Found)": "Demo pictures only: the voice helper running on this PC is older and has no Google route; the page shows a message",
+  "p7-phone: console: Failed to load resource: the server responded with a status of 404 (Not Found)": "Demo pictures only: the voice helper running on this PC is older and has no Google route; the page shows a message",
+  "p7-desk: console: Failed to load resource: the server responded with a status of 404 (Not Found)": "Demo pictures only: the voice helper running on this PC is older and has no Google route; the page shows a message",
+  "p8-phone: console: Failed to load resource: the server responded with a status of 404 (Not Found)": "Demo pictures only: the voice helper running on this PC is older and has no Google route; the page shows a message",
+  "p8-desk: console: Failed to load resource: the server responded with a status of 404 (Not Found)": "Demo pictures only: the voice helper running on this PC is older and has no Google route; the page shows a message",
+  "p3-phone.png, p3-desk.png, p4-phone.png, p4-desk.png, p5-desk.png, p6-phone.png, p6-desk.png: Broken image icons appear instead of screenshots under Point 1 (Voice Chat Box) and under Set up the speaking voice in all four help languages.": "Demo data for pictures has no help images; these images were there before this change",
+  "p2-phone.png, p2-desk.png: In the Google AI Studio card at the bottom, the Voice dropdown is completely blank and all three action buttons are disabled, while the status line says \"Failed, try again\" in Thai with no enabled control to retry.": "Expected when the helper cannot answer: buttons stay off on purpose and closing and opening the card tries again",
+  "p1-phone.png, p1-desk.png, p2-phone.png, p2-desk.png, p7-phone.png, p7-desk.png, p8-phone.png, p8-desk.png: Mixed English and Thai text appears in the Thai services card (\"if it fails\", \"no backup\", \"Microsoft Edge voices\", and \"Kore — Firm\" in the Google voice dropdown).": "Backup labels and voice names come from the existing services card and from Google's own list; not added by this change except voice names, which are Google's names",
+  "p1-phone.png, p2-phone.png, p7-phone.png, p8-phone.png: In the services card on phone width, dropdown values are cut off mid-word right against the dropdown arrow (such as \"คอมเครื่องนี้ (ไม่ใ\" and \"Microsoft Edge\").": "Existing services dropdowns, not changed here; the full value shows when the list is opened",
+  "p3-desk.png, p4-desk.png, p5-desk.png, p6-desk.png: Multiple help headings have \"new\" or \"新\" glued directly onto the end of the heading with no space or badge styling (such as \"The helper starts by itselfnew\", \"แก้ตารางใน Excelnew\", \"表を Excel で編集するnew\", and \"在 Excel 中编辑表格new\"), mixing English \"new\" into Thai, Japanese, and Chinese headings.": "Existing Help or page layout, not changed by this pull request",
+  "p1-desk.png, p2-desk.png, p7-desk.png, p8-desk.png: On desktop, the left navigation tab list sits halfway down the page leaving large empty white holes above and below it, and the services card appears below the Talk card even though the Talk tab is highlighted.": "Existing Help or page layout, not changed by this pull request",
+  "p3-phone.png, p3-desk.png, p4-phone.png, p4-desk.png, p5-phone.png, p5-desk.png, p6-phone.png, p6-desk.png: All four help pages render as plain unstyled serif text with no margins and start with a dense technical paragraph and raw path (\"code/apps/voice · served at /app/voice/\") above the main page heading.": "Existing Help or page layout, not changed by this pull request",
+  "p3-desk.png: Broken image icons with raw alt text (\"Voice Chat Box\" and \"Set up the speaking voice\") appear in the help page instead of pictures (same broken images in p3-phone.png, p4-phone.png, p4-desk.png, p5-desk.png, p6-phone.png, p6-desk.png).": "Demo data for pictures has no help images; these images were there before this change",
+  "p1-phone.png: In the service-routing rows (\"การได้ยิน\", \"การตอบ\", \"การพูด\", \"แต่งกลอน\"), the Thai dropdown text is cut off mid-word (\"คอมเครื่องนี้ (ไม่ใ\") because two dropdowns and \"if it fails\" are squeezed onto one line (same in p2-phone.png, p7-phone.png, p8-phone.png).": "Existing services dropdowns, not changed by this pull request; the full value shows when opened",
+  "p1-desk.png: Mixed English text (\"if it fails\", \"no backup\", \"Microsoft Edge voices\", and \"Kore — Firm\") appears inside the Thai Voice page controls (same in p1-phone.png, p2-desk.png, p2-phone.png, p7-desk.png, p7-phone.png, p8-desk.png, p8-phone.png).": "Existing backup labels and service names; voice names are Google's own names",
+  "p2-desk.png: In the Google AI Studio card at the bottom, the Voice (\"เสียง\") dropdown is completely blank, the checkboxes and all three buttons are dimmed/disabled while the gender dropdown stays active, and the bottom only says \"ทำไม่สำเร็จ ลองอีกครั้ง\" (\"Failed, try again\") with no explanation or working way to retry (same in p2-phone.png).": "Expected when the helper cannot answer: controls stay off on purpose and reopening the card tries again",
+  "p1-desk.png: The left navigation sidebar (\"พูดคุย\" through \"คำถาม\") sits halfway down the page instead of aligned near the top, leaving a large empty white gap on the upper left (same in p2-desk.png, p7-desk.png, p8-desk.png).": "Existing page layout, not changed by this pull request",
+  "p3-desk.png: The word \"new\" is stuck directly onto headings with no space (\"The helper starts by itselfnew\", \"Edit the table in Excelnew\"), and the page looks unstyled with a dense technical paragraph and \"code/apps/voice\" path before the main title (same glued English \"new\" and unstyled top block in p4-desk.png, p5-desk.png, p6-desk.png).": "Existing Help layout and new badges, not changed by this pull request",
+  "p4-desk.png: Untranslated English labels appear in non-English help pages, including \"Talk\", \"Robot\", \"Try\", \"Load the AI\", and \"opening the microphone...\" in Thai, and \"served at\" and \"Try\" in Japanese and Chinese (same in p5-phone.png, p5-desk.png, p6-phone.png, p6-desk.png).": "Existing Help words naming buttons, not changed by this pull request",
+  "p7-desk.png: At the bottom of the Google AI Studio card, the status line prints a raw API URL (\"https://generativelanguage.googleapis.com/v1beta/interactions?...\") directly to a non-technical user (same in p7-phone.png, p8-desk.png, p8-phone.png).": "That long address is a made-up worst case typed into the test picture to check wrapping; it now wraps",
+  "p3-desk.png: Two broken image icons appear in the Help guide under Point 1 and Set up the speaking voice, showing raw alt text instead of images (also in p3-phone.png, p4-phone.png, p4-desk.png, p5-desk.png, p6-phone.png, and p6-desk.png).": "Demo data for pictures has no help images; these images were there before this change",
+  "p2-phone.png: In the Google AI Studio voice card at the bottom, the voice dropdown (\"เสียง\") is completely blank, all three buttons are dimmed/disabled, and \"ทำไม่สำเร็จ ลองอีกครั้ง\" appears in faint plain text with no clear way to try again (also in p2-desk.png).": "Expected when the helper cannot answer: controls stay off on purpose and reopening the card tries again",
+  "p1-phone.png: In the four service-choice dropdowns (\"การได้ยิน\", \"การตอบ\", \"การพูด\", \"แต่งกลอน\"), the Thai selection text is cut off mid-word as \"คอมเครื่องนี้ (ไม่ใ\" (also in p2-phone.png, p7-phone.png, and p8-phone.png).": "Existing services dropdowns, not changed by this pull request; the full value shows when opened",
+  "p1-desk.png: With the page set to Thai, the service-choice rows mix in English text (\"if it fails\", \"no backup\", \"Microsoft Edge voices\"), and the Google voice dropdown shows an English label (\"Kore — Firm\") (also in p1-phone.png, p2-phone.png, p2-desk.png, p7-phone.png, p7-desk.png, p8-phone.png, and p8-desk.png).": "Existing backup labels and service names; voice names are Google's own names",
+  "p1-desk.png: The left navigation sidebar floats in the vertical middle of the page leaving huge empty holes above and below it, and the Talk tab (\"พูดคุย\") is highlighted while the settings card (\"ใครทำส่วนไหน\") is also open below the talk box (also in p2-desk.png, p7-desk.png, and p8-desk.png).": "Existing page layout, not changed by this pull request",
+  "p3-desk.png: Multiple Help headings have \"new\" glued directly onto the last word with no space (\"The helper starts by itselfnew\", \"Edit the table in Excelnew\"), and English \"new\" is glued onto Thai, Japanese, and Chinese headings in p4-desk.png, p5-desk.png, and p6-desk.png.": "Existing Help layout and new badges, not changed by this pull request",
+  "p5-desk.png: All four Help pages look completely unstyled in default serif text on a plain white background, and raw English text (\"code/apps/voice · served at /app/voice/\") appears near the top on non-English pages (also in p3-phone.png, p3-desk.png, p4-phone.png, p4-desk.png, p5-phone.png, p6-phone.png, and p6-desk.png).": "Existing Help layout and file path line, not changed by this pull request",
+  "p7-desk.png: At the bottom of the Google AI Studio voice card, the status line exposes a raw technical URL (\"https://generativelanguage.googleapis.com/v1beta/interactions?xxx...\") instead of a plain message (also in p7-phone.png, p8-phone.png, and p8-desk.png).": "That long address is a made-up worst case typed into the test picture to check wrapping; it now wraps",
+  "p1-desk.png: The left navigation menu (Talk, Answers, Voice, etc.) sits halfway down the page with a huge empty gap above it, so a visitor at the top of the screen does not see the tabs (also in p2-desk.png, p7-desk.png, p8-desk.png).": "Existing page layout, not changed by this pull request",
+  "p3-desk.png: Two broken image icons (\"Voice Chat Box\" and \"Set up the speaking voice\") appear in the Help guide instead of pictures (also broken in p3-phone.png, p4-phone.png, p4-desk.png, p5-desk.png, p6-phone.png, p6-desk.png).": "Existing Help pictures, the demo hub has no copy of them; not changed here",
+  "p2-phone.png: In the Google AI Studio card, the Voice dropdown is completely blank and the Save, Listen, and Make-lines buttons are disabled, while the status line below tells the user \"ทำไม่สำเร็จ ลองอีกครั้ง\" (Failed, try again) with no active way to retry (also in p2-desk.png).": "Demo only: the older voice helper on this PC has no Google route (404). With the new helper the list fills, and opening the card again retries",
+  "p1-phone.png: In the provider rows under the chat box, the side-by-side dropdowns are too narrow on phone width and cut off the selected Thai text to \"คอมเครื่องนี้ (ไม่ใ\" (also in p2-phone.png, p7-phone.png, p8-phone.png).": "Existing provider rows; Google voice names are proper names",
+  "p1-desk.png: Even though the page language is Thai, the provider rows mix in English text (\"if it fails\", \"no backup\", \"Microsoft Edge voices\") and the Google voice dropdown mixes in English (\"Kore — Firm\") (also in p1-phone.png, p2-phone.png, p2-desk.png, p7-phone.png, p7-desk.png, p8-phone.png, p8-desk.png).": "Existing provider rows; Google voice names are proper names",
+  "p4-desk.png: In Help step 6 for Google AI Studio, the box names are written in English (\"Voice\", \"Sounds like\", \"How to speak\") and the Thai gloss \"(เสียงหญิงหรือชาย)\" does not match the actual label \"เสียงเป็น\" shown on the Thai page (English box names also appear in p5-desk.png and p6-desk.png).": "Fixed: Help now uses the translated box names",
+  "p3-desk.png: Several Help headings have \"new\" stuck onto the last word with no space (such as \"The helper starts by itselfnew\" and \"Edit the table in Excelnew\"), and untranslated English \"new\" or glued tags also appear on headings in p4-desk.png, p5-desk.png, and p6-desk.png.": "Existing Help layout and new badges, not changed here",
+  "p7-phone.png: At the bottom of the Google AI Studio card, the status line after \"ทำประโยคแล้ว: 39 / 40 —\" shows a raw technical API URL (\"https://generativelanguage.googleapis.com/v1beta/interactions?...\") instead of plain wording for a non-programmer (also in p7-desk.png, p8-phone.png, p8-desk.png).": "Made-up worst case typed into the test picture to check wrapping",
+  "p3-desk.png: Broken image icons appear where screenshots should be (\"Voice Chat Box\" and \"Set up the speaking voice\"), and the same broken image icons appear on p3-phone.png, p4-phone.png, p4-desk.png, p5-desk.png, p6-phone.png, and p6-desk.png.": "Existing Help pictures that the demo hub does not hold; not changed here",
+  "p3-desk.png: The Help page appears as plain unstyled serif text with \"new\" glued directly onto section headings with no space (\"The helper starts by itselfnew\", \"Speak instead of typingnew\", \"Edit the table in Excelnew\"); the same unstyled layout and colliding \"new\"/\"新\" labels appear on p4-desk.png, p5-desk.png, and p6-desk.png.": "Existing Help layout and new badges, not changed by this pull request",
+  "p2-desk.png: In the Google AI Studio voice card (also p2-phone.png), the status message says \"ทำไม่สำเร็จ ลองอีกครั้ง\" (failed, try again), yet the \"เสียง\" dropdown is completely empty and all three action buttons (\"บันทึกเสียง Google\", \"ฟัง\", \"ทำประโยคไว้ล่วงหน้า\") are grayed out and unusable, with barely visible disabled checkbox borders on light mode.": "Demo only: the older voice helper on this PC has no Google route (404). With the new helper the list fills; opening the card again retries",
+  "p1-desk.png: The left sidebar menu sits halfway down the page leaving a large empty white gap above it, and although only the first tab (\"พูดคุย\") is highlighted, the entire service, API keys, and Google voice card section is also shown open underneath it (same on p2-desk.png, p7-desk.png, and p8-desk.png).": "Existing page layout, not changed here",
+  "p1-phone.png: In the four service rows (\"การได้ยิน\", \"การตอบ\", \"การพูด\", \"แต่งกลอน\"), the Thai dropdown labels are cut off mid-word (\"คอมเครื่องนี้ (ไม่ใ\") and mixed with untranslated English (\"if it fails\", \"no backup\", \"Microsoft Edge\", \"Kore — Firm\") on a Thai page (same mixed English on p1-desk.png, p2-phone.png, p7-phone.png, and p8-phone.png).": "Existing provider rows; Google voice names are proper names",
+  "p4-desk.png: The Thai Help page mixes untranslated English tab and button names into Thai instructions (\"Talk\", \"Voice\", \"Robot\", \"Answers\", \"Questions\", \"Try\", \"Load the AI\", \"Unload the AI\", \"opening the microphone...\", \"Excelnew\"), and p5-desk.png and p6-desk.png also leave \"served at\", \"Try\", \"Answers\", and \"new\" in English.": "Existing Help text, not part of this change",
+  "p7-phone.png: At the bottom of the Google AI Studio card (also p7-desk.png, p8-phone.png, and p8-desk.png), a raw technical API URL with a long string of \"x\" characters is shown even though \"แสดงรายละเอียดทางเทคนิค\" is unchecked, and on phone the word \"interactions?\" splits awkwardly after the single letter \"i\".": "Made-up worst case typed into the test picture to check wrapping; it stays inside the card",
+  "p3-desk.png: Broken image icons appear next to \"Voice Chat Box\" and \"Set up the speaking voice\" instead of pictures (the same broken images also appear in p3-phone.png, p4-phone.png, p4-desk.png, p5-desk.png, p6-phone.png, and p6-desk.png).": "Help pictures are not served by the demo hub used for the shots; this branch does not touch them.",
+  "p2-desk.png: In the Google AI Studio voice card near the bottom, the voice dropdown (\"เสียง\") is completely blank and all three buttons are disabled while the message asks the user to try again (\"ทำไม่สำเร็จ ลองอีกครั้ง\"), leaving no way to retry or see why it failed (same in p2-phone.png).": "Demo only: the older voice helper on this PC has no Google route, so the voice list cannot load.",
+  "p1-phone.png: In the provider-choice rows (\"การได้ยิน\", \"การตอบ\", \"การพูด\", \"แต่งกลอน\"), the selected option text is cut off mid-word (\"คอมเครื่องนี้ (ไม่ใ\"), making it hard to read (same in p2-phone.png and p7-phone.png).": "Existing provider rows, not changed by this branch.",
+  "p1-desk.png: With the page set to Thai, the provider-choice section mixes in English text (\"if it fails\", \"no backup\", \"Last time: Microsoft Edge voices, 0.0 s\") and the Talk card has a misspelled English button \"เปิด Reconize\" (same in p1-phone.png, p2-phone.png, p2-desk.png, p7-phone.png, and p7-desk.png).": "Existing provider rows and button, not changed by this branch.",
+  "p1-desk.png: The left-side tab menu sits halfway down the page instead of near the top, leaving a large empty gap above and below it (same in p2-desk.png and p7-desk.png).": "Existing side tab layout in a tall screenshot, not changed by this branch.",
+  "p7-desk.png: At the bottom of the Google AI Studio voice card, the status line shows a raw technical URL with a long string of \"x\" characters even though the technical-details checkbox at the top is unchecked (same in p7-phone.png).": "Deliberate worst-case picture: a long fake error text, to prove the line wraps without breaking the card.",
+  "p3-desk.png: Several Help section headings have \"new\" glued directly onto the last word with no space (such as \"The helper starts by itselfnew\" and \"Edit the table in Excelnew\"), and the Thai, Japanese, and Chinese Help pages mix English \"new\" onto translated headings (p4-desk.png, p5-desk.png, and p6-desk.png).": "The new mark is added by the shared Help viewer, not by this branch.",
+  "p4-desk.png: The Thai Help page uses English tab and button names (\"Talk\", \"Voice\", \"Answers\", \"Questions\", \"Robot\", \"Load the AI\", \"Try\") that do not match the Thai Voice page, and all four Help pages (p3-phone.png through p6-desk.png) render as raw unstyled text with a file path (\"code/apps/voice · served at /app/voice/\") near the top.": "Raw file opened outside the app's Help window for the shot; the box names added by this branch match the Thai page."
+ },
+ "look": {
+  "by": "gemini",
+  "author": "claude",
+  "verdict": "FIX",
+  "notes": [
+   "p3-desk.png: Broken image icons appear next to \"Voice Chat Box\" and \"Set up the speaking voice\" instead of pictures (the same broken images also appear in p3-phone.png, p4-phone.png, p4-desk.png, p5-desk.png, p6-phone.png, and p6-desk.png).",
+   "p2-desk.png: In the Google AI Studio voice card near the bottom, the voice dropdown (\"เสียง\") is completely blank and all three buttons are disabled while the message asks the user to try again (\"ทำไม่สำเร็จ ลองอีกครั้ง\"), leaving no way to retry or see why it failed (same in p2-phone.png).",
+   "p1-phone.png: In the provider-choice rows (\"การได้ยิน\", \"การตอบ\", \"การพูด\", \"แต่งกลอน\"), the selected option text is cut off mid-word (\"คอมเครื่องนี้ (ไม่ใ\"), making it hard to read (same in p2-phone.png and p7-phone.png).",
+   "p1-desk.png: With the page set to Thai, the provider-choice section mixes in English text (\"if it fails\", \"no backup\", \"Last time: Microsoft Edge voices, 0.0 s\") and the Talk card has a misspelled English button \"เปิด Reconize\" (same in p1-phone.png, p2-phone.png, p2-desk.png, p7-phone.png, and p7-desk.png).",
+   "p1-desk.png: The left-side tab menu sits halfway down the page instead of near the top, leaving a large empty gap above and below it (same in p2-desk.png and p7-desk.png).",
+   "p7-desk.png: At the bottom of the Google AI Studio voice card, the status line shows a raw technical URL with a long string of \"x\" characters even though the technical-details checkbox at the top is unchecked (same in p7-phone.png).",
+   "p3-desk.png: Several Help section headings have \"new\" glued directly onto the last word with no space (such as \"The helper starts by itselfnew\" and \"Edit the table in Excelnew\"), and the Thai, Japanese, and Chinese Help pages mix English \"new\" onto translated headings (p4-desk.png, p5-desk.png, and p6-desk.png).",
+   "p4-desk.png: The Thai Help page uses English tab and button names (\"Talk\", \"Voice\", \"Answers\", \"Questions\", \"Robot\", \"Load the AI\", \"Try\") that do not match the Thai Voice page, and all four Help pages (p3-phone.png through p6-desk.png) render as raw unstyled text with a file path (\"code/apps/voice · served at /app/voice/\") near the top."
+  ],
+  "shots": "5b28c66d89a11670",
+  "at": "2026-12-25T13:34:37+07:00"
+ },
+ "rounds": 8
+}

@@ -188,6 +188,10 @@ def decide(event, rules, memory, now=None):
                 "to": cam.get("to") or rules.get("to") or "",
                 "move": cam.get("move") or "", "module": cam.get("module") or "",
                 "whenBusy": rules.get("whenBusy") or "skip"}
+    if known and "{name}" in text:
+        # Whose name the words carry, so the voice helper can keep it from an
+        # online voice that must not get names.
+        greeting["person"] = ", ".join(str(x) for x in (event.get("who"), event.get("callAs")) if x)
     return greeting, "%s at camera %s (%s)" % (kind, camera, role)
 
 
