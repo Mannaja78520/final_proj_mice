@@ -9,3 +9,4 @@ Problem: Codex copied the whole chat to 9 of 10 helpers on 2026-12-20; the rule 
 Method: A rule of its own at the top of the Codex section: fork_turns="none" and a brief with goal, files, must-not, done-when.
 Numbers: Before: helper start about 118k tokens copied, 22k fresh. After: not measured until Codex is back (2026-12-27).
 By: 2026-12-25 06:54 claude - Codex helpers get a short task brief, not a copy of the whole chat
+Late plan: one rule line and its generated file; the size comes from the rebuilt AGENTS.md and change log.
