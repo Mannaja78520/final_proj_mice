@@ -4553,3 +4553,17 @@ Setup: Claude Code 2.1.346, Haiku, Windows PC, run from the repo root, two calls
 | + `--strict-mcp-config --tools "Read,Grep,Glob"` | 17479 | 17479 |
 
 Verdict: the built-in tool list is the largest part of a helper's start-up load. The ping now uses the 939 form. Worker dispatch is unchanged. Pings were about 0.6% of 15 days of Claude usage, so the saving is real but small.
+
+## 2026-12-26 Claude worker: limited tool list (same real task, one run per arm)
+
+Setup: task = the bug fixed by commit e5a5fb09 ("Hub: stop sweeping this PC for boards"), repo copy at parent 7e7ca12ff, `claude -p --model sonnet --permission-mode auto`, full project rules, memory and connectors kept. Context tokens = input + cache write + cache read, summed over the run. Grade = the original hidden test `scan_sticky`.
+
+| Arm | Tools | Turns | Context tokens | Cache write | Output | API-price USD | Seconds | Hidden test |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| a | all (production before) | 13 | 620,637 | 75,653 | 2,917 | 0.386 | 36 | 20/0 |
+| b | Read,Grep,Glob,Edit,Write,Bash,PowerShell,Skill,WebSearch,WebFetch | 13 | 1,463,583 | 187,325 | 2,696 | 0.904 | 36 | 20/0 |
+| c | b + ToolSearch | 13 | 437,373 | 44,044 | 2,958 | 0.245 | 38 | 20/0 |
+| d | c + `--strict-mcp-config` | 15 | 366,600 | 48,763 | 3,321 | 0.26 | 37 | 20/0 |
+| e | final: c + NotebookEdit,Agent,TodoWrite,TaskStop,Monitor | 15 | 347,870 | 54,962 | 3,107 | 0.28 | 33 | 20/0 |
+
+Verdict: adopt e (context -44%, price -27%, quality equal). b is rejected: without ToolSearch the context grew 2.4x (cause inferred: connector tool schemas load up front). d is rejected because it removes connectors. Limits: one sample per arm, one small task; price depends on cache warmth more than context tokens do.

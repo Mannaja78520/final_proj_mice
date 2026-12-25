@@ -7,6 +7,11 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
 
 **Improved**
 
+- Claude workers load only the tools they use — `docs`
+  - *Problem:* Claude workers started by AI Watch loaded every built-in tool on every turn.
+  - *Method:* pass --tools with the 16 tools a worker uses (ToolSearch kept); connectors, rules and memory unchanged.
+  - *Numbers:* same real task, context tokens 620,637 -> 347,870 (-44%), hidden test passed both; one run per arm, docs/experiments/experiment-records.md.
+  - *By:* 2026-12-26 00:57 claude - Claude workers load only the tools they use
 - QC no longer reruns a selection that already passed on the same files — `docs`
   - *Problem:* the same QC selection was often run again with no file changed, costing only time.
   - *Method:* a green run remembers which checks passed on exactly these files (6 h); --again forces a run; the full suite never skips.
