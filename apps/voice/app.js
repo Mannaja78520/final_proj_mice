@@ -2807,14 +2807,18 @@ static SAMPLES = {
     return;
   }
   overs.forEach(over => {
+    // this PC's own voices are warmed only while their program is running:
+    // making a sample must not start it on the GPU
+    if (over.voice && !Object.values(this.styleUp || {}).some(Boolean)) return;
     const q = this.quickBody(over);
     // prebuild: a sample made ahead never spends a small daily allowance
     const body = JSON.stringify(Object.assign({text: q.text, lang: q.lang, prebuild: true}, q.t));
     if (this.warmed[body]) return;
     this.warmed[body] = true;
-    this.warming = (this.warming || Promise.resolve()).then(() => fetch("/api/voice/say", {
+    this.warming = (this.warming || Promise.resolve()).then(() => !this.warmOff && fetch("/api/voice/say", {
       method: "POST", headers: {"Content-Type": "application/json"}, body,
-    }).then(r => { if (!r.ok) delete this.warmed[body]; return r.blob(); })
+    }).then(r => { if (r.status === 401) this.warmOff = true;   // not logged in: ask no more
+                  if (!r.ok) delete this.warmed[body]; return r.blob(); })
       .catch(() => { delete this.warmed[body]; }));
   });
 }

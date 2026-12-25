@@ -10,6 +10,9 @@ sys.path.insert(0, str(F.CODE / "apps" / "voice"))
 import teasing                                        # noqa: E402
 import speaker                                        # noqa: E402
 import spoken_form                                    # noqa: E402
+sys.path.insert(0, str(F.CODE / "main_python"))
+import gestures                                       # noqa: E402
+import registry                                       # noqa: E402
 
 
 def run(t):
@@ -63,10 +66,19 @@ def run(t):
     t.ok(got.get("wording") == "mine" and got.get("lines"),
          "an older copy keeps its words and gets the new keys", got)
     moves = F.CODE / "config" / "gestures.json"
-    known = moves.read_text(encoding="utf-8")
+    lib = registry.load(moves)
+    known = lib.get("gestures") or {}
     for topic in data["topics"]:
         move = str(topic.get("gesture") or "")
-        t.ok(move and '"%s"' % move in known, "%s: its gesture exists" % topic["id"], move)
+        t.ok(move in known, "%s: its gesture exists" % topic["id"], move)
+    # the line's own gesture starts the answer, on a stand-in fit of the rig
+    keys = [{"t": 400, "pose": [90] * 10}]
+    fit = {"restDef": (lib.get("rest") or {}).get("keys"), "rest": {"keys": keys},
+           "rig": {"home": [90] * 10}, "defs": {"shrug": known["shrug"].get("keys")},
+           "gestures": {"shrug": {"keys": keys}}}
+    got = gestures.plan(dict(lib, mirrorChance=0), fit, "อืม", "th", first="shrug", seed=1)
+    t.eq([x["id"] for x in got.get("picks") or []][:1], ["shrug"],
+         "the named gesture starts the answer")
     t.ok('out["gesture"] = move' in src, "a prepared line carries its gesture to the page")
     t.ok("spoken_form.spoken(" in (F.CODE / "apps" / "voice" / "speaker.py").read_text(encoding="utf-8"),
          "what is spoken goes through the written, said pairs")
