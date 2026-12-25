@@ -107,3 +107,11 @@ For this handoff file itself, Commit may be `this checkpoint`.>
 
 ## Blocked
 - Google Drive for desktop is not installed on this PC; the user installs and signs in to use the second copy.
+
+## Plan review
+- Round 1, gemini: CHANGES (answered 2026-12-25: cctv/ excluded in systems.json and promote.py; labels added to Help; folder paths hidden from visitors not signed in; atomic settings write; extra integration tests not added beyond these)
+  - `docs/systems.json` (`exclude`) and `promote.py` (`SKIP_DIRS`) omit `cctv/`: once `apps/faces/service.py` writes a `.txt` sighting to `cctv/activity/`, `check_systems` (`tools/systems.py` ignores `.gitignore`) will fail with `nobody owns cctv/...`, and `promote.py` will copy or overwrite live guest photos/logs. Add `"cctv/"` to `docs/systems.json` and `"cctv"` to `promote.py` `SKIP_DIRS`.
+  - `apps/faces/index.html` adds `<label>Copy to folder</label>` and `<button>Save folder</button>`, neither of which appears in `apps/faces/help/en.html`, `apps/faces/help/th.html`, or `qc/data/help_drift_baseline.json`, so `check_help_drift` will fail; mention both labels in all four Help files (and the friend Help package).
+  - `main_python/hub_auth.py` places `/api/faces/log-store` in `GATED_POST` (open `GET` on `0.0.0.0`), so `SightLog.view()` exposes full local PC paths (`folder`, unused by `index.html`, and `copyTo`) plus raw `OSError` text to unauthenticated venue Wi-Fi clients; move `/api/faces/log-store` to `GATED` or redact paths when logged out (like `BackupSettings.view()`).
+  - Missing integration tests: `qc/checks/check_faces_sight_log.py` only unit-tests `SightLog` and `check_friend_api.py` only checks `GATED_POST` membership. Add tests for `Looker.step()`/`State.sighting()` gating pictures on `kept_cameras()`, `State.note()` not double-logging `"look"`, and HTTP/Origin/Host/auth checks on `/log-store` and `/api/faces/log-store`.
+  - `apps/faces/sight_log.py` `set_copy_to()` writes `self.settings` directly with `write_text()` instead of atomic `.tmp` + `os.replace()` (as `keep_settings()` and `BackupSettings.save()` do), so a concurrent `sync()` read can see partial JSON and silently fall back to `""`.

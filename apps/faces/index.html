@@ -507,6 +507,7 @@ function showBackup(got){
        got.on ? "ok" : "warn");
 }
 function showLogStore(d){
+  if (d.hidden) return line("lStat", "Sign in on the hub page first.", "warn");
   const box = document.getElementById("lTo");
   document.getElementById("lSave").disabled = false;
   if (document.activeElement !== box) box.value = d.copyTo || "";

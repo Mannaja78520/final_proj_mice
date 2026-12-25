@@ -247,6 +247,9 @@ class FacesRoutes:
         if path == "/api/faces/log-store":
             if method != "POST":
                 got, code = ask("GET", what="/log-store")
+                # Folder paths of this PC are not for every visitor on the WiFi.
+                if code == 200 and not self.logged_in():
+                    got = {"ok": True, "hidden": True}
                 return self.send_json(got, code)
             # The login cookie also travels from a page on another port of this
             # PC, so the Origin must be this hub and the body must be JSON.

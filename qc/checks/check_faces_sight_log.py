@@ -49,6 +49,8 @@ def run(t):
             t.eq(two.set_copy_to(far)[1], 200, "an existing folder is saved")
             t.eq((two.sync(), two.sync()), (2, 0), "text and picture are copied once")
             t.eq(len(list(two.root.rglob("*.*"))), 2, "and stay on this PC")
+            got = (F.CODE / "main_python" / "hub_api_faces.py").read_text(encoding="utf-8")
+            t.ok('{"ok": True, "hidden": True}' in got, "a visitor who is not signed in sees no folder path")
             two.settings.write_text('{"copyTo": "Z:/gone/for/good"}', encoding="utf-8")
             t.ok(two.sync() == 0 and two.copy_error, "an unplugged folder is reported", two.copy_error)
             two.min_free = 1 << 62

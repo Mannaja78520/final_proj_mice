@@ -10,6 +10,7 @@ folder to copy to (Google Drive for desktop uploads it): written here first,
 copied behind, so a dead network loses nothing. Nothing is ever deleted.
 """
 import json
+import os
 import shutil
 import threading
 from datetime import datetime
@@ -130,7 +131,9 @@ class SightLog:
                 return {"ok": False, "error": "choose a folder outside the log itself"}, 400
         try:
             self.settings.parent.mkdir(parents=True, exist_ok=True)
-            self.settings.write_text(json.dumps({"copyTo": value}), encoding="utf-8")
+            temp = self.settings.with_suffix(".tmp")
+            temp.write_text(json.dumps({"copyTo": value}), encoding="utf-8")
+            os.replace(temp, self.settings)
         except OSError as e:
             return {"ok": False, "error": "could not save: %s" % e}, 500
         self.copy_error = ""
