@@ -204,6 +204,7 @@ class ReviewGate:
             d.event("REVIEW_FAILED %s: %s did not start: %s" % (name, agent, e))
             return []
         d._procs[name + "-review"] = proc
+        d.hold_round(agent, "normal", now)
         r.update(agent=agent, pid=getattr(proc, "pid", None), log=str(log), at=_iso(now), reading=mark,
                  born=self.procs.born(getattr(proc, "pid", None)))
         r.pop("nobody", None)

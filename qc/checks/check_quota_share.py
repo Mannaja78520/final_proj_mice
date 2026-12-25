@@ -450,6 +450,45 @@ def _check_round_fits(t, now):
         got = disp.auto_dispatch(now)
         t.eq([(g[1], g[2]) for g in got], [("t1", order[-1])], "the task goes to the AI that can hold the round")
 
+    # The real round_need, from files on disk; only one AI and no history of its launch is faked.
+    with tempfile.TemporaryDirectory(prefix="qc_share_need_") as d:
+        root = Path(d)
+        local = root / ".local" / "ai_watch"
+        local.mkdir(parents=True)
+        (local / "token_usage.jsonl").write_text("".join(json.dumps(r) + "\n" for r in rows), encoding="utf-8")
+        disp = LeaseDispatcher(
+            AgentRegistry(cfg), AgentPinger(AgentRegistry(cfg), ResetClock({}), root, {"limited": {}}, now=lambda: now),
+            root, {"limited": {}}, now=lambda: now, popen_fn=lambda argv, **kw: _FakeProc(),
+            git_fn=lambda *a: (0, "", ""))
+        (local / "calibration.json").write_text(json.dumps({"fits_by_kind": {"gemini": {
+            "5h": {"normal": {"tokens_per_percent": 100_000, "n": 5}},          # the round is 20% of 5h
+            "week": {"normal": {"tokens_per_percent": 1_000_000, "n": 5}}}}}),  # and 2% of a week
+            encoding="utf-8")
+        t.eq(disp.round_need("gemini", "normal", now), {"5h": 20.0, "week": 2.0},
+             "the need comes from recorded tokens and calibration")
+
+        def quota(five, week):
+            return AgentQuota("gemini", "ok", [QuotaBucket("5h", five, now + dt.timedelta(hours=1)),
+                                               QuotaBucket("week", week, now + dt.timedelta(days=2))], observed_at=now)
+
+        def capacity(q, **kw):
+            return disp.has_capacity("gemini", now, {"gemini": q}, tier="normal", **kw)
+
+        t.ok(capacity(quota(30.0, 50.0)), "a later round that fits may start")
+        t.ok(not capacity(quota(30.0, 4.0)), "one full window blocks even when the other has room")
+        t.ok(capacity(quota(30.0, 4.0), check_round=False), "a person's one-shot order skips the size check")
+        job = {"task": "t1", "tier": "normal"}
+        disp._is_ready = lambda agent, at, quotas=None: True
+        t.ok(not disp.completion._free("gemini", job, now, {"gemini": quota(15.0, 50.0)}),
+             "a follow-up round waits when it does not fit")
+        t.ok(disp.completion._free("gemini", dict(job, one_shot=["gemini"]), now, {"gemini": quota(15.0, 50.0)}),
+             "a one-shot follow-up is not held back")
+        disp.hold_round("gemini", "normal", now)
+        t.ok(not capacity(quota(30.0, 50.0)), "the same pass does not give one quota to two rounds")
+        later = now + dt.timedelta(minutes=1)
+        t.ok(disp.round_fits("gemini", "normal", quota(30.0, 50.0), later), "the next pass reads the quota again")
+        t.ok(not disp.round_fits("gemini", "normal", quota(15.0, 50.0), later), "the next pass still knows the need")
+
 
 def run(t):
     now = dt.datetime(2026, 12, 24, 3, 0, tzinfo=BKK)
