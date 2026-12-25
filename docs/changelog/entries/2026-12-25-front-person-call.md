@@ -13,4 +13,4 @@ Cross-app reason: who is called is decided by the face app and then used by the 
 Part of `face-front-call`.
 
 Web skills: webapp-design, impeccable, agent-browser, break-ui, fix-layout-shift
-Web proof: Reconize page "What the rig says" card and TV page with the spoken words, 390 and 1280 px by tools/web_look.py, reviewed by another AI (docs/changelog/looks/face-front-1225.json); browser console not read.
+Web proof: Reconize page "What the rig says" card and TV page with the spoken words, 390 and 1280 px by tools/web_look.py, reviewed by another AI (docs/changelog/looks/face-front-1225.json); console errors 0 in all 20 pictures.

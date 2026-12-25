@@ -99,3 +99,4 @@ Answers to round 2 (claude, 2026-12-25), all accepted:
 Cross-app reason: one rule, "call only the front person", has to hold in the face watcher, the Voice app and the TV caption; half of it would still call the wrong person.
 
 Part of `face-front-call`.
+Plan decision: claude - build the plan above with every round 1 and round 2 finding taken in (answers above); the reviewer had no open disagreement left to argue after two rounds.

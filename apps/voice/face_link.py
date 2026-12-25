@@ -24,6 +24,7 @@ import camera_share                                  # noqa: E402
 import friend_api                                    # noqa: E402
 import rules as face_rules                           # noqa: E402
 from face_history import HistoryCursor, local_when    # noqa: E402
+import google_voice
 
 # What the page says when nothing answers at the face app's address. The page
 # turns this one sentence into a Start button, so the words name the fix.
@@ -486,6 +487,7 @@ class FaceLink:
             return "", ("nobody the face app knows was in that picture"
                         if faces else "no face in that picture - move into the light"), ""
         person = join_names(names)
+        google_voice.remember(person)
         self._seen_person = person
         self._seen_at = time.time()
         return person, "", ""
@@ -595,6 +597,11 @@ class FaceLink:
         return faces_on(self.cfg)
 
     def get_detected_person(self, req_person=None, camera=""):
+        person = self._detected_person(req_person, camera)
+        google_voice.remember(person)
+        return person
+
+    def _detected_person(self, req_person=None, camera=""):
         if req_person and str(req_person).strip():
             return str(req_person).strip()
         if not faces_on(self.cfg):

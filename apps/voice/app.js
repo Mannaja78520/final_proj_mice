@@ -1513,6 +1513,7 @@ class VoiceApp extends (typeof MICE !== 'undefined' && MICE.App ? MICE.App : Obj
   deviceVoice(text, lang, explicitVoice){
   const t = this.cfg?.tts || {};
   const chain = this.svc?.use?.speak || this.cfg?.use?.speak || [];
+  if (chain[0] === "gemini") return null;          // one talk, one voice (Google)
   const scenario = this.scenarioList().find(s => s.name === this.cfg?.scenario);
   if (t.fastDeviceVoice === false || t.enabled === false || explicitVoice || t.oneVoice || t.mixedVoice
       || t.style || this.styleNow || scenario?.style   // A45-25: it would drop the manner (default too)
@@ -2081,6 +2082,9 @@ static langName(code){
   // 2026-10-15) and EVERY settings box stayed empty until it came back - the
   // page looked broken. The boxes fill now; the robot lists catch up.
   this.loadRobots();
+  clearTimeout(this.gvTimer);      // the Google box shows this character's choices
+  this.$("gvStat").textContent = "";
+  this.loadGoogle();
   this.profileDirty = false;
 }
 
@@ -3488,6 +3492,103 @@ static SAMPLES = {
   this.svc = got;
   this.fillServices();
 }
+// ---- Google AI Studio voice (optional) --------------------------------
+  async googleCall(body){
+  const r = await fetch("/api/voice/google", body ? {method: "POST",
+    headers: {"Content-Type": "application/json"}, body: JSON.stringify(body)} : {})
+    .catch(() => null);
+  if (!r) return {ok: false, code: "no_helper"};
+  if (r.status === 401) return {ok: false, code: "login"};
+  if (r.status === 503) return {ok: false, code: "no_helper"};
+  if (r.status === 503) return {ok: false, code: "no_helper"};
+  if (r.ok && (r.headers.get("Content-Type") || "").indexOf("audio") === 0)
+    return {ok: true, sound: await r.blob()};
+  return await r.json().catch(() => ({ok: false, code: "bad"}));
+}
+  googleWhy(got){
+  if (got.code === "login") return MICELogin.required("This needs a login — log in at the top of this page.");
+  if (got.code === "no_helper") return "The voice helper is not answering.";
+  if (got.code === "no_key") return "Save a Gemini key under Keys first.";
+  if (got.code === "already_running") return "The lines are already being made.";
+  if (got.code === "refused") return got.why || "That did not save — try again.";
+  if (got.code === "google_said_no") return "Google did not make the sound: " + (got.why || "");
+  return "That did not work — try again.";
+}
+  async loadGoogle(){
+  if (!this.$("gvoice").open) return;
+  const got = await this.googleCall();
+  // No list means nothing to choose: the buttons would only fail.
+  this.$("gvoice").querySelectorAll("select, input, button").forEach(x => x.disabled = !got.ok);
+  if (!got.ok) {
+    this.$("gvStat").textContent = got.code === "no_helper"
+      ? "No voice list: the voice helper is not answering." : this.googleWhy(got);
+    return;
+  }
+  this.showGoogle(got, true);
+}
+  showGoogle(got, fill){
+  const s = got.settings, p = got.progress || {};
+  if (fill) {
+    const pick = this.$("gvVoice");
+    pick.textContent = "";
+    got.voices.forEach(([name, how]) => {
+      const o = document.createElement("option");
+      o.value = name;
+      addText(o, name + " — " + how);
+      pick.appendChild(o);
+    });
+    pick.value = s.voice;
+    this.$("gvGender").value = s.gender;
+    this.$("gvStyle").value = s.style;
+    this.$("gvLive").checked = s.live;
+    this.$("gvNames").checked = s.names;
+    this.$("gvPaid").checked = s.paid;
+    this.$("gvHow").textContent = got.chosen ? ""
+      : "To use it, pick Google for speaking above and press Save choices.";
+  }
+  this.$("gvStop").hidden = !p.running;
+  if (p.total) this.$("gvStat").textContent = (p.running ? "Making lines: " : "Lines made: ")
+    + p.done + " / " + p.total + (p.failed ? " — " + p.why : "");
+  clearTimeout(this.gvTimer);
+  if (p.running) this.gvTimer = setTimeout(async () => {
+    const next = await this.googleCall();
+    if (next.ok) this.showGoogle(next, false);
+  }, 3000);
+}
+  googleSettings(){
+  return {voice: this.$("gvVoice").value, gender: this.$("gvGender").value,
+    style: this.$("gvStyle").value.trim(), live: this.$("gvLive").checked,
+    names: this.$("gvNames").checked, paid: this.$("gvPaid").checked};
+}
+  async googleDo(action){
+  const stat = this.$("gvStat");
+  // Listening and making use what is on screen, so save that first.
+  if (action !== "stop") {
+    stat.textContent = "saving…";
+    const saved = await this.googleCall({action: "save", settings: this.googleSettings(),
+      revision: this.profileRevision});
+    if (!saved.ok) { stat.textContent = this.googleWhy(saved); return; }
+    this.cfg.google = saved.settings;      // so another Save keeps it
+    this.profileRevision = saved.revision || this.profileRevision;
+    stat.textContent = "Saved.";
+    if (action === "save") return;
+  }
+  if (action === "try") stat.textContent = "Asking Google…";
+  const got = await this.googleCall({action});
+  if (!got.ok) { stat.textContent = this.googleWhy(got); return; }
+  if (got.sound) {
+    stat.textContent = "";
+    const url = URL.createObjectURL(got.sound);
+    const player = new Audio(url);
+    const freeUrl = () => URL.revokeObjectURL(url);
+    player.addEventListener("ended", freeUrl);
+    player.addEventListener("error", freeUrl);
+    try { await player.play(); }
+    catch (e) { freeUrl(); stat.textContent = "The sound could not play."; }
+    return;
+  }
+  this.showGoogle(got, false);
+}
   fillServices(){
   const g = this.svc;
   const box = this.$("svcJobs");
@@ -3634,7 +3735,7 @@ static SAMPLES = {
     this.initialized = true;
     document.addEventListener("input", event => {
       const pane = event.target.closest?.("[data-pane]");
-      if (event.target.closest?.("#addVoice")) return;      // saved by its own button
+      if (event.target.closest?.("#addVoice, #gvoice")) return;   // saved by their own buttons
       if (pane && pane.dataset.pane !== "answers" && !event.target.id?.startsWith("profile")) this.profileDirty = true;
     });
     const keep = (key, fallback) => {
