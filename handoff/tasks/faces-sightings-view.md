@@ -3,6 +3,9 @@
 Owner:
 Status: doing
 Branch: claude/faces-sightings-view
+Plan: faces-sightings-view
+Updated: 2026-12-25
+Last commit: 0d7b584e
 
 ## Goal
 The user could not see the saved sightings in the app, the face pictures were broken, and the sighting log
