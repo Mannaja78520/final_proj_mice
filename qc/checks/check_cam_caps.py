@@ -194,14 +194,17 @@ def run(t):
     i_idx = brio_run.index("-i")
     t.ok(brio_run[i_idx - 6:i_idx] == ["-vcodec", "mjpeg", "-video_size", "3840x2160", "-framerate", "15"],
          "pcCamera run injects chosen mode args right before -i", brio_run)
-    t.eq(caps.plan(laptop, job="shared_capture").mode.size_str, "1280x720",
-         "shared 4K profile falls back on webcams without higher-resolution MJPEG")
+    t.eq(caps.plan(laptop, job="shared_capture").mode.size_str, "1920x1080",
+         "the measured laptop camera (exemptUsbIds) shares raw 1080p")
+    other = cam_caps.CameraDevice(name="FHD Camera", usb_id="1111:2222")
+    t.eq(caps.plan(other, job="shared_capture", modes=caps.probe(laptop)).mode.size_str, "1280x720",
+         "shared 4K profile falls back on other webcams without higher-resolution MJPEG")
     vf_idx = brio_run.index("-vf")
     t.eq(brio_run[vf_idx + 1], "fps=10",
          "a 4K mode keeps the lower rate from pcCamera.largeModeFps")
     lap_run, _ = cam_relay.build_pc_run(pc_cfg, laptop, caps=caps)
     t.eq(lap_run[lap_run.index("-vf") + 1], "fps=30",
-         "a 720p webcam is shared at 30 frames a second")
+         "the laptop webcam is still shared at 30 frames a second")
 
     broken = cam_caps.CameraDevice(name="Broken Cam", usb_id="0000:0000")
     fb_run, fb_plan = cam_relay.build_pc_run(pc_cfg, broken, caps=caps)
