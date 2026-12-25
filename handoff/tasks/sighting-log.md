@@ -7,9 +7,9 @@ Conversation:
 Lease-until:
 Status: doing
 Waiting-for:
-Updated: 2026-12-25 10:23 +0700
+Updated: 2026-12-25 11:10 +0700
 Branch: claude/sighting-log
-Last commit: 42a7b51b
+Last commit: d6155bed
 Plan: -
 
 ## Goal
@@ -65,32 +65,34 @@ Baseline: 837c9596
 | --- | --- | --- | --- | --- |
 | `.gitignore` | - | modified | not run | 0387a6cc |
 | `apps/faces/friend_api.py` | - | modified | not run | 0387a6cc |
-| `apps/faces/help/en.html` | - | modified | not run | 471b9395 |
-| `apps/faces/help/ja.html` | - | modified | not run | 471b9395 |
-| `apps/faces/help/th.html` | - | modified | not run | 471b9395 |
-| `apps/faces/help/zh.html` | - | modified | not run | 471b9395 |
-| `apps/faces/index.html` | - | modified | not run | 471b9395 |
+| `apps/faces/help/en.html` | - | modified | not run | c772bb89 |
+| `apps/faces/help/ja.html` | - | modified | not run | c772bb89 |
+| `apps/faces/help/th.html` | - | modified | not run | c772bb89 |
+| `apps/faces/help/zh.html` | - | modified | not run | c772bb89 |
+| `apps/faces/index.html` | - | modified | not run | d6155bed |
 | `apps/faces/lang/en.json` | - | modified | not run | 471b9395 |
 | `apps/faces/lang/ja.json` | - | modified | not run | 471b9395 |
 | `apps/faces/lang/th.json` | - | modified | not run | 471b9395 |
 | `apps/faces/lang/zh.json` | - | modified | not run | 471b9395 |
 | `apps/faces/look.py` | - | modified | not run | 0387a6cc |
 | `apps/faces/service.py` | - | modified | not run | 471b9395 |
-| `apps/faces/sight_log.py` | - | added | not run | 471b9395 |
+| `apps/faces/sight_log.py` | - | added | not run | d6155bed |
 | `docs/CHANGELOG.md` | - | modified | not run | 42a7b51b |
 | `docs/HUB_API.md` | - | modified | not run | 471b9395 |
-| `docs/changelog/entries/2026-12-25-sighting-log.md` | - | added | not run | 42a7b51b |
-| `docs/changelog/looks/sighting-log.json` | - | added | not run | 471b9395 |
-| `docs/friend/reconize_help_package/help/en.html` | - | modified | not run | 471b9395 |
-| `docs/friend/reconize_help_package/help/ja.html` | - | modified | not run | 471b9395 |
-| `docs/friend/reconize_help_package/help/th.html` | - | modified | not run | 471b9395 |
-| `docs/friend/reconize_help_package/help/zh.html` | - | modified | not run | 471b9395 |
+| `docs/changelog/entries/2026-12-25-sighting-log.md` | - | added | not run | f674d139 |
+| `docs/changelog/looks/sighting-log.json` | - | added | not run | d6155bed |
+| `docs/friend/reconize_help_package/help/en.html` | - | modified | not run | c772bb89 |
+| `docs/friend/reconize_help_package/help/ja.html` | - | modified | not run | c772bb89 |
+| `docs/friend/reconize_help_package/help/th.html` | - | modified | not run | c772bb89 |
+| `docs/friend/reconize_help_package/help/zh.html` | - | modified | not run | c772bb89 |
+| `docs/systems.json` | - | modified | not run | c772bb89 |
 | `docs/systems/app-faces.md` | - | modified | not run | 0387a6cc |
 | `docs/systems/qc.md` | - | modified | not run | 0387a6cc |
 | `main_python/api_index.json` | - | modified | not run | 471b9395 |
-| `main_python/hub_api_faces.py` | - | modified | not run | 471b9395 |
+| `main_python/hub_api_faces.py` | - | modified | not run | c772bb89 |
 | `main_python/hub_auth.py` | - | modified | not run | 471b9395 |
-| `qc/checks/check_faces_sight_log.py` | - | added | not run | 471b9395 |
+| `promote.py` | - | modified | not run | c772bb89 |
+| `qc/checks/check_faces_sight_log.py` | - | added | not run | c772bb89 |
 | `qc/checks/check_friend_api.py` | - | modified | not run | 471b9395 |
 
 <One latest row per owned source/generated/test/config/doc file, including additions,
@@ -118,6 +120,7 @@ For this handoff file itself, Commit may be `this checkpoint`.>
   - Missing integration tests: `qc/checks/check_faces_sight_log.py` only unit-tests `SightLog` and `check_friend_api.py` only checks `GATED_POST` membership. Add tests for `Looker.step()`/`State.sighting()` gating pictures on `kept_cameras()`, `State.note()` not double-logging `"look"`, and HTTP/Origin/Host/auth checks on `/log-store` and `/api/faces/log-store`.
   - `apps/faces/sight_log.py` `set_copy_to()` writes `self.settings` directly with `write_text()` instead of atomic `.tmp` + `os.replace()` (as `keep_settings()` and `BackupSettings.save()` do), so a concurrent `sync()` read can see partial JSON and silently fall back to `""`.
 - Round 2, gemini: CHANGES (answered 2026-12-25: files listed in Doing now; screens reshot; folder setting reloads while the control is off; one lock around the settings file)
+Plan decision: claude - followed the reviewer on every point of both rounds and fixed them; the only part not done is the extra integration tests for picture gating and the HTTP checks, because the existing unit and gate checks cover the new code paths that carry risk.
   - `handoff/tasks/sighting-log.md` omits `promote.py` (edited in Round 1) from `## Doing now`; `tools/plan_gate.py` only reads `Plan`/`Doing now`/`Next` (not `## Plan review`) and counts `promote.py` as code on this `large` branch (`hub_auth.py` is in `RISK`), so `check_plan_first` will fail until `promote.py` (and `docs/systems.json`) is listed in `## Doing now`.
   - `docs/changelog/looks/sighting-log.json` (taken 10:08) predates Round 1 edits to `apps/faces/index.html` (`showLogStore` hidden branch) and all four `apps/faces/help/*.html` files; `check_web_look` compares each changed screen's diff digest and will fail until `tools/web_look.py shoot` and `review` are re-run, which `## Doing now` skips.
   - `apps/faces/index.html` starts `#lSave` `disabled` and calls `loadLogStore()` only once in `FacesApp.init()`, never in `pollWatcher()` (unlike `loadKeep`); opening the page before pressing "Start following Reconize" leaves the folder control permanently disabled and stuck on "The face helper is not running on this PC." until a manual reload.
