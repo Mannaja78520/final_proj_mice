@@ -57,6 +57,8 @@ def run(t):
             full = two.see("cam", ann, "2026-12-25T16:00:00", "look", b"JPEG")
             t.ok(full and not full.with_suffix(".jpg").exists() and two.error,
                  "a nearly full disk keeps the text and drops the picture", two.error)
+            two.see("cam", ann, "2026-12-25T17:00:00", "look")
+            t.ok(two.error, "a sighting without a picture keeps the disk warning")
         blocked = Path(tmp) / "file"
         blocked.write_text("x", encoding="utf-8")
         bad = m.SightLog(blocked)

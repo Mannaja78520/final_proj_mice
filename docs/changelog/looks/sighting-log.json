@@ -1,11 +1,11 @@
 {
- "taken": "2026-12-25T10:41:47+07:00",
+ "taken": "2026-12-25T12:23:53+07:00",
  "screens": {
   "apps/faces/help/en.html": "4ab65bdb380b80f8",
   "apps/faces/help/ja.html": "e3a57793b70da7d0",
   "apps/faces/help/th.html": "0fb1eca70a5fbb33",
   "apps/faces/help/zh.html": "20e154597bda659c",
-  "apps/faces/index.html": "83918a709acf5036"
+  "apps/faces/index.html": "f909e79638d88f6a"
  },
  "shots": [
   {
@@ -62,8 +62,8 @@
   "apps/faces/help/ja.html: no picture shows its new lines (old copy, or a page that does not use it)": "The demo hub cannot serve the face app Help files; the same new paragraphs in all four languages were shot as p2 through a plain wrapper page with the Help CSS.",
   "apps/faces/help/th.html: no picture shows its new lines (old copy, or a page that does not use it)": "The demo hub cannot serve the face app Help files; the same new paragraphs in all four languages were shot as p2 through a plain wrapper page with the Help CSS.",
   "apps/faces/help/zh.html: no picture shows its new lines (old copy, or a page that does not use it)": "The demo hub cannot serve the face app Help files; the same new paragraphs in all four languages were shot as p2 through a plain wrapper page with the Help CSS.",
-  "p1-phone: console: Failed to load resource: the server responded with a status of 501 (Unsupported method ('POST'))": "The demo hub has no POST handler; on the real hub the page talks to the face helper. Not a page error.",
-  "p1-desk: console: Failed to load resource: the server responded with a status of 501 (Unsupported method ('POST'))": "The demo hub has no POST handler; on the real hub the page talks to the face helper. Not a page error.",
+  "p1-phone: console: Failed to load resource: the server responded with a status of 501 (Unsupported method ('POST'))": "The demo hub has no POST handler; on the real hub the page talks to the face helper.",
+  "p1-desk: console: Failed to load resource: the server responded with a status of 501 (Unsupported method ('POST'))": "The demo hub has no POST handler; on the real hub the page talks to the face helper.",
   "p1-desk.png: In the \"Where the sighting log is kept\" block, the status shows \"Reading...\", the \"Copy to folder\" field is blank, and the \"Save folder\" button is faded and low-contrast like a disabled control, so a visitor cannot tell the current setting or save a folder.": "Demo hub has no face helper, so the setting is never read. The button stays disabled on purpose until the saved folder is read, so it cannot overwrite it with an empty box; a separate browser harness showed the helper-off message, saved, rejected and reset states.",
   "p1-phone.png: In the \"Where the sighting log is kept\" block, the same \"Reading...\" status and faded, low-contrast \"Save folder\" button appear below the blank input box, making the new control look stuck and unusable.": "Demo hub has no face helper, so the setting is never read. The button stays disabled on purpose until the saved folder is read, so it cannot overwrite it with an empty box; a separate browser harness showed the helper-off message, saved, rejected and reset states.",
   "p1-desk.png: At the top of the card under \"Is the rig following it?\", the status remains \"checking...\" instead of showing a clear finished or offline message (same in p1-phone.png).": "Existing behaviour of this tab with no face helper in the demo; not changed by this work.",
@@ -76,23 +76,29 @@
   "p1-phone.png: The language selector shown on desktop is completely missing from the phone header.": "Page header is unchanged by this change.",
   "p1-phone.png: In the header, the \"Show technical details\" checkbox sits alone on the right between \"Reconize\" and its subtitle (\"the face app that knows who is here\"), leaving an empty gap on the left and separating the title from its subtitle.": "Page header is unchanged by this change.",
   "p2-phone.png: In the Thai help card, the word \"อย่างเดียว\" breaks mid-word across lines (\"หรือโค้ดเนมอ\" on one line and \"ย่างเดียว\" on the next).": "Browser Thai line breaking inside a long Help sentence; readable and the same as the other Help paragraphs.",
-  "p2-desk.png: The Thai, Japanese, and Chinese help cards each show an untranslated English \"new\" badge next to their heading (also seen in p2-phone.png).": "The new badge is the existing Help page convention, not added by this change."
+  "p2-desk.png: The Thai, Japanese, and Chinese help cards each show an untranslated English \"new\" badge next to their heading (also seen in p2-phone.png).": "The new badge is the existing Help page convention, not added by this change.",
+  "p1-desk.png: Top-right language selector shows \"ไทย\" (Thai), but all visible headings, buttons, and text on the page are in English.": "Demo hub serves the page without the stored language choice; the language selector is unchanged.",
+  "p1-phone.png: Both sections in the main card appear stuck loading (\"checking...\" under \"Is the rig following it?\" and \"Reading...\" under \"Where the sighting log is kept\") with a greyed-out \"Save folder\" button and no status or folder shown.": "Taken before the demo hub answered; a click-through showed the status settles. The demo has no face helper.",
+  "p1-phone.png: The language selector visible at the top-right on desktop is missing completely on the phone layout.": "Page header is unchanged by this change.",
+  "p1-phone.png: The \"Show technical details\" checkbox sits alone on a right-aligned row between \"Reconize\" and \"the face app that knows who is here\", visually detaching the subtitle from the title.": "Page header is unchanged by this change.",
+  "p2-phone.png: In the Thai card the word \"อย่างเดียว\" breaks mid-word across lines (\"หรือโค้ดเนมอ\" / \"ย่างเดียว\"), and in the Japanese card \"フォルダー\" breaks before the small \"ォ\" (\"フ\" / \"ォルダー\").": "Browser line breaking inside long Help sentences; readable and like the other Help paragraphs.",
+  "p2-desk.png: The \"new\" badge beside each card heading stays in English on the Thai, Japanese, and Chinese cards (also seen in p2-phone.png).": "The new badge is the existing Help page convention."
  },
  "look": {
   "by": "gemini",
   "author": "claude",
   "verdict": "FIX",
   "notes": [
-   "p1-desk.png: Top-right language selector shows \"ไทย\" (Thai), but all headings, tabs, text, labels, and buttons on the page are in English.",
-   "p1-desk.png: The \"Where the sighting log is kept\" block does not show any local folder path, only displays \"Reading...\", and leaves the \"Save folder\" button greyed out (with \"checking...\" still shown under \"Is the rig following it?\").",
-   "p1-phone.png: The \"Where the sighting log is kept\" block also shows only \"Reading...\" with no local folder path and a greyed-out \"Save folder\" button (and \"checking...\" above it).",
-   "p1-phone.png: The language selector shown on desktop is completely missing from the phone header.",
-   "p1-phone.png: In the header, the \"Show technical details\" checkbox sits alone on the right between \"Reconize\" and its subtitle (\"the face app that knows who is here\"), leaving an empty gap on the left and separating the title from its subtitle.",
-   "p2-phone.png: In the Thai help card, the word \"อย่างเดียว\" breaks mid-word across lines (\"หรือโค้ดเนมอ\" on one line and \"ย่างเดียว\" on the next).",
-   "p2-desk.png: The Thai, Japanese, and Chinese help cards each show an untranslated English \"new\" badge next to their heading (also seen in p2-phone.png)."
+   "p1-desk.png: Top-right language selector shows \"ไทย\" (Thai), but all visible headings, buttons, and text on the page are in English.",
+   "p1-phone.png: Both sections in the main card appear stuck loading (\"checking...\" under \"Is the rig following it?\" and \"Reading...\" under \"Where the sighting log is kept\") with a greyed-out \"Save folder\" button and no status or folder shown.",
+   "p1-desk.png: Both sections in the main card remain on \"checking...\" and \"Reading...\" with the \"Save folder\" button greyed out and no status or folder shown.",
+   "p1-phone.png: The language selector visible at the top-right on desktop is missing completely on the phone layout.",
+   "p1-phone.png: The \"Show technical details\" checkbox sits alone on a right-aligned row between \"Reconize\" and \"the face app that knows who is here\", visually detaching the subtitle from the title.",
+   "p2-phone.png: In the Thai card the word \"อย่างเดียว\" breaks mid-word across lines (\"หรือโค้ดเนมอ\" / \"ย่างเดียว\"), and in the Japanese card \"フォルダー\" breaks before the small \"ォ\" (\"フ\" / \"ォルダー\").",
+   "p2-desk.png: The \"new\" badge beside each card heading stays in English on the Thai, Japanese, and Chinese cards (also seen in p2-phone.png)."
   ],
   "shots": "f0e04e6cb8d220c5",
-  "at": "2026-12-25T10:43:17+07:00"
+  "at": "2026-12-25T12:25:17+07:00"
  },
- "rounds": 4
+ "rounds": 5
 }

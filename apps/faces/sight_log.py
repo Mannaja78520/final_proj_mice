@@ -75,8 +75,10 @@ class SightLog:
         full = False
         try:
             folder.mkdir(parents=True, exist_ok=True)
-            if jpeg and shutil.disk_usage(folder).free < self.min_free:
-                jpeg, full = None, True
+            # Asked every time: a sighting without a picture must not clear the warning.
+            full = shutil.disk_usage(folder).free < self.min_free
+            if full:
+                jpeg = None
             base = stamp.strftime("%Y-%m-%d_%H-%M-%S")
             n, path = 1, folder / (base + ".txt")
             while path.exists():

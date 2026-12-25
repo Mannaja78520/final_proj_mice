@@ -279,8 +279,7 @@ async function pollWatcher() {
     el.className = state.watching ? "statline ok" : "statline warn";
     document.getElementById("wStartRow").hidden = true;
     loadKeep(state.look || []); // a camera may have been added since the page opened
-    // The helper may have started after the page; never overwrite a box in use.
-    if (document.getElementById("lSave").disabled) loadLogStore();
+    loadLogStore(); // a copy may start failing, or the disk fill, while the page is open
 
     // What their payloads really carried (A9-2). Only tells; nothing turns off.
     const ct = document.getElementById("wContract");
@@ -508,26 +507,36 @@ function showBackup(got){
   line("bStat", got.on ? "The copy is on." : got.urlSet ? "The copy is off." : "The copy is not set up yet.",
        got.on ? "ok" : "warn");
 }
-function showLogStore(d){
+// logHold: saving, or a failed save still on screen. A background reload waits.
+let logLoaded = false, logHold = false;
+function showLogStore(d, saved){
   if (d.hidden) return line("lStat", "Sign in on the hub page first.", "warn");
   const box = document.getElementById("lTo");
   document.getElementById("lSave").disabled = false;
-  if (document.activeElement !== box) box.value = d.copyTo || "";
+  if (saved || (!logLoaded && document.activeElement !== box)) box.value = d.copyTo || "";
+  logLoaded = true;
   if (d.copyError) return line("lStat", "The copy is failing; it is tried again every minute.", "err");
   if (d.error) return line("lStat", "The disk is nearly full or cannot be written.", "err");
   line("lStat", d.copyTo ? "A second copy goes to that folder." : "This PC only.", "ok");
 }
 async function loadLogStore(){
+  if (logHold) return;
   const a = await MICE.Api.get("/api/faces/log-store");
+  if (logHold) return;
   if (a.ok) return showLogStore(a.data);
   line("lStat", "The face helper is not running on this PC.", "warn");
 }
 async function saveLogStore(){
   const btn = document.getElementById("lSave");
   btn.disabled = true;
+  logHold = true;
   const a = await MICE.Api.post("/api/faces/log-store", {copyTo: document.getElementById("lTo").value});
   btn.disabled = false;
-  if (a.ok) return showLogStore(a.data);
+  if (a.ok) {
+    logHold = false;
+    return showLogStore(a.data, true);
+  }
+  document.getElementById("lTo").oninput = () => { logHold = false; };
   line("lStat", a.needLogin ? "Sign in on the hub page first." : "Not saved: that folder is not on this PC, or the face helper is not running.", "warn");
 }
 let keepDrawn = "";
