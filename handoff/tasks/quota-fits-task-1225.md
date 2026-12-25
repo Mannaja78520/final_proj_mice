@@ -22,7 +22,9 @@ Before AI Watch sends a queued task, check that the AI's remaining quota can hol
 - Unknown tokens or calibration never blocks; a window with 90% or more left takes any round; one-shot and explicit send are a person's order.
 
 ## Doing now
-PR 697 open with auto-merge; waiting for GitHub QC.
+PR 697 open with auto-merge. 2026-12-25 a second chat merged main into the branch and added this plan (CI failed on the missing plan).
+- `tools/limitwatch/token_budget.py`, `tools/limitwatch/calibration.py`: estimate what a usual round of the task costs; checked by `qc/checks/check_quota_share.py`.
+- `tools/limitwatch/share.py`, `tools/limitwatch/lease_dispatch.py`: skip an AI whose quota cannot hold that round; checked by `qc/checks/check_quota_share.py`.
 
 ## File status
 <!-- written by tools/handoff.py sync; you write only the Change and Verification cells -->
