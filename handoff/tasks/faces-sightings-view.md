@@ -40,3 +40,10 @@ files): no other AI has read the plan".
 4. Fixed: card stays 16:9, picture and outline fit inside; pixel boxes skipped.
 5. Fixed: old named spots are dropped.
 6. No change: the filter has its own change-log entry (faces-unsure-boxes).
+- Round 2, gemini: APPROVE
+  - All Round 1 items are verified fixed in the code:
+  - [HUB_API.md](file:///E:/final_proj/MICE/mice_system/.staging/faces-view/docs/HUB_API.md#L59-L60) and [api_index.json](file:///E:/final_proj/MICE/mice_system/.staging/faces-view/main_python/api_index.json#L282-L298) now list `/api/faces/sightings` and `/api/faces/sightings/picture`.
+  - [index.html](file:///E:/final_proj/MICE/mice_system/.staging/faces-view/apps/faces/index.html#L267-L274) wraps `recon.door` with `sameSite()`, aligning the opened tab and iframe host; `.shot` keeps a fixed `16/9` aspect ratio with `.fit` inside and skips pixel boxes (`> 1.5`).
+  - [sight_log.py](file:///E:/final_proj/MICE/mice_system/.staging/faces-view/apps/faces/sight_log.py#L89-L95) prunes stale `self._named` entries past `SAME_SPOT_SECONDS`.
+  - [check_faces_sight_log.py](file:///E:/final_proj/MICE/mice_system/.staging/faces-view/qc/checks/check_faces_sight_log.py#L154-L188) exercises the real watcher and hub over HTTP signed out and signed in, and [CHANGELOG.md](file:///E:/final_proj/MICE/mice_system/.staging/faces-view/docs/CHANGELOG.md#L135-L139) covers the confidence filter and same-spot suppression in its own entry.
+  - All four language packs and both Help directories match with no new >80% defects found.
