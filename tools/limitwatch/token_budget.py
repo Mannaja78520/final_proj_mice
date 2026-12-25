@@ -73,6 +73,18 @@ def total(rows, s, task, since="", live=None):
     return out
 
 
+def round_tokens(rows, agent, tier, min_samples=3):
+    """All tokens of one usual round (p75) of this AI at this tier, None with too little history.
+
+    Counted as they are (new + re-read + output), the same way the quota calibration counts them.
+    """
+    got = [split(r.get("usage")) for r in rows if r.get("agent") == agent and r.get("tier") == tier]
+    past = sorted(sum(g) for g in got if g and sum(g))
+    if len(past) < min_samples:
+        return None
+    return past[min(len(past) - 1, int(0.75 * len(past)))]
+
+
 def finished(states):
     """Only these say how big a whole task is. Not the ones that run, wait, were stopped, or that nobody saw finish."""
     return {n for n, rec in states.items() if rec.get("done")}
