@@ -2,11 +2,11 @@
 
 Owner: claude
 Status: doing
-Lease-until: 2026-12-25 11:18 +0700
+Lease-until: 2026-12-25 12:46 +0700
 Conversation: e4b01439
-Updated: 2026-12-25 10:33 +0700
+Updated: 2026-12-25 12:01 +0700
 Branch: claude/gacha-bench
-Last commit: 512c4183
+Last commit: f01c61bd
 Plan: A47-1 firmware, A47-2 hub app, A47-3 voice, A47-4 friend list, A47-5 [hw] bench
 
 ## Goal
@@ -42,7 +42,8 @@ Not confirmed: balls really dropping (nobody watched), the 2-slot first prize an
 Left: add the real machine and items on the Prize machines page; tune braking (every arrival
 overshoots, then comes back); gacha-2 has no motor yet.
 Later: 1 more dispense ok (seq 27). Review found 4 risks, fixed in code (primed_, midPocket_,
-one settle deadline); sim 860/0, `--changed` QC green. NOT flashed to gacha-1.
+one settle deadline); a second review found 4 more (jam or two stops mid-pocket, spin priming,
+refill during the last turn), fixed; review APPROVE; `--changed` QC 7862/0. NOT flashed to gacha-1.
 
 ## File status
 <!-- written by tools/handoff.py sync; you write only the Change and Verification cells -->
@@ -50,32 +51,33 @@ Baseline: 837c9596
 
 | File | Change | State | Verification | Commit |
 | --- | --- | --- | --- | --- |
-| `apps/gacha/help/en.html` | - | modified | not run | 7c1a2d5b |
-| `apps/gacha/help/ja.html` | - | modified | not run | 7c1a2d5b |
-| `apps/gacha/help/th.html` | - | modified | not run | 7c1a2d5b |
-| `apps/gacha/help/zh.html` | - | modified | not run | 7c1a2d5b |
-| `apps/gacha/index.html` | - | modified | not run | 3d62a6e4 |
-| `apps/gacha/lang/ja.json` | - | modified | not run | 38d609ae |
-| `apps/gacha/lang/th.json` | - | modified | not run | 38d609ae |
-| `apps/gacha/lang/zh.json` | - | modified | not run | 38d609ae |
-| `docs/CHANGELOG.md` | - | modified | not run | 025acce7 |
-| `docs/changelog/entries/2026-12-24-gacha-back-and-forth.md` | - | added | not run | 025acce7 |
-| `docs/changelog/entries/2026-12-24-gacha-live-status.md` | - | added | not run | d0e34d1f |
-| `docs/changelog/entries/2026-12-24-gacha-smooth-stop.md` | - | added | not run | 83cd039e |
-| `docs/changelog/looks/gacha-bench.json` | - | added | not run | 0cfe58fb |
-| `docs/experiments/experiment-records.md` | - | modified | not run | uncommitted |
-| `firmware/COMMANDS.md` | - | modified | not run | 025acce7 |
-| `firmware/config/commands.json` | - | modified | not run | d0e34d1f |
-| `firmware/config/esp32_hardware_gacha_module.h` | - | modified | not run | 025acce7 |
-| `firmware/src/modules/gacha/GachaMath.h` | - | modified | not run | 06c5c469 |
-| `firmware/src/modules/gacha/GachaModule.cpp` | - | modified | not run | 025acce7 |
-| `firmware/src/modules/gacha/GachaModule.h` | - | modified | not run | 025acce7 |
-| `firmware/src/web/WebUI.h` | - | modified | not run | d0e34d1f |
-| `firmware/test/test_logic/test_main.cpp` | - | modified | not run | d0e34d1f |
-| `qc/checks/check_gacha_motion.py` | - | modified | not run | 025acce7 |
-| `qc/checks/check_qemu_peripherals.py` | - | modified | not run | fc8c8184 |
-| `qc/data/gacha_motion.cpp` | - | modified | not run | 025acce7 |
-| `qc/lib/fake_serial.py` | - | modified | not run | 83cd039e |
+| `apps/gacha/help/en.html` | manual | modified | `--changed` QC 7862/0 | 7c1a2d5b |
+| `apps/gacha/help/ja.html` | manual | modified | `--changed` QC 7862/0 | 7c1a2d5b |
+| `apps/gacha/help/th.html` | manual | modified | `--changed` QC 7862/0 | 7c1a2d5b |
+| `apps/gacha/help/zh.html` | manual | modified | `--changed` QC 7862/0 | 7c1a2d5b |
+| `apps/gacha/index.html` | live board status | modified | `--changed` QC 7862/0 | 3d62a6e4 |
+| `apps/gacha/lang/ja.json` | screen text | modified | `--changed` QC 7862/0 | 38d609ae |
+| `apps/gacha/lang/th.json` | screen text | modified | `--changed` QC 7862/0 | 38d609ae |
+| `apps/gacha/lang/zh.json` | screen text | modified | `--changed` QC 7862/0 | 38d609ae |
+| `docs/CHANGELOG.md` | change log | modified | `--changed` QC 7862/0 | f01c61bd |
+| `docs/changelog/entries/2026-12-24-gacha-back-and-forth.md` | change log | added | `--changed` QC 7862/0 | 025acce7 |
+| `docs/changelog/entries/2026-12-24-gacha-live-status.md` | change log | added | `--changed` QC 7862/0 | d0e34d1f |
+| `docs/changelog/entries/2026-12-24-gacha-smooth-stop.md` | change log | added | `--changed` QC 7862/0 | 83cd039e |
+| `docs/changelog/entries/2026-12-25-gacha-stop-resume.md` | change log | added | `--changed` QC 7862/0 | f01c61bd |
+| `docs/changelog/looks/gacha-bench.json` | change log | added | `--changed` QC 7862/0 | 0cfe58fb |
+| `docs/experiments/experiment-records.md` | test numbers | modified | `--changed` QC 7862/0 | fa6a7d3a |
+| `firmware/COMMANDS.md` | gacha motion and commands | modified | `--changed` QC 7862/0 | this push |
+| `firmware/config/commands.json` | gacha motion and commands | modified | `--changed` QC 7862/0 | d0e34d1f |
+| `firmware/config/esp32_hardware_gacha_module.h` | gacha motion and commands | modified | `--changed` QC 7862/0 | 025acce7 |
+| `firmware/src/modules/gacha/GachaMath.h` | gacha motion and commands | modified | `--changed` QC 7862/0 | 06c5c469 |
+| `firmware/src/modules/gacha/GachaModule.cpp` | gacha motion and commands | modified | `--changed` QC 7862/0 | this push |
+| `firmware/src/modules/gacha/GachaModule.h` | gacha motion and commands | modified | `--changed` QC 7862/0 | this push |
+| `firmware/src/web/WebUI.h` | gacha motion and commands | modified | `--changed` QC 7862/0 | d0e34d1f |
+| `firmware/test/test_logic/test_main.cpp` | test coverage | modified | `--changed` QC 7862/0 | d0e34d1f |
+| `qc/checks/check_gacha_motion.py` | test coverage | modified | `--changed` QC 7862/0 | 025acce7 |
+| `qc/checks/check_qemu_peripherals.py` | test coverage | modified | `--changed` QC 7862/0 | fc8c8184 |
+| `qc/data/gacha_motion.cpp` | test coverage | modified | `--changed` QC 7862/0 | this push |
+| `qc/lib/fake_serial.py` | test coverage | modified | `--changed` QC 7862/0 | 83cd039e |
 
 ## Done
 - A47-1 firmware written: firmware/src/modules/gacha/, env mice_gacha builds (71.3% flash), web cards, COMMANDS.md, commands.json, native tests. Not on hardware.
@@ -137,4 +139,4 @@ Baseline: 837c9596
 Plan decision: claude - go on. Fixed from rounds 1-2: stored pocket length (CLEAR, settings, zero area), brake reset after the skipped magnet, change-log text, drop default in docs and fake, polling only on the open tab, real file list. Left as is: GCALIB reverses at creep speed with no rest (low duty, hub-only setup step), no GPRIME RESET button on the board page (command and GEVENT RESET do it), more UI and command tests later.
 
 ## Status check
-- 2026-12-25 10:56 +0700 (claude): Ignoring 9 permissions.allow entries from .claude/settings.json: this workspace has not been trusted. Run Claude Code interactively here once and accept the trust dialog, or set projects["E:/final_proj/MICE/mice_system"].hasTrustDialogAccep
+- 2026-12-25 (claude): second review APPROVE, `--changed` QC 7862/0.

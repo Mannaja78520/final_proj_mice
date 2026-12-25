@@ -70,7 +70,7 @@ public:
     int brakeAt_ = GACHA_BRAKE_AT_PCT, seekMs_ = GACHA_SEEK_MS;
     uint32_t runStart_ = 0, runTick_ = 0, decelStart_ = 0, area_ = 0, learnedArea_ = 0;
     int cruise_ = 0, pwm_ = 0, decelFrom_ = 0;
-    bool fullRun_ = false, primed_ = false, skipNear_ = false, midPocket_ = false;
+    bool fullRun_ = false, primed_ = false, skipNear_ = false, midPocket_ = false, refilled_ = false;
     uint32_t seekStart_ = 0, seekLeg_ = 0, settleStart_ = 0;
     int seekDir_ = -1;
     const char* jamWhy_ = "";
@@ -308,6 +308,30 @@ void wheelScenarios() {
         dispenseOnWheel(m, w);
         check(m.lastResult_ == "done" && w.on(4),
               "stop: well between magnets, the next prize ends at the very next magnet");
+    }
+    for (const bool jam : {true, false}) {
+        GachaModule m; Wheel w; clockMs = 1000; m.sensor = true; m.loop();
+        dispenseOnWheel(m, w);
+        dispenseOnWheel(m, w);
+        for (double at : {3.4, 3.7}) {          // left twice between the same magnets
+            m.startTurn(GachaModule::JOB_DISPENSE, m.dispensePasses());
+            for (int i = 0; i < 20000 && w.pos < at; ++i) { tick(m, clockMs + 1, w.hall()); w.step(m.io.pwm); }
+            m.finish(jam ? "jam" : "stopped");
+            for (int i = 0; i < 300; ++i) { tick(m, clockMs + 1, w.hall()); w.step(m.io.pwm); }
+        }
+        dispenseOnWheel(m, w);
+        check(m.lastResult_ == "done" && w.on(4),
+              "mid-pocket: after two stops or jams, the next prize ends at the very next magnet");
+    }
+    for (const int stock : {-1, 7}) {
+        GachaModule m; m.stock_ = stock; m.startTurn(GachaModule::JOB_SPIN, 1);
+        m.got_ = 1; m.sign_ = stock < 0 ? 1 : -1; m.finish("done");
+        check(!m.primed_, "spin: an uncounted wheel or a backward turn does not prime");
+    }
+    {
+        GachaModule m; m.stock_ = 0; m.startTurn(GachaModule::JOB_DISPENSE, 1);
+        m.refilled_ = true; m.got_ = 1; m.finish("done");
+        check(!m.primed_ && !m.refilled_, "refill: loading during the last prize keeps the next one a first turn");
     }
     {
         GachaModule m; clockMs = 0; m.timeoutMs_ = 200; m.pauseMs_ = 100;

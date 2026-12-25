@@ -164,9 +164,13 @@ void GachaModule::startSpan(uint32_t now) {
 // leaves a record an app can read back with G? (seq, result, who).
 void GachaModule::finish(const char* result) {
     const bool travelling = state_ != IDLE && settlePhase_ == SETTLE_NONE && got_ < want_;
-    // Stopped by hand well past the old magnet: the next one is a new pocket.
-    if (travelling && !strcmp(result, "stopped") && learnedArea_ &&
-        (uint64_t)area_ * 2 >= learnedArea_) midPocket_ = true;
+    // Stopped or jammed after leaving its magnet: going forward, the next one is
+    // a new pocket. Still looking for the old one (skipNear_): only travel says so.
+    if (travelling && !hall_.stable && (!strcmp(result, "stopped") || !strcmp(result, "jam"))) {
+        if (sign_ < 0) midPocket_ = false;
+        else if (!skipNear_ || (!stallPwm_ && learnedArea_ && (uint64_t)area_ * 2 >= learnedArea_))
+            midPocket_ = true;
+    }
     if (testing_ && !strcmp(result, "done") && !hall_.stable) result = "jam";
     jamWhy_ = strcmp(result, "jam") || job_ == JOB_CALIB ? ""
             : settlePhase_ != SETTLE_NONE || got_ >= want_ ? "off_magnet"
@@ -176,7 +180,7 @@ void GachaModule::finish(const char* result) {
     settlePhase_ = SETTLE_NONE;
     phaseUntil_ = 0;
     const bool wasDispense = state_ != IDLE && job_ == JOB_DISPENSE;
-    const bool moved = state_ != IDLE && (job_ == JOB_DISPENSE || (job_ == JOB_SPIN && stock_ != 0));
+    const bool moved = state_ != IDLE && (job_ == JOB_DISPENSE || (job_ == JOB_SPIN && sign_ > 0 && stock_ > 0));
     // A stop or jam after the balls already advanced must not turn `first` again.
     if (moved && got_ > 0 && got_ >= (first_ - drop_) * perSlot()) primed_ = true;
     state_ = IDLE;
@@ -187,6 +191,7 @@ void GachaModule::finish(const char* result) {
         if (!strcmp(result, "done") || !strcmp(result, "timed")) primed_ = true;
         lastMs_ = millis() - startMs_;
     }
+    if (refilled_) primed_ = refilled_ = false;    // refilled while this turn ran
     saveCounts();                             // magnet count + the dispense record
 
     if (testing_) {
@@ -644,10 +649,13 @@ bool GachaModule::handleCommand(String argv[], int argc, String& reply) {
         if (add && argc < 3) { reply = "ERR GSTOCK ADD <n>"; return true; }
         const int n = (add ? argv[2] : argv[1]).toInt();
         if (n < 0 || n > 9999) { reply = "ERR 0-9999"; return true; }
-        if (stock_ == 0) primed_ = false;          // loading an empty wheel
+        const bool wasEmpty = stock_ == 0;
         if (add) { stock_ = (stock_ < 0 ? 0 : stock_) + n; loaded_ += n; }
         else { stock_ = n; loaded_ = n; }
-        if (stock_ == 0) primed_ = false;
+        if (wasEmpty || stock_ == 0) {             // the wheel holds no ball on the way
+            primed_ = false;
+            refilled_ = state_ != IDLE;
+        }
         saveCounts();
         reply = "OK stock=" + String(stock_);
         return true;

@@ -97,6 +97,7 @@ private:
     // a whole magnet-to-magnet run is learned, so time and duty are enough.
     uint32_t runStart_ = 0, runTick_ = 0, decelStart_ = 0, area_ = 0, learnedArea_ = 0;
     bool midPocket_ = false;      // stopped by hand between magnets (NVS)
+    bool refilled_ = false;       // an empty wheel was loaded during this turn
     bool skipNear_ = false;       // started off the Hall: a magnet just ahead is the old one
     int cruise_ = 0, pwm_ = 0, decelFrom_ = 0;
     bool fullRun_ = false;         // this stretch began on a magnet: worth learning
