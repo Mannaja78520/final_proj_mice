@@ -7,9 +7,9 @@ Conversation:
 Lease-until:
 Status: doing
 Waiting-for:
-Updated: 2026-12-25 09:42 +0000
+Updated: 2026-12-25 09:43 +0000
 Branch: claude/project-thread-biqtue
-Last commit: 7e7ca12f
+Last commit: 987028e8
 Plan: -
 
 ## Goal
@@ -27,10 +27,10 @@ Baseline: 7e7ca12f
 
 | File | Change | State | Verification | Commit |
 | --- | --- | --- | --- | --- |
-| `docs/CHANGELOG.md` | - | modified | not run | uncommitted |
-| `docs/changelog/entries/2026-12-25-hub-self-scan.md` | - | added | not run | uncommitted |
-| `main_python/main.py` | skip own IPs | modified | QC changed | uncommitted |
-| `qc/checks/check_scan_sticky.py` | - | modified | not run | uncommitted |
+| `docs/CHANGELOG.md` | - | modified | QC --changed 891 pass | 987028e8 |
+| `docs/changelog/entries/2026-12-25-hub-self-scan.md` | - | added | QC --changed 891 pass | 987028e8 |
+| `main_python/main.py` | skip own IPs | modified | QC --changed 891 pass | 987028e8 |
+| `qc/checks/check_scan_sticky.py` | - | modified | QC --changed 891 pass | 987028e8 |
 
 <One latest row per owned source/generated/test/config/doc file, including additions,
 deletions and renames. Use exact paths; link evidence and label quick/full or
