@@ -27,6 +27,7 @@ import subprocess
 import sys
 import tempfile
 import threading
+import urllib.error
 import time
 from datetime import datetime, timedelta
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -133,6 +134,31 @@ def _keep(t, S, L, login):
         t.eq(len(st.kept_cameras()), 9, "ticks made at the same time are all saved")
         t.eq(st.keep_settings({"camera": "cam-keep", "on": False})[0]["cameras"].count("cam-keep"), 0,
              "and it switches off again")
+
+        # over HTTP, as the hub asks it
+        web = ThreadingHTTPServer(("127.0.0.1", 0), type("H", (S.Handler,), {"state": st}))
+        threading.Thread(target=web.serve_forever, daemon=True).start()
+        url = "http://127.0.0.1:%d/keep" % web.server_port
+
+        def ask(data=None, headers=()):
+            req = urllib.request.Request(url, data=data, headers=dict(headers))
+            try:
+                with urllib.request.urlopen(req, timeout=5) as r:
+                    return r.status, json.loads(r.read())
+            except urllib.error.HTTPError as e:
+                return e.code, {}
+        try:
+            body = json.dumps({"camera": "cam-web", "on": True}).encode()
+            code, _a = ask(body, {"Content-Type": "application/json",
+                                  "Origin": "http://example.invalid"}.items())
+            t.ok(code == 403 and "cam-web" not in st.kept_cameras(),
+                 "a web page may not flip the switch", code)
+            code, _a = ask(body, {"Content-Type": "application/json"}.items())
+            t.ok(code == 200 and "cam-web" in ask()[1].get("cameras", []),
+                 "POST /keep saves and GET /keep reads it back", code)
+        finally:
+            web.shutdown()
+            web.server_close()
     finally:
         fake.stop()
 

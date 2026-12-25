@@ -136,7 +136,7 @@ class State:
         self._events_lock = threading.RLock()
         self._auth_lock = threading.RLock()
         self._rules_lock = threading.Lock()
-        self._keep_lock = threading.Lock()
+        self._keep_lock = threading.RLock()
         self.partner_id = partner
         self.partners, self.partners_error = load("config/partners.json")
         self.watching = False
@@ -1085,7 +1085,9 @@ class State:
         """Names of the cameras an admin let the face app keep pictures from."""
         path = os.environ.get("MICE_FACES_KEEP") or (CODE / KEEP_FILE)
         try:
-            names = json.loads(Path(path).read_text(encoding="utf-8")).get("cameras")
+            with self._keep_lock:      # Windows cannot replace a file being read
+                text = Path(path).read_text(encoding="utf-8")
+            names = json.loads(text).get("cameras")
         except (OSError, ValueError, AttributeError):
             return []                  # unreadable means off, never on
         return [n for n in names if isinstance(n, str)] if isinstance(names, list) else []
@@ -1100,9 +1102,12 @@ class State:
                 names = [n for n in self.kept_cameras() if n != name]
                 path = Path(os.environ.get("MICE_FACES_KEEP") or (CODE / KEEP_FILE))
                 temp = path.with_suffix(".tmp")
-                temp.write_text(json.dumps({"cameras": names + ([name] if body["on"] else [])}),
-                                encoding="utf-8")
-                os.replace(temp, path)
+                try:
+                    temp.write_text(json.dumps({"cameras": names + ([name] if body["on"] else [])}),
+                                    encoding="utf-8")
+                    os.replace(temp, path)
+                except OSError as e:
+                    return {"ok": False, "error": "could not save: %s" % e}, 500
         return {"ok": True, "cameras": self.kept_cameras()}, 200
 
     def backup_settings(self, body=None):

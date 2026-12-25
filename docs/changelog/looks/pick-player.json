@@ -1,16 +1,16 @@
 {
- "taken": "2026-12-25T07:49:14+07:00",
+ "taken": "2026-12-25T07:55:27+07:00",
  "screens": {
   "apps/faces/help/en.html": "58d34bfc15dcf4bc",
   "apps/faces/help/ja.html": "34d7826ed74684e1",
   "apps/faces/help/th.html": "c0e3830aec7be6bb",
   "apps/faces/help/zh.html": "c8808ad8eb3fac24",
-  "apps/faces/index.html": "b3f9782c3c200bd1"
+  "apps/faces/index.html": "9ee68f1b4cb1952a"
  },
  "shots": [
   {
    "name": "p1-phone",
-   "page": "/app/faces/|wait:1500|click:#tabs button:nth-child(2)|wait:4500|eval:document.getElementById('kBox').scrollIntoView()|wait:300",
+   "page": "/app/faces/|wait:1500|click:#tabs button:nth-child(2)|wait:7000|eval:document.getElementById('kBox').scrollIntoView()|wait:300",
    "w": 390,
    "sha": "af0cfc6769e2a10a",
    "overflow": false,
@@ -19,7 +19,7 @@
   },
   {
    "name": "p1-desk",
-   "page": "/app/faces/|wait:1500|click:#tabs button:nth-child(2)|wait:4500|eval:document.getElementById('kBox').scrollIntoView()|wait:300",
+   "page": "/app/faces/|wait:1500|click:#tabs button:nth-child(2)|wait:7000|eval:document.getElementById('kBox').scrollIntoView()|wait:300",
    "w": 1280,
    "sha": "56243efa43f65f69",
    "overflow": false,
@@ -107,7 +107,7 @@
   "verdict": "GOOD",
   "notes": [],
   "shots": "be91cb9c61002300",
-  "at": "2026-12-25T07:50:24+07:00"
+  "at": "2026-12-25T07:56:28+07:00"
  },
- "rounds": 4
+ "rounds": 5
 }
