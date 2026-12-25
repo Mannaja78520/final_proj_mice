@@ -4390,6 +4390,14 @@ Verdict: the full install, repeat and uninstall of the 24 December version **pas
 - Licence: the base weights are CC BY-NC (no commercial use); the model card says cc-by-4.0. Treat as non-commercial until checked.
 - Verdict: works for a trial. Not made the default and not wired into the app. Audio stays on this PC (.local/voice_samples/persona-1225/f5-clone/); nothing listened to by a person yet.
 
+## 2026-12-25 One wait call instead of repeated status checks (claude, wait-for-1225)
+
+- Question: does `tools/wait_for.py` cut the turns spent asking "done yet?".
+- Before: one studied long RL case spent about 13% of its tokens on waiting and check turns (estimate from local logs, one case, not a mean).
+- First real uses: 2 waits on a pull request's checks (PR 711), one wake each, and both results were right (a red check, then the merge).
+- Not measured yet: the effect on total tokens. Compare after 2 weeks of use: share of calls that only check a running job, from the Claude session logs.
+- Way back: delete `tools/wait_for.py`, its check and the rule sentence.
+
 ## 2026-12-25 Decision: short "Lean code" rule for all AIs (Ponytail idea), baseline
 
 - User decision 2026-12-25: adopt even for a 0.5-1% gain if quality is not worse, or if some spots are worse but the total is better. Replaces the 8-10% bar of the 2026-12-09 Ponytail trial (above).
