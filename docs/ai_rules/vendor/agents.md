@@ -1,5 +1,6 @@
 ## Codex-specific rules & automatic model routing (user 2026-11-06)
 
+- **Never copy the chat to a subagent** (user 2026-12-25; applies to every subagent): EVERY `spawn_agent` call sets `fork_turns="none"`. Leaving `fork_turns` out copies the whole conversation, because a full copy is the default (measured here: a worker started at about 118k tokens instead of 22k). Send a short brief instead: **goal**, **files** (paths and evidence pointers), **must not** (rules and limits that apply), **done when** (the check that proves it). If the worker cannot do the job from that brief, improve the brief or do the job yourself; never pass the history. This rule wins over any skill or prompt that turns copying on, under either name (`fork_turns` or `fork_context: true`).
 - Read `CLAUDE.md` once per session for the full project workflow; use the current request to determine scope. Reusable communication skills live in `~/.codex/skills` or `~/.claude/skills` (`caveman`, `plain-speak`, `token-thrift`); preserve Caveman **full** mode.
 - Provider-limit and resume: follow `docs/COORDINATION.md` (choose an eligible provider by capability, capacity and measured cost). Agent instruction and skill setup may be edited directly in this tree and verified without promoting unrelated source work.
 - Automatic model routing (`config/ai_model_tiers.json`, user 2026-12-02; do not ask the user to pick a model per step; primary chat model unchanged):
@@ -8,7 +9,7 @@
   - Take small scoped tasks one task file at a time and run only scoped QC for touched checks; leave full QC to GitHub.
   - Run tiny deterministic checks and blocking job waits with scripts directly — never spawn a worker just to wait, poll, or validate these rules.
   - If a routine worker meets a confirmed hard failure, either consult the hard advisor for a narrow decision or route the same task to the configured hard tier; do not keep a weaker worker guessing. If the hard approach fails, follow shared Completion and recovery / Stall and end and choose a different evidence-based method or authorized escalation. Never guess a safety waiver, weaken tests, or repeat failed experiments. All ownership, mutex, QC-driver, review, and safety rules still apply.
-  - Delegate only a bounded batch that justifies worker startup: fresh context (`fork_turns="none"`), compact brief with task/evidence pointers and rules, reuse that worker for the batch, report failures, evidence paths and a summary.
+  - Delegate only a bounded batch that justifies worker startup; reuse that worker for the batch and have it report failures, evidence paths and a summary.
   - The user’s existing task authorization governs in-scope steps; only new consequential scope needs a decision.
 - Do not add review panels or paid model comparisons just to select skills.
 - Read the newest `docs/BRIDGE.md` entries before editing. Shared claims and QC claims apply across all working copies; existing sessions reload these rules.

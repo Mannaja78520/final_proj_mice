@@ -4410,3 +4410,26 @@ Verdict: the full install, repeat and uninstall of the 24 December version **pas
 | 26 | POST /api/gacha/game | 8454 | 1 | 2 | done, at_hall |
 
 - Verdict: 8 of 8 dispenses on the new build ended on the magnet, one magnet each, no jam, stall push never needed. Every arrival goes past the magnet first and then comes back (1-2 slips): works, but the braking can be tuned. Not exercised: first prize turning 2 slots (board already primed), stall push. Raw log: `.local/gacha-bench-1225.jsonl` on the lab PC.
+
+## 2026-12-25 One wait call instead of repeated status checks (claude, wait-for-1225)
+
+- Question: does `tools/wait_for.py` cut the turns spent asking "done yet?".
+- Before: one studied long RL case spent about 13% of its tokens on waiting and check turns (estimate from local logs, one case, not a mean).
+- First real uses: 2 waits on a pull request's checks (PR 711), one wake each, and both results were right (a red check, then the merge).
+- Not measured yet: the effect on total tokens. Compare after 2 weeks of use: share of calls that only check a running job, from the Claude session logs.
+- Way back: delete `tools/wait_for.py`, its check and the rule sentence.
+
+## 2026-12-25 Decision: short "Lean code" rule for all AIs (Ponytail idea), baseline
+
+- User decision 2026-12-25: adopt even for a 0.5-1% gain if quality is not worse, or if some spots are worse but the total is better. Replaces the 8-10% bar of the 2026-12-09 Ponytail trial (above).
+- Applied: one bullet in `docs/ai_rules/start_here.md`. NOT the tested 2,860-byte text: the effect of this short line is **not measured**.
+- Baseline (origin/main at 837c9596, `git log --no-merges -50 --numstat`, without `docs/`, `handoff/`, legacy web files): median added lines per commit = 88 (mean 180, 50 commits); change-log entries of kind fixed added by those commits = 25 of 54. Task mix changes this number a lot, so it is a hint, not proof.
+- Check after 50 more commits. Roll back if the user reports worse quality, or fixed entries rise while added lines did not fall: delete the bullet, `python tools/build_ai_rules.py`, `python tools/share_rules.py confirm`.
+
+## 2026-12-25 Baseline: tokens per merged pull request (claude, task-cost-1225)
+
+- Command: `python tools/task_cost.py --split 2026-12-25` (newest 100 merged PRs, this PC's Claude logs).
+- Before 2026-12-25 (90 PRs): median added code lines 105.5, commits 5, weighted tokens 2288k (60 PRs with logs).
+- From 2026-12-25 (10 PRs): lines 134, commits 8, tokens 1087k (8 PRs). Too few and too new to compare; most of them started before the new rules.
+- Limits: only 15% of all logged tokens can be tied to a merged PR (57% are in chats that never touched a task folder). Codex and Gemini are not counted. Tasks differ, so this is a hint, not proof.
+- Next: run again when 50 more PRs are merged.
