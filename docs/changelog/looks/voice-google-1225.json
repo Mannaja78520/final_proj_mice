@@ -1,11 +1,11 @@
 {
- "taken": "2026-12-25T12:55:57+07:00",
+ "taken": "2026-12-25T12:59:53+07:00",
  "screens": {
   "apps/voice/app.js": "8bf913ea3f9b42e4",
   "apps/voice/help/en.html": "19cf7b15a8a5e740",
-  "apps/voice/help/ja.html": "d19a7339dc4fd60f",
-  "apps/voice/help/th.html": "c7696f97f01cb8b3",
-  "apps/voice/help/zh.html": "99fa32dfd57c2628",
+  "apps/voice/help/ja.html": "3ed69354f9cf1f1d",
+  "apps/voice/help/th.html": "eed96c0354b69d16",
+  "apps/voice/help/zh.html": "69e1a8ec098dba43",
   "apps/voice/index.html": "dde5fc38da79d5c7",
   "apps/voice/index.template.html": "10a3dcb11df41f14",
   "apps/voice/style.css": "452d5884c19d6502"
@@ -86,7 +86,7 @@
    "name": "p4-desk",
    "page": "/app/voice/help/th.html",
    "w": 1280,
-   "sha": "877e37b746d24ded",
+   "sha": "b5bc7a120c8d40b2",
    "overflow": false,
    "blank": false,
    "errors": []
@@ -104,7 +104,7 @@
    "name": "p5-desk",
    "page": "/app/voice/help/ja.html",
    "w": 1280,
-   "sha": "32bf08fca13e986e",
+   "sha": "a3e7b6204556277d",
    "overflow": false,
    "blank": false,
    "errors": []
@@ -122,7 +122,7 @@
    "name": "p6-desk",
    "page": "/app/voice/help/zh.html",
    "w": 1280,
-   "sha": "86b90208b372cfab",
+   "sha": "9ebf3253c997025c",
    "overflow": false,
    "blank": false,
    "errors": []
@@ -225,24 +225,30 @@
   "p1-desk.png: Even though the page language is Thai, the provider rows mix in English text (\"if it fails\", \"no backup\", \"Microsoft Edge voices\") and the Google voice dropdown mixes in English (\"Kore — Firm\") (also in p1-phone.png, p2-phone.png, p2-desk.png, p7-phone.png, p7-desk.png, p8-phone.png, p8-desk.png).": "Existing provider rows; Google voice names are proper names",
   "p4-desk.png: In Help step 6 for Google AI Studio, the box names are written in English (\"Voice\", \"Sounds like\", \"How to speak\") and the Thai gloss \"(เสียงหญิงหรือชาย)\" does not match the actual label \"เสียงเป็น\" shown on the Thai page (English box names also appear in p5-desk.png and p6-desk.png).": "Fixed: Help now uses the translated box names",
   "p3-desk.png: Several Help headings have \"new\" stuck onto the last word with no space (such as \"The helper starts by itselfnew\" and \"Edit the table in Excelnew\"), and untranslated English \"new\" or glued tags also appear on headings in p4-desk.png, p5-desk.png, and p6-desk.png.": "Existing Help layout and new badges, not changed here",
-  "p7-phone.png: At the bottom of the Google AI Studio card, the status line after \"ทำประโยคแล้ว: 39 / 40 —\" shows a raw technical API URL (\"https://generativelanguage.googleapis.com/v1beta/interactions?...\") instead of plain wording for a non-programmer (also in p7-desk.png, p8-phone.png, p8-desk.png).": "Made-up worst case typed into the test picture to check wrapping"
+  "p7-phone.png: At the bottom of the Google AI Studio card, the status line after \"ทำประโยคแล้ว: 39 / 40 —\" shows a raw technical API URL (\"https://generativelanguage.googleapis.com/v1beta/interactions?...\") instead of plain wording for a non-programmer (also in p7-desk.png, p8-phone.png, p8-desk.png).": "Made-up worst case typed into the test picture to check wrapping",
+  "p3-desk.png: Broken image icons appear where screenshots should be (\"Voice Chat Box\" and \"Set up the speaking voice\"), and the same broken image icons appear on p3-phone.png, p4-phone.png, p4-desk.png, p5-desk.png, p6-phone.png, and p6-desk.png.": "Existing Help pictures that the demo hub does not hold; not changed here",
+  "p3-desk.png: The Help page appears as plain unstyled serif text with \"new\" glued directly onto section headings with no space (\"The helper starts by itselfnew\", \"Speak instead of typingnew\", \"Edit the table in Excelnew\"); the same unstyled layout and colliding \"new\"/\"新\" labels appear on p4-desk.png, p5-desk.png, and p6-desk.png.": "Existing Help layout and new badges, not changed by this pull request",
+  "p2-desk.png: In the Google AI Studio voice card (also p2-phone.png), the status message says \"ทำไม่สำเร็จ ลองอีกครั้ง\" (failed, try again), yet the \"เสียง\" dropdown is completely empty and all three action buttons (\"บันทึกเสียง Google\", \"ฟัง\", \"ทำประโยคไว้ล่วงหน้า\") are grayed out and unusable, with barely visible disabled checkbox borders on light mode.": "Demo only: the older voice helper on this PC has no Google route (404). With the new helper the list fills; opening the card again retries",
+  "p1-desk.png: The left sidebar menu sits halfway down the page leaving a large empty white gap above it, and although only the first tab (\"พูดคุย\") is highlighted, the entire service, API keys, and Google voice card section is also shown open underneath it (same on p2-desk.png, p7-desk.png, and p8-desk.png).": "Existing page layout, not changed here",
+  "p1-phone.png: In the four service rows (\"การได้ยิน\", \"การตอบ\", \"การพูด\", \"แต่งกลอน\"), the Thai dropdown labels are cut off mid-word (\"คอมเครื่องนี้ (ไม่ใ\") and mixed with untranslated English (\"if it fails\", \"no backup\", \"Microsoft Edge\", \"Kore — Firm\") on a Thai page (same mixed English on p1-desk.png, p2-phone.png, p7-phone.png, and p8-phone.png).": "Existing provider rows; Google voice names are proper names",
+  "p4-desk.png: The Thai Help page mixes untranslated English tab and button names into Thai instructions (\"Talk\", \"Voice\", \"Robot\", \"Answers\", \"Questions\", \"Try\", \"Load the AI\", \"Unload the AI\", \"opening the microphone...\", \"Excelnew\"), and p5-desk.png and p6-desk.png also leave \"served at\", \"Try\", \"Answers\", and \"new\" in English.": "Existing Help text, not part of this change",
+  "p7-phone.png: At the bottom of the Google AI Studio card (also p7-desk.png, p8-phone.png, and p8-desk.png), a raw technical API URL with a long string of \"x\" characters is shown even though \"แสดงรายละเอียดทางเทคนิค\" is unchecked, and on phone the word \"interactions?\" splits awkwardly after the single letter \"i\".": "Made-up worst case typed into the test picture to check wrapping; it stays inside the card"
  },
  "look": {
   "by": "gemini",
   "author": "claude",
   "verdict": "FIX",
   "notes": [
-   "p1-desk.png: The left navigation menu (Talk, Answers, Voice, etc.) sits halfway down the page with a huge empty gap above it, so a visitor at the top of the screen does not see the tabs (also in p2-desk.png, p7-desk.png, p8-desk.png).",
-   "p3-desk.png: Two broken image icons (\"Voice Chat Box\" and \"Set up the speaking voice\") appear in the Help guide instead of pictures (also broken in p3-phone.png, p4-phone.png, p4-desk.png, p5-desk.png, p6-phone.png, p6-desk.png).",
-   "p2-phone.png: In the Google AI Studio card, the Voice dropdown is completely blank and the Save, Listen, and Make-lines buttons are disabled, while the status line below tells the user \"ทำไม่สำเร็จ ลองอีกครั้ง\" (Failed, try again) with no active way to retry (also in p2-desk.png).",
-   "p1-phone.png: In the provider rows under the chat box, the side-by-side dropdowns are too narrow on phone width and cut off the selected Thai text to \"คอมเครื่องนี้ (ไม่ใ\" (also in p2-phone.png, p7-phone.png, p8-phone.png).",
-   "p1-desk.png: Even though the page language is Thai, the provider rows mix in English text (\"if it fails\", \"no backup\", \"Microsoft Edge voices\") and the Google voice dropdown mixes in English (\"Kore — Firm\") (also in p1-phone.png, p2-phone.png, p2-desk.png, p7-phone.png, p7-desk.png, p8-phone.png, p8-desk.png).",
-   "p4-desk.png: In Help step 6 for Google AI Studio, the box names are written in English (\"Voice\", \"Sounds like\", \"How to speak\") and the Thai gloss \"(เสียงหญิงหรือชาย)\" does not match the actual label \"เสียงเป็น\" shown on the Thai page (English box names also appear in p5-desk.png and p6-desk.png).",
-   "p3-desk.png: Several Help headings have \"new\" stuck onto the last word with no space (such as \"The helper starts by itselfnew\" and \"Edit the table in Excelnew\"), and untranslated English \"new\" or glued tags also appear on headings in p4-desk.png, p5-desk.png, and p6-desk.png.",
-   "p7-phone.png: At the bottom of the Google AI Studio card, the status line after \"ทำประโยคแล้ว: 39 / 40 —\" shows a raw technical API URL (\"https://generativelanguage.googleapis.com/v1beta/interactions?...\") instead of plain wording for a non-programmer (also in p7-desk.png, p8-phone.png, p8-desk.png)."
+   "p3-desk.png: Broken image icons appear where screenshots should be (\"Voice Chat Box\" and \"Set up the speaking voice\"), and the same broken image icons appear on p3-phone.png, p4-phone.png, p4-desk.png, p5-desk.png, p6-phone.png, and p6-desk.png.",
+   "p3-desk.png: The Help page appears as plain unstyled serif text with \"new\" glued directly onto section headings with no space (\"The helper starts by itselfnew\", \"Speak instead of typingnew\", \"Edit the table in Excelnew\"); the same unstyled layout and colliding \"new\"/\"新\" labels appear on p4-desk.png, p5-desk.png, and p6-desk.png.",
+   "p2-desk.png: In the Google AI Studio voice card (also p2-phone.png), the status message says \"ทำไม่สำเร็จ ลองอีกครั้ง\" (failed, try again), yet the \"เสียง\" dropdown is completely empty and all three action buttons (\"บันทึกเสียง Google\", \"ฟัง\", \"ทำประโยคไว้ล่วงหน้า\") are grayed out and unusable, with barely visible disabled checkbox borders on light mode.",
+   "p1-desk.png: The left sidebar menu sits halfway down the page leaving a large empty white gap above it, and although only the first tab (\"พูดคุย\") is highlighted, the entire service, API keys, and Google voice card section is also shown open underneath it (same on p2-desk.png, p7-desk.png, and p8-desk.png).",
+   "p1-phone.png: In the four service rows (\"การได้ยิน\", \"การตอบ\", \"การพูด\", \"แต่งกลอน\"), the Thai dropdown labels are cut off mid-word (\"คอมเครื่องนี้ (ไม่ใ\") and mixed with untranslated English (\"if it fails\", \"no backup\", \"Microsoft Edge\", \"Kore — Firm\") on a Thai page (same mixed English on p1-desk.png, p2-phone.png, p7-phone.png, and p8-phone.png).",
+   "p4-desk.png: The Thai Help page mixes untranslated English tab and button names into Thai instructions (\"Talk\", \"Voice\", \"Robot\", \"Answers\", \"Questions\", \"Try\", \"Load the AI\", \"Unload the AI\", \"opening the microphone...\", \"Excelnew\"), and p5-desk.png and p6-desk.png also leave \"served at\", \"Try\", \"Answers\", and \"new\" in English.",
+   "p7-phone.png: At the bottom of the Google AI Studio card (also p7-desk.png, p8-phone.png, and p8-desk.png), a raw technical API URL with a long string of \"x\" characters is shown even though \"แสดงรายละเอียดทางเทคนิค\" is unchecked, and on phone the word \"interactions?\" splits awkwardly after the single letter \"i\"."
   ],
-  "shots": "a9a85836e385bf29",
-  "at": "2026-12-25T12:57:52+07:00"
+  "shots": "ba6cd57b763debdc",
+  "at": "2026-12-25T13:01:33+07:00"
  },
- "rounds": 6
+ "rounds": 7
 }
