@@ -27,6 +27,11 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Method:* A rule of its own at the top of the Codex section: fork_turns="none" and a brief with goal, files, must-not, done-when.
   - *Numbers:* Before: helper start about 118k tokens copied, 22k fresh. After: not measured until Codex is back (2026-12-27).
   - *By:* 2026-12-25 06:54 claude - Codex helpers get a short task brief, not a copy of the whole chat
+- The handoff board is shorter: finished tasks are counted once, not listed one by one — `tools`
+  - *Problem:* every AI reads the board many times, and finished tasks filled it with one line each.
+  - *Method:* the short board keeps only the count; `board --all` still lists each one.
+  - *Numbers:* board output 10,074 characters before, 7,990 after (2026-12-25).
+  - *By:* 2026-12-25 03:24 claude - The handoff board is shorter: finished tasks are counted once, not listed one by one
 - AI helpers look for real problems in every new task and say them before they start (#700) — `agents`
   - *Problem:* AIs often stayed silent about a doubt, and the user took silence as "this can be done".
   - *Method:* the existing rule now says to look for what the user did not think of, what is unclear and what is wrong before every new task, and to say only what is real; nothing found means start. If the user is not convinced and the problem is still real, the AI argues again until the user agrees or says to do it. Friend repos and Prasan get the same rule. The review of hard work follows the user's earlier decision too: another vendor reads it when one is free, and when none is, the strongest AI left does, in a fresh chat, as an expert who argues against it. AI Watch no longer leaves such a pull request waiting for days.
@@ -43,6 +48,10 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Problem:* from 25 December the Hub's New Year theme replaced the theme a web test had saved, so 8 of its 17 colour checks failed on every branch with no code change.
   - *Method:* the throwaway Hub that tests start has the seasonal schedule off. The colour limits and the theme itself are unchanged, and the check now proves it with the date 25 December passed in.
   - *By:* 2026-12-25 01:10 claude - The New Year theme no longer makes the web tests fail
+- Share as virtual camera works in the installed Hub — `camera`
+  - *Problem:* the installed Hub (MiceHub.exe) always said the virtual camera package was not installed, even when the PC had it.
+  - *Method:* the Hub now loads that one package from the Python of the same version on the PC; the package is still not shipped inside the program.
+  - *By:* 2026-12-25 03:35 claude - found on the real laptop and fixed
 - Face watcher looks at the PC camera once, not twice — `camera`
   - *Problem:* with face recognition on for the FHD Camera, the face watcher opened the same camera twice and used twice the work.
   - *Method:* when the config already lists the PC camera, the first local camera of the Hub list is not added a second time.
