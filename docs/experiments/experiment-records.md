@@ -4389,3 +4389,10 @@ Verdict: the full install, repeat and uninstall of the 24 December version **pas
 - CER with good reference clips: mostly under 7%, worst 26.5%. With a poor reference clip: up to 24.4%.
 - Licence: the base weights are CC BY-NC (no commercial use); the model card says cc-by-4.0. Treat as non-commercial until checked.
 - Verdict: works for a trial. Not made the default and not wired into the app. Audio stays on this PC (.local/voice_samples/persona-1225/f5-clone/); nothing listened to by a person yet.
+
+## 2026-12-25 Decision: short "Lean code" rule for all AIs (Ponytail idea), baseline
+
+- User decision 2026-12-25: adopt even for a 0.5-1% gain if quality is not worse, or if some spots are worse but the total is better. Replaces the 8-10% bar of the 2026-12-09 Ponytail trial (above).
+- Applied: one bullet in `docs/ai_rules/start_here.md`. NOT the tested 2,860-byte text: the effect of this short line is **not measured**.
+- Baseline (origin/main at 837c9596, `git log --no-merges -50 --numstat`, without `docs/`, `handoff/`, legacy web files): median added lines per commit = 88 (mean 180, 50 commits); change-log entries of kind fixed added by those commits = 25 of 54. Task mix changes this number a lot, so it is a hint, not proof.
+- Check after 50 more commits. Roll back if the user reports worse quality, or fixed entries rise while added lines did not fall: delete the bullet, `python tools/build_ai_rules.py`, `python tools/share_rules.py confirm`.
