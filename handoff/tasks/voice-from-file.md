@@ -23,7 +23,10 @@ Plan (file: why; how it is checked):
 - `apps/voice/voice_import.py`, `apps/voice/service.py`, `apps/voice/speaker.py`: check, cut and save a voice from a file; consent with owner and date; delete; `check_voice_import`.
 - `apps/voice/app.js`, `apps/voice/index.template.html`, `apps/voice/style.css`, built `apps/voice/index.html`, `apps/voice/index.legacy.html`: the section on the Voice page.
 - `apps/voice/lang/th.json`, `apps/voice/lang/ja.json`, `apps/voice/lang/zh.json`, `apps/voice/help/en.html`, `apps/voice/help/th.html`, `apps/voice/help/ja.html`, `apps/voice/help/zh.html`: four languages and Help.
-- `main_python/hub_auth.py`, `main_python/main.py`: signed-in only, through the hub.
+- `main_python/hub_auth.py`, `main_python/main.py`: signed-in only, through the hub, and only from the PC that runs it (else `this_pc_only`); reason codes for too big; longer wait for the voice making.
+- `apps/voice/tts_spark/speaker.py`: the temp copy of the joined recording is removed after use.
+- Default character is never written (`default_character`), like every other save.
+- One import step at a time uses its own lock in `service.py`, not `exclusivePaths`: an exclusive lock would hold every new question while a voice is made (up to minutes). A character switch already waits for the shared lock.
 - `qc/checks/check_voice_import.py`: the check above.
 - `docs/changelog/entries/2026-12-25-voice-from-file.md`, `docs/changelog/looks/voice-from-file-1225.json`, `docs/CHANGELOG.md`, `docs/systems/app-camera.md`, `docs/systems/app-voice.md`, `docs/systems/hub-apps.md`, `docs/systems/hub-auth.md`, `docs/systems/hub-web.md`, `docs/systems/qc.md`, `docs/systems/studio.md`: records and maps.
 
@@ -33,6 +36,7 @@ Plan (file: why; how it is checked):
 | `apps/voice/voice_import.py` | see plan | done | changed QC | this branch |
 | `apps/voice/service.py` | see plan | done | changed QC | this branch |
 | `apps/voice/speaker.py` | see plan | done | changed QC | this branch |
+| `apps/voice/tts_spark/speaker.py` | see plan | done | changed QC | this branch |
 | `apps/voice/app.js` | see plan | done | changed QC | this branch |
 | `apps/voice/index.template.html` | see plan | done | changed QC | this branch |
 | `apps/voice/style.css` | see plan | done | changed QC | this branch |
@@ -66,3 +70,10 @@ Run changed QC, push, open the PR after the persona PR.
 Nothing.
 
 ## Plan review
+- Round 1, gemini: CHANGES
+  - `default` character immutability is broken: [service.py](file:///E:/final_proj/MICE/mice_system/.staging/voice-from-file/apps/voice/service.py) (`imports()`/`do_import()`) writes `_pending/`, `voice.json`, and deletes directly under `user_voice_folder()` without checking `profiles.active.lower() == "default"`, unlike [profiles.py](file:///E:/final_proj/MICE/mice_system/.staging/voice-from-file/apps/voice/profiles.py) and `write_store()`.
+  - Concurrent import race and missing character guard: `/import` is missing from `exclusivePaths` in [voice_profiles.json](file:///E:/final_proj/MICE/mice_system/.staging/voice-from-file/config/voice_profiles.json), so `POST /import` holds `profile_lock.shared()` and concurrent `check` calls wipe each other's `_pending/` dir ([voice_import.py](file:///E:/final_proj/MICE/mice_system/.staging/voice-from-file/apps/voice/voice_import.py)); `save` also checks no profile revision.
+  - Temp audio leak contradicts deletion: [voice_import.py](file:///E:/final_proj/MICE/mice_system/.staging/voice-from-file/apps/voice/voice_import.py) calls [speaker.py](file:///E:/final_proj/MICE/mice_system/.staging/voice-from-file/apps/voice/tts_spark/speaker.py), whose `joined()` creates a `NamedTemporaryFile(suffix=".wav", delete=False)` that `main()` never unlinks, leaving a copy of the person's recording in OS temp after `delete()`.
+  - Oversize and timeout errors lose their reason: [main.py](file:///E:/final_proj/MICE/mice_system/.staging/voice-from-file/main_python/main.py) (`voice_proxy`) rejects `>64 MB` via `send_err()` (no `code` field) and times out at `180 s` (shorter than `300 s`/`600 s` in [voice_import.py](file:///E:/final_proj/MICE/mice_system/.staging/voice-from-file/apps/voice/voice_import.py)), while [app.js](file:///E:/final_proj/MICE/mice_system/.staging/voice-from-file/apps/voice/app.js) (`importCall`/`checkImport`) ignores `r.error`, checks no `file.size` client-side, and shows generic `"That did not work."`.
+  - Local-PC claim does not hold over the hub: [en.html](file:///E:/final_proj/MICE/mice_system/.staging/voice-from-file/apps/voice/help/en.html) (and th/ja/zh) says `"admin, on the robot's PC"`, but [main.py](file:///E:/final_proj/MICE/mice_system/.staging/voice-from-file/main_python/main.py) proxies `/api/voice/import` for any signed-in LAN client and [service.py](file:///E:/final_proj/MICE/mice_system/.staging/voice-from-file/apps/voice/service.py)'s loopback check only sees the hub (`127.0.0.1`); enforce `is_self` in `main.py` or align Help.
+  - Missing tests in [check_voice_import.py](file:///E:/final_proj/MICE/mice_system/.staging/voice-from-file/qc/checks/check_voice_import.py): no HTTP test through `VoiceHandler`/hub (`401`, signed-in check/preview/save/delete, `default` refusal, `Speaker.people()`/`say()` wiring), and missing `ffmpeg` returns early before testing pure-Python `save`/`delete`/`listing`/`people`.

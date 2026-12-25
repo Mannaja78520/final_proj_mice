@@ -3208,7 +3208,8 @@ const _VoiceApp = class _VoiceApp extends (typeof MICE !== "undefined" && MICE.A
       need_names: "Write a name for the voice and whose voice it is.",
       need_gender: "Choose how its words end.",
       not_found: "That file is gone. Check it again.",
-      this_pc_only: "This works only through the hub on this PC."
+      this_pc_only: "This works only through the hub on this PC.",
+      default_character: "Default is kept safe. Choose another character first."
     }[code] || "That did not work.";
   }
   async importCall(url, options) {
@@ -3226,6 +3227,10 @@ const _VoiceApp = class _VoiceApp extends (typeof MICE !== "undefined" && MICE.A
     this.$("importReview").hidden = true;
     if (!file) {
       stat.textContent = "Choose a sound file first.";
+      return;
+    }
+    if (file.size > 64 * 1048576) {
+      stat.textContent = this.importWhy("too_big");
       return;
     }
     stat.textContent = "Listening to the file…";

@@ -1847,6 +1847,16 @@ class Handler(hub_api_scheduler.SchedulerRoutes, hub_api_resources.ResourceRoute
                 return self.send_err("that file could not be read", 400)
             if length < 0 or length > 3 * 1024 * 1024:
                 return self.send_err("choose a file smaller than 2 MB", 400)
+        wait = 180
+        if path.startswith("/api/voice/import"):
+            # someone's voice is added, heard and deleted only at this PC
+            who = self.client_address[0]
+            if not (who.startswith("127.") or who == "::1" or who in lan_ips()) or not self.origin_is_hub():
+                self.close_connection = True
+                self.drain()
+                return self.send_json({"ok": False, "code": "this_pc_only",
+                                       "error": "do this on the PC that runs the hub"}, code=403)
+            wait = 960                  # longer than the helper's own decode + voice-making limits
         if method == "POST" and path == "/api/voice/import":
             try:
                 length = int(self.headers.get("Content-Length") or 0)
@@ -1854,7 +1864,9 @@ class Handler(hub_api_scheduler.SchedulerRoutes, hub_api_resources.ResourceRoute
                 return self.send_err("that file could not be read", 400)
             if length < 0 or length > 64 * 1048576:
                 self.close_connection = True
-                return self.send_err("choose a sound file smaller than 64 MB", 400)
+                self.drain()
+                return self.send_json({"ok": False, "code": "too_big",
+                                       "error": "choose a sound file smaller than 64 MB"}, code=400)
         base, why_not = voice_service_url()
         if not base:
             return self.send_err(
@@ -1872,7 +1884,7 @@ class Handler(hub_api_scheduler.SchedulerRoutes, hub_api_resources.ResourceRoute
             def forward():
                 req = urllib.request.Request(target, data=sent, method=method)
                 req.add_header("Content-Type", ctype)
-                with urllib.request.urlopen(req, timeout=180) as r:
+                with urllib.request.urlopen(req, timeout=wait) as r:
                     return r.read(), r.headers.get("Content-Type")
             try:
                 got, kind = forward()

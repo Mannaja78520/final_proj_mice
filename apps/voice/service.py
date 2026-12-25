@@ -585,6 +585,11 @@ def web_page_refused(headers):
         return "the voice helper answers only by IP address or localhost"
 
 
+# One add-a-voice step at a time: a second Check would delete the first one's
+# waiting files. Its own lock, so conversations are never held up by it.
+_IMPORT_LOCK = threading.Lock()
+
+
 class VoiceHandler(BaseHTTPRequestHandler):
     brain = None                                    # set in main()
 
@@ -1053,17 +1058,21 @@ class VoiceHandler(BaseHTTPRequestHandler):
             return self._json({"ok": False, "code": "too_big"}, 400)
         step = parse_qs(urlparse(self.path).query).get("step", [""])[0]
         body = self.rfile.read(length) if length else b""
+        store = getattr(self.brain, "profiles", None)
+        if store and store.active.lower() == "default":
+            return self._json({"ok": False, "code": "default_character"}, 409)
         try:
-            if step == "check":
-                return self._json(dict({"ok": True}, **self.imports().check(body)))
-            req = json.loads(body.decode("utf-8") or "{}")
-            if step == "save":
-                ident = self.imports().save(req.get("id"), req.get("name"), req.get("owner"),
-                                            req.get("gender"), req.get("consent"))
-                return self._json({"ok": True, "id": ident})
-            if step == "delete":
-                self.imports().delete(req.get("id"))
-                return self._json({"ok": True})
+            with _IMPORT_LOCK:
+                if step == "check":
+                    return self._json(dict({"ok": True}, **self.imports().check(body)))
+                req = json.loads(body.decode("utf-8") or "{}")
+                if step == "save":
+                    ident = self.imports().save(req.get("id"), req.get("name"), req.get("owner"),
+                                                req.get("gender"), req.get("consent"))
+                    return self._json({"ok": True, "id": ident})
+                if step == "delete":
+                    self.imports().delete(req.get("id"))
+                    return self._json({"ok": True})
             return self._json({"ok": False, "code": "unreadable"}, 400)
         except voice_import.Refused as e:
             return self._json({"ok": False, "code": str(e)}, 400)
