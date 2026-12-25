@@ -97,6 +97,17 @@
   "What to write down": "What to write down",
   "Seconds": "Seconds",
   "How close": "How close",
-  "Not saved: use 1 to 60 seconds, and check that the face helper is running.": "Not saved: use 1 to 60 seconds, and check that the face helper is running."
- }
+  "Not saved: use 1 to 60 seconds, and check that the face helper is running.": "Not saved: use 1 to 60 seconds, and check that the face helper is running.",
+    "🕘 Who was seen": "🕘 Who was seen",
+    "Who was seen": "Who was seen",
+    "The newest first. The outline marks the face. Press a picture to see it large. Pictures exist only for cameras that have": "The newest first. The outline marks the face. Press a picture to see it large. Pictures exist only for cameras that have",
+    "Face pictures": "Face pictures",
+    "switched on.": "switched on.",
+    "Show the newest": "Show the newest",
+    "No picture": "No picture",
+    "Recognised": "Recognised",
+    "Not recognised": "Not recognised",
+    "Stopped to look": "Stopped to look",
+    "Nothing yet. Stand in front of a camera that MICE looks through.": "Nothing yet. Stand in front of a camera that MICE looks through."
+  }
 }

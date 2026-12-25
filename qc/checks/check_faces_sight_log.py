@@ -97,3 +97,20 @@ def run(t):
         blocked.write_text("x", encoding="utf-8")
         bad = m.SightLog(blocked)
         t.ok(bad.see("cam", ann) is None and bad.error, "a disk error is reported, not raised", bad.error)
+    with tempfile.TemporaryDirectory() as back:
+        log = m.SightLog(Path(back) / "log")
+        face = {"who": "Cy", "known": True, "box": [0.1, 0.2, 0.3, 0.4]}
+        log.see("door", face, "2026-12-25T10:00:00", "look", b"JPEG")
+        log.see("hall", {"known": False}, "2026-12-25T11:00:00", "look")
+        got = log.recent()
+        t.eq([(i["camera"], i["known"], i["picture"]) for i in got["items"]],
+             [("hall", False, False), ("door", True, True)], "looking back: newest first")
+        t.eq((got["total"], len(log.recent(1)["items"]), got["items"][1]["box"]),
+             (2, 1, [0.1, 0.2, 0.3, 0.4]), "with a limit, the count and the face box")
+        t.eq(log.picture(got["items"][1]["id"]), b"JPEG", "one picture is read back")
+        (Path(back) / "secret.jpg").write_bytes(b"NO")
+        t.eq([log.picture(x) for x in ("../secret", "door/../../secret", "door/Cy/..", "C:/x/y", "")],
+             [None] * 5, "nothing outside the log is served")
+        hub = (F.CODE / "main_python" / "hub_api_faces.py").read_text(encoding="utf-8")
+        part = hub.split('if path == "/api/faces/sightings":')[1].split("/api/faces/enroll/check")[0]
+        t.eq(part.count("if not self.logged_in():"), 2, "list and picture both need a sign-in")

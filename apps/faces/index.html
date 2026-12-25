@@ -45,6 +45,14 @@ input,select{background:var(--card)}
 .statline.warn{color:var(--warn);background:var(--warn-soft)}
 .statline.err{color:var(--err);background:var(--err-soft)}
 p.warn{color:var(--warn)}
+#sList{list-style:none;margin:var(--sp-3) 0 0;padding:0;display:grid;gap:var(--sp-4);
+       grid-template-columns:repeat(auto-fill,minmax(min(16rem,100%),1fr))}
+#sList li{min-width:0;overflow-wrap:anywhere}
+.shot{position:relative;display:block;aspect-ratio:16/9;background:var(--btn);
+      border:1px solid var(--line);border-radius:var(--r-md);overflow:hidden}
+.shot img{display:block;width:100%;height:100%;object-fit:fill}
+.shot .face{position:absolute;border:2px solid var(--acc);pointer-events:none}
+.shot .none{display:flex;height:100%;align-items:center;justify-content:center}
 .visitor .tabbed{display:none}
 #rWords>p.mini{margin-top:var(--sp-3);font-weight:600;color:var(--txt)}
 #rCams>.row,#rMiles>.row,#rPeople>.row{padding:var(--sp-2) 0;
@@ -125,6 +133,17 @@ p.warn{color:var(--warn)}
   </div>
 </div>
 
+
+<!-- The sighting log, to look at: did the face app get the right person? -->
+<div class="card" data-tab="seen">
+  <h2>Who was seen</h2>
+  <p class="mini">The newest first. The outline marks the face. Press a picture to see it large. Pictures exist only for cameras that have <b>Face pictures</b> switched on.</p>
+  <div class="row">
+    <button id="sReload" onclick="loadSeen()">Show the newest</button>
+    <span class="statline" id="sStat" role="status" aria-live="polite">Reading…</span>
+  </div>
+  <ul id="sList"></ul>
+</div>
 
 <!-- What the rig says (A8-1). Every word the greeter uses is here, saved by
      the watcher (the one writer of apps/faces/rules.json) through the hub,
@@ -268,11 +287,65 @@ async function showVersion(){
   line.appendChild(el("span", {className: "tech mini", text: " " + t.filter(Boolean).join(" · ")}));
 }
 
-function showFrame(where){
+// Their picture sign-in cookie is SameSite=Strict: a frame on "localhost" inside
+// a hub page on "127.0.0.1" is another site, and every face picture fails.
+// Use the hub's own name for them when they answer there.
+async function sameSite(where){
+  const u = new URL(where, location.href), loop = h => h === "localhost" || h.startsWith("127.");
+  if (u.hostname === location.hostname || !loop(u.hostname)
+      || !loop(location.hostname)) return where;
+  u.hostname = location.hostname;
+  try {
+    await fetch(u.href, {mode: "no-cors", signal: AbortSignal.timeout ? AbortSignal.timeout(2000) : undefined});
+    return u.href;
+  } catch (e) { return where; }
+}
+async function showFrame(where){
+  where = await sameSite(where);
   if (MICE.Visitor.on()) return MICE.Stage.show(where, "Reconize");
   const frame = document.getElementById("reconFrame");
   if (frame.src === "about:blank") frame.src = where;
   document.getElementById("frameCard").hidden = false;
+}
+
+// ---- the sighting log, to look at -----------------------------------
+async function loadSeen(){
+  const a = await MICE.Api.get("/api/faces/sightings");
+  const list = document.getElementById("sList");
+  if (!a.ok) return line("sStat", "The face helper is not running on this PC.", "warn");
+  if (a.data.hidden) { list.textContent = ""; return line("sStat", "Sign in on the hub page first.", "warn"); }
+  list.textContent = "";
+  for (const s of a.data.items) {
+    const li = document.createElement("li");
+    const url = "/api/faces/sightings/picture?id=" + encodeURIComponent(s.id);
+    const shot = document.createElement(s.picture ? "a" : "div");
+    shot.className = "shot";
+    if (s.picture) {
+      shot.href = url;
+      shot.target = "_blank";
+      const img = el("img", {src: url, alt: s.label, loading: "lazy"});
+      img.onload = () => { shot.style.aspectRatio = img.naturalWidth + " / " + img.naturalHeight; };
+      shot.append(img);
+      if (s.box) {
+        const face = el("span", {className: "face"});
+        const [x, y, r, b] = s.box.map(v => Math.min(1, Math.max(0, v)) * 100);
+        face.style.cssText = `left:${x}%;top:${y}%;width:${r - x}%;height:${b - y}%`;
+        shot.append(face);
+      }
+    } else {
+      shot.append(el("span", {className: "none mini", text: "No picture"}));
+    }
+    const who = el("div", {text: s.label});
+    who.style.fontWeight = "600";
+    li.append(shot, who,
+      el("div", {className: "mini", text: s.time + " · " + s.camera}));
+    const tags = el("div", {className: "mini"});
+    tags.append(el("span", {text: s.known ? "Recognised" : "Not recognised"}));
+    if (s.engaged) tags.append(" · ", el("span", {text: "Stopped to look"}));
+    li.append(tags);
+    list.append(li);
+  }
+  line("sStat", a.data.items.length ? "" : "Nothing yet. Stand in front of a camera that MICE looks through.");
 }
 
 // What the rig's watcher sees, asked THROUGH THE HUB (A41-2): the watcher
@@ -709,6 +782,7 @@ class FacesApp extends MICE.App {
     this.tabs = new MICE.Tabs("tabs", [
       {id: "open", label: "Open it", icon: "👁"},
       {id: "follow", label: "Is the rig following it?", icon: "🔗"},
+      {id: "seen", label: "Who was seen", icon: "🕘", load: () => loadSeen()},
       {id: "say", label: "What the rig says", icon: "💬"},
       {id: "join", label: "Sign up a face", icon: "📝"}
     ]);

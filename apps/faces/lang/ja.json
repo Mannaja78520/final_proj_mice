@@ -109,6 +109,17 @@
   "What to write down": "記録する内容",
   "Seconds": "秒数",
   "How close": "どのくらい近く",
-  "Not saved: use 1 to 60 seconds, and check that the face helper is running.": "保存できません: 1〜60秒を指定し、顔認識ヘルパーが動いているか確認してください。"
- }
+  "Not saved: use 1 to 60 seconds, and check that the face helper is running.": "保存できません: 1〜60秒を指定し、顔認識ヘルパーが動いているか確認してください。",
+    "🕘 Who was seen": "🕘 検出した人",
+    "Who was seen": "検出した人",
+    "The newest first. The outline marks the face. Press a picture to see it large. Pictures exist only for cameras that have": "新しい順です。枠が顔の位置です。写真を押すと大きく表示します。写真があるのは、次をオンにしたカメラだけです：",
+    "Face pictures": "顔写真",
+    "switched on.": "。",
+    "Show the newest": "最新を表示",
+    "No picture": "写真なし",
+    "Recognised": "認識した",
+    "Not recognised": "認識できず",
+    "Stopped to look": "立ち止まって見た",
+    "Nothing yet. Stand in front of a camera that MICE looks through.": "まだありません。MICEが見ているカメラの前に立ってください。"
+  }
 }

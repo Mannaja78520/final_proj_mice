@@ -109,6 +109,17 @@
   "What to write down": "记录内容",
   "Seconds": "秒数",
   "How close": "需要多近",
-  "Not saved: use 1 to 60 seconds, and check that the face helper is running.": "未保存：请填 1 到 60 秒，并确认人脸助手正在运行。"
- }
+  "Not saved: use 1 to 60 seconds, and check that the face helper is running.": "未保存：请填 1 到 60 秒，并确认人脸助手正在运行。",
+    "🕘 Who was seen": "🕘 看到了谁",
+    "Who was seen": "看到了谁",
+    "The newest first. The outline marks the face. Press a picture to see it large. Pictures exist only for cameras that have": "最新的在前。方框标出人脸。点图片可放大。只有打开了以下开关的摄像头才有图片：",
+    "Face pictures": "人脸图片",
+    "switched on.": "。",
+    "Show the newest": "显示最新",
+    "No picture": "无图片",
+    "Recognised": "已认出",
+    "Not recognised": "未认出",
+    "Stopped to look": "停下观看",
+    "Nothing yet. Stand in front of a camera that MICE looks through.": "还没有记录。请站到 MICE 正在查看的摄像头前。"
+  }
 }

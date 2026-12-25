@@ -135,6 +135,43 @@ class SightLog:
         self._wake.set()
         return path
 
+    # ---- looking back ------------------------------------------------
+
+    def recent(self, limit=60):
+        """The newest sightings, newest first: what the Faces page shows."""
+        files = sorted(self.root.glob("*/*/*.txt"), key=lambda p: p.name, reverse=True)
+        items = []
+        for p in files[:limit]:
+            try:
+                got = dict(line.split(": ", 1) for line in
+                           p.read_text(encoding="utf-8").splitlines() if ": " in line)
+            except (OSError, ValueError):
+                continue
+            try:
+                box = [float(v) for v in got.get("box", "").split()]
+            except ValueError:
+                box = []
+            items.append({"id": p.relative_to(self.root).with_suffix("").as_posix(),
+                          "time": got.get("time", ""), "camera": p.parent.parent.name,
+                          "label": p.parent.name, "known": got.get("recognised") == "yes",
+                          "engaged": got.get("stopped to look") == "yes",
+                          "box": box if len(box) == 4 else None,
+                          "picture": p.with_suffix(".jpg").is_file()})
+        return {"ok": True, "items": items, "total": len(files)}
+
+    def picture(self, ident):
+        """The picture of one sighting, or None. Never a file outside the log."""
+        parts = str(ident or "").split("/")
+        if len(parts) != 3 or any(p in ("", ".", "..") or "\\" in p or ":" in p for p in parts):
+            return None
+        try:
+            path = (self.root / parts[0] / parts[1] / (parts[2] + ".jpg")).resolve()
+            if self.root.resolve() not in path.parents:
+                return None
+            return path.read_bytes()
+        except (OSError, ValueError):
+            return None
+
     # ---- what an admin chose -----------------------------------------
 
     def _load(self):
