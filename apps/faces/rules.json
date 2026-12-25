@@ -10,6 +10,12 @@
   "_whenBusy": "skip: if the rig is already talking or playing a show, this greeting is dropped. queue: it waits its turn. The hub decides, in one step, so two greetings can never both think the rig is free.",
   "to": "",
   "_to": "Which speaker says it. Empty means the default speaker picked on the Voice screen.",
+  "front": {
+    "on": true,
+    "minSize": 0.15,
+    "centerWidth": 0.6
+  },
+  "_front": "Who gets called: only one person, the biggest face that is close enough (minSize: face height as a part of the picture, 0.15 is about 2 m) and near the middle (centerWidth: part of the picture width). Greeting itself is the greet switch above.",
   "title": "คุณ",
   "_title": "The polite word used before a name when a person has no title of their own, and the ONLY word a stranger is called - never a guessed name (user 2026-09-18: use the common word, like Mr. or Ms.).",
   "people": {},
@@ -18,7 +24,7 @@
     "entry": {
       "known": "สวัสดีครับ {title}{name}",
       "already": "ยินดีต้อนรับกลับครับ {title}{name}",
-      "unknown": "สวัสดีครับ {title}"
+      "unknown": "สวัสดีครับ ยังไม่รู้จักกันเลย กรุณาไปลงทะเบียนก่อนนะครับ"
     },
     "exit": {
       "known": "ขอบคุณที่มานะครับ {title}{name}",

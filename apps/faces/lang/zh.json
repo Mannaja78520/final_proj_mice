@@ -1,5 +1,11 @@
 {
  "strings": {
+    "Call only the person in front": "只呼叫最前面的人",
+    "Close enough: face height at least": "足够近：脸的高度至少为",
+    "% of the picture": "%（占画面）",
+    "Middle of the picture:": "画面中间：",
+    "% of its width": "% 的宽度",
+    "Only one person is called: the biggest face that is close enough and near the middle. A person it does not know is not named; the words for somebody it does not know are used. A face 15% high is about 2 m away.": "每次只呼叫一个人：足够近且靠近画面中间的最大的脸。不认识的人不叫名字，使用对不认识的人说的话。脸高 15% 约为 2 米远。",
   "Face pictures from these cameras": "这些摄像头的人脸照片",
   "Off: the face app looks and keeps no picture. On: it may keep pictures of the faces it sees, and each sighting in the log gets a picture.": "关闭：人脸应用只查看，不保存照片。开启：它可以保存所看到人脸的照片，记录中的每次发现也会附带照片。",
   "Who was seen, where and when is always written on this PC, in the folder": "谁在何时何地被看到，总是记录在本机的这个文件夹中：",

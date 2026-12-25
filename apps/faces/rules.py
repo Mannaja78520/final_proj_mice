@@ -100,6 +100,14 @@ def check(r):
             return "%s must be a number" % key
     if r.get("unlistedCamera", "watch") not in ROLES:
         return "unlistedCamera is entry, exit or watch"
+    front = r.get("front")
+    if front is not None:
+        if not isinstance(front, dict) or not isinstance(front.get("on"), bool):
+            return "front needs on: true or false"
+        for key, low in (("minSize", 0.0), ("centerWidth", 0.05)):
+            v = front.get(key)
+            if not isinstance(v, (int, float)) or not low <= v <= 1:
+                return "front.%s must be a number from %s to 1" % (key, low)
     sets = [("wording", r.get("wording") or {})]
     for cam, c in (r.get("cameras") or {}).items():
         if not isinstance(c, dict):
@@ -210,7 +218,7 @@ class Greeter:
 
     def _post(self, greeting):
         """(state, why) from the hub's speaking queue."""
-        body = json.dumps(dict(greeting, **{"from": "the face watcher"})).encode("utf-8")
+        body = json.dumps(dict(greeting, **{"from": "the face watcher", "source": "faces"})).encode("utf-8")
         base = peers.where(self.hub, "speak") if peers else self.hub
         req = urllib.request.Request(base + "/api/speak", data=body,
                                      headers={"Content-Type": "application/json"})

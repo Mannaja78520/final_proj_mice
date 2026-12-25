@@ -62,6 +62,10 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
 - AI helpers write no more code than a task needs — `rules`
   - *Numbers:* the effect of this short rule is not measured; baseline is in docs/experiments/experiment-records.md (2026-12-25).
   - *By:* 2026-12-25 10:05 claude - AI helpers write no more code than a task needs
+- The robot calls only the person in front; a stranger is asked to register, in voice and on the TV page — `faces`
+  - *Problem:* everybody a camera saw could be greeted by name, so nobody could tell who was being called.
+  - *Method:* one face is called, the biggest one close enough and near the middle (switch and two sizes on the Reconize page); a stranger there gets the stranger words and no name; a logged-in TV page shows the words. Also fixed: what our own camera saw was never handed to the greeting.
+  - *By:* 2026-12-25 13:41 claude - The robot calls only the person in front; a stranger is asked to register, in voice and on the TV page
 - Codex helpers get a short task brief, not a copy of the whole chat — `tools`
   - *Problem:* Codex copied the whole chat to 9 of 10 helpers on 2026-12-20; the rule was one clause inside a model list.
   - *Method:* A rule of its own at the top of the Codex section: fork_turns="none" and a brief with goal, files, must-not, done-when.

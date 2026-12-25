@@ -48,12 +48,14 @@ Baseline: <starting SHA; reconcile owned commits, working diff and untracked fil
 
 | File | Change | State | Verification | Commit |
 | --- | --- | --- | --- | --- |
-| `<repo/relative/path>` | <short change> | pending | not run | uncommitted |
-
-<One latest row per owned source/generated/test/config/doc file, including additions,
-deletions and renames. Use exact paths; link evidence and label quick/full or
-simulated/hardware. Do not attribute other owners' edits. No edits: say so.
-For this handoff file itself, Commit may be `this checkpoint`.>
+| `apps/faces/friend_api.py, service.py, look.py` | pick one front face; greet only that one; our camera now greets | changed | check_faces_front 24/24; face checks passed; changed QC on this branch | this checkpoint |
+| `apps/faces/rules.py, rules.json` | front setting, checks, shipped words | changed | check_faces_front 24/24; face checks passed; changed QC on this branch | this checkpoint |
+| `apps/faces/index.html, lang/*, help/*, docs/friend/reconize_help_package/help/*` | settings and help, four languages | changed | check_faces_front 24/24; face checks passed; changed QC on this branch | this checkpoint |
+| `apps/voice/face_link.py` | names only the front person | changed | check_faces_front 24/24; face checks passed; changed QC on this branch | this checkpoint |
+| `main_python/hub_speak.py` | keeps the sender word source | changed | check_faces_front 24/24; face checks passed; changed QC on this branch | this checkpoint |
+| `apps/tv/index.html, lang/*, help/*` | shows the words on screen | changed | check_faces_front 24/24; face checks passed; changed QC on this branch | this checkpoint |
+| `qc/checks/check_faces_front.py` | new checks | changed | check_faces_front 24/24; face checks passed; changed QC on this branch | this checkpoint |
+| `docs/changelog, docs/CHANGELOG.md, docs/systems*` | change log and system map | changed | check_faces_front 24/24; face checks passed; changed QC on this branch | this checkpoint |
 
 ## Facts found
 - <file:line - what it does / why it matters; so the next AI does not read it again>

@@ -132,6 +132,12 @@ p.warn{color:var(--warn)}
   <div class="row"><span class="statline" id="rStat" role="status" aria-live="polite">loading…</span></div>
   <div id="rBody" hidden>
     <div class="row"><label><input type="checkbox" id="rGreet"> Greet people the face app sees</label></div>
+    <div class="row"><label><input type="checkbox" id="rFront"> Call only the person in front</label></div>
+    <div class="row">
+      <label>Close enough: face height at least <input id="rFrontSize" type="number" min="0" max="100" style="width:5em"> % of the picture</label>
+      <label>Middle of the picture: <input id="rFrontWidth" type="number" min="5" max="100" style="width:5em"> % of its width</label>
+    </div>
+    <p class="mini">Only one person is called: the biggest face that is close enough and near the middle. A person it does not know is not named; the words for somebody it does not know are used. A face 15% high is about 2 m away.</p>
     <div class="row">
       <label>Polite word before a name <input id="rTitle" size="8"></label>
       <label>Speaker <select id="rTo"></select></label>
@@ -397,6 +403,14 @@ function drawRules(camsSeen){
   };
   bind("rGreet", "greet"); bind("rTitle", "title"); bind("rBusy", "whenBusy");
   bind("rCool", "cooldownMinutes", true); bind("rStrange", "strangerCooldownSeconds", true);
+  const front = R.front = R.front || {on: false, minSize: 0.15, centerWidth: 0.6};
+  const fOn = document.getElementById("rFront");
+  fOn.checked = !!front.on; fOn.onchange = () => front.on = fOn.checked;
+  for (const [id, key] of [["rFrontSize", "minSize"], ["rFrontWidth", "centerWidth"]]){
+    const i = document.getElementById(id);
+    i.value = Math.round((front[key] || 0) * 100);
+    i.oninput = i.onchange = () => front[key] = Number(i.value) / 100;
+  }
   const to = document.getElementById("rTo");
   to.replaceWith(Object.assign(pick(lists.speakers, R.to, v => R.to = v, "the usual speaker"), {id: "rTo"}));
   const un = document.getElementById("rUnlisted");

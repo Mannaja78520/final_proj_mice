@@ -238,6 +238,23 @@ body.mode-tech .tv-grid {
   grid-template-columns: repeat(auto-fit, minmax(min(320px, 100%), 1fr));
 }
 
+/* What the robot says to the person in front, in words too. Fixed, so a new line moves nothing. */
+#sayCap {
+  position: fixed;
+  left: var(--sp-4);
+  right: var(--sp-4);
+  bottom: var(--sp-4);
+  max-width: 900px;
+  margin: 0 auto;
+  overflow-wrap: anywhere;
+  font-size: 20px;
+  text-align: center;
+  border: 2px solid var(--acc);   /* stands apart from the cards it lies over */
+  z-index: 20;
+  pointer-events: none;   /* a tap goes to the button under the words: Stop stays reachable */
+}
+#sayCap[hidden] { display: none; }
+body.mode-stage #sayCap { font-size: 34px; }
 </style>
 </head>
 <body class="page">
@@ -250,12 +267,15 @@ body.mode-tech .tv-grid {
 <div id="actionStat" class="statline" role="status"></div>
 
 <div class="card" id="loginHere" style="margin-bottom:var(--sp-3)"></div>
+<p class="mini" id="capHint">Log in to also see on this screen the words the robot says to the person in front.</p>
 
 <div class="mode-bar">
   <button class="mode-btn active" id="btnModeMobile" aria-pressed="true" onclick="app.setMode('mobile')">📱 รีโมทมือถือ</button>
   <button class="mode-btn" id="btnModeStage" aria-pressed="false" onclick="app.setMode('stage')">📺 จอแสดงเวที</button>
   <button class="mode-btn" id="btnModeTech" aria-pressed="false" onclick="app.setMode('tech')">🛠️ มอนิเตอร์เซอร์โว (Tech Monitor)</button>
 </div>
+
+<div id="sayCap" class="card" role="status" aria-live="polite" hidden></div>
 
 <div class="tv-grid">
   <!-- Card 1: Player & Now Playing -->
@@ -358,6 +378,12 @@ class TVRemoteApp extends (window.MICE && window.MICE.App ? window.MICE.App : Ob
     this.currentMode = ["mobile", "stage", "tech"].includes(savedMode) ? savedMode : defaultMode;
     this.applyMode(this.currentMode);
     this.buildJointRows();
+    // The spoken words need a login (GET /api/speak): never ask without one.
+    document.addEventListener("mice-auth", e => {
+      this.authed = !!e.detail.authed;
+      this.$("capHint").hidden = this.authed;
+      if (!this.authed) this.showCaption("");
+    });
     if (window.MICELogin) {
       window.MICELogin.mount(this.$("loginHere"));
     }
@@ -500,6 +526,7 @@ class TVRemoteApp extends (window.MICE && window.MICE.App ? window.MICE.App : Ob
       const playRes = await fetch("/api/play");
       if (playRes.ok) this.updatePlayState(await playRes.json());
       else result = "hub";
+      await this.pollCaption();
     } catch (e) {
       result = stage;
       if (stage === "hub") this.activeDev = "";
@@ -507,6 +534,26 @@ class TVRemoteApp extends (window.MICE && window.MICE.App ? window.MICE.App : Ob
       MICE.fail(this.$("statBadge"), "", e);
     } finally { this.pollBusy = false; }
     return result;
+  }
+
+  async pollCaption() {
+    if (!this.authed) return;
+    let text = "";
+    try {
+      const res = await fetch("/api/speak");
+      const s = res.ok ? await res.json() : {};
+      // Only greetings from the face app, and only fresh ones: an old line must not stay up.
+      const line = [s.now, ...(s.queue || []), ...(s.recent || [])]
+        .find(j => j && j.source === "faces" && j.state !== "skipped" && j.age < 20);
+      text = line ? line.text : "";
+    } catch (e) { /* the words are extra: the page's own status covers a lost hub */ }
+    this.showCaption(text);
+  }
+
+  showCaption(text) {
+    const cap = this.$("sayCap");
+    if (cap.textContent !== text) cap.textContent = text;   // a live region: write only changes
+    cap.hidden = !text;
   }
 
   updatePlayState(p) {
