@@ -51,6 +51,11 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Problem:* the Cameras page had no way to ask who was in front of one camera.
   - *Method:* GET /api/cameras/people gives counts to everyone and names with codenames after log in; no picture is sent a second time.
   - *By:* 2026-12-25 03:00 claude - hub answer for the camera page; the page follows in the next change
+- Camera: a Mirror switch per camera that flips the picture at the source — `camera`
+  - *Problem:* the camera picture could not be flipped left-right.
+  - *Method:* a per-camera Mirror switch, off by default, applied at the camera source, so live view, face boxes, recognition, saved pictures and the virtual camera all get the same flipped picture. USB and added cameras only; login needed.
+  - *Numbers:* same 126-person data copy, simulated camera shots, not mirrored vs mirrored: right person 374/375 vs 375/375, mean score 0.865 vs 0.848, wrong match at 0.65 or higher 0 vs 0. One stored photo per person, no real camera. Web skills: webapp-design, agent-browser, break-ui, fix-layout-shift, impeccable Web proof: tools/web_look.py on the watch page, camera list and help pages at 390 and 1280 wide, console errors 0, record in docs/changelog/looks/camera-mirror.json
+  - *By:* 2026-12-25 19:05 claude - Camera: a Mirror switch per camera that flips the picture at the source
 - Another notebook or phone on the network can be a camera — `camera`
   - *Problem:* a notebook left somewhere could not send its camera to the hub.
   - *Method:* a send page over HTTPS on the hub (port 8443); the device shows in the camera list, login needed to send and to watch from another machine.

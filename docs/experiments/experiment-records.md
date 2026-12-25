@@ -4469,6 +4469,14 @@ Setup: gacha-1 (4 magnets, 4 pockets, speed 500), WiFi, build md5 b906e6b0 sent 
 
 - Verdict: 6 of 6 dispenses and 1 GHOME ended on the magnet, no jam. The older Hub logged run 45 as done under the next person's name; PR 722 keeps each turn's own name (regression test). Ball drop not watched.
 
+## 2026-12-25 Face recognition on a mirrored picture
+
+- Setup: test copy of the face data (126 people, one stored photo each), simulated camera shots, no real camera. Same shots run not mirrored and flipped left-right.
+- Not mirrored: right person 374/375, mean score 0.865, wrong match at 0.65 or higher 0.
+- Mirrored: right person 375/375, mean score 0.848, wrong match at 0.65 or higher 0.
+- Verdict: mirroring the source does not hurt recognition in this simulation. Not proven on a real camera.
+- Evidence: task camera-mirror, PR 727.
+
 ## 2026-12-25 Voice: how to write an English word so the Thai voice says it whole (claude)
 
 Setup: Thai feeling voice (SparkTTS-Thai-Emotion-Control, `raw`), emotion happy, temperature 0.3, seeds 11/22/33, sentence "วันนี้หนูจะพาไปดู X นะคะ". Read back with `Thaweewat/whisper-th-medium-ct2` on CPU. The number is how many of 3 takes read back as the word (same sound counted, tone and final consonant included). No person listened.

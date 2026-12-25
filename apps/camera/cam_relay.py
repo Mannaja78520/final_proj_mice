@@ -485,12 +485,18 @@ class FaceStreamChannel:
 TURNS = {90: "transpose=1", 180: "hflip,vflip", 270: "transpose=2"}
 
 
-def turned(run, deg):
-    """`run` (an ffmpeg command) with every -vf output turned `deg` degrees."""
-    how = TURNS.get(deg)
+def turned(run, deg, mirror=False):
+    """`run` (an ffmpeg command) with every output turned `deg` degrees, then
+    flipped left to right when `mirror` (user 2026-12-25). It is done here, at
+    the one reader, so the views, the face boxes and saved pictures agree."""
+    how = ",".join(f for f in (TURNS.get(deg), "hflip" if mirror else None) if f)
     if not how:
         return list(run)
     out = list(run)
+    if "-filter_complex" in out:       # tiled face stream: change its one input
+        at = out.index("-filter_complex") + 1
+        out[at] = out[at].replace("[0:v]", "[0:v]%s," % how, 1)
+        return out
     spots = [i + 1 for i, a in enumerate(out[:-1]) if a == "-vf"]
     for i in spots:
         out[i] = "%s,%s" % (out[i], how)
@@ -514,6 +520,7 @@ class PcCamRelay(CamRelay):
         self.face_channel = FaceStreamChannel(self) if self.face_stream else None
         self.uvc = uvc
         self.turn = 0                  # degrees clockwise (cam_sources sets it)
+        self.mirror = False            # left to right (cam_sources sets it)
         self.got_at = 0.0
         self.fails = 0                 # starts in a row that gave no picture
         self.failed_at = 0.0
@@ -612,8 +619,8 @@ class PcCamRelay(CamRelay):
             time.sleep(wait)
         self._apply_uvc_safe()
         stop = threading.Event()
-        turn = self.turn
-        cmd = turned(self.run, turn)
+        turn, mirror = self.turn, self.mirror
+        cmd = turned(self.run, turn, mirror)
         face_srv = None
         face_holder = {}
         if self.face_channel is not None:
@@ -645,7 +652,7 @@ class PcCamRelay(CamRelay):
                         idle_since = time.time()
                     elif time.time() - idle_since > IDLE_CLOSE:
                         return                 # nobody watching: let the webcam go
-                if self.turn != turn:
+                if self.turn != turn or self.mirror != mirror:
                     self.fails = 0
                     return                 # _pull starts it again, turned
                 chunk = proc.stdout.read1(65536)

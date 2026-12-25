@@ -251,6 +251,16 @@ def set_turn(dev, deg):
     return True
 
 
+def set_mirror(dev, on):
+    """Keep whether this PC flips a camera's picture left to right; a running
+    reader restarts."""
+    set_pref(dev, "mirror", bool(on))
+    with cam_relay.CamRelay._all_lock:
+        relay = cam_relay.CamRelay._all.get(dev)
+    if relay is not None:
+        relay.mirror = bool(on)
+
+
 def use_old(dev, old):
     """Give a camera never seen before the settings of one that is gone (the
     same model moved to another USB port). -> False if that is not so."""
@@ -267,12 +277,14 @@ def use_old(dev, old):
 
 
 def _turn_of(dev, got):
-    """Set the saved turn on a reader (a face stream's turn is its parent's)."""
+    """Set the saved turn and mirror on a reader (a face stream uses its parent's)."""
     relay = got[0]
     if relay is not None:
         data = load()
         entry = data["cams"].get(key_of(dev, data)) or {}
-        getattr(relay, "parent", relay).turn = entry.get("turn") or data["turn"].get(dev, 0)
+        reader = getattr(relay, "parent", relay)
+        reader.turn = entry.get("turn") or data["turn"].get(dev, 0)
+        reader.mirror = bool(entry.get("mirror"))
     return got
 
 
@@ -397,7 +409,8 @@ def listing(boards, pc_names):
         d = {"dev": dev, "name": name, "kind": kind, "key": key,
              "viewers": _viewers(dev), "face": bool(kept.get("face")),
              "keepLive": bool(kept.get("live")), "share": bool(kept.get("share")),
-             "live": True, "removable": False, "turn": kept.get("turn", 0)}
+             "live": True, "removable": False, "turn": kept.get("turn", 0),
+             "mirror": bool(kept.get("mirror"))}
         model = cam_identity.model_of(key)
         if model and not kept:
             d["previous"] = [{"key": k, "name": c.get("name") or "camera"}
