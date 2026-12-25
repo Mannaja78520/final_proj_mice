@@ -9,6 +9,10 @@ TITLE = "teasing lines: small talk only, this voice's words, no repeat"
 sys.path.insert(0, str(F.CODE / "apps" / "voice"))
 import teasing                                        # noqa: E402
 import speaker                                        # noqa: E402
+import spoken_form                                    # noqa: E402
+sys.path.insert(0, str(F.CODE / "main_python"))
+import gestures                                       # noqa: E402
+import registry                                       # noqa: E402
 
 
 def run(t):
@@ -58,5 +62,59 @@ def run(t):
 
     got = Old({"says": "x"}).style_choice("playful")[1]
     t.ok((got.get("answer") or {}).get("lines"), "an old copy still gets the shipped answer block", got)
+    got = Old({"says": "x", "answer": {"wording": "mine"}}).style_choice("playful")[1]["answer"]
+    t.ok(got.get("wording") == "mine" and got.get("lines"),
+         "an older copy keeps its words and gets the new keys", got)
+    moves = F.CODE / "config" / "gestures.json"
+    lib = registry.load(moves)
+    known = lib.get("gestures") or {}
+    for topic in data["topics"]:
+        move = str(topic.get("gesture") or "")
+        t.ok(move in known, "%s: its gesture exists" % topic["id"], move)
+    # the line's own gesture starts the answer, on a stand-in fit of the rig
+    keys = [{"t": 400, "pose": [90] * 10}]
+    fit = {"restDef": (lib.get("rest") or {}).get("keys"), "rest": {"keys": keys},
+           "rig": {"home": [90] * 10}, "defs": {"shrug": known["shrug"].get("keys")},
+           "gestures": {"shrug": {"keys": keys}}}
+    got = gestures.plan(dict(lib, mirrorChance=0), fit, "อืม", "th", first="shrug", seed=1)
+    t.eq([x["id"] for x in got.get("picks") or []][:1], ["shrug"],
+         "the named gesture starts the answer")
+    t.ok('out["gesture"] = move' in src, "a prepared line carries its gesture to the page")
+    t.ok("spoken_form.spoken(" in (F.CODE / "apps" / "voice" / "speaker.py").read_text(encoding="utf-8"),
+         "what is spoken goes through the written, said pairs")
+    page = (F.CODE / "apps" / "voice" / "app.js").read_text(encoding="utf-8")
+    t.ok("a.gesture)" in page and 'gesture: gesture || ""' in page, "the page forwards the gesture")
+    t.ok('classList.contains("busy")) return' in page, "a busy try button ignores a second click")
+    t.ok("prebuild: true}, q.t)" in page and "IntersectionObserver" in page,
+         "samples are made ahead only once seen, and spend no allowance")
     got = Old({"says": "x", "answer": {}}).style_choice("playful")[1]
     t.eq(got.get("answer"), {}, "a character can switch it off")
+
+    # น้อง MICE (2026-12-25): one self-word per voice, the written word said right.
+    class Voice(speaker.Speaker):
+        def __init__(self, gender):
+            self.cfg, self.g = {}, gender
+
+        def styles(self):
+            return {"styles": {"playful": {"answer": {"pronounByGender": {"female": "หนู", "male": "ผม"}}}},
+                    "default": "playful"}
+
+        def style_choice(self, style=None):
+            return "playful", self.styles()["styles"]["playful"]
+
+        def voice_gender(self, lang):
+            return self.g
+
+        def answer_cfg(self):
+            return {}
+
+        def people(self):
+            return {"agree": {"th": {"female": {"particle": "ค่ะ", "pronoun": "ดิฉัน"},
+                                     "male": {"particle": "ครับ", "pronoun": "ผม"}}}}
+
+    t.eq(Voice("female").manner_answer("th")[:2], ("ค่ะ", "หนู"), "a girl's voice says หนู")
+    t.eq(Voice("male").manner_answer("th")[:2], ("ครับ", "ผม"), "a boy's voice says ผม")
+    t.eq(spoken_form.spoken("ผมน้อง MICE ครับ", "th"), "ผมน้องไมซ์ ครับ", "MICE is said ไมซ์")
+    t.eq(spoken_form.spoken("MICEHUB", "th"), "MICEHUB", "a longer word is left alone")
+    for topic in data["topics"]:
+        t.ok(teasing.gesture_for(topic["match"][0], data), "%s: has a gesture" % topic["id"])

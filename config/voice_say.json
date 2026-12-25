@@ -1,0 +1,9 @@
+// How a written word is SAID. [written, spoken], per language; the screen keeps
+// the written word. Add a pair when a voice says a word wrong; read again when
+// the file changes. Used by apps/voice/spoken_form.py.
+{
+  "th": [
+    ["น้อง MICE", "น้องไมซ์"],
+    ["MICE", "ไมซ์"]
+  ]
+}

@@ -7,9 +7,17 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
 
 **New**
 
+- Games and the booth can ask who is playing — `faces`
+  - *Problem:* a camera cannot say for sure which person at a place is the one playing.
+  - *Method:* a game or booth shows the faces at its place with codenames, the player taps, and the face app is told at start and end; the admin turns it on per place.
+  - *By:* 2026-12-25 03:13 claude - Games and the booth can ask who is playing
 - The playful voice manner teases with prepared lines — `voice`
   - *Numbers:* unseen small talk 3 of 10 matched, information 10 of 10 left to the model, 0 wrong matches (docs/experiments/experiment-records.md). Web skills: webapp-design, impeccable, agent-browser, break-ui, fix-layout-shift Web proof: /app/voice/ on the demo hub, 390, 768 and 1280 px, console errors 5 (all 503, the demo hub has no voice helper), typed a question, pressed Ask with a stubbed prepared-line answer: badge says prepared line, page width overflow 0, layout shift at most 0.002. Seen and not from this change: a very long unbroken word leaves the answer card.
   - *By:* 2026-12-25 02:12 claude - The playful voice manner teases with prepared lines
+- Face pictures from the event cameras are not kept unless an admin switches it on per camera (Faces page) — `faces`
+  - *Problem:* the face app kept pictures on /api/look, so the camera sender stopped after one frame.
+  - *Method:* MICE sends keep=false unless an admin ticks that camera; the answer must still say kept: false.
+  - *By:* 2026-12-25 06:57 claude - Face pictures from the event cameras are not kept unless an admin switches it on per camera (Faces page)
 - Hub can say who the face app sees at one camera — `camera`
   - *Problem:* the Cameras page had no way to ask who was in front of one camera.
   - *Method:* GET /api/cameras/people gives counts to everyone and names with codenames after log in; no picture is sent a second time.
@@ -22,6 +30,13 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Method:* same 10 questions, with and without a made-up name, on a 4B model, a 30B model and prepared lines. Nothing turned on.
   - *Numbers:* median answer 0.38 s (4B), 1.00 s (30B), 0.00 s chat lines; see docs/experiments/experiment-records.md.
   - *By:* 2026-12-25 01:57 claude - Voice teasing comparison recorded
+- น้อง MICE speaks like a young sibling and the try buttons answer at once — `voice`
+  - *Numbers:* one runaway line 60.5 s of sound before, 3.8 s after; word read-back over 49 clips (docs/experiments/experiment-records.md). Web skills: webapp-design, impeccable, agent-browser, break-ui, fix-layout-shift Web proof: /app/voice/ on the demo hub, 390, 768 and 1280 px, ▶ pressed: button shows … with aria-busy, stays the same size, page width overflow 0, long label wraps, console errors 3 (all 503, the demo hub has no voice helper).
+  - *By:* 2026-12-25 03:30 claude - น้อง MICE speaks like a young sibling and the try buttons answer at once
+- AI Watch checks that an AI's quota can hold a task before it sends the task — `ai-watch`
+  - *Problem:* a queued task could start on an AI whose remaining quota was too small for one round.
+  - *Method:* the tokens of past rounds, divided by the tokens per 1% of quota, give the percent a round needs.
+  - *By:* 2026-12-25 02:25 claude - AI Watch checks that an AI's quota can hold a task before it sends the task
 - Codex helpers get a short task brief, not a copy of the whole chat — `tools`
   - *Problem:* Codex copied the whole chat to 9 of 10 helpers on 2026-12-20; the rule was one clause inside a model list.
   - *Method:* A rule of its own at the top of the Codex section: fork_turns="none" and a brief with goal, files, must-not, done-when.
