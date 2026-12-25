@@ -61,11 +61,12 @@ const App = new Function(src)();
   app.vcam = {available: true};
   app.bind(fakeCard, {dev: "pc:x", turn: 0}, true, false);
   await made["[data-live]"].onchange();
-  for (const s of [".face", ".vcam", ".turn"]) { made[s].checked = true; await made[s].onchange(); }
+  for (const s of [".face", ".vcam", ".turn", ".mirror"]) { made[s].checked = true; await made[s].onchange(); }
   await made[".rm"].onclick();
   await oldBtn.onclick();
   out.said = said;
   out.vcamReverted = made[".vcam"].checked;
+  out.mirrorReverted = made[".mirror"].checked;
   console.log(JSON.stringify(out));
 })();
 """
@@ -89,6 +90,7 @@ def run(t):
     t.ok(o["refreshOnShow"] == 1 + 1, "a stale login box is asked again", o)
     t.ok(o["unfolded"] and o["focus"] == 1, "its button opens the login box and focuses it", o)
     t.eq((o["keptWhenNotAuthed"], o["afterLogin"]), (1, 0), "the notice goes once logged in")
-    t.eq(o["said"], ["[data-live]", ".face", ".vcam", ".turn", ".rm", ".use-old"],
+    t.eq(o["said"], ["[data-live]", ".face", ".vcam", ".turn", ".mirror", ".rm", ".use-old"],
          "every refused control says to log in, at that control")
     t.ok(o["vcamReverted"] is False, "a refused share leaves the tick off", o)
+    t.ok(o["mirrorReverted"] is False, "a refused mirror puts the tick back", o)

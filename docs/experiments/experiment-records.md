@@ -4468,3 +4468,11 @@ Setup: gacha-1 (4 magnets, 4 pockets, speed 500), WiFi, build md5 b906e6b0 sent 
 | 47 | POST /api/gacha/game (wheel win) | 8497 | 1 | 2 | done |
 
 - Verdict: 6 of 6 dispenses and 1 GHOME ended on the magnet, no jam. The older Hub logged run 45 as done under the next person's name; PR 722 keeps each turn's own name (regression test). Ball drop not watched.
+
+## 2026-12-25 Face recognition on a mirrored picture
+
+- Setup: test copy of the face data (126 people, one stored photo each), simulated camera shots, no real camera. Same shots run not mirrored and flipped left-right.
+- Not mirrored: right person 374/375, mean score 0.865, wrong match at 0.65 or higher 0.
+- Mirrored: right person 375/375, mean score 0.848, wrong match at 0.65 or higher 0.
+- Verdict: mirroring the source does not hurt recognition in this simulation. Not proven on a real camera.
+- Evidence: task camera-mirror, PR 727.

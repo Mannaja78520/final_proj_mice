@@ -108,6 +108,9 @@ def run(t):
         # ---- adding needs the login ------------------------------------
         code, _ = _post(base, "/api/cameras/add", {"name": "Door", "kind": "demo"})
         t.ok(code == 401, "adding a camera needs the login", code)
+        for path in ("/api/cameras/turn", "/api/cameras/mirror"):
+            code, _ = _post(base, path, {"dev": "pc:x", "deg": 90, "on": True})
+            t.ok(code == 401, path + " needs the login", code)
         F.login(base)
 
         # ---- what is refused -------------------------------------------
