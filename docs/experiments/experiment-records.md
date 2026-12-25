@@ -4396,3 +4396,11 @@ Verdict: the full install, repeat and uninstall of the 24 December version **pas
 - Applied: one bullet in `docs/ai_rules/start_here.md`. NOT the tested 2,860-byte text: the effect of this short line is **not measured**.
 - Baseline (origin/main at 837c9596, `git log --no-merges -50 --numstat`, without `docs/`, `handoff/`, legacy web files): median added lines per commit = 88 (mean 180, 50 commits); change-log entries of kind fixed added by those commits = 25 of 54. Task mix changes this number a lot, so it is a hint, not proof.
 - Check after 50 more commits. Roll back if the user reports worse quality, or fixed entries rise while added lines did not fall: delete the bullet, `python tools/build_ai_rules.py`, `python tools/share_rules.py confirm`.
+
+## 2026-12-25 Baseline: tokens per merged pull request (claude, task-cost-1225)
+
+- Command: `python tools/task_cost.py --split 2026-12-25` (newest 100 merged PRs, this PC's Claude logs).
+- Before 2026-12-25 (90 PRs): median added code lines 105.5, commits 5, weighted tokens 2288k (60 PRs with logs).
+- From 2026-12-25 (10 PRs): lines 134, commits 8, tokens 1087k (8 PRs). Too few and too new to compare; most of them started before the new rules.
+- Limits: only 15% of all logged tokens can be tied to a merged PR (57% are in chats that never touched a task folder). Codex and Gemini are not counted. Tasks differ, so this is a hint, not proof.
+- Next: run again when 50 more PRs are merged.
