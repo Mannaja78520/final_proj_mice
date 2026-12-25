@@ -7,9 +7,9 @@ Conversation:
 Lease-until: 2026-12-25 08:41 +0700
 Status: doing
 Waiting-for:
-Updated: 2026-12-25 07:56 +0700
+Updated: 2026-12-25 08:09 +0700
 Branch: claude/pick-player
-Last commit: aad9be8e
+Last commit: e4a5b1f0
 Plan: -
 
 ## Goal
@@ -40,31 +40,32 @@ Baseline: d0f01b7f
 | `apps/faces/help/ja.html` | - | modified | not run | 92dacc65 |
 | `apps/faces/help/th.html` | - | modified | not run | 92dacc65 |
 | `apps/faces/help/zh.html` | - | modified | not run | 92dacc65 |
-| `apps/faces/index.html` | - | modified | not run | uncommitted |
+| `apps/faces/index.html` | - | modified | not run | b74ffea8 |
 | `apps/faces/lang/en.json` | - | modified | not run | 70c4251e |
 | `apps/faces/lang/ja.json` | - | modified | not run | 70c4251e |
 | `apps/faces/lang/th.json` | - | modified | not run | 70c4251e |
 | `apps/faces/lang/zh.json` | - | modified | not run | 70c4251e |
 | `apps/faces/look.py` | - | modified | not run | aad9be8e |
-| `apps/faces/service.py` | GET /players, POST /plays, CORS | modified | codename check | uncommitted |
+| `apps/faces/service.py` | GET /players, POST /plays, CORS | modified | codename check | b74ffea8 |
 | `config/partners.json` | zonePlayers, zonePlays asks | modified | codename check 27/0 | 643719ad |
 | `docs/CHANGELOG.md` | generated | modified | changed QC | 70c4251e |
 | `docs/changelog/entries/2026-12-25-faces-keep-switch.md` | - | added | not run | 65b42b4b |
 | `docs/changelog/entries/2026-12-25-who-is-playing.md` | entry | added | changed QC | 643719ad |
-| `docs/changelog/looks/pick-player.json` | - | added | not run | uncommitted |
+| `docs/changelog/looks/pick-player.json` | - | added | not run | b74ffea8 |
 | `docs/friend/reconize_help_package/help/en.html` | - | modified | not run | 70c4251e |
 | `docs/friend/reconize_help_package/help/ja.html` | - | modified | not run | 92dacc65 |
 | `docs/friend/reconize_help_package/help/th.html` | - | modified | not run | 92dacc65 |
 | `docs/friend/reconize_help_package/help/zh.html` | - | modified | not run | 92dacc65 |
+| `docs/systems/hub-auth.md` | - | modified | not run | e4a5b1f0 |
 | `docs/systems/motion-smooth.md` | - | modified | not run | 643719ad |
 | `main_python/hub_api_faces.py` | - | modified | not run | 70c4251e |
 | `main_python/hub_auth.py` | - | modified | not run | 70c4251e |
 | `promote.py` | - | modified | not run | aad9be8e |
-| `qc/checks/check_face_photos.py` | - | modified | not run | uncommitted |
+| `qc/checks/check_face_photos.py` | - | modified | not run | b74ffea8 |
 | `qc/checks/check_faces_codename.py` | picker tests | modified | codename check | 643719ad |
-| `qc/checks/check_friend_api.py` | - | modified | not run | uncommitted |
+| `qc/checks/check_friend_api.py` | - | modified | not run | b74ffea8 |
 | `qc/lib/fake_friend.py` | fake players and plays | modified | codename check | 643719ad |
-| `qc/run_qc.py` | - | modified | not run | uncommitted |
+| `qc/run_qc.py` | - | modified | not run | b74ffea8 |
 | `tools/face_photo_test.py` | - | modified | not run | aad9be8e |
 
 ## Facts found
