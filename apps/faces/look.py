@@ -198,8 +198,11 @@ class Looker:
 
     def step(self, seen):
         """-> (seen, seconds to wait before the next round)."""
+        keep = self.camera in getattr(self.state, "kept_cameras", list)()
         if self.stopped:
-            return seen, self.idle
+            if not keep:
+                return seen, self.idle
+            self.stopped = False          # an admin has now allowed pictures
         entry = self.state.entry()
         ok, why = friend_api.offers(entry, "look")
         if not ok:
@@ -227,7 +230,6 @@ class Looker:
             self._say("no login", why)
             return seq, 5.0
         began = time.time()
-        keep = self.camera in getattr(self.state, "kept_cameras", list)()
         got, faces, detail = friend_api.look(entry, token, jpeg, self.camera, keep=keep)
         self.status["sent"] += 1
         if got != "busy":
@@ -245,7 +247,8 @@ class Looker:
             self.stopped = True
             getattr(self.frames, "rest", lambda: None)()
             self._say("stopped", "the face app did not promise to keep nothing, so "
-                                 "this camera sends no more pictures until the watcher restarts")
+                                 "this camera sends no more pictures until it is ticked on the "
+                                 "Faces page or the watcher restarts")
             return seq, self.idle
         if got == "login":
             self.state.invalidate_token(token)

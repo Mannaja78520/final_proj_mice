@@ -26,7 +26,7 @@ Watcher routes and game/booth screens done. Now the camera keep switch (user asl
 - `apps/faces/service.py` (/keep), `main_python/hub_api_faces.py`, `main_python/hub_auth.py`, `apps/faces/index.html`, lang and help files: the admin switch, checked in a browser.
 - Earlier part: `apps/faces/service.py`, `config/partners.json`, `qc/lib/fake_friend.py`: players and plays routes, checked by `qc/checks/check_faces_codename.py`.
 
-Also changing: `.gitignore`, `apps/faces/help/`, `apps/faces/lang/`, `apps/faces/index.html`, `apps/faces/service.py`, `apps/faces/look.py`, `apps/faces/friend_api.py`, `docs/friend/reconize_help_package/`, `main_python/hub_api_faces.py`, `main_python/hub_auth.py`, `docs/CHANGELOG.md`, `docs/changelog/`.
+Also changing: `.gitignore`, `apps/faces/help/`, `apps/faces/lang/`, `apps/faces/index.html`, `apps/faces/service.py`, `apps/faces/look.py`, `apps/faces/friend_api.py`, `docs/friend/reconize_help_package/`, `main_python/hub_api_faces.py`, `main_python/hub_auth.py`, `docs/CHANGELOG.md`, `docs/changelog/`, `promote.py`, `qc/checks/check_friend_api.py`, `tools/face_photo_test.py`, `handoff/tasks/pick-player.md`.
 
 ## File status
 <!-- written by tools/handoff.py sync; you write only the Change and Verification cells -->
@@ -74,3 +74,13 @@ Baseline: d0f01b7f
 - nothing
 
 Progress 2026-12-25: PR 701 open with auto-merge (QC 2061/0). APOE PR 9 (Kittifirst/APOE). Next: browser test (rig _face_test_data/pick: face 8031, watcher 8779, game 4175), then booth picker in _wt/pbapoe-zone.
+
+## Plan review
+- Round 1, gemini: CHANGES
+  - Missing tests (plan misstates coverage): `qc/checks/check_face_photos.py` never checks `form["keep"]`, `qc/checks/check_photo_mode.py` mocks `fake_look` without `keep`, `qc/lib/fake_friend.py` ignores `form["keep"]`, and no QC test covers `keep=true/false`, `GET/POST /keep`, or `hub_auth.GATED_POST` on `/api/faces/keep`.
+  - Missed file risking local-setting overwrite: `apps/faces/service.py` stores per-PC `main_python/faces_keep.json` beside `faces_login.json` and `faces_fired.json`, but `promote.py` `SKIP_FILES` omits `faces_keep.json`.
+  - Wrong assumption on recovery (`apps/faces/look.py`): once `Looker.step()` hits `got == "kept"`, `self.stopped = True` returns early before re-reading `kept_cameras()`, so ticking a stopped camera ON in the Faces page never resumes it without restarting the watcher.
+  - Missed UI refresh (`apps/faces/index.html`): `loadKeep()` runs only once in `FacesApp.init()`, never in `pollWatcher()` or `startBoth()`, leaving `#kBox` hidden until reload if the watcher starts later or `look.sync` adds a camera.
+  - Concurrent write race (`apps/faces/service.py`): `State.keep_settings()` does an unlocked read-modify-write through a shared `faces_keep.tmp` (unlike `save_rules` with `_rules_lock`), so rapid toggles on two cameras can drop a toggle or fail `os.replace` on Windows.
+  - Test isolation leak: `qc/checks/check_friend_api.py` and `tools/face_photo_test.py` isolate `MICE_FACES_LOGIN` but not `MICE_FACES_KEEP`, so a real PC's `main_python/faces_keep.json` can silently disable the `kept: true` refusal assertions.
+- Answer to round 1 (claude, 2026-12-25): all six checked against the code and fixed. Tests in `check_friend_api.py` `_keep` cover keep=false/true, the stop and resume, bad input, eight ticks at once and the admin gate. `check_photo_mode.py` is not changed: photo mode never passes keep, so it keeps the default false.

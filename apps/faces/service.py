@@ -136,6 +136,7 @@ class State:
         self._events_lock = threading.RLock()
         self._auth_lock = threading.RLock()
         self._rules_lock = threading.Lock()
+        self._keep_lock = threading.Lock()
         self.partner_id = partner
         self.partners, self.partners_error = load("config/partners.json")
         self.watching = False
@@ -1095,12 +1096,13 @@ class State:
             name = body.get("camera") if isinstance(body, dict) else None
             if not isinstance(name, str) or not name.strip() or not isinstance(body.get("on"), bool):
                 return {"ok": False, "error": "send camera (its name) and on (true or false)"}, 400
-            names = [n for n in self.kept_cameras() if n != name]
-            path = Path(os.environ.get("MICE_FACES_KEEP") or (CODE / KEEP_FILE))
-            temp = path.with_suffix(".tmp")
-            temp.write_text(json.dumps({"cameras": names + ([name] if body["on"] else [])}),
-                            encoding="utf-8")
-            os.replace(temp, path)
+            with self._keep_lock:             # two ticks at once must not lose one
+                names = [n for n in self.kept_cameras() if n != name]
+                path = Path(os.environ.get("MICE_FACES_KEEP") or (CODE / KEEP_FILE))
+                temp = path.with_suffix(".tmp")
+                temp.write_text(json.dumps({"cameras": names + ([name] if body["on"] else [])}),
+                                encoding="utf-8")
+                os.replace(temp, path)
         return {"ok": True, "cameras": self.kept_cameras()}, 200
 
     def backup_settings(self, body=None):
