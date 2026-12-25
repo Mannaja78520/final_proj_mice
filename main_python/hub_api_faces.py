@@ -9,6 +9,8 @@
     POST /api/faces/keep      {camera, on} (login - hub_auth GATED_POST)
     GET  /api/faces/log-store where the sighting log is, and its second copy
     POST /api/faces/log-store {copyTo} (login - hub_auth GATED_POST)
+    GET  /api/faces/sightings           the newest sightings (signed in only)
+    GET  /api/faces/sightings/picture   the picture of one of them (signed in only)
     POST /api/faces/start     start Reconize (their start file) AND our watcher (A11-1)
                               ?only=watcher: just ours (Voice, A42-4)
 
@@ -263,6 +265,22 @@ class FacesRoutes:
                 return self.send_err("that request was not readable")
             got, code = ask("POST", d if isinstance(d, dict) else {}, what="/log-store")
             return self.send_json(got, code)
+        if path == "/api/faces/sightings":
+            # Faces and names: never for every visitor on the WiFi.
+            if not self.logged_in():
+                return self.send_json({"ok": True, "hidden": True})
+            got, code = ask("GET", what="/sightings")
+            return self.send_json(got, code)
+        if path == "/api/faces/sightings/picture":
+            if not self.logged_in():
+                return self.send_err("sign in on the hub page first", 403)
+            from urllib.parse import urlencode
+            url = watcher() + "/sightings/picture?" + urlencode({"id": (q.get("id") or [""])[0]})
+            try:
+                with urllib.request.urlopen(url, timeout=5) as r:
+                    return self.send_bytes(r.read(), "image/jpeg")
+            except OSError:
+                return self.send_err("that picture is not there", 404)
         if path == "/api/faces/enroll/check":
             from urllib.parse import urlencode
             alias = (q.get("alias") or [""])[0]
