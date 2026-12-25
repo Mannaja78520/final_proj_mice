@@ -85,6 +85,11 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Problem:* a queued task could start on an AI whose remaining quota was too small for one round.
   - *Method:* the tokens of past rounds, divided by the tokens per 1% of quota, give the percent a round needs.
   - *By:* 2026-12-25 02:25 claude - AI Watch checks that an AI's quota can hold a task before it sends the task
+- The AI Watch availability check for Claude now sends only one word, with no rules or tools loaded — `docs`
+  - *Problem:* every availability ping loaded all rules, memory and tools to send the word ok.
+  - *Method:* the Claude ping now runs in safe mode with no connectors and no tools.
+  - *Numbers:* about 57,000 context tokens a ping before, about 950 after; see docs/experiments/experiment-records.md.
+  - *By:* 2026-12-25 23:49 claude - The AI Watch availability check for Claude now sends only one word, with no rules or tools loaded
 - AI helpers write no more code than a task needs — `rules`
   - *Numbers:* the effect of this short rule is not measured; baseline is in docs/experiments/experiment-records.md (2026-12-25).
   - *By:* 2026-12-25 10:05 claude - AI helpers write no more code than a task needs

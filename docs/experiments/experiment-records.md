@@ -4519,3 +4519,20 @@ Setup: laptop, 6 fixed sentences with no personal names (Thai chat; 3 Thai with 
 - Emma respelled: MICE read back as "ไม่", Photobooth as "โฟโตบูต". Both are counted as missed.
 - de-DE-Seraphina and fr-FR-Vivienne multilingual drop Thai words (mixed sentences 0.00-0.20). th-TH-PremwadeeNeural returned no audio in any try (2 runs).
 - Not run: VoxCPM2 and Wayu-Paxa-TTS-Edge (not installed), OpenJaiTTS (gated), cloud services that need a key.
+
+## 2026-12-25 - what one `claude -p` helper call loads (lean ping)
+
+Setup: Claude Code 2.1.346, Haiku, Windows PC, run from the repo root, two calls per variant, prompt "ok" (last four rows: "Do not use any tool. Reply with only: ok"). Number is input + cache write + cache read tokens of the call.
+
+| Flags | Call 1 | Call 2 |
+| --- | --- | --- |
+| none (old ping; call 1 ran tools) | 138155 | 66580 |
+| `--safe-mode` | 39062 | 39062 |
+| hooks off, `--strict-mcp-config --tools "" --disable-slash-commands` | 14732 | 14732 |
+| safe mode, no MCP, no tools, one-line system prompt | 939 | 939 |
+| hooks off only | 57515 | 57515 |
+| + `--strict-mcp-config` | 57249 | 57249 |
+| + `--strict-mcp-config --tools` with 8 tools | 34923 | 34923 |
+| + `--strict-mcp-config --tools "Read,Grep,Glob"` | 17479 | 17479 |
+
+Verdict: the built-in tool list is the largest part of a helper's start-up load. The ping now uses the 939 form. Worker dispatch is unchanged. Pings were about 0.6% of 15 days of Claude usage, so the saving is real but small.
