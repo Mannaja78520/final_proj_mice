@@ -58,7 +58,8 @@ def run(t):
     t.ok("{name}" not in shipped["wording"]["entry"]["unknown"],
          "the stranger words carry no name", shipped["wording"]["entry"]["unknown"])
     for bad in ({"on": "yes"}, {"on": True, "minSize": 2, "centerWidth": 0.6},
-                {"on": True, "minSize": 0.1, "centerWidth": 0}, {"on": True}):
+                {"on": True, "minSize": 0.1, "centerWidth": 0}, {"on": True},
+                {"on": True, "minSize": True, "centerWidth": 0.6}):
         t.ok("front" in R.check(dict(shipped, front=bad)), "a wrong setting is refused", bad)
 
     # ---- the watcher: who is handed to the greeter ----------------------
@@ -77,6 +78,11 @@ def run(t):
     now = st.present("door", 10)
     t.ok("front" in now and now["front"] is None,
          "/present says nobody is in front, so Voice does not name the edge", now)
+
+    for sc in st.scenes.values():
+        sc["at"] -= 60                # the look is old: present() falls back to history
+    t.eq(st.present("", 120, theirs=False)["people"], [],
+         "the fallback does not name the people behind the front one")
 
     said = []
     st.greeter = type("G", (), {"consider": staticmethod(said.append)})()
@@ -111,5 +117,5 @@ def run(t):
     service = (F.CODE / "apps" / "faces" / "service.py").read_text(encoding="utf-8")
     t.ok('res.pop("front", None)' in service, "another website is never told who is in front")
     tv = (F.CODE / "apps" / "tv" / "index.html").read_text(encoding="utf-8")
-    t.ok('j.source === "faces"' in tv and "if (!this.authed) return;" in tv,
+    t.ok('j.source === "faces"' in tv and '["making", "playing", "done"]' in tv and "if (!this.authed) return;" in tv,
          "the TV shows the face app's words, and asks only when logged in")

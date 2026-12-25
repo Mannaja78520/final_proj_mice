@@ -106,7 +106,7 @@ def check(r):
             return "front needs on: true or false"
         for key, low in (("minSize", 0.0), ("centerWidth", 0.05)):
             v = front.get(key)
-            if not isinstance(v, (int, float)) or not low <= v <= 1:
+            if isinstance(v, bool) or not isinstance(v, (int, float)) or not low <= v <= 1:
                 return "front.%s must be a number from %s to 1" % (key, low)
     sets = [("wording", r.get("wording") or {})]
     for cam, c in (r.get("cameras") or {}).items():

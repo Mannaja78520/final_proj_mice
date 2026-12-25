@@ -549,7 +549,9 @@ class State:
 
         out = []
         for f in fresh:
-            kept = self.note(arrival(f))
+            # judged: this camera calls only its front person, so the
+            # who-was-here-lately fallback in present() must not name these.
+            kept = self.note(dict(arrival(f), judged=judged))
             if kept:
                 out.append(kept)
         if not judged:
@@ -600,6 +602,8 @@ class State:
             for e in self.people:
                 when = _when(e.get("when"))
                 key = e.get("id") or e.get("who")
+                if e.get("judged"):
+                    continue
                 if "seq" in e and (not e.get("hasCamera") or not when or when > local_now):
                     continue
                 # Any camera at all counts only when no camera was asked for -

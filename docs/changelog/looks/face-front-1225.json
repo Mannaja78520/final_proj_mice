@@ -1,5 +1,5 @@
 {
- "taken": "2026-12-25T14:09:55+07:00",
+ "taken": "2026-12-25T14:37:44+07:00",
  "screens": {
   "apps/faces/help/en.html": "aeac44c60678c684",
   "apps/faces/help/ja.html": "b766804933302241",
@@ -10,7 +10,7 @@
   "apps/tv/help/ja.html": "ab4e6d6e53335fb7",
   "apps/tv/help/th.html": "f041cc489d295b73",
   "apps/tv/help/zh.html": "62ef5d7fee9eeb80",
-  "apps/tv/index.html": "cf48e12a8a9c34e4"
+  "apps/tv/index.html": "32a512d4208b04c6"
  },
  "shots": [
   {
@@ -202,7 +202,7 @@
   "verdict": "GOOD",
   "notes": [],
   "shots": "4ceb004ef427a09c",
-  "at": "2026-12-25T14:11:31+07:00"
+  "at": "2026-12-25T14:39:07+07:00"
  },
- "rounds": 4
+ "rounds": 5
 }
