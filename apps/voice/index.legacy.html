@@ -2385,6 +2385,9 @@ const _VoiceApp = class _VoiceApp extends (typeof MICE !== "undefined" && MICE.A
     this.fillAskLangs();
     this.loadServices();
     this.loadRobots();
+    clearTimeout(this.gvTimer);
+    this.$("gvStat").textContent = "";
+    this.loadGoogle();
     this.profileDirty = false;
   }
   showProfiles(info) {
@@ -4169,7 +4172,7 @@ const _VoiceApp = class _VoiceApp extends (typeof MICE !== "undefined" && MICE.A
     document.addEventListener("input", (event) => {
       var _a, _b, _c, _d, _e;
       const pane = (_b = (_a = event.target).closest) == null ? void 0 : _b.call(_a, "[data-pane]");
-      if ((_d = (_c = event.target).closest) == null ? void 0 : _d.call(_c, "#addVoice")) return;
+      if ((_d = (_c = event.target).closest) == null ? void 0 : _d.call(_c, "#addVoice, #gvoice")) return;
       if (pane && pane.dataset.pane !== "answers" && !((_e = event.target.id) == null ? void 0 : _e.startsWith("profile"))) this.profileDirty = true;
     });
     const keep = (key, fallback) => {

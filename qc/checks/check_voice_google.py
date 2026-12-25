@@ -153,6 +153,14 @@ def _names(t, brain, google, sent):
     google.remember("Somchai Jaidee")
     got = google.strip_names("สวัสดีคุณSomchai ครับ")
     t.ok("Somchai" not in got, "the first word of a full name is taken out too", got)
+    google.remember("พี่บอส")
+    google.remember("น้ำ")
+    got = google.strip_names("สวัสดีบอสครับ")
+    t.ok("บอส" not in got, "a title glued to a name is not part of the name", got)
+    t.eq(google.strip_names("ห้องน้ำค่ะ"), "ห้องน้ำค่ะ", "a short name inside a word stays")
+    with brain.as_google():
+        brain.cfg["google"] = {"gender": "male"}
+        t.eq(type(brain).voice_gender(brain, "th"), "male", "lines made before Google is picked use its gender")
     google.remember("พี่ Ton")
     t.eq(google.strip_names("พี่ไปไหน"), "พี่ไปไหน", "a form of address alone is never a name")
     brain.cfg["use"] = {"speak": ["gemini", "edge"]}

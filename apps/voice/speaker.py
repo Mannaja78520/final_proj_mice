@@ -3,6 +3,7 @@
 Brain inherits Speaker. Uses from Brain: cfg, service(), chain(), run_job(), faqs(), _resources,
 _tts_lock, and the scenario/voice helpers defined here.
 """
+import contextlib
 import hashlib
 import itertools
 import json
@@ -34,6 +35,7 @@ import itertools                                      # noqa: E402
 NO_WINDOW = getattr(subprocess, "CREATE_NO_WINDOW", 0) if os.name == "nt" else 0
 _tmp_seq = itertools.count()                        # one temp name per writer
 _VOICE_DOWN = {}      # Edge voice -> when a stand-in last had to speak for it
+_as_google = threading.local()   # .on: writing words for Google's voice
 _STAND_IN = threading.local()   # .spoke: this thread's last line was a stand-in's
 # A stand-in's line is not cached as the chosen voice, but kept here briefly:
 # /say right after /ask's pre-speak made it twice without this (2026-12-01).
@@ -479,6 +481,10 @@ class Speaker:
             self._style_done = {"style": skey, "how": "", "by": ""}
         prebuild = prebuild or keep
         order = [google_voice.PROVIDER] if keep else self.speak_order(skey, who)
+        # Google chosen: a manner's preferred voice never takes its lines. Only
+        # a saved voice asked for by name (its "listen") still speaks itself.
+        if google_voice.chosen(self) and not (voice and who):
+            order = [google_voice.PROVIDER]
         # One talk, one voice: with Google chosen (also behind a saved voice's
         # own service) nothing further down the list stands in.
         if order[:1] == [google_voice.PROVIDER] or google_voice.chosen(self):
@@ -804,11 +810,20 @@ class Speaker:
                 own.get("pronoun") or mine or g.get("pronoun") or a.get("politePronoun") or "ผม",
                 ((own.get("wording") or {}).get(lang) or "").strip())
 
+    @contextlib.contextmanager
+    def as_google(self):
+        """Words written here are for Google's voice, chosen or not yet."""
+        _as_google.on = True
+        try:
+            yield
+        finally:
+            _as_google.on = False
+
     def voice_gender(self, lang):
         """"female" / "male" / "" - the gender of the voice that speaks `lang`:
         a saved voice says it, an Edge voice from Microsoft's own list, a
         Google voice what was picked for it."""
-        if google_voice.chosen(self):
+        if getattr(_as_google, "on", False) or google_voice.chosen(self):
             return google_voice.settings(self.cfg)["gender"]
         try:
             ident, named = self.resolve_voice(lang)

@@ -33,6 +33,9 @@ STAND_IN_NAME = "คุณพี่"
 # Forms of address: never a name by themselves (stripping "พี่" would eat words).
 HONORIFICS = frozenset(("คุณ", "คุณพี่", "คุณน้อง", "พี่", "น้อง", "ลุง", "ป้า", "อาจารย์", "ดร.",
                         "mr", "mr.", "ms", "ms.", "mrs", "mrs.", "dr", "dr."))
+# Titles often written glued to a Thai name ("พี่บอส"): longest first.
+GLUED = ("คุณพี่", "คุณน้อง", "นางสาว", "อาจารย์", "คุณ", "น้อง", "นาย", "นาง", "พี่", "ลุง", "ป้า", "ดร.")
+TITLE = "(?:(?:" + "|".join(re.escape(x) for x in GLUED) + r")\s*)"
 LIVE_OFF = "live speaking with Google is off, so only lines made ahead are spoken"
 # About 10 requests a minute on a free key.
 PAUSE_SECONDS = 7.0
@@ -72,21 +75,23 @@ def remember(person):
     for name in re.split(r"\s+(?:และ|and)\s+|,\s*", str(person or "")):
         words = name.split()
         short = next((w for w in words if w.casefold() not in HONORIFICS), "")
-        for one in (name.strip(), short):
+        bare = next((short[len(t):] for t in GLUED if short.startswith(t)), "")
+        for one in (name.strip(), short, bare):
             if len(one) >= 2 and one != "ทุกท่าน" and one.casefold() not in HONORIFICS:
                 _names.add(one)
 
 
 def strip_names(text, names=None):
     for name in sorted(_names if names is None else names, key=len, reverse=True):
-        title, one = r"(?:(?:คุณพี่|คุณน้อง|คุณ|พี่|น้อง)\s*)", re.escape(name)
+        title, one = TITLE, re.escape(name)
         if re.search(r"[A-Za-z]", name):        # "Ann" must not eat "annual"
             pattern = title + r"?(?<![A-Za-z])" + one + r"(?![A-Za-z])"
         elif len(name) < 4:
             # Thai has no spaces between words ("นา" is inside "นาที"), so a short
-            # name counts only after a form of address or where the word ends.
-            pattern = (title + one + "|" + one
-                       + r"(?=$|[^\u0E00-\u0E7F]|ครับ|ค่ะ|คะ|และ)")
+            # name counts after a form of address, or alone between a word
+            # break (or "สวัสดี") and an ending: "ห้องน้ำค่ะ" keeps its "น้ำ".
+            pattern = (title + one + r"|(?:(?<![\u0E00-\u0E7F])|(?<=สวัสดี))" + one
+                       + r"(?=$|[^\u0E00-\u0E7F]|ครับ|ค่ะ|คะ|และ|นะ|จ้า|จ๊ะ|จ๋า)")
         else:
             pattern = title + "?" + one
         text = re.sub(pattern, STAND_IN_NAME, text, flags=re.I)

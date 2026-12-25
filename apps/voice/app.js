@@ -2082,6 +2082,9 @@ static langName(code){
   // 2026-10-15) and EVERY settings box stayed empty until it came back - the
   // page looked broken. The boxes fill now; the robot lists catch up.
   this.loadRobots();
+  clearTimeout(this.gvTimer);      // the Google box shows this character's choices
+  this.$("gvStat").textContent = "";
+  this.loadGoogle();
   this.profileDirty = false;
 }
 
@@ -3732,7 +3735,7 @@ static SAMPLES = {
     this.initialized = true;
     document.addEventListener("input", event => {
       const pane = event.target.closest?.("[data-pane]");
-      if (event.target.closest?.("#addVoice")) return;      // saved by its own button
+      if (event.target.closest?.("#addVoice, #gvoice")) return;   // saved by their own buttons
       if (pane && pane.dataset.pane !== "answers" && !event.target.id?.startsWith("profile")) this.profileDirty = true;
     });
     const keep = (key, fallback) => {

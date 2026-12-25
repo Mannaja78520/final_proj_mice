@@ -903,6 +903,7 @@ class VoiceHandler(BaseHTTPRequestHandler):
         person = _str(req.get("person")) or _str(req.get("name"))
         if not person:
             person = self.brain.get_detected_person()
+        google_voice.remember(person)    # named by the page: kept from Google too
         auto_detect = req.get("autoDetect", True)
         if not auto_detect:
             eff_lang = req_lang or self.brain.main_language()
@@ -951,7 +952,7 @@ class VoiceHandler(BaseHTTPRequestHandler):
             hit, score = self.brain.match_faq(question, lang=eff_lang)
             if hit:
                 faq_ans = hit.get("answer") or ""
-                if person:
+                if person and not google_voice.lines_only(self.brain):
                     faq_ans = personalize_answer(faq_ans, person, lang=hit.get("lang") or eff_lang,
                                                  address=self.brain.address_words())
                 faq_ans = self.brain.manner_saved(faq_ans, hit.get("lang") or eff_lang)
@@ -1079,22 +1080,25 @@ class VoiceHandler(BaseHTTPRequestHandler):
         if not b.key_for(google_voice.PROVIDER):
             return self._json({"ok": False, "code": "no_key"}, 400)
         if action == "try":
-            text = b.agree_text("สวัสดีค่ะ ยินดีต้อนรับนะคะ", "th")
-            sound, why = b.say(text, "th", keep=True)
+            with b.as_google():          # heard before Google is picked too
+                text = b.agree_text("สวัสดีค่ะ ยินดีต้อนรับนะคะ", "th")
+                sound, why = b.say(text, "th", keep=True)
             if sound is None:
                 return self._json({"ok": False, "code": "google_said_no", "why": why}, 502)
             return self._audio(sound)
-        started = (b.cfg_path, b.cache_dir)
+        started = (b.cfg_path, b._cache_folder())
 
         def make(text, lang):
             with b.profile_lock.shared():       # no switch in the middle of a line
-                if (b.cfg_path, b.cache_dir) != started:
+                if (b.cfg_path, b._cache_folder()) != started:
                     b._google_prep.stop()       # the rest belongs to the other character
                     return False, "the character was changed, so making stopped"
                 sound, why = b.say(text, lang, keep=True)
             return getattr(b._made, "asked", True), "" if sound else (why or "no sound")
 
-        if not b._google_prep.start(b.lines_to_make(), make):
+        with b.as_google():              # the endings must suit Google's voice
+            lines = b.lines_to_make()
+        if not b._google_prep.start(lines, make):
             return self._json({"ok": False, "code": "already_running"}, 409)
         return self._json(self.google_view())
 
