@@ -302,11 +302,11 @@
            this service, and not in an app that children are likely to use.
            Think about who will talk to the robot first.</p>
         <p class="mini" id="gvHow"></p>
-        <label class="field"><span>Voice</span><select id="gvVoice"></select></label>
-        <label class="field"><span>Sounds like</span><select id="gvGender">
-          <option value="female">a woman</option><option value="male">a man</option></select></label>
-        <label class="field"><span>How to speak</span>
-          <input id="gvStyle" maxlength="200" placeholder="warm, cheerful"></label>
+        <div class="field"><span id="gvVoiceL">Voice</span><select id="gvVoice" aria-labelledby="gvVoiceL"></select></div>
+        <div class="field"><span id="gvGenderL">Sounds like</span><select id="gvGender" aria-labelledby="gvGenderL">
+          <option value="female">a woman</option><option value="male">a man</option></select></div>
+        <div class="field"><span id="gvStyleL">How to speak</span>
+          <input id="gvStyle" aria-labelledby="gvStyleL" maxlength="200" placeholder="warm, cheerful"></div>
         <label class="gvswitch"><input type="checkbox" id="gvLive"> Speak new answers live</label>
         <p class="mini">Off: only lines made ahead are spoken. Other answers
            appear as text. Replies leave out the visitor's name, and face
