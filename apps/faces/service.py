@@ -1160,7 +1160,7 @@ class Handler(BaseHTTPRequestHandler):
         """A website can point its own name at 127.0.0.1 (DNS rebinding) and then
         call us with no Origin. Face pictures and the picture switch answer only
         a request that asked for this PC by its own name."""
-        if path not in ("/players", "/plays", "/keep"):
+        if path not in ("/players", "/plays", "/keep", "/log-store"):
             return False
         try:
             host = urlparse("//" + (self.headers.get("Host") or "")).hostname
@@ -1241,6 +1241,9 @@ class Handler(BaseHTTPRequestHandler):
             return self._json(got, code)
         if path == "/keep":
             return self._json(*self.state.keep_settings())
+        if path == "/log-store":
+            log = self.state.sight_log
+            return self._json(log.view() if log else {"ok": False, "error": "no log"}, 200 if log else 503)
         if path in ("/enroll", "/enroll.html"):
             page = Path(__file__).resolve().parent / "enroll.html"
             if not page.is_file():
@@ -1320,6 +1323,11 @@ class Handler(BaseHTTPRequestHandler):
             return self._json(got, code)
         if path == "/keep":
             return self._json(*self.state.keep_settings(d))
+        if path == "/log-store":
+            if not self.state.sight_log:
+                return self._json({"ok": False, "error": "no log"}, 503)
+            return self._json(*self.state.sight_log.set_copy_to(
+                d.get("copyTo") if isinstance(d, dict) else None))
         if path == "/count":
             return self._json(dict({"ok": True}, **self.state.count_today()))
         if path == "/rules":
@@ -1381,7 +1389,8 @@ def main(argv=None):
     state.port = port
     state.sight_log = SightLog(
         os.environ.get("MICE_FACES_LOG") or CODE / "cctv" / "activity", state.codenames,
-        float(((cfg or {}).get("look") or {}).get("logGapSeconds") or GAP_SECONDS))
+        float(((cfg or {}).get("look") or {}).get("logGapSeconds") or GAP_SECONDS),
+        os.environ.get("MICE_FACES_LOG_SETTINGS") or CODE / ".local" / "faces_log.json").start()
     state.greeter = rules.Greeter(hub=(cfg or {}).get("hub") or "http://127.0.0.1:8642")
     fired = Path(os.environ.get("MICE_FACES_FIRED") or (CODE / FIRED_FILE))
     milestones = rules.Milestones(fired, state.greeter.post)

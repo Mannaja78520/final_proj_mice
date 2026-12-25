@@ -79,6 +79,17 @@
   "today so far:": "今天至今：",
   "somebody seen today…": "今天见过的人…",
   "(not ready)": "（未就绪）",
-  "today so far: {}": "今天到目前为止：{}"
+  "today so far: {}": "今天到目前为止：{}",
+  "Where the sighting log is kept": "目击记录保存位置",
+  "It is always written on this PC first. To keep a second copy, paste a folder here, for example one inside Google Drive for desktop. Empty means this PC only. Nothing is deleted. Do not share that folder.": "总是先写到这台电脑。如需第二份副本，请在此粘贴文件夹，例如 Google 云端硬盘电脑版里的文件夹。留空表示只存本机。不会删除任何内容。请勿共享该文件夹。",
+  "Copy to folder": "复制到文件夹",
+  "Save folder": "保存文件夹",
+  "The copy is failing; it is tried again every minute.": "复制失败，每分钟重试一次。",
+  "The disk is nearly full or cannot be written.": "磁盘快满或无法写入。",
+  "A second copy goes to that folder.": "会另存一份到该文件夹。",
+  "This PC only.": "仅保存在本机。",
+  "Not saved: that folder is not on this PC, or the face helper is not running.": "未保存：本机没有该文件夹，或人脸助手未运行。",
+  "Reading…": "读取中…",
+  "The face helper is not running on this PC.": "本机的人脸助手未运行。"
  }
 }

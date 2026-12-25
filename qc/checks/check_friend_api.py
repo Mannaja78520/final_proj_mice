@@ -107,6 +107,7 @@ def _keep(t, S, L, login):
     sys.path.insert(0, str(F.CODE / "main_python"))
     import hub_auth
     t.ok("/api/faces/keep" in hub_auth.GATED_POST, "changing the switch needs a signed-in admin")
+    t.ok("/api/faces/log-store" in hub_auth.GATED_POST, "choosing where the log is copied too")
     fake = fake_friend.FakeFriend(offers={"look"})
     try:
         st = _state(S, fake, login)

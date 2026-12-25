@@ -153,6 +153,8 @@ GATED_POST = {
     "/api/faces/backup",
     # Whether the face app may keep pictures from a camera: privacy, admin only.
     "/api/faces/keep",
+    # Where the sighting log (and its pictures) is copied to: admin only.
+    "/api/faces/log-store",
     "/api/flash",         # GET reports progress, POST starts a reflash
     # Voice endpoints: asked 2026-09-14 to require login first before doing anything
     "/api/voice/start",
