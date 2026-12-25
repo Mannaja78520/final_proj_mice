@@ -1,0 +1,113 @@
+{
+ "taken": "2026-12-25T17:56:47+07:00",
+ "screens": {
+  "apps/faces/help/en.html": "a95bde7215bee02e",
+  "apps/faces/help/ja.html": "90db8ec5226c1f63",
+  "apps/faces/help/th.html": "2eed198d7249ae31",
+  "apps/faces/help/zh.html": "d8a93ebd955f1201",
+  "apps/faces/index.html": "4d2bcf3282643f9a"
+ },
+ "shots": [
+  {
+   "name": "p1-phone",
+   "page": "/app/faces/#seen|wait:3500",
+   "w": 390,
+   "sha": "700eda202da8eaa3",
+   "overflow": false,
+   "blank": false,
+   "errors": []
+  },
+  {
+   "name": "p1-desk",
+   "page": "/app/faces/#seen|wait:3500",
+   "w": 1280,
+   "sha": "ffd224c91bc99adc",
+   "overflow": false,
+   "blank": false,
+   "errors": []
+  },
+  {
+   "name": "p2-phone",
+   "page": "/app/faces/help/en.html|eval:document.querySelector('code') && [...document.querySelectorAll('code')].find(c => c.textContent.includes('cctv/activity/')).scrollIntoView({block:'center'})|wait:600",
+   "w": 390,
+   "sha": "2c53a0a629e08fe9",
+   "overflow": false,
+   "blank": false,
+   "errors": []
+  },
+  {
+   "name": "p2-desk",
+   "page": "/app/faces/help/en.html|eval:document.querySelector('code') && [...document.querySelectorAll('code')].find(c => c.textContent.includes('cctv/activity/')).scrollIntoView({block:'center'})|wait:600",
+   "w": 1280,
+   "sha": "44e66b7d9842cdea",
+   "overflow": false,
+   "blank": false,
+   "errors": []
+  },
+  {
+   "name": "p3-phone",
+   "page": "/app/faces/help/th.html|eval:document.querySelector('code') && [...document.querySelectorAll('code')].find(c => c.textContent.includes('cctv/activity/')).scrollIntoView({block:'center'})|wait:600",
+   "w": 390,
+   "sha": "b2c8a354c786f0eb",
+   "overflow": false,
+   "blank": false,
+   "errors": []
+  },
+  {
+   "name": "p3-desk",
+   "page": "/app/faces/help/th.html|eval:document.querySelector('code') && [...document.querySelectorAll('code')].find(c => c.textContent.includes('cctv/activity/')).scrollIntoView({block:'center'})|wait:600",
+   "w": 1280,
+   "sha": "981bd7c9ebf4937a",
+   "overflow": false,
+   "blank": false,
+   "errors": []
+  },
+  {
+   "name": "p4-phone",
+   "page": "/app/faces/help/ja.html|eval:document.querySelector('code') && [...document.querySelectorAll('code')].find(c => c.textContent.includes('cctv/activity/')).scrollIntoView({block:'center'})|wait:600",
+   "w": 390,
+   "sha": "8fbfa218c78e96c0",
+   "overflow": false,
+   "blank": false,
+   "errors": []
+  },
+  {
+   "name": "p4-desk",
+   "page": "/app/faces/help/ja.html|eval:document.querySelector('code') && [...document.querySelectorAll('code')].find(c => c.textContent.includes('cctv/activity/')).scrollIntoView({block:'center'})|wait:600",
+   "w": 1280,
+   "sha": "c5eaff995efd7c40",
+   "overflow": false,
+   "blank": false,
+   "errors": []
+  },
+  {
+   "name": "p5-phone",
+   "page": "/app/faces/help/zh.html|eval:document.querySelector('code') && [...document.querySelectorAll('code')].find(c => c.textContent.includes('cctv/activity/')).scrollIntoView({block:'center'})|wait:600",
+   "w": 390,
+   "sha": "0f74d9cbb0747539",
+   "overflow": false,
+   "blank": false,
+   "errors": []
+  },
+  {
+   "name": "p5-desk",
+   "page": "/app/faces/help/zh.html|eval:document.querySelector('code') && [...document.querySelectorAll('code')].find(c => c.textContent.includes('cctv/activity/')).scrollIntoView({block:'center'})|wait:600",
+   "w": 1280,
+   "sha": "048b24462f689e5e",
+   "overflow": false,
+   "blank": false,
+   "errors": []
+  }
+ ],
+ "machine": [],
+ "answers": {},
+ "look": {
+  "by": "gemini",
+  "author": "claude",
+  "verdict": "GOOD",
+  "notes": [],
+  "shots": "2eab8f426c749683",
+  "at": "2026-12-25T17:58:54+07:00"
+ },
+ "rounds": 2
+}

@@ -335,13 +335,14 @@ async function loadSeen(){
     } else {
       shot.append(el("span", {className: "none mini", text: "No picture"}));
     }
-    const who = el("div", {text: s.label});
+    const nobody = !s.known && s.label === "unknown";   // the log's folder name, not a word for the screen
+    const who = el("div", {text: nobody ? "Not recognised" : s.label});
     who.style.fontWeight = "600";
     li.append(shot, who,
       el("div", {className: "mini", text: s.time + " · " + s.camera}));
     const tags = el("div", {className: "mini"});
-    tags.append(el("span", {text: s.known ? "Recognised" : "Not recognised"}));
-    if (s.engaged) tags.append(" · ", el("span", {text: "Stopped to look"}));
+    if (!nobody) tags.append(el("span", {text: s.known ? "Recognised" : "Not recognised"}));
+    if (s.engaged) tags.append(nobody ? "" : " · ", el("span", {text: "Stopped to look"}));
     li.append(tags);
     list.append(li);
   }
