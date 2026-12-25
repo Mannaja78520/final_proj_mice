@@ -5,6 +5,8 @@
     GET  /api/faces/enroll/link   the sign-up page's address for a phone (for the QR)
     GET  /api/faces/backup    is the Sheet/Drive backup on (never the address or secret)
     POST /api/faces/backup    {on, url, secret}: set it (login - hub_auth GATED_POST)
+    GET  /api/faces/keep      cameras whose pictures the face app may keep
+    POST /api/faces/keep      {camera, on} (login - hub_auth GATED_POST)
     POST /api/faces/start     start Reconize (their start file) AND our watcher (A11-1)
                               ?only=watcher: just ours (Voice, A42-4)
 
@@ -223,6 +225,22 @@ class FacesRoutes:
             except (ValueError, UnicodeDecodeError):
                 return self.send_err("that request was not readable")
             got, code = ask("POST", d if isinstance(d, dict) else {}, what="/backup")
+            return self.send_json(got, code)
+        if path == "/api/faces/keep":
+            if method != "POST":
+                got, code = ask("GET", what="/keep")
+                return self.send_json(got, code)
+            # The login cookie also travels from a page on another port of this
+            # PC, so the Origin must be this hub and the body must be JSON.
+            ctype = (self.headers.get("Content-Type") or "").split(";")[0].strip()
+            if not self.origin_is_hub() or ctype != "application/json":
+                self.drain()
+                return self.send_err("only the hub's own page may change this", 403)
+            try:
+                d = json.loads(self.body().decode("utf-8") or "{}")
+            except (ValueError, UnicodeDecodeError):
+                return self.send_err("that request was not readable")
+            got, code = ask("POST", d if isinstance(d, dict) else {}, what="/keep")
             return self.send_json(got, code)
         if path == "/api/faces/enroll/check":
             from urllib.parse import urlencode

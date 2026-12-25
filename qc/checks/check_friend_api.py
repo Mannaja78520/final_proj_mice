@@ -27,6 +27,7 @@ import subprocess
 import sys
 import tempfile
 import threading
+import urllib.error
 import time
 from datetime import datetime, timedelta
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -76,6 +77,8 @@ def run(t):
     login.write_text(json.dumps({"reconize": {"username": "qc", "password": "qc"}}),
                      encoding="utf-8")
     old_login = os.environ.get("MICE_FACES_LOGIN")
+    old_keep = os.environ.get("MICE_FACES_KEEP")
+    os.environ["MICE_FACES_KEEP"] = str(tmp / "faces_keep.json")   # never this PC's own
     S = _load("_faces_service_friend", "apps/faces/service.py")
     L = _load("_faces_look_friend", "apps/faces/look.py")
     R = _load("_faces_rules_friend", "apps/faces/rules.py")
@@ -85,6 +88,7 @@ def run(t):
         _present(t, S, login)
         _feed(t, S, R, login)
         _history(t, S, login)
+        _keep(t, S, L, login)
         _relay(t, L)
         _voice(t, S, L, tmp, login)
     finally:
@@ -92,6 +96,86 @@ def run(t):
             os.environ.pop("MICE_FACES_LOGIN", None)
         else:
             os.environ["MICE_FACES_LOGIN"] = old_login
+        if old_keep is None:
+            os.environ.pop("MICE_FACES_KEEP", None)
+        else:
+            os.environ["MICE_FACES_KEEP"] = old_keep
+
+
+def _keep(t, S, L, login):
+    """The per-camera switch that lets the face app keep pictures (off by default)."""
+    sys.path.insert(0, str(F.CODE / "main_python"))
+    import hub_auth
+    t.ok("/api/faces/keep" in hub_auth.GATED_POST, "changing the switch needs a signed-in admin")
+    fake = fake_friend.FakeFriend(offers={"look"})
+    try:
+        st = _state(S, fake, login)
+        t.eq(st.keep_settings(), ({"ok": True, "cameras": []}, 200), "off for every camera")
+        lk = L.Looker(st, "cam-keep", _frames(JPEG))
+        lk.step(0)
+        t.eq(fake.looks()[-1][2]["form"].get("keep"), b"false", "the frame says keep=false")
+        fake.kept = True
+        lk.step(0)
+        t.ok(lk.stopped, "kept anyway while off: the camera stops", lk.status)
+        t.eq(st.keep_settings({"camera": "cam-keep", "on": True})[0]["cameras"], ["cam-keep"],
+             "an admin switches one camera on")
+        lk.step(0)
+        t.ok(not lk.stopped and lk.status["state"] == "looking",
+             "the stopped camera resumes without a restart", lk.status)
+        t.eq(fake.looks()[-1][2]["form"].get("keep"), b"true", "and now the frame says keep=true")
+
+        def off_while_waiting(seen, wait):
+            st.keep_settings({"camera": "cam-keep", "on": False})
+            return 2, JPEG
+        fake.kept = False
+        L.Looker(st, "cam-keep", off_while_waiting).step(0)
+        t.eq(fake.looks()[-1][2]["form"].get("keep"), b"false",
+             "switched off while the frame was coming: keep=false")
+        st.keep_settings({"camera": "cam-keep", "on": True})
+        t.eq(st.keep_settings({"camera": "cam-keep", "on": "yes"})[1], 400,
+             "anything but true or false is refused")
+        threads = [threading.Thread(target=st.keep_settings,
+                                    args=({"camera": "c%d" % i, "on": True},)) for i in range(8)]
+        for th in threads:
+            th.start()
+        for th in threads:
+            th.join()
+        t.eq(len(st.kept_cameras()), 9, "ticks made at the same time are all saved")
+        t.eq(st.keep_settings({"camera": "cam-keep", "on": False})[0]["cameras"].count("cam-keep"), 0,
+             "and it switches off again")
+
+        # over HTTP, as the hub asks it
+        web = ThreadingHTTPServer(("127.0.0.1", 0), type("H", (S.Handler,), {"state": st}))
+        threading.Thread(target=web.serve_forever, daemon=True).start()
+        url = "http://127.0.0.1:%d/keep" % web.server_port
+
+        def ask(data=None, headers=()):
+            req = urllib.request.Request(url, data=data, headers=dict(headers))
+            try:
+                with urllib.request.urlopen(req, timeout=5) as r:
+                    return r.status, json.loads(r.read())
+            except urllib.error.HTTPError as e:
+                return e.code, {}
+        try:
+            body = json.dumps({"camera": "cam-web", "on": True}).encode()
+            code, _a = ask(body, {"Content-Type": "application/json",
+                                  "Origin": "http://example.invalid"}.items())
+            t.ok(code == 403 and "cam-web" not in st.kept_cameras(),
+                 "a web page may not flip the switch", code)
+            code, _a = ask(body, {"Content-Type": "application/json"}.items())
+            t.ok(code == 200 and "cam-web" in ask()[1].get("cameras", []),
+                 "POST /keep saves and GET /keep reads it back", code)
+            for path in ("/keep", "/players?zone=x"):
+                url = "http://127.0.0.1:%d%s" % (web.server_port, path)
+                t.eq(ask(headers={"Host": "evil.example"}.items())[0], 403,
+                     "another name pointed at this PC gets nothing: " + path)
+            url = "http://127.0.0.1:%d/players?zone=x&seconds=nan" % web.server_port
+            t.eq(ask()[0], 200, "seconds=nan does not crash")
+        finally:
+            web.shutdown()
+            web.server_close()
+    finally:
+        fake.stop()
 
 
 def _today(t, S, L, login):

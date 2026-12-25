@@ -158,6 +158,8 @@ SKIP_FILES = {"MiceHub.exe", "promt.md", "PLAN.html", "plan_state.js",
               # a test login over the real one, and a copy in a working
               # tree is a second place for a password to leak from.
               "faces_login.json",
+              # Which cameras the face app may keep pictures from: this PC's choice.
+              "faces_keep.json",
               # this PC's installed apps (A51-2): the machine's, like the login
               "extensions.json",
               # Keys to outside voice services (A45-1): this machine's too.
