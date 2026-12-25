@@ -4468,3 +4468,28 @@ Setup: gacha-1 (4 magnets, 4 pockets, speed 500), WiFi, build md5 b906e6b0 sent 
 | 47 | POST /api/gacha/game (wheel win) | 8497 | 1 | 2 | done |
 
 - Verdict: 6 of 6 dispenses and 1 GHOME ended on the magnet, no jam. The older Hub logged run 45 as done under the next person's name; PR 722 keeps each turn's own name (regression test). Ball drop not watched.
+
+## 2026-12-25 Voice: how to write an English word so the Thai voice says it whole (claude)
+
+Setup: Thai feeling voice (SparkTTS-Thai-Emotion-Control, `raw`), emotion happy, temperature 0.3, seeds 11/22/33, sentence "วันนี้หนูจะพาไปดู X นะคะ". Read back with `Thaweewat/whisper-th-medium-ct2` on CPU. The number is how many of 3 takes read back as the word (same sound counted, tone and final consonant included). No person listened.
+
+| word | written in English | written in Thai | used |
+|---|---|---|---|
+| MICE | 0/3 ("ใหม่") | ไมซ์ 0/3 (no s); มายซ์ 3/3 had an s; ม้ายส์ 2/3; ไมส 0/3; ไมซึ 0/3 (added vowel) | มายซ์ |
+| motor | 0/3 ("โมเดิร์น") | มอเตอร์ 2/3 | มอเตอร์ |
+| Photobooth | 0/3 | โฟโต้บูธ 3/3; โฟ โต้ บูธ 1/3 | โฟโต้บูธ |
+| Hub | 0/3 ("หก", "ฮอบ") | ฮับ 2/3 (heard หับ: tone off) | ฮับ |
+| AI | 3/3 | เอไอ 0/3; เอ.ไอ 0/3; เอไอย์ 0/3 | AI |
+| sorry | 3/3 had ซอร์ | ซอรี่ 0/3 | sorry |
+| update | 3/3 | อัปเดต 3/3 | no pair |
+| Wi-Fi | 3/3 | ไวไฟ 3/3 | no pair |
+| OK | 3/3 | โอเค 3/3 | no pair |
+| Google | 2/3 | กูเกิล 0/3 | no pair |
+| check in | 2/3 | เช็กอิน 2/3 | no pair |
+| bye bye | 2/3 | บ๊ายบาย 2/3; บ๊าย บาย 1/3 | no pair |
+| robot | 0/3 ("โรบอร์ด", near) | โรบอต 0/3 (the same) | no pair |
+| APOE | 1/3 | เอโป 0/3; เอ พี โอ อี 0/3 | no pair, still open |
+
+- Spaces around a word gave byte-for-byte the same text to the model, so spacing is no fix.
+- 4 of 192 takes ran on with extra sounds ("ฮ่า ฮ่า", a stray sentence). Not part of this change.
+- Verdict: no single rule. Thai letters help some words and hurt others, so each word needs its own pair in `config/voice_say.json`. Stopped after 2 rounds.
