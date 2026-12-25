@@ -637,7 +637,20 @@ class Speaker:
         key = style or ""
         key = str(key or "").strip()
         entry = (self.styles().get("styles") or {}).get(key)
-        return (key, entry) if entry else ("", {})
+        if not entry:
+            return "", {}
+        # A character's snapshot may predate the manner's `answer` (found
+        # 2026-12-25: the playful wording never reached this PC). An "answer": {}
+        # of its own still switches it off.
+        if "answer" not in entry:
+            try:
+                shipped = registry.load(self._m().CODE / "config" / "voice_styles.json") or {}
+            except (OSError, ValueError):
+                shipped = {}
+            got = ((shipped.get("styles") or {}).get(key) or {}).get("answer")
+            if got:
+                entry = dict(entry, answer=got)
+        return key, entry
 
     def speak_order(self, skey, who=None):
         """The speak chain, with a manner's preferred services first (voice_styles

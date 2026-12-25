@@ -59,6 +59,29 @@ def _min_left(quota, now):
     return None
 
 
+FRESH_LEFT = 90.0     # an almost full window takes even a big round, else that round would wait for ever
+
+
+def fits(quota, need, floor, now, held=None):
+    """False when a known window cannot hold `need` = {window: percent of one round} and keep `floor` percent.
+
+    `held` = {window: percent} that rounds started after this reading already use.
+    Unknown quota or unknown need never blocks: the older low-quota rules still apply.
+    """
+    if quota is None or getattr(quota, "status", None) != "ok":
+        return True
+    for bucket in getattr(quota, "buckets", ()) or ():
+        want = need.get(getattr(bucket, "window", None))
+        left = getattr(bucket, "left_percent", None)
+        reset_at = getattr(bucket, "reset_at", None)
+        if want is None or left is None or (reset_at is not None and reset_at <= now):
+            continue
+        left = float(left) - (held or {}).get(bucket.window, 0.0)
+        if left < FRESH_LEFT and left - want < floor:
+            return False
+    return True
+
+
 def rank(agent, quota, running, now):
     """Sort key: fewest running jobs, largest surplus on longest known window, largest min_left_percent.
 
