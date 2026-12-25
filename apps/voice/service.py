@@ -954,6 +954,13 @@ class VoiceHandler(BaseHTTPRequestHandler):
                 if getattr(self.brain, "profiles", None):
                     out["profile"] = self.brain.profiles.active
                 return self._answer(out)
+            # Grey zone: close enough to suspect, not close enough to trust.
+            # Asking again beats a confident wrong answer to a visitor.
+            again = float(self.brain.cfg.get("faqAskAgain", 0))
+            if again and score >= again:
+                return self._json({"ok": False, "repeat": True, "score": score,
+                                   "error": "I am not sure I heard that right "
+                                            "- say it again"})
             # Small talk under a manner with prepared lines: no model, no wait.
             line = self.brain.teasing_line(question, person, eff_lang)
             if line:
@@ -964,13 +971,6 @@ class VoiceHandler(BaseHTTPRequestHandler):
                 if person:
                     out["person"] = person
                 return self._answer(out)
-            # Grey zone: close enough to suspect, not close enough to trust.
-            # Asking again beats a confident wrong answer to a visitor.
-            again = float(self.brain.cfg.get("faqAskAgain", 0))
-            if again and score >= again:
-                return self._json({"ok": False, "repeat": True, "score": score,
-                                   "error": "I am not sure I heard that right "
-                                            "- say it again"})
             def early(first, voice):
                 self.brain.firsts.give(rid, first, eff_lang, voice)
                 self.brain.pre_speak(first, eff_lang, voice=voice)    # its sound starts now too
@@ -1173,7 +1173,8 @@ class VoiceHandler(BaseHTTPRequestHandler):
                 text, req.get("lang") or "", voice=voice_name,
                 rate=(str(req["speed"]) if req.get("speed") is not None else None),
                 pitch=(str(req["pitch"]) if req.get("pitch") is not None else None),
-                **({"style": str(req["style"])} if req.get("style") is not None else {}))
+                **({"style": str(req["style"])} if req.get("style") is not None else {}),
+                **({"prebuild": True} if req.get("prebuild") is True else {}))
         except Exception as e:                      # noqa: BLE001
             return self._json({"ok": False,
                                "error": "speaking failed: %s: %s"

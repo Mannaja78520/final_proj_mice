@@ -1,20 +1,20 @@
 {
- "taken": "2026-12-25T03:31:12+07:00",
+ "taken": "2026-12-25T08:20:15+07:00",
  "screens": {
-  "apps/voice/app.js": "cdc730f2f380f967",
-  "apps/voice/help/en.html": "4b8c4e26eb4b6bc4",
-  "apps/voice/help/ja.html": "c87d94a72ba75113",
-  "apps/voice/help/th.html": "4b4cf2ff21346bcc",
-  "apps/voice/help/zh.html": "e51d571ebe37f538",
-  "apps/voice/index.html": "b43b6d27ead572c4",
+  "apps/voice/app.js": "20a2f2f0199614a6",
+  "apps/voice/help/en.html": "f3daf1cc8a891be2",
+  "apps/voice/help/ja.html": "d067d409f0c7e0e0",
+  "apps/voice/help/th.html": "0ba2415be4a12399",
+  "apps/voice/help/zh.html": "2fc33311cd28a245",
+  "apps/voice/index.html": "dadff04f403326a4",
   "apps/voice/style.css": "d5c6c9bc5054507d"
  },
  "shots": [
   {
    "name": "p1-phone",
-   "page": "/app/voice/|eval:(()=>{for(let e=document.getElementById('toneTiles');e;e=e.parentElement){e.hidden=false};const b=document.getElementById('toneTiles');b.textContent='';['เป็นกันเอง (Friendly)','ขี้เล่น (Playful)','อ้อน (Sweet)'].forEach(l=>window.voiceApp.quickTile(b,{label:l,pick(){},tryIt:()=>new Promise(r=>r)}));b.scrollIntoView();b.querySelector('.try-it').click()})()|wait:500",
+   "page": "/app/voice/|eval:(function(){var v=window.voiceApp;if(!v.cfg)v.cfg={};v.scenarioNow=function(){return null};v.showTab('voice');v.styleInfo={playful:{says:'Playful'},warm:{says:'Warm'}};v.styleQuick={featured:['playful','warm'],speeds:{slow:{says:'Slow',rate:'-15%'},normal:{says:'Normal',rate:'+0%'}}};v.fillQuick();var b=document.getElementById('toneTiles');for(var e=b;e;e=e.parentElement)e.hidden=false;var p=b.querySelector('.try-it');p.classList.add('busy');p.textContent='…';b.scrollIntoView()})()|wait:2500",
    "w": 390,
-   "sha": "7e2ead392643c601",
+   "sha": "364d52e99e68cc82",
    "overflow": false,
    "blank": false,
    "errors": [
@@ -23,9 +23,9 @@
   },
   {
    "name": "p1-desk",
-   "page": "/app/voice/|eval:(()=>{for(let e=document.getElementById('toneTiles');e;e=e.parentElement){e.hidden=false};const b=document.getElementById('toneTiles');b.textContent='';['เป็นกันเอง (Friendly)','ขี้เล่น (Playful)','อ้อน (Sweet)'].forEach(l=>window.voiceApp.quickTile(b,{label:l,pick(){},tryIt:()=>new Promise(r=>r)}));b.scrollIntoView();b.querySelector('.try-it').click()})()|wait:500",
+   "page": "/app/voice/|eval:(function(){var v=window.voiceApp;if(!v.cfg)v.cfg={};v.scenarioNow=function(){return null};v.showTab('voice');v.styleInfo={playful:{says:'Playful'},warm:{says:'Warm'}};v.styleQuick={featured:['playful','warm'],speeds:{slow:{says:'Slow',rate:'-15%'},normal:{says:'Normal',rate:'+0%'}}};v.fillQuick();var b=document.getElementById('toneTiles');for(var e=b;e;e=e.parentElement)e.hidden=false;var p=b.querySelector('.try-it');p.classList.add('busy');p.textContent='…';b.scrollIntoView()})()|wait:2500",
    "w": 1280,
-   "sha": "307ee238e3364f47",
+   "sha": "0601ab0a91060588",
    "overflow": false,
    "blank": false,
    "errors": [
@@ -34,24 +34,6 @@
   },
   {
    "name": "p2-phone",
-   "page": "/app/voice/help/th.html",
-   "w": 390,
-   "sha": "7724afd47bd6a15b",
-   "overflow": false,
-   "blank": false,
-   "errors": []
-  },
-  {
-   "name": "p2-desk",
-   "page": "/app/voice/help/th.html",
-   "w": 1280,
-   "sha": "4a37a984974b3db2",
-   "overflow": false,
-   "blank": false,
-   "errors": []
-  },
-  {
-   "name": "p3-phone",
    "page": "/app/voice/help/en.html",
    "w": 390,
    "sha": "f7c2db94d09b959e",
@@ -60,26 +42,78 @@
    "errors": []
   },
   {
-   "name": "p3-desk",
+   "name": "p2-desk",
    "page": "/app/voice/help/en.html",
    "w": 1280,
    "sha": "9599cf51c0635082",
    "overflow": false,
    "blank": false,
    "errors": []
+  },
+  {
+   "name": "p3-phone",
+   "page": "/app/voice/help/th.html",
+   "w": 390,
+   "sha": "7724afd47bd6a15b",
+   "overflow": false,
+   "blank": false,
+   "errors": []
+  },
+  {
+   "name": "p3-desk",
+   "page": "/app/voice/help/th.html",
+   "w": 1280,
+   "sha": "4a37a984974b3db2",
+   "overflow": false,
+   "blank": false,
+   "errors": []
+  },
+  {
+   "name": "p4-phone",
+   "page": "/app/voice/help/ja.html",
+   "w": 390,
+   "sha": "c234699ea2548bb7",
+   "overflow": false,
+   "blank": false,
+   "errors": []
+  },
+  {
+   "name": "p4-desk",
+   "page": "/app/voice/help/ja.html",
+   "w": 1280,
+   "sha": "0fb562c388731f57",
+   "overflow": false,
+   "blank": false,
+   "errors": []
+  },
+  {
+   "name": "p5-phone",
+   "page": "/app/voice/help/zh.html",
+   "w": 390,
+   "sha": "b7d54b1045bff1a7",
+   "overflow": false,
+   "blank": false,
+   "errors": []
+  },
+  {
+   "name": "p5-desk",
+   "page": "/app/voice/help/zh.html",
+   "w": 1280,
+   "sha": "d04fab6d363f0923",
+   "overflow": false,
+   "blank": false,
+   "errors": []
   }
  ],
  "machine": [
-  "apps/voice/help/ja.html: no picture shows its new lines (old copy, or a page that does not use it)",
-  "apps/voice/help/zh.html: no picture shows its new lines (old copy, or a page that does not use it)",
   "p1-phone: console: Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
   "p1-desk: console: Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
  ],
  "answers": {
   "apps/voice/help/ja.html: no picture shows its new lines (old copy, or a page that does not use it)": "Same one list item as th and en, inserted after the playful-manner item by the same script; read in the diff.",
   "apps/voice/help/zh.html: no picture shows its new lines (old copy, or a page that does not use it)": "Same one list item as th and en, inserted after the playful-manner item by the same script; read in the diff.",
-  "p1-phone: console: Failed to load resource: the server responded with a status of 503 (Service Unavailable)": "Expected: the demo hub has no voice helper, so its endpoints answer 503.",
-  "p1-desk: console: Failed to load resource: the server responded with a status of 503 (Service Unavailable)": "Expected: the demo hub has no voice helper, so its endpoints answer 503.",
+  "p1-phone: console: Failed to load resource: the server responded with a status of 503 (Service Unavailable)": "Demo hub has no voice helper, so its requests return 503. Not from this change.",
+  "p1-desk: console: Failed to load resource: the server responded with a status of 503 (Service Unavailable)": "Demo hub has no voice helper, so its requests return 503. Not from this change.",
   "p2-desk / p3-desk / p2-phone / p3-phone: The Help page has no styling. It is plain black serif text on white, with no layout and no margins. Images are broken and show only their alt text (\"Voice Chat Box\", \"Set up the speaking voice\", \"กล่องสนทนาด้วยเสียง\", \"ตั้งค่าเสียงพูด\").": "Pre-existing: a Help fragment opened alone has no styling; inside the Hub Help it is styled. Not changed here.",
   "p3-desk: Headings have \"new\" stuck to the last word with no space: \"The helper starts by itselfnew\", \"Speak instead of typingnew\", \"One voice at a timenew\", \"The rig speaks one thing at a timenew\", \"Edit the table in Excelnew\", \"Running alone or sharing a cameranew\".": "Pre-existing new-feature badges in the fragment opened without its stylesheet; not from this change.",
   "p2-desk: The Thai headings have the same \"new\" stuck on: \"แก้ตารางใน Excelnew\", \"ทำงานแบบเดี่ยวหรือแชร์กล้องร่วมกับแอป MICE อื่นnew\". Some other Thai headings show no \"new\" at all, so the two languages do not match.": "Pre-existing new-feature badges in the fragment opened without its stylesheet; not from this change.",
@@ -87,24 +121,50 @@
   "p2-desk / p3-desk: The new line uses developer words a customer will not know: \"add a 'written, said' pair to config/voice_say.json\". Other sections also show raw file names and code (\"GET /health (schemaVersion, standalone…)\", \"idleUnloadMinutes\", \"yieldVramWhen\").": "The spoken-word dictionary has no screen of its own yet, so the Help names the file, as other items on this page do.",
   "p1-phone / p1-desk: Under \"น้ำเสียง\", the \"ความเร็ว\" (speed) heading has nothing under it. There is an empty gap before \"เสียง\".": "Test artefact and pre-existing: the script fills only the tone tiles; without a voice helper the speed tiles stay empty.",
   "p1-phone / p1-desk: The voice, speed, pitch and main-language dropdowns are blank, and it says \"กำลังอ่านรายการเสียง...\" (still loading voices), but the \"ลองฟัง\" (try) and \"บันทึกเสียง\" (save) buttons still look ready to press.": "Pre-existing loading state of the demo hub without a voice helper; not changed here.",
-  "p1-desk: The left menu (พูดคุย, คำตอบ…) starts lower than the panel next to it. It lines up with neither the top box nor the \"น้ำเสียง\" card, so it looks out of place.": "Pre-existing side menu position; not changed here."
+  "p1-desk: The left menu (พูดคุย, คำตอบ…) starts lower than the panel next to it. It lines up with neither the top box nor the \"น้ำเสียง\" card, so it looks out of place.": "Pre-existing side menu position; not changed here.",
+  "p2-phone: console: Failed to load resource: the server responded with a status of 503 (Service Unavailable)": "Demo hub has no voice helper, so 503 is the expected answer",
+  "p2-desk: console: Failed to load resource: the server responded with a status of 503 (Service Unavailable)": "Demo hub has no voice helper, so 503 is the expected answer",
+  "p3-desk.png: Broken image icons appear instead of screenshots under Point 1 (`Voice Chat Box`) and `Set up the speaking voice` (also seen on `p3-phone.png`, `p4-phone.png`, `p4-desk.png`, `p5-desk.png`, `p6-phone.png`, and `p6-desk.png`).": "Pictures open the Help file without the hub, so relative images do not load; Not from this change: same on main; this change only adds two Help lines",
+  "p3-desk.png: The Help page appears unstyled in plain serif text spanning edge to edge, and the badge word `new` runs directly into section headings with no space, such as `The helper starts by itselfnew`, `Speak instead of typingnew`, and `Edit the table in Excelnew` (same unstyled layout and glued badges on `p3-phone.png` through `p6-desk.png`).": "Help opened outside the hub has no page shell; Not from this change: same on main; this change only adds two Help lines",
+  "p4-desk.png: Mixed English appears throughout the Thai Help page, including untranslated `new` glued onto Thai headings (`แก้ตารางใน Excelnew`, `ทำงานแบบเดี่ยวหรือแชร์กล้องร่วมกับแอป MICE อื่นnew`), `\"opening the microphone...\"`, and English tab/button names (`Talk`, `Voice`, `Try`, `Save`, `Answers`, `Questions`) that do not match the Thai interface.": "Not from this change: same on main; this change only adds two Help lines",
+  "p5-desk.png: Mixed English appears in the Japanese and Chinese Help pages, including `served at /app/voice/`, untranslated `new` glued onto the last two headings (`表を Excel で編集するnew`, `在 Excel 中编辑表格new`), and English `Try` and `Answers` (also on `p5-phone.png`, `p6-phone.png`, and `p6-desk.png`).": "Not from this change: same on main; this change only adds two Help lines",
+  "p3-phone.png: A dense technical paragraph about thread budgets, MiB, GPU memory, and `config/scheduler.json` plus `code/apps/voice` appears at the very top above the main `Voice` page title (also on `p3-desk.png` and `p4-phone.png` through `p6-desk.png`).": "Not from this change: same on main; this change only adds two Help lines",
+  "p1-desk.png: The entire main area to the right of the 8 navigation tabs is a large blank hole while only a small `กำลังตรวจตัวช่วยเสียง...` line appears in the header (similar empty space below the tabs on `p1-phone.png`).": "Demo hub has no voice helper, the page waits on the checking line; Not from this change: same on main; this change only adds two Help lines",
+  "p2-phone.png: Two identical `ลองอีกครั้ง` buttons appear close together (one in the top bar and another inside the notice box, also on `p2-desk.png`), and the Thai word `โปรแกรมฮับ` breaks awkwardly mid-word across lines as `โปรแก` and `รมฮับ`.": "Not from this change: same on main; this change only adds two Help lines",
+  "p3-desk.png: Section numbering jumps from `Point 1` straight to `Point 3` with no `Point 2` between them (also on `p4-desk.png`, `p5-desk.png`, `p6-phone.png`, and `p6-desk.png`).": "Not from this change: same on main; this change only adds two Help lines",
+  "p2-desk.png: Broken image icons with raw alt text (\"Voice Chat Box\" and \"Set up the speaking voice\") appear instead of pictures under Point 1 and Set up the speaking voice (same broken images in p2-phone.png, p3-phone.png, p3-desk.png, p4-desk.png, p5-phone.png, and p5-desk.png).": "Pictures open the Help file outside the hub, so relative images do not load. Not from this change: the same on main, this change only adds one Help list item and the busy state of the try button",
+  "p2-desk.png: Section headings have \"new\" glued directly onto the last word with no space (\"The helper starts by itselfnew\", \"Speak instead of typingnew\", \"Edit the table in Excelnew\"), and the last two headings on the Thai, Japanese, and Chinese pages attach untranslated English \"new\" directly to non-English titles (p3-desk.png, p4-desk.png, p5-phone.png, p5-desk.png).": "Not from this change: the same on main, this change only adds one Help list item and the busy state of the try button",
+  "p3-desk.png: The Thai Help page mixes in English UI names (\"Talk\", \"Voice\", \"Try\", \"Answers\", \"Questions\", \"Save\") that do not match the Thai tabs on the Voice page, and the Japanese and Chinese Help pages mix in English \"served at /app/voice/\", \"hub\", \"helper\", and \"Try\" (p4-phone.png, p4-desk.png, p5-phone.png, p5-desk.png).": "Not from this change: the same on main, this change only adds one Help list item and the busy state of the try button",
+  "p2-desk.png: All four Help pages render as unstyled plain serif text with tight edges and start with a dense technical paragraph above the main page title (p2-phone.png, p3-phone.png, p3-desk.png, p4-phone.png, p4-desk.png, p5-phone.png, p5-desk.png).": "Not from this change: the same on main, this change only adds one Help list item and the busy state of the try button",
+  "p1-desk.png: The two checkboxes (\"พูดคำตอบออกเสียง\" and \"ตอบเร็วขึ้นด้วยเสียงที่ติดตั้งในเครื่องนี้\") sit on one line with almost no space between them, and \"ความเร็ว\" appears twice on the same screen (tiles near the top and a dropdown lower down) with no explanation of how they differ (also in p1-phone.png).": "Not from this change: the same on main, this change only adds one Help list item and the busy state of the try button",
+  "p1-phone.png: On the 390 px layout, the \"ความเร็ว\" and \"ระดับเสียง\" dropdowns are squeezed onto one cramped horizontal row, the language picker row is shifted away from the left margin, and \"โปรแกรมฮับ\" in the notice box breaks mid-word (\"โปรแก\" / \"รมฮับ\").": "Not from this change: the same on main, this change only adds one Help list item and the busy state of the try button",
+  "p1-desk.png: With the Voice page set to Thai, the selected speed tile \"ปกติ\" shows English \"✓ in use\" inside it, and English tile labels (\"Playful\", \"Warm\", \"Slow\") appear next to Thai \"ปกติ\" (also in p1-phone.png).": "English tile names are the stand-in list typed for this picture; the in-use mark is the same on main.",
+  "p1-desk.png: Five dropdowns (\"สำหรับภาษา\", \"เสียง\", \"ความเร็ว\", \"ระดับเสียง\", \"ภาษาหลัก\") display as completely blank boxes with only a down-arrow and no placeholder text (also in p1-phone.png).": "Empty only because the demo hub has no voice helper to list voices. Not from this change: the same on main, this change only adds one Help list item and the busy state of the try button",
+  "p2-desk.png: broken image icons appear instead of pictures under \"Point 1\" (\"Voice Chat Box\") and \"Set up the speaking voice\" (the same broken image placeholders appear in p2-phone.png, p3-phone.png, p3-desk.png, p4-desk.png, p5-phone.png, and p5-desk.png).": "Help page opened outside the hub here, so pictures and shared style do not load. Same on main.",
+  "p2-desk.png: the Help page has no visual styling or side margins, rendering as plain browser-default serif text stretched edge-to-edge across the full 1280 px width (the same unstyled layout appears across p2-phone.png, p3-phone.png, p3-desk.png, p4-phone.png, p4-desk.png, p5-phone.png, and p5-desk.png).": "Help page opened outside the hub here, so the shared style does not load. Same on main.",
+  "p2-desk.png: the word \"new\" is glued directly onto the end of six section headings with no space or badge styling (e.g., \"The helper starts by itselfnew\", \"Speak instead of typingnew\", \"One voice at a timenew\", \"Edit the table in Excelnew\").": "The new tag is styled by the shared stylesheet, not loaded in this picture. Same on main.",
+  "p3-desk.png: English \"new\" is glued directly onto the last two Thai headings (\"แก้ตารางใน Excelnew\", \"ทำงานแบบเดี่ยวหรือแชร์กล้องร่วมกับแอป MICE อื่นnew\") while earlier headings have \"ใหม่\" glued with no space; the same glued English \"new\" and unspaced tag issue appears in p4-desk.png, p5-phone.png, and p5-desk.png.": "The new tag is styled and translated by the hub page script, not loaded here. Same on main.",
+  "p1-phone.png: mixed English and Thai on a page set to Thai—under \"น้ำเสียง\" and \"ความเร็ว\", the option buttons show \"Playful\", \"Warm\", \"Slow\", and \"✓ in use\" right next to Thai \"ปกติ\" (same in p1-desk.png).": "Tone names come from the stand-in list in the eval step, not from the helper, which gives names per language.",
+  "p3-desk.png: untranslated English UI terms (\"Talk\", \"Try\", \"Save\", \"Load the AI\", `\"opening the microphone...\"`) appear inside Thai Help instructions, and p4-phone.png, p4-desk.png, p5-phone.png, and p5-desk.png show untranslated English `code/apps/voice · served at /app/voice/` near the top.": "Not from this change: the same on main; this change adds one Help list item only.",
+  "p1-desk.png: five dropdowns under \"เสียง\" (\"สำหรับภาษา\", \"เสียง\", \"ความเร็ว\", \"ระดับเสียง\", \"ภาษาหลัก\") are completely blank with no placeholder or unavailable message, and the same tab shows two separate controls both labeled \"ความเร็ว\" with no explanation of the difference (same in p1-phone.png).": "Demo hub has no voice helper, so the lists are empty. Same on main.",
+  "p1-phone.png: in the top status notice box, the Thai word \"โปรแกรมฮับ\" wraps awkwardly mid-word across two lines (\"โปรแก\" / \"รมฮับ\").": "Status box wording and wrapping are not from this change. Same on main."
  },
  "look": {
-  "by": "claude_agy",
+  "by": "gemini",
   "author": "claude",
   "verdict": "FIX",
   "notes": [
-   "p2-desk / p3-desk / p2-phone / p3-phone: The Help page has no styling. It is plain black serif text on white, with no layout and no margins. Images are broken and show only their alt text (\"Voice Chat Box\", \"Set up the speaking voice\", \"กล่องสนทนาด้วยเสียง\", \"ตั้งค่าเสียงพูด\").",
-   "p3-desk: Headings have \"new\" stuck to the last word with no space: \"The helper starts by itselfnew\", \"Speak instead of typingnew\", \"One voice at a timenew\", \"The rig speaks one thing at a timenew\", \"Edit the table in Excelnew\", \"Running alone or sharing a cameranew\".",
-   "p2-desk: The Thai headings have the same \"new\" stuck on: \"แก้ตารางใน Excelnew\", \"ทำงานแบบเดี่ยวหรือแชร์กล้องร่วมกับแอป MICE อื่นnew\". Some other Thai headings show no \"new\" at all, so the two languages do not match.",
-   "p2-phone / p2-desk / p3-phone / p3-desk: The page starts in the middle of a technical paragraph (thread budget, MiB, config/scheduler.json, code/apps/voice) before the title \"Voice — talk and give commands by voice\". A customer cannot follow this, and it is technical jargon.",
-   "p2-desk / p3-desk: The new line uses developer words a customer will not know: \"add a 'written, said' pair to config/voice_say.json\". Other sections also show raw file names and code (\"GET /health (schemaVersion, standalone…)\", \"idleUnloadMinutes\", \"yieldVramWhen\").",
-   "p1-phone / p1-desk: Under \"น้ำเสียง\", the \"ความเร็ว\" (speed) heading has nothing under it. There is an empty gap before \"เสียง\".",
-   "p1-phone / p1-desk: The voice, speed, pitch and main-language dropdowns are blank, and it says \"กำลังอ่านรายการเสียง...\" (still loading voices), but the \"ลองฟัง\" (try) and \"บันทึกเสียง\" (save) buttons still look ready to press.",
-   "p1-desk: The left menu (พูดคุย, คำตอบ…) starts lower than the panel next to it. It lines up with neither the top box nor the \"น้ำเสียง\" card, so it looks out of place."
+   "p2-desk.png: broken image icons appear instead of pictures under \"Point 1\" (\"Voice Chat Box\") and \"Set up the speaking voice\" (the same broken image placeholders appear in p2-phone.png, p3-phone.png, p3-desk.png, p4-desk.png, p5-phone.png, and p5-desk.png).",
+   "p2-desk.png: the Help page has no visual styling or side margins, rendering as plain browser-default serif text stretched edge-to-edge across the full 1280 px width (the same unstyled layout appears across p2-phone.png, p3-phone.png, p3-desk.png, p4-phone.png, p4-desk.png, p5-phone.png, and p5-desk.png).",
+   "p2-desk.png: the word \"new\" is glued directly onto the end of six section headings with no space or badge styling (e.g., \"The helper starts by itselfnew\", \"Speak instead of typingnew\", \"One voice at a timenew\", \"Edit the table in Excelnew\").",
+   "p3-desk.png: English \"new\" is glued directly onto the last two Thai headings (\"แก้ตารางใน Excelnew\", \"ทำงานแบบเดี่ยวหรือแชร์กล้องร่วมกับแอป MICE อื่นnew\") while earlier headings have \"ใหม่\" glued with no space; the same glued English \"new\" and unspaced tag issue appears in p4-desk.png, p5-phone.png, and p5-desk.png.",
+   "p1-phone.png: mixed English and Thai on a page set to Thai—under \"น้ำเสียง\" and \"ความเร็ว\", the option buttons show \"Playful\", \"Warm\", \"Slow\", and \"✓ in use\" right next to Thai \"ปกติ\" (same in p1-desk.png).",
+   "p3-desk.png: untranslated English UI terms (\"Talk\", \"Try\", \"Save\", \"Load the AI\", `\"opening the microphone...\"`) appear inside Thai Help instructions, and p4-phone.png, p4-desk.png, p5-phone.png, and p5-desk.png show untranslated English `code/apps/voice · served at /app/voice/` near the top.",
+   "p1-desk.png: five dropdowns under \"เสียง\" (\"สำหรับภาษา\", \"เสียง\", \"ความเร็ว\", \"ระดับเสียง\", \"ภาษาหลัก\") are completely blank with no placeholder or unavailable message, and the same tab shows two separate controls both labeled \"ความเร็ว\" with no explanation of the difference (same in p1-phone.png).",
+   "p1-phone.png: in the top status notice box, the Thai word \"โปรแกรมฮับ\" wraps awkwardly mid-word across two lines (\"โปรแก\" / \"รมฮับ\")."
   ],
-  "shots": "f8b41399ff17eecd",
-  "at": "2026-12-25T03:31:51+07:00"
+  "shots": "573724f07541a832",
+  "at": "2026-12-25T08:21:39+07:00"
  },
- "rounds": 1
+ "rounds": 4
 }

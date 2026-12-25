@@ -399,8 +399,100 @@ def _check_promos_and_calibration(t):
              repr((got_entries, entry_logs)))
 
 
+def _check_round_fits(t, now):
+    from limitwatch import share, token_budget as TB
+    from limitwatch.agents import AgentRegistry
+    from limitwatch.lease_dispatch import LeaseDispatcher
+    from limitwatch.pinger import AgentPinger
+    from limitwatch.quota import AgentQuota, QuotaBucket
+    from limitwatch.reset_time import ResetClock
+
+    def usage(new):
+        return {"status": "reported", "source": "agy_json", "input_tokens": new,
+                "cached_input_tokens": 0, "output_tokens": 0}
+
+    rows = [{"task": "old%d" % n, "agent": "gemini", "tier": "normal", "usage": usage(2_000_000)} for n in range(3)]
+    t.eq(TB.round_tokens(rows, "gemini", "normal"), 2_000_000, "a usual round comes from recorded tokens")
+    t.eq(TB.round_tokens(rows[:2], "gemini", "normal"), None, "too little history gives no estimate")
+    t.eq(TB.round_tokens(rows, "codex", "normal"), None, "another AI's history is not used")
+
+    low = AgentQuota("gemini", "ok", [QuotaBucket("5h", 30.0, now + dt.timedelta(hours=2))], observed_at=now)
+    t.ok(not share.fits(low, {"5h": 40.0}, 3.0, now), "a round bigger than what is left does not fit")
+    t.ok(share.fits(low, {"5h": 10.0}, 3.0, now), "a small round fits")
+    t.ok(share.fits(low, {}, 3.0, now) and share.fits(None, {"5h": 40.0}, 3.0, now), "unknown data never blocks")
+    full = AgentQuota("gemini", "ok", [QuotaBucket("5h", 95.0, now + dt.timedelta(hours=2))], observed_at=now)
+    t.ok(share.fits(full, {"5h": 140.0}, 3.0, now), "an almost full window starts even a very big round")
+
+    cfg = json.loads((F.CODE / "config" / "ai_agents.json").read_text(encoding="utf-8"))
+    with tempfile.TemporaryDirectory(prefix="qc_share_fit_") as d:
+        root = Path(d)
+        (root / "handoff" / "tasks").mkdir(parents=True)
+        (root / "handoff" / "tasks" / "t1.md").write_text(
+            "# t1\n\nOwner: \nStatus: doing\nQueue: auto\nTier: normal\nUpdated: 2026-12-24 02:00 +0700\n"
+            "Branch: claude/t1\nLast commit: aaaa1111\n\n## Next\n1. go\n", encoding="utf-8")
+        reg = AgentRegistry(cfg)
+        state = {"limited": {}}
+        order = [a for a in reg.prefer_order("normal")]
+        qmap = {a: AgentQuota(a, "ok", [QuotaBucket("5h", 30.0, now + dt.timedelta(hours=1))], observed_at=now)
+                for a in order}
+
+        class FakeQR:
+            def read_all(self, _at=None):
+                return qmap
+
+        disp = LeaseDispatcher(
+            reg, AgentPinger(reg, ResetClock({}), root, state, now=lambda: now), root, state, now=lambda: now,
+            quota_reader=FakeQR(), popen_fn=lambda argv, **kw: _FakeProc(),
+            git_fn=lambda *a: (1, "", "") if a[:2] == ("merge-base", "--is-ancestor") else (0, "", ""))
+        disp.round_need = lambda agent, tier, at: {"5h": 50.0}
+        t.eq(disp.auto_dispatch(now), [], "no AI can hold the round: the task waits")
+        disp.round_need = lambda agent, tier, at: {"5h": 50.0} if agent != order[-1] else {"5h": 5.0}
+        got = disp.auto_dispatch(now)
+        t.eq([(g[1], g[2]) for g in got], [("t1", order[-1])], "the task goes to the AI that can hold the round")
+
+    # The real round_need, from files on disk; only one AI and no history of its launch is faked.
+    with tempfile.TemporaryDirectory(prefix="qc_share_need_") as d:
+        root = Path(d)
+        local = root / ".local" / "ai_watch"
+        local.mkdir(parents=True)
+        (local / "token_usage.jsonl").write_text("".join(json.dumps(r) + "\n" for r in rows), encoding="utf-8")
+        disp = LeaseDispatcher(
+            AgentRegistry(cfg), AgentPinger(AgentRegistry(cfg), ResetClock({}), root, {"limited": {}}, now=lambda: now),
+            root, {"limited": {}}, now=lambda: now, popen_fn=lambda argv, **kw: _FakeProc(),
+            git_fn=lambda *a: (0, "", ""))
+        (local / "calibration.json").write_text(json.dumps({"fits_by_kind": {"gemini": {
+            "5h": {"normal": {"tokens_per_percent": 100_000, "n": 5}},          # the round is 20% of 5h
+            "week": {"normal": {"tokens_per_percent": 1_000_000, "n": 5}}}}}),  # and 2% of a week
+            encoding="utf-8")
+        t.eq(disp.round_need("gemini", "normal", now), {"5h": 20.0, "week": 2.0},
+             "the need comes from recorded tokens and calibration")
+
+        def quota(five, week):
+            return AgentQuota("gemini", "ok", [QuotaBucket("5h", five, now + dt.timedelta(hours=1)),
+                                               QuotaBucket("week", week, now + dt.timedelta(days=2))], observed_at=now)
+
+        def capacity(q, **kw):
+            return disp.has_capacity("gemini", now, {"gemini": q}, tier="normal", **kw)
+
+        t.ok(capacity(quota(30.0, 50.0)), "a later round that fits may start")
+        t.ok(not capacity(quota(30.0, 4.0)), "one full window blocks even when the other has room")
+        t.ok(capacity(quota(30.0, 4.0), check_round=False), "a person's one-shot order skips the size check")
+        job = {"task": "t1", "tier": "normal"}
+        disp._is_ready = lambda agent, at, quotas=None: True
+        t.ok(not disp.completion._free("gemini", job, now, {"gemini": quota(15.0, 50.0)}),
+             "a follow-up round waits when it does not fit")
+        t.ok(disp.completion._free("gemini", dict(job, one_shot=["gemini"]), now, {"gemini": quota(15.0, 50.0)}),
+             "a one-shot follow-up is not held back")
+        disp.hold_round("gemini", "normal", now)
+        t.ok(not capacity(quota(30.0, 50.0)), "the same pass does not give one quota to two rounds")
+        later = now + dt.timedelta(minutes=1)
+        t.ok(disp.round_fits("gemini", "normal", quota(30.0, 50.0), later), "the next pass reads the quota again")
+        t.ok(not disp.round_fits("gemini", "normal", quota(15.0, 50.0), later), "the next pass still knows the need")
+
+
 def run(t):
     now = dt.datetime(2026, 12, 24, 3, 0, tzinfo=BKK)
+    _check_round_fits(t, now)
     _check_surplus_and_rank(t, now)
     _check_claude_agy_and_vendor_rules(t, now)
     _check_promos_and_calibration(t)
