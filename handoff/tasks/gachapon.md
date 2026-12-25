@@ -38,7 +38,7 @@ Lab window ended 14:00Z 2026-10-22: do NOT flash; the PC RC session flashes.
 claude 2026-12-25 (claude/gacha-busy), user: the dispense button works only sometimes.
 Files: apps/gacha/gacha.py, config/gacha.json, qc/checks/check_gacha.py. Checked by --changed QC.
 Causes from the Hub log: 8 s busy wait < 9 s turn; off-WiFi read as 'no machine holds it'; false jam.
-Firmware of PR 681 still NOT on gacha-1: it was off WiFi (2026-12-25 16:38).
+gacha-1 flashed 2026-12-25 17:0x (md5 b906e6b0): GHOME 1/1, dispense 6/6, on the magnet (experiment-records).
 
 claude 2026-12-25 (claude/gacha-bench), tested on real gacha-1 (WiFi), new build md5 de37d490 flashed:
 dispense 5/5, GHOME 2/2, game win through the Hub 3/3, all ended on the magnet, one magnet each.

@@ -4453,3 +4453,18 @@ Added later the same day: run 27 (`GDISPENSE`, user asked for one more): 8463 ms
 - The check shipped with PR 701 could not grade either copy: it expects that PR's own setting and field names, which the prompt did not give. Both failed it at the same first step. So quality was not compared by an outside test, and no person used either page.
 - B also put the admin switch in the Hub and in a new file, which explains part of the size gap. A ran part of its QC with `--no-lock`, which the repo rules do not allow (throwaway copy, nothing pushed).
 - Verdict: A was smaller (36% fewer code lines, 32% fewer tokens), but one run per side cannot separate the rule from ordinary run-to-run difference. Keep the rule; judge it on the 50-commit and `tools/task_cost.py` comparisons already planned.
+
+## 2026-12-25 Gacha drum: PR 681 firmware on the real gacha-1 (claude)
+
+Setup: gacha-1 (4 magnets, 4 pockets, speed 500), WiFi, build md5 b906e6b0 sent over OTA. Hub on this PC was older than PR 722 code, with `busy_wait_s` 15 in its live config.
+
+| run | how | ms | magnets | seek_slips | result |
+|---|---|---|---|---|---|
+| GHOME | board, unaligned at start | 7930 (watch time) | 1 | 0 | done, on Hall |
+| 42 | GDISPENSE | 7832 | 1 | 0 | done |
+| 43 | GDISPENSE | 8550 | 1 | 2 | done |
+| 44 | GDISPENSE | 8205 | 1 | 1 | done |
+| 45, 46 | two Hub dispenses 0.5 s apart | 46: 7826 | 2 in all | 46: 0 | both accepted and done; second answered after 7.37 s |
+| 47 | POST /api/gacha/game (wheel win) | 8497 | 1 | 2 | done |
+
+- Verdict: 6 of 6 dispenses and 1 GHOME ended on the magnet, no jam. The older Hub logged run 45 as done under the next person's name; PR 722 keeps each turn's own name (regression test). Ball drop not watched.
