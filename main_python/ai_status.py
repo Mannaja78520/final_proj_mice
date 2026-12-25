@@ -10,7 +10,7 @@ HEAD_BYTES = 16 * 1024
 DEFAULT_STALE_HOURS = 6
 TITLE = re.compile(r"^#\s+(.+)$", re.M)
 SECTION = re.compile(r"^##\s+([^\n]+)\s*$", re.M)
-FIELD = re.compile(r"^(Owner|Model|Updated|Status|State|Branch|Last commit):[ \t]*(.*)$", re.M | re.I)
+FIELD = re.compile(r"^(Owner|Model|Updated|Status|State|Branch|Last commit|ETA|Late):[ \t]*(.*)$", re.M | re.I)
 SHA = re.compile(r"[a-f0-9]{7,40}\b", re.I)
 BRANCH = re.compile(r"[\w.-]+(?:/[\w.-]+)*", re.ASCII)
 SECRET = re.compile(
@@ -26,6 +26,28 @@ LINK = re.compile(r"!?\[([^\]]*)\]\([^\n]*?\)|<?\b(?:[a-z]+://|www\.)\S+>?|"
 MODELS = re.compile(r"\b(?:gpt-\d[\w.-]*(?: (?:sol|luna|astra|terra))?|"
                     r"gemini [\d.]+(?: (?:flash|pro))?|"
                     r"claude (?:opus|sonnet|haiku)(?: [\d.]+)?)\b", re.I)
+
+
+def eta_end(value):
+    """When an `ETA:` line says the work should be finished (the later end of a range), or None.
+
+    Reads "2026-12-26 01:00", "2026-12-25 23:30-01:00" (past midnight) and an optional +07:00 zone.
+    """
+    match = re.match(r"\s*(\d{4})-(\d{2})-(\d{2})[ T]+(\d{1,2}):(\d{2})(?:\s*-\s*(\d{1,2}):(\d{2}))?"
+                     r"(?:\s*([+-])(\d{2}):?(\d{2}))?", value or "")
+    if not match:
+        return None
+    year, month, day, hour, minute, end_hour, end_minute, sign, zone_hour, zone_minute = match.groups()
+    offset = (int(zone_hour) * 60 + int(zone_minute)) * (-1 if sign == "-" else 1) if sign else 7 * 60
+    try:
+        zone = timezone(timedelta(minutes=offset))
+        first = datetime(int(year), int(month), int(day), int(hour), int(minute), tzinfo=zone)
+        if end_hour is None:
+            return first.timestamp()
+        last = first.replace(hour=int(end_hour), minute=int(end_minute))
+        return (last + timedelta(days=1 if last < first else 0)).timestamp()
+    except (ValueError, OverflowError, OSError):
+        return None
 
 
 class AiStatus:
@@ -150,12 +172,17 @@ class AiStatus:
         if not recorded_branch:
             recorded_branch = checkout_branch
         commit = SHA.match(fields.get("last commit", ""))
+        state = self._state(fields, sections, doing, now - updated, self.stale_seconds)
+        due = eta_end(fields.get("eta", ""))
         return {
             "name": task or self._plain(path.stem, 140),
             "agent": agent,
             "model": model,
             "activity": doing,
-            "state": self._state(fields, sections, doing, now - updated, self.stale_seconds),
+            "state": state,
+            "eta": self._plain(fields.get("eta", ""), 60),
+            "late": self._plain(fields.get("late", ""), 300),
+            "overdue": bool(due and state != "done" and now > due),
             "updated": int(updated),
             "branch": self._plain(recorded_branch, 110) if BRANCH.fullmatch(recorded_branch) else "",
             "commit": commit[0] if commit else "",

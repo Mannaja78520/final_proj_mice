@@ -18,6 +18,9 @@ import re
 import subprocess
 import sys
 
+sys.path.append(str(pathlib.Path(__file__).resolve().parent.parent / "main_python"))
+
+import ai_status
 import handoff_lease as L
 import handoff_tidy
 import registry
@@ -748,6 +751,13 @@ def digest(data):
         for branch in {task.f.get("Branch", ""), copy["branch"]} - {"", "main"}:
             by_branch.setdefault(branch, []).append(name)
         row = L.board_line(task, now).split(" | ", 1)[1] + " | on " + copy["source"]
+        eta, late = task.f.get("ETA", ""), task.f.get("Late", "")
+        due = ai_status.eta_end(eta)
+        overdue = bool(due and task.status != "done" and not done_branch and now.timestamp() > due)
+        if eta:
+            row += " | ETA %s%s%s" % (eta, " LATE" if overdue else "", " | why: " + late if late else "")
+        if overdue and live and not late:
+            problems.append("LATE task %s: past ETA %s and no reason (handoff.py eta %s <new time> --why ...)" % (name, eta, name))
         end = task.lease_end()
         if done_branch:
             merged_rows.append("%s | PR of branch %s merged; task file still open (handoff.py tidy) | on %s" % (name, done_branch, copy["source"]))

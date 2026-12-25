@@ -3,6 +3,7 @@
     python tools/handoff.py list                 open tasks, owner, last update
     python tools/handoff.py new <name> "<title>" make handoff/tasks/<name>.md from the template
     python tools/handoff.py take <name> <agent>  write your agent id as Owner, stamp Updated
+    python tools/handoff.py eta <name> "<YYYY-MM-DD HH:MM-HH:MM | unknown>" [--why "<why late>"]   expected finish, shown on the board
     python tools/handoff.py sync <name>          program writes the header fields and File status rows from git
     python tools/handoff.py done <name>          delete the file (do it in the merging PR)
     python tools/handoff.py tidy [--close <name>... --left "..."]   list merged tasks with an open file; archive and remove them
@@ -142,6 +143,32 @@ def cmd_take(name, agent):
     text = set_field(set_field(text, "Owner", agent), "Updated", now())
     write(path, text)
     print("%s owned by %s" % (_shown(path), agent))
+
+
+def cmd_eta(name, when, why=""):
+    """Write the expected finish time. Moving one that has already passed needs the reason, and keeps it."""
+    path = task_path(name)
+    if not path.is_file():
+        sys.exit("no such task: %s" % _shown(path))
+    L = _lease()
+    sys.path.append(str(pathlib.Path(__file__).resolve().parent.parent / "main_python"))
+    import ai_status
+    text = path.read_text(encoding="utf-8")
+    old = fields(text).get("ETA", "").strip()
+    due = ai_status.eta_end(when)
+    if when != "unknown" and not due:
+        sys.exit('refused: write "YYYY-MM-DD HH:MM", "YYYY-MM-DD HH:MM-HH:MM" or unknown')
+    was_due = ai_status.eta_end(old)
+    moment = datetime.datetime.now().astimezone().timestamp()
+    why = " ".join(why.split())
+    if was_due and moment > was_due:
+        if not why:
+            sys.exit("refused: the ETA %s has passed; add --why \"<why it is not finished>\"" % old)
+        reasons = [r for r in (fields(text).get("Late", "").strip(), "missed %s: %s" % (old, why)) if r]
+        text = L.set_field(text, "Late", " / ".join(reasons))
+    text = L.set_field(L.set_field(text, "ETA", when), "Updated", now())
+    write(path, text)
+    print("%s ETA %s" % (_shown(path), when))
 
 
 def cmd_queue(name, tier=None):
@@ -863,6 +890,8 @@ def main(argv):
     if argv[0] in ("check", "claim", "renew", "release"):
         return lease_cmd(argv)
     act, rest = argv[0], argv[1:]
+    if act == "eta" and len(rest) in (2, 4) and (len(rest) == 2 or rest[2] == "--why"):
+        return cmd_eta(rest[0], rest[1], rest[3] if len(rest) == 4 else "")
     if act == "list" and not rest:
         cmd_list()
     elif act == "new":

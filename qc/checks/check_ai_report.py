@@ -45,6 +45,35 @@ def run(t):
     t.eq([r["what"] for r in got["failed"]], ["w1"], "what did not work, in the window")
     t.eq([r["what"] for r in got["done"]], ["w2"], "what worked")
     t.eq([e["kind"] for e in got["stopped"] + got["finished"]], ["BLOCKED", "AUTO_DONE"], "AI Watch events")
+    sys.path.append(str(F.CODE / "main_python"))
+    import ai_status
+    ten = datetime.datetime(2026, 12, 25, 22, 0, tzinfo=datetime.timezone(datetime.timedelta(hours=7))).timestamp()
+    t.eq(ai_status.eta_end("2026-12-25 22:00 +0700"), ten, "one time")
+    t.eq(ai_status.eta_end("2026-12-25 20:30-22:00"), ten, "a range: the later end, Bangkok when no zone")
+    t.eq(ai_status.eta_end("2026-12-25 23:00-01:00"), ten + 3 * 3600, "a range past midnight")
+    t.eq([ai_status.eta_end(v) for v in ("unknown", "", "2026-13-40 22:00")], [None] * 3, "no time: never late")
+    late = got["working"] and dict(got["working"][0], eta="2026-12-24 01:00", overdue=True, late="tests failed")
+    t.contains(ai_report.text(dict(got, working=[late])), "LATE | why: tests failed", "a late task says why")
+
+    with tempfile.TemporaryDirectory() as tmp:
+        import handoff
+        handoff.TASKS, keep = Path(tmp), handoff.TASKS
+        try:
+            path = Path(tmp) / "x.md"
+            path.write_text("# x\n\nOwner: a\nUpdated: -\nETA: 2026-01-01 10:00\n\n## Goal\n", encoding="utf-8")
+            refused = False
+            try:
+                handoff.cmd_eta("x", "2026-01-02 10:00")
+            except SystemExit:
+                refused = True
+            t.ok(refused, "a passed ETA cannot move without a reason")
+            handoff.cmd_eta("x", "2026-01-02 10:00", "tests failed")
+            handoff.cmd_eta("x", "2026-01-03 10:00", "waiting for CI")
+            text = path.read_text(encoding="utf-8")
+        finally:
+            handoff.TASKS = keep
+    t.contains(text, "ETA: 2026-01-03 10:00", "new time written")
+    t.contains(text, "Late: missed 2026-01-01 10:00: tests failed / missed 2026-01-02 10:00: waiting for CI", "every reason is kept")
     out = ai_report.text(got)
     t.contains(out, "x.md names y", "memory to check is shown")
     t.contains(out, "1 older blocked", "older tasks are counted in the text")
