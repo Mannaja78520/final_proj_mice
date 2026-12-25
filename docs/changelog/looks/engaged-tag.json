@@ -1,11 +1,11 @@
 {
- "taken": "2026-12-25T13:39:42+07:00",
+ "taken": "2026-12-25T14:00:06+07:00",
  "screens": {
   "apps/faces/help/en.html": "b3b0bcfe773c41eb",
   "apps/faces/help/ja.html": "e15efacc7295d191",
   "apps/faces/help/th.html": "805ce9ac1ec33b43",
   "apps/faces/help/zh.html": "a3fa495329ea87ad",
-  "apps/faces/index.html": "cc1440690d6aa98f"
+  "apps/faces/index.html": "bf8d44c9a0c34f86"
  },
  "shots": [
   {
@@ -62,13 +62,10 @@
  "look": {
   "by": "gemini",
   "author": "claude",
-  "verdict": "FIX",
-  "notes": [
-   "p2-phone.png: In the search box below the intro text, the placeholder text is cut off mid-word at the right edge (ending with `\"เ...`).",
-   "p2-phone.png: The collapsed \"เมื่อมีปัญหา\" menu header shows a count of 4, whereas the expanded \"เมื่อมีปัญหา\" menu on p2-desk.png lists only 2 items."
-  ],
+  "verdict": "GOOD",
+  "notes": [],
   "shots": "b5bd070627814896",
-  "at": "2026-12-25T13:42:10+07:00"
+  "at": "2026-12-25T14:02:04+07:00"
  },
- "rounds": 2
+ "rounds": 3
 }

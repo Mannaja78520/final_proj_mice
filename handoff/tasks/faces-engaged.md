@@ -64,3 +64,4 @@ block hides when no camera is left. Not done: an HTTP test of the three-line `/l
 dispatch (the rules it calls are checked in `check_faces_sight_log`), caching the small
 settings file (read a few times a second), and the rare overlap of a background reload
 with a save (the next reload shows the saved value).
+Plan decision: claude - go ahead: both real findings are fixed and checked (1.5 s break, far face); the open items are small and written above.
