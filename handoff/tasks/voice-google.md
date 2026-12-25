@@ -41,8 +41,7 @@ QC and pull request, stacked on claude/voice-from-file-1225.
 - Code, UI, 4-language help; stand-in test passes.
 
 ## Next
-1. Browser look at the card, full --changed QC, push, pull request.
-2. After a real key exists: hear one line and confirm Google accepts the request.
+Stopped 2026-12-25 09:15 because the owner is shutting the laptop down. Committed locally, not pushed (changed QC is red: 8 failures). After voice-from-file lands: merge it, fix the failures, QC, push, PR.
 
 ## Blocked
 - A real Google key (owner) for the live proof only.
