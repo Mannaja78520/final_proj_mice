@@ -4519,3 +4519,20 @@ Setup: laptop, 6 fixed sentences with no personal names (Thai chat; 3 Thai with 
 - Emma respelled: MICE read back as "ไม่", Photobooth as "โฟโตบูต". Both are counted as missed.
 - de-DE-Seraphina and fr-FR-Vivienne multilingual drop Thai words (mixed sentences 0.00-0.20). th-TH-PremwadeeNeural returned no audio in any try (2 runs).
 - Not run: VoxCPM2 and Wayu-Paxa-TTS-Edge (not installed), OpenJaiTTS (gated), cloud services that need a key.
+
+## 2026-12-25 Voice: local Wayu-Paxa and VoxCPM2 on the same sentences (claude)
+
+Setup: same 6 sentences and read-back check as the section above. Both models installed in their own folder on D: (venv 1.2 GB plus system torch, model files 5.0 GB), run on the laptop CPU because the GPU had 4.8 GB free and was left to its owner. Wayu-Paxa-TTS-Edge preset voices f_young_clear / warm / bright, seed 11. VoxCPM2 with a designed voice (text description, no recording of any person), later sentences referring to its own first output, 10 steps. No person listened.
+
+| voice | chat | mixed (3 sentences) | words | English | Japanese | seconds per line |
+|---|---|---|---|---|---|---|
+| Wayu f_young_clear | 1.00 | 0.86, 0.93, 1.00 | 5/8 | 0.99 | cannot | 0.6-0.9 (first 7-8) |
+| Wayu f_young_warm | 1.00 | 0.88, 0.89, 1.00 | 5/8 | 0.99 | cannot | 0.6-0.9 |
+| Wayu f_young_bright | 1.00 | 0.86, 0.82, 1.00 | 4/8 | 0.99 | cannot | 0.6-1.0 |
+| Wayu, 4 words respelled | (plain) | 0.82-0.96 | 2-4/8 | (plain) | (plain) | 0.9-1.0 |
+| VoxCPM2 | 0.95 | 0.81, 0.70, 1.00 | 3/8 | 1.00 | 0.92 | 15-27 |
+| VoxCPM2, 4 words respelled | (plain) | 0.71, 0.76, 1.00 | 3/8 | (plain) | (plain) | 16-21 |
+
+- MICE read back wrong in every run of both models. Respelling did not help.
+- Verdict: neither passes all English words inside Thai. VoxCPM2 on CPU is too slow for live talk. Wayu is fast enough but its licence forbids commercial use. Not connected to the Hub.
+- Audio and transcripts stay in `.local/voice_samples/natural-1225/` (not in git).
