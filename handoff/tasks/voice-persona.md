@@ -27,6 +27,7 @@ Plan (file: why; how it is checked):
 - `apps/voice/tts_spark/server.py`: cap sound length and retry a runaway take; `check_voice_tail`.
 - `apps/voice/help/en.html`, `apps/voice/help/th.html`, `apps/voice/help/ja.html`, `apps/voice/help/zh.html`: four-language Help.
 - `qc/checks/check_voice_tail.py`, `qc/checks/check_voice_teasing.py`: the checks above.
+- `qc/checks/check_voice_stt.py`, `qc/checks/check_faces_presence.py`: wait up to 120 s for the voice helper to start (15 s / 30 s failed on a busy PC).
 - `docs/experiments/experiment-records.md`, `docs/changelog/entries/2026-12-25-voice-persona.md`, `docs/changelog/looks/voice-persona-1225.json`, `docs/CHANGELOG.md`, `docs/systems.json`, `docs/systems/app-voice.md`: records.
 - `handoff/tasks/voice-own-recording.md`: waiting task for the owner's own recording.
 
@@ -62,6 +63,8 @@ Plan (file: why; how it is checked):
 | `main_python/hub_api_studio.py` | see plan | done | changed QC | this branch |
 | `qc/checks/check_voice_tail.py` | see plan | done | changed QC | this branch |
 | `qc/checks/check_voice_teasing.py` | see plan | done | changed QC | this branch |
+| `qc/checks/check_voice_stt.py` | longer helper start wait | done | changed QC | this branch |
+| `qc/checks/check_faces_presence.py` | longer helper start wait | done | changed QC | this branch |
 
 ## Next
 1. QC --changed green, push, PR with auto-merge.
