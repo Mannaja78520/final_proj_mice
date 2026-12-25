@@ -4,12 +4,12 @@
 Owner: claude
 Kind: project
 Conversation:
-Lease-until: 2026-12-25 08:41 +0700
+Lease-until: 2026-12-25 09:00 +0700
 Status: doing
 Waiting-for:
-Updated: 2026-12-25 08:09 +0700
+Updated: 2026-12-25 08:15 +0700
 Branch: claude/pick-player
-Last commit: e4a5b1f0
+Last commit: 876b9452
 Plan: -
 
 ## Goal
@@ -30,7 +30,7 @@ Also changing: `.gitignore`, `apps/faces/help/`, `apps/faces/lang/`, `apps/faces
 
 ## File status
 <!-- written by tools/handoff.py sync; you write only the Change and Verification cells -->
-Baseline: d0f01b7f
+Baseline: 92b72b70
 
 | File | Change | State | Verification | Commit |
 | --- | --- | --- | --- | --- |
