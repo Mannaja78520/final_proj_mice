@@ -59,6 +59,22 @@ def run(t):
 
     got = Old({"says": "x"}).style_choice("playful")[1]
     t.ok((got.get("answer") or {}).get("lines"), "an old copy still gets the shipped answer block", got)
+    got = Old({"says": "x", "answer": {"wording": "mine"}}).style_choice("playful")[1]["answer"]
+    t.ok(got.get("wording") == "mine" and got.get("lines"),
+         "an older copy keeps its words and gets the new keys", got)
+    moves = F.CODE / "config" / "gestures.json"
+    known = moves.read_text(encoding="utf-8")
+    for topic in data["topics"]:
+        move = str(topic.get("gesture") or "")
+        t.ok(move and '"%s"' % move in known, "%s: its gesture exists" % topic["id"], move)
+    t.ok('out["gesture"] = move' in src, "a prepared line carries its gesture to the page")
+    t.ok("spoken_form.spoken(" in (F.CODE / "apps" / "voice" / "speaker.py").read_text(encoding="utf-8"),
+         "what is spoken goes through the written, said pairs")
+    page = (F.CODE / "apps" / "voice" / "app.js").read_text(encoding="utf-8")
+    t.ok("a.gesture)" in page and 'gesture: gesture || ""' in page, "the page forwards the gesture")
+    t.ok('classList.contains("busy")) return' in page, "a busy try button ignores a second click")
+    t.ok("prebuild: true}, q.t)" in page and "IntersectionObserver" in page,
+         "samples are made ahead only once seen, and spend no allowance")
     got = Old({"says": "x", "answer": {}}).style_choice("playful")[1]
     t.eq(got.get("answer"), {}, "a character can switch it off")
 

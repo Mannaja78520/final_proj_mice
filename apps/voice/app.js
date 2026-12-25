@@ -2749,6 +2749,8 @@ static SAMPLES = {
     // Pressed at once: a first-time sound takes seconds to make, and a button
     // that shows nothing gets clicked again (user 2026-12-25).
     p.onclick = () => {
+      // a second click would end the first and show ▶ while still making
+      if (p.classList.contains("busy")) return;
       p.classList.add("busy"); p.textContent = "…"; p.setAttribute("aria-busy", "true");
       const done = () => { p.classList.remove("busy"); p.textContent = "▶"; p.setAttribute("aria-busy", "false"); };
       Promise.resolve(o.tryIt()).then(done, done);
@@ -2788,9 +2790,26 @@ static SAMPLES = {
   // helper keeps each sound, so the press then plays at once.
   warmQuick(overs){
   this.warmed = this.warmed || {};
+  // Only once the tiles are really on screen: a page opened to talk must not
+  // make samples (and start the feeling voice on the GPU) nobody will press.
+  const box = this.$("toneTiles");
+  if (box && window.IntersectionObserver && !this.seenTiles) {
+    (this.warmPending = this.warmPending || []).push(...overs);
+    if (!this.warmWatch) {
+      this.warmWatch = new IntersectionObserver(seen => {
+        if (!seen.some(e => e.isIntersecting)) return;
+        this.seenTiles = true;
+        this.warmWatch.disconnect();
+        this.warmQuick(this.warmPending.splice(0));
+      });
+      this.warmWatch.observe(box);
+    }
+    return;
+  }
   overs.forEach(over => {
     const q = this.quickBody(over);
-    const body = JSON.stringify(Object.assign({text: q.text, lang: q.lang}, q.t));
+    // prebuild: a sample made ahead never spends a small daily allowance
+    const body = JSON.stringify(Object.assign({text: q.text, lang: q.lang, prebuild: true}, q.t));
     if (this.warmed[body]) return;
     this.warmed[body] = true;
     this.warming = (this.warming || Promise.resolve()).then(() => fetch("/api/voice/say", {

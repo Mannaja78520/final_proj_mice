@@ -1115,7 +1115,8 @@ class VoiceHandler(BaseHTTPRequestHandler):
                 text, req.get("lang") or "", voice=voice_name,
                 rate=(str(req["speed"]) if req.get("speed") is not None else None),
                 pitch=(str(req["pitch"]) if req.get("pitch") is not None else None),
-                **({"style": str(req["style"])} if req.get("style") is not None else {}))
+                **({"style": str(req["style"])} if req.get("style") is not None else {}),
+                **({"prebuild": True} if req.get("prebuild") is True else {}))
         except Exception as e:                      # noqa: BLE001
             return self._json({"ok": False,
                                "error": "speaking failed: %s: %s"

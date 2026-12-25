@@ -4380,3 +4380,12 @@ Verdict: the full install, repeat and uninstall of the 24 December version **pas
 ## 2026-12-25 Feeling voice runaway takes (claude, voice-persona)
 
 - One 30-letter line made 60.5 s of sound in 32.9 s; the Hub fell back to the Windows voice. With the sound capped by line length (150 + 10 per character) and a retry on the next seed: 3.8 s of sound, 9.3 s including the retries and first load; other lines 1.4-1.7 s.
+
+## 2026-12-25 Local F5-TTS-THAI voice cloning trial (claude, voice-persona)
+
+- Question: can a local model copy a voice from a short clip well enough to use for the robot.
+- Setup: lab laptop, F5-TTS-THAI base and v1 weights, reference clips of a few seconds, 7 lines per clip, read back with the Thai speech-to-text model (character error rate, CER).
+- Speed: about 1.3-1.5 s per line, first line 5.6 s. GPU memory about 2 GB.
+- CER with good reference clips: mostly under 7%, worst 26.5%. With a poor reference clip: up to 24.4%.
+- Licence: the base weights are CC BY-NC (no commercial use); the model card says cc-by-4.0. Treat as non-commercial until checked.
+- Verdict: works for a trial. Not made the default and not wired into the app. Audio stays on this PC (.local/voice_samples/persona-1225/f5-clone/); nothing listened to by a person yet.
