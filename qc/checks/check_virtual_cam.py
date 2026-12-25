@@ -135,6 +135,31 @@ def run(t):
     t.ok(relay.joined == 1 and relay.left == 1 and created[0].closed,
          "stop releases shared relay and closes virtual camera")
 
+    # The exe does not carry pyvirtualcam: it is read from the PC's own Python.
+    with tempfile.TemporaryDirectory() as td:
+        pkg = Path(td) / "pyvirtualcam"
+        pkg.mkdir()
+        (pkg / "__init__.py").write_text("MARK = 'from this PC'\n", encoding="utf-8")
+        kept = sys.modules.pop("pyvirtualcam", None)
+        old_path, old_dirs = list(sys.path), virtual_cam._installed_site_dirs
+        old_find = virtual_cam.importlib.util.find_spec
+        virtual_cam.importlib.util.find_spec = lambda name: None          # as inside the exe
+        virtual_cam._installed_site_dirs = lambda: [td]
+        try:
+            t.eq(virtual_cam._find_pyvirtualcam(), None, "from source, only the normal import is used")
+            sys.frozen = True
+            try:
+                t.eq(virtual_cam._load_pyvirtualcam().MARK, "from this PC", "the exe loads it from the PC's Python")
+                t.eq(sys.path, old_path, "and no other package folder is added")
+            finally:
+                del sys.frozen
+        finally:
+            virtual_cam.importlib.util.find_spec = old_find
+            virtual_cam._installed_site_dirs = old_dirs
+            sys.modules.pop("pyvirtualcam", None)
+            if kept is not None:
+                sys.modules["pyvirtualcam"] = kept
+
     # 5. Installer optional add-on + uninstall support
     opt_cfg = registry.load(F.CODE / "config" / "install_optional.json")
     vcam_grp = next((g for g in opt_cfg.get("groups", []) if g.get("id") == "virtual-camera"), None)
