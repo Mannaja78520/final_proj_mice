@@ -68,8 +68,7 @@ def run(t):
         (root / "a.py").write_bytes(b"x = 3\n")
         t.ok(not passcache.record(root, start, {"check_a": 1}), "files changed during the run: nothing stored")
         (root / "a.py").unlink()
-        t.ok(skips() is None and passcache.covered(root, start, ["check_a"], now=1001.0) is not None,
-             "a run that stores nothing keeps the earlier passes")
+        t.ok(skips() == (5, 1000.0), "a run that stores nothing keeps the earlier passes", repr(skips()))
 
         sub = root / "sub"
         sub.mkdir()
