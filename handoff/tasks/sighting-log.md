@@ -25,6 +25,8 @@ Commit, run `python qc/run_qc.py --changed --quiet`, independent review, push, P
 Why: record who was seen at which camera and let the admin keep a second copy. Checked by `qc/checks/check_faces_sight_log.py`, `check_friend_api.py`, web pictures (docs/changelog/looks/sighting-log.json) and an agent-browser click-through at 390 and 1280 px.
 Files:
 - `.gitignore`
+- `promote.py`
+- `docs/systems.json`
 - `apps/faces/friend_api.py`
 - `apps/faces/help/en.html`
 - `apps/faces/help/ja.html`
@@ -115,3 +117,8 @@ For this handoff file itself, Commit may be `this checkpoint`.>
   - `main_python/hub_auth.py` places `/api/faces/log-store` in `GATED_POST` (open `GET` on `0.0.0.0`), so `SightLog.view()` exposes full local PC paths (`folder`, unused by `index.html`, and `copyTo`) plus raw `OSError` text to unauthenticated venue Wi-Fi clients; move `/api/faces/log-store` to `GATED` or redact paths when logged out (like `BackupSettings.view()`).
   - Missing integration tests: `qc/checks/check_faces_sight_log.py` only unit-tests `SightLog` and `check_friend_api.py` only checks `GATED_POST` membership. Add tests for `Looker.step()`/`State.sighting()` gating pictures on `kept_cameras()`, `State.note()` not double-logging `"look"`, and HTTP/Origin/Host/auth checks on `/log-store` and `/api/faces/log-store`.
   - `apps/faces/sight_log.py` `set_copy_to()` writes `self.settings` directly with `write_text()` instead of atomic `.tmp` + `os.replace()` (as `keep_settings()` and `BackupSettings.save()` do), so a concurrent `sync()` read can see partial JSON and silently fall back to `""`.
+- Round 2, gemini: CHANGES (answered 2026-12-25: files listed in Doing now; screens reshot; folder setting reloads while the control is off; one lock around the settings file)
+  - `handoff/tasks/sighting-log.md` omits `promote.py` (edited in Round 1) from `## Doing now`; `tools/plan_gate.py` only reads `Plan`/`Doing now`/`Next` (not `## Plan review`) and counts `promote.py` as code on this `large` branch (`hub_auth.py` is in `RISK`), so `check_plan_first` will fail until `promote.py` (and `docs/systems.json`) is listed in `## Doing now`.
+  - `docs/changelog/looks/sighting-log.json` (taken 10:08) predates Round 1 edits to `apps/faces/index.html` (`showLogStore` hidden branch) and all four `apps/faces/help/*.html` files; `check_web_look` compares each changed screen's diff digest and will fail until `tools/web_look.py shoot` and `review` are re-run, which `## Doing now` skips.
+  - `apps/faces/index.html` starts `#lSave` `disabled` and calls `loadLogStore()` only once in `FacesApp.init()`, never in `pollWatcher()` (unlike `loadKeep`); opening the page before pressing "Start following Reconize" leaves the folder control permanently disabled and stuck on "The face helper is not running on this PC." until a manual reload.
+  - `apps/faces/sight_log.py` reads `self.settings` in `copy_to()` (background `sync()` thread) and calls `os.replace(temp, self.settings)` in `set_copy_to()` without `self._lock`; on Windows `os.replace` raises `PermissionError` while the target is open for reading (the same reason `service.py` guards `kept_cameras()` and `keep_settings()` with `self._keep_lock`).

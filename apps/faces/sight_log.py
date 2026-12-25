@@ -49,6 +49,7 @@ class SightLog:
         self._wake = threading.Event()
         self._last = {}                           # (camera, who) -> when last seen
         self._lock = threading.Lock()
+        self._set = threading.Lock()   # Windows cannot replace a file being read
 
     def see(self, camera, face, when="", source="", jpeg=None):
         """One face in one picture. -> the text file written, or None."""
@@ -109,7 +110,9 @@ class SightLog:
     def copy_to(self):
         """The folder an admin asked for, or "" (this PC only)."""
         try:
-            got = json.loads(self.settings.read_text(encoding="utf-8")).get("copyTo")
+            with self._set:
+                text = self.settings.read_text(encoding="utf-8")
+            got = json.loads(text).get("copyTo")
         except (AttributeError, OSError, ValueError):
             return ""
         return got if isinstance(got, str) else ""
@@ -133,7 +136,8 @@ class SightLog:
             self.settings.parent.mkdir(parents=True, exist_ok=True)
             temp = self.settings.with_suffix(".tmp")
             temp.write_text(json.dumps({"copyTo": value}), encoding="utf-8")
-            os.replace(temp, self.settings)
+            with self._set:
+                os.replace(temp, self.settings)
         except OSError as e:
             return {"ok": False, "error": "could not save: %s" % e}, 500
         self.copy_error = ""

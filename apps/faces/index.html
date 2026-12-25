@@ -279,6 +279,8 @@ async function pollWatcher() {
     el.className = state.watching ? "statline ok" : "statline warn";
     document.getElementById("wStartRow").hidden = true;
     loadKeep(state.look || []); // a camera may have been added since the page opened
+    // The helper may have started after the page; never overwrite a box in use.
+    if (document.getElementById("lSave").disabled) loadLogStore();
 
     // What their payloads really carried (A9-2). Only tells; nothing turns off.
     const ct = document.getElementById("wContract");
