@@ -78,9 +78,9 @@ Every line printed stays in the context and is paid again on every later call.
   modules and earlier results.
 - Experiments: numeric budget + stop rule before starting (default max 3
   rounds, stop if gain < 2%). It ends that trial, not a requested fix/delivery.
-- No polling: run blocking, or run in background with
-  `python qc/run_qc.py --quiet --done-file qc/done.json ...` (writes
-  {"code","when"}) and wait once. If you must check: every 5-10 min, tail only.
+- No polling: wait in one call, `python tools/wait_for.py -- <command>` (or
+  `--pr N`, `--file f`, `--pid N`); run it blocking or in the background.
+  Without that tool: `--done-file`, and check every 5-10 min, tail only.
 - Size: this file and each task file stay under 150 lines
   (check_handoff_first holds it). BRIDGE over ~400 lines: move old entries to
   docs/bridge_archive/.

@@ -11,6 +11,11 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Problem:* a camera cannot say for sure which person at a place is the one playing.
   - *Method:* a game or booth shows the faces at its place with codenames, the player taps, and the face app is told at start and end; the admin turns it on per place.
   - *By:* 2026-12-25 03:13 claude - Games and the booth can ask who is playing
+- Long jobs are waited for in one call — `tools`
+  - *Problem:* AI chats spent tokens asking "done yet?" again and again during long jobs.
+  - *Method:* tools/wait_for.py waits for a command, a pull request, a done-file or a process, and always ends with OK, FAILED, TIMEOUT or STALLED.
+  - *Numbers:* before, about 13% of one studied long case; after is not measured yet (docs/experiments/experiment-records.md).
+  - *By:* 2026-12-25 10:35 claude - Long jobs are waited for in one call
 - The playful voice manner teases with prepared lines — `voice`
   - *Numbers:* unseen small talk 3 of 10 matched, information 10 of 10 left to the model, 0 wrong matches (docs/experiments/experiment-records.md). Web skills: webapp-design, impeccable, agent-browser, break-ui, fix-layout-shift Web proof: /app/voice/ on the demo hub, 390, 768 and 1280 px, console errors 5 (all 503, the demo hub has no voice helper), typed a question, pressed Ask with a stubbed prepared-line answer: badge says prepared line, page width overflow 0, layout shift at most 0.002. Seen and not from this change: a very long unbroken word leaves the answer card.
   - *By:* 2026-12-25 02:12 claude - The playful voice manner teases with prepared lines
@@ -21,6 +26,11 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
 - Make a voice from a sound file on the Voice page — `voice`
   - *Numbers:* synthetic test voices, check 0.3-0.5 s, save 15-20 s, first line spoken 6.3 s; a man and a woman in one file was warned about, two women with close pitch was not. Web skills: webapp-design, impeccable, agent-browser, break-ui, fix-layout-shift Web proof: /app/voice/ section and the four Help pages on the demo hub, phone 390 and desktop 1280 px, review fields forced visible: long name wraps, buttons stay inside the box, console errors 3 or fewer (all 503, the demo hub has no voice helper).
   - *By:* 2026-12-25 03:44 claude - Voice: add a voice from a sound file
+- Tokens per merged pull request can be measured — `tools`
+  - *Problem:* no way to see if a new rule made AI work cheaper or dearer.
+  - *Method:* tools/task_cost.py shows added code, commits and Claude tokens per merged pull request.
+  - *Numbers:* baseline in docs/experiments/experiment-records.md.
+  - *By:* 2026-12-25 10:49 claude - Tokens per merged pull request can be measured
 - Face pictures from the event cameras are not kept unless an admin switches it on per camera (Faces page) — `faces`
   - *Problem:* the face app kept pictures on /api/look, so the camera sender stopped after one frame.
   - *Method:* MICE sends keep=false unless an admin ticks that camera; the answer must still say kept: false.
