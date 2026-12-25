@@ -53,6 +53,11 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Problem:* the Cameras page had no way to ask who was in front of one camera.
   - *Method:* GET /api/cameras/people gives counts to everyone and names with codenames after log in; no picture is sent a second time.
   - *By:* 2026-12-25 03:00 claude - hub answer for the camera page; the page follows in the next change
+- Camera: a Mirror switch per camera that flips the picture at the source — `camera`
+  - *Problem:* the camera picture could not be flipped left-right.
+  - *Method:* a per-camera Mirror switch, off by default, applied at the camera source, so live view, face boxes, recognition, saved pictures and the virtual camera all get the same flipped picture. USB and added cameras only; login needed.
+  - *Numbers:* same 126-person data copy, simulated camera shots, not mirrored vs mirrored: right person 374/375 vs 375/375, mean score 0.865 vs 0.848, wrong match at 0.65 or higher 0 vs 0. One stored photo per person, no real camera. Web skills: webapp-design, agent-browser, break-ui, fix-layout-shift, impeccable Web proof: tools/web_look.py on the watch page, camera list and help pages at 390 and 1280 wide, console errors 0, record in docs/changelog/looks/camera-mirror.json
+  - *By:* 2026-12-25 19:05 claude - Camera: a Mirror switch per camera that flips the picture at the source
 - Another notebook or phone on the network can be a camera — `camera`
   - *Problem:* a notebook left somewhere could not send its camera to the hub.
   - *Method:* a send page over HTTPS on the hub (port 8443); the device shows in the camera list, login needed to send and to watch from another machine.
@@ -68,6 +73,11 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
 - น้อง MICE speaks like a young sibling and the try buttons answer at once — `voice`
   - *Numbers:* one runaway line 60.5 s of sound before, 3.8 s after; word read-back over 49 clips (docs/experiments/experiment-records.md). Web skills: webapp-design, impeccable, agent-browser, break-ui, fix-layout-shift Web proof: /app/voice/ on the demo hub, 390, 768 and 1280 px, ▶ pressed: button shows … with aria-busy, stays the same size, page width overflow 0, long label wraps, console errors 3 (all 503, the demo hub has no voice helper).
   - *By:* 2026-12-25 03:30 claude - น้อง MICE speaks like a young sibling and the try buttons answer at once
+- Record of the ready-voice comparison for Thai with English words — `voice`
+  - *Problem:* the current Thai voice says English words badly.
+  - *Method:* made the same sentences with other ready voices and read them back with speech-to-text.
+  - *Numbers:* 6 of 8 words read back with the best voice, 3 of 8 with the current one; docs/experiments/experiment-records.md.
+  - *By:* 2026-12-25 23:30 claude - Record of the ready-voice comparison for Thai with English words
 - Record the large-task trial of the Lean code rule — `docs`
   - *Problem:* the new Lean code rule had not been tried on a large task.
   - *Method:* built one feature twice, with and without the rule; wrote the numbers down and closed three finished task files.

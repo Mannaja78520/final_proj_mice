@@ -62,7 +62,7 @@
   "Upside down": "กลับหัว",
   "the view from {}": "ภาพจาก {}",
   "this camera is only on a cable — pictures need WiFi": "กล้องนี้ต่อผ่านสายเท่านั้น ภาพต้องใช้ WiFi",
-  "Saved. The picture follows in a few seconds.": "บันทึกแล้ว ภาพจะหมุนตามในไม่กี่วินาที",
+  "Saved. The picture follows in a few seconds.": "บันทึกแล้ว ภาพจะเปลี่ยนตามในไม่กี่วินาที",
   "That was not saved": "ยังไม่ได้บันทึก",
   "live camera view": "ภาพสดจากกล้อง",
   "Share as virtual camera (Discord / Zoom / Teams / OBS)": "แชร์เป็นกล้องเสมือน (Discord / Zoom / Teams / OBS)",
@@ -79,6 +79,9 @@
   "Registered:": "ลงทะเบียนแล้ว:",
   "Not registered:": "ยังไม่ลงทะเบียน:",
   "Names and codenames show after you log in.": "เข้าสู่ระบบแล้วจะเห็นชื่อและโค้ดเนม",
-  "Face recognition is not running, so nobody is counted.": "ระบบจำหน้าไม่ได้ทำงาน จึงไม่ได้นับคน"
+  "Face recognition is not running, so nobody is counted.": "ระบบจำหน้าไม่ได้ทำงาน จึงไม่ได้นับคน",
+  "Mirror the picture (left and right swapped)": "กลับภาพซ้ายขวา (เหมือนกระจก)",
+  "⇋ Mirror": "⇋ กลับซ้ายขวา",
+  "Log in on the Cameras page, then press Mirror again.": "เข้าสู่ระบบที่หน้ากล้อง แล้วกดกลับซ้ายขวาอีกครั้ง"
  }
 }

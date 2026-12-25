@@ -8,6 +8,7 @@
     POST /api/cameras/remove         {id}                 (login)
     POST /api/cameras/face           {dev, on}            (login)
     POST /api/cameras/turn           {dev, deg}           (login)
+    POST /api/cameras/mirror         {dev, on}            (login)
     POST /api/cameras/live           {dev, on}            (login; start live view on open)
     POST /api/cameras/use-old        {dev, from}          (login; settings of a camera that moved)
     GET  /api/cameras/virtual        virtual camera status and driver readiness
@@ -150,7 +151,8 @@ class CamerasRoutes:
         if method != "POST" or path not in ("/api/cameras/add", "/api/cameras/remove",
                                              "/api/cameras/face", "/api/cameras/turn",
                                              "/api/cameras/virtual", "/api/cameras/live",
-                                             "/api/cameras/use-old"):
+                                             "/api/cameras/use-old",
+                                             "/api/cameras/mirror"):
             return NOT_MINE
         try:
             d = json.loads(self.body().decode() or "{}")
@@ -187,6 +189,9 @@ class CamerasRoutes:
         if path == "/api/cameras/turn":
             if not cam_sources.set_turn(dev, d.get("deg")):
                 return self.send_err("turn by 0, 90, 180 or 270")
+            return self.send_json({"ok": True})
+        if path == "/api/cameras/mirror":
+            cam_sources.set_mirror(dev, bool(d.get("on")))
             return self.send_json({"ok": True})
         if path == "/api/cameras/use-old":
             if not cam_sources.use_old(dev, str(d.get("from") or "")):

@@ -91,6 +91,13 @@
    "file": "hub_api_cameras.py"
   },
   {
+   "path": "/api/cameras/mirror",
+   "method": "GET",
+   "what": "",
+   "params": [],
+   "file": "hub_api_cameras.py"
+  },
+  {
    "path": "/api/cameras/people",
    "method": "GET",
    "what": "",

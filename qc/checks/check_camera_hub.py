@@ -108,6 +108,9 @@ def run(t):
         # ---- adding needs the login ------------------------------------
         code, _ = _post(base, "/api/cameras/add", {"name": "Door", "kind": "demo"})
         t.ok(code == 401, "adding a camera needs the login", code)
+        for path in ("/api/cameras/turn", "/api/cameras/mirror"):
+            code, _ = _post(base, path, {"dev": "pc:x", "deg": 90, "on": True})
+            t.ok(code == 401, path + " needs the login", code)
         F.login(base)
 
         # ---- what is refused -------------------------------------------
@@ -196,6 +199,25 @@ def run(t):
         t.ok(sys.modules["cam_relay"].turned(["x", "-vf", "a", "-f", "p", "-"], 90)[2] == "a,transpose=1",
              "the turn joins the filter the command already has")
         _post(base, "/api/cameras/turn", {"dev": demo["dev"], "deg": 0})
+
+        # ---- mirrored at the source (user 2026-12-25) --------------------
+        code, _ = _post(base, "/api/cameras/mirror", {"dev": demo["dev"], "on": True})
+        with urllib.request.urlopen(base + "/api/dev/cam.stream?dev=" + demo["dev"], timeout=20) as r:
+            r.read(2000)
+            end = time.time() + 10
+            while "-vf hflip" not in log.read_text() and time.time() < end:
+                r.read(200)
+        rows = json.loads(F.get(base + "/api/cameras")[1]).get("cameras", [])
+        t.ok(code == 200 and "-vf hflip" in log.read_text()
+             and [r["mirror"] for r in rows if r["dev"] == demo["dev"]] == [True],
+             "a mirrored camera is read flipped, and the list says so", log.read_text()[-200:])
+        turned = sys.modules["cam_relay"].turned
+        t.eq(turned(["x", "-vf", "a", "-f", "p", "-"], 90, True)[2], "a,transpose=1,hflip",
+             "turned first, then mirrored")
+        t.eq(turned(["x", "-filter_complex", "[0:v]split=2[p][f]", "-f", "p"], 0, True)[2],
+             "[0:v]hflip,split=2[p][f]", "the tiled face stream is mirrored at its one input")
+        t.eq(turned(["x", "-vf", "a"], 0, False), ["x", "-vf", "a"], "off changes nothing")
+        _post(base, "/api/cameras/mirror", {"dev": demo["dev"], "on": False})
 
         # ---- faces: marked, listed, followed, unmarked, let go ---------
         code, _ = _post(base, "/api/cameras/face", {"dev": demo["dev"], "on": True})

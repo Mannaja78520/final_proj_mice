@@ -4469,6 +4469,14 @@ Setup: gacha-1 (4 magnets, 4 pockets, speed 500), WiFi, build md5 b906e6b0 sent 
 
 - Verdict: 6 of 6 dispenses and 1 GHOME ended on the magnet, no jam. The older Hub logged run 45 as done under the next person's name; PR 722 keeps each turn's own name (regression test). Ball drop not watched.
 
+## 2026-12-25 Face recognition on a mirrored picture
+
+- Setup: test copy of the face data (126 people, one stored photo each), simulated camera shots, no real camera. Same shots run not mirrored and flipped left-right.
+- Not mirrored: right person 374/375, mean score 0.865, wrong match at 0.65 or higher 0.
+- Mirrored: right person 375/375, mean score 0.848, wrong match at 0.65 or higher 0.
+- Verdict: mirroring the source does not hurt recognition in this simulation. Not proven on a real camera.
+- Evidence: task camera-mirror, PR 727.
+
 ## 2026-12-25 Voice: how to write an English word so the Thai voice says it whole (claude)
 
 Setup: Thai feeling voice (SparkTTS-Thai-Emotion-Control, `raw`), emotion happy, temperature 0.3, seeds 11/22/33, sentence "วันนี้หนูจะพาไปดู X นะคะ". Read back with `Thaweewat/whisper-th-medium-ct2` on CPU. The number is how many of 3 takes read back as the word (same sound counted, tone and final consonant included). No person listened.
@@ -4493,3 +4501,21 @@ Setup: Thai feeling voice (SparkTTS-Thai-Emotion-Control, `raw`), emotion happy,
 - Spaces around a word gave byte-for-byte the same text to the model, so spacing is no fix.
 - 4 of 192 takes ran on with extra sounds ("ฮ่า ฮ่า", a stray sentence). Not part of this change.
 - Verdict: no single rule. Thai letters help some words and hurt others, so each word needs its own pair in `config/voice_say.json`. Stopped after 2 rounds.
+
+## 2026-12-25 Voice: other ready voices for Thai with English words (claude)
+
+Setup: laptop, 6 fixed sentences with no personal names (Thai chat; 3 Thai with English words, 8 such words; 1 English; 1 Japanese). Voices: current Thai feeling voice through `/say`, and `edge_tts` voices. Read back with faster-whisper `medium` (int8, CPU). "Thai" is the character match of the chat sentence after spaces and punctuation are removed; "words" is how many of the 8 foreign words read back. No person listened, and no model judged naturalness.
+
+| voice | chat | mixed (3 sentences) | words | English | Japanese | seconds per line |
+|---|---|---|---|---|---|---|
+| current feeling voice | 1.00 | 0.80, 0.81, 0.73 | 3/8 | not run (Thai only) | not run | 2.3-15.5 |
+| en-US-EmmaMultilingualNeural, plain | 0.95 | 0.96, 0.82, 0.93 | 4/8 | 1.00 | 0.92 | 1.7-6.3 |
+| en-US-EmmaMultilingualNeural, 4 words respelled | (plain) | 0.96, 0.86, 0.96 | 6/8 | (plain) | (plain) | 1.8-3.8 |
+| en-US-AvaMultilingualNeural, plain | 0.87 | 0.89, 0.73, 0.93 | 4/8 | 0.96 | 0.92 | 1.7-3.2 |
+| en-US-AvaMultilingualNeural, 4 words respelled | (plain) | 0.96, 0.89, 0.88 | 5/8 | (plain) | (plain) | 2.1 |
+| th-TH-NiwatNeural | 1.00 | 0.93, 0.74, 0.93 | 2/8 | 1.00 | no audio | 1.0-1.9 |
+
+- Respelled: MICE as ไมซ์, APOE as A P O E, sorry as ซอรี่, Photobooth as โฟโต้บูธ.
+- Emma respelled: MICE read back as "ไม่", Photobooth as "โฟโตบูต". Both are counted as missed.
+- de-DE-Seraphina and fr-FR-Vivienne multilingual drop Thai words (mixed sentences 0.00-0.20). th-TH-PremwadeeNeural returned no audio in any try (2 runs).
+- Not run: VoxCPM2 and Wayu-Paxa-TTS-Edge (not installed), OpenJaiTTS (gated), cloud services that need a key.

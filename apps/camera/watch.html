@@ -6,7 +6,8 @@
 <!--
   ONE CAMERA IN ITS OWN WINDOW (user 2026-11-23: *show it separately, for other
   people to see*). Open /app/camera/watch.html?dev=<camera>&name=<name> on any
-  screen: a second monitor, a TV, a phone. It only watches: it changes nothing,
+  screen: a second monitor, a TV, a phone. It watches. Its one setting is Mirror
+  (user 2026-12-25): kept for the camera, for every viewer, and it needs a login,
   and any number of windows cost the camera nothing (the hub reads it once).
   Plain script, nothing newer than Chrome 70, so an old Android TV can show it.
 -->
@@ -16,11 +17,13 @@ html,body{height:100%;margin:0;background:#000;color:#fff}
 #bar{display:flex;gap:12px;align-items:center;padding:6px 12px;font:14px system-ui,sans-serif;background:#111}
 #bar b{flex:1}
 #bar button{font:inherit}
+#mirror[aria-pressed="true"]{background:#fff;color:#000}
+@media (pointer:coarse){#bar button{min-height:36px}}
 #v{flex:1;min-height:0;width:100%;object-fit:contain;background:#000}
 #say{position:fixed;left:0;right:0;bottom:12px;text-align:center;font:16px system-ui,sans-serif}
 </style>
 <div id="wrap">
-  <div id="bar"><b id="name">Camera</b><button id="full">⛶ Full screen</button></div>
+  <div id="bar"><b id="name">Camera</b><button id="mirror" aria-pressed="false" hidden>⇋ Mirror</button><button id="full">⛶ Full screen</button></div>
   <img id="v" alt="live camera view">
 </div>
 <div id="say" aria-live="polite">connecting…</div>
@@ -69,6 +72,41 @@ html,body{height:100%;margin:0;background:#000;color:#fff}
       setTimeout(function () { askLogin(again); }, 5000);
     }, again);
   }
+  // Mirror is done by the hub at the camera, so the face boxes and the face
+  // app get the same picture. Only cameras the hub reads itself have it.
+  var mirror = document.getElementById('mirror');
+  function mirrorSetup() {
+    if (!window.fetch) return;
+    fetch('/api/cameras').then(function (r) { return r.json(); }).then(function (got) {
+      var rows = (got.cameras || []).filter(function (c) {
+        // "pc:" means the first webcam; its setting is kept under its real name.
+        return c.dev === dev || (dev === 'pc:' && c.kind === 'usb');
+      });
+      var cam = rows[0];
+      if (!cam || cam.kind === 'web' || cam.kind === 'esp32') return;
+      mirror.hidden = false;
+      mirror.setAttribute('aria-pressed', cam.mirror ? 'true' : 'false');
+      mirror.onclick = function () {
+        var on = mirror.getAttribute('aria-pressed') !== 'true';
+        fetch('/api/cameras/mirror', {method: 'POST', body: JSON.stringify({dev: cam.dev, on: on})})
+          .then(function (r) {
+            if (r.status === 401) return loginLink('Log in on the Cameras page, then press Mirror again.');
+            if (!r.ok) { say.textContent = 'That was not saved'; return; }
+            say.textContent = '';
+            mirror.setAttribute('aria-pressed', on ? 'true' : 'false');
+          }, function () { say.textContent = 'the hub did not answer'; });
+      };
+    }, function () {});
+  }
+  function loginLink(words) {
+    say.textContent = '';
+    var a = document.createElement('a');
+    a.href = '/app/camera/index.html';
+    a.style.color = '#fff';
+    a.textContent = words;
+    say.appendChild(a);
+  }
+  if (dev) mirrorSetup();
   if (!dev) say.textContent = 'No camera chosen: open this from the Cameras page.'; else start();
 })();
 </script>
