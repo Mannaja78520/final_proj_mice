@@ -231,6 +231,27 @@ def zone_names(entry, token, timeout=3.0):
     return [str(z) for z in got if str(z).strip()], ""
 
 
+def codenames(entry, token, timeout=3.0):
+    """{registered person's name: codename} from their visitor list. No
+    picture is sent. A name two codenames share is left out. None = could
+    not ask."""
+    a = asks(entry, "visitors")
+    got, _why = _get(entry, token, a["path"] + "?limit=1000", timeout)
+    if got is None:
+        return None
+    out, twice = {}, set()
+    for row in got if isinstance(got, list) else []:
+        if not isinstance(row, dict):
+            continue
+        name = str(row.get(a.get("name") or "name") or "").strip()
+        code = str(row.get(a.get("codename") or "codename") or "")
+        if name and code:
+            if name in out and out[name] != code:
+                twice.add(name)
+            out[name] = code
+    return {k: v for k, v in out.items() if k not in twice}
+
+
 def present(entry, token, node, seconds=10, timeout=3.0):
     """Who one of THEIR cameras sees now. -> (answer or None, why).
 

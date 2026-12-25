@@ -866,7 +866,7 @@ class VoiceApp extends (typeof MICE !== 'undefined' && MICE.App ? MICE.App : Obj
       badge.className = "badge";
       const srcText = meta.source === "faq"
         ? "from saved answers · instant"
-        : (meta.source === "error" ? "error" : "from local model");
+        : (meta.source === "lines" ? "prepared line" : meta.source === "error" ? "error" : "from local model");
       badge.textContent = (meta.flag ? meta.flag + " · " : "") + srcText;
       hdr.appendChild(badge);
     }
@@ -1195,7 +1195,7 @@ class VoiceApp extends (typeof MICE !== 'undefined' && MICE.App ? MICE.App : Obj
     const flag = langFlags[a.lang || ""] || "";
     this.$("source").textContent = (a.source === "faq"
       ? "from the saved answers · instant"
-      : "from the local model") + (flag ? " · " + flag : "");
+      : a.source === "lines" ? "prepared line" : "from the local model") + (flag ? " · " + flag : "");
 
     // 5. Speak and move concurrently (do not wait for speech to finish before moving)
     const tasks = [];
@@ -1342,7 +1342,7 @@ class VoiceApp extends (typeof MICE !== 'undefined' && MICE.App ? MICE.App : Obj
       const flag = langFlags[r.lang || ""] || "";
       this.$("source").textContent = (r.source === "faq"
         ? "from the saved answers · instant"
-        : "from the local model") + (flag ? " · " + flag : "");
+        : r.source === "lines" ? "prepared line" : "from the local model") + (flag ? " · " + flag : "");
 
       // Update conversation history
       this.convHistory.push({role:"user", content:text});

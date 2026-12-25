@@ -19,6 +19,7 @@ import registry
 import local_ai
 import think_speed
 import intents
+import teasing
 from face_link import short_person_name
 from speaker import one_particle, one_pronoun
 from langs import DEF_PARTICLES, DEF_PRONOUNS, detect_lang, scripts_in, drop_ghosts, drop_repeats
@@ -289,6 +290,21 @@ class Answerer:
             return self._resources.plan().get("device") == "cuda"
         except Exception:                            # noqa: BLE001 - unknown = not fast (wait longer)
             return False
+
+    def teasing_line(self, question, person, lang):
+        """A prepared line for small talk, or "" (config/voice_teasing.json).
+        Thai, and only under a manner whose `answer.lines` is on."""
+        _key, sty = self.style_choice()
+        if lang != "th" or not (sty.get("answer") or {}).get("lines"):
+            return ""
+        topic = teasing.topic_of(question)
+        if not topic:
+            return ""
+        keep, me, _w = self.manner_answer("th")
+        name = format_multi_person(person, lang="th", address=self.address_words()) if person else ""
+        if not hasattr(self, "_teased"):
+            self._teased = {}
+        return teasing.line_for(topic, me, keep, name=name, last=self._teased)
 
     def _named(self, reply, person, lang):
         """The visitor's name added, in the manner's own ending."""

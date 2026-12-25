@@ -131,3 +131,7 @@ file stays in the git history: `git log --diff-filter=D -- handoff/tasks/<task>.
 | 2026-12-24 20:10 +0700 | `queue-new-branch-1224` | PR 679 merged 2026-12-24 | nothing |
 | 2026-12-24 20:10 +0700 | `deploy-full-1223` | PR 673 merged 2026-12-24 | the user decides on publishing the `app` branch again; not tested: restart, a PC without Git or Python, a real graphics card |
 | 2026-12-24 23:16 +0700 | `web-jump-rest-1224` | merged as PR 682, tests green on GitHub | 1. Finish `qc/run_qc.py --changed --quiet`, commit, push branch, open PR with `auto-merge`, and track CI to merge. |
+| 2026-12-25 02:19 +0700 | `board-login-1224` | PR 695 merged 2026-12-25 02:09; hub and gacha-1 login worked in one try | Not tried yet: login on a Nong board and on a second PC. MiceHub.exe was not rebuilt. gacha-1 still has its first password; a person should change it. |
+| 2026-12-25 02:20 +0700 | `queue-own-branch-1224` | PR 689 merged 2026-12-24 23:26 | nothing |
+| 2026-12-25 02:20 +0700 | `qc-holiday-theme-1225` | PR 693 merged 2026-12-25 01:40 | nothing |
+| 2026-12-25 03:39 +0700 | `argue-rule-1225` | PR 700 merged 2026-12-25 03:33, all checks green; rules sent to all 13 repos at 03:38 | Tasks with Role: reviewer still wait for another vendor; the fallback has not run in a real AI Watch run; 5 split-app PRs wait for the owner's Merge click |

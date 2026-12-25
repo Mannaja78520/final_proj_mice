@@ -184,6 +184,7 @@ class LeaseDispatcher:
                 self._merged_oids = {n["headRefOid"] for n in merged if n.get("headRefOid")}
                 self._open_prs = {n["headRefName"]: n for n in (record.get("open") or {}).get("nodes") or [] if n.get("headRefName")}
                 self._merged_branches.difference_update(self._open_prs)
+                self._note_closed_drafts((record.get("closed") or {}).get("nodes") or [])
             else:
                 m_branches, m_oids, gh_err = (self.merged_prs_fn or HL.merged_prs)(self.repo_root)
                 self._merged_branches = set(m_branches or ())
@@ -298,7 +299,7 @@ class LeaseDispatcher:
             if copy.get("unsure"):
                 self.event("UNSURE %s: %s (skip)" % (task.name, copy["unsure"]))
                 continue
-            if self.waits_for_person(task.branch) and not task.live(now):
+            if self.closed_by_person(task.branch) or (self.waits_for_person(task.branch) and not task.live(now)):
                 self.state["reassigned"].pop(task.name, None)   # healthy draft: never handed back to any AI
                 continue
             if self._try_return(task, copy, now):
@@ -490,8 +491,8 @@ class LeaseDispatcher:
         return owner_proof.stopped(self.repo_root, task.name, task.owner, task.f.get("Lease-until", ""))[0]
 
     def _try_reassign(self, task, copy, owner_agent, now):
-        if self._busy(task.name):
-            return False             # the completion tracker owns this job
+        if self._busy(task.name) or self.closed_by_person(task.branch):
+            return False             # the completion tracker owns this job, or a person closed its PR
         if task.owner and not self.owner_stopped(task, owner_agent, self._quotas, now):
             return False
         empty = self._out_of_quota(task, owner_agent, now)
@@ -617,7 +618,7 @@ class LeaseDispatcher:
             if copy.get("unsure") or self.is_done(task, copy) or task.live(now) or not self._in_flight(task, now):
                 continue
             pr = self._open_prs.get(task.branch)
-            if self._busy(task.name) or not self.deps_met(task, entries) or (pr and not self.pr_needs_repair(pr)):
+            if self._busy(task.name) or not self.deps_met(task, entries) or (pr and not self.pr_needs_repair(pr)) or (not pr and self.waits_for_person(task.branch)):
                 continue
             if task.owner and not self.owner_stopped(task, self.registry.resolve(task.owner), quotas, now):
                 continue
@@ -891,14 +892,27 @@ class LeaseDispatcher:
         return True
 
     def waits_for_person(self, branch):
-        """A draft-report branch whose open PR is healthy: nothing for any AI to do."""
+        """A draft-report branch whose PR is healthy, or was closed by a person: nothing for any AI to do."""
         from .draft_only import is_draft_only
         pr = self._open_prs.get(branch)
+        if self.closed_by_person(branch):
+            return True
         if not (pr and is_draft_only(branch) and pr.get("isDraft") and pr.get("mergeable") == "MERGEABLE"):
             return False
         import handoff_live as HL
         commits = (pr.get("commits") or {}).get("nodes") or []
         return bool(commits) and HL.ci_state(commits[-1].get("commit"), HL.REQUIRED)[0] == "GREEN"
+
+    def closed_by_person(self, branch):
+        """A draft-report PR a person closed and has not reopened: no AI starts, resumes or takes over that job."""
+        return branch not in self._open_prs and branch in self.state.get("closed_drafts", ())
+
+    def _note_closed_drafts(self, closed):
+        """A person closed a draft-report PR. Kept in state: it drops out of GitHub's newest 50 later."""
+        from .draft_only import is_draft_only
+        seen = set(self.state.get("closed_drafts", ()))
+        seen.update(n["headRefName"] for n in closed if is_draft_only(n.get("headRefName")))
+        self.state["closed_drafts"] = sorted(seen - set(self._open_prs))     # reopened: work again
 
     @staticmethod
     def pr_needs_repair(pr):
@@ -951,7 +965,7 @@ class LeaseDispatcher:
             if not self.deps_met(task, entries):
                 continue
             pr = self._open_prs.get(task.branch)
-            if pr and not self.pr_needs_repair(pr):
+            if (pr and not self.pr_needs_repair(pr)) or (not pr and self.waits_for_person(task.branch)):
                 continue
             tier = self.task_tier(task)
             if not tier:

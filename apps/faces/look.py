@@ -281,16 +281,20 @@ def sync(state, hub, every=10.0, ask=None, stream="", port=0):
     """Follow the Cameras page (user 2026-11-23): a camera switched on there for
     face recognition starts being looked at within `every` seconds, and one
     switched off is let go - no restart of this watcher. Cameras named in
-    config/faces.json look.cameras stay as they are. `ask(hub)` -> [{name, dev}]
-    is the hub's GET /api/cameras?face=1 (a check swaps it)."""
+    config/faces.json look.cameras stay as they are. `ask(hub)` -> [{name, dev,
+    first}] is the switched-on part of the hub's GET /api/cameras (a check swaps
+    it). `first` marks the PC camera that a fixed "pc:" already opens: looking
+    at it again under its own name sends every frame twice."""
     import json
     import urllib.request
 
     def from_hub(h):
         target = peers.where(h, "camera")
-        with urllib.request.urlopen(target.rstrip("/") + "/api/cameras?face=1", timeout=5) as r:
-            return [{"name": c["name"], "dev": c["dev"]}
-                    for c in json.loads(r.read().decode()).get("cameras") or []]
+        with urllib.request.urlopen(target.rstrip("/") + "/api/cameras", timeout=5) as r:
+            cameras = json.loads(r.read().decode()).get("cameras") or []
+        first = next((c["dev"] for c in cameras if str(c.get("dev")).startswith("pc:")), "")
+        return [{"name": c["name"], "dev": c["dev"], "first": c["dev"] == first}
+                for c in cameras if c.get("face")]
 
     mine = {}                                  # dev -> Looker started here
     fixed = {c.get("dev") for c in state.look.get("cameras") or []}
@@ -302,6 +306,8 @@ def sync(state, hub, every=10.0, ask=None, stream="", port=0):
             want = {c["dev"]: c for c in (ask or from_hub)(hub) if c.get("dev") and c.get("name")}
         except Exception:                                    # noqa: BLE001
             return                              # the hub is away: keep what runs
+        if "pc:" in fixed:
+            want = {dev: c for dev, c in want.items() if not c.get("first")}
         target = peers.where(hub, "camera") if ask is None else hub
         for dev, c in want.items():
             if dev not in mine and dev not in fixed:

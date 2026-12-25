@@ -1,0 +1,140 @@
+{
+ "taken": "2026-12-25T02:56:34+07:00",
+ "screens": {
+  "apps/camera/app.js": "fe064eb3a764d0b2",
+  "apps/camera/help/en.html": "f5e4c2466ceb834e",
+  "apps/camera/help/ja.html": "1d16a2b16ce734d3",
+  "apps/camera/help/th.html": "9abbf58a27979ad3",
+  "apps/camera/help/zh.html": "c16de63c3cb4f4a3",
+  "apps/camera/index.html": "bc5e9bd89c56cf3d",
+  "apps/camera/style.css": "ea2cc9037a083353"
+ },
+ "shots": [
+  {
+   "name": "p1-phone",
+   "page": "/app/camera/",
+   "w": 390,
+   "sha": "7b20d1219b577dd9",
+   "overflow": false,
+   "blank": false,
+   "errors": []
+  },
+  {
+   "name": "p1-desk",
+   "page": "/app/camera/",
+   "w": 1280,
+   "sha": "ea810627628d506f",
+   "overflow": false,
+   "blank": false,
+   "errors": []
+  },
+  {
+   "name": "p2-phone",
+   "page": "/app/camera/help/en.html",
+   "w": 390,
+   "sha": "e53ac848ae407d83",
+   "overflow": false,
+   "blank": false,
+   "errors": []
+  },
+  {
+   "name": "p2-desk",
+   "page": "/app/camera/help/en.html",
+   "w": 1280,
+   "sha": "48fe22f15a76b8e0",
+   "overflow": false,
+   "blank": false,
+   "errors": []
+  },
+  {
+   "name": "p3-phone",
+   "page": "/app/camera/help/th.html",
+   "w": 390,
+   "sha": "f717701b290328f2",
+   "overflow": false,
+   "blank": false,
+   "errors": []
+  },
+  {
+   "name": "p3-desk",
+   "page": "/app/camera/help/th.html",
+   "w": 1280,
+   "sha": "7e0f5e0b0858b807",
+   "overflow": false,
+   "blank": false,
+   "errors": []
+  },
+  {
+   "name": "p4-phone",
+   "page": "/app/camera/help/ja.html",
+   "w": 390,
+   "sha": "4334087469ca730a",
+   "overflow": false,
+   "blank": false,
+   "errors": []
+  },
+  {
+   "name": "p4-desk",
+   "page": "/app/camera/help/ja.html",
+   "w": 1280,
+   "sha": "5e7ae04a3acef7aa",
+   "overflow": false,
+   "blank": false,
+   "errors": []
+  },
+  {
+   "name": "p5-phone",
+   "page": "/app/camera/help/zh.html",
+   "w": 390,
+   "sha": "0fd1a369af7155d4",
+   "overflow": false,
+   "blank": false,
+   "errors": []
+  },
+  {
+   "name": "p5-desk",
+   "page": "/app/camera/help/zh.html",
+   "w": 1280,
+   "sha": "98a4a3953dcf8c1c",
+   "overflow": false,
+   "blank": false,
+   "errors": []
+  }
+ ],
+ "machine": [],
+ "answers": {
+  "p1-phone.png, p1-desk.png: The Spare camera card says \"เข้าสู่ระบบแล้วจะเห็นชื่อและโค้ดเนม\" (log in to see names and codenames), contradicting the top account bar that shows the user is already logged in as super_admin and the first card that already lists names.": "Test data mixes a guest card and a logged-in card on purpose; the real hub gives one login state to all cards.",
+  "p1-phone.png, p1-desk.png: On the Spare camera card, the face-recognition checkbox (\"จำใบหน้าด้วยกล้องตัวนี้\") is unchecked, yet the card still shows face-recognition counts (\"ลงทะเบียนแล้ว: 0 · ยังไม่ลงทะเบียน: 4\").": "Test data: the real hub reports counts only while the face app is really looking at that camera, so they are true even if the card switch is off.",
+  "p4-phone.png: The page cuts off mid-sentence at the bottom (\"JPEG の画像ファイルは送れませ\"), hiding the rest of the Japanese Help page including the face recognition section.": "The picture tool cuts very tall pages at 4000 px; the Japanese Help page itself is complete, and the desktop picture shows it.",
+  "p1-phone.png, p1-desk.png: The counts line (\"ลงทะเบียนแล้ว: 2 · ยังไม่ลงทะเบียน: 1\" and \"ลงทะเบียนแล้ว: 0 · ยังไม่ลงทะเบียน: 4\") appears directly below the camera-mount dropdown without saying it counts people, which is unclear on the Spare card where no names appear.": "The words registered and not registered sit under the face recognition switch of the same card and are explained in Help.",
+  "p1-desk.png: The top logged-in account bar (\"เข้าสู่ระบบแล้ว super_admin\") has an empty blank gap filling the lower half of its rounded box.": "The login bar is shared by every MICE page and is older than this change.",
+  "p1-phone.png: In the top header, the third row (language picker and technical details checkbox) is shifted right instead of aligned with the controls above it.": "The top header is shared by every MICE page and is older than this change.",
+  "p2-phone.png, p2-desk.png, p3-phone.png, p3-desk.png, p4-phone.png, p4-desk.png, p5-phone.png, p5-desk.png: Two illustrations near the top of the older Help page sections fail to load and show broken-image icons.": "These Help illustrations are older than this change and are not part of it.",
+  "p2-desk: The help page has no styling at all. It is plain black serif text on white, with programmer text at the top (\"code/apps/camera · served at /app/camera/ · list: GET /api/cameras\"), and it looks broken next to the styled camera page.": "Shared plain Help style of this page, older than this change; this change adds one paragraph only.",
+  "p2-desk: Two pictures are broken. Only their placeholder text shows: \"Camera Live Stream Box\" and \"Add a network camera\".": "Help images carry data-shot and no src: they are older than this change and the demo server used for the pictures does not fill them.",
+  "p3-desk: The Thai help page keeps English UI words where Thai is expected: \"Look again\", \"Add a camera … Add\", \"Settings\", \"Add a camera = เพิ่มกล้อง, Kind = …, Link = …\", and the title starts with \"Cameras —\".": "Older Help text using the on-screen button names; the paragraph added here is all Thai.",
+  "p4-desk: The Japanese help page has the same problem: \"Cameras —\" in the title, \"Add a camera = カメラを追加, Kind…, Link…\", and the broken picture text \"カメラのライブ映像パネル\".": "Older Help text and image slots, not changed here; the paragraph added here is all Japanese.",
+  "p1-phone: The Thai camera page puts a note about the friend's program in front of customers: it names \"Face_Regonize\" (spelled wrong) and says \"รอฝั่งเพื่อน\" (waiting for the friend's side). The help pages say \"waiting for the friend's side\" in every language too.": "Older hint and Help text, not part of this change; Face_Regonize is the real name of the program.",
+  "p1-desk: Desk shows no people count. It shows only \"ระบบจำหน้าไม่ได้ทำงาน จึงไม่ได้นับคน\" (face recognition is off, so nobody is counted), even though \"จำใบหน้าด้วยกล้องตัวนี้\" (recognise faces with this camera) is ticked. Front Door shows counts with the same setting, so this looks inconsistent.": "Demo data on purpose: this card shows the face app off state, Front Door shows the running state.",
+  "p1-desk: Spare shows \"คนตอนนี้: 4 · ลงทะเบียนแล้ว: 0 · ยังไม่ลงทะเบียน: 4\" (4 people now, 0 registered, 4 not registered) while face recognition is unticked. A count appears for a camera that is not recognising faces, and it looks like normal data.": "Demo data gives this camera an answer. The real hub returns a count only when the face app watches that camera, which is then a true count.",
+  "p1-desk: There is a big empty hole to the right of the Spare card, and the login box has empty space under its buttons.": "Shared card grid and login bar, older than this change."
+ },
+ "look": {
+  "by": "claude_agy",
+  "author": "claude",
+  "verdict": "FIX",
+  "notes": [
+   "p2-desk: The help page has no styling at all. It is plain black serif text on white, with programmer text at the top (\"code/apps/camera · served at /app/camera/ · list: GET /api/cameras\"), and it looks broken next to the styled camera page.",
+   "p2-desk: Two pictures are broken. Only their placeholder text shows: \"Camera Live Stream Box\" and \"Add a network camera\".",
+   "p3-desk: The Thai help page keeps English UI words where Thai is expected: \"Look again\", \"Add a camera … Add\", \"Settings\", \"Add a camera = เพิ่มกล้อง, Kind = …, Link = …\", and the title starts with \"Cameras —\".",
+   "p4-desk: The Japanese help page has the same problem: \"Cameras —\" in the title, \"Add a camera = カメラを追加, Kind…, Link…\", and the broken picture text \"カメラのライブ映像パネル\".",
+   "p1-phone: The Thai camera page puts a note about the friend's program in front of customers: it names \"Face_Regonize\" (spelled wrong) and says \"รอฝั่งเพื่อน\" (waiting for the friend's side). The help pages say \"waiting for the friend's side\" in every language too.",
+   "p1-desk: Desk shows no people count. It shows only \"ระบบจำหน้าไม่ได้ทำงาน จึงไม่ได้นับคน\" (face recognition is off, so nobody is counted), even though \"จำใบหน้าด้วยกล้องตัวนี้\" (recognise faces with this camera) is ticked. Front Door shows counts with the same setting, so this looks inconsistent.",
+   "p1-desk: Spare shows \"คนตอนนี้: 4 · ลงทะเบียนแล้ว: 0 · ยังไม่ลงทะเบียน: 4\" (4 people now, 0 registered, 4 not registered) while face recognition is unticked. A count appears for a camera that is not recognising faces, and it looks like normal data.",
+   "p1-desk: There is a big empty hole to the right of the Spare card, and the login box has empty space under its buttons."
+  ],
+  "shots": "ddf3304a918fc9ca",
+  "at": "2026-12-25T02:57:22+07:00"
+ },
+ "rounds": 6
+}
