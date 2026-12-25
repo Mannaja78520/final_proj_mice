@@ -181,6 +181,16 @@ def run(t):
         t.ok(code == 302 and head.get("Location") == "/", "that address works once", "%s %s" % (code, head.get("Location")))
         code, _h, _b = ask(base + "/api/partners/enter?id=photobooth", b"{}", {"Origin": "http://evil.example"})
         t.eq(code, 401, "a website open on this PC cannot open the door")
+        def screen_up():
+            _c, _h, got = ask(base + "/api/partners/enter?id=photobooth&to=guest", b"{}", page)
+            return json.loads(got).get("screen_up")
+        up = screen_up()
+        listed.write_text(json.dumps({"photobooth": dict(entry, screen=shut + "/tv")}), encoding="utf-8")
+        down = screen_up()
+        listed.write_text(json.dumps({"photobooth": entry}), encoding="utf-8")
+        t.ok(up is True and down is False and "p.screenUp && p.links.screen" in
+             (F.CODE / "shared" / "web" / "MICE-ui.js").read_text(encoding="utf-8"),
+             "a booth with no TV listener is shown itself, not a blank frame", "%s %s" % (up, down))
         main.is_self = lambda ip: False
         _c, _h, body = ask(base + "/api/partners/enter?id=photobooth", b"{}", page)
         t.ok(not json.loads(body).get("open"), "a phone outside show mode gets no loopback pairing ticket", body[:200])
