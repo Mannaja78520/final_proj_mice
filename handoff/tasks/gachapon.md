@@ -41,6 +41,8 @@ The temporary Hub test machine was removed again (machines: [] as before).
 Not confirmed: balls really dropping (nobody watched), the 2-slot first prize and the stall push.
 Left: add the real machine and items on the Prize machines page; tune braking (every arrival
 overshoots, then comes back); gacha-2 has no motor yet.
+Later: 1 more dispense ok (seq 27). Review found 4 risks, fixed in code (primed_, midPocket_,
+one settle deadline); sim 860/0, `--changed` QC green. NOT flashed to gacha-1.
 
 ## File status
 <!-- written by tools/handoff.py sync; you write only the Change and Verification cells -->

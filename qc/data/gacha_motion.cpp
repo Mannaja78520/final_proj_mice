@@ -70,8 +70,8 @@ public:
     int brakeAt_ = GACHA_BRAKE_AT_PCT, seekMs_ = GACHA_SEEK_MS;
     uint32_t runStart_ = 0, runTick_ = 0, decelStart_ = 0, area_ = 0, learnedArea_ = 0;
     int cruise_ = 0, pwm_ = 0, decelFrom_ = 0;
-    bool fullRun_ = false, primed_ = false, skipNear_ = false;
-    uint32_t seekStart_ = 0, seekLeg_ = 0;
+    bool fullRun_ = false, primed_ = false, skipNear_ = false, midPocket_ = false;
+    uint32_t seekStart_ = 0, seekLeg_ = 0, settleStart_ = 0;
     int seekDir_ = -1;
     const char* jamWhy_ = "";
     int stallPwm_ = 0;
@@ -289,6 +289,33 @@ void wheelScenarios() {
         dispenseOnWheel(m, w);
         check(first && m.lastResult_ == "done" && w.on(3),
               "wheel: coasting past the Hall comes back to the same magnet");
+    }
+    {
+        GachaModule m; Wheel w; clockMs = 1000; m.sensor = true; m.loop();
+        m.startTurn(GachaModule::JOB_DISPENSE, m.dispensePasses());
+        for (int i = 0; i < 20000 && m.got_ < 1; ++i) { tick(m, clockMs + 1, w.hall()); w.step(m.io.pwm); }
+        m.finish("stopped");
+        check(m.got_ == 1 && m.primed_, "stop: after one pocket of the first prize, the next turns only one");
+    }
+    {
+        GachaModule m; Wheel w; clockMs = 1000; m.sensor = true; m.loop();
+        dispenseOnWheel(m, w);
+        dispenseOnWheel(m, w);
+        m.startTurn(GachaModule::JOB_DISPENSE, m.dispensePasses());
+        for (int i = 0; i < 20000 && w.pos < 3.65; ++i) { tick(m, clockMs + 1, w.hall()); w.step(m.io.pwm); }
+        m.finish("stopped");
+        for (int i = 0; i < 300; ++i) { tick(m, clockMs + 1, w.hall()); w.step(m.io.pwm); }
+        dispenseOnWheel(m, w);
+        check(m.lastResult_ == "done" && w.on(4),
+              "stop: well between magnets, the next prize ends at the very next magnet");
+    }
+    {
+        GachaModule m; clockMs = 0; m.timeoutMs_ = 200; m.pauseMs_ = 100;
+        m.startTurn(GachaModule::JOB_DISPENSE, 1); m.got_ = 1; m.settleStart_ = 0;
+        m.beginVerify(0, 0); m.settlePhase_ = GachaModule::SETTLE_PAUSE; m.phaseUntil_ = 100000;
+        for (uint32_t now = 1; now <= 310; ++now) tick(m, now, false);
+        check(m.state_ == GachaModule::IDLE && m.lastResult_ == "jam",
+              "settle: one deadline for all the times it rolls off");
     }
 }
 

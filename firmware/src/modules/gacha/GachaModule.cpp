@@ -93,7 +93,7 @@ void GachaModule::beginRun(uint32_t now) {
     fullRun_ = hall_.stable;
     // Starting off the Hall, the holder may have slid back past the magnet it
     // stopped on: that magnet must not count as the next pocket.
-    skipNear_ = job_ != JOB_HOME && !hall_.stable && learnedArea_ > 0;
+    skipNear_ = job_ != JOB_HOME && !hall_.stable && learnedArea_ > 0 && !midPocket_;
     cruise_ = speed_;
     if (job_ == JOB_HOME || !learnedArea_ || (job_ == JOB_DISPENSE && !primed_)) {
         cruise_ = min(speed_, firstSpeed_);
@@ -163,6 +163,10 @@ void GachaModule::startSpan(uint32_t now) {
 // Every motion ends here, whatever ended it: the motor is off and a dispense
 // leaves a record an app can read back with G? (seq, result, who).
 void GachaModule::finish(const char* result) {
+    const bool travelling = state_ != IDLE && settlePhase_ == SETTLE_NONE && got_ < want_;
+    // Stopped by hand well past the old magnet: the next one is a new pocket.
+    if (travelling && !strcmp(result, "stopped") && learnedArea_ &&
+        (uint64_t)area_ * 2 >= learnedArea_) midPocket_ = true;
     if (testing_ && !strcmp(result, "done") && !hall_.stable) result = "jam";
     jamWhy_ = strcmp(result, "jam") || job_ == JOB_CALIB ? ""
             : settlePhase_ != SETTLE_NONE || got_ >= want_ ? "off_magnet"
@@ -172,6 +176,9 @@ void GachaModule::finish(const char* result) {
     settlePhase_ = SETTLE_NONE;
     phaseUntil_ = 0;
     const bool wasDispense = state_ != IDLE && job_ == JOB_DISPENSE;
+    const bool moved = state_ != IDLE && (job_ == JOB_DISPENSE || (job_ == JOB_SPIN && stock_ != 0));
+    // A stop or jam after the balls already advanced must not turn `first` again.
+    if (moved && got_ > 0 && got_ >= (first_ - drop_) * perSlot()) primed_ = true;
     state_ = IDLE;
     if (strcmp(result, "done") != 0) posKnown_ = false;
     if (job_ == JOB_HOME && !strcmp(result, "done")) { pos_ = 0; posKnown_ = hall_.stable; }
@@ -224,6 +231,13 @@ void GachaModule::loop() {
     }
 
     if (settlePhase_ != SETTLE_NONE) {
+        // One deadline for the whole search, however often it rolls off again:
+        // an app stops waiting (wait_s 20) long before 12 slips would end.
+        if (want_ > 0 && got_ >= want_ && !hall_.stable &&
+            (settlePhase_ == SETTLE_VERIFY || settlePhase_ == SETTLE_CENTER || settlePhase_ == SETTLE_PAUSE) &&
+            now - settleStart_ >= (uint32_t)timeoutMs_ + (uint32_t)pauseMs_) {
+            finish("jam"); return;
+        }
         if (settlePhase_ == CALIB_REVERSE) {
             if ((int32_t)(now - phaseUntil_) >= 0) {
                 motorOff(); settlePhase_ = CALIB_REST;
@@ -403,7 +417,9 @@ void GachaModule::loop() {
         if (fullRun_ && area_) learnedArea_ = area_;
         fullRun_ = true;
         area_ = 0;
+        midPocket_ = false;
         if (got_ >= want_) {
+            settleStart_ = now;
             seekStart_ = 0;
             seekSlips_ = 0;
             seekDir_ = -1;
@@ -628,8 +644,10 @@ bool GachaModule::handleCommand(String argv[], int argc, String& reply) {
         if (add && argc < 3) { reply = "ERR GSTOCK ADD <n>"; return true; }
         const int n = (add ? argv[2] : argv[1]).toInt();
         if (n < 0 || n > 9999) { reply = "ERR 0-9999"; return true; }
+        if (stock_ == 0) primed_ = false;          // loading an empty wheel
         if (add) { stock_ = (stock_ < 0 ? 0 : stock_) + n; loaded_ += n; }
         else { stock_ = n; loaded_ = n; }
+        if (stock_ == 0) primed_ = false;
         saveCounts();
         reply = "OK stock=" + String(stock_);
         return true;
@@ -652,8 +670,7 @@ bool GachaModule::handleCommand(String argv[], int argc, String& reply) {
             seq_ = 0;
             lastResult_ = "none";
             lastWho_ = "";
-            primed_ = false;
-            saveCounts();
+            saveCounts();      // the wheel stays loaded: GPRIME RESET empties it
             reply = "OK event counts cleared";
         } else reply = "ERR GEVENT NAME <text>|OPEN|CLOSE|RESET";
         return true;
@@ -865,6 +882,7 @@ void GachaModule::saveCounts() {
     p.putUInt("hits", hits_);
     p.putUInt("seq", seq_);
     p.putBool("primed", primed_);
+    p.putBool("mid", midPocket_);
     p.putUInt("area", learnedArea_);
     p.end();
 }
@@ -911,7 +929,9 @@ void GachaModule::load() {
     total_ = p.getUInt("total", 0);
     hits_ = p.getUInt("hits", 0);
     seq_ = p.getUInt("seq", 0);
-    primed_ = p.getBool("primed", false);
+    // Firmware before "primed": a machine that has given prizes is still loaded.
+    primed_ = p.getBool("primed", total_ > 0 && stock_ != 0);
+    midPocket_ = p.getBool("mid", false);
     learnedArea_ = p.getUInt("area", 0);
     p.end();
 }

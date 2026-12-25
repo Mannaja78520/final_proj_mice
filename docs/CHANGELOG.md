@@ -58,6 +58,11 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Problem:* from 25 December the Hub's New Year theme replaced the theme a web test had saved, so 8 of its 17 colour checks failed on every branch with no code change.
   - *Method:* the throwaway Hub that tests start has the seasonal schedule off. The colour limits and the theme itself are unchanged, and the check now proves it with the date 25 December passed in.
   - *By:* 2026-12-25 01:10 claude - The New Year theme no longer makes the web tests fail
+- Gacha: a stopped or jammed turn no longer makes the next prize turn twice, and the search gives up in one fixed time (#681) — `gacha`
+  - *Problem:* after STOP or a jam between magnets the next prize could move two pockets; a search that rolled off again had no overall deadline.
+  - *Method:* the board remembers pockets already advanced and a mid-pocket stop; one deadline for the whole search.
+  - *Numbers:* motion simulation only; not yet flashed to the real dispenser.
+  - *By:* 2026-12-25 11:50 claude - Gacha: a stopped or jammed turn no longer makes the next prize turn twice, and the search gives up in one fixed time
 - Share as virtual camera works in the installed Hub — `camera`
   - *Problem:* the installed Hub (MiceHub.exe) always said the virtual camera package was not installed, even when the PC had it.
   - *Method:* the Hub now loads that one package from the Python of the same version on the PC; the package is still not shipped inside the program.
