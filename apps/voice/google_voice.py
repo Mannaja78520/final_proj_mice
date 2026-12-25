@@ -30,6 +30,9 @@ VOICES = (
 )
 PROVIDER = "gemini"
 STAND_IN_NAME = "คุณพี่"
+# Forms of address: never a name by themselves (stripping "พี่" would eat words).
+HONORIFICS = frozenset(("คุณ", "คุณพี่", "คุณน้อง", "พี่", "น้อง", "ลุง", "ป้า", "อาจารย์", "ดร.",
+                        "mr", "mr.", "ms", "ms.", "mrs", "mrs.", "dr", "dr."))
 LIVE_OFF = "live speaking with Google is off, so only lines made ahead are spoken"
 # About 10 requests a minute on a free key.
 PAUSE_SECONDS = 7.0
@@ -64,16 +67,19 @@ def names_allowed(s):
 
 
 def remember(person):
-    """Every visitor name the helper handled, so it can be taken out again."""
+    """Every visitor name the helper handled, so it can be taken out again.
+    The first word is kept too: the robot often says only that ("คุณสมชาย")."""
     for name in re.split(r"\s+(?:และ|and)\s+|,\s*", str(person or "")):
-        name = name.strip()
-        if len(name) >= 2 and name != "ทุกท่าน":
-            _names.add(name)
+        words = name.split()
+        short = next((w for w in words if w.casefold() not in HONORIFICS), "")
+        for one in (name.strip(), short):
+            if len(one) >= 2 and one != "ทุกท่าน" and one.casefold() not in HONORIFICS:
+                _names.add(one)
 
 
-def strip_names(text):
-    for name in sorted(_names, key=len, reverse=True):
-        text = re.sub(r"(?:คุณพี่|คุณน้อง|คุณ|พี่|น้อง)?\s*" + re.escape(name), STAND_IN_NAME,
+def strip_names(text, names=None):
+    for name in sorted(_names if names is None else names, key=len, reverse=True):
+        text = re.sub(r"(?:(?:คุณพี่|คุณน้อง|คุณ|พี่|น้อง)\s*)?" + re.escape(name), STAND_IN_NAME,
                       text, flags=re.I)
     return text
 

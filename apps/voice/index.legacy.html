@@ -3915,6 +3915,7 @@ const _VoiceApp = class _VoiceApp extends (typeof MICE !== "undefined" && MICE.A
     if (got.code === "no_helper") return "The voice helper is not answering.";
     if (got.code === "no_key") return "Save a Gemini key under Keys first.";
     if (got.code === "already_running") return "The lines are already being made.";
+    if (got.code === "refused") return got.why || "That did not save — try again.";
     if (got.code === "google_said_no") return "Google did not make the sound: " + (got.why || "");
     return "That did not work — try again.";
   }
@@ -3973,12 +3974,17 @@ const _VoiceApp = class _VoiceApp extends (typeof MICE !== "undefined" && MICE.A
     const stat = this.$("gvStat");
     if (action !== "stop") {
       stat.textContent = "saving…";
-      const saved = await this.googleCall({ action: "save", settings: this.googleSettings() });
+      const saved = await this.googleCall({
+        action: "save",
+        settings: this.googleSettings(),
+        revision: this.profileRevision
+      });
       if (!saved.ok) {
         stat.textContent = this.googleWhy(saved);
         return;
       }
       this.cfg.google = saved.settings;
+      this.profileRevision = saved.revision || this.profileRevision;
       stat.textContent = "Saved.";
       if (action === "save") return;
     }
@@ -3991,7 +3997,17 @@ const _VoiceApp = class _VoiceApp extends (typeof MICE !== "undefined" && MICE.A
     }
     if (got.sound) {
       stat.textContent = "";
-      new Audio(URL.createObjectURL(got.sound)).play();
+      const url = URL.createObjectURL(got.sound);
+      const player = new Audio(url);
+      const freeUrl = () => URL.revokeObjectURL(url);
+      player.addEventListener("ended", freeUrl);
+      player.addEventListener("error", freeUrl);
+      try {
+        await player.play();
+      } catch (e) {
+        freeUrl();
+        stat.textContent = "The sound could not play.";
+      }
       return;
     }
     this.showGoogle(got, false);

@@ -479,9 +479,11 @@ class Speaker:
             self._style_done = {"style": skey, "how": "", "by": ""}
         prebuild = prebuild or keep
         order = [google_voice.PROVIDER] if keep else self.speak_order(skey, who)
-        if order[:1] == [google_voice.PROVIDER]:
-            order = order[:1]               # one talk, one voice: no stand-in
-            if not keep:
+        # One talk, one voice: with Google chosen (also behind a saved voice's
+        # own service) nothing further down the list stands in.
+        if order[:1] == [google_voice.PROVIDER] or google_voice.chosen(self):
+            order = order[:1]
+            if not keep and order == [google_voice.PROVIDER]:
                 got = self._google_ready(text, sty)
                 if got:
                     return got, None

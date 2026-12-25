@@ -136,6 +136,22 @@ def _names(t, brain, google, sent):
     t.ok(("ทางซ้ายค่ะ", "th") in ahead or any("ทางซ้าย" in x for x, _l in ahead),
          "saved answers are among the lines made ahead", ahead[:3])
     t.ok(not any(NAME in x for x, _l in ahead), "no name in them while names are off")
+    t.ok(any(google.STAND_IN_NAME in x and "ทางซ้าย" in x for x, _l in ahead),
+         "the form a recognised visitor hears is made ahead too", ahead[:4])
+    google.remember("Somchai Jaidee")
+    got = google.strip_names("สวัสดีคุณSomchai ครับ")
+    t.ok("Somchai" not in got, "the first word of a full name is taken out too", got)
+    google.remember("พี่ Ton")
+    t.eq(google.strip_names("พี่ไปไหน"), "พี่ไปไหน", "a form of address alone is never a name")
+    brain.cfg["use"] = {"speak": ["gemini", "edge"]}
+    real_person, real_order = brain.person, brain.speak_order
+    brain.person = lambda named: {"backup": "th-TH-PremwadeeNeural"}
+    brain.speak_order = lambda skey, who=None: ["no-such-feeling", "gemini", "edge"]
+    others = []
+    brain._edge_speak = lambda *a, **k: (others.append("edge") or b"ID3" + b"\x01" * 400, None)
+    brain.say("ประโยคของเสียงที่บันทึก", "th")
+    t.ok(not others, "Google chosen: a saved voice that is down gets no other voice", others)
+    brain.person, brain.speak_order = real_person, real_order
 
 
 def _preparing(t, google):

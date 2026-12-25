@@ -1042,7 +1042,7 @@ class VoiceHandler(BaseHTTPRequestHandler):
         return {"ok": True, "settings": google_voice.settings(b.cfg),
                 "voices": google_voice.VOICES, "chosen": google_voice.chosen(b),
                 "hasKey": bool(b.key_for(google_voice.PROVIDER)),
-                "progress": b._google_prep.view()}
+                "progress": b._google_prep.view(), **self.profile_state()}
 
     def do_google(self):
         """{action: "save", settings} | {action: "try"} |
@@ -1058,6 +1058,11 @@ class VoiceHandler(BaseHTTPRequestHandler):
         b = self.brain
         self.google_view()                  # makes the maker on first use
         if action == "save":
+            if getattr(b, "profiles", None):    # the same guard as every other save
+                try:
+                    b.profiles.check(req)
+                except ProfileError as exc:
+                    return self._json({"ok": False, "code": "refused", "why": str(exc)}, 409)
             fresh = dict(b.cfg)
             fresh["google"] = google_voice.settings({"google": req.get("settings") or {}})
             try:
@@ -1240,6 +1245,7 @@ class VoiceHandler(BaseHTTPRequestHandler):
         if not text:
             return self._json({"ok": False, "error":
                                "there was nothing to speak"}, 400)
+        google_voice.remember(req.get("person"))    # a greeting says whose name it carries
         try:
             voice_name = str(req.get("voice") or "").strip()
             if req.get("agree"):

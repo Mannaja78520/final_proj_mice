@@ -319,6 +319,13 @@ class Answerer:
                 ans = (item.get(key) or "").strip()
                 if ans:
                     out.append((self.manner_saved(ans, lang), lang))
+                    if not google_voice.names_allowed(google_voice.settings(self.cfg)):
+                        # What a recognised visitor will hear: the same answer with
+                        # the stand-in where the name would be.
+                        token = "Qzxv"
+                        named = self.manner_saved(personalize_answer(
+                            ans, token, lang=lang, address=self.address_words()), lang)
+                        out.append((google_voice.strip_names(named, [token]), lang))
         _key, sty = self.style_choice()
         if (sty.get("answer") or {}).get("lines"):
             keep, me, _w = self.manner_answer("th")

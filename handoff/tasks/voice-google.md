@@ -5,7 +5,7 @@ Owner: claude
 Kind: project
 Conversation:
 Lease-until:
-Status: in progress
+Status: doing
 Waiting-for:
 Updated: 2026-12-25 06:56 +0700
 Branch: claude/voice-google-1225
@@ -22,7 +22,14 @@ The owner can easily use a Google AI Studio voice, live or with lines made ahead
 - 2026-12-25: keys stay on this PC, never in git or logs; the owner creates the key; a stand-in server until a key exists.
 
 ## Doing now
-QC and pull request, stacked on claude/voice-from-file-1225.
+Plan (file: why; how it is checked):
+- `apps/voice/google_voice.py`: new; settings, name removal before sending, lines made ahead; `check_voice_google` with a stand-in server.
+- `apps/voice/speaker.py`, `apps/voice/providers.py`, `apps/voice/service.py`, `apps/voice/answerer.py`, `apps/voice/face_link.py`: use it; live speaking and names are off until the admin turns them on; no voice change in the middle of a conversation.
+- `main_python/hub_auth.py`: `/api/voice/google` needs sign-in.
+- `apps/voice/app.js`, `apps/voice/index.template.html`, `apps/voice/style.css`, built `apps/voice/index.html`, `apps/voice/index.legacy.html`: the Google card; the played sound is freed after use.
+- `apps/voice/lang/th.json`, `apps/voice/lang/ja.json`, `apps/voice/lang/zh.json`, `apps/voice/help/en.html`, `apps/voice/help/th.html`, `apps/voice/help/ja.html`, `apps/voice/help/zh.html`: four languages and Help.
+- `qc/checks/check_voice_google.py`, `qc/checks/check_voice_styles.py`: the checks.
+- `docs/changelog/entries/2026-12-25-voice-google.md`, `docs/changelog/looks/voice-google-1225.json`, `docs/CHANGELOG.md`, `docs/systems/app-voice.md`, `docs/systems/qc.md`: records and maps.
 
 ## File status
 | File | Change | State | Verification | Commit |
@@ -41,7 +48,16 @@ QC and pull request, stacked on claude/voice-from-file-1225.
 - Code, UI, 4-language help; stand-in test passes.
 
 ## Next
-Stopped 2026-12-25 09:15 because the owner is shutting the laptop down. Committed locally, not pushed (changed QC is red: 8 failures). After voice-from-file lands: merge it, fix the failures, QC, push, PR.
+QC, look again, second AI review, push, pull request.
 
 ## Blocked
 - A real Google key (owner) for the live proof only.
+
+## Plan review
+- Round 1, claude: CHANGES
+  - 1. **Name leak, short names:** `google_voice.remember()` stores the full name ("Somchai Jaidee"), but `format_multi_person` (`answerer.py:52-56`) speaks only the first word. `strip_names` looks for the full name, so "คุณSomchai" goes to Google on a free key. This happens with a full `person` in `/ask`, or a `callAs` of two words. Fix: also remember `short_person_name(n)`. The test misses this because `NAME` has no space.
+  - 2. **Name leak, Hub greetings:** `apps/faces/rules.py:215` posts the greeting to `/api/speak`, then `hub_speak.py:415` sends plain text to `/say`. No name is passed, and `_names` is only in memory. After a helper restart, or before any face lookup in the helper, the name goes to Google when live is on. Fix: pass the names with the line. Test a fresh process with `_names` empty.
+  - 3. **Made-ahead answers stay silent for recognised visitors:** `_ask` (`service.py:954`) adds the name to a saved answer, and `strip_names` turns it into "คุณพี่ครับ …". `lines_to_make` (`answerer.py:316-321`) makes only the plain answer, so the kept file is not found. With live off (the default), nothing is spoken. Fix: also make the "คุณพี่" form, or speak the plain answer. Test `/ask` with a person, then `/say`.
+  - 4. **Google save breaks the next normal save:** `do_google` "save" rewrites `voice.json`, which changes `profiles.revision()`, but `google_view()` returns no revision and `app.js:3569` updates only `cfg.google`. The next `postConfig` gets 409 "This character changed elsewhere", also after Listen or Make. Fix: return `profile_state()` and set `profileRevision`. The save also skips `profiles.check`, so an old tab can overwrite another character's Google settings. `_http` runs without profiles, so it misses both.
+  - 5. **"One talk, one voice" is not held for a saved `person:` voice:** `speak_order` puts the feeling service first, so the `order[:1]` cut at `speaker.py:482` does not apply. If the feeling service is down, the line can fall through Google to Edge or Windows. Fix: use `google_voice.chosen(self)` for the cut, and add a test.
+  - (a fresh chat of the writer's own AI: no other one was free)
