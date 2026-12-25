@@ -352,8 +352,9 @@ def plan(lib, fit, text, lang="", manner="", event="", ms=0, seed=None, extra=No
     placed, free = [], -gap                 # a gesture on the very first word is fine
     n = max(1, len(text))
     # a prepared line names its own gesture: it starts the answer
-    if first and variant(first):
-        placed.append({"at": 0.0, "vid": variant(first), "word": ""})
+    opener = variant(first) if first else None
+    if opener:
+        placed.append({"at": 0.0, "vid": opener, "word": ""})
         free = length(placed[0]["vid"])
     # every gesture's words take their place, fitted or not: a word inside a
     # longer one belongs to the longer one even when that gesture is left out

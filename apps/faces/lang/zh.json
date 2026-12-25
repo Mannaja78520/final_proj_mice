@@ -1,5 +1,11 @@
 {
  "strings": {
+  "Face pictures from these cameras": "这些摄像头的人脸照片",
+  "Off: the face app looks and keeps no picture. On: it may keep pictures of the faces it sees.": "关闭：人脸应用只查看，不保存照片。开启：它可以保存所看到人脸的照片。",
+  "Let the face app keep pictures from": "允许人脸应用保存此摄像头的照片：",
+  "Saved.": "已保存。",
+  "Sign in on the hub page first.": "请先在中心页面登录。",
+  "Not saved: the face helper is not running.": "未保存：人脸助手没有运行。",
   "the face app that knows who is here": "识别谁在这里的人脸应用",
   "Reconize runs beside MICE on this PC. It watches the cameras and knows who is who; the rig follows it.": "Reconize 与 MICE 在这台电脑上一起运行。它看摄像头并认出每个人,机器人会跟随。",
   "Check it is running": "检查是否在运行",

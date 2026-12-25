@@ -1,5 +1,11 @@
 {
  "strings": {
+  "Face pictures from these cameras": "Face pictures from these cameras",
+  "Off: the face app looks and keeps no picture. On: it may keep pictures of the faces it sees.": "Off: the face app looks and keeps no picture. On: it may keep pictures of the faces it sees.",
+  "Let the face app keep pictures from": "Let the face app keep pictures from",
+  "Saved.": "Saved.",
+  "Sign in on the hub page first.": "Sign in on the hub page first.",
+  "Not saved: the face helper is not running.": "Not saved: the face helper is not running.",
   "the face app that knows who is here": "the face app that knows who is here",
   "Reconize runs beside MICE on this PC. It watches the cameras and knows who is who; the rig follows it.": "Reconize runs beside MICE on this PC. It watches the cameras and knows who is who; the rig follows it.",
   "Check it is running": "Check it is running",

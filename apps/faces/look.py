@@ -1,7 +1,7 @@
 """The rig's own cameras, asked who is standing there (system A13-2).
 
 Brief section 3: an ESP32-CAM board finds people by sending frames to the
-face app's POST /api/look, which keeps nothing. The HUB sends, not the board:
+face app's POST /api/look, which keeps no picture. The HUB sends, not the board:
 their server listens on this PC only, the board takes one stream and four
 connections, and the hub already holds that one stream (cam_relay.py). So
 this reads the hub's relay of the board and passes the newest frame on.
@@ -16,8 +16,10 @@ THE RULES THE BRIEF SET, each held here:
 * 429 drops the frame, 503 waits for their model, 401 logs in again;
   a 429 that keeps coming backs off (their model was busy for over a
   minute on the PC, 2026-10-15 - asking 4 times a second only added load);
-* an answer that does not say "kept": false STOPS this camera for good -
-  their disk filling with frames is what this whole route exists to prevent.
+* every frame says keep=false, unless an admin switched pictures on for this
+  camera (Faces page). With the switch off, an answer that does not say
+  "kept": false STOPS this camera for good - their disk filling with frames
+  is what this whole route exists to prevent.
 Until their /openapi.json lists /api/look, nothing is sent at all.
 """
 import sys
@@ -196,8 +198,11 @@ class Looker:
 
     def step(self, seen):
         """-> (seen, seconds to wait before the next round)."""
+        keep = self.camera in getattr(self.state, "kept_cameras", list)()
         if self.stopped:
-            return seen, self.idle
+            if not keep:
+                return seen, self.idle
+            self.stopped = False          # an admin has now allowed pictures
         entry = self.state.entry()
         ok, why = friend_api.offers(entry, "look")
         if not ok:
@@ -225,7 +230,10 @@ class Looker:
             self._say("no login", why)
             return seq, 5.0
         began = time.time()
-        got, faces, detail = friend_api.look(entry, token, jpeg, self.camera)
+        # Asked again: waiting for the frame and the login takes seconds, and the
+        # switch may have been turned off meanwhile.
+        keep = self.camera in getattr(self.state, "kept_cameras", list)()
+        got, faces, detail = friend_api.look(entry, token, jpeg, self.camera, keep=keep)
         self.status["sent"] += 1
         if got != "busy":
             # Any other answer ends a busy run. Only the refusals reset it
@@ -242,7 +250,8 @@ class Looker:
             self.stopped = True
             getattr(self.frames, "rest", lambda: None)()
             self._say("stopped", "the face app did not promise to keep nothing, so "
-                                 "this camera sends no more pictures until the watcher restarts")
+                                 "this camera sends no more pictures until it is ticked on the "
+                                 "Faces page or the watcher restarts")
             return seq, self.idle
         if got == "login":
             self.state.invalidate_token(token)
@@ -281,16 +290,20 @@ def sync(state, hub, every=10.0, ask=None, stream="", port=0):
     """Follow the Cameras page (user 2026-11-23): a camera switched on there for
     face recognition starts being looked at within `every` seconds, and one
     switched off is let go - no restart of this watcher. Cameras named in
-    config/faces.json look.cameras stay as they are. `ask(hub)` -> [{name, dev}]
-    is the hub's GET /api/cameras?face=1 (a check swaps it)."""
+    config/faces.json look.cameras stay as they are. `ask(hub)` -> [{name, dev,
+    first}] is the switched-on part of the hub's GET /api/cameras (a check swaps
+    it). `first` marks the PC camera that a fixed "pc:" already opens: looking
+    at it again under its own name sends every frame twice."""
     import json
     import urllib.request
 
     def from_hub(h):
         target = peers.where(h, "camera")
-        with urllib.request.urlopen(target.rstrip("/") + "/api/cameras?face=1", timeout=5) as r:
-            return [{"name": c["name"], "dev": c["dev"]}
-                    for c in json.loads(r.read().decode()).get("cameras") or []]
+        with urllib.request.urlopen(target.rstrip("/") + "/api/cameras", timeout=5) as r:
+            cameras = json.loads(r.read().decode()).get("cameras") or []
+        first = next((c["dev"] for c in cameras if str(c.get("dev")).startswith("pc:")), "")
+        return [{"name": c["name"], "dev": c["dev"], "first": c["dev"] == first}
+                for c in cameras if c.get("face")]
 
     mine = {}                                  # dev -> Looker started here
     fixed = {c.get("dev") for c in state.look.get("cameras") or []}
@@ -302,6 +315,8 @@ def sync(state, hub, every=10.0, ask=None, stream="", port=0):
             want = {c["dev"]: c for c in (ask or from_hub)(hub) if c.get("dev") and c.get("name")}
         except Exception:                                    # noqa: BLE001
             return                              # the hub is away: keep what runs
+        if "pc:" in fixed:
+            want = {dev: c for dev, c in want.items() if not c.get("first")}
         target = peers.where(hub, "camera") if ask is None else hub
         for dev, c in want.items():
             if dev not in mine and dev not in fixed:

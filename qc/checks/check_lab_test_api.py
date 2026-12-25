@@ -97,7 +97,7 @@ def run(t):
             t.ok(expected_noncam <= hub_tests,
                  "hub_api_apps._lab_catalog() finds bundled lab_tests.d when _hub.DATA is empty")
 
-    # Verify MICEHub.spec bundles config, tools/lab_noncam.py, and tools/lab_tests.
+    # Verify MICEHub.spec bundles config, tools/lab_noncam.py, tools/board_login.py, and tools/lab_tests.
     spec = (F.CODE / "MICEHub.spec").read_text(encoding="utf-8")
-    t.ok('"config"' in spec and '"lab_noncam.py"' in spec and '"lab_tests"' in spec,
-         "MICEHub.spec bundles config, tools/lab_noncam.py, and tools/lab_tests")
+    t.ok('"config"' in spec and '"lab_noncam.py"' in spec and '"board_login.py"' in spec and '"lab_tests"' in spec,
+         "MICEHub.spec bundles config, tools/lab_noncam.py, tools/board_login.py, and tools/lab_tests")

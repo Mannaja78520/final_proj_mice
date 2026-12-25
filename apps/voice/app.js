@@ -2067,6 +2067,7 @@ static langName(code){
     fetch("/api/list?kind=sequences").then(x => x.json()).catch(() => null),
   ]);
   if (!c || !c.ok) return;                 // the down-card already explains
+  this.resetImport();                      // added voices belong to one character
   const snapshot = profiles?.config ? profiles : c;
   this.cfg = snapshot.config;
   if (this.$("gestOn") && this.cfg.gestures) this.$("gestOn").checked = this.cfg.gestures.on !== false;
@@ -2749,6 +2750,8 @@ static SAMPLES = {
     // Pressed at once: a first-time sound takes seconds to make, and a button
     // that shows nothing gets clicked again (user 2026-12-25).
     p.onclick = () => {
+      // a second click would end the first and show ▶ while still making
+      if (p.classList.contains("busy")) return;
       p.classList.add("busy"); p.textContent = "…"; p.setAttribute("aria-busy", "true");
       const done = () => { p.classList.remove("busy"); p.textContent = "▶"; p.setAttribute("aria-busy", "false"); };
       Promise.resolve(o.tryIt()).then(done, done);
@@ -2788,14 +2791,35 @@ static SAMPLES = {
   // helper keeps each sound, so the press then plays at once.
   warmQuick(overs){
   this.warmed = this.warmed || {};
+  // Only once the tiles are really on screen: a page opened to talk must not
+  // make samples (and start the feeling voice on the GPU) nobody will press.
+  const box = this.$("toneTiles");
+  if (box && window.IntersectionObserver && !this.seenTiles) {
+    (this.warmPending = this.warmPending || []).push(...overs);
+    if (!this.warmWatch) {
+      this.warmWatch = new IntersectionObserver(seen => {
+        if (!seen.some(e => e.isIntersecting)) return;
+        this.seenTiles = true;
+        this.warmWatch.disconnect();
+        this.warmQuick(this.warmPending.splice(0));
+      });
+      this.warmWatch.observe(box);
+    }
+    return;
+  }
   overs.forEach(over => {
+    // this PC's own voices are warmed only while their program is running:
+    // making a sample must not start it on the GPU
+    if (over.voice && !Object.values(this.styleUp || {}).some(Boolean)) return;
     const q = this.quickBody(over);
-    const body = JSON.stringify(Object.assign({text: q.text, lang: q.lang}, q.t));
+    // prebuild: a sample made ahead never spends a small daily allowance
+    const body = JSON.stringify(Object.assign({text: q.text, lang: q.lang, prebuild: true}, q.t));
     if (this.warmed[body]) return;
     this.warmed[body] = true;
-    this.warming = (this.warming || Promise.resolve()).then(() => fetch("/api/voice/say", {
+    this.warming = (this.warming || Promise.resolve()).then(() => !this.warmOff && fetch("/api/voice/say", {
       method: "POST", headers: {"Content-Type": "application/json"}, body,
-    }).then(r => { if (!r.ok) delete this.warmed[body]; return r.blob(); })
+    }).then(r => { if (r.status === 401) this.warmOff = true;   // not logged in: ask no more
+                  if (!r.ok) delete this.warmed[body]; return r.blob(); })
       .catch(() => { delete this.warmed[body]; }));
   });
 }
@@ -2818,7 +2842,16 @@ static SAMPLES = {
 }
 
   // ---- a voice added from a file (voice_import.py) ----
-  importWhy(code){
+  resetImport(){
+    this.voicesLoaded = false;
+    this.importId = null;
+    if (!this.$("addVoice")) return;
+    this.$("importReview").hidden = true;
+    this.$("importStat").textContent = "";
+    this.listImports();
+  }
+
+  importWhy(code, said){
     return ({
       login: "Sign in first.", unreadable: "This file could not be read as sound.",
       too_big: "Choose a file smaller than 64 MB.", too_short: "There is not enough clear speech. Use at least 10 seconds.",
@@ -2828,7 +2861,8 @@ static SAMPLES = {
       no_consent: "Tick the box first.", need_names: "Write a name for the voice and whose voice it is.",
       need_gender: "Choose how its words end.", not_found: "That file is gone. Check it again.",
       this_pc_only: "This works only through the hub on this PC.",
-    })[code] || "That did not work.";
+      default_character: "Default is kept safe. Choose another character first.",
+    })[code] || said || "That did not work.";
   }
 
   async importCall(url, options){
@@ -2846,10 +2880,11 @@ static SAMPLES = {
     const file = this.$("voiceFile").files[0], stat = this.$("importStat");
     this.$("importReview").hidden = true;
     if (!file) { stat.textContent = "Choose a sound file first."; return; }
+    if (file.size > 64 * 1048576) { stat.textContent = this.importWhy("too_big"); return; }
     stat.textContent = "Listening to the file…";
     const r = await this.importCall("/api/voice/import?step=check", {method: "POST", body: file,
                                     headers: {"Content-Type": "application/octet-stream"}});
-    if (!r.ok) { stat.textContent = this.importWhy(r.code); return; }
+    if (!r.ok) { stat.textContent = this.importWhy(r.code, r.error); return; }
     this.importId = r.id;
     stat.textContent = "";
     this.$("importPreview").src = "/api/voice/import/preview?id=" + encodeURIComponent(r.id);
@@ -2880,7 +2915,7 @@ static SAMPLES = {
                             owner: this.$("importOwner").value, gender: this.$("importGender").value,
                             consent: this.$("importConsent").checked})});
     this.importReady();
-    if (!r.ok) { stat.textContent = this.importWhy(r.code); return; }
+    if (!r.ok) { stat.textContent = this.importWhy(r.code, r.error); return; }
     stat.textContent = "Saved. The new voice is in the list above.";
     this.$("importReview").hidden = true;
     this.$("voiceFile").value = "";
@@ -2899,7 +2934,7 @@ static SAMPLES = {
       list.appendChild(li);
       return li;
     };
-    if (!r.ok) { line(this.importWhy(r.code)); return; }
+    if (!r.ok) { line(this.importWhy(r.code, r.error)); return; }
     if (!r.voices.length) line("No voice has been added yet.");
     r.voices.forEach(v => {
       const li = line("");
@@ -2916,7 +2951,7 @@ static SAMPLES = {
     if (!confirm("Delete this voice and its sound from this PC?")) return;
     const r = await this.importCall("/api/voice/import?step=delete", {method: "POST",
       headers: {"Content-Type": "application/json"}, body: JSON.stringify({id: voice.id})});
-    if (!r.ok) this.$("importStat").textContent = this.importWhy(r.code);
+    if (!r.ok) this.$("importStat").textContent = this.importWhy(r.code, r.error);
     this.voicesChanged();
   }
 
@@ -3692,6 +3727,7 @@ static SAMPLES = {
     this.initialized = true;
     document.addEventListener("input", event => {
       const pane = event.target.closest?.("[data-pane]");
+      if (event.target.closest?.("#addVoice")) return;      // saved by its own button
       if (pane && pane.dataset.pane !== "answers" && !event.target.id?.startsWith("profile")) this.profileDirty = true;
     });
     const keep = (key, fallback) => {

@@ -102,6 +102,9 @@ dist/*.json
 # which face-count milestones fired today (apps/faces/rules.py Milestones)
 main_python/faces_fired.json
 main_python/faces_fired.tmp
+main_python/faces_keep.tmp
+main_python/faces_keep.json
+main_python/faces_keep.tmp
 
 # Photos for tools/face_photo_test.py: real faces never go in git (public repo)
 _photo_test/

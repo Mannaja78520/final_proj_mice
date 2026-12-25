@@ -586,6 +586,11 @@ def web_page_refused(headers):
         return "the voice helper answers only by IP address or localhost"
 
 
+# One add-a-voice step at a time: a second Check would delete the first one's
+# waiting files. Its own lock, so conversations are never held up by it.
+_IMPORT_LOCK = threading.Lock()
+
+
 class VoiceHandler(BaseHTTPRequestHandler):
     brain = None                                    # set in main()
 
@@ -803,13 +808,20 @@ class VoiceHandler(BaseHTTPRequestHandler):
         self.brain.maybe_reload()
         return self._json({"ok": True, **self.profile_state()})
 
-    @guarded
     def do_POST(self):                              # noqa: N802
+        if urlparse(self.path).path == "/import":
+            # minutes of work: holding the character lock would stop every question
+            # as soon as anything waited for a switch, so do_import takes it briefly
+            return None if self.refuse_web() else self.do_import()
+        return self._guarded_post()
+
+    @guarded
+    def _guarded_post(self):
         # idle unload (apps/voice/idle_unload.py): a request in flight keeps the models; the first
         # one after a sleep is the one that wakes them and gets its cost measured
         idle = getattr(self.brain, "idle_unload", None)
         path = urlparse(self.path).path
-        counted = bool(idle) and path not in ("/unload", "/stop", "/config", "/faq", "/keys", "/first", "/import", "/google")
+        counted = bool(idle) and path not in ("/unload", "/stop", "/config", "/faq", "/keys", "/first", "/google")
         if counted:
             idle.request_start(path)
         try:
@@ -835,8 +847,6 @@ class VoiceHandler(BaseHTTPRequestHandler):
             return self.do_keys()
         if path == "/google":
             return self.do_google()
-        if path == "/import":
-            return self.do_import()
         if path == "/transcribe":
             return self.do_transcribe()
         if path == "/first":
@@ -959,6 +969,13 @@ class VoiceHandler(BaseHTTPRequestHandler):
                 if getattr(self.brain, "profiles", None):
                     out["profile"] = self.brain.profiles.active
                 return self._answer(out)
+            # Grey zone: close enough to suspect, not close enough to trust.
+            # Asking again beats a confident wrong answer to a visitor.
+            again = float(self.brain.cfg.get("faqAskAgain", 0))
+            if again and score >= again:
+                return self._json({"ok": False, "repeat": True, "score": score,
+                                   "error": "I am not sure I heard that right "
+                                            "- say it again"})
             # Small talk under a manner with prepared lines: no model, no wait.
             line = self.brain.teasing_line(question, person, eff_lang)
             if line:
@@ -969,13 +986,6 @@ class VoiceHandler(BaseHTTPRequestHandler):
                 if person:
                     out["person"] = person
                 return self._answer(out)
-            # Grey zone: close enough to suspect, not close enough to trust.
-            # Asking again beats a confident wrong answer to a visitor.
-            again = float(self.brain.cfg.get("faqAskAgain", 0))
-            if again and score >= again:
-                return self._json({"ok": False, "repeat": True, "score": score,
-                                   "error": "I am not sure I heard that right "
-                                            "- say it again"})
             def early(first, voice):
                 self.brain.firsts.give(rid, first, eff_lang, voice)
                 self.brain.pre_speak(first, eff_lang, voice=voice)    # its sound starts now too
@@ -1106,6 +1116,17 @@ class VoiceHandler(BaseHTTPRequestHandler):
             return self._json({"ok": False, "code": str(e)}, 404)
         self._audio(body)
 
+    @guarded
+    def import_place(self):
+        """The chosen character's imports, or None with the refusal already sent."""
+        store = getattr(self.brain, "profiles", None)
+        if store and store.active.lower() == "default":
+            return self._json({"ok": False, "code": "default_character"}, 409)
+        try:
+            return self.imports()
+        except voice_import.Refused as e:
+            return self._json({"ok": False, "code": str(e)}, 400)
+
     def do_import(self):
         """?step=check (the file as the body) | save | delete (JSON)."""
         length = int(self.headers.get("Content-Length") or 0)
@@ -1117,17 +1138,21 @@ class VoiceHandler(BaseHTTPRequestHandler):
             return self._json({"ok": False, "code": "too_big"}, 400)
         step = parse_qs(urlparse(self.path).query).get("step", [""])[0]
         body = self.rfile.read(length) if length else b""
+        place = self.import_place()
+        if place is None:
+            return None
         try:
-            if step == "check":
-                return self._json(dict({"ok": True}, **self.imports().check(body)))
-            req = json.loads(body.decode("utf-8") or "{}")
-            if step == "save":
-                ident = self.imports().save(req.get("id"), req.get("name"), req.get("owner"),
-                                            req.get("gender"), req.get("consent"))
-                return self._json({"ok": True, "id": ident})
-            if step == "delete":
-                self.imports().delete(req.get("id"))
-                return self._json({"ok": True})
+            with _IMPORT_LOCK:
+                if step == "check":
+                    return self._json(dict({"ok": True}, **place.check(body)))
+                req = json.loads(body.decode("utf-8") or "{}")
+                if step == "save":
+                    ident = place.save(req.get("id"), req.get("name"), req.get("owner"),
+                                                req.get("gender"), req.get("consent"))
+                    return self._json({"ok": True, "id": ident})
+                if step == "delete":
+                    place.delete(req.get("id"))
+                    return self._json({"ok": True})
             return self._json({"ok": False, "code": "unreadable"}, 400)
         except voice_import.Refused as e:
             return self._json({"ok": False, "code": str(e)}, 400)
@@ -1237,7 +1262,8 @@ class VoiceHandler(BaseHTTPRequestHandler):
                 text, req.get("lang") or "", voice=voice_name,
                 rate=(str(req["speed"]) if req.get("speed") is not None else None),
                 pitch=(str(req["pitch"]) if req.get("pitch") is not None else None),
-                **({"style": str(req["style"])} if req.get("style") is not None else {}))
+                **({"style": str(req["style"])} if req.get("style") is not None else {}),
+                **({"prebuild": True} if req.get("prebuild") is True else {}))
         except Exception as e:                      # noqa: BLE001
             return self._json({"ok": False,
                                "error": "speaking failed: %s: %s"

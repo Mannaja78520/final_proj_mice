@@ -42,6 +42,9 @@ def topic_of(text, data=None):
     if any(w.lower() in said for w in data.get("never") or []):
         return None
     for topic in data.get("topics") or []:
+        # thanks / bye open or close longer sentences, so they keep a short limit
+        if len(said) > int(topic.get("maxChars") or len(said)):
+            continue
         if any(w.lower() in said for w in topic.get("match") or []):
             return topic
     return None

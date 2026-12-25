@@ -213,4 +213,7 @@
   <div class="f"><h3>游戏和拍照亭共用一个地点<span class="tag t-new">new</span></h3>
     <p>在 Reconize 中设置每个摄像头的地点（CCTV 页面的 <b>Places and linked apps</b>）。游戏或拍照亭按地点查询：在 <code>/api/faces/present</code> 后加上 <code>?zone=Central%20hall</code>。多个程序可以同时查询同一地点，每个程序也可以单独使用。<code>/api/faces/zones</code> 列出所有地点。需要支持地点设置的 Reconize 版本。</p>
   </div>
+  <div class="f"><h3>来自摄像头的人脸照片<span class="tag t-new">new</span></h3>
+    <p>在 Reconize 中设置的摄像头会被查看，但<b>不保存人脸照片</b>。如要让人脸应用保存某个摄像头的照片，请在 Faces 页面打开<b>机器人在跟随吗?</b>标签页，在<b>这些摄像头的人脸照片</b>下勾选该摄像头（需要登录）。勾选之前，每个摄像头都是关闭的。人脸应用仍会保存人脸特征数值，以便给同一位客人相同的代号。</p>
+  </div>
 </section>

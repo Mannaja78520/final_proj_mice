@@ -30,6 +30,7 @@ A `-` in the table means the code has no comment for that URL yet.
 | GET | `/api/cameras/health` | - | - | hub_api_cameras.py |
 | GET | `/api/cameras/kinds` | - | - | hub_api_cameras.py |
 | GET | `/api/cameras/live` | - | - | hub_api_cameras.py |
+| GET | `/api/cameras/people` | - | - | hub_api_cameras.py |
 | GET | `/api/cameras/remove` | - | - | hub_api_cameras.py |
 | GET | `/api/cameras/turn` | - | - | hub_api_cameras.py |
 | GET | `/api/cameras/use-old` | - | - | hub_api_cameras.py |
@@ -50,6 +51,7 @@ A `-` in the table means the code has no comment for that URL yet.
 | GET | `/api/faces/enroll` | - | - | hub_api_faces.py |
 | GET | `/api/faces/enroll/check` | - | alias | hub_api_faces.py |
 | GET | `/api/faces/enroll/link` | - | - | hub_api_faces.py |
+| GET | `/api/faces/keep` | - | - | hub_api_faces.py |
 | GET | `/api/faces/present` | - | - | hub_api_faces.py |
 | GET | `/api/faces/start` | - | only | hub_api_faces.py |
 | GET | `/api/faces/state` | - | - | hub_api_faces.py |

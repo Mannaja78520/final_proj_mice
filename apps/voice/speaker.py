@@ -173,8 +173,9 @@ class Speaker:
         # whole sentence, so the choice is a voice, not a language.
         # The scenario's own voice first, then the one-voice-for-everything,
         # then the per-language map.
-        one = (self.active_scenario().get("voice")
-               or str(tcfg.get("oneVoice") or "").strip())
+        # A saved voice that is gone (deleted, or switched off) is not chosen.
+        gone = lambda n: n.startswith("person:") and not self.person(n)
+        one = self.chosen_voice()
         if one:
             return one, one
         # Nobody chose one, but this line is in two languages at once. A voice
@@ -196,7 +197,17 @@ class Speaker:
             return None, ("no voice named for language %r - add one under "
                           "tts in config/voice.json" % (lang or "?"))
         name = str(voices[lang]).strip()
+        if gone(name):
+            name = voice_import.BACKUP["female"] if lang == "th" else ""
         return (name or "<windows default %s>" % lang), name
+
+    def chosen_voice(self):
+        """The one voice picked for every language and still there, or ""."""
+        for name in (self.active_scenario().get("voice"), (self.cfg.get("tts") or {}).get("oneVoice")):
+            name = str(name or "").strip()
+            if name and (not name.startswith("person:") or self.person(name)):
+                return name
+        return ""
 
     def split_voice(self, lang, first):
         """(ok, voice) for an answer said in two parts that starts with `first`.
@@ -208,7 +219,7 @@ class Speaker:
         two languages, the whole does too: ok, and that voice, which the rest
         must be said in; else the rest could still change it: not ok."""
         tcfg = self.cfg.get("tts") or {}
-        if self.active_scenario().get("voice") or str(tcfg.get("oneVoice") or "").strip():
+        if self.chosen_voice():
             return True, ""
         own, _name = self.resolve_voice(lang)
         mixed = self.mixed_voice((lang or "").strip() or self.main_language())
@@ -694,15 +705,17 @@ class Speaker:
             return "", {}
         # A character's snapshot may predate the manner's `answer` (found
         # 2026-12-25: the playful wording never reached this PC). An "answer": {}
-        # of its own still switches it off.
-        if "answer" not in entry:
+        # of its own still switches it off; one with only some keys gets the rest.
+        own = entry.get("answer")
+        if own != {}:
             try:
                 shipped = registry.load(self._m().CODE / "config" / "voice_styles.json") or {}
             except (OSError, ValueError):
                 shipped = {}
             got = ((shipped.get("styles") or {}).get(key) or {}).get("answer")
             if got:
-                entry = dict(entry, answer=got)
+                newer = {k: v for k, v in got.items() if k in ("lines", "pronounByGender")}
+                entry = dict(entry, answer=dict(newer, **own) if own else got)
         return key, entry
 
     def speak_order(self, skey, who=None):

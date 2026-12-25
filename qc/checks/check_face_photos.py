@@ -30,6 +30,7 @@ def run(t):
     spec.loader.exec_module(tool)
     tmp = tempfile.mkdtemp(prefix="mice_photos_qc_")
     old_login = os.environ.get("MICE_FACES_LOGIN")
+    old_keep = os.environ.get("MICE_FACES_KEEP")
     fake, st, env, photos = tool.fake_rig(tmp)
     try:
         result = tool.run(photos, st, env, tmp)
@@ -40,6 +41,10 @@ def run(t):
             os.environ.pop("MICE_FACES_LOGIN", None)
         else:
             os.environ["MICE_FACES_LOGIN"] = old_login
+        if old_keep is None:
+            os.environ.pop("MICE_FACES_KEEP", None)
+        else:
+            os.environ["MICE_FACES_KEEP"] = old_keep
     lines = []
     tool.report(result, lines.append)
     rows = {r["kind"]: r for r in result["rows"]}

@@ -1,11 +1,13 @@
-"""No hard task merges before an AI of another vendor has read its change (user 2026-12-23).
+"""No hard task merges before another AI has read its change (user 2026-12-23, 2026-12-25).
 
 The rules asked for an independent review of hard work, but nothing started one: a hard PR merged as
 soon as GitHub was green. Now AI Watch holds the PR of a tracked hard / architect task as a draft (GitHub does
-not merge drafts), asks another vendor's advisor to read the diff (read only), and then
+not merge drafts), asks an advisor to read the diff (read only), and then
 - APPROVE  -> marks the PR ready; the normal auto-merge goes on
 - CHANGES  -> writes the findings into the task file and sends the writer back to them
-- nobody of another vendor is free -> the PR waits as a draft; that is never a pass
+- nobody can read it -> the PR waits as a draft; that is never a pass
+Another vendor reads it when one is free. If none is, the strongest AI of the writer's own vendor does, in a
+fresh chat that knows nothing of the work and has the role of an expert who argues against it.
 The verdict belongs to the changed lines, so merging main into the branch does not ask for a new review.
 Settings: config/ai_agents.json `review`, and the `review` argv of each agent.
 """
@@ -68,6 +70,7 @@ class ReviewGate:
         self.minutes = float(cfg.get("timeout_minutes", 20))
         self.retry_minutes = float(cfg.get("retry_minutes", 30))
         self.max_rounds = int(cfg.get("max_rounds", 3))
+        self.strongest = list(cfg.get("own_vendor_order") or ())
         self.gh = _gh
 
     # ---- which work, which change ---------------------------------------------------
@@ -163,10 +166,14 @@ class ReviewGate:
         wrote = list(dict.fromkeys((job.get("writers") or []) + [job["agent"]]))
         free = [a for a in reg.prefer_order("hard")
                 if "review" in (reg.get(a) or {}) and a not in r.get("failed", [])
-                and reg.takes(a, "reviewer", job["agent"])
+                and reg.takes(a, "reviewer")
                 and self.d._is_ready(a, now, quotas) and self.d.has_capacity(a, now, quotas, name + "-review", "normal")]
-        # after a hand-over two vendors wrote it: one that wrote nothing goes first
-        return next((a for a in free if not any(reg.same_vendor(a, w) for w in wrote)), free[0] if free else None)
+        # one that wrote nothing, then one that wrote only before a hand-over, then a fresh chat of the writer's own
+        def rank(a):
+            own = reg.same_vendor(a, job["agent"])
+            strong = self.strongest.index(a) if own and a in self.strongest else len(self.strongest)
+            return own, any(reg.same_vendor(a, w) for w in wrote), strong
+        return min(free, key=rank, default=None)
 
     def _begin(self, name, job, mark, now, quotas):
         d, r = self.d, job["review"]
@@ -174,7 +181,7 @@ class ReviewGate:
         if not agent:
             if r.get("nobody") != mark:
                 r["nobody"] = mark
-                d.event("NO_INDEPENDENT_REVIEW %s: no AI of another vendor than %s is free; its PR waits as a draft"
+                d.event("NO_INDEPENDENT_REVIEW %s: no AI is free to read the change of %s; its PR waits as a draft"
                         % (name, job["agent"]))
             failed_at = r.get("failed_at")
             if failed_at and now - dt.datetime.fromisoformat(failed_at) >= dt.timedelta(minutes=self.retry_minutes):
@@ -197,10 +204,12 @@ class ReviewGate:
             d.event("REVIEW_FAILED %s: %s did not start: %s" % (name, agent, e))
             return []
         d._procs[name + "-review"] = proc
+        d.hold_round(agent, "normal", now)
         r.update(agent=agent, pid=getattr(proc, "pid", None), log=str(log), at=_iso(now), reading=mark,
                  born=self.procs.born(getattr(proc, "pid", None)))
         r.pop("nobody", None)
-        d.event("REVIEW %s: %s reads the change of %s" % (name, agent, job["agent"]))
+        own = " in a fresh chat: no other vendor is free" if d.registry.same_vendor(agent, job["agent"]) else ""
+        d.event("REVIEW %s: %s reads the change of %s%s" % (name, agent, job["agent"], own))
         return [("review", name, agent, job.get("tier"))]
 
     def _finish(self, name, job, mark, now, quotas, late, rc):
@@ -252,4 +261,5 @@ class ReviewGate:
         path.parent.mkdir(parents=True, exist_ok=True)
         with open(path, "a", encoding="utf-8") as f:
             f.write(json.dumps({"at": _iso(now), "task": name, "writer": job["agent"], "reviewer": r["agent"],
+                                "own_vendor": self.d.registry.same_vendor(r["agent"], job["agent"]),
                                 "head": r.get("oid"), "verdict": said, "log": r.get("log")}) + "\n")

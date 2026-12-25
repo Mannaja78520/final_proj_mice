@@ -91,6 +91,13 @@
    "file": "hub_api_cameras.py"
   },
   {
+   "path": "/api/cameras/people",
+   "method": "GET",
+   "what": "",
+   "params": [],
+   "file": "hub_api_cameras.py"
+  },
+  {
    "path": "/api/cameras/remove",
    "method": "GET",
    "what": "",
@@ -229,6 +236,13 @@
   },
   {
    "path": "/api/faces/enroll/link",
+   "method": "GET",
+   "what": "",
+   "params": [],
+   "file": "hub_api_faces.py"
+  },
+  {
+   "path": "/api/faces/keep",
    "method": "GET",
    "what": "",
    "params": [],

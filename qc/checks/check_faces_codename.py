@@ -7,9 +7,12 @@
 * A PLACE can be asked instead of a camera: two programs asking the same place
   get the same people, and a place that cannot be read never answers with
   somebody seen elsewhere.
+* "Who is playing?": faces and codenames for a place, never a real name; off
+  whenever the face app cannot answer; only a listed game page may report plays.
 """
 import importlib.util
 import sys
+import urllib.error
 import urllib.request
 import threading
 import json
@@ -62,6 +65,73 @@ def run(t):
         finally:
             friend.stop()
     places(t, S, fake)
+    picker(t, S, fake)
+
+
+def picker(t, S, fake):
+    game = "http://127.0.0.1:4175"
+    for offers in (("look",), ("look", "players")):
+        friend = fake(offers)
+        try:
+            st = S.State("reconize")
+            entry = dict(st.entry(), api=friend.url)
+            st.entry = lambda entry=entry: entry
+            st.token_now = lambda: (sys.modules["_fake_friend_codename"].TOKEN, "")
+            start = {"zone": "Central hall", "app": "claw", "play_id": "p-1",
+                     "event": "start", "players": ["a1"], "guessed": True}
+            if "players" not in offers:
+                got = st.players("Central hall")
+                t.ok(got["picker"]["enabled"] is False and got["people"] == [] and got["why"],
+                     "an app without the picker: off, and it says why", got)
+                t.ok(st.play(start)[1] == 502 and not friend.plays,
+                     "and a play is reported as not passed on")
+                continue
+            S.Handler.state = st
+            S.faces_config = lambda: {"presentCorsOrigins": [game]}
+            web = http.server.ThreadingHTTPServer(("127.0.0.1", 0), S.Handler)
+            threading.Thread(target=web.serve_forever, daemon=True).start()
+            try:
+                def ask(method, path, origin="", body=None):
+                    req = urllib.request.Request(
+                        "http://127.0.0.1:%d%s" % (web.server_port, path), method=method,
+                        data=None if body is None else json.dumps(body).encode("utf-8"))
+                    if origin:
+                        req.add_header("Origin", origin)
+                    if body is not None:
+                        req.add_header("Content-Type", "application/json")
+                    try:
+                        with urllib.request.urlopen(req, timeout=20) as r:
+                            raw = r.read()
+                            return r.status, dict(r.headers), json.loads(raw) if raw else {}
+                    except urllib.error.HTTPError as e:
+                        return e.code, dict(e.headers), {}
+                code, head, got = ask("GET", "/players?zone=Central%20hall", game)
+                t.ok([p["codename"] for p in got["people"]] == ["Amber-Otter", "Blue-Fox"]
+                     and got["picker"] == {"enabled": True, "timeout_s": 60},
+                     "the picker gets the people and the admin's setting, wait time capped", got)
+                t.ok("Somchai" not in json.dumps(got) and got["people"][1]["photo"] == "",
+                     "no real name and no outside picture address is passed on", got)
+                t.ok(head.get("Access-Control-Allow-Origin") == game, "the listed game may read it")
+                head = ask("GET", "/players?zone=Central%20hall", "http://evil.test")[1]
+                t.ok("Access-Control-Allow-Origin" not in head, "another website may not")
+                code, head, _ = ask("OPTIONS", "/plays", game)
+                t.ok(code == 204 and head.get("Access-Control-Allow-Methods") == "POST",
+                     "the listed game is let through the browser's first question", (code, head))
+                t.ok(ask("OPTIONS", "/plays", "http://evil.test")[0] == 403
+                     and ask("OPTIONS", "/act", game)[0] == 403,
+                     "another website or another address is not")
+                t.ok(ask("POST", "/plays", "http://evil.test", start)[0] == 403 and not friend.plays,
+                     "another website cannot report a play")
+                t.ok(ask("POST", "/act", game, {})[0] == 403, "the game may use /plays only")
+                t.ok(ask("POST", "/plays", game, start)[2] == {"ok": True}
+                     and friend.plays == [start], "the start reaches their app", friend.plays)
+                t.ok(ask("POST", "/plays", game, dict(start, event="pause"))[0] == 400
+                     and len(friend.plays) == 1, "a play that makes no sense is not passed on")
+            finally:
+                web.shutdown()
+                web.server_close()
+        finally:
+            friend.stop()
 
 
 def places(t, S, fake):

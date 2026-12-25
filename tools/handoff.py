@@ -659,7 +659,8 @@ def _send(a, popen_fn, git_fn, quota_reader):
         why = live.ai_skip_reason(state, registry, pinger, failover, q, aid, now)
         if not why and not registry.takes(aid, task.f.get("Role"), task.f.get("Written-by")):
             why = "role requires an independent reviewer"
-        if not why and not dispatcher.has_capacity(aid, now, {aid: q}, task.name, tier):
+        if not why and not dispatcher.has_capacity(aid, now, {aid: q}, task.name, tier,
+                                                   check_round=False):      # send is a person's order
             why = "quota-weighted parallel capacity reached"
         if not why:
             chosen = aid

@@ -74,6 +74,7 @@
 
   <h3>Use for face recognition</h3>
   <p>Tick “Recognise faces with this camera” and the face app starts using that camera within a few seconds, with no restart, and stops when you untick it. An ESP32-CAM works like any normal camera, and can be used at the same time as live viewing or video recording.</p>
+  <p>While face recognition runs, the card shows how many people the face app sees there now: the total, the registered and the unregistered. After you log in it also lists the names of the registered people, with a codename when the face app has one for that person; an unregistered face is only counted. Guests see only the two numbers. The numbers come from the face app, so without it the picture still works and nobody is counted.</p>
 
   <p>Use each camera through one route only. A USB camera can be opened by one program at a time, and an ESP32-CAM board accepts a single connection. If the hub already holds the camera and Face_Regonize tries to open the same one itself, you will see that the camera is in use, or a black picture. Use the camera through the switch on this page, and let Face_Regonize take the picture from the hub's link instead (waiting for the friend's side).</p>
 

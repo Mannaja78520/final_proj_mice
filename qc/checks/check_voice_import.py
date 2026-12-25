@@ -46,6 +46,12 @@ def run(t):
     page = (F.CODE / "apps" / "voice" / "index.template.html").read_text(encoding="utf-8")
     box = page[page.index('id="importConsent"') - 80:page.index('id="importConsent"') + 80]
     t.ok("checked" not in box, "the consent box is never ticked for the person")
+    speaker = (F.CODE / "apps" / "voice" / "tts_spark" / "speaker.py").read_text(encoding="utf-8")
+    t.contains(speaker, "Path(path).unlink(missing_ok=True)", "the joined copy of a voice is not left in Temp")
+    stored(t, V, json)
+    over_http(t, V, np, json)
+    over_hub(t, json)
+    review_fixes(t, V, np)
     if not shutil.which("ffmpeg"):
         t.ok(True, "ffmpeg is not on this PC: the sound steps were not run")
         return
@@ -93,3 +99,163 @@ def run(t):
         t.eq(refused(lambda: imports.delete("../..")), "not_found", "a path is not an id")
         imports.delete(ident)
         t.ok(not (folder / "imported" / ident).exists() and not V.people(folder), "delete removes sound and voice")
+
+
+def _waiting(V, imports):
+    """A checked file waiting to be saved, made without ffmpeg."""
+    import numpy as np
+    ident = "0123456789ab"
+    place = imports.root / "_pending" / ident
+    place.mkdir(parents=True, exist_ok=True)
+    V.write_wav(place / "preview.wav", np.zeros(1600, dtype="float32"))
+    return ident
+
+
+def stored(t, V, json):
+    """Save, list, use and delete need no sound tools."""
+    with tempfile.TemporaryDirectory() as tmp:
+        imports = V.Imports(Path(tmp), tokenize=lambda place: [1, 2])
+        ident = imports.save(_waiting(V, imports), "a", "b", "female", True, today="2026-12-25")
+        t.eq([v["id"] for v in imports.listing()], [ident], "a saved voice is listed without ffmpeg")
+        t.ok("import-" + ident in V.people(Path(tmp)), "and is offered as a voice")
+        imports.delete(ident)
+        t.eq(imports.listing(), [], "and can be deleted")
+
+
+def over_hub(t, json):
+    """The hub's door to the import: this PC, this hub's own pages, a login and a size limit."""
+    import http.client
+    import os
+
+    base, _main = F.start_hub()
+    port = int(base.rsplit(":", 1)[1])
+
+    def post(headers, body=b"x"):
+        c = http.client.HTTPConnection("127.0.0.1", port, timeout=20)
+        try:
+            c.putrequest("POST", "/api/voice/import?step=check")
+            for k, v in dict({"Content-Length": str(len(body))}, **headers).items():
+                c.putheader(k, v)
+            c.endheaders()
+            c.send(body)
+            r = c.getresponse()
+            return r.status, json.loads(r.read() or b"{}")
+        finally:
+            c.close()
+
+    status, got = post({})
+    t.eq(status, 401, "the hub asks for a login first")
+    cookie = {"Cookie": F.login(base)}
+    status, got = post(dict(cookie, Origin="http://evil.example"))
+    t.eq((status, got.get("code")), (403, "this_pc_only"), "another website cannot add a voice")
+    status, got = post(dict(cookie, **{"Content-Length": str(64 * 1048576 + 1)}), b"")
+    t.eq((status, got.get("code")), (400, "too_big"), "a file over 64 MB is refused before it is read")
+    with tempfile.TemporaryDirectory(prefix="qc_far_") as tmp:
+        far = Path(tmp) / "voice.json"
+        far.write_text(json.dumps({"service": "http://192.0.2.7:8767"}), encoding="utf-8")
+        old = os.environ.get("MICE_VOICE_CONFIG")
+        os.environ["MICE_VOICE_CONFIG"] = str(far)
+        try:
+            status, got = post(cookie)
+        finally:
+            os.environ.pop("MICE_VOICE_CONFIG")
+            if old is not None:
+                os.environ["MICE_VOICE_CONFIG"] = old
+    t.eq((status, got.get("code")), (403, "this_pc_only"), "a voice file never goes to a helper on another computer")
+
+
+def review_fixes(t, V, np):
+    """What an independent review found: clipping, the temporary copy, the far helper."""
+    x = np.zeros(int(V.RATE * 2), dtype="float32")
+    x[:V.RATE] = _talk(np, 200, 1.0)
+    x = np.clip(x * 8, -1, 1) * 0.9          # clipped in the file, then made quieter by the gain
+    try:
+        V.choose([(0.0, 1.0)], x, 0.99 * 0.9)
+        t.ok(False, "a clipped part is left out", "it was kept")
+    except V.Refused as e:
+        t.eq(str(e), "no_speech", "a clipped part is left out after the level is changed")
+    made = (F.CODE / "apps" / "voice" / "voice_import.py").read_text(encoding="utf-8")
+    t.contains(made, "TMP=tmp, TEMP=tmp", "the voice maker keeps its copy inside the waiting folder")
+    service = (F.CODE / "apps" / "voice" / "service.py").read_text(encoding="utf-8")
+    t.ok("    @guarded\n    def do_POST" not in service, "a long import does not hold the character lock")
+
+
+def over_http(t, V, np, json):
+    """The real helper's HTTP door: save, wiring into the voices, delete, default."""
+    import importlib.util
+    import threading
+    import urllib.error
+    import urllib.request
+    from http.server import ThreadingHTTPServer
+
+    spec = importlib.util.spec_from_file_location("qc_import_service", F.CODE / "apps" / "voice" / "service.py")
+    svc = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(svc)
+    with tempfile.TemporaryDirectory(prefix="qc_import_") as tmp:
+        root = Path(tmp)
+        config, faq = root / "voice.json", root / "qa.json"
+        config.write_text(json.dumps({"tts": {"enabled": False}, "stt": {"enabled": False},
+                                      "llm": {"enabled": False}, "face": {"on": False},
+                                      "presence": {"on": False}}), encoding="utf-8")
+        faq.write_text('{"faqs": []}', encoding="utf-8")
+        brain = svc.Brain(config, faq)
+        brain.enable_profiles()
+
+        class Handler(svc.VoiceHandler):
+            def log_message(self, *args):
+                pass
+
+            def imports(self):
+                return svc.voice_import.Imports(self.brain.user_voice_folder(), tokenize=lambda place: [1, 2])
+
+        Handler.brain = brain
+        server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+        threading.Thread(target=server.serve_forever, daemon=True).start()
+        url = "http://127.0.0.1:%d" % server.server_port
+
+        def call(path, body=None, headers=None):
+            data = None if body is None else json.dumps(body).encode()
+            req = urllib.request.Request(url + path, data=data, headers=headers or {})
+            try:
+                with urllib.request.urlopen(req, timeout=20) as r:
+                    return r.status, json.loads(r.read())
+            except urllib.error.HTTPError as e:
+                return e.code, json.loads(e.read())
+
+        try:
+            imports = V.Imports(brain.user_voice_folder())
+            args = {"id": _waiting(V, imports), "name": "a", "owner": "b", "gender": "male", "consent": True}
+            t.eq(call("/import?step=save", args, {"Origin": "http://evil.example"})[0], 403,
+                 "a web page cannot reach the helper directly")
+            status, got = call("/import?step=save", args)
+            t.eq(status, 200, "saved through the helper")
+            t.ok("import-" + str(got.get("id")) in brain.people().get("people", {}),
+                 "the helper offers the added voice", str(got))
+            t.eq(len(call("/import")[1]["voices"]), 1, "it is listed")
+            added = "person:import-" + str(got.get("id"))
+            brain.cfg["tts"]["voices"] = {"th": "th-TH-NiwatNeural"}
+            t.ok(added in [v["name"] for v in brain.voices_by_lang().get("th", [])],
+                 "the added voice is in the Thai voice list", str(brain.voices_by_lang().get("th"))[:120])
+            brain.cfg["tts"]["oneVoice"] = added
+            t.eq(brain.resolve_voice("th")[1], added, "and can be chosen")
+            brain.active_scenario = lambda: {"voice": "person:import-000000000000"}
+            t.eq(brain.resolve_voice("th")[1], added, "an event naming a deleted voice leaves the chosen one")
+            del brain.active_scenario
+            t.eq(call("/import?step=delete", {"id": got.get("id")})[0], 200, "and deleted")
+            t.eq(brain.resolve_voice("th")[1], "th-TH-NiwatNeural",
+                 "a deleted voice that was chosen gives way to the voice for the language")
+            brain.cfg["tts"]["voices"] = {"th": added}
+            brain.cfg["tts"]["oneVoice"] = ""
+            t.eq(brain.resolve_voice("th")[1], "th-TH-PremwadeeNeural", "also when the language list names it")
+            store = brain.profiles
+            waiting = store.folder(store.active) / "voice" / "imported" / "_pending" / "0123456789ab"
+            waiting.mkdir(parents=True)
+            (waiting / "preview.wav").write_bytes(b"not saved yet")
+            made = store.create("qc copy", store.active)
+            t.ok(not list(store.folder(made).rglob("_pending")), "a copied character gets no unsaved voice file")
+            store.write(store.root / "active.json", {"name": "default"})
+            status, got = call("/import?step=delete", {"id": "0123456789ab"})
+            t.eq((status, got.get("code")), (409, "default_character"), "the default character is never written")
+        finally:
+            server.shutdown()
+            server.server_close()

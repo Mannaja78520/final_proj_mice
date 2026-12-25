@@ -24,6 +24,8 @@ if str(TOOLS_DIR) not in sys.path:
 import handoff_lease as L  # noqa: E402
 import plan_gate  # noqa: E402
 from . import one_shot, owner_proof, share  # noqa: E402
+from . import token_budget as TB  # noqa: E402
+from .calibration import QuotaCalibrator  # noqa: E402
 from .completion import CompletionTracker  # noqa: E402
 from .direct_gate import PASS_ENV, pass_for  # noqa: E402
 from .failover import FailoverPolicy  # noqa: E402
@@ -102,6 +104,7 @@ class LeaseDispatcher:
         self.state.setdefault("status_asked", {})
         self.completion = CompletionTracker(self)
         self._quotas = None
+        self._round = (None, {}, {})     # one pass: (now, usual round per AI, percent already handed out)
         self._capacity_entries = []
 
     def _default_git(self, *args, cwd=None):
@@ -182,6 +185,7 @@ class LeaseDispatcher:
                 self._merged_oids = {n["headRefOid"] for n in merged if n.get("headRefOid")}
                 self._open_prs = {n["headRefName"]: n for n in (record.get("open") or {}).get("nodes") or [] if n.get("headRefName")}
                 self._merged_branches.difference_update(self._open_prs)
+                self._note_closed_drafts((record.get("closed") or {}).get("nodes") or [])
             else:
                 m_branches, m_oids, gh_err = (self.merged_prs_fn or HL.merged_prs)(self.repo_root)
                 self._merged_branches = set(m_branches or ())
@@ -296,7 +300,7 @@ class LeaseDispatcher:
             if copy.get("unsure"):
                 self.event("UNSURE %s: %s (skip)" % (task.name, copy["unsure"]))
                 continue
-            if self.waits_for_person(task.branch) and not task.live(now):
+            if self.closed_by_person(task.branch) or (self.waits_for_person(task.branch) and not task.live(now)):
                 self.state["reassigned"].pop(task.name, None)   # healthy draft: never handed back to any AI
                 continue
             if self._try_return(task, copy, now):
@@ -488,8 +492,8 @@ class LeaseDispatcher:
         return owner_proof.stopped(self.repo_root, task.name, task.owner, task.f.get("Lease-until", ""))[0]
 
     def _try_reassign(self, task, copy, owner_agent, now):
-        if self._busy(task.name):
-            return False             # the completion tracker owns this job
+        if self._busy(task.name) or self.closed_by_person(task.branch):
+            return False             # the completion tracker owns this job, or a person closed its PR
         if task.owner and not self.owner_stopped(task, owner_agent, self._quotas, now):
             return False
         empty = self._out_of_quota(task, owner_agent, now)
@@ -541,7 +545,8 @@ class LeaseDispatcher:
         if not self.task_tier(task) or task.f.get("Queue") == "paused":
             return False
         if (self._busy(task.name) or not self._is_ready(orig, now, self._quotas)
-                or not self.has_capacity(orig, now, self._quotas, task.name, self.task_tier(task))):
+                or not self.has_capacity(orig, now, self._quotas, task.name, self.task_tier(task),
+                                         check_round="One-shot" not in task.f)):
             return False
         if task.live(now):
             return False  # Rule 3: never return while a live lease exists
@@ -615,7 +620,7 @@ class LeaseDispatcher:
             if copy.get("unsure") or self.is_done(task, copy) or task.live(now) or not self._in_flight(task, now):
                 continue
             pr = self._open_prs.get(task.branch)
-            if self._busy(task.name) or not self.deps_met(task, entries) or (pr and not self.pr_needs_repair(pr)):
+            if self._busy(task.name) or not self.deps_met(task, entries) or (pr and not self.pr_needs_repair(pr)) or (not pr and self.waits_for_person(task.branch)):
                 continue
             if task.owner and not self.owner_stopped(task, self.registry.resolve(task.owner), quotas, now):
                 continue
@@ -761,6 +766,7 @@ class LeaseDispatcher:
         self.completion.start_record(job, now)
         jobs[task.name] = job
         self._note_holder(task.name, job)
+        self.hold_round(agent, tier, now)
 
     def _note_holder(self, name, job):
         """Tie the lease just written to the process just launched, so its end can be proven later."""
@@ -812,7 +818,7 @@ class LeaseDispatcher:
                 counts[agent] = counts.get(agent, 0) + 1
         return counts
 
-    def has_capacity(self, agent, now, quotas=None, exclude=None, tier=None):
+    def has_capacity(self, agent, now, quotas=None, exclude=None, tier=None, check_round=True):
         """Account once for running tracked jobs and live leases; never stop existing work."""
         active = {}
         jobs = self.state["auto_jobs"] | self.completion.incoming_jobs()
@@ -832,6 +838,8 @@ class LeaseDispatcher:
             if task.live(now) and not self.is_done(task, copy):
                 active[name] = task.f.get("Tier") or self.task_tier(task)
         quota = (quotas or {}).get(agent)
+        if check_round and not self.round_fits(agent, tier, quota, now):
+            return False
         budget = self.registry.quota_parallel(agent, quota, now)
         weight = self.registry.tier_weight(tier)
         # A legacy handoff can cover several tasks and has no individual tier.
@@ -844,6 +852,36 @@ class LeaseDispatcher:
         # One difficult task may run alone even when the remaining budget is small.
         return (budget > 0 and len(active) + legacy < self.registry.max_parallel(agent)
                 and load + weight <= max(budget, weight))
+
+    def round_need(self, agent, tier, now):
+        """{window: percent of quota one usual round takes}; empty when tokens or calibration are unknown."""
+        needs = self._pass(now)[1]
+        if (agent, tier) not in needs:          # the files are read once per AI and tier in one pass
+            tokens = TB.round_tokens(TB.read_rows(Path(self.repo_root) / ".local" / "ai_watch" / "token_usage.jsonl"),
+                                     agent, tier)
+            per = QuotaCalibrator(self.repo_root, now=lambda: now).tokens_per_percent(agent) if tokens else {}
+            needs[(agent, tier)] = {window: tokens / one for window, one in per.items()}
+        return needs[(agent, tier)]
+
+    def _pass(self, now):
+        if self._round[0] != now:
+            self._round = (now, {}, {})
+        return self._round
+
+    def round_fits(self, agent, tier, quota, now):
+        """Can the quota still hold a usual round, after the rounds already started in this pass?"""
+        if quota is None or not tier:
+            return True
+        return share.fits(quota, self.round_need(agent, tier, now), self.registry.min_left_percent, now,
+                          held=self._pass(now)[2].get(agent))
+
+    def hold_round(self, agent, tier, now):
+        """A round starts: the quota reading is older than it, so count its share by hand."""
+        if not tier:
+            return
+        held = self._pass(now)[2].setdefault(agent, {})
+        for window, percent in self.round_need(agent, tier, now).items():
+            held[window] = held.get(window, 0.0) + percent
 
     def legacy_has_capacity(self, provider, now):
         agent = self.registry.resolve(provider)
@@ -880,14 +918,27 @@ class LeaseDispatcher:
         return True
 
     def waits_for_person(self, branch):
-        """A draft-report branch whose open PR is healthy: nothing for any AI to do."""
+        """A draft-report branch whose PR is healthy, or was closed by a person: nothing for any AI to do."""
         from .draft_only import is_draft_only
         pr = self._open_prs.get(branch)
+        if self.closed_by_person(branch):
+            return True
         if not (pr and is_draft_only(branch) and pr.get("isDraft") and pr.get("mergeable") == "MERGEABLE"):
             return False
         import handoff_live as HL
         commits = (pr.get("commits") or {}).get("nodes") or []
         return bool(commits) and HL.ci_state(commits[-1].get("commit"), HL.REQUIRED)[0] == "GREEN"
+
+    def closed_by_person(self, branch):
+        """A draft-report PR a person closed and has not reopened: no AI starts, resumes or takes over that job."""
+        return branch not in self._open_prs and branch in self.state.get("closed_drafts", ())
+
+    def _note_closed_drafts(self, closed):
+        """A person closed a draft-report PR. Kept in state: it drops out of GitHub's newest 50 later."""
+        from .draft_only import is_draft_only
+        seen = set(self.state.get("closed_drafts", ()))
+        seen.update(n["headRefName"] for n in closed if is_draft_only(n.get("headRefName")))
+        self.state["closed_drafts"] = sorted(seen - set(self._open_prs))     # reopened: work again
 
     @staticmethod
     def pr_needs_repair(pr):
@@ -940,7 +991,7 @@ class LeaseDispatcher:
             if not self.deps_met(task, entries):
                 continue
             pr = self._open_prs.get(task.branch)
-            if pr and not self.pr_needs_repair(pr):
+            if (pr and not self.pr_needs_repair(pr)) or (not pr and self.waits_for_person(task.branch)):
                 continue
             tier = self.task_tier(task)
             if not tier:
@@ -952,7 +1003,8 @@ class LeaseDispatcher:
                 one = one_shot.parse(task.text)
                 order = [one[0]] if one else []
             free = [a for a in order if self.registry.takes(a, task.f.get("Role"), task.f.get("Written-by"))
-                    and self._is_ready(a, now, quotas) and self.has_capacity(a, now, quotas, task.name, tier)]
+                    and self._is_ready(a, now, quotas)
+                    and self.has_capacity(a, now, quotas, task.name, tier, check_round=False)]
             if not free and "One-shot" in task.f:
                 one_shot.expire(self, task, copy, now)
                 continue
@@ -962,6 +1014,15 @@ class LeaseDispatcher:
                     self.event("NO_INDEPENDENT_REVIEW %s: no AI of another vendor than %s is free; "
                                "it waits, or send the brief to Claude Duet by hand" % (task.name, task.f.get("Written-by")))
                 continue
+            if "One-shot" not in task.f:             # a one-shot is a person's order for that AI
+                need = {agent: self.round_need(agent, tier, now) for agent in free}
+                fit = [a for a in free if self.round_fits(a, tier, (quotas or {}).get(a), now)]
+                if not fit:
+                    self.event("WAIT_QUOTA %s: a usual %s round needs %s; it waits for a reset" % (
+                        task.name, tier, ", ".join("%s %s" % (a, "/".join(
+                            "%.1f%% of %s" % (p, w) for w, p in sorted(need[a].items()))) for a in free)))
+                    continue
+                free = fit
             wt_path, path, branch = self._resolve_task_target(task, copy, create=True)
             if not path:
                 continue

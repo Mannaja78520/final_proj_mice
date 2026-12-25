@@ -1,5 +1,11 @@
 {
  "strings": {
+  "Face pictures from these cameras": "これらのカメラの顔写真",
+  "Off: the face app looks and keeps no picture. On: it may keep pictures of the faces it sees.": "オフ：顔アプリは見るだけで、写真は保存しません。オン：見えた顔の写真を保存することがあります。",
+  "Let the face app keep pictures from": "顔アプリに写真の保存を許可するカメラ：",
+  "Saved.": "保存しました。",
+  "Sign in on the hub page first.": "先にハブのページでサインインしてください。",
+  "Not saved: the face helper is not running.": "保存できませんでした：顔ヘルパーが動いていません。",
   "the face app that knows who is here": "ここにいる人を見分ける顔認識アプリ",
   "Reconize runs beside MICE on this PC. It watches the cameras and knows who is who; the rig follows it.": "Reconize はこのPCでMICEと一緒に動きます。カメラで誰かを見分け、ロボットがそれを追います。",
   "Check it is running": "動いているか確認",

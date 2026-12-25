@@ -318,6 +318,10 @@ def _merged_task_not_working(t, L, HL, now):
          str(d["merged"]))
     text = HL.render(board(copies, [("codex/done", merged_at)]), show_all=True)
     t.ok("== MERGED: 1 tasks" in text and "done | PR of branch codex/done merged" in text, "board --all names the merged task", text)
+    short = HL.render(board(copies, [("codex/done", merged_at)]))
+    t.ok("MERGED task file still open" not in short and "== MERGED: 1 tasks" in short,
+         "short board counts merged leftovers once, not one problem line each", short)
+    t.ok("MERGED task file still open, task done" in text, "board --all still lists each merged leftover", text)
     t.ok("running 1: live (claude)" in HL.brief(board(copies, [("codex/done", merged_at)])), "brief counts only the running task")
 
     later = now + datetime.timedelta(hours=3)      # lease ended long ago: a merged task is not a STALE lease alarm

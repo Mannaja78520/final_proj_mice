@@ -53,6 +53,11 @@
   "Linux v4l2loopback kernel module is not loaded (install v4l2loopback-dkms and run sudo modprobe v4l2loopback).": "Linux 的 v4l2loopback 内核模块未加载（请安装 v4l2loopback-dkms 并运行 sudo modprobe v4l2loopback）。",
   "No supported virtual camera driver found on this OS.": "在此操作系统上找不到受支持的虚拟摄像头驱动。",
   "Virtual camera could not start.": "无法启动虚拟摄像头。",
-  "Virtual camera driver is not installed. Run the MICE installer add-ons picker to install it.": "尚未安装虚拟摄像头驱动。请运行 MICE 安装程序并勾选虚拟摄像头附加组件进行安装。"
+  "Virtual camera driver is not installed. Run the MICE installer add-ons picker to install it.": "尚未安装虚拟摄像头驱动。请运行 MICE 安装程序并勾选虚拟摄像头附加组件进行安装。",
+  "People now:": "现在人数:",
+  "Registered:": "已登记:",
+  "Not registered:": "未登记:",
+  "Names and codenames show after you log in.": "登录后显示姓名和代号。",
+  "Face recognition is not running, so nobody is counted.": "人脸识别未运行，因此没有统计人数。"
  }
 }

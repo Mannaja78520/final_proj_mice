@@ -2366,6 +2366,7 @@ const _VoiceApp = class _VoiceApp extends (typeof MICE !== "undefined" && MICE.A
       fetch("/api/list?kind=sequences").then((x) => x.json()).catch(() => null)
     ]);
     if (!c || !c.ok) return;
+    this.resetImport();
     const snapshot = (profiles == null ? void 0 : profiles.config) ? profiles : c;
     this.cfg = snapshot.config;
     if (this.$("gestOn") && this.cfg.gestures) this.$("gestOn").checked = this.cfg.gestures.on !== false;
@@ -3100,6 +3101,7 @@ const _VoiceApp = class _VoiceApp extends (typeof MICE !== "undefined" && MICE.A
       p.title = "Play " + o.label;
       p.setAttribute("aria-label", "Play " + o.label);
       p.onclick = () => {
+        if (p.classList.contains("busy")) return;
         p.classList.add("busy");
         p.textContent = "…";
         p.setAttribute("aria-busy", "true");
@@ -3144,16 +3146,32 @@ const _VoiceApp = class _VoiceApp extends (typeof MICE !== "undefined" && MICE.A
   // helper keeps each sound, so the press then plays at once.
   warmQuick(overs) {
     this.warmed = this.warmed || {};
+    const box = this.$("toneTiles");
+    if (box && window.IntersectionObserver && !this.seenTiles) {
+      (this.warmPending = this.warmPending || []).push(...overs);
+      if (!this.warmWatch) {
+        this.warmWatch = new IntersectionObserver((seen) => {
+          if (!seen.some((e) => e.isIntersecting)) return;
+          this.seenTiles = true;
+          this.warmWatch.disconnect();
+          this.warmQuick(this.warmPending.splice(0));
+        });
+        this.warmWatch.observe(box);
+      }
+      return;
+    }
     overs.forEach((over) => {
+      if (over.voice && !Object.values(this.styleUp || {}).some(Boolean)) return;
       const q = this.quickBody(over);
-      const body = JSON.stringify(Object.assign({ text: q.text, lang: q.lang }, q.t));
+      const body = JSON.stringify(Object.assign({ text: q.text, lang: q.lang, prebuild: true }, q.t));
       if (this.warmed[body]) return;
       this.warmed[body] = true;
-      this.warming = (this.warming || Promise.resolve()).then(() => fetch("/api/voice/say", {
+      this.warming = (this.warming || Promise.resolve()).then(() => !this.warmOff && fetch("/api/voice/say", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body
       }).then((r) => {
+        if (r.status === 401) this.warmOff = true;
         if (!r.ok) delete this.warmed[body];
         return r.blob();
       }).catch(() => {
@@ -3177,7 +3195,15 @@ const _VoiceApp = class _VoiceApp extends (typeof MICE !== "undefined" && MICE.A
     sel.value = value;
   }
   // ---- a voice added from a file (voice_import.py) ----
-  importWhy(code) {
+  resetImport() {
+    this.voicesLoaded = false;
+    this.importId = null;
+    if (!this.$("addVoice")) return;
+    this.$("importReview").hidden = true;
+    this.$("importStat").textContent = "";
+    this.listImports();
+  }
+  importWhy(code, said) {
     return {
       login: "Sign in first.",
       unreadable: "This file could not be read as sound.",
@@ -3192,8 +3218,9 @@ const _VoiceApp = class _VoiceApp extends (typeof MICE !== "undefined" && MICE.A
       need_names: "Write a name for the voice and whose voice it is.",
       need_gender: "Choose how its words end.",
       not_found: "That file is gone. Check it again.",
-      this_pc_only: "This works only through the hub on this PC."
-    }[code] || "That did not work.";
+      this_pc_only: "This works only through the hub on this PC.",
+      default_character: "Default is kept safe. Choose another character first."
+    }[code] || said || "That did not work.";
   }
   async importCall(url, options) {
     try {
@@ -3212,6 +3239,10 @@ const _VoiceApp = class _VoiceApp extends (typeof MICE !== "undefined" && MICE.A
       stat.textContent = "Choose a sound file first.";
       return;
     }
+    if (file.size > 64 * 1048576) {
+      stat.textContent = this.importWhy("too_big");
+      return;
+    }
     stat.textContent = "Listening to the file…";
     const r = await this.importCall("/api/voice/import?step=check", {
       method: "POST",
@@ -3219,7 +3250,7 @@ const _VoiceApp = class _VoiceApp extends (typeof MICE !== "undefined" && MICE.A
       headers: { "Content-Type": "application/octet-stream" }
     });
     if (!r.ok) {
-      stat.textContent = this.importWhy(r.code);
+      stat.textContent = this.importWhy(r.code, r.error);
       return;
     }
     this.importId = r.id;
@@ -3261,7 +3292,7 @@ const _VoiceApp = class _VoiceApp extends (typeof MICE !== "undefined" && MICE.A
     });
     this.importReady();
     if (!r.ok) {
-      stat.textContent = this.importWhy(r.code);
+      stat.textContent = this.importWhy(r.code, r.error);
       return;
     }
     stat.textContent = "Saved. The new voice is in the list above.";
@@ -3282,7 +3313,7 @@ const _VoiceApp = class _VoiceApp extends (typeof MICE !== "undefined" && MICE.A
       return li;
     };
     if (!r.ok) {
-      line(this.importWhy(r.code));
+      line(this.importWhy(r.code, r.error));
       return;
     }
     if (!r.voices.length) line("No voice has been added yet.");
@@ -3303,7 +3334,7 @@ const _VoiceApp = class _VoiceApp extends (typeof MICE !== "undefined" && MICE.A
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ id: voice.id })
     });
-    if (!r.ok) this.$("importStat").textContent = this.importWhy(r.code);
+    if (!r.ok) this.$("importStat").textContent = this.importWhy(r.code, r.error);
     this.voicesChanged();
   }
   voicesChanged() {
@@ -4123,9 +4154,10 @@ const _VoiceApp = class _VoiceApp extends (typeof MICE !== "undefined" && MICE.A
     if (this.initialized) return;
     this.initialized = true;
     document.addEventListener("input", (event) => {
-      var _a, _b, _c;
+      var _a, _b, _c, _d, _e;
       const pane = (_b = (_a = event.target).closest) == null ? void 0 : _b.call(_a, "[data-pane]");
-      if (pane && pane.dataset.pane !== "answers" && !((_c = event.target.id) == null ? void 0 : _c.startsWith("profile"))) this.profileDirty = true;
+      if ((_d = (_c = event.target).closest) == null ? void 0 : _d.call(_c, "#addVoice")) return;
+      if (pane && pane.dataset.pane !== "answers" && !((_e = event.target.id) == null ? void 0 : _e.startsWith("profile"))) this.profileDirty = true;
     });
     const keep = (key, fallback) => {
       try {

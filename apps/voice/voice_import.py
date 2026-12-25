@@ -14,6 +14,7 @@ pitch, loudness between words), not proof. The person listens and decides.
 """
 import datetime
 import json
+import os
 import shutil
 import subprocess
 import sys
@@ -139,13 +140,14 @@ def one_voice(heard):
         kept = best[1]
 
 
-def choose(clips, x):
-    """The clips of the voice heard most, and the warnings. Pure apart from numpy."""
+def choose(clips, x, full=0.99):
+    """`full` is the level that was full scale in the file, before it was made louder or quieter.
+    The clips of the voice heard most, and the warnings. Pure apart from numpy."""
     import numpy as np
     heard = []
     for start, end in clips:
         part = x[int(start * RATE):int(end * RATE)]
-        if len(part) and np.mean(np.abs(part) > 0.99) < 0.001:       # no clipped parts
+        if len(part) and np.mean(np.abs(part) > full) < 0.001:       # no clipped parts
             hz = pitch(part)
             if hz:
                 heard.append((start, end, hz))
@@ -208,12 +210,13 @@ class Imports:
                 x = decode(source)
                 if len(x) < RATE:
                     raise Refused("too_short")
-                x = x * (0.9 / max(float(np.abs(x).max()), 0.05))     # a quiet file is not a silent one
+                gain = 0.9 / max(float(np.abs(x).max()), 0.05)        # a quiet file is not a silent one
+                x = x * gain
                 if float(np.abs(x).max()) < 0.05:
                     raise Refused("no_speech")
                 whole = Path(work) / "whole.wav"
                 write_wav(whole, x)
-                used, warnings = choose(clips_of(whole, x), x)
+                used, warnings = choose(clips_of(whole, x), x, 0.99 * gain)
             gap = np.zeros(int(RATE * PAUSE), dtype="float32")
             joined = np.concatenate([p for s, e in used for p in (x[int(s * RATE):int(e * RATE)], gap)])
             write_wav(place / "preview.wav", joined[:int(RATE * MOST_REFERENCE)])
@@ -237,9 +240,12 @@ class Imports:
         if not python:
             raise Refused("not_installed")
         out = place / "speaker.json"
-        done = subprocess.run([str(python), str(HERE / "tts_spark" / "speaker.py"), str(place),
-                               "--runtime", str(runtime), "--names", "preview.wav", "--out", str(out)],
-                              capture_output=True, text=True, timeout=600, creationflags=NO_WINDOW)
+        # its temporary copy of the voice stays in this folder, and goes even when the run is killed
+        with tempfile.TemporaryDirectory(dir=str(place)) as tmp:
+            done = subprocess.run([str(python), str(HERE / "tts_spark" / "speaker.py"), str(place),
+                                   "--runtime", str(runtime), "--names", "preview.wav", "--out", str(out)],
+                                  capture_output=True, text=True, timeout=600, creationflags=NO_WINDOW,
+                                  env=dict(os.environ, TMP=tmp, TEMP=tmp, TMPDIR=tmp))
         if done.returncode or not out.is_file():
             raise Refused("make_failed")
         return json.loads(out.read_text(encoding="utf-8"))["speaker"]

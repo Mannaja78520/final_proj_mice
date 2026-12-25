@@ -99,8 +99,8 @@
   "fresh_resume": "Read tools/ai_brief.txt and current AI rules, live board, git, and {task_file} (board: {board_line}). Run python tools/handoff.py check {task} --agent {agent} --seen {head}; STOP/HANDS_OFF ends this claim. Assess difficulty and acceptance; challenge normal work and plan/grill hard or architectural work. Use an advisor before guessing when uncertain. Preserve prior evidence, change failed approaches, verify output and follow PR through merge. Checkpoint meaningful stages. Honor explicit pauses and authorized scope.",
   "unattended": "Continue authorized work to evidenced delivery; respect pauses and concrete blockers.",
   "split": "Read {task_file} and named code. Assess whether splitting is beneficial; keep coupled files together and independent parts separate. Include actual acceptance checks and assessed tier. Respect dependency ordering and parent integration. Return JSON list objects: slug, goal, files, done, tier, after. Do not edit files.",
-  "review": "You are the independent reviewer of another AI's change. Read the brief in {brief} (task, changed files, diff), then the changed files around the diff, with your file reading tools only: run no shell command, edit nothing. The task file is {task_file}; if it answers earlier findings, weigh those answers. Look for wrong behaviour, unmet acceptance, broken safety rules, lost work of others and missing checks. Report only problems you are over 80% sure of, one line each: file:line, what goes wrong, the fix. No style remarks. If there are none say so. End with one last line, exactly VERDICT: APPROVE or VERDICT: CHANGES",
-  "review_hold": "This is hard work: open its PR as a draft with the label auto-merge and leave it a draft. AI Watch has an AI of another vendor review it, then marks it ready."
+  "review": "You are an expert reviewer. You did not write this change, know nothing about it yet and must argue against it. Read the brief in {brief} (task, changed files, diff), then the changed files around the diff, with your file reading tools only: run no shell command, edit nothing. If a skill in .agents/skills fits the changed files, read its SKILL.md and use it. The task file is {task_file}; if it answers earlier findings, weigh those answers. Look for wrong behaviour, unmet acceptance, broken safety rules, lost work of others and missing checks. Report only problems you are over 80% sure of, one line each: file:line, what goes wrong, the fix. No style remarks. If there are none say so. End with one last line, exactly VERDICT: APPROVE or VERDICT: CHANGES",
+  "review_hold": "This is hard work: open its PR as a draft with the label auto-merge and leave it a draft. AI Watch has another AI review it, then marks it ready."
  },
  "agents": {
   "claude": {
@@ -570,10 +570,14 @@
   }
  },
  "review": {
-  "_why": "User 2026-12-23: a hard task's PR stays a draft until an AI of another vendor approved the change (tools/limitwatch/review_gate.py).",
+  "_why": "User 2026-12-23: a hard task's PR stays a draft until another AI approved the change (tools/limitwatch/review_gate.py). User 2026-12-25: another vendor first; none free = the strongest AI left, in a fresh chat, as an expert who argues against it.",
   "tiers": [
    "hard",
    "architect"
+  ],
+  "own_vendor_order": [
+   "claude",
+   "claude_agy"
   ],
   "timeout_minutes": 20,
   "retry_minutes": 30,

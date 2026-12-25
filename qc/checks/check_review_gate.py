@@ -1,4 +1,4 @@
-"""A hard task's PR waits as a draft until an AI of another vendor approved it (user 2026-12-23).
+"""A hard task's PR waits as a draft until another AI approved it (user 2026-12-23, 2026-12-25).
 
 Real git repository, real processes and the real config; the reviewer is a small fake script and `gh` is a
 recorder, so no AI is called and no PR is touched.
@@ -12,7 +12,7 @@ from pathlib import Path
 import qc as F
 
 AREA = "tools"
-TITLE = "Hard work merges only after an AI of another vendor approved the change"
+TITLE = "Hard work merges only after another AI approved the change"
 SLOW = False
 
 sys.path.insert(0, str(F.CODE / "tools"))
@@ -150,7 +150,7 @@ def run(t):
 
         # no verdict, then nobody left: the PR stays held
         w, _ = _world(tmp, "silent", "I looked at it")
-        for minute in (1, 3, 5, 7, 9):
+        for minute in range(1, 14, 2):
             _step(w, C, minute)
             w.wait()
             w.pr(C, draft=True)
@@ -166,8 +166,23 @@ def run(t):
             if not w.reg.same_vendor(agent, "claude"):
                 w.reg.set_enabled(agent, False)
         got = _step(w, C, 1)
+        t.ok(got and got[0][0] == "review" and got[0][2] == "claude"
+             and any(e.startswith("REVIEW demo") and "fresh chat" in e for e in w.events),
+             "no other vendor is free: a fresh chat of the strongest AI of the writer's own vendor reads it", repr((got, w.events[-2:])))
+        w.pr(C, draft=True)
+        w.wait()
+        _step(w, C, 2)
+        _step(w, C, 3)
+        t.ok(w.gh[-1] == ["pr", "ready", "7"], "and its approval releases the PR", repr((w.gh, w.events[-3:])))
+        w.stop_all()
+
+        w, _ = _world(tmp, "nobody", "VERDICT: APPROVE")
+        w.reg.control_dir = Path(tmp) / "nobody-switches"
+        for agent in list(w.reg.agents):
+            w.reg.set_enabled(agent, False)
+        got = _step(w, C, 1)
         t.ok(got == [] and any(e.startswith("NO_INDEPENDENT_REVIEW") for e in w.events)
-             and w.gh == [["pr", "ready", "7", "--undo"]], "the writer's own vendor never reviews", repr((got, w.gh, w.events[-2:])))
+             and w.gh == [["pr", "ready", "7", "--undo"]], "nobody is free: the PR waits as a draft", repr((got, w.gh, w.events[-2:])))
 
         # work that needs no review goes on as before
         for name, tier, role in (("normal", "normal", ""), ("report", "hard", "explorer")):
