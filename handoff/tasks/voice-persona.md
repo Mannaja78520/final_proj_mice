@@ -98,3 +98,5 @@ Plan (file: why; how it is checked):
 - Warm requests counting for idle unload: not changed. They happen only while a person is on the Voice tab, which is use.
 - Checks were text greps: the gesture plan is now run for real and gesture ids are read as data. The page wiring stays text checks; the page itself was pictured.
 - voice_styles.json read per line: not changed. A small local file, once per spoken line.
+
+Plan decision: claude - go ahead; round 2 points fixed except idle unload and the file read, for the reasons above.
