@@ -15,6 +15,7 @@ is sent keep=false, and an answer that does not say "kept": false is then
 treated as a refusal, never as a result.
 """
 import json
+import math
 import time
 import urllib.error
 import urllib.parse
@@ -244,7 +245,7 @@ def zone_players(entry, token, zone, seconds=10, timeout=3.0):
         return None, why or "the face app's answer was not understood"
     picker = got.get("picker") if isinstance(got.get("picker"), dict) else {}
     wait = picker.get("timeout_s")
-    if not isinstance(wait, (int, float)) or isinstance(wait, bool):
+    if not isinstance(wait, (int, float)) or isinstance(wait, bool) or not math.isfinite(wait):
         wait = 10
     people = []
     for p in got["people"]:

@@ -31,6 +31,7 @@ somebody turns it on in rules.json from the Reconize screen.
 import argparse
 import base64
 import json
+import math
 import os
 import sys
 import threading
@@ -1140,8 +1141,22 @@ class Handler(BaseHTTPRequestHandler):
         allowed = faces_config().get("presentCorsOrigins") or []
         return origin if origin in allowed and origin != "*" else ""
 
+    def _rebound(self, path):
+        """A website can point its own name at 127.0.0.1 (DNS rebinding) and then
+        call us with no Origin. Face pictures and the picture switch answer only
+        a request that asked for this PC by its own name."""
+        if path not in ("/players", "/plays", "/keep"):
+            return False
+        try:
+            host = urlparse("//" + (self.headers.get("Host") or "")).hostname
+        except ValueError:
+            host = None
+        return host not in LOOPBACK
+
     def do_GET(self):                                        # noqa: N802
         path = urlparse(self.path).path
+        if self._rebound(path):
+            return self._json({"ok": False, "error": "not allowed"}, 403)
         if path == "/health":
             return self._json(self.state.health())
         if path == "/state":
@@ -1196,6 +1211,8 @@ class Handler(BaseHTTPRequestHandler):
                 secs = float((q.get("seconds") or ["10"])[0])
             except ValueError:
                 secs = 10.0
+            if not math.isfinite(secs):
+                secs = 10.0
             # Carries face pictures: a website gets them only when it is listed
             # in presentCorsOrigins (the game's own address).
             return self._json(dict({"ok": True}, **self.state.players(
@@ -1234,7 +1251,7 @@ class Handler(BaseHTTPRequestHandler):
         """The browser asks first before a listed game may POST /plays. Every
         other path, and every other website, stays refused."""
         origin = self._present_cors_origin()
-        if urlparse(self.path).path != "/plays" or not origin:
+        if urlparse(self.path).path != "/plays" or not origin or self._rebound("/plays"):
             return self._json({"ok": False, "error": "not allowed"}, 403)
         self.send_response(204)
         self.send_header("Access-Control-Allow-Origin", origin)
@@ -1264,6 +1281,8 @@ class Handler(BaseHTTPRequestHandler):
                 "http://localhost:%d" % self.server.server_port,
             )
         )
+        if self._rebound(path):
+            return self._json({"ok": False, "error": "not allowed"}, 403)
         game = self._present_cors_origin() if path == "/plays" else ""
         if (origin and not same_loopback and not game) or ctype != "application/json":
             return self._json({"ok": False, "error": "only a program on this PC, "

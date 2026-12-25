@@ -230,6 +230,12 @@ class FacesRoutes:
             if method != "POST":
                 got, code = ask("GET", what="/keep")
                 return self.send_json(got, code)
+            # The login cookie also travels from a page on another port of this
+            # PC, so the Origin must be this hub and the body must be JSON.
+            ctype = (self.headers.get("Content-Type") or "").split(";")[0].strip()
+            if not self.origin_is_hub() or ctype != "application/json":
+                self.drain()
+                return self.send_err("only the hub's own page may change this", 403)
             try:
                 d = json.loads(self.body().decode("utf-8") or "{}")
             except (ValueError, UnicodeDecodeError):

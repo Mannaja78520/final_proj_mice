@@ -82,6 +82,11 @@ Baseline: 92b72b70
 
 Progress 2026-12-25: PR 701 open with auto-merge (QC 2061/0). APOE PR 9 (Kittifirst/APOE). Next: browser test (rig _face_test_data/pick: face 8031, watcher 8779, game 4175), then booth picker in _wt/pbapoe-zone.
 
+## Diff review (2026-12-25)
+- Round 1, gemini: CHANGES. Fixed: DNS rebinding on /players, /plays, /keep; hub /api/faces/keep now needs the hub's Origin and JSON; keep is read again right before sending; seconds=nan / inf timeout no longer crashes.
+- Kept on purpose: /players and /plays use presentCorsOrigins. That list names the game, and the game is what shows the pictures. The picker is off until an admin turns it on in the face app.
+- Round 2, gemini, fresh chat: APPROVE.
+
 ## Plan review
 - Round 1, gemini: CHANGES
   - Missing tests (plan misstates coverage): `qc/checks/check_face_photos.py` never checks `form["keep"]`, `qc/checks/check_photo_mode.py` mocks `fake_look` without `keep`, `qc/lib/fake_friend.py` ignores `form["keep"]`, and no QC test covers `keep=true/false`, `GET/POST /keep`, or `hub_auth.GATED_POST` on `/api/faces/keep`.

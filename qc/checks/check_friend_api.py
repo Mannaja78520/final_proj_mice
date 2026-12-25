@@ -123,6 +123,15 @@ def _keep(t, S, L, login):
         t.ok(not lk.stopped and lk.status["state"] == "looking",
              "the stopped camera resumes without a restart", lk.status)
         t.eq(fake.looks()[-1][2]["form"].get("keep"), b"true", "and now the frame says keep=true")
+
+        def off_while_waiting(seen, wait):
+            st.keep_settings({"camera": "cam-keep", "on": False})
+            return 2, JPEG
+        fake.kept = False
+        L.Looker(st, "cam-keep", off_while_waiting).step(0)
+        t.eq(fake.looks()[-1][2]["form"].get("keep"), b"false",
+             "switched off while the frame was coming: keep=false")
+        st.keep_settings({"camera": "cam-keep", "on": True})
         t.eq(st.keep_settings({"camera": "cam-keep", "on": "yes"})[1], 400,
              "anything but true or false is refused")
         threads = [threading.Thread(target=st.keep_settings,
@@ -156,6 +165,12 @@ def _keep(t, S, L, login):
             code, _a = ask(body, {"Content-Type": "application/json"}.items())
             t.ok(code == 200 and "cam-web" in ask()[1].get("cameras", []),
                  "POST /keep saves and GET /keep reads it back", code)
+            for path in ("/keep", "/players?zone=x"):
+                url = "http://127.0.0.1:%d%s" % (web.server_port, path)
+                t.eq(ask(headers={"Host": "evil.example"}.items())[0], 403,
+                     "another name pointed at this PC gets nothing: " + path)
+            url = "http://127.0.0.1:%d/players?zone=x&seconds=nan" % web.server_port
+            t.eq(ask()[0], 200, "seconds=nan does not crash")
         finally:
             web.shutdown()
             web.server_close()

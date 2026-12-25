@@ -230,6 +230,9 @@ class Looker:
             self._say("no login", why)
             return seq, 5.0
         began = time.time()
+        # Asked again: waiting for the frame and the login takes seconds, and the
+        # switch may have been turned off meanwhile.
+        keep = self.camera in getattr(self.state, "kept_cameras", list)()
         got, faces, detail = friend_api.look(entry, token, jpeg, self.camera, keep=keep)
         self.status["sent"] += 1
         if got != "busy":
