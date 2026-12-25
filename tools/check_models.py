@@ -92,7 +92,8 @@ def test_model(spec, model):
 def claude_resolve(model):
     """The full id the Claude CLI really used for an alias or id, or None when it is not available."""
     code, out = run_cli(["claude", "-p", "--model", model, "--output-format", "json",
-                         "--no-session-persistence", "--settings", '{"disableAllHooks": true}', "Reply: ok"])
+                         "--no-session-persistence", "--safe-mode", "--strict-mcp-config", "--tools", "",
+                         "--system-prompt", "Reply: ok", "Reply: ok"])
     try:
         data = json.loads(out[out.index("{"):])
     except ValueError:
