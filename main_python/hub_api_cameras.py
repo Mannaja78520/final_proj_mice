@@ -135,10 +135,12 @@ class CamerasRoutes:
                 extra={"virtualCamera": bool(virtual_cam.status().get("active"))}))
         if path == "/api/cameras/push" and method == "POST":
             sid, name = ((q.get(k) or [""])[0][:200] for k in ("id", "name"))
-            try:
-                jpeg = self.body(limit=cam_web.MAX_FRAME)
-            except ValueError as e:
-                return self.send_err(str(e), 413)
+            if int(self.headers.get("Content-Length") or 0) > cam_web.MAX_FRAME:
+                # read it first: closing on an unread body breaks the pipe on the sender
+                self.close_connection = True
+                self.drain()
+                return self.send_err("that picture is too big", 413)
+            jpeg = self.body(limit=cam_web.MAX_FRAME)
             why = cam_web.push(sid, name, jpeg)
             if why:
                 return self.send_err(why)
