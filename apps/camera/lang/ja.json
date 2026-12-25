@@ -79,6 +79,9 @@
   "Registered:": "登録済み:",
   "Not registered:": "未登録:",
   "Names and codenames show after you log in.": "ログインすると名前とコードネームが表示されます。",
-  "Face recognition is not running, so nobody is counted.": "顔認識が動いていないため、人数は数えていません。"
+  "Face recognition is not running, so nobody is counted.": "顔認識が動いていないため、人数は数えていません。",
+  "Mirror the picture (left and right swapped)": "映像を左右反転（鏡像）",
+  "⇋ Mirror": "⇋ 左右反転",
+  "Log in on the Cameras page, then press Mirror again.": "カメラのページでログインしてから、もう一度「左右反転」を押してください"
  }
 }

@@ -79,6 +79,9 @@
   "Registered:": "已登记:",
   "Not registered:": "未登记:",
   "Names and codenames show after you log in.": "登录后显示姓名和代号。",
-  "Face recognition is not running, so nobody is counted.": "人脸识别未运行，因此没有统计人数。"
+  "Face recognition is not running, so nobody is counted.": "人脸识别未运行，因此没有统计人数。",
+  "Mirror the picture (left and right swapped)": "镜像画面（左右翻转）",
+  "⇋ Mirror": "⇋ 镜像",
+  "Log in on the Cameras page, then press Mirror again.": "请先在摄像头页面登录，然后再按一次镜像"
  }
 }
