@@ -110,6 +110,10 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Method:* each word gets the spelling that read back best, in config/voice_say.json; the screen text is unchanged.
   - *Numbers:* takes read back right, before then after: motor 0/3 to 2/3, Photobooth 0/3 to 3/3 (docs/experiments/experiment-records.md).
   - *By:* 2026-12-25 17:33 claude - Voice says English words whole instead of clipping them
+- Sheet backup script: setup steps now point to the Faces page (#726) — `faces`
+  - *Problem:* The script header told people to put the web app address in config/faces.json, which is public.
+  - *Method:* The header now points to the Faces page, which keeps the address and secret on the PC.
+  - *By:* 2026-12-25 11:30 claude - Sheet backup script: setup steps now point to the Faces page
 - The New Year theme no longer makes the web tests fail — `qc`
   - *Problem:* from 25 December the Hub's New Year theme replaced the theme a web test had saved, so 8 of its 17 colour checks failed on every branch with no code change.
   - *Method:* the throwaway Hub that tests start has the seasonal schedule off. The colour limits and the theme itself are unchanged, and the check now proves it with the date 25 December passed in.
