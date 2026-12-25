@@ -5,6 +5,8 @@
 // Each pair below was tried 3 times on the Thai feeling voice and read back by
 // speech-to-text (docs/experiments/experiment-records.md, 2026-12-25). Spaces
 // around a word change nothing: the voice server drops them.
+// A Thai pair matches inside longer words, so never add a short one (เอไอ is
+// inside เอไอเอส).
 {
   "th": [
     ["น้อง MICE", "น้องมายซ์"],
@@ -14,7 +16,6 @@
     ["Photobooth", "โฟโต้บูธ"],
     ["Photo Booth", "โฟโต้บูธ"],
     ["Hub", "ฮับ"],
-    ["เอไอ", "AI"],
-    ["ซอรี่", "sorry"]
+    ["หุ่นยนต์เอไอ", "หุ่นยนต์ AI"]
   ]
 }

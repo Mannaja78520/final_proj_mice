@@ -4479,8 +4479,8 @@ Setup: Thai feeling voice (SparkTTS-Thai-Emotion-Control, `raw`), emotion happy,
 | motor | 0/3 ("โมเดิร์น") | มอเตอร์ 2/3 | มอเตอร์ |
 | Photobooth | 0/3 | โฟโต้บูธ 3/3; โฟ โต้ บูธ 1/3 | โฟโต้บูธ |
 | Hub | 0/3 ("หก", "ฮอบ") | ฮับ 2/3 (heard หับ: tone off) | ฮับ |
-| AI | 3/3 | เอไอ 0/3; เอ.ไอ 0/3; เอไอย์ 0/3 | AI |
-| sorry | 3/3 had ซอร์ | ซอรี่ 0/3 | sorry |
+| AI | 3/3 | เอไอ 0/3; เอ.ไอ 0/3; เอไอย์ 0/3 | AI (pair only for หุ่นยนต์เอไอ; alone it is inside เอไอเอส) |
+| sorry | 3/3 had ซอร์ | ซอรี่ 0/3 | no pair: ซอรี่ is inside แอคเซสซอรี่ |
 | update | 3/3 | อัปเดต 3/3 | no pair |
 | Wi-Fi | 3/3 | ไวไฟ 3/3 | no pair |
 | OK | 3/3 | โอเค 3/3 | no pair |

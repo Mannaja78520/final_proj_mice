@@ -115,11 +115,12 @@ def run(t):
     t.eq(Voice("female").manner_answer("th")[:2], ("ค่ะ", "หนู"), "a girl's voice says หนู")
     t.eq(Voice("male").manner_answer("th")[:2], ("ครับ", "ผม"), "a boy's voice says ผม")
     # English words said whole (user 2026-12-25: ชอบรวบคำที่เป็นภาษาอังกฤษ).
-    # ซ์ is silent in Thai spelling, so ไมซ์ lost the s of MICE.
+    # ไมซ์ never read back with the s of MICE, มายซ์ did (speech-to-text).
     for written, said in (("ผมน้อง MICE ครับ", "ผมน้องมายซ์ ครับ"), ("หนูชื่อน้อง ไมซ์ ค่ะ", "หนูชื่อน้อง มายซ์ ค่ะ"),
                           ("motor ร้อน", "มอเตอร์ ร้อน"), ("ไป photobooth กัน", "ไป โฟโต้บูธ กัน"),
                           ("ดู Photo Booth นะ", "ดู โฟโต้บูธ นะ"), ("เปิด Hub ค่ะ", "เปิด ฮับ ค่ะ"),
-                          ("หุ่นยนต์เอไอ", "หุ่นยนต์AI"), ("ซอรี่นะคะ", "sorryนะคะ")):
+                          ("หุ่นยนต์เอไอ", "หุ่นยนต์ AI"), ("เปิดHubนะ", "เปิดฮับนะ"),
+                          ("เครือข่ายเอไอเอส", "เครือข่ายเอไอเอส"), ("ร้านแอคเซสซอรี่", "ร้านแอคเซสซอรี่")):
         t.eq(spoken_form.spoken(written, "th"), said, "said whole: " + written)
     t.eq(spoken_form.spoken("MICEHUB", "th"), "MICEHUB", "a longer word is left alone")
     for topic in data["topics"]:
