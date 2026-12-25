@@ -1,11 +1,11 @@
 {
- "taken": "2026-12-25T12:59:53+07:00",
+ "taken": "2026-12-25T13:32:11+07:00",
  "screens": {
   "apps/voice/app.js": "8bf913ea3f9b42e4",
   "apps/voice/help/en.html": "19cf7b15a8a5e740",
-  "apps/voice/help/ja.html": "3ed69354f9cf1f1d",
+  "apps/voice/help/ja.html": "33a44062c3ef13cf",
   "apps/voice/help/th.html": "eed96c0354b69d16",
-  "apps/voice/help/zh.html": "69e1a8ec098dba43",
+  "apps/voice/help/zh.html": "6185698d8371ced4",
   "apps/voice/index.html": "dde5fc38da79d5c7",
   "apps/voice/index.template.html": "10a3dcb11df41f14",
   "apps/voice/style.css": "452d5884c19d6502"
@@ -15,7 +15,7 @@
    "name": "p1-phone",
    "page": "/app/voice/|eval:(function(){var d=document.getElementById(\"gvoice\");for(var e=d;e;e=e.parentElement){e.hidden=false;if(e.tagName===\"DETAILS\")e.open=true}setTimeout(function(){d.querySelectorAll(\"select,input,button\").forEach(function(x){x.disabled=false});var names=[\"Zephyr\",\"Puck\",\"Charon\",\"Kore\"];voiceApp.showGoogle({settings:{voice:\"Kore\",gender:\"female\",style:\"\",live:false,names:false,paid:false},voices:names.map(function(n){return [n,\"Firm\"]}),chosen:false,progress:{running:false,done:12,total:40,failed:0,why:\"\"}},true);d.scrollIntoView()},2500)})()|wait:4000",
    "w": 390,
-   "sha": "73a95bee625bb225",
+   "sha": "1de7143fdf0d32b6",
    "overflow": false,
    "blank": false,
    "errors": [
@@ -26,7 +26,7 @@
    "name": "p1-desk",
    "page": "/app/voice/|eval:(function(){var d=document.getElementById(\"gvoice\");for(var e=d;e;e=e.parentElement){e.hidden=false;if(e.tagName===\"DETAILS\")e.open=true}setTimeout(function(){d.querySelectorAll(\"select,input,button\").forEach(function(x){x.disabled=false});var names=[\"Zephyr\",\"Puck\",\"Charon\",\"Kore\"];voiceApp.showGoogle({settings:{voice:\"Kore\",gender:\"female\",style:\"\",live:false,names:false,paid:false},voices:names.map(function(n){return [n,\"Firm\"]}),chosen:false,progress:{running:false,done:12,total:40,failed:0,why:\"\"}},true);d.scrollIntoView()},2500)})()|wait:4000",
    "w": 1280,
-   "sha": "223e9239edf30566",
+   "sha": "337547f14263b6be",
    "overflow": false,
    "blank": false,
    "errors": [
@@ -37,7 +37,7 @@
    "name": "p2-phone",
    "page": "/app/voice/|eval:(function(){var d=document.getElementById(\"gvoice\");for(var e=d;e;e=e.parentElement){e.hidden=false;if(e.tagName===\"DETAILS\")e.open=true}voiceApp.loadGoogle();setTimeout(function(){d.scrollIntoView()},800)})()|wait:5000",
    "w": 390,
-   "sha": "dcc375930e7b81e2",
+   "sha": "7fd5e6b036ab937d",
    "overflow": false,
    "blank": false,
    "errors": [
@@ -48,7 +48,7 @@
    "name": "p2-desk",
    "page": "/app/voice/|eval:(function(){var d=document.getElementById(\"gvoice\");for(var e=d;e;e=e.parentElement){e.hidden=false;if(e.tagName===\"DETAILS\")e.open=true}voiceApp.loadGoogle();setTimeout(function(){d.scrollIntoView()},800)})()|wait:5000",
    "w": 1280,
-   "sha": "1aa6738e3385f855",
+   "sha": "d436106737468737",
    "overflow": false,
    "blank": false,
    "errors": [
@@ -104,7 +104,7 @@
    "name": "p5-desk",
    "page": "/app/voice/help/ja.html",
    "w": 1280,
-   "sha": "a3e7b6204556277d",
+   "sha": "10818adfd04887d1",
    "overflow": false,
    "blank": false,
    "errors": []
@@ -122,7 +122,7 @@
    "name": "p6-desk",
    "page": "/app/voice/help/zh.html",
    "w": 1280,
-   "sha": "9ebf3253c997025c",
+   "sha": "6eaf922d648f27a1",
    "overflow": false,
    "blank": false,
    "errors": []
@@ -131,7 +131,7 @@
    "name": "p7-phone",
    "page": "/app/voice/|eval:(function(){var d=document.getElementById(\"gvoice\");for(var e=d;e;e=e.parentElement){e.hidden=false;if(e.tagName===\"DETAILS\")e.open=true}setTimeout(function(){d.querySelectorAll(\"select,input,button\").forEach(function(x){x.disabled=false});var names=[\"Zephyr\",\"Puck\",\"Charon\",\"Kore\"];voiceApp.showGoogle({settings:{voice:\"Kore\",gender:\"female\",style:\"\",live:false,names:false,paid:false},voices:names.map(function(n){return [n,\"Firm\"]}),chosen:false,progress:{running:false,done:12,total:40,failed:0,why:\"\"}},true);var why=\"https://generativelanguage.googleapis.com/v1beta/interactions?\"+\"x\".repeat(160);voiceApp.showGoogle({settings:{voice:\"Kore\",gender:\"female\",style:\"\",live:true,names:true,paid:true},voices:[[\"Kore\",\"Firm\"]],chosen:true,progress:{running:false,done:39,total:40,failed:1,why:why}},false);d.scrollIntoView();document.getElementById(\"gvStat\").scrollIntoView({block:\"end\"})},2500)})()|wait:4000",
    "w": 390,
-   "sha": "1b9358f93d87e1b5",
+   "sha": "760e48669306aa71",
    "overflow": false,
    "blank": false,
    "errors": [
@@ -142,29 +142,7 @@
    "name": "p7-desk",
    "page": "/app/voice/|eval:(function(){var d=document.getElementById(\"gvoice\");for(var e=d;e;e=e.parentElement){e.hidden=false;if(e.tagName===\"DETAILS\")e.open=true}setTimeout(function(){d.querySelectorAll(\"select,input,button\").forEach(function(x){x.disabled=false});var names=[\"Zephyr\",\"Puck\",\"Charon\",\"Kore\"];voiceApp.showGoogle({settings:{voice:\"Kore\",gender:\"female\",style:\"\",live:false,names:false,paid:false},voices:names.map(function(n){return [n,\"Firm\"]}),chosen:false,progress:{running:false,done:12,total:40,failed:0,why:\"\"}},true);var why=\"https://generativelanguage.googleapis.com/v1beta/interactions?\"+\"x\".repeat(160);voiceApp.showGoogle({settings:{voice:\"Kore\",gender:\"female\",style:\"\",live:true,names:true,paid:true},voices:[[\"Kore\",\"Firm\"]],chosen:true,progress:{running:false,done:39,total:40,failed:1,why:why}},false);d.scrollIntoView();document.getElementById(\"gvStat\").scrollIntoView({block:\"end\"})},2500)})()|wait:4000",
    "w": 1280,
-   "sha": "543636e39bdd7e8b",
-   "overflow": false,
-   "blank": false,
-   "errors": [
-    "console: Failed to load resource: the server responded with a status of 404 (Not Found)"
-   ]
-  },
-  {
-   "name": "p8-phone",
-   "page": "/app/voice/|eval:(function(){var d=document.getElementById(\"gvoice\");for(var e=d;e;e=e.parentElement){e.hidden=false;if(e.tagName===\"DETAILS\")e.open=true}setTimeout(function(){d.querySelectorAll(\"select,input,button\").forEach(function(x){x.disabled=false});var names=[\"Zephyr\",\"Puck\",\"Charon\",\"Kore\"];voiceApp.showGoogle({settings:{voice:\"Kore\",gender:\"female\",style:\"\",live:false,names:false,paid:false},voices:names.map(function(n){return [n,\"Firm\"]}),chosen:false,progress:{running:false,done:12,total:40,failed:0,why:\"\"}},true);var why=\"https://generativelanguage.googleapis.com/v1beta/interactions?\"+\"x\".repeat(160);voiceApp.showGoogle({settings:{voice:\"Kore\",gender:\"female\",style:\"\",live:true,names:true,paid:true},voices:[[\"Kore\",\"Firm\"]],chosen:true,progress:{running:false,done:39,total:40,failed:1,why:why}},false);d.scrollIntoView();document.getElementById(\"gvStat\").scrollIntoView({block:\"end\"})},2500)})()|wait:4000",
-   "w": 390,
-   "sha": "1b9358f93d87e1b5",
-   "overflow": false,
-   "blank": false,
-   "errors": [
-    "console: Failed to load resource: the server responded with a status of 404 (Not Found)"
-   ]
-  },
-  {
-   "name": "p8-desk",
-   "page": "/app/voice/|eval:(function(){var d=document.getElementById(\"gvoice\");for(var e=d;e;e=e.parentElement){e.hidden=false;if(e.tagName===\"DETAILS\")e.open=true}setTimeout(function(){d.querySelectorAll(\"select,input,button\").forEach(function(x){x.disabled=false});var names=[\"Zephyr\",\"Puck\",\"Charon\",\"Kore\"];voiceApp.showGoogle({settings:{voice:\"Kore\",gender:\"female\",style:\"\",live:false,names:false,paid:false},voices:names.map(function(n){return [n,\"Firm\"]}),chosen:false,progress:{running:false,done:12,total:40,failed:0,why:\"\"}},true);var why=\"https://generativelanguage.googleapis.com/v1beta/interactions?\"+\"x\".repeat(160);voiceApp.showGoogle({settings:{voice:\"Kore\",gender:\"female\",style:\"\",live:true,names:true,paid:true},voices:[[\"Kore\",\"Firm\"]],chosen:true,progress:{running:false,done:39,total:40,failed:1,why:why}},false);d.scrollIntoView();document.getElementById(\"gvStat\").scrollIntoView({block:\"end\"})},2500)})()|wait:4000",
-   "w": 1280,
-   "sha": "543636e39bdd7e8b",
+   "sha": "c9232b8e7a7e092b",
    "overflow": false,
    "blank": false,
    "errors": [
@@ -178,9 +156,7 @@
   "p2-phone: console: Failed to load resource: the server responded with a status of 404 (Not Found)",
   "p2-desk: console: Failed to load resource: the server responded with a status of 404 (Not Found)",
   "p7-phone: console: Failed to load resource: the server responded with a status of 404 (Not Found)",
-  "p7-desk: console: Failed to load resource: the server responded with a status of 404 (Not Found)",
-  "p8-phone: console: Failed to load resource: the server responded with a status of 404 (Not Found)",
-  "p8-desk: console: Failed to load resource: the server responded with a status of 404 (Not Found)"
+  "p7-desk: console: Failed to load resource: the server responded with a status of 404 (Not Found)"
  ],
  "answers": {
   "p1-phone: console: Failed to load resource: the server responded with a status of 503 (Service Unavailable)": "The demo hub runs without the voice helper, so the Google settings request returns 503; the page handles it and shows a message",
@@ -232,23 +208,32 @@
   "p1-desk.png: The left sidebar menu sits halfway down the page leaving a large empty white gap above it, and although only the first tab (\"พูดคุย\") is highlighted, the entire service, API keys, and Google voice card section is also shown open underneath it (same on p2-desk.png, p7-desk.png, and p8-desk.png).": "Existing page layout, not changed here",
   "p1-phone.png: In the four service rows (\"การได้ยิน\", \"การตอบ\", \"การพูด\", \"แต่งกลอน\"), the Thai dropdown labels are cut off mid-word (\"คอมเครื่องนี้ (ไม่ใ\") and mixed with untranslated English (\"if it fails\", \"no backup\", \"Microsoft Edge\", \"Kore — Firm\") on a Thai page (same mixed English on p1-desk.png, p2-phone.png, p7-phone.png, and p8-phone.png).": "Existing provider rows; Google voice names are proper names",
   "p4-desk.png: The Thai Help page mixes untranslated English tab and button names into Thai instructions (\"Talk\", \"Voice\", \"Robot\", \"Answers\", \"Questions\", \"Try\", \"Load the AI\", \"Unload the AI\", \"opening the microphone...\", \"Excelnew\"), and p5-desk.png and p6-desk.png also leave \"served at\", \"Try\", \"Answers\", and \"new\" in English.": "Existing Help text, not part of this change",
-  "p7-phone.png: At the bottom of the Google AI Studio card (also p7-desk.png, p8-phone.png, and p8-desk.png), a raw technical API URL with a long string of \"x\" characters is shown even though \"แสดงรายละเอียดทางเทคนิค\" is unchecked, and on phone the word \"interactions?\" splits awkwardly after the single letter \"i\".": "Made-up worst case typed into the test picture to check wrapping; it stays inside the card"
+  "p7-phone.png: At the bottom of the Google AI Studio card (also p7-desk.png, p8-phone.png, and p8-desk.png), a raw technical API URL with a long string of \"x\" characters is shown even though \"แสดงรายละเอียดทางเทคนิค\" is unchecked, and on phone the word \"interactions?\" splits awkwardly after the single letter \"i\".": "Made-up worst case typed into the test picture to check wrapping; it stays inside the card",
+  "p3-desk.png: Broken image icons appear next to \"Voice Chat Box\" and \"Set up the speaking voice\" instead of pictures (the same broken images also appear in p3-phone.png, p4-phone.png, p4-desk.png, p5-desk.png, p6-phone.png, and p6-desk.png).": "Help pictures are not served by the demo hub used for the shots; this branch does not touch them.",
+  "p2-desk.png: In the Google AI Studio voice card near the bottom, the voice dropdown (\"เสียง\") is completely blank and all three buttons are disabled while the message asks the user to try again (\"ทำไม่สำเร็จ ลองอีกครั้ง\"), leaving no way to retry or see why it failed (same in p2-phone.png).": "Demo only: the older voice helper on this PC has no Google route, so the voice list cannot load.",
+  "p1-phone.png: In the provider-choice rows (\"การได้ยิน\", \"การตอบ\", \"การพูด\", \"แต่งกลอน\"), the selected option text is cut off mid-word (\"คอมเครื่องนี้ (ไม่ใ\"), making it hard to read (same in p2-phone.png and p7-phone.png).": "Existing provider rows, not changed by this branch.",
+  "p1-desk.png: With the page set to Thai, the provider-choice section mixes in English text (\"if it fails\", \"no backup\", \"Last time: Microsoft Edge voices, 0.0 s\") and the Talk card has a misspelled English button \"เปิด Reconize\" (same in p1-phone.png, p2-phone.png, p2-desk.png, p7-phone.png, and p7-desk.png).": "Existing provider rows and button, not changed by this branch.",
+  "p1-desk.png: The left-side tab menu sits halfway down the page instead of near the top, leaving a large empty gap above and below it (same in p2-desk.png and p7-desk.png).": "Existing side tab layout in a tall screenshot, not changed by this branch.",
+  "p7-desk.png: At the bottom of the Google AI Studio voice card, the status line shows a raw technical URL with a long string of \"x\" characters even though the technical-details checkbox at the top is unchecked (same in p7-phone.png).": "Deliberate worst-case picture: a long fake error text, to prove the line wraps without breaking the card.",
+  "p3-desk.png: Several Help section headings have \"new\" glued directly onto the last word with no space (such as \"The helper starts by itselfnew\" and \"Edit the table in Excelnew\"), and the Thai, Japanese, and Chinese Help pages mix English \"new\" onto translated headings (p4-desk.png, p5-desk.png, and p6-desk.png).": "The new mark is added by the shared Help viewer, not by this branch.",
+  "p4-desk.png: The Thai Help page uses English tab and button names (\"Talk\", \"Voice\", \"Answers\", \"Questions\", \"Robot\", \"Load the AI\", \"Try\") that do not match the Thai Voice page, and all four Help pages (p3-phone.png through p6-desk.png) render as raw unstyled text with a file path (\"code/apps/voice · served at /app/voice/\") near the top.": "Raw file opened outside the app's Help window for the shot; the box names added by this branch match the Thai page."
  },
  "look": {
   "by": "gemini",
   "author": "claude",
   "verdict": "FIX",
   "notes": [
-   "p3-desk.png: Broken image icons appear where screenshots should be (\"Voice Chat Box\" and \"Set up the speaking voice\"), and the same broken image icons appear on p3-phone.png, p4-phone.png, p4-desk.png, p5-desk.png, p6-phone.png, and p6-desk.png.",
-   "p3-desk.png: The Help page appears as plain unstyled serif text with \"new\" glued directly onto section headings with no space (\"The helper starts by itselfnew\", \"Speak instead of typingnew\", \"Edit the table in Excelnew\"); the same unstyled layout and colliding \"new\"/\"新\" labels appear on p4-desk.png, p5-desk.png, and p6-desk.png.",
-   "p2-desk.png: In the Google AI Studio voice card (also p2-phone.png), the status message says \"ทำไม่สำเร็จ ลองอีกครั้ง\" (failed, try again), yet the \"เสียง\" dropdown is completely empty and all three action buttons (\"บันทึกเสียง Google\", \"ฟัง\", \"ทำประโยคไว้ล่วงหน้า\") are grayed out and unusable, with barely visible disabled checkbox borders on light mode.",
-   "p1-desk.png: The left sidebar menu sits halfway down the page leaving a large empty white gap above it, and although only the first tab (\"พูดคุย\") is highlighted, the entire service, API keys, and Google voice card section is also shown open underneath it (same on p2-desk.png, p7-desk.png, and p8-desk.png).",
-   "p1-phone.png: In the four service rows (\"การได้ยิน\", \"การตอบ\", \"การพูด\", \"แต่งกลอน\"), the Thai dropdown labels are cut off mid-word (\"คอมเครื่องนี้ (ไม่ใ\") and mixed with untranslated English (\"if it fails\", \"no backup\", \"Microsoft Edge\", \"Kore — Firm\") on a Thai page (same mixed English on p1-desk.png, p2-phone.png, p7-phone.png, and p8-phone.png).",
-   "p4-desk.png: The Thai Help page mixes untranslated English tab and button names into Thai instructions (\"Talk\", \"Voice\", \"Robot\", \"Answers\", \"Questions\", \"Try\", \"Load the AI\", \"Unload the AI\", \"opening the microphone...\", \"Excelnew\"), and p5-desk.png and p6-desk.png also leave \"served at\", \"Try\", \"Answers\", and \"new\" in English.",
-   "p7-phone.png: At the bottom of the Google AI Studio card (also p7-desk.png, p8-phone.png, and p8-desk.png), a raw technical API URL with a long string of \"x\" characters is shown even though \"แสดงรายละเอียดทางเทคนิค\" is unchecked, and on phone the word \"interactions?\" splits awkwardly after the single letter \"i\"."
+   "p3-desk.png: Broken image icons appear next to \"Voice Chat Box\" and \"Set up the speaking voice\" instead of pictures (the same broken images also appear in p3-phone.png, p4-phone.png, p4-desk.png, p5-desk.png, p6-phone.png, and p6-desk.png).",
+   "p2-desk.png: In the Google AI Studio voice card near the bottom, the voice dropdown (\"เสียง\") is completely blank and all three buttons are disabled while the message asks the user to try again (\"ทำไม่สำเร็จ ลองอีกครั้ง\"), leaving no way to retry or see why it failed (same in p2-phone.png).",
+   "p1-phone.png: In the provider-choice rows (\"การได้ยิน\", \"การตอบ\", \"การพูด\", \"แต่งกลอน\"), the selected option text is cut off mid-word (\"คอมเครื่องนี้ (ไม่ใ\"), making it hard to read (same in p2-phone.png and p7-phone.png).",
+   "p1-desk.png: With the page set to Thai, the provider-choice section mixes in English text (\"if it fails\", \"no backup\", \"Last time: Microsoft Edge voices, 0.0 s\") and the Talk card has a misspelled English button \"เปิด Reconize\" (same in p1-phone.png, p2-phone.png, p2-desk.png, p7-phone.png, and p7-desk.png).",
+   "p1-desk.png: The left-side tab menu sits halfway down the page instead of near the top, leaving a large empty gap above and below it (same in p2-desk.png and p7-desk.png).",
+   "p7-desk.png: At the bottom of the Google AI Studio voice card, the status line shows a raw technical URL with a long string of \"x\" characters even though the technical-details checkbox at the top is unchecked (same in p7-phone.png).",
+   "p3-desk.png: Several Help section headings have \"new\" glued directly onto the last word with no space (such as \"The helper starts by itselfnew\" and \"Edit the table in Excelnew\"), and the Thai, Japanese, and Chinese Help pages mix English \"new\" onto translated headings (p4-desk.png, p5-desk.png, and p6-desk.png).",
+   "p4-desk.png: The Thai Help page uses English tab and button names (\"Talk\", \"Voice\", \"Answers\", \"Questions\", \"Robot\", \"Load the AI\", \"Try\") that do not match the Thai Voice page, and all four Help pages (p3-phone.png through p6-desk.png) render as raw unstyled text with a file path (\"code/apps/voice · served at /app/voice/\") near the top."
   ],
-  "shots": "ba6cd57b763debdc",
-  "at": "2026-12-25T13:01:33+07:00"
+  "shots": "5b28c66d89a11670",
+  "at": "2026-12-25T13:34:37+07:00"
  },
- "rounds": 7
+ "rounds": 8
 }
