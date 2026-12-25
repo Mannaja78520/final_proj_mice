@@ -97,3 +97,92 @@ def run(t):
         blocked.write_text("x", encoding="utf-8")
         bad = m.SightLog(blocked)
         t.ok(bad.see("cam", ann) is None and bad.error, "a disk error is reported, not raised", bad.error)
+    with tempfile.TemporaryDirectory() as back:
+        log = m.SightLog(Path(back) / "log")
+        face = {"who": "Cy", "known": True, "box": [0.1, 0.2, 0.3, 0.4]}
+        log.see("door", face, "2026-12-25T10:00:00", "look", b"JPEG")
+        log.see("hall", {"known": False}, "2026-12-25T11:00:00", "look")
+        got = log.recent()
+        t.eq([(i["camera"], i["known"], i["picture"]) for i in got["items"]],
+             [("hall", False, False), ("door", True, True)], "looking back: newest first")
+        t.eq((got["total"], len(log.recent(1)["items"]), got["items"][1]["box"]),
+             (2, 1, [0.1, 0.2, 0.3, 0.4]), "with a limit, the count and the face box")
+        t.eq(log.picture(got["items"][1]["id"]), b"JPEG", "one picture is read back")
+        (Path(back) / "secret.jpg").write_bytes(b"NO")
+        t.eq([log.picture(x) for x in ("../secret", "door/../../secret", "door/Cy/..", "C:/x/y", "")],
+             [None] * 5, "nothing outside the log is served")
+        hub = (F.CODE / "main_python" / "hub_api_faces.py").read_text(encoding="utf-8")
+        part = hub.split('if path == "/api/faces/sightings":')[1].split("/api/faces/enroll/check")[0]
+        t.eq(part.count("if not self.logged_in():"), 2, "list and picture both need a sign-in")
+
+        away = {"known": False, "box": [0.12, 0.2, 0.32, 0.4]}
+        log.see("gate", face, "2026-12-25T12:00:00", "look")
+        t.ok(log.see("gate", away, "2026-12-25T12:00:05", "look") is None,
+             "the same spot right after a name is that person turned away")
+        t.ok(log.see("gate", {"known": False, "box": [0.7, 0.2, 0.8, 0.4]}, "2026-12-25T12:00:06", "look"),
+             "somebody elsewhere in the picture is still written")
+        t.ok(log.see("gate", away, "2026-12-25T12:05:00", "look"),
+             "and so is a stranger there later")
+
+    over_http(t, m)
+
+    import io
+    import friend_api
+    said = {"kept": False, "faces": [
+        {"status": "unknown", "face_score": 0.55},
+        {"status": "unknown", "face_score": 0.80},
+        {"status": "matched", "name": "Cy", "face_score": 0.55}]}
+    real = friend_api.urllib.request.urlopen
+    friend_api.urllib.request.urlopen = lambda *a, **k: io.BytesIO(json.dumps(said).encode("utf-8"))
+    try:
+        entry = {"api": "http://127.0.0.1:1", "asks": {"person": {"who": "name"}, "look": {
+            "path": "/x", "sure": "face_score", "minSure": 0.65}}}
+        state, faces, _ = friend_api.look(entry, "t", b"JPEG")
+    finally:
+        friend_api.urllib.request.urlopen = real
+    t.eq((state, sorted(f["known"] for f in faces)), ("ok", [False, True]),
+         "an unsure box of nobody is dropped; a recognised one is kept")
+
+
+def over_http(t, m):
+    """The same list through the real watcher and hub, signed out and in."""
+    import json
+    import os
+    import threading
+    from http.server import ThreadingHTTPServer
+    spec = importlib.util.spec_from_file_location("_faces_service_seen", F.CODE / "apps" / "faces" / "service.py")
+    S = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(S)
+    with tempfile.TemporaryDirectory() as tmp:
+        st = S.State("reconize")
+        st.sight_log = m.SightLog(Path(tmp) / "log")
+        st.sight_log.see("door", {"who": "Cy", "known": True}, "2026-12-25T10:00:00", "look", b"JPEG")
+        S.Handler.state = st
+        srv = ThreadingHTTPServer(("127.0.0.1", 0), S.Handler)
+        threading.Thread(target=srv.serve_forever, daemon=True).start()
+        cfg = Path(tmp) / "faces.json"
+        cfg.write_text(json.dumps({"service": "http://127.0.0.1:%d" % srv.server_port}), encoding="utf-8")
+        was = os.environ.get("MICE_FACES_CONFIG")
+        os.environ["MICE_FACES_CONFIG"] = str(cfg)
+        try:
+            base, _ = F.start_hub()
+            F.logout_qc()
+            ident = st.sight_log.recent()["items"][0]["id"].replace(" ", "%20")
+            listed, one = base + "/api/faces/sightings", base + "/api/faces/sightings/picture?id="
+            code, body = F.get(listed)
+            t.eq((code, json.loads(body).get("hidden"), "Cy" in str(body)), (200, True, False),
+                 "signed out: no names")
+            t.eq(F.get(one + ident)[0], 403, "signed out: no picture")
+            F.login(base)
+            code, body = F.get(listed)
+            t.eq((code, json.loads(body)["total"]), (200, 1), "signed in: the list")
+            t.eq((F.get(one + ident)[0], F.get(one + "nope/nope/nope")[0]), (200, 404),
+                 "signed in: the picture, and 404 for one that is not there")
+        finally:
+            F.logout_qc()
+            if was is None:
+                os.environ.pop("MICE_FACES_CONFIG", None)
+            else:
+                os.environ["MICE_FACES_CONFIG"] = was
+            srv.shutdown()
+            srv.server_close()

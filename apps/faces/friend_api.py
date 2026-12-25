@@ -180,8 +180,15 @@ def look(entry, token, jpeg, camera="", timeout=5.0, keep=False):
     if not keep and got.get(a.get("kept") or "kept") is not False:
         return "kept", [], "the answer did not say kept: false"
     faces = []
+    least = float(a.get("minSure") or 0)
     for raw in got.get(a.get("faces") or "faces") or []:
         if isinstance(raw, dict):
+            sure = raw.get(a.get("sure") or "face_score")
+            # Their detector also boxes the back of a head, unsurely. A face
+            # they recognised is kept however unsure the box was.
+            if (isinstance(sure, (int, float)) and sure < least
+                    and not person(entry, raw)["known"]):
+                continue
             # A code name rides along when their app has code names on.
             code = str(raw.get("codename") or "")
             faces.append(dict(person(entry, raw), codename=code) if code

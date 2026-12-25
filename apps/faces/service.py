@@ -1201,7 +1201,8 @@ class Handler(BaseHTTPRequestHandler):
         """A website can point its own name at 127.0.0.1 (DNS rebinding) and then
         call us with no Origin. Face pictures and the picture switch answer only
         a request that asked for this PC by its own name."""
-        if path not in ("/players", "/plays", "/keep", "/log-store"):
+        if path not in ("/players", "/plays", "/keep", "/log-store", "/sightings",
+                        "/sightings/picture"):
             return False
         try:
             host = urlparse("//" + (self.headers.get("Host") or "")).hostname
@@ -1286,6 +1287,21 @@ class Handler(BaseHTTPRequestHandler):
         if path == "/log-store":
             log = self.state.sight_log
             return self._json(log.view() if log else {"ok": False, "error": "no log"}, 200 if log else 503)
+        if path == "/sightings":
+            log = self.state.sight_log
+            return self._json(log.recent() if log else {"ok": False, "error": "no log"}, 200 if log else 503)
+        if path == "/sightings/picture":
+            from urllib.parse import parse_qs
+            log = self.state.sight_log
+            raw = log.picture((parse_qs(urlparse(self.path).query).get("id") or [""])[0]) if log else None
+            if raw is None:
+                return self._json({"ok": False, "error": "no such picture"}, 404)
+            self.send_response(200)
+            self.send_header("Content-Type", "image/jpeg")
+            self.send_header("Content-Length", str(len(raw)))
+            self.end_headers()
+            self.wfile.write(raw)
+            return
         if path in ("/enroll", "/enroll.html"):
             page = Path(__file__).resolve().parent / "enroll.html"
             if not page.is_file():

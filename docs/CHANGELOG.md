@@ -35,6 +35,10 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Problem:* nobody could check afterwards whether the face app had named the right person.
   - *Method:* each sighting is one file in cctv/activity/camera/person, on this PC; pictures only for cameras with the keep-picture switch on. A new box on the Faces page can also copy the log to a second folder, such as a Google Drive for desktop folder (off by default, nothing is deleted). Web skills: impeccable, break-ui, fix-layout-shift, webapp-design, agent-browser Web proof: apps/faces/index.html#follow, 390 and 1280 px, console errors 1 per width (demo hub has no POST), clicked Save folder in a browser harness with a long Thai path, a bad folder and an empty box
   - *By:* 2026-12-25 09:44 claude - Who was seen at which camera, saved as folders
+- Faces: see who was seen, with pictures, and fix broken face pictures in the built-in face app — `faces`
+  - *Problem:* saved sightings could only be opened as files, and face pictures in the built-in face app were broken because the hub page and the frame used two different names for this PC (the sign-in cookie was refused).
+  - *Method:* a Who was seen tab on the Faces page lists the newest sightings with picture, face outline, name, time and camera (hub sign-in required); the frame now uses the same host name as the hub page when it answers. Web skills: webapp-design, impeccable, agent-browser, break-ui, fix-layout-shift Web proof: side hub from this branch with made-up sightings, Playwright at 360, 768 and 1440 px: signed out shows only the sign-in line, signed in shows 4 entries and 3 pictures, long names wrap, no sideways scroll, no page errors, console errors 0. The frame host change was not tried against a real face app.
+  - *By:* 2026-12-25 17:28 claude - Faces: see who was seen, with pictures, and fix broken face pictures in the built-in face app
 - Face pictures from the event cameras are not kept unless an admin switches it on per camera (Faces page) — `faces`
   - *Problem:* the face app kept pictures on /api/look, so the camera sender stopped after one frame.
   - *Method:* MICE sends keep=false unless an admin ticks that camera; the answer must still say kept: false.
@@ -110,6 +114,15 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Method:* wait up to 5 s. This PC can also switch its own recorded voice on with voice/own_voice.json, with no file changed in Git.
   - *Numbers:* on the GPU, 0.9-5.1 s a line for 1.8-10.5 s of audio (RTX 5070 Ti Laptop).
   - *By:* 2026-12-25 01:19 claude - The feeling voice waits for a sleeping laptop GPU
+- Voice says English words whole instead of clipping them — `voice`
+  - *Problem:* the Thai voice guessed English words (motor, Photobooth, Hub) and lost the last sound of MICE.
+  - *Method:* each word gets the spelling that read back best, in config/voice_say.json; the screen text is unchanged.
+  - *Numbers:* takes read back right, before then after: motor 0/3 to 2/3, Photobooth 0/3 to 3/3 (docs/experiments/experiment-records.md).
+  - *By:* 2026-12-25 17:33 claude - Voice says English words whole instead of clipping them
+- Sheet backup script: setup steps now point to the Faces page (#726) — `faces`
+  - *Problem:* The script header told people to put the web app address in config/faces.json, which is public.
+  - *Method:* The header now points to the Faces page, which keeps the address and secret on the PC.
+  - *By:* 2026-12-25 11:30 claude - Sheet backup script: setup steps now point to the Faces page
 - The New Year theme no longer makes the web tests fail — `qc`
   - *Problem:* from 25 December the Hub's New Year theme replaced the theme a web test had saved, so 8 of its 17 colour checks failed on every branch with no code change.
   - *Method:* the throwaway Hub that tests start has the seasonal schedule off. The colour limits and the theme itself are unchanged, and the check now proves it with the date 25 December passed in.
@@ -127,6 +140,11 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Problem:* pressing again while the drum turned was refused (8 s wait, a turn takes about 9 s); a machine off WiFi read as "no machine holds it"; quick presses logged jams that did not happen.
   - *Method:* wait 15 s, own message for an unreachable machine, remember every finished turn seen.
   - *By:* 2026-12-25 16:41 claude - Gacha: a quick second press waits, an unreachable machine says so, no false jam
+- Faces: the sighting log skips unsure boxes that have no name, such as the back of a head — `faces`
+  - *Problem:* the sighting log held pictures whose box was the back of a head, logged as unknown and even as engaged.
+  - *Method:* an unnamed face below 0.65 detector confidence is skipped (config/partners.json minSure); no unknown record on the spot where a name was written in the last 10 s. Engaged still means stayed in view, not looked at the camera.
+  - *Numbers:* saved pictures of one room camera: back of a head 0.50-0.61, usable faces 0.71-0.90 (about 30 pictures).
+  - *By:* 2026-12-25 17:46 claude - Faces: the sighting log skips unsure boxes that have no name, such as the back of a head
 - Share as virtual camera works in the installed Hub — `camera`
   - *Problem:* the installed Hub (MiceHub.exe) always said the virtual camera package was not installed, even when the PC had it.
   - *Method:* the Hub now loads that one package from the Python of the same version on the PC; the package is still not shipped inside the program.

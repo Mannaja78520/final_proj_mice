@@ -109,6 +109,17 @@
   "What to write down": "จะเก็บใครบ้าง",
   "Seconds": "กี่วินาที",
   "How close": "ต้องใกล้แค่ไหน",
-  "Not saved: use 1 to 60 seconds, and check that the face helper is running.": "ไม่ได้บันทึก: ใช้ 1 ถึง 60 วินาที และตรวจว่าตัวช่วยจำหน้าเปิดอยู่"
- }
+  "Not saved: use 1 to 60 seconds, and check that the face helper is running.": "ไม่ได้บันทึก: ใช้ 1 ถึง 60 วินาที และตรวจว่าตัวช่วยจำหน้าเปิดอยู่",
+    "🕘 Who was seen": "🕘 ใครถูกเห็นบ้าง",
+    "Who was seen": "ใครถูกเห็นบ้าง",
+    "The newest first. The outline marks the face. Press a picture to see it large. Pictures exist only for cameras that have": "ใหม่สุดอยู่บน กรอบคือใบหน้า กดรูปเพื่อดูใหญ่ รูปจะมีเฉพาะกล้องที่เปิด",
+    "Face pictures": "เก็บรูปใบหน้า",
+    "switched on.": "ไว้",
+    "Show the newest": "โหลดล่าสุด",
+    "No picture": "ไม่มีรูป",
+    "Recognised": "จำได้",
+    "Not recognised": "ไม่รู้จัก",
+    "Stopped to look": "หยุดดู",
+    "Nothing yet. Stand in front of a camera that MICE looks through.": "ยังไม่มี ลองยืนหน้ากล้องที่ MICE ดูอยู่"
+  }
 }
