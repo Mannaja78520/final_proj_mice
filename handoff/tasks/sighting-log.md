@@ -21,7 +21,39 @@ User (thread, 2026-12-25): "แล้วเซฟ log ไว้ไหมว่�
 - 2026-12-25 user: setting for local only, or also a Google Drive folder. Decided: local always first; optional second folder; never delete local; never upload real faces while testing; no keys in git.
 
 ## Doing now
-Commit, run `python qc/run_qc.py --changed --quiet`, independent review, push, PR with auto-merge. Files: apps/faces (sight_log.py, service.py, index.html, lang, help), main_python/hub_api_faces.py, hub_auth.py, qc/checks/check_faces_sight_log.py.
+Commit, run `python qc/run_qc.py --changed --quiet`, independent review, push, PR with auto-merge.
+Why: record who was seen at which camera and let the admin keep a second copy. Checked by `qc/checks/check_faces_sight_log.py`, `check_friend_api.py`, web pictures (docs/changelog/looks/sighting-log.json) and an agent-browser click-through at 390 and 1280 px.
+Files:
+- `.gitignore`
+- `apps/faces/friend_api.py`
+- `apps/faces/help/en.html`
+- `apps/faces/help/ja.html`
+- `apps/faces/help/th.html`
+- `apps/faces/help/zh.html`
+- `apps/faces/index.html`
+- `apps/faces/lang/en.json`
+- `apps/faces/lang/ja.json`
+- `apps/faces/lang/th.json`
+- `apps/faces/lang/zh.json`
+- `apps/faces/look.py`
+- `apps/faces/service.py`
+- `apps/faces/sight_log.py`
+- `docs/CHANGELOG.md`
+- `docs/HUB_API.md`
+- `docs/changelog/entries/2026-12-25-sighting-log.md`
+- `docs/changelog/looks/sighting-log.json`
+- `docs/friend/reconize_help_package/help/en.html`
+- `docs/friend/reconize_help_package/help/ja.html`
+- `docs/friend/reconize_help_package/help/th.html`
+- `docs/friend/reconize_help_package/help/zh.html`
+- `docs/systems/app-faces.md`
+- `docs/systems/qc.md`
+- `handoff/tasks/sighting-log.md`
+- `main_python/api_index.json`
+- `main_python/hub_api_faces.py`
+- `main_python/hub_auth.py`
+- `qc/checks/check_faces_sight_log.py`
+- `qc/checks/check_friend_api.py`
 
 ## File status
 <!-- written by tools/handoff.py sync; you write only the Change and Verification cells -->
