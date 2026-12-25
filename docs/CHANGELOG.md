@@ -17,6 +17,11 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
 - Make a voice from a sound file on the Voice page — `voice`
   - *Numbers:* synthetic test voices, check 0.3-0.5 s, save 15-20 s, first line spoken 6.3 s; a man and a woman in one file was warned about, two women with close pitch was not. Web skills: webapp-design, impeccable, agent-browser, break-ui, fix-layout-shift Web proof: /app/voice/ section and the four Help pages on the demo hub, phone 390 and desktop 1280 px, review fields forced visible: long name wraps, buttons stay inside the box, console errors 3 or fewer (all 503, the demo hub has no voice helper).
   - *By:* 2026-12-25 03:44 claude - Voice: add a voice from a sound file
+- Tokens per merged pull request can be measured — `tools`
+  - *Problem:* no way to see if a new rule made AI work cheaper or dearer.
+  - *Method:* tools/task_cost.py shows added code, commits and Claude tokens per merged pull request.
+  - *Numbers:* baseline in docs/experiments/experiment-records.md.
+  - *By:* 2026-12-25 10:49 claude - Tokens per merged pull request can be measured
 - Face pictures from the event cameras are not kept unless an admin switches it on per camera (Faces page) — `faces`
   - *Problem:* the face app kept pictures on /api/look, so the camera sender stopped after one frame.
   - *Method:* MICE sends keep=false unless an admin ticks that camera; the answer must still say kept: false.
