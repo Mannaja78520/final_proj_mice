@@ -1,5 +1,11 @@
 {
  "strings": {
+    "Call only the person in front": "Call only the person in front",
+    "Close enough: face height at least": "Close enough: face height at least",
+    "% of the picture": "% of the picture",
+    "Middle of the picture:": "Middle of the picture:",
+    "% of its width": "% of its width",
+    "Only one person is called: the biggest face that is close enough and near the middle. A person it does not know is not named; the words for somebody it does not know are used. A face 15% high is about 2 m away.": "Only one person is called: the biggest face that is close enough and near the middle. A person it does not know is not named; the words for somebody it does not know are used. A face 15% high is about 2 m away.",
   "Face pictures from these cameras": "Face pictures from these cameras",
   "Off: the face app looks and keeps no picture. On: it may keep pictures of the faces it sees, and each sighting in the log gets a picture.": "Off: the face app looks and keeps no picture. On: it may keep pictures of the faces it sees, and each sighting in the log gets a picture.",
   "Who was seen, where and when is always written on this PC, in the folder": "Who was seen, where and when is always written on this PC, in the folder",

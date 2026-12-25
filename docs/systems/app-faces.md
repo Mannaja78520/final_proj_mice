@@ -116,7 +116,7 @@ Face recognition app.
 
 - [app-gacha](app-gacha.md)
 
-## Checks that test it (46)
+## Checks that test it (47)
 
 - `check_ai_jobs`
 - `check_alone_apps`
@@ -135,6 +135,7 @@ Face recognition app.
 - `check_faces_codename`
 - `check_faces_count`
 - `check_faces_cursor`
+- `check_faces_front`
 - `check_faces_greet`
 - `check_faces_login`
 - `check_faces_login_default`
@@ -165,4 +166,4 @@ Face recognition app.
 - `check_voice_view`
 - `check_web_look`
 
-Run them: `python qc/run_qc.py --no-build check_ai_jobs check_alone_apps check_app_help check_app_modes check_cam_caps check_cam_lab check_cam_liveness check_cam_range_sim check_camera_hub check_camera_people check_face_openvino check_face_ov_pipeline check_face_photos check_faces_app check_faces_codename check_faces_count check_faces_cursor check_faces_greet check_faces_login check_faces_login_default check_faces_loopback check_faces_presence check_faces_rules check_faces_sight_log check_faces_standalone check_faces_start check_faces_ws check_friend_api check_friend_ov_lane check_git_guard check_hub_stop check_old_browser check_one_app_per_pr check_partner_version check_pc_camera check_photo_mode check_polite check_press_feedback check_rc_watchdog check_read_rules`
+Run them: `python qc/run_qc.py --no-build check_ai_jobs check_alone_apps check_app_help check_app_modes check_cam_caps check_cam_lab check_cam_liveness check_cam_range_sim check_camera_hub check_camera_people check_face_openvino check_face_ov_pipeline check_face_photos check_faces_app check_faces_codename check_faces_count check_faces_cursor check_faces_front check_faces_greet check_faces_login check_faces_login_default check_faces_loopback check_faces_presence check_faces_rules check_faces_sight_log check_faces_standalone check_faces_start check_faces_ws check_friend_api check_friend_ov_lane check_git_guard check_hub_stop check_old_browser check_one_app_per_pr check_partner_version check_pc_camera check_photo_mode check_polite check_press_feedback check_rc_watchdog`

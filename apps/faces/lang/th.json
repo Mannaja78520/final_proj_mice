@@ -1,5 +1,11 @@
 {
  "strings": {
+    "Call only the person in front": "เรียกเฉพาะคนที่อยู่หน้าสุด",
+    "Close enough: face height at least": "ใกล้พอ: ใบหน้าสูงอย่างน้อย",
+    "% of the picture": "% ของภาพ",
+    "Middle of the picture:": "กลางภาพ:",
+    "% of its width": "% ของความกว้าง",
+    "Only one person is called: the biggest face that is close enough and near the middle. A person it does not know is not named; the words for somebody it does not know are used. A face 15% high is about 2 m away.": "เรียกครั้งละหนึ่งคน คือใบหน้าที่ใหญ่ที่สุดซึ่งใกล้พอและอยู่กลางภาพ คนที่ไม่รู้จักจะไม่ถูกเรียกชื่อ แต่ใช้คำพูดสำหรับคนที่ไม่รู้จัก ใบหน้าสูง 15% คือระยะประมาณ 2 เมตร",
   "Face pictures from these cameras": "รูปใบหน้าจากกล้องเหล่านี้",
   "Off: the face app looks and keeps no picture. On: it may keep pictures of the faces it sees, and each sighting in the log gets a picture.": "ปิด: แอปจำหน้าดูอย่างเดียว ไม่เก็บรูป เปิด: แอปเก็บรูปใบหน้าที่เห็นได้ และบันทึกการเจอแต่ละครั้งจะมีรูปด้วย",
   "Who was seen, where and when is always written on this PC, in the folder": "ใครถูกเจอ ที่ไหน เมื่อไหร่ จะถูกเขียนไว้ในเครื่องนี้เสมอ ในโฟลเดอร์",
