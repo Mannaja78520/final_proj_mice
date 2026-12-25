@@ -22,6 +22,11 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Method:* same 10 questions, with and without a made-up name, on a 4B model, a 30B model and prepared lines. Nothing turned on.
   - *Numbers:* median answer 0.38 s (4B), 1.00 s (30B), 0.00 s chat lines; see docs/experiments/experiment-records.md.
   - *By:* 2026-12-25 01:57 claude - Voice teasing comparison recorded
+- The handoff board is shorter: finished tasks are counted once, not listed one by one — `tools`
+  - *Problem:* every AI reads the board many times, and finished tasks filled it with one line each.
+  - *Method:* the short board keeps only the count; `board --all` still lists each one.
+  - *Numbers:* board output 10,074 characters before, 7,990 after (2026-12-25).
+  - *By:* 2026-12-25 03:24 claude - The handoff board is shorter: finished tasks are counted once, not listed one by one
 - AI helpers look for real problems in every new task and say them before they start (#700) — `agents`
   - *Problem:* AIs often stayed silent about a doubt, and the user took silence as "this can be done".
   - *Method:* the existing rule now says to look for what the user did not think of, what is unclear and what is wrong before every new task, and to say only what is real; nothing found means start. If the user is not convinced and the problem is still real, the AI argues again until the user agrees or says to do it. Friend repos and Prasan get the same rule. The review of hard work follows the user's earlier decision too: another vendor reads it when one is free, and when none is, the strongest AI left does, in a fresh chat, as an expert who argues against it. AI Watch no longer leaves such a pull request waiting for days.

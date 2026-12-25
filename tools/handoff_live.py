@@ -867,6 +867,8 @@ def render(data, show_all=False):
             len(cands["eligible"]), len(cands["blocked"]), len(cands["unknown"])))
         out += [c["brief"] for c in cands["eligible"]]
         out += ["UNKNOWN: " + u for u in cands["unknown"][:3]]
+    if not show_all:   # the MERGED section below already counts these; one line each made a quarter of the board (tokens)
+        problems = [p for p in problems if not p.startswith("MERGED task file still open")]
     for title, rows in (("PROBLEMS", problems), ("WORKING NOW (live lease): task | owner | until | sha | next | source", working),
                         ("QUEUED (auto-dispatch): task | tier | reason | next | source", queued),
                         ("OPEN PRS", prs), ("REPOS", summary)):
