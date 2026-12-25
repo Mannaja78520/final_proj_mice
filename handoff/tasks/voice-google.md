@@ -50,7 +50,9 @@ Plan (file: why; how it is checked):
 - Code, UI, 4-language help; stand-in test passes.
 
 ## Next
-QC, look again, second AI review, push, pull request.
+Push, pull request, GitHub full QC, merge. After merge: restart the voice helper on the PC; the owner adds their own API key on the Voice page.
+
+2026-12-25 local `--changed` QC: 4923 passed; the stale system map was rebuilt; `check_voice_pre_speak` times out on this PC under load, and does the same on unchanged origin/main code.
 
 ## Blocked
 - A real Google key (owner) for the live proof only.
