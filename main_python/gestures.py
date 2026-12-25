@@ -299,7 +299,8 @@ def with_extra(lib, fit, extra):
     return lib, fit
 
 
-def plan(lib, fit, text, lang="", manner="", event="", ms=0, seed=None, extra=None):
+def plan(lib, fit, text, lang="", manner="", event="", ms=0, seed=None, extra=None,
+         first=""):
     """Pick and time gestures for one spoken answer. Returns a dict: ok,
     steps (for /api/play), picks [{id,label,word,at,mirrored}], ms, total_ms;
     or ok False with `why` (and `off` when gestures are switched off)."""
@@ -350,6 +351,11 @@ def plan(lib, fit, text, lang="", manner="", event="", ms=0, seed=None, extra=No
             if gid in use or gid + "~m" in use}
     placed, free = [], -gap                 # a gesture on the very first word is fine
     n = max(1, len(text))
+    # a prepared line names its own gesture: it starts the answer
+    opener = variant(first) if first else None
+    if opener:
+        placed.append({"at": 0.0, "vid": opener, "word": ""})
+        free = length(placed[0]["vid"])
     # every gesture's words take their place, fitted or not: a word inside a
     # longer one belongs to the longer one even when that gesture is left out
     for pos, gid, word in _hits(text, lib.get("gestures") or {}):

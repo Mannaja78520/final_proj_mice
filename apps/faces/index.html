@@ -94,6 +94,13 @@ p.warn{color:var(--warn)}
   <div class="row" id="wStartRow" hidden>
     <button class="primary" id="wStart" onclick="startBoth()">Start following Reconize</button>
   </div>
+  <!-- Off for every camera until an admin ticks it: the face app keeps nothing. -->
+  <div id="kBox" style="margin-top:var(--sp-4)" hidden>
+    <h3>Face pictures from these cameras</h3>
+    <p class="mini">Off: the face app looks and keeps no picture. On: it may keep pictures of the faces it sees.</p>
+    <div id="kList"></div>
+    <span class="statline" id="kStat" role="status" aria-live="polite"></span>
+  </div>
   <div id="wSrcs" class="tech" style="margin-top:var(--sp-4)" hidden>
     <p class="mini">What each source can report:</p>
     <ul class="mini" id="wSrcList" style="list-style:inside; margin-top:var(--sp-2)"></ul>
@@ -259,6 +266,7 @@ async function pollWatcher() {
       : "Not yet - the rig is not seeing anybody arrive.";
     el.className = state.watching ? "statline ok" : "statline warn";
     document.getElementById("wStartRow").hidden = true;
+    loadKeep(state.look || []); // a camera may have been added since the page opened
 
     // What their payloads really carried (A9-2). Only tells; nothing turns off.
     const ct = document.getElementById("wContract");
@@ -486,6 +494,58 @@ function showBackup(got){
   line("bStat", got.on ? "The copy is on." : got.urlSet ? "The copy is off." : "The copy is not set up yet.",
        got.on ? "ok" : "warn");
 }
+let keepDrawn = "";
+async function loadKeep(look){
+  const k = await MICE.Api.get("/api/faces/keep");
+  if (!k.ok) return;
+  if (!look) {
+    const s = await MICE.Api.get("/api/faces/state");
+    look = (s.ok && s.data.look) || [];
+  }
+  const on = k.data.cameras || [];
+  const names = [...new Set([...look.map(c => c.camera), ...on])];
+  const drawn = JSON.stringify(names);
+  if (drawn === keepDrawn) {
+    // Same cameras: only move the ticks. Redrawing would take the focus away.
+    document.querySelectorAll("#kList input").forEach((box, i) => {
+      if (!box.disabled) box.checked = on.includes(names[i]);
+    });
+    return;
+  }
+  keepDrawn = drawn;
+  const list = document.getElementById("kList");
+  list.textContent = "";
+  for (const name of names) {
+    const row = document.createElement("div");
+    row.className = "row";
+    const label = document.createElement("label");
+    label.style.cssText = "display:flex;gap:var(--sp-2);align-items:flex-start;min-width:0";
+    const box = document.createElement("input");
+    box.type = "checkbox";
+    box.style.cssText = "flex:none;width:18px;height:18px;margin:2px 0 0";
+    box.checked = on.includes(name);
+    box.onchange = () => saveKeep(name, box);
+    const text = document.createElement("span");
+    text.style.cssText = "min-width:0;overflow-wrap:anywhere";
+    const who = document.createElement("span");
+    who.textContent = "Let the face app keep pictures from";
+    const cam = document.createElement("b");
+    cam.textContent = name;
+    text.append(who, " ", cam);
+    label.append(box, text);
+    row.append(label);
+    list.append(row);
+  }
+  document.getElementById("kBox").hidden = !names.length;
+}
+async function saveKeep(camera, box){
+  box.disabled = true;
+  const a = await MICE.Api.post("/api/faces/keep", {camera, on: box.checked});
+  box.disabled = false;
+  if (a.ok) return line("kStat", "Saved.", "ok");
+  box.checked = !box.checked;
+  line("kStat", a.needLogin ? "Sign in on the hub page first." : "Not saved: the face helper is not running.", "warn");
+}
 async function loadBackup(){
   const a = await MICE.Api.get("/api/faces/backup");
   if (a.ok) return showBackup(a.data);
@@ -521,6 +581,7 @@ class FacesApp extends MICE.App {
     ]);
     loadJoin();
     loadBackup();
+    loadKeep();
     await loadRules();
   }
 

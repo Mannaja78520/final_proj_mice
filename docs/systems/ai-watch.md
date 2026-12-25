@@ -40,7 +40,7 @@ PC helper (user 2026-10-29): watches Codex, Gemini and Claude logs for a usage l
 - `tools/limitwatch/planner.py` - Split a long task once into small tasks, each for its own short AI session (user 2026-12-11).  [Planner]
 - `tools/limitwatch/quota.py` - Read-only, config-driven AI quota readers (user 2026-12-10).  [QuotaBucket, AgentQuota, QuotaReader]
 - `tools/limitwatch/reset_time.py` - Read the reset time out of a usage-limit message.  [ResetClock]
-- `tools/limitwatch/review_gate.py` - No hard task merges before an AI of another vendor has read its change (user 2026-12-23).  [ReviewGate]
+- `tools/limitwatch/review_gate.py` - No hard task merges before another AI has read its change (user 2026-12-23, 2026-12-25).  [ReviewGate]
 - `tools/limitwatch/roles.py` - Task roles (config/ai_roles.json): the tier and the short extra prompt of a task that has a Role: line.  [Roles]
 - `tools/limitwatch/share.py` - Pure quota-surplus ranking for sharing work across AIs before resets (user 2026-12-24).
 - `tools/limitwatch/sources.py` - Where each AI writes its limit notice, read incrementally (only new bytes).  [LimitHit, Source, ClaudeTranscript, CodexRollout, TextLog]
@@ -56,7 +56,7 @@ PC helper (user 2026-10-29): watches Codex, Gemini and Claude logs for a usage l
 
 - nothing
 
-## Checks that test it (35)
+## Checks that test it (36)
 
 - `check_ai_calibration`
 - `check_ai_completion`
@@ -84,6 +84,7 @@ PC helper (user 2026-10-29): watches Codex, Gemini and Claude logs for a usage l
 - `check_plan_first`
 - `check_quota_share`
 - `check_rc_watchdog`
+- `check_report_fix`
 - `check_resource_policy`
 - `check_review_brief`
 - `check_review_gate`
@@ -94,4 +95,4 @@ PC helper (user 2026-10-29): watches Codex, Gemini and Claude logs for a usage l
 - `check_token_budget`
 - `check_voice_standalone`
 
-Run them: `python qc/run_qc.py --no-build check_ai_calibration check_ai_completion check_ai_dispatch check_ai_failover check_ai_fallback check_ai_model_tiers check_ai_roles check_ai_watch check_ai_watch_guard check_ai_watch_lease check_auto_dispatch check_camera_hub check_camera_standalone check_direct_gate check_faces_standalone check_fresh_resume check_handoff_brief check_handoff_live check_handoff_split check_idle_improve check_no_window check_owner_proof check_pc_assistant_ensure check_plan_first check_quota_share check_rc_watchdog check_resource_policy check_review_brief check_review_gate check_rl_compare check_run_usage check_stt_openvino check_stuck check_token_budget check_voice_standalone`
+Run them: `python qc/run_qc.py --no-build check_ai_calibration check_ai_completion check_ai_dispatch check_ai_failover check_ai_fallback check_ai_model_tiers check_ai_roles check_ai_watch check_ai_watch_guard check_ai_watch_lease check_auto_dispatch check_camera_hub check_camera_standalone check_direct_gate check_faces_standalone check_fresh_resume check_handoff_brief check_handoff_live check_handoff_split check_idle_improve check_no_window check_owner_proof check_pc_assistant_ensure check_plan_first check_quota_share check_rc_watchdog check_report_fix check_resource_policy check_review_brief check_review_gate check_rl_compare check_run_usage check_stt_openvino check_stuck check_token_budget check_voice_standalone`

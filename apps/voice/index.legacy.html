@@ -89,6 +89,8 @@ code{background:var(--sunk);padding:1px 5px;border-radius:4px;
 .tile .pick-it small{color:var(--mut);font-size:12px}
 .tile .pick-it .now{color:var(--acc);font-size:12px;font-weight:600}
 .tile .try-it{flex:0 0 44px;border-left:1px solid var(--line)}
+.tile > button:active,.tile .try-it.busy{background:var(--line)}
+.tile.busy{opacity:.6}
 .tile > button:focus-visible{outline:2px solid var(--acc);outline-offset:-2px}
 .voice-group{margin:var(--sp-2) 0 var(--sp-1);font-size:13px;color:var(--mut)}
 
@@ -1133,7 +1135,7 @@ const _VoiceApp = class _VoiceApp extends (typeof MICE !== "undefined" && MICE.A
       if (meta.source || meta.flag) {
         const badge = document.createElement("span");
         badge.className = "badge";
-        const srcText = meta.source === "faq" ? "from saved answers · instant" : meta.source === "error" ? "error" : "from local model";
+        const srcText = meta.source === "faq" ? "from saved answers · instant" : meta.source === "lines" ? "prepared line" : meta.source === "error" ? "error" : "from local model";
         badge.textContent = (meta.flag ? meta.flag + " · " : "") + srcText;
         hdr.appendChild(badge);
       }
@@ -1464,7 +1466,7 @@ const _VoiceApp = class _VoiceApp extends (typeof MICE !== "undefined" && MICE.A
         this.$("answer").textContent = a.answer;
         const langFlags = { th: "TH", en: "EN", ja: "JA", zh: "ZH" };
         const flag = langFlags[a.lang || ""] || "";
-        this.$("source").textContent = (a.source === "faq" ? "from the saved answers · instant" : "from the local model") + (flag ? " · " + flag : "");
+        this.$("source").textContent = (a.source === "faq" ? "from the saved answers · instant" : a.source === "lines" ? "prepared line" : "from the local model") + (flag ? " · " + flag : "");
         const tasks = [];
         const aHasMove = a.move && a.module || Array.isArray(a.moves) && a.moves.length;
         if (aHasMove && (!this.$("moveOn") || this.$("moveOn").checked)) {
@@ -1484,7 +1486,7 @@ const _VoiceApp = class _VoiceApp extends (typeof MICE !== "undefined" && MICE.A
           }
           tasks.push(this.doMove(a, signal));
         } else {
-          this.doGestures(a.answer, a.lang || detectedLang, signal).catch(() => {
+          this.doGestures(a.answer, a.lang || detectedLang, signal, a.gesture).catch(() => {
           });
         }
         if (this.$("sound").checked) {
@@ -1595,7 +1597,7 @@ const _VoiceApp = class _VoiceApp extends (typeof MICE !== "undefined" && MICE.A
         this.$("answer").textContent = r.answer;
         const langFlags = { th: "TH", en: "EN", ja: "JA", zh: "ZH" };
         const flag = langFlags[r.lang || ""] || "";
-        this.$("source").textContent = (r.source === "faq" ? "from the saved answers · instant" : "from the local model") + (flag ? " · " + flag : "");
+        this.$("source").textContent = (r.source === "faq" ? "from the saved answers · instant" : r.source === "lines" ? "prepared line" : "from the local model") + (flag ? " · " + flag : "");
         this.convHistory.push({ role: "user", content: text });
         this.convHistory.push({ role: "assistant", content: r.answer });
         if (this.convHistory.length > 16) this.convHistory = this.convHistory.slice(-16);
@@ -1619,7 +1621,7 @@ const _VoiceApp = class _VoiceApp extends (typeof MICE !== "undefined" && MICE.A
           }
           tasks.push(this.doMove(r));
         } else {
-          this.doGestures(r.answer, r.lang || explicitLang || detectedLang).catch(() => {
+          this.doGestures(r.answer, r.lang || explicitLang || detectedLang, void 0, r.gesture).catch(() => {
           });
         }
         if (this.$("sound").checked) {
@@ -2008,7 +2010,7 @@ const _VoiceApp = class _VoiceApp extends (typeof MICE !== "undefined" && MICE.A
     const rt = bot && live(bot);
     return rt ? { name: bot.name, dev: rt.dev } : null;
   }
-  async doGestures(text, lang, signal) {
+  async doGestures(text, lang, signal, gesture) {
     var _a, _b, _c;
     if (!text || !this.$("gestOn") || !this.$("gestOn").checked) return;
     let started = null;
@@ -2039,7 +2041,8 @@ const _VoiceApp = class _VoiceApp extends (typeof MICE !== "undefined" && MICE.A
         lang: lang || "",
         manner,
         event: ((_c = this.cfg) == null ? void 0 : _c.scenario) || "",
-        ms: Number.isFinite(sec) ? Math.round(sec * 1e3) : 0
+        ms: Number.isFinite(sec) ? Math.round(sec * 1e3) : 0,
+        gesture: gesture || ""
       })
     }).then((x) => x.json()).catch(() => null);
     const box = this.$("gestOn").parentElement || {};
@@ -3071,7 +3074,10 @@ const _VoiceApp = class _VoiceApp extends (typeof MICE !== "undefined" && MICE.A
       n.textContent = "✓ in use";
       b.appendChild(n);
     }
-    b.onclick = o.pick;
+    b.onclick = () => {
+      t.classList.add("busy");
+      o.pick();
+    };
     t.appendChild(b);
     if (o.tryIt) {
       const p = document.createElement("button");
@@ -3080,7 +3086,18 @@ const _VoiceApp = class _VoiceApp extends (typeof MICE !== "undefined" && MICE.A
       p.textContent = "▶";
       p.title = "Play " + o.label;
       p.setAttribute("aria-label", "Play " + o.label);
-      p.onclick = o.tryIt;
+      p.onclick = () => {
+        if (p.classList.contains("busy")) return;
+        p.classList.add("busy");
+        p.textContent = "…";
+        p.setAttribute("aria-busy", "true");
+        const done = () => {
+          p.classList.remove("busy");
+          p.textContent = "▶";
+          p.setAttribute("aria-busy", "false");
+        };
+        Promise.resolve(o.tryIt()).then(done, done);
+      };
       t.appendChild(p);
     }
     box.appendChild(t);
@@ -3094,6 +3111,10 @@ const _VoiceApp = class _VoiceApp extends (typeof MICE !== "undefined" && MICE.A
   }
   // Plays the Thai sample as a quick choice would sound, before it is saved.
   quickTry(over) {
+    const q = this.quickBody(over);
+    return this.speak(q.text, q.lang, q.t);
+  }
+  quickBody(over) {
     const lang = over.lang || "th";
     const own = ((this.langVoice || {})[lang] || {}).sel;
     const t = {
@@ -3105,7 +3126,44 @@ const _VoiceApp = class _VoiceApp extends (typeof MICE !== "undefined" && MICE.A
     if (voice && voice !== "-") t.voice = voice;
     const style = over.style != null ? over.style : (this.$("ttsStyle") || {}).value || "";
     if (style || this.styleNow) t.style = style;
-    this.speak(_VoiceApp.SAMPLES[lang] || _VoiceApp.SAMPLES.en, lang, t);
+    return { text: _VoiceApp.SAMPLES[lang] || _VoiceApp.SAMPLES.en, lang, t };
+  }
+  // Makes the samples before anybody presses ▶, one at a time and silently: the
+  // helper keeps each sound, so the press then plays at once.
+  warmQuick(overs) {
+    this.warmed = this.warmed || {};
+    const box = this.$("toneTiles");
+    if (box && window.IntersectionObserver && !this.seenTiles) {
+      (this.warmPending = this.warmPending || []).push(...overs);
+      if (!this.warmWatch) {
+        this.warmWatch = new IntersectionObserver((seen) => {
+          if (!seen.some((e) => e.isIntersecting)) return;
+          this.seenTiles = true;
+          this.warmWatch.disconnect();
+          this.warmQuick(this.warmPending.splice(0));
+        });
+        this.warmWatch.observe(box);
+      }
+      return;
+    }
+    overs.forEach((over) => {
+      if (over.voice && !Object.values(this.styleUp || {}).some(Boolean)) return;
+      const q = this.quickBody(over);
+      const body = JSON.stringify(Object.assign({ text: q.text, lang: q.lang, prebuild: true }, q.t));
+      if (this.warmed[body]) return;
+      this.warmed[body] = true;
+      this.warming = (this.warming || Promise.resolve()).then(() => !this.warmOff && fetch("/api/voice/say", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body
+      }).then((r) => {
+        if (r.status === 401) this.warmOff = true;
+        if (!r.ok) delete this.warmed[body];
+        return r.blob();
+      }).catch(() => {
+        delete this.warmed[body];
+      }));
+    });
   }
   async quickSave(said) {
     const ok = await this.postConfig("quickStat");
@@ -3126,6 +3184,7 @@ const _VoiceApp = class _VoiceApp extends (typeof MICE !== "undefined" && MICE.A
     const tones = this.$("toneTiles"), speeds = this.$("speedTiles"), voices = this.$("voiceTiles");
     if (!tones) return;
     const q = this.styleQuick || null;
+    const warm = [];
     if (!q) {
       this.quickNote(tones, "The tones could not be read - the voice helper may be off.");
       this.quickNote(speeds, "");
@@ -3145,6 +3204,7 @@ const _VoiceApp = class _VoiceApp extends (typeof MICE !== "undefined" && MICE.A
           },
           tryIt: () => this.quickTry({ style: key })
         });
+        warm.push({ style: key });
       });
       if (!tones.children.length) this.quickNote(tones, "No tones are picked for here yet (featured in voice_styles.json).");
       speeds.textContent = "";
@@ -3159,10 +3219,12 @@ const _VoiceApp = class _VoiceApp extends (typeof MICE !== "undefined" && MICE.A
           },
           tryIt: () => this.quickTry({ rate: sp.rate })
         });
+        warm.push({ rate: sp.rate });
       });
       const sc = this.scenarioNow && this.scenarioNow();
       if (sc && sc.style) this.$("quickStat").textContent = "The event “" + sc.name + "” has a tone of its own, so that one is used there. Change it on Personality.";
     }
+    if (this.voicesReady) this.warmQuick(warm);
     if (!voices) return;
     if (!this.voicesReady) return;
     const langSel = this.$("quickLang");
@@ -3199,6 +3261,7 @@ const _VoiceApp = class _VoiceApp extends (typeof MICE !== "undefined" && MICE.A
       box.setAttribute("role", "radiogroup");
       box.setAttribute("aria-label", head + " voices");
       voices.appendChild(box);
+      this.warmQuick(mine.filter((v) => v.own).map((v) => ({ voice: v.name, lang })));
       mine.forEach((v) => this.quickTile(box, {
         label: v.says || v.name,
         small: v.own ? "This PC" + (v.note ? " · " + v.note : "") : "Microsoft online · " + (v.locale || ""),
@@ -3949,7 +4012,7 @@ __publicField(_VoiceApp, "ANSWER_KEYS", [
 ]);
 // ---- Voice: how it sounds -------------------------------------------
 __publicField(_VoiceApp, "SAMPLES", {
-  th: "สวัสดีครับ ผมคือหุ่นยนต์น้อง MICE",
+  th: "สวัสดีครับ ผมชื่อน้อง MICE ครับ ยินดีที่ได้เจอนะครับ",
   en: "Hello, I am the MICE robot",
   ja: "こんにちは、MICE ロボットです",
   zh: "你好，我是 MICE 机器人"

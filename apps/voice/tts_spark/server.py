@@ -160,6 +160,25 @@ def decode_fast(S, ids, max_new, temperature):
     return seq[:seq.index(eos)] if eos in seq else seq
 
 
+def line_cap(text, most):
+    """The most sound tokens one line may take (about twice what it needs). The
+    model sometimes does not stop: one 30-letter line made 60 s of sound and took
+    33 s, the helper gave up and a visitor heard another voice (2026-12-25)."""
+    return min(most, 150 + 10 * len(text))
+
+
+def bounded(make, seed, cap, tries=3):
+    """make(seed) -> tokens. A take that reaches `cap` never stopped by itself:
+    try the next seed, so the same line still sounds the same next time."""
+    best = None
+    for i in range(tries):
+        out = make(seed + i)
+        if len(out) < cap:
+            return out
+        best = out if best is None else best
+    return best
+
+
 def speak(S, text, emotion, gender, seed, temperature, max_new, end="", ref=None):
     """One piece of text -> float samples (None = no sound). `ref` = another
     speaker (32 global tokens) instead of the reference clip's."""
@@ -173,14 +192,17 @@ def speak(S, text, emotion, gender, seed, temperature, max_new, end="", ref=None
         return None
     if end and not model_text.endswith(end):
         model_text += end
-    torch.manual_seed(seed)                # the same line + feeling sounds the same next time
     ids = S["tok"]([prompt(S, model_text, emotion, gender, ref)], return_tensors="pt").to(S["device"])
-    with torch.inference_mode():
-        if S["device"].type == "cuda":
-            out = decode_fast(S, ids.input_ids, max_new, temperature)
-        else:
-            out = S["model"].generate(**ids, max_new_tokens=max_new, do_sample=True,
-                                      top_k=50, top_p=0.95, temperature=temperature)[0][ids.input_ids.shape[1]:]
+    cap = line_cap(model_text, max_new)
+
+    def make(s):
+        torch.manual_seed(s)                # the same line + feeling sounds the same next time
+        with torch.inference_mode():
+            if S["device"].type == "cuda":
+                return decode_fast(S, ids.input_ids, cap, temperature)
+            return S["model"].generate(**ids, max_new_tokens=cap, do_sample=True,
+                                       top_k=50, top_p=0.95, temperature=temperature)[0][ids.input_ids.shape[1]:]
+    out = bounded(make, seed, cap)
     said = S["tok"].decode(out, skip_special_tokens=True)
     sem = [int(t) for t in re.findall(r"bicodec_semantic_(\d+)", said)]
     if not sem:

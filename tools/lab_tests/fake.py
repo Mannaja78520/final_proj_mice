@@ -172,7 +172,7 @@ class FakeHub:
         except ValueError:
             return {}
 
-    def login(self, password):
+    def login(self):
         return True, ""
 
     def modules(self):

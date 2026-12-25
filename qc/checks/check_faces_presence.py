@@ -103,8 +103,9 @@ def run(t):
                             stdout=log, stderr=subprocess.STDOUT, env=dict(os.environ), creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
     base = "http://127.0.0.1:%d" % port
     try:
-        deadline = time.time() + 30
-        while time.time() < deadline:
+        # 30 s was not enough in a busy full run (2026-12-25).
+        deadline = time.time() + 120
+        while time.time() < deadline and proc.poll() is None:
             try:
                 if json.loads(F.get(base + "/health")[1]).get("ok"):
                     break

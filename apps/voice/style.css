@@ -66,6 +66,8 @@ code{background:var(--sunk);padding:1px 5px;border-radius:4px;
 .tile .pick-it small{color:var(--mut);font-size:12px}
 .tile .pick-it .now{color:var(--acc);font-size:12px;font-weight:600}
 .tile .try-it{flex:0 0 44px;border-left:1px solid var(--line)}
+.tile > button:active,.tile .try-it.busy{background:var(--line)}
+.tile.busy{opacity:.6}
 .tile > button:focus-visible{outline:2px solid var(--acc);outline-offset:-2px}
 .voice-group{margin:var(--sp-2) 0 var(--sp-1);font-size:13px;color:var(--mut)}
 

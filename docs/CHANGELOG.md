@@ -5,6 +5,48 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
 
 ## 2026-12-25
 
+**New**
+
+- Games and the booth can ask who is playing — `faces`
+  - *Problem:* a camera cannot say for sure which person at a place is the one playing.
+  - *Method:* a game or booth shows the faces at its place with codenames, the player taps, and the face app is told at start and end; the admin turns it on per place.
+  - *By:* 2026-12-25 03:13 claude - Games and the booth can ask who is playing
+- The playful voice manner teases with prepared lines — `voice`
+  - *Numbers:* unseen small talk 3 of 10 matched, information 10 of 10 left to the model, 0 wrong matches (docs/experiments/experiment-records.md). Web skills: webapp-design, impeccable, agent-browser, break-ui, fix-layout-shift Web proof: /app/voice/ on the demo hub, 390, 768 and 1280 px, console errors 5 (all 503, the demo hub has no voice helper), typed a question, pressed Ask with a stubbed prepared-line answer: badge says prepared line, page width overflow 0, layout shift at most 0.002. Seen and not from this change: a very long unbroken word leaves the answer card.
+  - *By:* 2026-12-25 02:12 claude - The playful voice manner teases with prepared lines
+- Face pictures from the event cameras are not kept unless an admin switches it on per camera (Faces page) — `faces`
+  - *Problem:* the face app kept pictures on /api/look, so the camera sender stopped after one frame.
+  - *Method:* MICE sends keep=false unless an admin ticks that camera; the answer must still say kept: false.
+  - *By:* 2026-12-25 06:57 claude - Face pictures from the event cameras are not kept unless an admin switches it on per camera (Faces page)
+- Hub can say who the face app sees at one camera — `camera`
+  - *Problem:* the Cameras page had no way to ask who was in front of one camera.
+  - *Method:* GET /api/cameras/people gives counts to everyone and names with codenames after log in; no picture is sent a second time.
+  - *By:* 2026-12-25 03:00 claude - hub answer for the camera page; the page follows in the next change
+
+**Improved**
+
+- Voice teasing comparison recorded — `voice`
+  - *Problem:* the current 4B voice model teases weakly.
+  - *Method:* same 10 questions, with and without a made-up name, on a 4B model, a 30B model and prepared lines. Nothing turned on.
+  - *Numbers:* median answer 0.38 s (4B), 1.00 s (30B), 0.00 s chat lines; see docs/experiments/experiment-records.md.
+  - *By:* 2026-12-25 01:57 claude - Voice teasing comparison recorded
+- น้อง MICE speaks like a young sibling and the try buttons answer at once — `voice`
+  - *Numbers:* one runaway line 60.5 s of sound before, 3.8 s after; word read-back over 49 clips (docs/experiments/experiment-records.md). Web skills: webapp-design, impeccable, agent-browser, break-ui, fix-layout-shift Web proof: /app/voice/ on the demo hub, 390, 768 and 1280 px, ▶ pressed: button shows … with aria-busy, stays the same size, page width overflow 0, long label wraps, console errors 3 (all 503, the demo hub has no voice helper).
+  - *By:* 2026-12-25 03:30 claude - น้อง MICE speaks like a young sibling and the try buttons answer at once
+- AI Watch checks that an AI's quota can hold a task before it sends the task — `ai-watch`
+  - *Problem:* a queued task could start on an AI whose remaining quota was too small for one round.
+  - *Method:* the tokens of past rounds, divided by the tokens per 1% of quota, give the percent a round needs.
+  - *By:* 2026-12-25 02:25 claude - AI Watch checks that an AI's quota can hold a task before it sends the task
+- The handoff board is shorter: finished tasks are counted once, not listed one by one — `tools`
+  - *Problem:* every AI reads the board many times, and finished tasks filled it with one line each.
+  - *Method:* the short board keeps only the count; `board --all` still lists each one.
+  - *Numbers:* board output 10,074 characters before, 7,990 after (2026-12-25).
+  - *By:* 2026-12-25 03:24 claude - The handoff board is shorter: finished tasks are counted once, not listed one by one
+- AI helpers look for real problems in every new task and say them before they start (#700) — `agents`
+  - *Problem:* AIs often stayed silent about a doubt, and the user took silence as "this can be done".
+  - *Method:* the existing rule now says to look for what the user did not think of, what is unclear and what is wrong before every new task, and to say only what is real; nothing found means start. If the user is not convinced and the problem is still real, the AI argues again until the user agrees or says to do it. Friend repos and Prasan get the same rule. The review of hard work follows the user's earlier decision too: another vendor reads it when one is free, and when none is, the strongest AI left does, in a fresh chat, as an expert who argues against it. AI Watch no longer leaves such a pull request waiting for days.
+  - *By:* 2026-12-25 02:21 claude - AI helpers look for real problems in every new task and say them before they start
+
 **Fixed**
 
 - The feeling voice waits for a sleeping laptop GPU — `voice`
@@ -16,6 +58,14 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Problem:* from 25 December the Hub's New Year theme replaced the theme a web test had saved, so 8 of its 17 colour checks failed on every branch with no code change.
   - *Method:* the throwaway Hub that tests start has the seasonal schedule off. The colour limits and the theme itself are unchanged, and the check now proves it with the date 25 December passed in.
   - *By:* 2026-12-25 01:10 claude - The New Year theme no longer makes the web tests fail
+- Share as virtual camera works in the installed Hub — `camera`
+  - *Problem:* the installed Hub (MiceHub.exe) always said the virtual camera package was not installed, even when the PC had it.
+  - *Method:* the Hub now loads that one package from the Python of the same version on the PC; the package is still not shipped inside the program.
+  - *By:* 2026-12-25 03:35 claude - found on the real laptop and fixed
+- Face watcher looks at the PC camera once, not twice — `camera`
+  - *Problem:* with face recognition on for the FHD Camera, the face watcher opened the same camera twice and used twice the work.
+  - *Method:* when the config already lists the PC camera, the first local camera of the Hub list is not added a second time.
+  - *By:* 2026-12-25 03:35 claude - found on the real laptop and fixed
 
 ## 2026-12-24
 
@@ -81,6 +131,14 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *By:* 2026-12-24 00:21 claude - Games can show a codename for a visitor who is not registered
 - Games and photobooths can ask who is at a place — `faces`
   - *By:* 2026-12-24 23:08 claude - zone on present, list of places
+- Camera page shows who the face app sees — `camera`
+  - *Problem:* the Cameras page did not say who was in front of a camera.
+  - *Method:* the card shows how many people the face app sees now, in total, registered and unregistered; names and codenames only after log in.
+  - *By:* 2026-12-24 23:10 claude - Camera page shows who the face app sees
+- AI tools log in to boards and the hub with the login saved on this PC — `hub`
+  - *Problem:* the login helper lived in a folder on one PC that git ignores, so other AIs did not know it and asked the user to log in.
+  - *Method:* tools/board_login.py reads the login saved in Windows, tries once, never shows it, and prints one line for a person when it is missing or refused. The lab tests use it.
+  - *By:* 2026-12-24 20:51 claude - AI tools log in to boards and the hub with the login saved on this PC
 - One report of what every AI is doing, what failed and what got done — `tools`
   - *Problem:* no single place showed what each AI did overnight, what failed and which memory notes went stale.
   - *Method:* tools/ai_report.py reads task files, AI Watch events, worked records and memory; it changes nothing.
@@ -181,6 +239,10 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Method:* all firmware YAML reading goes through core/YamlSafe.h, which turns the throw into a skipped step or an error reply.
   - *Numbers:* emulated ESP32, one broken step: before = abort and reboot, after = step skipped, board keeps running.
   - *By:* 2026-12-24 13:21 claude - A broken step in a sequence is skipped instead of restarting the robot
+- A closed send-to-AI pull request stays closed — `agents`
+  - *Problem:* after a person closed a send-to-AI draft pull request, AI Watch still held the job as queued and could hand it to an AI again.
+  - *Method:* AI Watch now reads closed pull requests and leaves a closed draft-report job alone until someone reopens it.
+  - *By:* 2026-12-24 23:07 claude - A closed send-to-AI pull request stays closed
 - Guides in other languages can quote a Thai button name — `help`
   - *Problem:* a guide that quoted a Thai-only button name failed the language check as untranslated text.
   - *Method:* text marked with the ui-quote class is read as a quoted button label.

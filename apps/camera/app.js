@@ -125,6 +125,8 @@ class CameraApp extends (window.MICE && window.MICE.App ? window.MICE.App : Obje
     if (data) {
       this.cams = data.cameras;
       this.render();
+      this.showPeople();
+      if (!this.peopleTimer) this.peopleTimer = setInterval(() => this.showPeople(), 5000);
     } else {
       this.$('none').hidden = true;
       this.$('stat').textContent = 'Could not look for cameras. What is shown may be old. Press Look again to try again.';
@@ -180,6 +182,7 @@ class CameraApp extends (window.MICE && window.MICE.App ? window.MICE.App : Obje
           `<span>Use the settings of</span> <span data-user-text>${this.esc(p.name)}</span></button>`).join('') +
         `</div>` : '') +
       `<div class="mini say"></div>` +
+      (live ? `<div class="mini people" aria-live="polite"></div>` : '') +
       (c.kind === 'usb' || c.kind === 'esp32' ? `<div class="mini">Use this camera for faces only through the switch above. Do not also pick the same camera inside Face_Regonize: a USB camera can be held by one program only, and a camera board allows one connection.</div>` : '') +
       (live ? '' : `<div class="mini">Reachable only on a cable. Pictures need WiFi — a JPEG does not fit down a command line. Put this camera on the network to see it here; its settings still work over the cable.</div>`) +
       `<div class="mini tech">${this.esc(dev)} · ${this.esc(c.where || '')}${watching ? ' · ' + this.esc(watching) : ''}<br>Link for other programs: <code>${this.esc(streamUrl)}</code></div>`;
@@ -326,6 +329,39 @@ class CameraApp extends (window.MICE && window.MICE.App ? window.MICE.App : Obje
       statusEl.className = 'mini vcam-status';
       statusEl.textContent = '';
     }
+  }
+
+  // The face app's own result, shown on the card: nothing is scanned here.
+  async showPeople() {
+    if (document.hidden) return;
+    const cards = [...this.$('cams').querySelectorAll('.card.cam')];
+    await Promise.all(cards.map(async (card, i) => {
+      const c = this.cams[i], box = card.querySelector('.people');
+      if (!c || !box) return;
+      let d = null;
+      try {
+        const r = await fetch('/api/cameras/people?dev=' + encodeURIComponent(c.dev) +
+          '&name=' + encodeURIComponent(c.name));
+        if (r.ok) d = await r.json();
+      } catch (_) { d = null; }
+      const html = this.peopleHtml(d, card.querySelector('.face'));
+      if (box.dataset.shown !== html) { box.dataset.shown = html; box.innerHTML = html; }
+    }));
+  }
+
+  peopleHtml(d, face) {
+    if (!d || !d.watching) {
+      return face && face.checked
+        ? '<span>Face recognition is not running, so nobody is counted.</span>' : '';
+    }
+    const count = '<span>People now:</span> <b>' + (Number(d.known) + Number(d.unknown)) + '</b> · ' +
+      '<span>Registered:</span> <b>' + Number(d.known) + '</b> · ' +
+      '<span>Not registered:</span> <b>' + Number(d.unknown) + '</b>';
+    const names = (d.people || []).map(p => this.esc(
+      p.name && p.codename ? p.name + ' (' + p.codename + ')' : p.name || p.codename));
+    if (names.length) return count + '<br><span data-user-text>' + names.join(', ') + '</span>';
+    const hidden = !d.named && (d.known || d.unknown);
+    return count + (hidden ? '<br><span>Names and codenames show after you log in.</span>' : '');
   }
 
   _syncAllVcamCards() {

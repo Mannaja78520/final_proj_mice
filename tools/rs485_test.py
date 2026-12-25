@@ -30,40 +30,25 @@ where. A cable module is included on purpose as the control - if the cable rows
 are dirty too, the problem is not the bus.
 """
 import argparse
-import http.cookiejar
 import json
 import sys
 import urllib.parse
 import urllib.request
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import board_login                                             # noqa: E402
+
 HUB = "http://127.0.0.1:8642"
 
 
-def opener(password):
+def opener():
     """A logged-in opener. Commands need a login; reading the list does not."""
-    jar = http.cookiejar.CookieJar()
-    op = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(jar))
-    if password:
-        req = urllib.request.Request(
-            HUB + "/api/login",
-            data=json.dumps({"password": password}).encode(),
-            headers={"Content-Type": "application/json"})
-        try:
-            with op.open(req, timeout=20) as r:
-                r.read()
-        except Exception as e:                               # noqa: BLE001
-            print("login failed (%s) - commands will be refused" % e)
-    return op
-
-
-def password_here():
-    """The shipped hub password (main_python/hub_login.default.json). The hub no
-    longer writes the password to a file; a changed one is not known here, so
-    pass --password for that."""
-    sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "main_python"))
-    import hub_auth
-    return hub_auth.DEFAULT_PASSWORD
+    try:
+        return board_login.login(HUB, hub=True).op
+    except board_login.LoginProblem as e:
+        print("%s\nlogin failed - commands will be refused" % e)
+        return urllib.request.build_opener()
 
 
 def cmd(op, dev, c, timeout=40):
@@ -90,7 +75,7 @@ def main(argv=None):
                     help="what to ask for; INFO is long enough to show damage")
     a = ap.parse_args(argv)
 
-    op = opener(password_here())
+    op = opener()
     if a.dev:
         targets = [(a.dev, a.dev, "rs485" if a.dev.count(":") >= 2 else "usb")]
     else:

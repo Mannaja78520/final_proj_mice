@@ -183,6 +183,9 @@
       "identify": { "path": "/api/visitors/identify", "method": "post", "field": "photo",
                     "form": { "source": "{camera}" }, "faces": "faces",
                     "codename": "codename" },
+      // Their codename list, read only: who has which codename, no picture.
+      "visitors": { "path": "/api/visitors", "method": "get",
+                    "name": "name", "codename": "codename" },
       // Who is in front of one of THEIR cameras now (brief 3.5 item 4).
       "present": { "path": "/api/node/{node_id}/present", "method": "get",
                    "query": "seconds={seconds}", "maxSeconds": 30, "people": "people",
@@ -194,6 +197,11 @@
                        "people": "people", "facesNow": "faces_now",
                        "unknownNow": "unknown_now", "codename": "codename" },
       "zoneNames": { "path": "/api/zones/names", "method": "get" },
+      // "Who is playing?": the people at a place with a small face picture (and
+      // the admin's on/off and wait time for that place), then what was picked.
+      "zonePlayers": { "path": "/api/zones/players", "method": "get",
+                       "query": "zone={zone}&seconds={seconds}", "maxSeconds": 60 },
+      "zonePlays": { "path": "/api/zones/plays", "method": "post" },
       // One person, in any of the answers above, the feed and history.
       "person": { "who": "name", "first": "first_name", "id": "participant_id",
                   "status": "status", "matched": "matched", "callAs": "call_as",

@@ -229,6 +229,15 @@ def run(t):
             _post(base, "/api/cameras/face", {"dev": demo["dev"], "on": False})
             once()
             t.ok(st.lookers == [], "switched off, the watcher lets it go", st.lookers)
+            # faces.json "pc:" already opens the first PC camera: switching that
+            # camera on too must not send every frame a second time.
+            st.look = {"perSecond": 20, "cameras": [{"name": "PC camera", "dev": "pc:"}]}
+            del started[:]
+            two = [{"name": "Front", "dev": "pc:Front", "first": True},
+                   {"name": "Side", "dev": "pc:Side", "first": False}]
+            L.sync(st, base, every=3600, ask=lambda _hub: two)()
+            t.ok(started == ["Side"], "the camera \"pc:\" opens is not looked at twice", started)
+            del st.lookers[:]
         finally:
             L.Looker = real
 

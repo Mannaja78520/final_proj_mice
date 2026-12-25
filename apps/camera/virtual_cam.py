@@ -5,7 +5,7 @@ cam_relay) and pushes RGB frames to a real virtual camera device via
 pyvirtualcam (UnityCapture or OBS driver on Windows; v4l2loopback on Linux).
 Default is OFF. Never duplicates camera capture.
 """
-import importlib
+import importlib.machinery
 import importlib.util
 import io
 import os
@@ -25,6 +25,57 @@ if _MAIN_PYTHON.is_dir() and str(_MAIN_PYTHON) not in sys.path:
 
 import cam_relay                                           # noqa: E402
 import cam_sources                                         # noqa: E402
+
+
+def _installed_site_dirs():
+    """Package folders of the Python on this PC with the same version as ours."""
+    short = "%d.%d" % sys.version_info[:2]
+    tag = "Python" + short.replace(".", "")
+    roots = []
+    appdata = os.environ.get("APPDATA")
+    if appdata:
+        roots.append(Path(appdata) / "Python" / tag / "site-packages")
+    if os.name == "nt":
+        import winreg
+        for hive in (winreg.HKEY_CURRENT_USER, winreg.HKEY_LOCAL_MACHINE):
+            try:
+                with winreg.OpenKey(hive, r"SOFTWARE\Python\PythonCore\%s\InstallPath" % short) as key:
+                    roots.append(Path(winreg.QueryValueEx(key, "")[0]) / "Lib" / "site-packages")
+            except OSError:
+                continue
+    return [str(p) for p in roots if p.is_dir()]
+
+
+def _find_pyvirtualcam():
+    """Where pyvirtualcam is, or None.
+
+    MiceHub.exe does not carry it (GPL, and an optional add-on), while the
+    installer pip-installs it into the PC's Python. Only that one package is
+    looked for there: the rest of their packages never enter the hub.
+    """
+    spec = importlib.util.find_spec("pyvirtualcam")
+    if spec is None and getattr(sys, "frozen", False):
+        for folder in _installed_site_dirs():
+            spec = importlib.machinery.PathFinder.find_spec("pyvirtualcam", [folder])
+            if spec is not None:
+                break
+    return spec
+
+
+def _load_pyvirtualcam():
+    if "pyvirtualcam" in sys.modules:
+        return sys.modules["pyvirtualcam"]
+    spec = _find_pyvirtualcam()
+    if spec is None:
+        raise ImportError("pyvirtualcam is not installed")
+    module = importlib.util.module_from_spec(spec)
+    sys.modules["pyvirtualcam"] = module
+    try:
+        spec.loader.exec_module(module)
+    except BaseException:
+        sys.modules.pop("pyvirtualcam", None)
+        raise
+    return module
 
 
 class VirtualCameraConfig:
@@ -122,7 +173,7 @@ class VirtualCameraDetector:
                 "missing_reason": "",
             }
 
-        pyvcam_ok = importlib.util.find_spec("pyvirtualcam") is not None
+        pyvcam_ok = _find_pyvirtualcam() is not None
         found = []
         if plat == "windows":
             drivers = cfg.get("windowsDrivers") or {}
@@ -220,7 +271,7 @@ class VirtualCameraManager:
     def _open_camera(self, width, height, fps, backend):
         if self._camera_factory is not None:
             return self._camera_factory(width=width, height=height, fps=fps, backend=backend)
-        pyvcam = importlib.import_module("pyvirtualcam")
+        pyvcam = _load_pyvirtualcam()
         kwargs = {"width": width, "height": height, "fps": fps, "fmt": pyvcam.PixelFormat.RGB}
         if backend:
             kwargs["backend"] = backend

@@ -56,11 +56,12 @@ One-command install on a new Windows PC (any GPU or none): install.ps1 bootstrap
 
 - [full-test](full-test.md)
 
-## Checks that test it (40)
+## Checks that test it (41)
 
 - `check_ai_jobs`
 - `check_ai_model_tiers`
 - `check_amp_kind`
+- `check_board_login`
 - `check_cam_lab`
 - `check_cam_uvc`
 - `check_deploy_qc`
@@ -99,4 +100,4 @@ One-command install on a new Windows PC (any GPU or none): install.ps1 bootstrap
 - `check_virtual_cam`
 - `check_windows_paths`
 
-Run them: `python qc/run_qc.py --no-build check_ai_jobs check_ai_model_tiers check_amp_kind check_cam_lab check_cam_uvc check_deploy_qc check_face_openvino check_faces_loopback check_full_test check_gemini_guard check_handoff_live check_hub_lifecycle check_installer check_light_lane check_local_ai_on_demand check_machine_paths check_ollama_igpu_choice check_onefile check_page_version check_panel check_partner_launch check_pc_assistant_ensure check_plan_first check_polite check_promote_pipeline check_rc_watchdog check_rebrand check_requirements_lock check_resource_policy check_share_rules check_stale_build check_stt_openvino check_systems check_themes check_token_budget check_tools_list check_ui_states check_uninstall check_virtual_cam check_windows_paths`
+Run them: `python qc/run_qc.py --no-build check_ai_jobs check_ai_model_tiers check_amp_kind check_board_login check_cam_lab check_cam_uvc check_deploy_qc check_face_openvino check_faces_loopback check_full_test check_gemini_guard check_handoff_live check_hub_lifecycle check_installer check_light_lane check_local_ai_on_demand check_machine_paths check_ollama_igpu_choice check_onefile check_page_version check_panel check_partner_launch check_pc_assistant_ensure check_plan_first check_polite check_promote_pipeline check_rc_watchdog check_rebrand check_requirements_lock check_resource_policy check_share_rules check_stale_build check_stt_openvino check_systems check_themes check_token_budget check_tools_list check_ui_states check_uninstall check_virtual_cam`

@@ -64,6 +64,7 @@ def run(t):
     import new_job
     import report_fix as R
     from limitwatch.draft_only import is_draft_only
+    from limitwatch.completion import CompletionTracker as Completion
     from limitwatch.lease_dispatch import LeaseDispatcher
     from limitwatch.review_gate import ReviewGate
 
@@ -128,7 +129,8 @@ def run(t):
     t.ok(not LeaseDispatcher.pr_needs_repair(draft), "a healthy draft-report PR is not broken work")
     t.ok(LeaseDispatcher.pr_needs_repair(dict(draft, mergeable="CONFLICTING")), "a conflict is still repaired")
     t.ok(LeaseDispatcher.pr_needs_repair(dict(draft, headRefName="claude/other")), "another draft is still repaired")
-    fake_d = type("D", (), {"_open_prs": {branch: draft}, "pr_needs_repair": staticmethod(LeaseDispatcher.pr_needs_repair)})()
+    fake_d = type("D", (), {"_open_prs": {branch: draft}, "state": {}, "closed_by_person": LeaseDispatcher.closed_by_person,
+                            "pr_needs_repair": staticmethod(LeaseDispatcher.pr_needs_repair)})()
     t.ok(LeaseDispatcher.waits_for_person(fake_d, branch) and not LeaseDispatcher.waits_for_person(fake_d, "claude/x"),
          "it waits for a person")
     for label, other in (("CI still running", commit(None)), ("not a draft", None)):
@@ -140,10 +142,36 @@ def run(t):
     disp = type("D", (), {"now": lambda self: dt.datetime.now().astimezone(), "discover_tasks": lambda self, *a, **k: [("x", task, {})],
                           "quota_reader": None, "_unsure_reason": "", "state": {"reassigned": {"x": {}}}, "_open_prs": {branch: draft},
                           "is_done": lambda self, *a: False, "refresh_board": lambda self, *a: None,
-                          "waits_for_person": LeaseDispatcher.waits_for_person,
+                          "waits_for_person": LeaseDispatcher.waits_for_person, "closed_by_person": LeaseDispatcher.closed_by_person,
                           "_try_return": lambda self, *a: touched.append(a)})()
     t.ok(LeaseDispatcher.tick(disp) == [] and not touched and not disp.state["reassigned"],
          "a healthy draft-report PR is never handed back to an AI")
+    # A person closes the draft PR: no AI takes the job again, and reopening gives it back.
+    closed = type("D", (), {"_open_prs": {}, "state": {}, "closed_by_person": LeaseDispatcher.closed_by_person})()
+    LeaseDispatcher._note_closed_drafts(closed, [{"headRefName": branch}, {"headRefName": "claude/other"}])
+    t.ok(LeaseDispatcher.waits_for_person(closed, branch) and closed.state["closed_drafts"] == [branch],
+         "a closed draft-report PR waits for a person, other closed PRs do not")
+    # Every way an AI gets a job: a live lease in the tick, a reassign, and the tracker's (re)start.
+    task.live = lambda now: True
+    disp._open_prs, disp.state = {}, {"reassigned": {"x": {}}, "closed_drafts": [branch]}
+    t.ok(LeaseDispatcher.tick(disp) == [] and not touched, "closed while its lease is live: the tick leaves it")
+    disp._busy = lambda name: False
+    t.ok(LeaseDispatcher._try_reassign(disp, task, {}, "codex", dt.datetime.now().astimezone()) is False,
+         "a closed job is not reassigned")
+    said, gone = [], dict(branch=branch, agent="codex", awaiting_merge=True)
+    closed.event, closed.repo_root, closed._procs = said.append, ".", {}
+    closed.state.update(auto_jobs={"x": gone, "y": dict(gone, waiting=True, awaiting_merge=False)}, reassigned={"x": {}})
+    tracker = type("C", (), {"d": closed, "adopt": lambda self, *a: None, "budget_done": lambda self, *a, **k: None,
+                             "burn": type("B", (), {"note": lambda self, *a: None})(),
+                             "procs": type("P", (), {"alive": lambda self, *a: False})()})()
+    t.ok(Completion.check(tracker, dt.datetime.now().astimezone()) == [] and not closed.state["auto_jobs"]
+         and not closed.state["reassigned"] and len(said) == 2,
+         "the tracker drops a closed job before any repair, wake or takeover", repr(said))
+    closed._open_prs = {branch: draft}
+    LeaseDispatcher._note_closed_drafts(closed, [])
+    t.ok(closed.state["closed_drafts"] == [], "a reopened PR is work again")
+    live = (F.CODE / "tools" / "handoff_live.py").read_text(encoding="utf-8")
+    t.ok("states: CLOSED" in live, "closed PRs are read from GitHub")
     import batch_land
     real = batch_land.gh
     listed = [{"number": n, "draft": False, "base": {"ref": "main"}, "labels": [{"name": "ready"}],

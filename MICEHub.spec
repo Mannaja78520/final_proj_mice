@@ -67,6 +67,7 @@ datas = [
     (str(ROOT / "tools" / "registry.py"), "tools"),
     (str(ROOT / "tools" / "jobsched.py"), "tools"),   # shared priority scheduler (Voice imports it)
     (str(ROOT / "tools" / "lab_noncam.py"), "tools"),
+    (str(ROOT / "tools" / "board_login.py"), "tools"),       # the lab tests log in to the hub with it
     (str(ROOT / "tools" / "lab_tests"), "tools/lab_tests"),
     (str(ROOT / "firmware" / "config"), "firmware/config"),
     # The hub's OWN config: config/voice.json (where the voice helper answers)

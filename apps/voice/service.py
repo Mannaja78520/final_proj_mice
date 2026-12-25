@@ -106,6 +106,7 @@ from face_history import HistoryCursor, local_when    # noqa: E402
 sys.path.insert(0, str(CODE / "apps" / "voice"))
 import providers                                     # noqa: E402
 import first_part                                    # noqa: E402
+import teasing                                       # noqa: E402
 import local_ai                                      # noqa: E402
 from profiles import Profiles, ProfileError, guarded, SharedLock  # noqa: E402
 from user_voice import UserVoice, PERSON as USER_PERSON  # noqa: E402
@@ -955,6 +956,16 @@ class VoiceHandler(BaseHTTPRequestHandler):
                 return self._json({"ok": False, "repeat": True, "score": score,
                                    "error": "I am not sure I heard that right "
                                             "- say it again"})
+            # Small talk under a manner with prepared lines: no model, no wait.
+            line = self.brain.teasing_line(question, person, eff_lang)
+            if line:
+                out = {"ok": True, "answer": line, "source": "lines", "lang": eff_lang}
+                move = teasing.gesture_for(question)
+                if move:
+                    out["gesture"] = move
+                if person:
+                    out["person"] = person
+                return self._answer(out)
             def early(first, voice):
                 self.brain.firsts.give(rid, first, eff_lang, voice)
                 self.brain.pre_speak(first, eff_lang, voice=voice)    # its sound starts now too
@@ -1085,7 +1096,8 @@ class VoiceHandler(BaseHTTPRequestHandler):
         try:
             voice_name = str(req.get("voice") or "").strip()
             if req.get("agree"):
-                text = self.brain.agree_text(text, req.get("lang") or "", voice_name)
+                text = self.brain.agree_text(text, req.get("lang") or "", voice_name,
+                                                 style=req.get("style"))
             # "speed" / "pitch": the page's Try it, heard before saving.
             # Not "rate" - that is the robot speaker's sample rate below.
             folder = getattr(self.brain, "user_voice_folder", lambda: None)()
@@ -1103,7 +1115,8 @@ class VoiceHandler(BaseHTTPRequestHandler):
                 text, req.get("lang") or "", voice=voice_name,
                 rate=(str(req["speed"]) if req.get("speed") is not None else None),
                 pitch=(str(req["pitch"]) if req.get("pitch") is not None else None),
-                **({"style": str(req["style"])} if req.get("style") is not None else {}))
+                **({"style": str(req["style"])} if req.get("style") is not None else {}),
+                **({"prebuild": True} if req.get("prebuild") is True else {}))
         except Exception as e:                      # noqa: BLE001
             return self._json({"ok": False,
                                "error": "speaking failed: %s: %s"

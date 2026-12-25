@@ -49,6 +49,7 @@ AREAS = (
     ("tools", "registry.py"),
     ("tools", "jobsched.py"),
     ("tools", "lab_noncam.py"),
+    ("tools", "board_login.py"),
     ("tools/lab_tests", "**/*"),
     ("firmware/src/web", "WebUI.h"),
 )

@@ -4320,6 +4320,12 @@ Verdict: the full install, repeat and uninstall of the 24 December version **pas
 - Causes fixed: (1) Hub home `#loginFirstRun` reserves its space from first paint on localhost until `/api/login` responds and caches `mice.hub.firstrun`; (2) Hub home `#homeTools[aria-busy="true"]` reserves `min-height: 430px` (`360px` <= 700px) while `/api/apps` loads so "Your modules" does not jump down; (3) Voice phone `.tabbed > .tabs` uses a two-column grid (`grid-template-columns: repeat(2, minmax(0, 1fr))`) so late-arriving translated tab labels do not re-pack rows.
 - Verdict: both pages are now well under the `0.02` target at both 390 px and 1440 px. Remaining Hub 390 shift (`0.0123`) is `#tabs` height (`19 -> 64 px`) before `style.css` arrives; remaining Hub 1440 shift (`0.0016`) is `#loginPass`/`#loginBtn` width shift; Voice 390 (`0.0020`) is minor header subtitle/title adjustment.
 
+## 2026-12-24 shared camera on the real FHD Camera (after PR 684)
+
+- Setup: merged main (PR 684), `cam_relay.pc_relay(pcCamera, "FHD Camera")` read directly on the lab laptop at home, 20 s after 3 s warm-up, no hub and no virtual camera.
+- Raw: 30.1 frames/s, 1280x720 yuyv422, ffmpeg 23% and python 1% of one core.
+- Verdict: the real camera delivers 30 fps through the relay. Virtual camera consumer not measured here.
+
 ## 2026-12-24/25 Voice on the laptop: Edge voices, playful manner, feeling voice
 - Setup: laptop (RTX 5070 Ti 12 GB), voice helper from branch claude/voice-laptop-checks-1224, temporary copy of voice.json.
 - Edge, 5 Thai lines each: Premwadee 0/5 (NoAudioReceived, 2.7-3.0 s), Niwat 5/5 (0.8-1.3 s), Ava 0.6-0.8 s, Emma 0.7-0.9 s, Andrew 6.3 s then 0.7-1.0 s, Brian 0.6-0.9 s.
@@ -4329,3 +4335,57 @@ Verdict: the full install, repeat and uninstall of the 24 December version **pas
 - 2026-12-25 cause of CPU: cold GPU query (nvidia-smi after 90 s idle) took 2.29 s, warm 0.04-0.9 s; the probe stopped at 1.5 s. Limit now 5 s.
 - 2026-12-25 after, helper on cuda:0, seed 1, seconds to make / seconds of audio: man-1 4.06/1.83 (first call), 2.42/4.73, 5.08/10.23; woman-1 1.02/2.07, 2.80/5.81, 5.18/10.53; man-3 0.85/1.77, 1.99/4.29, 3.60/7.45.
 - 2026-12-25 through the voice service, one line, 6 saved voices + own voice: 1.07-1.57 s each, all spoken by the feeling voice.
+
+## 2026-12-25 Voice teasing: prepared lines on unseen questions (claude, voice-teasing-lines)
+
+- **Setup:** owner's laptop, playful manner, Thai. Flow as the voice app runs it:
+  saved answers, then the prepared lines (`config/voice_teasing.json`), then the
+  4B model. The questions were written by the local 4B model, not by the author
+  of the lines: three sets of 10 small-talk and 10 information questions.
+- **Set 1** (seed 7, first version of the lines): small talk 0 matched, 10 fell
+  through (sentences over the 45-character limit, compliments not covered).
+  Information 10/10 fell through. Wrong matches 0.
+- **Set 2** (seed 99, temperature 1.0, lines unchanged): small talk 1 matched,
+  9 fell through. Information 10/10 fell through. Wrong matches 0.
+- **Change after sets 1 and 2:** limit 45 to 80 characters, compliment and stress
+  topics added, more blocked words.
+- **Set 3** (seed 2026, fresh): small talk 3 matched (sing, play, human, the last
+  one loosely), 7 fell through. Information 10/10 fell through. Wrong matches 0.
+- **Times, set 3:** prepared lines 3 answers, median 0.01 s; 4B 17 answers, median
+  0.39 s, maximum 3.63 s (first answer, model load).
+- **Verdict:** the matcher does not take information questions, but most
+  free-form small talk still reaches the 4B model. Its small-talk replies often
+  repeat the question, and some of its information replies state facts that are
+  not in the saved answers (a room location, parking, registration).
+
+## 2026-12-25 Voice teasing: 4B model vs 30B model vs prepared lines (claude)
+
+- Question: can visitors be teased better than the current 4B model does.
+- Setup: lab laptop, same voice prompt (manner playful), temperature 0, 10 questions, each without a name and with one made-up registered name (20 answers per arm). Nothing turned on.
+- 4B: Typhoon 2.5 4B Q4 on Ollama. Answer time median 0.38 s, max 0.70 s; ready plus first answer 19.1 s; GPU about 2.8 GB. Often echoes the question; weak teasing; never judged looks.
+- 30B: typhoon2.5-qwen3-30b-a3b Q3_K_M on llama-server CUDA (first GPU test of this quant). Median 1.00 s, max 1.38 s; load plus first answer 94.4 s; GPU about 8.9 GB. More playful, but judged looks in 2 of 20 answers (breaks the rule); one hours answer dropped the weekdays.
+- Prepared lines (keyword chosen; factual questions = 4B answer plus a tag with no facts): 0.00 s for chat, up to 0.42 s for facts. Most teasing, never about looks. Caveat: the lines were written knowing the 10 questions, so unseen topics are not measured.
+- Verdict: 30B not suitable as default (rule break, memory, load time). Prepared lines for chat plus 4B for facts is the candidate; the user decides.
+- Raw answers, on the lab laptop only: `.local/teasing-trial-2026-12-25/`.
+
+## 2026-12-25 Voice samples read back to find wrong words (claude, voice-persona)
+
+- Setup: 7 local voices x 7 lines (feeling voice, playful), transcribed with Thaweewat/whisper-th-medium-ct2 on CPU. Character error rate (CER) against the written line. The speech-to-text model makes mistakes of its own, so a number is a pointer to listen, not proof.
+- Mean CER per line: greeting with "ไมซ์" 7.3 (heard as "ไม่"), "เขินเลยอะ มอเตอร์..." 21.2, "...เปิดพัดลม..." 5.3, "...กินแต่ไฟ...เดี๋ยวสะดุ้ง" 17.8, "ร้องก่อนเลย..." 11.1, "ยินดีมากเลย..." 1.2, "บ๊ายบาย..." 7.0.
+- Words wrong in nearly every voice: มอเตอร์ (heard มาเตอร์ / มาเตะ), สะดุ้ง, เขิน.
+- Spelling trial (3 male voices, one round): มอเต้อ, มอ เตอร์, สะ ดุ้ง, เขิ่น, อายจัง: 0 of 3 each. ตกใจ in place of สะดุ้ง: 3 of 3.
+- Verdict: respelling does not help. The line now says เดี๋ยวตกใจ. มอเตอร์ and เขิน are unchanged and need a listener. Files (this PC only): .local/voice_samples/persona-1225/readback.json and word-tests/.
+- Under load: the camera work was testing on the same PC, so no timing is recorded.
+
+## 2026-12-25 Feeling voice runaway takes (claude, voice-persona)
+
+- One 30-letter line made 60.5 s of sound in 32.9 s; the Hub fell back to the Windows voice. With the sound capped by line length (150 + 10 per character) and a retry on the next seed: 3.8 s of sound, 9.3 s including the retries and first load; other lines 1.4-1.7 s.
+
+## 2026-12-25 Local F5-TTS-THAI voice cloning trial (claude, voice-persona)
+
+- Question: can a local model copy a voice from a short clip well enough to use for the robot.
+- Setup: lab laptop, F5-TTS-THAI base and v1 weights, reference clips of a few seconds, 7 lines per clip, read back with the Thai speech-to-text model (character error rate, CER).
+- Speed: about 1.3-1.5 s per line, first line 5.6 s. GPU memory about 2 GB.
+- CER with good reference clips: mostly under 7%, worst 26.5%. With a poor reference clip: up to 24.4%.
+- Licence: the base weights are CC BY-NC (no commercial use); the model card says cc-by-4.0. Treat as non-commercial until checked.
+- Verdict: works for a trial. Not made the default and not wired into the app. Audio stays on this PC (.local/voice_samples/persona-1225/f5-clone/); nothing listened to by a person yet.

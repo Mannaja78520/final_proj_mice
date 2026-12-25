@@ -389,6 +389,13 @@ class QuotaCalibrator:
                 by_kind[win] = entry
         return by_kind
 
+    def tokens_per_percent(self, agent_id, windows=("5h", "week")):
+        """{window: tokens that 1% of this AI's quota holds now}; a window with no estimate is left out."""
+        state, at = self.load_state(), self.now()
+        promos = self.load_promos(at)
+        fits = {w: self._resolve_fit(agent_id, w, state, at, promos) for w in windows}
+        return {w: f["tokens_per_percent"] for w, f in fits.items() if f and f.get("tokens_per_percent")}
+
     def _resolve_fit(self, agent_id, window, state, at, promos):
         by_kind = (state.get("fits_by_kind") or {}).get(agent_id, {}).get(window) or {}
         if not by_kind:

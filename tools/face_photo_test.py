@@ -365,6 +365,7 @@ def fake_rig(tmp):
                      encoding="utf-8")
     env = dict(os.environ, MICE_PARTNERS=str(partners), MICE_FACES_LOGIN=str(login))
     os.environ["MICE_FACES_LOGIN"] = str(login)
+    env["MICE_FACES_KEEP"] = os.environ["MICE_FACES_KEEP"] = str(Path(tmp) / "faces_keep.json")
     st = S.State("reconize")
     st.partners = {"reconize": entry}
     st._live, st._live_at = entry, 10 ** 12          # no re-probe of a real app

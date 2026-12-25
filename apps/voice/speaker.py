@@ -20,6 +20,7 @@ from pathlib import Path
 import providers
 import registry
 import friend_api
+import spoken_form
 from langs import DEF_PARTICLES, DEF_PRONOUNS, detect_lang, scripts_in
 from user_voice import UserVoice, PERSON as USER_PERSON
 
@@ -440,6 +441,7 @@ class Speaker:
         text = EMOJI_RE.sub("", text or "").strip()
         if not text:
             return None, "there was nothing to speak"
+        text = spoken_form.spoken(text, lang or main_lang(text))
         if voice:
             ident, named = voice, voice
         else:
@@ -637,7 +639,22 @@ class Speaker:
         key = style or ""
         key = str(key or "").strip()
         entry = (self.styles().get("styles") or {}).get(key)
-        return (key, entry) if entry else ("", {})
+        if not entry:
+            return "", {}
+        # A character's snapshot may predate the manner's `answer` (found
+        # 2026-12-25: the playful wording never reached this PC). An "answer": {}
+        # of its own still switches it off; one with only some keys gets the rest.
+        own = entry.get("answer")
+        if own != {}:
+            try:
+                shipped = registry.load(self._m().CODE / "config" / "voice_styles.json") or {}
+            except (OSError, ValueError):
+                shipped = {}
+            got = ((shipped.get("styles") or {}).get(key) or {}).get("answer")
+            if got:
+                newer = {k: v for k, v in got.items() if k in ("lines", "pronounByGender")}
+                entry = dict(entry, answer=dict(newer, **own) if own else got)
+        return key, entry
 
     def speak_order(self, skey, who=None):
         """The speak chain, with a manner's preferred services first (voice_styles
@@ -717,8 +734,10 @@ class Speaker:
         # A45-29 (user 2026-10-22: *เสียงไทยชายหญิงมีลงท้ายต่างกัน ครับ/ค่ะ*): the
         # voice's gender sets the ending and self-word; a manner's own wins.
         g = self.gender_words("th")
+        by = own.get("pronounByGender")
+        mine = by.get(self.voice_gender("th")) if by else None
         return (own.get("particle") or g.get("particle") or a.get("politeParticle") or "ครับ",
-                own.get("pronoun") or g.get("pronoun") or a.get("politePronoun") or "ผม",
+                own.get("pronoun") or mine or g.get("pronoun") or a.get("politePronoun") or "ผม",
                 ((own.get("wording") or {}).get(lang) or "").strip())
 
     def voice_gender(self, lang):
@@ -746,7 +765,7 @@ class Speaker:
             return {}
         return agree.get(self.voice_gender(lang) if gender is None else gender) or {}
 
-    def agree_text(self, text, lang, voice=""):
+    def agree_text(self, text, lang, voice="", style=None):
         """The page's Try (`agree`): a sample said with the ending and self-word
         of THAT voice's gender, so a man's voice never tries ค่ะ."""
         if lang != "th":
@@ -758,9 +777,13 @@ class Speaker:
         elif voice:
             g = next((str(v.get("Gender") or "").lower() for v in self._edge_voices()
                       if v.get("ShortName") == voice), "")
-        w = self.gender_words("th", g if voice else None)
+        g = g if voice else self.voice_gender("th")
+        w = self.gender_words("th", g)
         if not w:
             return text
+        # the manner's own self-word (น้อง MICE says หนู), as a real answer would
+        by = (self.style_choice(style)[1].get("answer") or {}).get("pronounByGender") or {}
+        w = dict(w, pronoun=by.get(g) or w.get("pronoun"))
         text = one_particle(text, w.get("particle") or "", self.particles(), self.ask_words())
         return one_pronoun(text, w.get("pronoun") or "", self.pronouns())
 
