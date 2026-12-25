@@ -40,6 +40,11 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
 - AI helpers write no more code than a task needs — `rules`
   - *Numbers:* the effect of this short rule is not measured; baseline is in docs/experiments/experiment-records.md (2026-12-25).
   - *By:* 2026-12-25 10:05 claude - AI helpers write no more code than a task needs
+- Codex helpers get a short task brief, not a copy of the whole chat — `tools`
+  - *Problem:* Codex copied the whole chat to 9 of 10 helpers on 2026-12-20; the rule was one clause inside a model list.
+  - *Method:* A rule of its own at the top of the Codex section: fork_turns="none" and a brief with goal, files, must-not, done-when.
+  - *Numbers:* Before: helper start about 118k tokens copied, 22k fresh. After: not measured until Codex is back (2026-12-27).
+  - *By:* 2026-12-25 06:54 claude - Codex helpers get a short task brief, not a copy of the whole chat
 - The handoff board is shorter: finished tasks are counted once, not listed one by one — `tools`
   - *Problem:* every AI reads the board many times, and finished tasks filled it with one line each.
   - *Method:* the short board keeps only the count; `board --all` still lists each one.
