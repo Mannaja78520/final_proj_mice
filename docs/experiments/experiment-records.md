@@ -4607,3 +4607,23 @@ Setup: 10 new lines written like chat answers, fixed before the first run, 7 Eng
 - The two lines OmniVoice high pitch did not pass each passed one judge: one judge wrote the word for booth another way, and matched less well on the QR line while the other matched it fully.
 - Not solved: Thai letters for an English word that is not in the list.
 - Verdict: OmniVoice with its own synthetic voice and Thai words is the best measured for live speech here, about 1.1-1.5 s per line. It is not connected to the Hub. Files: `.local/voice_samples/live-1226/` (not in git).
+
+## 2026-12-26 local model summarising a long chat for a Prasan handoff (one trial)
+
+### Setup
+- RTX 5070 Ti Laptop 12 GB with the voice services loaded (7,196 MiB used before the model).
+- Qwen3.5-4B UD-Q4_K_XL, llama.cpp b13712 `llama-server -ngl 99 -c 32768 --reasoning off`, temperature 0, 1,500 answer tokens per part.
+- Input: one real Claude Code chat from this PC (20 text messages, tool results left out), built with Prasan `build_handoff`. All but the last 8 messages summarised in 3 parts; the last 8 kept word for word. Script and outputs: `.scratch/magnitude/bench/prasan_sum.*` (not in git).
+
+### Result (one run)
+| | before | after |
+| --- | --- | --- |
+| characters | 136,950 | 60,834 |
+| tokens (model's own tokenizer) | 39,147 | 17,276 |
+
+- Time 16.9 s. Peak GPU memory 11,561 MiB (+4,365), peak GPU use 98%. The server stayed up.
+- 14 of 14 chosen keywords survived. This check is weak: reading the summary, it states finished work as not started ("No files edited yet", "Next steps"), so an AI continuing from it could redo work.
+- 60,834 characters is still over Prasan's default `context_handoff_chars` of 48,000.
+- Waited 120 s for free memory; a first try gave up after 3 hours while another voice job used the card.
+- Not measured: effect on voice reply time, a second run, Claude's own token count, an AI actually continuing from the summary.
+- Verdict: not worth wiring into Prasan as is. It saves 56% of the text but loses the order of events, and it needs 4.4 GB of GPU memory next to voice.
