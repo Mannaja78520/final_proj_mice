@@ -79,9 +79,24 @@ def remember(person):
 
 def strip_names(text, names=None):
     for name in sorted(_names if names is None else names, key=len, reverse=True):
-        text = re.sub(r"(?:(?:คุณพี่|คุณน้อง|คุณ|พี่|น้อง)\s*)?" + re.escape(name), STAND_IN_NAME,
-                      text, flags=re.I)
+        title, one = r"(?:(?:คุณพี่|คุณน้อง|คุณ|พี่|น้อง)\s*)", re.escape(name)
+        if re.search(r"[A-Za-z]", name):        # "Ann" must not eat "annual"
+            pattern = title + r"?(?<![A-Za-z])" + one + r"(?![A-Za-z])"
+        elif len(name) < 4:
+            # Thai has no spaces between words ("นา" is inside "นาที"), so a short
+            # name counts only after a form of address or where the word ends.
+            pattern = (title + one + "|" + one
+                       + r"(?=$|[^\u0E00-\u0E7F]|ครับ|ค่ะ|คะ|และ)")
+        else:
+            pattern = title + "?" + one
+        text = re.sub(pattern, STAND_IN_NAME, text, flags=re.I)
     return text
+
+
+def lines_only(brain):
+    """Google speaks and live is off: only lines made ahead have a sound, and
+    no line can be made ahead for a name."""
+    return chosen(brain) and not settings(brain.cfg)["live"]
 
 
 def request(cfg, job, text, manner_style):

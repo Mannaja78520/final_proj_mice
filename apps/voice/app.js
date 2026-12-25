@@ -1513,6 +1513,7 @@ class VoiceApp extends (typeof MICE !== 'undefined' && MICE.App ? MICE.App : Obj
   deviceVoice(text, lang, explicitVoice){
   const t = this.cfg?.tts || {};
   const chain = this.svc?.use?.speak || this.cfg?.use?.speak || [];
+  if (chain[0] === "gemini") return null;          // one talk, one voice (Google)
   const scenario = this.scenarioList().find(s => s.name === this.cfg?.scenario);
   if (t.fastDeviceVoice === false || t.enabled === false || explicitVoice || t.oneVoice || t.mixedVoice
       || t.style || this.styleNow || scenario?.style   // A45-25: it would drop the manner (default too)
@@ -3540,7 +3541,6 @@ static SAMPLES = {
     this.$("gvNames").checked = s.names;
     this.$("gvPaid").checked = s.paid;
     this.$("gvNames").onchange = this.$("gvPaid").onchange = () => {
-      this.$("gvWho").hidden = !(this.$("gvNames").checked && this.$("gvPaid").checked);
     };
     this.$("gvNames").onchange();
     this.$("gvHow").textContent = got.chosen ? ""
@@ -3573,9 +3573,8 @@ static SAMPLES = {
     stat.textContent = "Saved.";
     if (action === "save") return;
   }
-  const names = this.$("gvList").value.split("\n").map(x => x.trim()).filter(Boolean);
   if (action === "try") stat.textContent = "Asking Google…";
-  const got = await this.googleCall({action, names});
+  const got = await this.googleCall({action});
   if (!got.ok) { stat.textContent = this.googleWhy(got); return; }
   if (got.sound) {
     stat.textContent = "";

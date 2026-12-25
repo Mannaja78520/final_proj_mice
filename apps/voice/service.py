@@ -1046,7 +1046,7 @@ class VoiceHandler(BaseHTTPRequestHandler):
 
     def do_google(self):
         """{action: "save", settings} | {action: "try"} |
-        {action: "prepare", names: [...]} | {action: "stop"}"""
+        {action: "prepare"} | {action: "stop"}"""
         length = int(self.headers.get("Content-Length") or 0)
         if length > 64 * 1024:
             return self._json({"ok": False, "code": "too_big"}, 400)
@@ -1084,13 +1084,17 @@ class VoiceHandler(BaseHTTPRequestHandler):
             if sound is None:
                 return self._json({"ok": False, "code": "google_said_no", "why": why}, 502)
             return self._audio(sound)
-        names = [str(n).strip()[:40] for n in (req.get("names") or []) if str(n).strip()][:50]
+        started = (b.cfg_path, b.cache_dir)
 
         def make(text, lang):
-            sound, why = b.say(text, lang, keep=True)
+            with b.profile_lock.shared():       # no switch in the middle of a line
+                if (b.cfg_path, b.cache_dir) != started:
+                    b._google_prep.stop()       # the rest belongs to the other character
+                    return False, "the character was changed, so making stopped"
+                sound, why = b.say(text, lang, keep=True)
             return getattr(b._made, "asked", True), "" if sound else (why or "no sound")
 
-        if not b._google_prep.start(b.lines_to_make(names), make):
+        if not b._google_prep.start(b.lines_to_make(), make):
             return self._json({"ok": False, "code": "already_running"}, 409)
         return self._json(self.google_view())
 

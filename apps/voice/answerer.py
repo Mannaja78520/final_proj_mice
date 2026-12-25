@@ -303,15 +303,17 @@ class Answerer:
         if not topic:
             return ""
         keep, me, _w = self.manner_answer("th")
-        name = format_multi_person(person, lang="th", address=self.address_words()) if person else ""
+        name = ""
+        if person and not google_voice.lines_only(self):
+            name = format_multi_person(person, lang="th", address=self.address_words())
         if not hasattr(self, "_teased"):
             self._teased = {}
         return teasing.line_for(topic, me, keep, name=name, last=self._teased)
 
-    def lines_to_make(self, names=()):
-        """(text, lang) of every line that can be made ahead: saved answers, the
-        prepared teasing lines, and, only when names may go to Google, the
-        teasing lines that carry a name, one per name given."""
+    def lines_to_make(self):
+        """(text, lang) of every line that can be made ahead: saved answers and
+        the prepared teasing lines, both without a name. While only made lines
+        can be spoken, replies leave the name out (_named), so these match."""
         out = []
         for item in self.faqs():
             for lang, key in (("th", "answer"), ("en", "answer_en"),
@@ -319,30 +321,18 @@ class Answerer:
                 ans = (item.get(key) or "").strip()
                 if ans:
                     out.append((self.manner_saved(ans, lang), lang))
-                    if not google_voice.names_allowed(google_voice.settings(self.cfg)):
-                        # What a recognised visitor will hear: the same answer with
-                        # the stand-in where the name would be.
-                        token = "Qzxv"
-                        named = self.manner_saved(personalize_answer(
-                            ans, token, lang=lang, address=self.address_words()), lang)
-                        out.append((google_voice.strip_names(named, [token]), lang))
         _key, sty = self.style_choice()
         if (sty.get("answer") or {}).get("lines"):
             keep, me, _w = self.manner_answer("th")
-            who = [""]
-            if google_voice.names_allowed(google_voice.settings(self.cfg)):
-                who += [format_multi_person(n, lang="th", address=self.address_words())
-                        for n in names]
             for topic in teasing.table().get("topics") or []:
                 for line in topic.get("lines") or []:
-                    for name in who if "{name}" in line else [""]:
-                        one = {"id": topic.get("id"), "lines": [line]}
-                        out.append((teasing.line_for(one, me, keep, name=name), "th"))
+                    one = {"id": topic.get("id"), "lines": [line]}
+                    out.append((teasing.line_for(one, me, keep, name=""), "th"))
         return list(dict.fromkeys(out))
 
     def _named(self, reply, person, lang):
         """The visitor's name added, in the manner's own ending."""
-        if not person:
+        if not person or google_voice.lines_only(self):
             return reply
         reply = personalize_answer(reply, person, lang=lang, address=self.address_words())
         # the name is added with ครับ; a woman's voice must not say it

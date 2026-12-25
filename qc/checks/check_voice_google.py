@@ -72,6 +72,7 @@ def run(t):
         _live(t, brain, google, sent, others)
         _kept(t, brain, sent, key)
         _names(t, brain, google, sent)
+        _greeting(t)
         _preparing(t, google)
         _http(t, brain, svc, sent, key, cfg)
     finally:
@@ -132,12 +133,23 @@ def _names(t, brain, google, sent):
     brain.say(line, "th")
     t.ok(sent and NAME in sent[-1]["text"], "names and a paid key together: the name is sent", sent)
     brain.cfg["google"] = {}
-    ahead = brain.lines_to_make([NAME])
+    ahead = brain.lines_to_make()
     t.ok(("ทางซ้ายค่ะ", "th") in ahead or any("ทางซ้าย" in x for x, _l in ahead),
          "saved answers are among the lines made ahead", ahead[:3])
     t.ok(not any(NAME in x for x, _l in ahead), "no name in them while names are off")
-    t.ok(any(google.STAND_IN_NAME in x and "ทางซ้าย" in x for x, _l in ahead),
-         "the form a recognised visitor hears is made ahead too", ahead[:4])
+    brain.cfg["use"] = {"speak": ["gemini", "edge"]}
+    brain.cfg["google"] = {"live": False}
+    heard = brain._named("ทางซ้ายค่ะ", NAME, "th")
+    t.eq(heard, "ทางซ้ายค่ะ", "live off: the reply leaves the name out, so a made line fits")
+    brain.cfg["google"] = {"live": True}
+    t.ok(NAME in brain._named("ทางซ้ายค่ะ", NAME, "th"), "live on: the name is added as usual")
+    google.remember("Ann")
+    google.remember("นา")
+    t.eq(google.strip_names("annual report"), "annual report", "a short name never eats a word")
+    t.eq(google.strip_names("รอสักนาที"), "รอสักนาที", "a short Thai name never eats a word")
+    for line in ("สวัสดีคุณนาครับ", "สวัสดีนาครับ", "Hello Ann."):
+        got = google.strip_names(line)
+        t.ok(google.STAND_IN_NAME in got, "a short name is still taken out: " + line, got)
     google.remember("Somchai Jaidee")
     got = google.strip_names("สวัสดีคุณSomchai ครับ")
     t.ok("Somchai" not in got, "the first word of a full name is taken out too", got)
@@ -152,6 +164,39 @@ def _names(t, brain, google, sent):
     brain.say("ประโยคของเสียงที่บันทึก", "th")
     t.ok(not others, "Google chosen: a saved voice that is down gets no other voice", others)
     brain.person, brain.speak_order = real_person, real_order
+
+
+def _greeting(t):
+    spec = importlib.util.spec_from_file_location("mice_faces_rules_google",
+                                                  F.CODE / "apps" / "faces" / "rules.py")
+    rules = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(rules)
+    got, why = rules.decide(
+        {"hasCamera": True, "camera": "1", "known": True, "who": NAME, "id": "7"},
+        {"greet": True, "cameras": {"1": {"role": "door", "wording": {
+            k: "สวัสดีคุณ{name}" for k in ("known", "already", "unknown")}}}},
+        {})
+    t.ok(got and NAME in got.get("person", ""), "a greeting says whose name it carries", why)
+
+
+def _switched(t, brain, google, sent, call):
+    """Another character picked while lines are being made: the job stops."""
+    old_dir, old_lines = brain.cache_dir, brain.lines_to_make
+    brain.lines_to_make = lambda: [("บรรทัดหนึ่ง", "th"), ("บรรทัดสอง", "th")]
+    brain._google_prep = google.Preparing(pause=0.5)
+    sent.clear()
+    call({"action": "prepare"})
+    end = time.time() + 5
+    while not sent and time.time() < end:
+        time.sleep(0.01)
+    brain.cache_dir = old_dir / "other"
+    while brain._google_prep.view()["running"] and time.time() < end:
+        time.sleep(0.01)
+    t.eq(len(sent), 1, "a character switch stops the making of lines")
+    brain.cache_dir, brain.lines_to_make = old_dir, old_lines
+    page = (F.CODE / "apps" / "voice" / "app.js").read_text(encoding="utf-8")
+    t.ok('if (chain[0] === "gemini") return null;' in page,
+         "the page's own voice never answers for Google")
 
 
 def _preparing(t, google):
@@ -211,6 +256,19 @@ def _http(t, brain, svc, sent, key, cfg):
         t.ok(code == 400 and json.loads(body)["code"] == "no_key", "no key: says so plainly", code)
         code, _kind, body = call(raw=b"not json")
         t.eq(code, 400, "unreadable input is refused")
+        key["gemini"] = "test-key"
+        _switched(t, brain, sys.modules["google_voice"], sent, call)
+        # A greeting from the hub, the helper just started: it has seen no name yet.
+        google = sys.modules["google_voice"]
+        google._names.clear()
+        brain.cfg["google"] = {"live": True}
+        sent.clear()
+        urllib.request.urlopen(urllib.request.Request(
+            base.replace("/google", "/say"), data=json.dumps(
+                {"text": "สวัสดีคุณ" + NAME, "lang": "th", "person": NAME}).encode("utf-8")),
+            timeout=10).read()
+        t.ok(sent and NAME not in sent[-1]["text"],
+             "/say takes the greeting's name out before Google", sent)
     finally:
         server.shutdown()
         server.server_close()

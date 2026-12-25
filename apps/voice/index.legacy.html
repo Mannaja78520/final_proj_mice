@@ -1791,6 +1791,7 @@ const _VoiceApp = class _VoiceApp extends (typeof MICE !== "undefined" && MICE.A
     var _a, _b, _c, _d, _e;
     const t = ((_a = this.cfg) == null ? void 0 : _a.tts) || {};
     const chain = ((_c = (_b = this.svc) == null ? void 0 : _b.use) == null ? void 0 : _c.speak) || ((_e = (_d = this.cfg) == null ? void 0 : _d.use) == null ? void 0 : _e.speak) || [];
+    if (chain[0] === "gemini") return null;
     const scenario = this.scenarioList().find((s) => {
       var _a2;
       return s.name === ((_a2 = this.cfg) == null ? void 0 : _a2.scenario);
@@ -3947,7 +3948,6 @@ const _VoiceApp = class _VoiceApp extends (typeof MICE !== "undefined" && MICE.A
       this.$("gvNames").checked = s.names;
       this.$("gvPaid").checked = s.paid;
       this.$("gvNames").onchange = this.$("gvPaid").onchange = () => {
-        this.$("gvWho").hidden = !(this.$("gvNames").checked && this.$("gvPaid").checked);
       };
       this.$("gvNames").onchange();
       this.$("gvHow").textContent = got.chosen ? "" : "To use it, pick Google for speaking above and press Save choices.";
@@ -3988,9 +3988,8 @@ const _VoiceApp = class _VoiceApp extends (typeof MICE !== "undefined" && MICE.A
       stat.textContent = "Saved.";
       if (action === "save") return;
     }
-    const names = this.$("gvList").value.split("\n").map((x) => x.trim()).filter(Boolean);
     if (action === "try") stat.textContent = "Asking Google…";
-    const got = await this.googleCall({ action, names });
+    const got = await this.googleCall({ action });
     if (!got.ok) {
       stat.textContent = this.googleWhy(got);
       return;
@@ -4627,14 +4626,13 @@ if (document.readyState === "loading") {
           <input id="gvStyle" maxlength="200" placeholder="warm, cheerful"></div>
         <label class="gvswitch"><input type="checkbox" id="gvLive"> Speak new answers live</label>
         <p class="mini">Off: only lines made ahead are spoken. Other answers
-           appear as text.</p>
+           appear as text. Replies leave out the visitor's name, and face
+           greetings that carry a name show as text only.</p>
         <label class="gvswitch"><input type="checkbox" id="gvNames"> Send registered people's names</label>
         <label class="gvswitch"><input type="checkbox" id="gvPaid"> My key is a paid key</label>
         <p class="mini">On a free key Google may keep and read what is sent. So
            names are never sent with a free key: the robot says "คุณพี่"
            instead. Names are sent only when both boxes above are ticked.</p>
-        <div class="field" id="gvWho" hidden><span>Names to make ahead</span>
-          <textarea id="gvList" rows="3" placeholder="one name per line"></textarea></div>
         <div class="row">
           <button class="primary" onclick="voiceApp.googleDo('save')">Save Google voice</button>
           <button onclick="voiceApp.googleDo('try')">Listen</button>

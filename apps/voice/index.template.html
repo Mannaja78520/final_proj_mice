@@ -309,14 +309,13 @@
           <input id="gvStyle" maxlength="200" placeholder="warm, cheerful"></div>
         <label class="gvswitch"><input type="checkbox" id="gvLive"> Speak new answers live</label>
         <p class="mini">Off: only lines made ahead are spoken. Other answers
-           appear as text.</p>
+           appear as text. Replies leave out the visitor's name, and face
+           greetings that carry a name show as text only.</p>
         <label class="gvswitch"><input type="checkbox" id="gvNames"> Send registered people's names</label>
         <label class="gvswitch"><input type="checkbox" id="gvPaid"> My key is a paid key</label>
         <p class="mini">On a free key Google may keep and read what is sent. So
            names are never sent with a free key: the robot says "คุณพี่"
            instead. Names are sent only when both boxes above are ticked.</p>
-        <div class="field" id="gvWho" hidden><span>Names to make ahead</span>
-          <textarea id="gvList" rows="3" placeholder="one name per line"></textarea></div>
         <div class="row">
           <button class="primary" onclick="voiceApp.googleDo('save')">Save Google voice</button>
           <button onclick="voiceApp.googleDo('try')">Listen</button>
