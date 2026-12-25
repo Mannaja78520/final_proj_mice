@@ -278,7 +278,7 @@ class ProfileCatalog:
         presets = self._data.get("modePresets") or {}
         return dict(presets.get(name) or {})
 
-    def rank_modes(self, modes, job_name=None):
+    def rank_modes(self, modes, job_name=None, usb_id=""):
         """Preferred mode list: highest resolution whose fps >= target; mjpeg preferred at high res."""
         job = self.job(job_name)
         if not job or not modes:
@@ -298,6 +298,9 @@ class ProfileCatalog:
         caw = job.get("codecAtWidth") or {}
         caw_min = int(caw.get("minWidth") or 0)
         caw_codecs = [str(c).lower() for c in (caw.get("codecs") or [])]
+        # One measured camera may use raw modes above that width.
+        if usb_id and usb_id.lower() in [str(u).lower() for u in (caw.get("exemptUsbIds") or [])]:
+            caw_min = 0
 
         eligible = []
         for mode in modes:
@@ -495,7 +498,7 @@ class CamCaps:
         job_name = job or self.profiles.default_job
         job_cfg = self.profiles.job(job_name)
         probed = list(modes) if modes is not None else self.probe(dev, probe_cmd=probe_cmd)
-        preferred = self.profiles.rank_modes(probed, job_name)
+        preferred = self.profiles.rank_modes(probed, job_name, dev.usb_id)
 
         chosen = preferred[0] if preferred else None
         chosen_fps = None
