@@ -28,7 +28,7 @@ The hub as the show clock: the show player, live audio to a speaker, saved shows
 - [hub](hub.md)
 - [motion-smooth](motion-smooth.md)
 
-## Checks that test it (57)
+## Checks that test it (58)
 
 - `check_ai_jobs`
 - `check_cast_mix`
@@ -84,6 +84,7 @@ The hub as the show clock: the show player, live audio to a speaker, saved shows
 - `check_voice_styles`
 - `check_voice_tail`
 - `check_voice_talkover`
+- `check_voice_teasing`
 - `check_voice_tts`
 - `check_voice_user_clips`
 - `check_vram_plan`

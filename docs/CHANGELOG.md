@@ -105,6 +105,11 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Method:* wait up to 5 s. This PC can also switch its own recorded voice on with voice/own_voice.json, with no file changed in Git.
   - *Numbers:* on the GPU, 0.9-5.1 s a line for 1.8-10.5 s of audio (RTX 5070 Ti Laptop).
   - *By:* 2026-12-25 01:19 claude - The feeling voice waits for a sleeping laptop GPU
+- Voice says English words whole instead of clipping them — `voice`
+  - *Problem:* the Thai voice guessed English words (motor, Photobooth, Hub) and lost the last sound of MICE.
+  - *Method:* each word gets the spelling that read back best, in config/voice_say.json; the screen text is unchanged.
+  - *Numbers:* takes read back right, before then after: motor 0/3 to 2/3, Photobooth 0/3 to 3/3 (docs/experiments/experiment-records.md).
+  - *By:* 2026-12-25 17:33 claude - Voice says English words whole instead of clipping them
 - Sheet backup script: setup steps now point to the Faces page (#726) — `faces`
   - *Problem:* The script header told people to put the web app address in config/faces.json, which is public.
   - *Method:* The header now points to the Faces page, which keeps the address and secret on the PC.
