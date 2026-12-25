@@ -2,11 +2,11 @@
 
 Owner: claude
 Status: doing
-Lease-until: 2026-12-25 11:11 +0700
+Lease-until: 2026-12-25 11:18 +0700
 Conversation: e4b01439
-Updated: 2026-12-25 10:26 +0700
+Updated: 2026-12-25 10:33 +0700
 Branch: claude/gacha-bench
-Last commit: 5bc6b34a
+Last commit: 512c4183
 Plan: A47-1 firmware, A47-2 hub app, A47-3 voice, A47-4 friend list, A47-5 [hw] bench
 
 ## Goal
@@ -34,47 +34,17 @@ SolidWorks: E:\final_proj\mice\model\gachapong (read only, never in git).
 Lab window ended 14:00Z 2026-10-22: do NOT flash; the PC RC session flashes.
 
 ## Doing now
-claude 2026-12-24 21:05 (claude/gacha-bench), saved while the user leaves the lab. PR 681 is a DRAFT on purpose:
-back-and-forth centering and the stall push are sim tested only. `--changed` QC PASS 7846/0 and QEMU (firmware 84/0, peripherals 24/0, bus 12/0): run 2026-12-25.
-Bench: build md5 d553d26e: prize 1 PASS, prize 2 jam (reversed too far). Build md5 d4d5ad5c: seq 16 jam,
-wheel did not turn, 0 magnets. The user says power dropped around then, so motor power may be the cause;
-start torque is NOT proven. Back at the lab: repeat seq 16 on the same build first, then flash the new one.
-Newest build: firmware/.pio/build/mice_gacha/firmware.bin md5 de37d490bfed8badf1464238aacc6403 (1451232 bytes).
-Test: several dispenses in a row, each `done` + at_hall after the pause; note jam_why, stall_pwm, seek_slips;
-then move the wheel off the magnet by hand and press "to loading" (GHOME).
-Files (why; how checked):
-- apps/gacha/help/en.html (page, live status and help in 4 languages; web and i18n checks, check_docs)
-- apps/gacha/help/ja.html (page, live status and help in 4 languages; web and i18n checks, check_docs)
-- apps/gacha/help/th.html (page, live status and help in 4 languages; web and i18n checks, check_docs)
-- apps/gacha/help/zh.html (page, live status and help in 4 languages; web and i18n checks, check_docs)
-- apps/gacha/index.html (page, live status and help in 4 languages; web and i18n checks, check_docs)
-- apps/gacha/lang/ja.json (page, live status and help in 4 languages; web and i18n checks, check_docs)
-- apps/gacha/lang/th.json (page, live status and help in 4 languages; web and i18n checks, check_docs)
-- apps/gacha/lang/zh.json (page, live status and help in 4 languages; web and i18n checks, check_docs)
-- docs/CHANGELOG.md (change-log entry and web look proof; check_changelog)
-- docs/changelog/entries/2026-12-24-gacha-live-status.md (change-log entry and web look proof; check_changelog)
-- docs/changelog/entries/2026-12-24-gacha-smooth-stop.md (change-log entry and web look proof; check_changelog)
-- docs/changelog/looks/gacha-bench.json (change-log entry and web look proof; check_changelog)
-- firmware/COMMANDS.md (command and settings reference; check_docs, firmware build)
-- firmware/config/commands.json (command and settings reference; check_docs, firmware build)
-- firmware/config/esp32_hardware_gacha_module.h (command and settings reference; check_docs, firmware build)
-- firmware/src/modules/gacha/GachaMath.h (motion and status; check_gacha_motion, native tests)
-- firmware/src/modules/gacha/GachaModule.cpp (motion and status; check_gacha_motion, native tests)
-- firmware/src/modules/gacha/GachaModule.h (motion and status; check_gacha_motion, native tests)
-- firmware/src/web/WebUI.h (motion and status; check_gacha_motion, native tests)
-- firmware/test/test_logic/test_main.cpp (native tests)
-- handoff/tasks/gachapon.md (this task)
-- qc/checks/check_gacha_motion.py (tests of the change above)
-- qc/data/gacha_motion.cpp (tests of the change above)
-- qc/lib/fake_serial.py (tests of the change above)
-
-Added 2026-12-24 after the user reported it: a magnet the holder slid back past is not counted again
-(check_gacha_motion fails without the fix). Still to do on the mechanism: flash gacha-1, check `GCFG?`
-says drop 1 (old saved settings can say 2), then several prizes in a row.
+claude 2026-12-25 (claude/gacha-bench), tested on real gacha-1 (WiFi), new build md5 de37d490 flashed:
+dispense 5/5, GHOME 2/2, game win through the Hub 3/3, all ended on the magnet, one magnet each.
+Numbers: docs/experiments/experiment-records.md (2026-12-25 Gacha drum); raw `.local/gacha-bench-1225.jsonl`.
+The temporary Hub test machine was removed again (machines: [] as before).
+Not confirmed: balls really dropping (nobody watched), the 2-slot first prize and the stall push.
+Left: add the real machine and items on the Prize machines page; tune braking (every arrival
+overshoots, then comes back); gacha-2 has no motor yet.
 
 ## File status
 <!-- written by tools/handoff.py sync; you write only the Change and Verification cells -->
-Baseline: 287498ee
+Baseline: 837c9596
 
 | File | Change | State | Verification | Commit |
 | --- | --- | --- | --- | --- |
@@ -86,22 +56,23 @@ Baseline: 287498ee
 | `apps/gacha/lang/ja.json` | - | modified | not run | 38d609ae |
 | `apps/gacha/lang/th.json` | - | modified | not run | 38d609ae |
 | `apps/gacha/lang/zh.json` | - | modified | not run | 38d609ae |
-| `docs/CHANGELOG.md` | - | modified | not run | uncommitted |
-| `docs/changelog/entries/2026-12-24-gacha-back-and-forth.md` | - | added | not run | uncommitted |
+| `docs/CHANGELOG.md` | - | modified | not run | 025acce7 |
+| `docs/changelog/entries/2026-12-24-gacha-back-and-forth.md` | - | added | not run | 025acce7 |
 | `docs/changelog/entries/2026-12-24-gacha-live-status.md` | - | added | not run | d0e34d1f |
 | `docs/changelog/entries/2026-12-24-gacha-smooth-stop.md` | - | added | not run | 83cd039e |
 | `docs/changelog/looks/gacha-bench.json` | - | added | not run | 0cfe58fb |
-| `firmware/COMMANDS.md` | - | modified | not run | uncommitted |
+| `docs/experiments/experiment-records.md` | - | modified | not run | uncommitted |
+| `firmware/COMMANDS.md` | - | modified | not run | 025acce7 |
 | `firmware/config/commands.json` | - | modified | not run | d0e34d1f |
-| `firmware/config/esp32_hardware_gacha_module.h` | - | modified | not run | uncommitted |
+| `firmware/config/esp32_hardware_gacha_module.h` | - | modified | not run | 025acce7 |
 | `firmware/src/modules/gacha/GachaMath.h` | - | modified | not run | 06c5c469 |
-| `firmware/src/modules/gacha/GachaModule.cpp` | - | modified | not run | uncommitted |
-| `firmware/src/modules/gacha/GachaModule.h` | - | modified | not run | uncommitted |
+| `firmware/src/modules/gacha/GachaModule.cpp` | - | modified | not run | 025acce7 |
+| `firmware/src/modules/gacha/GachaModule.h` | - | modified | not run | 025acce7 |
 | `firmware/src/web/WebUI.h` | - | modified | not run | d0e34d1f |
 | `firmware/test/test_logic/test_main.cpp` | - | modified | not run | d0e34d1f |
-| `nong/main_python_set_nong/models/qc_lupper.stl` | - | added | not run | uncommitted |
-| `qc/checks/check_gacha_motion.py` | - | modified | not run | uncommitted |
-| `qc/data/gacha_motion.cpp` | - | modified | not run | uncommitted |
+| `qc/checks/check_gacha_motion.py` | - | modified | not run | 025acce7 |
+| `qc/checks/check_qemu_peripherals.py` | - | modified | not run | fc8c8184 |
+| `qc/data/gacha_motion.cpp` | - | modified | not run | 025acce7 |
 | `qc/lib/fake_serial.py` | - | modified | not run | 83cd039e |
 
 ## Done
@@ -162,3 +133,6 @@ Baseline: 287498ee
   - 5. Stale fake/doc defaults: [fake_serial.py](file:///E:/final_proj/MICE/mice_system/.staging/gacha-bench/qc/lib/fake_serial.py#L675) still returns `"drop": 2` (omitting `primed` and the 6 new `cfg` keys) and accepts invalid `GPRIME` args at line 706 without updating state; [COMMANDS.md](file:///E:/final_proj/MICE/mice_system/.staging/gacha-bench/firmware/COMMANDS.md#L835) also still shows `"drop":2` despite `GACHA_DROP_SLOTS` changing to `1`.
   - 6. Unfixed missing tests: [check_gacha_motion.py](file:///E:/final_proj/MICE/mice_system/.staging/gacha-bench/qc/checks/check_gacha_motion.py#L35-L43) and [gacha_motion.cpp](file:///E:/final_proj/MICE/mice_system/.staging/gacha-bench/qc/data/gacha_motion.cpp#L311-L329) still skip `GDISPENSE`, `GPRIME RESET`, `GEVENT RESET`, and `GCFG`/`CLEAR` for the 6 new keys; [check_gacha_ui.py](file:///E:/final_proj/MICE/mice_system/.staging/gacha-bench/qc/checks/check_gacha_ui.py) is untouched and never tests `pollLive()`, `Magnets passed`/`Board`, the 6 new tuning fields, or `GPRIME RESET`.
 Plan decision: claude - go on. Fixed from rounds 1-2: stored pocket length (CLEAR, settings, zero area), brake reset after the skipped magnet, change-log text, drop default in docs and fake, polling only on the open tab, real file list. Left as is: GCALIB reverses at creep speed with no rest (low duty, hub-only setup step), no GPRIME RESET button on the board page (command and GEVENT RESET do it), more UI and command tests later.
+
+## Status check
+- 2026-12-25 10:56 +0700 (claude): Ignoring 9 permissions.allow entries from .claude/settings.json: this workspace has not been trusted. Run Claude Code interactively here once and accept the trust dialog, or set projects["E:/final_proj/MICE/mice_system"].hasTrustDialogAccep

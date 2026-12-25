@@ -4389,3 +4389,24 @@ Verdict: the full install, repeat and uninstall of the 24 December version **pas
 - CER with good reference clips: mostly under 7%, worst 26.5%. With a poor reference clip: up to 24.4%.
 - Licence: the base weights are CC BY-NC (no commercial use); the model card says cc-by-4.0. Treat as non-commercial until checked.
 - Verdict: works for a trial. Not made the default and not wired into the app. Audio stays on this PC (.local/voice_samples/persona-1225/f5-clone/); nothing listened to by a person yet.
+
+## 2026-12-25 Gacha drum on the real machine (claude, gacha-bench)
+
+- Question: does the drum stop on the hall magnet with the back-and-forth firmware, and does a game win give a prize through the Hub.
+- Setup: gacha-1 over WiFi, 4 magnets, 4 slots, speed 500, first_speed 320, center_speed 260, pause 5000 ms. New build md5 de37d490bfed8badf1464238aacc6403 (OTA). Nobody watched the machine, so balls dropping is not confirmed. Proof of turning = hall magnet counted.
+- Old build md5 d4d5ad5c: seq 17 counted the magnet at 0.91 s, ended at_hall (STOP sent by the test script during the pause, not a fault); seq 18 done, 8504 ms, 2 seek slips. The jam of 2026-12-24 did not repeat (user: power dropped then).
+
+| Run | How sent | Board ms | Magnets counted | Seek slips | Result |
+| --- | --- | --- | --- | --- | --- |
+| 19 | GDISPENSE | 8428 | 1 | 1 | done, at_hall |
+| 20 | GDISPENSE | 8480 | 1 | 2 | done, at_hall |
+| 21 | GDISPENSE | 7956 | 1 | 1 | done, at_hall |
+| 22 | GDISPENSE | 8482 | 1 | 2 | done, at_hall |
+| 23 | GDISPENSE | 8459 | 1 | 2 | done, at_hall |
+| - | GNUDGE -380 300, then GHOME | - | 1 | 2 | found magnet, at_hall |
+| - | GNUDGE 380 300, then GHOME | - | 1 | 2 | found magnet, at_hall |
+| 24 | POST /api/gacha/game | 8087 | 1 | 1 | done, at_hall |
+| 25 | POST /api/gacha/game | 8504 | 1 | 2 | done, at_hall |
+| 26 | POST /api/gacha/game | 8454 | 1 | 2 | done, at_hall |
+
+- Verdict: 8 of 8 dispenses on the new build ended on the magnet, one magnet each, no jam, stall push never needed. Every arrival goes past the magnet first and then comes back (1-2 slips): works, but the braking can be tuned. Not exercised: first prize turning 2 slots (board already primed), stall push. Raw log: `.local/gacha-bench-1225.jsonl` on the lab PC.
