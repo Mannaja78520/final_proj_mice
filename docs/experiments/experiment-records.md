@@ -4412,3 +4412,21 @@ Verdict: the full install, repeat and uninstall of the 24 December version **pas
 - From 2026-12-25 (10 PRs): lines 134, commits 8, tokens 1087k (8 PRs). Too few and too new to compare; most of them started before the new rules.
 - Limits: only 15% of all logged tokens can be tied to a merged PR (57% are in chats that never touched a task folder). Codex and Gemini are not counted. Tasks differ, so this is a hint, not proof.
 - Next: run again when 50 more PRs are merged.
+
+## 2026-12-25 One large feature built twice, with and without the "Lean code" rule (claude, token-trial-1225)
+
+- Question: does the one-line "Lean code" rule change code size or tokens on a large real task?
+- Setup: two throwaway copies of the repo at 92b72b70 (the commit before the "who is playing" picker of PR 701), same short prompt with the interface named, `claude -p --model sonnet`, run side by side. A had the rule added to CLAUDE.md, B did not. One run each.
+
+| | A (with rule) | B (without) |
+| --- | --- | --- |
+| Added code lines (no lang, help, docs, tests) | 202 | 317 |
+| Added lines in its own QC check | 182 | 158 |
+| Output tokens | 19,679 | 26,075 |
+| All tokens (input, output, cache) | 2.56M | 3.75M |
+| Cost reported by the CLI (list price) | $0.89 | $1.09 |
+| Its own check plus the existing codename check | 51 pass | 53 pass |
+
+- The check shipped with PR 701 could not grade either copy: it expects that PR's own setting and field names, which the prompt did not give. Both failed it at the same first step. So quality was not compared by an outside test, and no person used either page.
+- B also put the admin switch in the Hub and in a new file, which explains part of the size gap. A ran part of its QC with `--no-lock`, which the repo rules do not allow (throwaway copy, nothing pushed).
+- Verdict: A was smaller (36% fewer code lines, 32% fewer tokens), but one run per side cannot separate the rule from ordinary run-to-run difference. Keep the rule; judge it on the 50-commit and `tools/task_cost.py` comparisons already planned.
