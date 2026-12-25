@@ -30,6 +30,9 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Method:* same 10 questions, with and without a made-up name, on a 4B model, a 30B model and prepared lines. Nothing turned on.
   - *Numbers:* median answer 0.38 s (4B), 1.00 s (30B), 0.00 s chat lines; see docs/experiments/experiment-records.md.
   - *By:* 2026-12-25 01:57 claude - Voice teasing comparison recorded
+- น้อง MICE speaks like a young sibling and the try buttons answer at once — `voice`
+  - *Numbers:* one runaway line 60.5 s of sound before, 3.8 s after; word read-back over 49 clips (docs/experiments/experiment-records.md). Web skills: webapp-design, impeccable, agent-browser, break-ui, fix-layout-shift Web proof: /app/voice/ on the demo hub, 390, 768 and 1280 px, ▶ pressed: button shows … with aria-busy, stays the same size, page width overflow 0, long label wraps, console errors 3 (all 503, the demo hub has no voice helper).
+  - *By:* 2026-12-25 03:30 claude - น้อง MICE speaks like a young sibling and the try buttons answer at once
 - AI Watch checks that an AI's quota can hold a task before it sends the task — `ai-watch`
   - *Problem:* a queued task could start on an AI whose remaining quota was too small for one round.
   - *Method:* the tokens of past rounds, divided by the tokens per 1% of quota, give the percent a round needs.

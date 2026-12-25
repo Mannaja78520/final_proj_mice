@@ -4367,3 +4367,25 @@ Verdict: the full install, repeat and uninstall of the 24 December version **pas
 - Prepared lines (keyword chosen; factual questions = 4B answer plus a tag with no facts): 0.00 s for chat, up to 0.42 s for facts. Most teasing, never about looks. Caveat: the lines were written knowing the 10 questions, so unseen topics are not measured.
 - Verdict: 30B not suitable as default (rule break, memory, load time). Prepared lines for chat plus 4B for facts is the candidate; the user decides.
 - Raw answers, on the lab laptop only: `.local/teasing-trial-2026-12-25/`.
+
+## 2026-12-25 Voice samples read back to find wrong words (claude, voice-persona)
+
+- Setup: 7 local voices x 7 lines (feeling voice, playful), transcribed with Thaweewat/whisper-th-medium-ct2 on CPU. Character error rate (CER) against the written line. The speech-to-text model makes mistakes of its own, so a number is a pointer to listen, not proof.
+- Mean CER per line: greeting with "ไมซ์" 7.3 (heard as "ไม่"), "เขินเลยอะ มอเตอร์..." 21.2, "...เปิดพัดลม..." 5.3, "...กินแต่ไฟ...เดี๋ยวสะดุ้ง" 17.8, "ร้องก่อนเลย..." 11.1, "ยินดีมากเลย..." 1.2, "บ๊ายบาย..." 7.0.
+- Words wrong in nearly every voice: มอเตอร์ (heard มาเตอร์ / มาเตะ), สะดุ้ง, เขิน.
+- Spelling trial (3 male voices, one round): มอเต้อ, มอ เตอร์, สะ ดุ้ง, เขิ่น, อายจัง: 0 of 3 each. ตกใจ in place of สะดุ้ง: 3 of 3.
+- Verdict: respelling does not help. The line now says เดี๋ยวตกใจ. มอเตอร์ and เขิน are unchanged and need a listener. Files (this PC only): .local/voice_samples/persona-1225/readback.json and word-tests/.
+- Under load: the camera work was testing on the same PC, so no timing is recorded.
+
+## 2026-12-25 Feeling voice runaway takes (claude, voice-persona)
+
+- One 30-letter line made 60.5 s of sound in 32.9 s; the Hub fell back to the Windows voice. With the sound capped by line length (150 + 10 per character) and a retry on the next seed: 3.8 s of sound, 9.3 s including the retries and first load; other lines 1.4-1.7 s.
+
+## 2026-12-25 Local F5-TTS-THAI voice cloning trial (claude, voice-persona)
+
+- Question: can a local model copy a voice from a short clip well enough to use for the robot.
+- Setup: lab laptop, F5-TTS-THAI base and v1 weights, reference clips of a few seconds, 7 lines per clip, read back with the Thai speech-to-text model (character error rate, CER).
+- Speed: about 1.3-1.5 s per line, first line 5.6 s. GPU memory about 2 GB.
+- CER with good reference clips: mostly under 7%, worst 26.5%. With a poor reference clip: up to 24.4%.
+- Licence: the base weights are CC BY-NC (no commercial use); the model card says cc-by-4.0. Treat as non-commercial until checked.
+- Verdict: works for a trial. Not made the default and not wired into the app. Audio stays on this PC (.local/voice_samples/persona-1225/f5-clone/); nothing listened to by a person yet.
