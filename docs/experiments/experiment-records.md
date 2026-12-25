@@ -4397,3 +4397,10 @@ Verdict: the full install, repeat and uninstall of the 24 December version **pas
 - First real uses: 2 waits on a pull request's checks (PR 711), one wake each, and both results were right (a red check, then the merge).
 - Not measured yet: the effect on total tokens. Compare after 2 weeks of use: share of calls that only check a running job, from the Claude session logs.
 - Way back: delete `tools/wait_for.py`, its check and the rule sentence.
+
+## 2026-12-25 Decision: short "Lean code" rule for all AIs (Ponytail idea), baseline
+
+- User decision 2026-12-25: adopt even for a 0.5-1% gain if quality is not worse, or if some spots are worse but the total is better. Replaces the 8-10% bar of the 2026-12-09 Ponytail trial (above).
+- Applied: one bullet in `docs/ai_rules/start_here.md`. NOT the tested 2,860-byte text: the effect of this short line is **not measured**.
+- Baseline (origin/main at 837c9596, `git log --no-merges -50 --numstat`, without `docs/`, `handoff/`, legacy web files): median added lines per commit = 88 (mean 180, 50 commits); change-log entries of kind fixed added by those commits = 25 of 54. Task mix changes this number a lot, so it is a hint, not proof.
+- Check after 50 more commits. Roll back if the user reports worse quality, or fixed entries rise while added lines did not fall: delete the bullet, `python tools/build_ai_rules.py`, `python tools/share_rules.py confirm`.

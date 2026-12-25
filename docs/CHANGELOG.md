@@ -42,6 +42,9 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Problem:* a queued task could start on an AI whose remaining quota was too small for one round.
   - *Method:* the tokens of past rounds, divided by the tokens per 1% of quota, give the percent a round needs.
   - *By:* 2026-12-25 02:25 claude - AI Watch checks that an AI's quota can hold a task before it sends the task
+- AI helpers write no more code than a task needs — `rules`
+  - *Numbers:* the effect of this short rule is not measured; baseline is in docs/experiments/experiment-records.md (2026-12-25).
+  - *By:* 2026-12-25 10:05 claude - AI helpers write no more code than a task needs
 - The handoff board is shorter: finished tasks are counted once, not listed one by one — `tools`
   - *Problem:* every AI reads the board many times, and finished tasks filled it with one line each.
   - *Method:* the short board keeps only the count; `board --all` still lists each one.
