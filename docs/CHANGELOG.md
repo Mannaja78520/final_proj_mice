@@ -105,6 +105,10 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Method:* wait up to 5 s. This PC can also switch its own recorded voice on with voice/own_voice.json, with no file changed in Git.
   - *Numbers:* on the GPU, 0.9-5.1 s a line for 1.8-10.5 s of audio (RTX 5070 Ti Laptop).
   - *By:* 2026-12-25 01:19 claude - The feeling voice waits for a sleeping laptop GPU
+- Sheet backup script: setup steps now point to the Faces page — `faces`
+  - *Problem:* The script header told people to put the web app address in config/faces.json, which is public.
+  - *Method:* The header now points to the Faces page, which keeps the address and secret on the PC.
+  - *By:* 2026-12-25 11:30 claude - Sheet backup script: setup steps now point to the Faces page
 - The New Year theme no longer makes the web tests fail — `qc`
   - *Problem:* from 25 December the Hub's New Year theme replaced the theme a web test had saved, so 8 of its 17 colour checks failed on every branch with no code change.
   - *Method:* the throwaway Hub that tests start has the seasonal schedule off. The colour limits and the theme itself are unchanged, and the check now proves it with the date 25 December passed in.
