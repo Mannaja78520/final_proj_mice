@@ -190,6 +190,34 @@
         <div id="voiceTiles"><p class="mini">Reading the voices…</p></div>
         <p class="mini" id="quickStat" aria-live="polite"></p>
       </section>
+      <details id="addVoice" class="addvoice" ontoggle="voiceApp.listImports()">
+        <summary>Add a voice from a file</summary>
+        <p class="mini">Make a Thai voice for this character from a sound file
+           (mp3, wav, m4a and most others). Use a clear recording of one person,
+           at least 10 seconds, with no music. It stays on this PC. You must be
+           signed in.</p>
+        <p class="mini">Use only your own voice, or a voice whose owner said yes.</p>
+        <div class="field">
+          <span>Sound file</span>
+          <input type="file" id="voiceFile" accept="audio/*,video/*">
+          <button onclick="voiceApp.checkImport()">Check the file</button>
+        </div>
+        <p class="mini" id="importStat" aria-live="polite"></p>
+        <div id="importReview" hidden>
+          <p class="mini">Listen first. The voice learns from exactly this sound.</p>
+          <audio id="importPreview" controls></audio>
+          <ul class="mini" id="importWarn"></ul>
+          <div class="field"><span>Name of the voice</span><input type="text" id="importName" maxlength="60"></div>
+          <div class="field"><span>Whose voice it is</span><input type="text" id="importOwner" maxlength="60"></div>
+          <div class="field"><span>Words end like</span>
+            <select id="importGender"><option value="">Choose one</option>
+              <option value="female">A woman (ค่ะ)</option><option value="male">A man (ครับ)</option></select></div>
+          <label class="pick"><input type="checkbox" id="importConsent" onchange="voiceApp.importReady()"> This is my own voice, or its owner allowed me to use it</label>
+          <div class="row"><button class="primary" id="importSave" disabled onclick="voiceApp.saveImport()">Save this voice</button></div>
+        </div>
+        <h4>Voices added from files</h4>
+        <ul class="imports" id="importList"></ul>
+      </details>
       <label class="pick"><input type="checkbox" id="speakOn"> Speak the answers out loud</label>
       <label class="pick"><input type="checkbox" id="fastDeviceVoice"> Start replies sooner with a voice on this device</label>
       <p class="mini">When the chosen service is slow, conversation can use an installed voice in the same language. Turn this off to keep the chosen voice every time.</p>

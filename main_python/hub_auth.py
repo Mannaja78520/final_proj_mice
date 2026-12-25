@@ -51,6 +51,8 @@ import hub_recovery
 # deleted, firmware is replaced, a port is taken. Anything not here is readable
 # without logging in.
 GATED = {
+    # A voice made from a sound file of a real person: signed-in people only, looking included.
+    "/api/voice/import", "/api/voice/import/preview",
     # the robot moves
     "/api/usb/cmd", "/api/robot/cmd", "/api/dev/cmd",
     # firmware is replaced — not undoable, and the board may be in someone's hand

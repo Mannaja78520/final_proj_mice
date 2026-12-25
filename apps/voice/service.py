@@ -110,6 +110,7 @@ import teasing                                       # noqa: E402
 import local_ai                                      # noqa: E402
 from profiles import Profiles, ProfileError, guarded, SharedLock  # noqa: E402
 from user_voice import UserVoice, PERSON as USER_PERSON  # noqa: E402
+import voice_import  # noqa: E402
 # What a question asks for beyond its words (A45-24): reply language,
 # read-aloud, a new verse, Thai-letter loanwords. Data in voice_intents.json.
 import intents                                       # noqa: E402
@@ -584,6 +585,11 @@ def web_page_refused(headers):
         return "the voice helper answers only by IP address or localhost"
 
 
+# One add-a-voice step at a time: a second Check would delete the first one's
+# waiting files. Its own lock, so conversations are never held up by it.
+_IMPORT_LOCK = threading.Lock()
+
+
 class VoiceHandler(BaseHTTPRequestHandler):
     brain = None                                    # set in main()
 
@@ -700,6 +706,8 @@ class VoiceHandler(BaseHTTPRequestHandler):
             except Exception as e:                      # noqa: BLE001
                 return self._json({"ok": False, "error": "the voice list could not be "
                                                          "read: %s" % e}, 500)
+        if path in ("/import", "/import/preview"):
+            return self.do_import_look(path)
         return self._json({"ok": False, "error": "unknown address"}, 404)
 
     def public_config(self):
@@ -797,8 +805,15 @@ class VoiceHandler(BaseHTTPRequestHandler):
         self.brain.maybe_reload()
         return self._json({"ok": True, **self.profile_state()})
 
-    @guarded
     def do_POST(self):                              # noqa: N802
+        if urlparse(self.path).path == "/import":
+            # minutes of work: holding the character lock would stop every question
+            # as soon as anything waited for a switch, so do_import takes it briefly
+            return None if self.refuse_web() else self.do_import()
+        return self._guarded_post()
+
+    @guarded
+    def _guarded_post(self):
         # idle unload (apps/voice/idle_unload.py): a request in flight keeps the models; the first
         # one after a sleep is the one that wakes them and gets its cost measured
         idle = getattr(self.brain, "idle_unload", None)
@@ -1012,6 +1027,74 @@ class VoiceHandler(BaseHTTPRequestHandler):
         if why:
             return self._json({"ok": False, "error": why}, 400)
         return self._json(dict({"ok": True}, **self.brain.services_view()))
+
+    # A voice added from a file (apps/voice/voice_import.py). Only the hub on
+    # this PC may ask: the hub has already checked that the person is signed in.
+    def imports(self):
+        folder = self.brain.user_voice_folder()
+        if folder is None:
+            raise voice_import.Refused("no_character")
+        return voice_import.Imports(folder)
+
+    def do_import_look(self, path):
+        if self.client_address[0] not in ("127.0.0.1", "::1"):
+            return self._json({"ok": False, "code": "this_pc_only"}, 403)
+        try:
+            if path == "/import":
+                return self._json({"ok": True, "voices": self.imports().listing()})
+            body = self.imports().preview(parse_qs(urlparse(self.path).query).get("id", [""])[0])
+        except voice_import.Refused as e:
+            return self._json({"ok": False, "code": str(e)}, 404)
+        self.send_response(200)
+        self.send_header("Content-Type", "audio/wav")
+        self.send_header("Content-Length", str(len(body)))
+        self.send_header("Cache-Control", "no-store")
+        self.end_headers()
+        self.wfile.write(body)
+
+    @guarded
+    def import_place(self):
+        """The chosen character's imports, or None with the refusal already sent."""
+        store = getattr(self.brain, "profiles", None)
+        if store and store.active.lower() == "default":
+            return self._json({"ok": False, "code": "default_character"}, 409)
+        try:
+            return self.imports()
+        except voice_import.Refused as e:
+            return self._json({"ok": False, "code": str(e)}, 400)
+
+    def do_import(self):
+        """?step=check (the file as the body) | save | delete (JSON)."""
+        length = int(self.headers.get("Content-Length") or 0)
+        if self.client_address[0] not in ("127.0.0.1", "::1"):
+            self.close_connection = True
+            return self._json({"ok": False, "code": "this_pc_only"}, 403)
+        if length > voice_import.MOST_BYTES:
+            self.close_connection = True
+            return self._json({"ok": False, "code": "too_big"}, 400)
+        step = parse_qs(urlparse(self.path).query).get("step", [""])[0]
+        body = self.rfile.read(length) if length else b""
+        place = self.import_place()
+        if place is None:
+            return None
+        try:
+            with _IMPORT_LOCK:
+                if step == "check":
+                    return self._json(dict({"ok": True}, **place.check(body)))
+                req = json.loads(body.decode("utf-8") or "{}")
+                if step == "save":
+                    ident = place.save(req.get("id"), req.get("name"), req.get("owner"),
+                                                req.get("gender"), req.get("consent"))
+                    return self._json({"ok": True, "id": ident})
+                if step == "delete":
+                    place.delete(req.get("id"))
+                    return self._json({"ok": True})
+            return self._json({"ok": False, "code": "unreadable"}, 400)
+        except voice_import.Refused as e:
+            return self._json({"ok": False, "code": str(e)}, 400)
+        except Exception as e:                      # noqa: BLE001
+            return self._json({"ok": False, "code": "make_failed",
+                               "error": "%s: %s" % (e.__class__.__name__, e)}, 500)
 
     # Audio arrives as the request BODY, not JSON - a browser's MediaRecorder
     # stream is binary, and decoding it as text would destroy it.

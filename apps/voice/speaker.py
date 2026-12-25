@@ -21,6 +21,7 @@ import providers
 import registry
 import friend_api
 import spoken_form
+import voice_import
 from langs import DEF_PARTICLES, DEF_PRONOUNS, detect_lang, scripts_in
 from user_voice import UserVoice, PERSON as USER_PERSON
 
@@ -171,8 +172,9 @@ class Speaker:
         # whole sentence, so the choice is a voice, not a language.
         # The scenario's own voice first, then the one-voice-for-everything,
         # then the per-language map.
-        one = (self.active_scenario().get("voice")
-               or str(tcfg.get("oneVoice") or "").strip())
+        # A saved voice that is gone (deleted, or switched off) is not chosen.
+        gone = lambda n: n.startswith("person:") and not self.person(n)
+        one = self.chosen_voice()
         if one:
             return one, one
         # Nobody chose one, but this line is in two languages at once. A voice
@@ -194,7 +196,17 @@ class Speaker:
             return None, ("no voice named for language %r - add one under "
                           "tts in config/voice.json" % (lang or "?"))
         name = str(voices[lang]).strip()
+        if gone(name):
+            name = voice_import.BACKUP["female"] if lang == "th" else ""
         return (name or "<windows default %s>" % lang), name
+
+    def chosen_voice(self):
+        """The one voice picked for every language and still there, or ""."""
+        for name in (self.active_scenario().get("voice"), (self.cfg.get("tts") or {}).get("oneVoice")):
+            name = str(name or "").strip()
+            if name and (not name.startswith("person:") or self.person(name)):
+                return name
+        return ""
 
     def split_voice(self, lang, first):
         """(ok, voice) for an answer said in two parts that starts with `first`.
@@ -206,7 +218,7 @@ class Speaker:
         two languages, the whole does too: ok, and that voice, which the rest
         must be said in; else the rest could still change it: not ok."""
         tcfg = self.cfg.get("tts") or {}
-        if self.active_scenario().get("voice") or str(tcfg.get("oneVoice") or "").strip():
+        if self.chosen_voice():
             return True, ""
         own, _name = self.resolve_voice(lang)
         mixed = self.mixed_voice((lang or "").strip() or self.main_language())
@@ -589,8 +601,11 @@ class Speaker:
             self._people = got
         mine = self.user_voice_folder()
         extra = UserVoice(self._m().CODE / "config" / "voice_clips.json").person(mine)
+        added = voice_import.people(mine)            # voices added from a file on the Voice page
         if extra:                                    # the user's own recorded voice, if switched on
-            return dict(got[1], people=dict(got[1].get("people") or {}, **{USER_PERSON: extra}))
+            added[USER_PERSON] = extra
+        if added:
+            return dict(got[1], people=dict(got[1].get("people") or {}, **added))
         return got[1]
 
     def user_voice_folder(self):
