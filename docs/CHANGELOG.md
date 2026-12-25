@@ -20,6 +20,11 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Method:* pass --tools with the 16 tools a worker uses (ToolSearch kept); connectors, rules and memory unchanged.
   - *Numbers:* same real task, context tokens 620,637 -> 347,870 (-44%), hidden test passed both; one run per arm, docs/experiments/experiment-records.md.
   - *By:* 2026-12-26 00:57 claude - Claude workers load only the tools they use
+- Record: how well live Thai speech works on new sentences — `voice`
+  - *Problem:* the Thai voice sounds odd and live lines were only measured on tuned sentences.
+  - *Method:* 10 new lines, one take each, read back by two speech-to-text models.
+  - *Numbers:* current voice 6/10 lines and 2.0 s; OmniVoice with its own synthetic voice 8/10 and about 1.1 s; see docs/experiments/experiment-records.md.
+  - *By:* 2026-12-26 02:53 claude - Record: how well live Thai speech works on new sentences
 - QC no longer reruns a selection that already passed on the same files — `docs`
   - *Problem:* the same QC selection was often run again with no file changed, costing only time.
   - *Method:* a green run remembers which checks passed on exactly these files (6 h); --again forces a run; the full suite never skips.

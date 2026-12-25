@@ -4583,3 +4583,27 @@ Setup: same 6 sentences as the 2026-12-25 voice records, no personal names. Judg
 - OmniVoice: peak GPU memory 2.1 GB, model files 3.1 GB, load 13 s once downloaded. English sentence 1.00, Japanese 0.917.
 - Not tried (need an account or key, and the text leaves the PC). From their pages on 2026-12-26: Google Chirp 3 HD has th-TH and streaming, USD 30 per million characters with 1 million free, no custom pronunciation for Thai; Paxa TTS Flash v2 is THB 329 per million characters, about 10,000 free once for personal use, states first audio from 90 ms; Gemini TTS free tier differs between Google's two price pages.
 - Verdict: OmniVoice and Wayu are fast enough for live talk and read far more of the English words once spellings are chosen. Neither is connected to the Hub. Files: `.local/voice_samples/fixed-1226/` (not in git).
+
+## 2026-12-26 Voice: live speech on unseen lines (claude)
+
+Setup: 10 new lines written like chat answers, fixed before the first run, 7 English words in them, no personal names. One take per line, no searching. Judges: faster-whisper `medium` and a Thai Whisper `medium`. A line passes when both hear every English word and the Thai character match is 0.9 or more. Lab laptop, GPU with 4.7 GB free. The synthetic voices are clips the model made itself from a text description, so no recording of a person was used. "Thai words" means a fixed list, written before the first run, turned each English word into Thai letters. Seconds are voice synthesis only, without the chat model. No person listened, so naturalness is not judged.
+
+| setup | lines passed | English words (both judges) | median / worst seconds |
+|---|---|---|---|
+| current feeling voice | 6/10 | 6/7 | 2.0 / 8.4 |
+| OmniVoice, synthetic Wayu clip, as before | 5/10 | 5/7 | 1.1 / 2.2 |
+| the same plus `language="th"` | 5/10 | 5/7 | 1.1 / 1.4 |
+| the same plus Thai words | 6/10 | 5/7 | 1.1 / 1.2 |
+| the same, 16 steps | 6/10 | 5/7 | 0.6 / 0.7 |
+| OmniVoice, own synthetic voice, moderate pitch, Thai words | 8/10 | 7/7 | 1.1 / 1.2 |
+| OmniVoice, own synthetic voice, high pitch, Thai words | 8/10 | 7/7 | 1.2 / 1.5 |
+| the same, English words left in English | 7/10 | 5/7 | 1.1 / 1.2 |
+| high pitch, up to 3 takes picked by the Thai judge | 8/10 | 7/7 | 1.9 / 6.1 |
+| F5-TTS-THAI base, moderate / high pitch clip, Thai words | 5/10, 6/10 | 6/7, 5/7 | 1.1 / 3.3 |
+
+- F5-TTS-THAI: the `v1` model setting with this checkpoint gives unreadable audio; use `F5TTS_Base`. Peak GPU memory 2.0 GB, OmniVoice 3.2 GB. F5 base weights are CC BY-NC.
+- Picking among takes added about 0.7 s for the check and passed no more lines than one take.
+- VoxCPM2 with the Thai LoRA `dubbing-ai/SiangTTS-VoxCPM2-Thai-LoRA` (CC BY-SA 4.0) ran out of GPU memory while loading under a 4.4 GB limit. Not measured.
+- The two lines OmniVoice high pitch did not pass each passed one judge: one judge wrote the word for booth another way, and matched less well on the QR line while the other matched it fully.
+- Not solved: Thai letters for an English word that is not in the list.
+- Verdict: OmniVoice with its own synthetic voice and Thai words is the best measured for live speech here, about 1.1-1.5 s per line. It is not connected to the Hub. Files: `.local/voice_samples/live-1226/` (not in git).
