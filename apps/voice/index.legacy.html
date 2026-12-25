@@ -2365,6 +2365,7 @@ const _VoiceApp = class _VoiceApp extends (typeof MICE !== "undefined" && MICE.A
       fetch("/api/list?kind=sequences").then((x) => x.json()).catch(() => null)
     ]);
     if (!c || !c.ok) return;
+    this.resetImport();
     const snapshot = (profiles == null ? void 0 : profiles.config) ? profiles : c;
     this.cfg = snapshot.config;
     if (this.$("gestOn") && this.cfg.gestures) this.$("gestOn").checked = this.cfg.gestures.on !== false;
@@ -3193,7 +3194,15 @@ const _VoiceApp = class _VoiceApp extends (typeof MICE !== "undefined" && MICE.A
     sel.value = value;
   }
   // ---- a voice added from a file (voice_import.py) ----
-  importWhy(code) {
+  resetImport() {
+    this.voicesLoaded = false;
+    this.importId = null;
+    if (!this.$("addVoice")) return;
+    this.$("importReview").hidden = true;
+    this.$("importStat").textContent = "";
+    this.listImports();
+  }
+  importWhy(code, said) {
     return {
       login: "Sign in first.",
       unreadable: "This file could not be read as sound.",
@@ -3210,7 +3219,7 @@ const _VoiceApp = class _VoiceApp extends (typeof MICE !== "undefined" && MICE.A
       not_found: "That file is gone. Check it again.",
       this_pc_only: "This works only through the hub on this PC.",
       default_character: "Default is kept safe. Choose another character first."
-    }[code] || "That did not work.";
+    }[code] || said || "That did not work.";
   }
   async importCall(url, options) {
     try {
@@ -3240,7 +3249,7 @@ const _VoiceApp = class _VoiceApp extends (typeof MICE !== "undefined" && MICE.A
       headers: { "Content-Type": "application/octet-stream" }
     });
     if (!r.ok) {
-      stat.textContent = this.importWhy(r.code);
+      stat.textContent = this.importWhy(r.code, r.error);
       return;
     }
     this.importId = r.id;
@@ -3282,7 +3291,7 @@ const _VoiceApp = class _VoiceApp extends (typeof MICE !== "undefined" && MICE.A
     });
     this.importReady();
     if (!r.ok) {
-      stat.textContent = this.importWhy(r.code);
+      stat.textContent = this.importWhy(r.code, r.error);
       return;
     }
     stat.textContent = "Saved. The new voice is in the list above.";
@@ -3303,7 +3312,7 @@ const _VoiceApp = class _VoiceApp extends (typeof MICE !== "undefined" && MICE.A
       return li;
     };
     if (!r.ok) {
-      line(this.importWhy(r.code));
+      line(this.importWhy(r.code, r.error));
       return;
     }
     if (!r.voices.length) line("No voice has been added yet.");
@@ -3324,7 +3333,7 @@ const _VoiceApp = class _VoiceApp extends (typeof MICE !== "undefined" && MICE.A
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ id: voice.id })
     });
-    if (!r.ok) this.$("importStat").textContent = this.importWhy(r.code);
+    if (!r.ok) this.$("importStat").textContent = this.importWhy(r.code, r.error);
     this.voicesChanged();
   }
   voicesChanged() {
@@ -4043,9 +4052,10 @@ const _VoiceApp = class _VoiceApp extends (typeof MICE !== "undefined" && MICE.A
     if (this.initialized) return;
     this.initialized = true;
     document.addEventListener("input", (event) => {
-      var _a, _b, _c;
+      var _a, _b, _c, _d, _e;
       const pane = (_b = (_a = event.target).closest) == null ? void 0 : _b.call(_a, "[data-pane]");
-      if (pane && pane.dataset.pane !== "answers" && !((_c = event.target.id) == null ? void 0 : _c.startsWith("profile"))) this.profileDirty = true;
+      if ((_d = (_c = event.target).closest) == null ? void 0 : _d.call(_c, "#addVoice")) return;
+      if (pane && pane.dataset.pane !== "answers" && !((_e = event.target.id) == null ? void 0 : _e.startsWith("profile"))) this.profileDirty = true;
     });
     const keep = (key, fallback) => {
       try {

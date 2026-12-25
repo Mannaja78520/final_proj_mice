@@ -1926,8 +1926,9 @@ class Handler(hub_api_scheduler.SchedulerRoutes, hub_api_resources.ResourceRoute
                 # Three minutes gone is NOT the same as nobody listening:
                 # sending someone to start the helper would be the wrong fix.
                 return self.send_err(
-                    "the voice helper did not answer within three minutes - "
-                    "it may still be loading a model. Try again in a moment.",
+                    "the voice helper did not answer within %d minutes - "
+                    "it may still be loading a model. Try again in a moment."
+                    % (wait // 60),
                     504)
             return self.send_err(
                 "the voice helper is not running on this PC (%s). Press Start "

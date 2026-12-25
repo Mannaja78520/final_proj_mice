@@ -172,9 +172,11 @@ class Speaker:
         # whole sentence, so the choice is a voice, not a language.
         # The scenario's own voice first, then the one-voice-for-everything,
         # then the per-language map.
+        # A saved voice that is gone (deleted, or switched off) is not chosen.
+        gone = lambda n: n.startswith("person:") and not self.person(n)
         one = (self.active_scenario().get("voice")
                or str(tcfg.get("oneVoice") or "").strip())
-        if one:
+        if one and not gone(one):
             return one, one
         # Nobody chose one, but this line is in two languages at once. A voice
         # from the map can only read its own half, so borrow a voice that
@@ -195,6 +197,8 @@ class Speaker:
             return None, ("no voice named for language %r - add one under "
                           "tts in config/voice.json" % (lang or "?"))
         name = str(voices[lang]).strip()
+        if gone(name):
+            name = voice_import.BACKUP["female"] if lang == "th" else ""
         return (name or "<windows default %s>" % lang), name
 
     def split_voice(self, lang, first):

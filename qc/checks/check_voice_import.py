@@ -50,6 +50,7 @@ def run(t):
     t.contains(speaker, "Path(path).unlink(missing_ok=True)", "the joined copy of a voice is not left in Temp")
     stored(t, V, json)
     over_http(t, V, np, json)
+    over_hub(t, json)
     if not shutil.which("ffmpeg"):
         t.ok(True, "ffmpeg is not on this PC: the sound steps were not run")
         return
@@ -120,6 +121,35 @@ def stored(t, V, json):
         t.eq(imports.listing(), [], "and can be deleted")
 
 
+def over_hub(t, json):
+    """The hub's door to the import: this PC, this hub's own pages, a login and a size limit."""
+    import http.client
+
+    base, _main = F.start_hub()
+    port = int(base.rsplit(":", 1)[1])
+
+    def post(headers, body=b"x"):
+        c = http.client.HTTPConnection("127.0.0.1", port, timeout=20)
+        try:
+            c.putrequest("POST", "/api/voice/import?step=check")
+            for k, v in dict({"Content-Length": str(len(body))}, **headers).items():
+                c.putheader(k, v)
+            c.endheaders()
+            c.send(body)
+            r = c.getresponse()
+            return r.status, json.loads(r.read() or b"{}")
+        finally:
+            c.close()
+
+    status, got = post({})
+    t.eq(status, 401, "the hub asks for a login first")
+    cookie = {"Cookie": F.login(base)}
+    status, got = post(dict(cookie, Origin="http://evil.example"))
+    t.eq((status, got.get("code")), (403, "this_pc_only"), "another website cannot add a voice")
+    status, got = post(dict(cookie, **{"Content-Length": str(64 * 1048576 + 1)}), b"")
+    t.eq((status, got.get("code")), (400, "too_big"), "a file over 64 MB is refused before it is read")
+
+
 def over_http(t, V, np, json):
     """The real helper's HTTP door: save, wiring into the voices, delete, default."""
     import importlib.util
@@ -172,7 +202,18 @@ def over_http(t, V, np, json):
             t.ok("import-" + str(got.get("id")) in brain.people().get("people", {}),
                  "the helper offers the added voice", str(got))
             t.eq(len(call("/import")[1]["voices"]), 1, "it is listed")
+            added = "person:import-" + str(got.get("id"))
+            brain.cfg["tts"]["voices"] = {"th": "th-TH-NiwatNeural"}
+            t.ok(added in [v["name"] for v in brain.voices_by_lang().get("th", [])],
+                 "the added voice is in the Thai voice list", str(brain.voices_by_lang().get("th"))[:120])
+            brain.cfg["tts"]["oneVoice"] = added
+            t.eq(brain.resolve_voice("th")[1], added, "and can be chosen")
             t.eq(call("/import?step=delete", {"id": got.get("id")})[0], 200, "and deleted")
+            t.eq(brain.resolve_voice("th")[1], "th-TH-NiwatNeural",
+                 "a deleted voice that was chosen gives way to the voice for the language")
+            brain.cfg["tts"]["voices"] = {"th": added}
+            brain.cfg["tts"]["oneVoice"] = ""
+            t.eq(brain.resolve_voice("th")[1], "th-TH-PremwadeeNeural", "also when the language list names it")
             store = brain.profiles
             store.write(store.root / "active.json", {"name": "default"})
             status, got = call("/import?step=delete", {"id": "0123456789ab"})

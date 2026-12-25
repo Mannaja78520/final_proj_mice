@@ -7,7 +7,7 @@ Conversation: project-thread-laptop
 Lease-until: -
 Status: doing
 Waiting-for:
-Updated: 2026-12-25 09:30 +0700
+Updated: 2026-12-25 09:55 +0700
 Branch: claude/voice-from-file-1225
 Last commit: -
 Plan: -
@@ -27,7 +27,8 @@ Plan (file: why; how it is checked):
 - `apps/voice/tts_spark/speaker.py`: the temp copy of the joined recording is removed after use.
 - Default character is never written (`default_character`), like every other save.
 - One import step at a time uses its own lock in `service.py`, not `exclusivePaths`: an exclusive lock would hold every new question while a voice is made (up to minutes). A character switch already waits for the shared lock.
-- `qc/checks/check_voice_import.py`: the check above.
+- `apps/voice/speaker.py`: a saved voice that is gone (deleted or switched off) is not chosen; the language's own voice speaks.
+- `qc/checks/check_voice_import.py`: the check above, through the helper and through the hub.
 - `docs/changelog/entries/2026-12-25-voice-from-file.md`, `docs/changelog/looks/voice-from-file-1225.json`, `docs/CHANGELOG.md`, `docs/systems/app-camera.md`, `docs/systems/app-voice.md`, `docs/systems/hub-apps.md`, `docs/systems/hub-auth.md`, `docs/systems/hub-web.md`, `docs/systems/qc.md`, `docs/systems/studio.md`: records and maps.
 
 ## File status
@@ -64,11 +65,8 @@ Plan (file: why; how it is checked):
 | `docs/systems/studio.md` | see plan | done | changed QC | this branch |
 
 ## Next
-Stopped 2026-12-25 09:15 because the owner is shutting the laptop down. WIP pushed, no PR yet. PR 709 is merged; origin/main is merged in.
-1. Fix round 2 findings (below, not yet checked against the code): character switch leaves the old voice list and unsaved flag; hub 503/504 lose their reason and the 504 text says three minutes; deleting the chosen voice leaves it selected; hub/say tests missing.
-2. Add `Plan decision: claude - ...` under Plan review (2 rounds used).
-3. web_look again (screen files changed), full changed QC (`--jobs 4 --browsers 2`), open PR.
-`check_voice_import` 28/0 passed; full changed QC not run on this branch.
+1. Full changed QC, open PR, label auto-merge.
+2. After merge: Voice page check on this PC; a real voice file heard by a person is not done.
 
 ## Blocked
 Nothing.
@@ -87,3 +85,5 @@ Nothing.
   - Missing hub and `Speaker.say()` tests in [check_voice_import.py](file:///E:/final_proj/MICE/mice_system/.staging/voice-from-file/qc/checks/check_voice_import.py): `over_http()` hits `VoiceHandler` directly and never starts the hub (`F.start_hub()`), leaving [main.py](file:///E:/final_proj/MICE/mice_system/.staging/voice-from-file/main_python/main.py)'s new `403 this_pc_only`, `400 too_big`, and live `401` login gate untested, and still never tests `voices_by_lang()` or `say()` with an imported voice.
   - Hub errors without `code` still lose their reason: [app.js](file:///E:/final_proj/MICE/mice_system/.staging/voice-from-file/apps/voice/app.js) (`importWhy(r.code)`) ignores `r.error`, turning hub `503` (helper off) and `504` (timeout) into `"That did not work."`, while [main.py](file:///E:/final_proj/MICE/mice_system/.staging/voice-from-file/main_python/main.py) still hardcodes `"within three minutes"` on `504` despite setting `wait = 960` for `/api/voice/import`.
   - Deleting a currently selected imported voice breaks natural speech fallback: [service.py](file:///E:/final_proj/MICE/mice_system/.staging/voice-from-file/apps/voice/service.py) leaves `"person:import-<id>"` in `voice.json`, and in [speaker.py](file:///E:/final_proj/MICE/mice_system/.staging/voice-from-file/apps/voice/speaker.py) `person()` returns `None` (`natural = False`), causing Edge to refuse (`not one of its voices`) and falling back to flat Windows SAPI.
+
+Plan decision: claude - round 2 findings were checked against the code and fixed: the box is reset and voices re-read on a character change, typing in the box no longer marks the character edited, hub errors keep their sentence, the 504 text gives the real wait, a gone saved voice falls back to the language voice, hub and fallback tests added (check_voice_import 35/0), look retaken. No third review round.

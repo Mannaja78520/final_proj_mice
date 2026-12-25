@@ -2067,6 +2067,7 @@ static langName(code){
     fetch("/api/list?kind=sequences").then(x => x.json()).catch(() => null),
   ]);
   if (!c || !c.ok) return;                 // the down-card already explains
+  this.resetImport();                      // added voices belong to one character
   const snapshot = profiles?.config ? profiles : c;
   this.cfg = snapshot.config;
   if (this.$("gestOn") && this.cfg.gestures) this.$("gestOn").checked = this.cfg.gestures.on !== false;
@@ -2841,7 +2842,16 @@ static SAMPLES = {
 }
 
   // ---- a voice added from a file (voice_import.py) ----
-  importWhy(code){
+  resetImport(){
+    this.voicesLoaded = false;
+    this.importId = null;
+    if (!this.$("addVoice")) return;
+    this.$("importReview").hidden = true;
+    this.$("importStat").textContent = "";
+    this.listImports();
+  }
+
+  importWhy(code, said){
     return ({
       login: "Sign in first.", unreadable: "This file could not be read as sound.",
       too_big: "Choose a file smaller than 64 MB.", too_short: "There is not enough clear speech. Use at least 10 seconds.",
@@ -2852,7 +2862,7 @@ static SAMPLES = {
       need_gender: "Choose how its words end.", not_found: "That file is gone. Check it again.",
       this_pc_only: "This works only through the hub on this PC.",
       default_character: "Default is kept safe. Choose another character first.",
-    })[code] || "That did not work.";
+    })[code] || said || "That did not work.";
   }
 
   async importCall(url, options){
@@ -2874,7 +2884,7 @@ static SAMPLES = {
     stat.textContent = "Listening to the file…";
     const r = await this.importCall("/api/voice/import?step=check", {method: "POST", body: file,
                                     headers: {"Content-Type": "application/octet-stream"}});
-    if (!r.ok) { stat.textContent = this.importWhy(r.code); return; }
+    if (!r.ok) { stat.textContent = this.importWhy(r.code, r.error); return; }
     this.importId = r.id;
     stat.textContent = "";
     this.$("importPreview").src = "/api/voice/import/preview?id=" + encodeURIComponent(r.id);
@@ -2905,7 +2915,7 @@ static SAMPLES = {
                             owner: this.$("importOwner").value, gender: this.$("importGender").value,
                             consent: this.$("importConsent").checked})});
     this.importReady();
-    if (!r.ok) { stat.textContent = this.importWhy(r.code); return; }
+    if (!r.ok) { stat.textContent = this.importWhy(r.code, r.error); return; }
     stat.textContent = "Saved. The new voice is in the list above.";
     this.$("importReview").hidden = true;
     this.$("voiceFile").value = "";
@@ -2924,7 +2934,7 @@ static SAMPLES = {
       list.appendChild(li);
       return li;
     };
-    if (!r.ok) { line(this.importWhy(r.code)); return; }
+    if (!r.ok) { line(this.importWhy(r.code, r.error)); return; }
     if (!r.voices.length) line("No voice has been added yet.");
     r.voices.forEach(v => {
       const li = line("");
@@ -2941,7 +2951,7 @@ static SAMPLES = {
     if (!confirm("Delete this voice and its sound from this PC?")) return;
     const r = await this.importCall("/api/voice/import?step=delete", {method: "POST",
       headers: {"Content-Type": "application/json"}, body: JSON.stringify({id: voice.id})});
-    if (!r.ok) this.$("importStat").textContent = this.importWhy(r.code);
+    if (!r.ok) this.$("importStat").textContent = this.importWhy(r.code, r.error);
     this.voicesChanged();
   }
 
@@ -3624,6 +3634,7 @@ static SAMPLES = {
     this.initialized = true;
     document.addEventListener("input", event => {
       const pane = event.target.closest?.("[data-pane]");
+      if (event.target.closest?.("#addVoice")) return;      // saved by its own button
       if (pane && pane.dataset.pane !== "answers" && !event.target.id?.startsWith("profile")) this.profileDirty = true;
     });
     const keep = (key, fallback) => {
