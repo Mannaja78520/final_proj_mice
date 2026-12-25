@@ -41,6 +41,14 @@ void GachaModule::motorOff() {
     if (motor_) motor_->spin(0);
 }
 
+void GachaModule::seekMove(uint32_t now, uint32_t duration) {
+    settlePhase_ = SETTLE_CENTER;
+    seekSeen_ = false;
+    seekLeg_ = duration;
+    phaseUntil_ = now + duration;
+    if (motor_) motor_->spin(seekDir_ * sign_ * dir_ * centerSpeed_);
+}
+
 void GachaModule::startTurn(Job job, int passes) {
     job_ = job;
     if (job == JOB_HOME) posKnown_ = false;
@@ -48,8 +56,8 @@ void GachaModule::startTurn(Job job, int passes) {
     want_ = passes < 0 ? -passes : passes;
     sign_ = passes < 0 ? -1 : 1;
     got_ = 0;
-    settleUntil_ = 0;
-    center_.cancel();
+    stallPwm_ = 0;
+    jamWhy_ = "";
     settlePhase_ = SETTLE_NONE;
     phaseUntil_ = 0;
     startMs_ = lastPassMs_ = millis();
@@ -60,8 +68,7 @@ void GachaModule::startTurn(Job job, int passes) {
         phaseUntil_ = millis() + (uint32_t)intakeDwellMs_;
         motorOff();
     } else {
-        settlePhase_ = SETTLE_NONE;
-        if (motor_) motor_->spin(sign_ * dir_ * speed_);
+        beginRun(millis());
     }
 }
 
@@ -70,8 +77,6 @@ void GachaModule::startNudge(int pwm, uint32_t duration) {
     posKnown_ = false;
     motionResult_ = "turning";
     want_ = got_ = 0;
-    settleUntil_ = 0;
-    center_.cancel();
     startMs_ = millis();
     phaseUntil_ = startMs_ + duration;
     state_ = TURNING;
@@ -79,11 +84,60 @@ void GachaModule::startNudge(int pwm, uint32_t duration) {
     if (motor_) motor_->spin(dir_ * pwm);
 }
 
-void GachaModule::startCenter(uint32_t now, uint32_t rest) {
+// Travel: ramp up from the creep speed, hold, and ramp down before the last
+// magnet. The motor never stops between magnets.
+void GachaModule::beginRun(uint32_t now) {
+    settlePhase_ = SETTLE_NONE;
+    runStart_ = runTick_ = lastPassMs_ = now;
+    decelStart_ = area_ = 0;
+    fullRun_ = hall_.stable;
+    // Starting off the Hall, the holder may have slid back past the magnet it
+    // stopped on: that magnet must not count as the next pocket.
+    skipNear_ = job_ != JOB_HOME && !hall_.stable && learnedArea_ > 0 && !midPocket_;
+    cruise_ = speed_;
+    if (job_ == JOB_HOME || !learnedArea_ || (job_ == JOB_DISPENSE && !primed_)) {
+        cruise_ = min(speed_, firstSpeed_);
+    }
+    pwm_ = gachamath::ramp(0, accelMs_, min(centerSpeed_, cruise_), cruise_);
+    if (motor_) motor_->spin(sign_ * dir_ * pwm_);
+}
+
+void GachaModule::driveRun(uint32_t now) {
+    // Count only the duty that turns the holder. A geared motor barely moves
+    // below about 2/3 of creep, so plain duty x time would call a slow stretch
+    // longer than a fast one and slow down too late on the next fast run.
+    const int dead = centerSpeed_ * 2 / 3;
+    if (pwm_ > dead) area_ += (uint32_t)(pwm_ - dead) * (now - runTick_);
+    runTick_ = now;
+    const int creep = min(centerSpeed_, cruise_);
+    int pwm = gachamath::ramp(now - runStart_, accelMs_, creep, cruise_);
+    if (!decelStart_ && got_ == want_ - 1 && learnedArea_ &&
+        (uint64_t)area_ * 100 >= (uint64_t)learnedArea_ * brakeAt_) {
+        decelStart_ = now;
+        decelFrom_ = pwm;
+    }
+    if (decelStart_) pwm = gachamath::ramp(now - decelStart_, decelMs_, decelFrom_, creep);
+    // A holder resting between magnets may not start at the slow speed.
+    const uint32_t quiet = now - lastPassMs_;
+    if (quiet >= GACHA_STALL_MS) {
+        const int push = min(speed_, cruise_ +
+            (int)((quiet - GACHA_STALL_MS) / GACHA_STALL_STEP_MS + 1) * GACHA_STALL_STEP_PWM);
+        if (push > pwm) {
+            pwm = stallPwm_ = push;
+            fullRun_ = false;          // a pushed stretch must not become the learned travel
+        }
+    }
+    if (pwm != pwm_) {
+        pwm_ = pwm;
+        if (motor_) motor_->spin(sign_ * dir_ * pwm_);
+    }
+}
+
+// Brake once, let the holder rest, then look at the hall.
+void GachaModule::beginVerify(uint32_t now, uint32_t rest) {
     motorOff();
-    settlePhase_ = SETTLE_CENTER;
-    center_.begin(now, (uint32_t)timeoutMs_, GACHA_CENTER_PULSE_MS,
-                  GACHA_CENTER_REST_MS, rest);
+    settlePhase_ = SETTLE_VERIFY;
+    phaseUntil_ = now + rest;
 }
 
 void GachaModule::startCalibrate() {
@@ -91,8 +145,6 @@ void GachaModule::startCalibrate() {
     posKnown_ = false;
     motionResult_ = "turning";
     want_ = got_ = 0;
-    settleUntil_ = 0;
-    center_.cancel();
     startMs_ = millis();
     state_ = TURNING;
     settlePhase_ = CALIB_REVERSE;
@@ -101,30 +153,45 @@ void GachaModule::startCalibrate() {
 }
 
 void GachaModule::startSpan(uint32_t now) {
-    motorOff();
     settlePhase_ = CALIB_SPAN;
-    spanOnMs_ = 0; spanTickMs_ = now; spanWasOn_ = false;
-    center_.begin(now, (uint32_t)timeoutMs_, GACHA_CALIB_SPAN_MS,
-                  GACHA_CENTER_REST_MS, 0, GACHA_CALIB_SPAN_STEPS);
+    spanStartMs_ = now;
+    // Wider than twice the largest advance we accept = not a magnet: give up.
+    phaseUntil_ = now + 2 * GACHA_ADVANCE_MAX_MS + (uint32_t)debounceMs_;
+    if (motor_) motor_->spin(dir_ * centerSpeed_);
 }
 
 // Every motion ends here, whatever ended it: the motor is off and a dispense
 // leaves a record an app can read back with G? (seq, result, who).
 void GachaModule::finish(const char* result) {
+    const bool travelling = state_ != IDLE && settlePhase_ == SETTLE_NONE && got_ < want_;
+    // Stopped or jammed after leaving its magnet: going forward, the next one is
+    // a new pocket. Still looking for the old one (skipNear_): only travel says so.
+    if (travelling && !hall_.stable && (!strcmp(result, "stopped") || !strcmp(result, "jam"))) {
+        if (sign_ < 0) midPocket_ = false;
+        else if (!skipNear_ || (!stallPwm_ && learnedArea_ && (uint64_t)area_ * 2 >= learnedArea_))
+            midPocket_ = true;
+    }
     if (testing_ && !strcmp(result, "done") && !hall_.stable) result = "jam";
+    jamWhy_ = strcmp(result, "jam") || job_ == JOB_CALIB ? ""
+            : settlePhase_ != SETTLE_NONE || got_ >= want_ ? "off_magnet"
+            : got_ ? "lost_magnet" : "no_magnet";
     motorOff();
-    center_.cancel();
     motionResult_ = result;
     settlePhase_ = SETTLE_NONE;
     phaseUntil_ = 0;
     const bool wasDispense = state_ != IDLE && job_ == JOB_DISPENSE;
+    const bool moved = state_ != IDLE && (job_ == JOB_DISPENSE || (job_ == JOB_SPIN && sign_ > 0 && stock_ > 0));
+    // A stop or jam after the balls already advanced must not turn `first` again.
+    if (moved && got_ > 0 && got_ >= (first_ - drop_) * perSlot()) primed_ = true;
     state_ = IDLE;
     if (strcmp(result, "done") != 0) posKnown_ = false;
     if (job_ == JOB_HOME && !strcmp(result, "done")) { pos_ = 0; posKnown_ = hall_.stable; }
     if (wasDispense) {
         lastResult_ = result;
+        if (!strcmp(result, "done") || !strcmp(result, "timed")) primed_ = true;
         lastMs_ = millis() - startMs_;
     }
+    if (refilled_) primed_ = refilled_ = false;    // refilled while this turn ran
     saveCounts();                             // magnet count + the dispense record
 
     if (testing_) {
@@ -152,7 +219,7 @@ void GachaModule::finish(const char* result) {
                 lastForced_ = false;
                 lastResult_ = "turning";
                 saveCounts();
-                startTurn(JOB_DISPENSE, drop_ * ps);
+                startTurn(JOB_DISPENSE, dispensePasses());
             } else {
                 draining_ = false;
             }
@@ -169,6 +236,13 @@ void GachaModule::loop() {
     }
 
     if (settlePhase_ != SETTLE_NONE) {
+        // One deadline for the whole search, however often it rolls off again:
+        // an app stops waiting (wait_s 20) long before 12 slips would end.
+        if (want_ > 0 && got_ >= want_ && !hall_.stable &&
+            (settlePhase_ == SETTLE_VERIFY || settlePhase_ == SETTLE_CENTER || settlePhase_ == SETTLE_PAUSE) &&
+            now - settleStart_ >= (uint32_t)timeoutMs_ + (uint32_t)pauseMs_) {
+            finish("jam"); return;
+        }
         if (settlePhase_ == CALIB_REVERSE) {
             if ((int32_t)(now - phaseUntil_) >= 0) {
                 motorOff(); settlePhase_ = CALIB_REST;
@@ -179,31 +253,26 @@ void GachaModule::loop() {
         if (settlePhase_ == CALIB_REST) {
             if ((int32_t)(now - phaseUntil_) >= 0) {
                 settlePhase_ = CALIB_FIND;
-                center_.begin(now, (uint32_t)timeoutMs_, GACHA_CENTER_PULSE_MS,
-                              GACHA_CENTER_REST_MS, 0, GACHA_CALIB_FIND_STEPS);
+                phaseUntil_ = now + (uint32_t)timeoutMs_;
+                if (motor_) motor_->spin(dir_ * centerSpeed_);
             }
             return;
         }
+        // Both phases turn steadily: find the magnet, then time the way across it.
         if (settlePhase_ == CALIB_FIND || settlePhase_ == CALIB_SPAN) {
             const bool spanning = settlePhase_ == CALIB_SPAN;
-            if (spanning && spanWasOn_) spanOnMs_ += now - spanTickMs_;
-            spanTickMs_ = now;
-            const auto step = center_.tick(spanning ? !hall_.stable : hall_.stable, now);
-            if (step == gachamath::CenterMotion::TIMED_OUT) {
+            if (spanning != (bool)hall_.stable) {
+                if (!spanning) { startSpan(now); return; }
+                motorOff();
+                const uint32_t half = (now - spanStartMs_ + 1) / 2;
+                if (!half || half > GACHA_ADVANCE_MAX_MS) { finish("jam"); return; }
+                learnedAdvanceMs_ = (int)half;
+                settlePhase_ = CALIB_BACK;
+                // the magnet was seen to leave one debounce late
+                phaseUntil_ = now + half + (uint32_t)debounceMs_;
+                if (motor_) motor_->spin(-dir_ * centerSpeed_);
+            } else if ((int32_t)(now - phaseUntil_) >= 0) {
                 finish("jam");
-            } else if (step == gachamath::CenterMotion::AT_HALL) {
-                motorOff(); spanWasOn_ = false;
-                if (!spanning) startSpan(now);
-                else if (!spanOnMs_ || (spanOnMs_ + 1) / 2 > GACHA_ADVANCE_MAX_MS) finish("jam");
-                else {
-                    learnedAdvanceMs_ = (int)((spanOnMs_ + 1) / 2);
-                    settlePhase_ = CALIB_BACK;
-                    phaseUntil_ = now + (uint32_t)learnedAdvanceMs_;
-                    if (motor_) motor_->spin(-dir_ * centerSpeed_);
-                }
-            } else {
-                spanWasOn_ = step == gachamath::CenterMotion::PULSE;
-                if (motor_) motor_->spin(spanWasOn_ ? dir_ * centerSpeed_ : 0);
             }
             return;
         }
@@ -228,9 +297,7 @@ void GachaModule::loop() {
         if (settlePhase_ == SETTLE_INTAKE) {
             // Intake dwell: wait for gravity feed to drop capsule cleanly into Slot 2 before turning
             if ((int32_t)(now - phaseUntil_) >= 0) {
-                settlePhase_ = SETTLE_NONE;
-                lastPassMs_ = now;
-                if (motor_) motor_->spin(sign_ * dir_ * speed_);
+                beginRun(now);
             }
             return;
         }
@@ -244,7 +311,8 @@ void GachaModule::loop() {
                     const int rSpeed = returnSpeed_ > 0 ? returnSpeed_ : 360;
                     if (motor_) motor_->spin(-sign_ * dir_ * rSpeed); // reverse rock past magnet to other side
                 } else {
-                    startCenter(now);
+                    seekDir_ = -1;
+                    beginVerify(now, GACHA_CENTER_WAIT_MS);
                 }
             }
             return;
@@ -253,38 +321,63 @@ void GachaModule::loop() {
         if (settlePhase_ == SETTLE_ROCK_BACK) {
             // Phase 2: Reverse rock past magnet to the other side to agitate prize
             if ((int32_t)(now - phaseUntil_) >= 0) {
-                startCenter(now, GACHA_CENTER_WAIT_MS + GACHA_REVERSE_REST_MS);
+                seekDir_ = returnMs_ > overshootMs_ ? 1 : -1;   // which side the magnet is now
+                beginVerify(now, GACHA_CENTER_WAIT_MS + GACHA_REVERSE_REST_MS);
             }
             return;
         }
 
         if (settlePhase_ == SETTLE_CENTER) {
-            const gachamath::CenterMotion::Result step = center_.tick(hall_.stable, now);
-            if (step == gachamath::CenterMotion::TIMED_OUT) {
+            // Stop on the first raw sample: waiting for the debounce carries
+            // a fast holder past a narrow magnet (bench 2026-12-24).
+            if (hall_.raw) {
+                seekNet_ += seekDir_ * (int32_t)(now - (phaseUntil_ - seekLeg_));
+                seekSeen_ = true;
+                beginVerify(now, seekPulse_ ? GACHA_SEEK_REST_MS : GACHA_CENTER_WAIT_MS);
+            } else if (now - seekStart_ >= (uint32_t)timeoutMs_) {
                 finish("jam");
-            } else if (step == gachamath::CenterMotion::AT_HALL) {
-                settlePhase_ = SETTLE_ADVANCE;
-                phaseUntil_ = now + (uint32_t)advanceMs_;
-                if (motor_) motor_->spin(advanceMs_ ? sign_ * dir_ * centerSpeed_ : 0);
-            } else if (step == gachamath::CenterMotion::PULSE) {
-                if (motor_) motor_->spin(sign_ * dir_ * centerSpeed_);
-            } else {
-                motorOff();
+            } else if ((int32_t)(now - phaseUntil_) >= 0) {
+                seekNet_ += seekDir_ * (int32_t)seekLeg_;
+                if (seekPulse_) {
+                    beginVerify(now, GACHA_SEEK_REST_MS);
+                } else {             // not seen: the other side, a step further
+                    seekDir_ = -seekDir_;
+                    seekReach_ = min(seekMs_, seekReach_ + (seekMs_ + 3) / 4);
+                    seekMove(now, (uint32_t)abs(seekDir_ * seekReach_ - (int)seekNet_));
+                }
             }
             return;
         }
 
         if (settlePhase_ == SETTLE_ADVANCE) {
-            if ((int32_t)(now - phaseUntil_) >= 0) {
-                motorOff(); settlePhase_ = SETTLE_VERIFY;
-                phaseUntil_ = now + GACHA_CENTER_REST_MS;
-            }
+            if ((int32_t)(now - phaseUntil_) >= 0) beginVerify(now, GACHA_CENTER_WAIT_MS);
             return;
         }
         if (settlePhase_ == SETTLE_VERIFY) {
             if ((int32_t)(now - phaseUntil_) >= 0) {
-                if (!hall_.stable) finish("jam");
-                else if (pauseMs_ > 0) {
+                if (!hall_.stable) {
+                    if (!seekStart_) {
+                        seekStart_ = now;
+                        seekNet_ = 0; seekPulse_ = 0; seekMiss_ = 0;
+                        seekReach_ = (seekMs_ + 3) / 4;
+                        seekMove(now, (uint32_t)seekReach_);
+                        return;
+                    }
+                    if (now - seekStart_ >= (uint32_t)timeoutMs_) { finish("jam"); return; }
+                    if (seekSeen_) {            // ran past it: come back in shorter pulses
+                        ++seekSlips_;
+                        seekPulse_ = seekPulse_ ? max(GACHA_SEEK_PULSE_MIN_MS, seekPulse_ / 2)
+                                                : GACHA_SEEK_PULSE_MS;
+                        seekDir_ = -seekDir_;
+                        seekMiss_ = 0;
+                    } else if (seekPulse_) {
+                        // too short to move it: longer. Never wander to the next pocket.
+                        if (++seekMiss_ % 4 == 0)
+                            seekPulse_ = min(GACHA_SEEK_PULSE_MAX_MS, seekPulse_ + seekPulse_ / 2);
+                        if (seekDir_ * seekNet_ >= seekMs_) seekDir_ = -seekDir_;
+                    }
+                    seekMove(now, seekPulse_ ? (uint32_t)seekPulse_ : (uint32_t)seekReach_);
+                } else if (pauseMs_ > 0) {
                     settlePhase_ = SETTLE_PAUSE;
                     phaseUntil_ = now + (uint32_t)pauseMs_;
                 } else finish("done");
@@ -294,20 +387,31 @@ void GachaModule::loop() {
         if (settlePhase_ == SETTLE_PAUSE) {
             // Stationary hold after debounced Hall was verified at rest.
             motorOff();
-            if ((int32_t)(now - phaseUntil_) >= 0) {
+            if (!hall_.stable && seekSlips_ < GACHA_SEEK_MAX_SLIPS) {
+                // Rolled off the magnet after the check: go and get it again.
+                ++seekSlips_;
+                seekStart_ = 0; seekSeen_ = false;
+                seekDir_ = -1;
+                beginVerify(now, 0);
+            } else if (!hall_.stable) {
+                finish("jam");
+            } else if ((int32_t)(now - phaseUntil_) >= 0) {
                 settlePhase_ = SETTLE_NONE;
-                finish(hall_.stable ? "done" : "jam");
+                finish("done");
             }
             return;
         }
     }
 
-    if (settleUntil_) {                       // last magnet seen: centre the pocket
-        if ((int32_t)(now - settleUntil_) >= 0) {
-            settleUntil_ = 0;
-            startCenter(now);
+    if (arrived && skipNear_) {
+        skipNear_ = false;
+        // Less than half a pocket of travel: this is the old magnet again.
+        if ((uint64_t)area_ * 2 < learnedArea_) {
+            area_ = decelStart_ = 0;
+            fullRun_ = true;
+            lastPassMs_ = now;
+            return;
         }
-        return;
     }
     if (arrived) {
         hits_++;
@@ -315,22 +419,30 @@ void GachaModule::loop() {
         lastPassMs_ = now;
         const int ps = perSlot();
         if (ps > 0 && got_ % ps == 0) pos_ = ((pos_ + sign_) % slots_ + slots_) % slots_;
+        if (fullRun_ && area_) learnedArea_ = area_;
+        fullRun_ = true;
+        area_ = 0;
+        midPocket_ = false;
         if (got_ >= want_) {
-            // Overshoot past drop lip to ensure prize drops, then rock back and center
-            if (overshootMs_ > 0) {
+            settleStart_ = now;
+            seekStart_ = 0;
+            seekSlips_ = 0;
+            seekDir_ = -1;
+            const uint32_t hold = (uint32_t)settleMs_ + (uint32_t)advanceMs_;
+            if (overshootMs_ > 0) {             // optional shake, off by default
                 settlePhase_ = SETTLE_ROCK_FWD;
                 phaseUntil_ = now + (uint32_t)overshootMs_;
-                const int s = overshootSpeed_ > 0 ? overshootSpeed_ : speed_;
-                if (motor_) motor_->spin(sign_ * dir_ * s);
+                if (motor_) motor_->spin(sign_ * dir_ * overshootSpeed_);
             } else if (returnMs_ > 0) {
                 settlePhase_ = SETTLE_ROCK_BACK;
                 phaseUntil_ = now + (uint32_t)returnMs_;
-                const int rSpeed = returnSpeed_ > 0 ? returnSpeed_ : speed_;
-                if (motor_) motor_->spin(-sign_ * dir_ * rSpeed);
-            } else if (settleMs_ > 0) {
-                settleUntil_ = now + (uint32_t)settleMs_;
+                if (motor_) motor_->spin(-sign_ * dir_ * returnSpeed_);
+            } else if (hold) {
+                settlePhase_ = SETTLE_ADVANCE;
+                phaseUntil_ = now + hold;
+                if (motor_) motor_->spin(sign_ * dir_ * min(centerSpeed_, cruise_));
             } else {
-                startCenter(now);
+                beginVerify(now, GACHA_CENTER_WAIT_MS);
             }
             return;
         }
@@ -351,6 +463,7 @@ void GachaModule::loop() {
     }
 
     if (now - lastPassMs_ > (uint32_t)timeoutMs_) finish("jam");
+    else driveRun(now);
 }
 
 void GachaModule::invalidateReference(bool resetHall) {
@@ -368,6 +481,10 @@ void GachaModule::resetDefaults() {
     returnMs_ = GACHA_RETURN_MS; returnSpeed_ = GACHA_RETURN_SPEED;
     centerSpeed_ = GACHA_CENTER_SPEED; pauseMs_ = GACHA_PAUSE_MS;
     advanceMs_ = GACHA_CENTER_ADVANCE_MS;
+    first_ = GACHA_FIRST_SLOTS; firstSpeed_ = GACHA_FIRST_SPEED;
+    accelMs_ = GACHA_ACCEL_MS; decelMs_ = GACHA_DECEL_MS;
+    brakeAt_ = GACHA_BRAKE_AT_PCT; seekMs_ = GACHA_SEEK_MS;
+    learnedArea_ = 0;
     fallbackSlotMs_ = GACHA_FALLBACK_SLOT_MS; activeLow_ = GACHA_HALL_ACTIVE_LOW;
     invalidateReference(true);
 }
@@ -450,7 +567,7 @@ bool GachaModule::handleCommand(String argv[], int argc, String& reply) {
         stock_ = gachamath::stockAfter(stock_);
         lastWho_ = "drain"; lastForced_ = false; lastResult_ = "turning";
         saveCounts();
-        startTurn(JOB_DISPENSE, drop_ * ps);
+        startTurn(JOB_DISPENSE, dispensePasses());
         reply = "OK drain started";
         return true;
     }
@@ -520,7 +637,7 @@ bool GachaModule::handleCommand(String argv[], int argc, String& reply) {
         lastForced_ = force;
         lastResult_ = "turning";
         saveCounts();
-        startTurn(JOB_DISPENSE, drop_ * ps);
+        startTurn(JOB_DISPENSE, dispensePasses());
         reply = "OK dispensing seq=" + String(seq_) + " stock=" + String(stock_);
         return true;
     }
@@ -532,8 +649,13 @@ bool GachaModule::handleCommand(String argv[], int argc, String& reply) {
         if (add && argc < 3) { reply = "ERR GSTOCK ADD <n>"; return true; }
         const int n = (add ? argv[2] : argv[1]).toInt();
         if (n < 0 || n > 9999) { reply = "ERR 0-9999"; return true; }
+        const bool wasEmpty = stock_ == 0;
         if (add) { stock_ = (stock_ < 0 ? 0 : stock_) + n; loaded_ += n; }
         else { stock_ = n; loaded_ = n; }
+        if (wasEmpty || stock_ == 0) {             // the wheel holds no ball on the way
+            primed_ = false;
+            refilled_ = state_ != IDLE;
+        }
         saveCounts();
         reply = "OK stock=" + String(stock_);
         return true;
@@ -556,7 +678,7 @@ bool GachaModule::handleCommand(String argv[], int argc, String& reply) {
             seq_ = 0;
             lastResult_ = "none";
             lastWho_ = "";
-            saveCounts();
+            saveCounts();      // the wheel stays loaded: GPRIME RESET empties it
             reply = "OK event counts cleared";
         } else reply = "ERR GEVENT NAME <text>|OPEN|CLOSE|RESET";
         return true;
@@ -566,6 +688,16 @@ bool GachaModule::handleCommand(String argv[], int argc, String& reply) {
         item_ = argc > 1 ? clip(Util::joinFrom(argv, argc, 1)) : String("");
         saveCfg();
         reply = "OK item \"" + item_ + "\"";
+        return true;
+    }
+
+    // GPRIME RESET: the wheel is empty again, so the next dispense is a first one.
+    if (cmd == "GPRIME") {
+        if (argc < 2 || !argv[1].equalsIgnoreCase("RESET")) { reply = "ERR GPRIME RESET"; return true; }
+        if (state_ != IDLE) { reply = "ERR busy"; return true; }
+        primed_ = false;
+        saveCounts();
+        reply = "OK next dispense is the first one";
         return true;
     }
 
@@ -584,6 +716,7 @@ bool GachaModule::handleCommand(String argv[], int argc, String& reply) {
             if (p.begin("gacha", false)) { p.remove("cfg"); p.end(); }
             resetDefaults();
             saveCfg();
+            saveCounts();   // the learned pocket length lives with the counts
             reply = "OK settings back to defaults";
             return true;
         }
@@ -605,6 +738,9 @@ bool GachaModule::handleCommand(String argv[], int argc, String& reply) {
             {"return", &returnMs_, 0, 3000}, {"return_speed", &returnSpeed_, 50, PWM_Max},
             {"center_speed", &centerSpeed_, 50, PWM_Max},
             {"advance", &advanceMs_, 0, GACHA_ADVANCE_MAX_MS},
+            {"first", &first_, 1, 64}, {"first_speed", &firstSpeed_, 50, PWM_Max},
+            {"accel", &accelMs_, 0, 3000}, {"decel", &decelMs_, 0, 3000},
+            {"brake_at", &brakeAt_, 0, 100}, {"seek", &seekMs_, 50, 5000},
             {"pause", &pauseMs_, 0, 30000}, {"fallback", &fallbackSlotMs_, 0, 5000},
         };
         for (const Num& n : nums) {
@@ -625,11 +761,17 @@ bool GachaModule::handleCommand(String argv[], int argc, String& reply) {
             const bool polarityChanged = activeLow_ != (low != 0);
             activeLow_ = low != 0;
             if (referenceChanged) invalidateReference(polarityChanged);
+            // The pocket length is measured in duty above the dead zone: a new
+            // wheel or creep speed makes the old measure wrong.
+            if (referenceChanged || (old != v && k == "center_speed")) {
+                learnedArea_ = 0;
+                saveCounts();
+            }
             saveCfg();
             reply = "OK " + k + "=" + String(v);
             return true;
         }
-        reply = "ERR key magnets slots drop intake speed dir timeout debounce settle active_low overshoot overshoot_speed return return_speed center_speed pause fallback";
+        reply = "ERR key magnets slots drop intake speed dir timeout debounce settle active_low overshoot overshoot_speed return return_speed center_speed advance first first_speed accel decel brake_at seek pause fallback";
         return true;
     }
     return false;
@@ -646,6 +788,9 @@ String GachaModule::cfgJson() const {
     d["center_speed"] = centerSpeed_; d["pause"] = pauseMs_;
     d["advance"] = advanceMs_;
     d["fallback"] = fallbackSlotMs_;
+    d["first"] = first_; d["first_speed"] = firstSpeed_;
+    d["accel"] = accelMs_; d["decel"] = decelMs_;
+    d["brake_at"] = brakeAt_; d["seek"] = seekMs_;
     d["per_slot"] = perSlot();
     String out;
     serializeJson(d, out);
@@ -666,8 +811,12 @@ void GachaModule::status(JsonObject o) {
     o["at_hall"] = hall_.stable;
     o["hall_raw"] = hallActive();
     o["hits"] = hits_;
+    o["jam_why"] = jamWhy_;         // "" | no_magnet | lost_magnet | off_magnet
+    o["stall_pwm"] = stallPwm_;     // highest push this turn, 0 = none was needed
+    o["seek_slips"] = seekSlips_;   // times the last search ran past the magnet
     o["pos"] = pos_;
     o["pos_known"] = posKnown_;
+    o["primed"] = primed_;          // false = the next dispense is the slow first one
     o["item"] = item_;
     o["event"] = event_;
     o["open"] = open_;
@@ -740,6 +889,9 @@ void GachaModule::saveCounts() {
     p.putUInt("total", total_);
     p.putUInt("hits", hits_);
     p.putUInt("seq", seq_);
+    p.putBool("primed", primed_);
+    p.putBool("mid", midPocket_);
+    p.putUInt("area", learnedArea_);
     p.end();
 }
 
@@ -766,6 +918,12 @@ void GachaModule::load() {
         if (advanceMs_ < 0 || advanceMs_ > GACHA_ADVANCE_MAX_MS) advanceMs_ = GACHA_CENTER_ADVANCE_MS;
         pauseMs_ = d["pause"] | pauseMs_;
         fallbackSlotMs_ = d["fallback"] | fallbackSlotMs_;
+        first_ = d["first"] | first_;
+        firstSpeed_ = d["first_speed"] | firstSpeed_;
+        accelMs_ = d["accel"] | accelMs_;
+        decelMs_ = d["decel"] | decelMs_;
+        brakeAt_ = d["brake_at"] | brakeAt_;
+        seekMs_ = d["seek"] | seekMs_;
         activeLow_ = (d["active_low"] | (activeLow_ ? 1 : 0)) != 0;
         item_ = (const char*)(d["item"] | "");
         event_ = (const char*)(d["event"] | "");
@@ -779,5 +937,9 @@ void GachaModule::load() {
     total_ = p.getUInt("total", 0);
     hits_ = p.getUInt("hits", 0);
     seq_ = p.getUInt("seq", 0);
+    // Firmware before "primed": a machine that has given prizes is still loaded.
+    primed_ = p.getBool("primed", total_ > 0 && stock_ != 0);
+    midPocket_ = p.getBool("mid", false);
+    learnedArea_ = p.getUInt("area", 0);
     p.end();
 }
