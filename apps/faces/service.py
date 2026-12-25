@@ -77,6 +77,10 @@ LOGIN_DEFAULT = "main_python/faces_login.default.json"
 # the login and for the same reason: out of the served tree and out of git.
 FIRED_FILE = "main_python/faces_fired.json"
 
+# Cameras whose pictures the face app MAY keep. Off for every camera until an
+# admin ticks it on the Faces page; this PC's own choice, not in git.
+KEEP_FILE = "main_python/faces_keep.json"
+
 # Ask for a new token this long before the old one dies, so a greeting is
 # never the thing that discovers the session expired.
 RENEW_MARGIN = 300
@@ -1076,6 +1080,29 @@ class State:
         return FaceEnroller(api, lambda: self.token_now()[0],
                             config=BackupSettings().apply(EnrollConfig(faces_config())))
 
+    def kept_cameras(self):
+        """Names of the cameras an admin let the face app keep pictures from."""
+        path = os.environ.get("MICE_FACES_KEEP") or (CODE / KEEP_FILE)
+        try:
+            names = json.loads(Path(path).read_text(encoding="utf-8")).get("cameras")
+        except (OSError, ValueError, AttributeError):
+            return []                  # unreadable means off, never on
+        return [n for n in names if isinstance(n, str)] if isinstance(names, list) else []
+
+    def keep_settings(self, body=None):
+        """(answer, code): read the keep switches, or set one {camera, on}."""
+        if body is not None:
+            name = body.get("camera") if isinstance(body, dict) else None
+            if not isinstance(name, str) or not name.strip() or not isinstance(body.get("on"), bool):
+                return {"ok": False, "error": "send camera (its name) and on (true or false)"}, 400
+            names = [n for n in self.kept_cameras() if n != name]
+            path = Path(os.environ.get("MICE_FACES_KEEP") or (CODE / KEEP_FILE))
+            temp = path.with_suffix(".tmp")
+            temp.write_text(json.dumps({"cameras": names + ([name] if body["on"] else [])}),
+                            encoding="utf-8")
+            os.replace(temp, path)
+        return {"ok": True, "cameras": self.kept_cameras()}, 200
+
     def backup_settings(self, body=None):
         """(answer, code): read the Sheet backup switch, or save it (body)."""
         from apps.faces.enroll import BackupSettings, EnrollConfig
@@ -1173,6 +1200,8 @@ class Handler(BaseHTTPRequestHandler):
         if path == "/backup":
             got, code = self.state.backup_settings()
             return self._json(got, code)
+        if path == "/keep":
+            return self._json(*self.state.keep_settings())
         if path in ("/enroll", "/enroll.html"):
             page = Path(__file__).resolve().parent / "enroll.html"
             if not page.is_file():
@@ -1248,6 +1277,8 @@ class Handler(BaseHTTPRequestHandler):
         if path == "/backup":
             got, code = self.state.backup_settings(d)
             return self._json(got, code)
+        if path == "/keep":
+            return self._json(*self.state.keep_settings(d))
         if path == "/count":
             return self._json(dict({"ok": True}, **self.state.count_today()))
         if path == "/rules":

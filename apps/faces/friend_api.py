@@ -10,8 +10,9 @@ proposal. When their version lands with other names, the fix is that entry.
 The watcher (service.py, look.py) and the voice helper both read through here,
 so the two can never disagree about what a person looks like.
 
-Nothing here keeps a picture: a /api/look answer that does not say
-"kept": false is treated as a refusal, never as a result.
+No picture is kept unless an admin switched it on for that camera: /api/look
+is sent keep=false, and an answer that does not say "kept": false is then
+treated as a refusal, never as a result.
 """
 import json
 import time
@@ -124,19 +125,22 @@ def multipart(fields, file_field, jpeg):
     return b"".join(parts), "multipart/form-data; boundary=" + b
 
 
-def look(entry, token, jpeg, camera="", timeout=5.0):
+def look(entry, token, jpeg, camera="", timeout=5.0, keep=False):
     """Ask who is in ONE frame. -> (state, faces, detail).
 
     state: "ok", "kept" (it did not promise to keep nothing - stop sending),
     or a name from asks.look.codes (busy, loading, tooBig, login, badImage),
     "refused" for any other answer, "off" when nothing answered.
     faces: our person() shape, nearest first, strangers included.
+    keep: only for a camera an admin switched on (the Faces page). Their app
+    may then keep face pictures, and "kept": true is accepted.
     """
     a = asks(entry, "look")
     if len(jpeg) > int(a.get("maxBytes") or 2 * 1024 * 1024):
         return "tooBig", [], "%d bytes is over their limit" % len(jpeg)
     fields = {k: str(v).replace("{camera}", camera)
               for k, v in (a.get("form") or {}).items()}
+    fields[a.get("keepField") or "keep"] = "true" if keep else "false"
     body, ctype = multipart(fields, a.get("field") or "photo", jpeg)
     req = urllib.request.Request(_api(entry) + a["path"], data=body,
                                  headers={"Authorization": "Bearer " + token,
@@ -150,7 +154,7 @@ def look(entry, token, jpeg, camera="", timeout=5.0):
         return "off", [], str(e)
     # THE PROMISE IS READ, NOT ASSUMED: the whole point of this route is that
     # nothing is stored, and an answer that does not say so is not trusted.
-    if got.get(a.get("kept") or "kept") is not False:
+    if not keep and got.get(a.get("kept") or "kept") is not False:
         return "kept", [], "the answer did not say kept: false"
     faces = [person(entry, f) for f in (got.get(a.get("faces") or "faces") or [])
              if isinstance(f, dict)]

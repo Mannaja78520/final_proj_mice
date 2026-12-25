@@ -4,12 +4,12 @@
 Owner: claude
 Kind: project
 Conversation:
-Lease-until: 2026-12-25 04:17 +0700
+Lease-until: 2026-12-25 07:56 +0700
 Status: doing
 Waiting-for:
-Updated: 2026-12-25 03:32 +0700
+Updated: 2026-12-25 07:11 +0700
 Branch: claude/pick-player
-Last commit: d0f01b7f
+Last commit: 43744724
 Plan: -
 
 ## Goal
@@ -21,7 +21,10 @@ While playing, show the faces on screen and let the player pick who is playing; 
 - The switch and wait time are per place in the face app. No Hub pass-through (the Hub is reachable on the LAN and these are face pictures).
 
 ## Doing now
-Watcher routes done; next the game (APOE) and booth (Photobooth-APOE) screens.
+Watcher routes and game/booth screens done. Now the camera keep switch (user asleep; coordinator decision 2026-12-25: off by default):
+- `apps/faces/friend_api.py`, `apps/faces/look.py`: send keep=false unless the camera is switched on; checked by `qc/checks/check_face_photos.py` / `check_photo_mode.py` and an end-to-end run with the friend server.
+- `apps/faces/service.py` (/keep), `main_python/hub_api_faces.py`, `main_python/hub_auth.py`, `apps/faces/index.html`, lang and help files: the admin switch, checked in a browser.
+- Earlier part: `apps/faces/service.py`, `config/partners.json`, `qc/lib/fake_friend.py`: players and plays routes, checked by `qc/checks/check_faces_codename.py`.
 
 ## File status
 <!-- written by tools/handoff.py sync; you write only the Change and Verification cells -->
@@ -29,14 +32,32 @@ Baseline: d0f01b7f
 
 | File | Change | State | Verification | Commit |
 | --- | --- | --- | --- | --- |
+| `.gitignore` | - | modified | not run | uncommitted |
 | `apps/faces/friend_api.py` | read players, send plays | modified | codename check | uncommitted |
+| `apps/faces/help/en.html` | - | modified | not run | uncommitted |
+| `apps/faces/help/ja.html` | - | modified | not run | uncommitted |
+| `apps/faces/help/th.html` | - | modified | not run | uncommitted |
+| `apps/faces/help/zh.html` | - | modified | not run | uncommitted |
+| `apps/faces/index.html` | - | modified | not run | uncommitted |
+| `apps/faces/lang/en.json` | - | modified | not run | uncommitted |
+| `apps/faces/lang/ja.json` | - | modified | not run | uncommitted |
+| `apps/faces/lang/th.json` | - | modified | not run | uncommitted |
+| `apps/faces/lang/zh.json` | - | modified | not run | uncommitted |
+| `apps/faces/look.py` | - | modified | not run | uncommitted |
 | `apps/faces/service.py` | GET /players, POST /plays, CORS | modified | codename check | uncommitted |
-| `config/partners.json` | zonePlayers, zonePlays asks | modified | codename check 27/0 | uncommitted |
+| `config/partners.json` | zonePlayers, zonePlays asks | modified | codename check 27/0 | 643719ad |
 | `docs/CHANGELOG.md` | generated | modified | changed QC | uncommitted |
-| `docs/changelog/entries/2026-12-25-who-is-playing.md` | entry | added | changed QC | uncommitted |
-| `docs/systems/motion-smooth.md` | - | modified | not run | uncommitted |
-| `qc/checks/check_faces_codename.py` | picker tests | modified | codename check | uncommitted |
-| `qc/lib/fake_friend.py` | fake players and plays | modified | codename check | uncommitted |
+| `docs/changelog/entries/2026-12-25-faces-keep-switch.md` | - | added | not run | uncommitted |
+| `docs/changelog/entries/2026-12-25-who-is-playing.md` | entry | added | changed QC | 643719ad |
+| `docs/friend/reconize_help_package/help/en.html` | - | modified | not run | uncommitted |
+| `docs/friend/reconize_help_package/help/ja.html` | - | modified | not run | uncommitted |
+| `docs/friend/reconize_help_package/help/th.html` | - | modified | not run | uncommitted |
+| `docs/friend/reconize_help_package/help/zh.html` | - | modified | not run | uncommitted |
+| `docs/systems/motion-smooth.md` | - | modified | not run | 643719ad |
+| `main_python/hub_api_faces.py` | - | modified | not run | uncommitted |
+| `main_python/hub_auth.py` | - | modified | not run | uncommitted |
+| `qc/checks/check_faces_codename.py` | picker tests | modified | codename check | 643719ad |
+| `qc/lib/fake_friend.py` | fake players and plays | modified | codename check | 643719ad |
 
 ## Facts found
 - The face app side of /api/zones/players and /api/zones/plays is built in Face_Regonize by another thread; until then the picker stays off.

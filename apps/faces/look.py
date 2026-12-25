@@ -1,7 +1,7 @@
 """The rig's own cameras, asked who is standing there (system A13-2).
 
 Brief section 3: an ESP32-CAM board finds people by sending frames to the
-face app's POST /api/look, which keeps nothing. The HUB sends, not the board:
+face app's POST /api/look, which keeps no picture. The HUB sends, not the board:
 their server listens on this PC only, the board takes one stream and four
 connections, and the hub already holds that one stream (cam_relay.py). So
 this reads the hub's relay of the board and passes the newest frame on.
@@ -16,8 +16,10 @@ THE RULES THE BRIEF SET, each held here:
 * 429 drops the frame, 503 waits for their model, 401 logs in again;
   a 429 that keeps coming backs off (their model was busy for over a
   minute on the PC, 2026-10-15 - asking 4 times a second only added load);
-* an answer that does not say "kept": false STOPS this camera for good -
-  their disk filling with frames is what this whole route exists to prevent.
+* every frame says keep=false, unless an admin switched pictures on for this
+  camera (Faces page). With the switch off, an answer that does not say
+  "kept": false STOPS this camera for good - their disk filling with frames
+  is what this whole route exists to prevent.
 Until their /openapi.json lists /api/look, nothing is sent at all.
 """
 import sys
@@ -225,7 +227,8 @@ class Looker:
             self._say("no login", why)
             return seq, 5.0
         began = time.time()
-        got, faces, detail = friend_api.look(entry, token, jpeg, self.camera)
+        keep = self.camera in getattr(self.state, "kept_cameras", list)()
+        got, faces, detail = friend_api.look(entry, token, jpeg, self.camera, keep=keep)
         self.status["sent"] += 1
         if got != "busy":
             # Any other answer ends a busy run. Only the refusals reset it

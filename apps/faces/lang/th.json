@@ -1,5 +1,11 @@
 {
  "strings": {
+  "Face pictures from these cameras": "รูปใบหน้าจากกล้องเหล่านี้",
+  "Off: the face app looks and keeps no picture. On: it may keep pictures of the faces it sees.": "ปิด: แอปจำหน้าดูอย่างเดียว ไม่เก็บรูป เปิด: แอปเก็บรูปใบหน้าที่เห็นได้",
+  "Let the face app keep pictures from": "ให้แอปจำหน้าเก็บรูปจากกล้อง",
+  "Saved.": "บันทึกแล้ว",
+  "Sign in on the hub page first.": "เข้าสู่ระบบที่หน้าฮับก่อน",
+  "Not saved: the face helper is not running.": "ยังไม่ได้บันทึก: ตัวช่วยจำหน้าไม่ได้ทำงานอยู่",
   "the face app that knows who is here": "แอปที่จำหน้าคนได้ว่าใครอยู่ตรงนี้",
   "Reconize runs beside MICE on this PC. It watches the cameras and knows who is who; the rig follows it.": "Reconize ทำงานคู่กับ MICE บนเครื่องนี้ มันดูภาพจากกล้องแล้วรู้ว่าใครเป็นใคร หุ่นจะหันตามคนนั้น",
   "Check it is running": "เช็กว่าเปิดอยู่ไหม",
