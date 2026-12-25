@@ -845,7 +845,8 @@ class CompletionTracker:
 
     def _free(self, agent, job, now, quotas):
         return (self.d._is_ready(agent, now, quotas)
-                and self.d.has_capacity(agent, now, quotas, job.get("task"), job.get("tier")))
+                and self.d.has_capacity(agent, now, quotas, job.get("task"), job.get("tier"),
+                                        check_round=not job.get("one_shot")))   # a person's order
 
     def _other(self, job, now, quotas, role="", wrote="", exclude=()):
         for a in self.d.registry.prefer_order(job.get("tier"), exclude=[job["agent"], *exclude]):

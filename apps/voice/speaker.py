@@ -652,7 +652,8 @@ class Speaker:
                 shipped = {}
             got = ((shipped.get("styles") or {}).get(key) or {}).get("answer")
             if got:
-                entry = dict(entry, answer=dict(got, **(own or {})))
+                newer = {k: v for k, v in got.items() if k in ("lines", "pronounByGender")}
+                entry = dict(entry, answer=dict(newer, **own) if own else got)
         return key, entry
 
     def speak_order(self, skey, who=None):

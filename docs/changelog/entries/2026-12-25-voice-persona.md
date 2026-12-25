@@ -11,3 +11,5 @@ Numbers: one runaway line 60.5 s of sound before, 3.8 s after; word read-back ov
 Web skills: webapp-design, impeccable, agent-browser, break-ui, fix-layout-shift
 Web proof: /app/voice/ on the demo hub, 390, 768 and 1280 px, ▶ pressed: button shows … with aria-busy, stays the same size, page width overflow 0, long label wraps, console errors 3 (all 503, the demo hub has no voice helper).
 By: 2026-12-25 03:30 claude - น้อง MICE speaks like a young sibling and the try buttons answer at once
+
+Late plan: the change grew from a small wording fix into persona, gestures and try buttons before the plan was written.
