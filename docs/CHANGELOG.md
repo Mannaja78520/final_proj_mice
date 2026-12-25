@@ -7,6 +7,9 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
 
 **New**
 
+- The playful voice manner teases with prepared lines — `voice`
+  - *Numbers:* unseen small talk 3 of 10 matched, information 10 of 10 left to the model, 0 wrong matches (docs/experiments/experiment-records.md). Web skills: webapp-design, impeccable, agent-browser, break-ui, fix-layout-shift Web proof: /app/voice/ on the demo hub, 390, 768 and 1280 px, console errors 5 (all 503, the demo hub has no voice helper), typed a question, pressed Ask with a stubbed prepared-line answer: badge says prepared line, page width overflow 0, layout shift at most 0.002. Seen and not from this change: a very long unbroken word leaves the answer card.
+  - *By:* 2026-12-25 02:12 claude - The playful voice manner teases with prepared lines
 - Hub can say who the face app sees at one camera — `camera`
   - *Problem:* the Cameras page had no way to ask who was in front of one camera.
   - *Method:* GET /api/cameras/people gives counts to everyone and names with codenames after log in; no picture is sent a second time.

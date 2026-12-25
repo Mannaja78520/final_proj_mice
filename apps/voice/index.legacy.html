@@ -1133,7 +1133,7 @@ const _VoiceApp = class _VoiceApp extends (typeof MICE !== "undefined" && MICE.A
       if (meta.source || meta.flag) {
         const badge = document.createElement("span");
         badge.className = "badge";
-        const srcText = meta.source === "faq" ? "from saved answers · instant" : meta.source === "error" ? "error" : "from local model";
+        const srcText = meta.source === "faq" ? "from saved answers · instant" : meta.source === "lines" ? "prepared line" : meta.source === "error" ? "error" : "from local model";
         badge.textContent = (meta.flag ? meta.flag + " · " : "") + srcText;
         hdr.appendChild(badge);
       }
@@ -1464,7 +1464,7 @@ const _VoiceApp = class _VoiceApp extends (typeof MICE !== "undefined" && MICE.A
         this.$("answer").textContent = a.answer;
         const langFlags = { th: "TH", en: "EN", ja: "JA", zh: "ZH" };
         const flag = langFlags[a.lang || ""] || "";
-        this.$("source").textContent = (a.source === "faq" ? "from the saved answers · instant" : "from the local model") + (flag ? " · " + flag : "");
+        this.$("source").textContent = (a.source === "faq" ? "from the saved answers · instant" : a.source === "lines" ? "prepared line" : "from the local model") + (flag ? " · " + flag : "");
         const tasks = [];
         const aHasMove = a.move && a.module || Array.isArray(a.moves) && a.moves.length;
         if (aHasMove && (!this.$("moveOn") || this.$("moveOn").checked)) {
@@ -1595,7 +1595,7 @@ const _VoiceApp = class _VoiceApp extends (typeof MICE !== "undefined" && MICE.A
         this.$("answer").textContent = r.answer;
         const langFlags = { th: "TH", en: "EN", ja: "JA", zh: "ZH" };
         const flag = langFlags[r.lang || ""] || "";
-        this.$("source").textContent = (r.source === "faq" ? "from the saved answers · instant" : "from the local model") + (flag ? " · " + flag : "");
+        this.$("source").textContent = (r.source === "faq" ? "from the saved answers · instant" : r.source === "lines" ? "prepared line" : "from the local model") + (flag ? " · " + flag : "");
         this.convHistory.push({ role: "user", content: text });
         this.convHistory.push({ role: "assistant", content: r.answer });
         if (this.convHistory.length > 16) this.convHistory = this.convHistory.slice(-16);
