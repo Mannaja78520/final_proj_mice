@@ -18,7 +18,7 @@ class CameraApp extends (window.MICE && window.MICE.App ? window.MICE.App : Obje
     this.seen = new Set();
     this.vcam = {available: false, active: false, dev: '', device: '', missing_reason: ''};
     this.KIND_WORDS = {esp32: 'Camera board', usb: 'USB camera on this PC',
-                       link: 'Network camera', demo: 'Demo camera'};
+                       link: 'Network camera', demo: 'Demo camera', web: 'Another device'};
   }
 
   init() {
@@ -27,6 +27,12 @@ class CameraApp extends (window.MICE && window.MICE.App ? window.MICE.App : Obje
     if (window.MICELogin) {
       window.MICELogin.mount(this.$('loginHere'));
     }
+    fetch('/api/cameras/web').then(r => r.json()).then(d => {
+      // the words are there from the start and the address has its own line, so
+      // nothing below moves when it arrives; a hub without HTTPS takes them away
+      if (!d.url) this.$('otherDevice').hidden = true;
+      else this.$('otherLink').textContent = this.$('otherLink').href = d.url;
+    }).catch(() => { this.$('otherDevice').hidden = true; });
     const gone = e => {
       if (e.detail && e.detail.authed) document.querySelectorAll('.need-login').forEach(n => n.remove());
     };
@@ -170,7 +176,7 @@ class CameraApp extends (window.MICE && window.MICE.App ? window.MICE.App : Obje
         (live ? `<label class="vcam-lbl"><input type="checkbox" class="vcam"> Share as virtual camera (Discord / Zoom / Teams / OBS)</label>` : '') +
         `<span class="mini">In use right now:</span> <b>${c.viewers || 0}</b>` +
         (c.kind === 'esp32' ? `<a href="/mod?dev=${enc}">settings</a>` : '') +
-        (c.kind !== 'esp32' ? `<label>How is it mounted? <select class="turn">` +
+        (c.kind !== 'esp32' && c.kind !== 'web' ? `<label>How is it mounted? <select class="turn">` +
           `<option value="0">Straight</option><option value="90">On its side (turn the picture right)</option>` +
           `<option value="270">On its side (turn the picture left)</option><option value="180">Upside down</option></select></label>` : '') +
         (c.removable ? `<button class="secondary rm">Remove</button>` : '') +
@@ -193,13 +199,23 @@ class CameraApp extends (window.MICE && window.MICE.App ? window.MICE.App : Obje
   bind(card, c, live, wasLive) {
     const img = card.querySelector('img.shot'), ph = card.querySelector('.ph'), say = card.querySelector('.say');
     const url = p => '/api/dev/' + p + '?dev=' + encodeURIComponent(c.dev);
+    // Another device's camera answers 401 to a visitor who is not logged in:
+    // say that, not "is it plugged in?".
+    const failed = (at, words) => {
+      say.textContent = words;
+      if (c.kind === 'web') fetch(url('cam.jpg')).then(r => {
+        if (r.status !== 401) return;
+        say.textContent = '';
+        this.needLogin(at, 'Log in to see this camera.');
+      }).catch(() => {});
+    };
     const shot = card.querySelector('.shotbtn'), box = card.querySelector('[data-live]');
     shot.disabled = box.disabled = !live;
     if (!live) shot.title = 'this camera is only on a cable — pictures need WiFi';
 
     shot.onclick = () => {
       say.textContent = 'taking…';
-      img.onerror = () => { say.textContent = 'no picture — is the camera plugged in?'; img.hidden = true; ph.hidden = false; };
+      img.onerror = () => { failed(shot, 'no picture — is the camera plugged in?'); img.hidden = true; ph.hidden = false; };
       img.onload = () => { say.textContent = ''; img.hidden = false; ph.hidden = true; };
       img.src = url('cam.jpg') + '&t=' + Date.now();
     };
@@ -208,7 +224,7 @@ class CameraApp extends (window.MICE && window.MICE.App ? window.MICE.App : Obje
       say.textContent = 'live';
       img.onload = () => { img.hidden = false; ph.hidden = true; };
       img.onerror = () => {
-        say.textContent = 'the live view stopped — the camera stopped answering';
+        failed(box, 'the live view stopped — the camera stopped answering');
         box.checked = false;
         img.hidden = true; ph.hidden = false;
       };

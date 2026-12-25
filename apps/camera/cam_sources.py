@@ -43,6 +43,7 @@ if _MAIN_PYTHON.is_dir() and str(_MAIN_PYTHON) not in sys.path:
 import cam_identity                                        # noqa: E402
 import cam_relay                                           # noqa: E402
 import camera_share                                        # noqa: E402
+import cam_web                                             # noqa: E402
 import peers                                               # noqa: E402
 
 _hub = None
@@ -298,6 +299,9 @@ def relay_for(dev, pc_cfg=None, stream=""):
         if not src or not spec:
             return None, "no camera is added with that name"
         return _turn_of(dev, (UrlCamRelay.get(dev, run=_expand(spec, src.get("value", ""))), ""))
+    if dev.startswith("web:"):
+        relay = cam_web.get(dev)
+        return (relay, "") if relay else (None, "that device is not sending its camera now")
     return None, "not a camera the hub reads itself"
 
 
@@ -334,11 +338,14 @@ def _pc_or_peer(dev, pc_cfg, stream=""):
 
 
 def is_hub_read(dev):
-    return dev.startswith("pc:") or dev.startswith("cam:")
+    return dev.startswith(("pc:", "cam:", "web:"))
 
 
 # ------------------------------------------------------------ the list
 def _viewers(dev):
+    if dev.startswith("web:"):
+        relay = cam_web.get(dev)
+        return relay.viewers if relay else 0
     key = dev[5:] if dev.startswith("wifi:") else dev
     with cam_relay.CamRelay._all_lock:
         r = cam_relay.CamRelay._all.get(key)
@@ -356,6 +363,8 @@ def listing(boards, pc_names):
               "where": b["dev"].split(":", 1)[-1]}) for b in boards]
     for n in pc_names:
         rows.append(("pc:" + n, n, "usb", None, {"where": "this PC"}))
+    rows += [("web:" + sid, name, "web", "web:" + sid, {"where": "another device's browser"})
+             for sid, name, _v in cam_web.rows()]
     kinds = config().get("kinds") or {}
     with _lock:
         data = load()

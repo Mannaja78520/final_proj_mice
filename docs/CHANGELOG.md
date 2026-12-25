@@ -47,6 +47,10 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Problem:* the Cameras page had no way to ask who was in front of one camera.
   - *Method:* GET /api/cameras/people gives counts to everyone and names with codenames after log in; no picture is sent a second time.
   - *By:* 2026-12-25 03:00 claude - hub answer for the camera page; the page follows in the next change
+- Another notebook or phone on the network can be a camera — `camera`
+  - *Problem:* a notebook left somewhere could not send its camera to the hub.
+  - *Method:* a send page over HTTPS on the hub (port 8443); the device shows in the camera list, login needed to send and to watch from another machine.
+  - *By:* 2026-12-25 13:31 claude - Another notebook or phone on the network can be a camera
 
 **Improved**
 
