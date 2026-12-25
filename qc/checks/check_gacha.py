@@ -27,6 +27,7 @@ _Gacha), both holding "keychain", 70 standing next to 71. Asserted on the WIRE
 """
 import json
 import os
+import sys
 import tempfile
 import threading
 import time
@@ -68,8 +69,22 @@ def _dispenses():
     return [(b, c) for b, c in fake_serial.gacha_wire if c.upper().startswith("GDISPENSE")]
 
 
+def check_quick_press(t, tmp):
+    """The board keeps only its last turn: a read between two quick presses counts."""
+    sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "apps" / "gacha"))
+    import gacha as gm
+    board = {"seq": 7, "result": "done", "who": "A"}
+    g = gm.Gacha(tmp / "quick.json", tmp / "quick", find_dev=lambda n: "wifi:x",
+                 send=lambda dev, c: json.dumps({"state": "idle", "last": board}))
+    m = {"id": "m1"}
+    g.status_of(m)                                  # the next press reads this first
+    board.update(seq=8, result="turning", who="B")  # and then starts its own turn
+    t.eq(g.wait_done(m, 7), "done", "a finished turn is not a jam because another started")
+
+
 def run(t):
     tmp = Path(tempfile.mkdtemp(prefix="mice_gacha_"))
+    check_quick_press(t, tmp)
     heard = []
 
     class Hook(BaseHTTPRequestHandler):
