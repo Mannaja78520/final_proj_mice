@@ -213,4 +213,7 @@
   <div class="f"><h3>ゲームとフォトブースを同じ場所で使う<span class="tag t-new">new</span></h3>
     <p>各カメラの場所は Reconize で設定します（CCTV ページの <b>Places and linked apps</b>）。ゲームやフォトブースは場所名で問い合わせます。<code>/api/faces/present</code> に <code>?zone=Central%20hall</code> を付けます。複数のプログラムが同じ場所を同時に問い合わせでき、それぞれ単独でも使えます。場所の一覧は <code>/api/faces/zones</code> です。場所を設定できる版の Reconize が必要です。</p>
   </div>
+  <div class="f"><h3>カメラの顔写真<span class="tag t-new">new</span></h3>
+    <p>Reconize に設定したカメラは映像を見ますが、<b>顔写真は保存しません</b>。あるカメラの写真保存を許可するには、Faces ページの<b>ロボットは追従している?</b>タブを開き、<b>これらのカメラの顔写真</b>でそのカメラにチェックを入れます（ログインが必要です）。チェックするまで全カメラがオフです。同じ来場者に同じコードネームを付けるため、顔の特徴の数値は引き続き保存されます。</p>
+  </div>
 </section>

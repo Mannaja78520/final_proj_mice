@@ -1,0 +1,113 @@
+{
+ "taken": "2026-12-25T07:55:27+07:00",
+ "screens": {
+  "apps/faces/help/en.html": "58d34bfc15dcf4bc",
+  "apps/faces/help/ja.html": "34d7826ed74684e1",
+  "apps/faces/help/th.html": "c0e3830aec7be6bb",
+  "apps/faces/help/zh.html": "c8808ad8eb3fac24",
+  "apps/faces/index.html": "9ee68f1b4cb1952a"
+ },
+ "shots": [
+  {
+   "name": "p1-phone",
+   "page": "/app/faces/|wait:1500|click:#tabs button:nth-child(2)|wait:7000|eval:document.getElementById('kBox').scrollIntoView()|wait:300",
+   "w": 390,
+   "sha": "af0cfc6769e2a10a",
+   "overflow": false,
+   "blank": false,
+   "errors": []
+  },
+  {
+   "name": "p1-desk",
+   "page": "/app/faces/|wait:1500|click:#tabs button:nth-child(2)|wait:7000|eval:document.getElementById('kBox').scrollIntoView()|wait:300",
+   "w": 1280,
+   "sha": "56243efa43f65f69",
+   "overflow": false,
+   "blank": false,
+   "errors": []
+  },
+  {
+   "name": "p2-phone",
+   "page": "/app/faces/help/th.html|eval:[...document.querySelectorAll(\"h3\")].filter(h=>h.nextElementSibling&&h.nextElementSibling.textContent.includes(\"Faces\")).pop().scrollIntoView()|wait:400",
+   "w": 390,
+   "sha": "ca0020b927d9c77f",
+   "overflow": false,
+   "blank": false,
+   "errors": []
+  },
+  {
+   "name": "p2-desk",
+   "page": "/app/faces/help/th.html|eval:[...document.querySelectorAll(\"h3\")].filter(h=>h.nextElementSibling&&h.nextElementSibling.textContent.includes(\"Faces\")).pop().scrollIntoView()|wait:400",
+   "w": 1280,
+   "sha": "e35f01c91cf1fa4d",
+   "overflow": false,
+   "blank": false,
+   "errors": []
+  },
+  {
+   "name": "p3-phone",
+   "page": "/app/faces/help/en.html|eval:[...document.querySelectorAll(\"h3\")].filter(h=>h.nextElementSibling&&h.nextElementSibling.textContent.includes(\"Faces\")).pop().scrollIntoView()|wait:400",
+   "w": 390,
+   "sha": "02e4e15bdde25f6e",
+   "overflow": false,
+   "blank": false,
+   "errors": []
+  },
+  {
+   "name": "p3-desk",
+   "page": "/app/faces/help/en.html|eval:[...document.querySelectorAll(\"h3\")].filter(h=>h.nextElementSibling&&h.nextElementSibling.textContent.includes(\"Faces\")).pop().scrollIntoView()|wait:400",
+   "w": 1280,
+   "sha": "96e185b15b8942b2",
+   "overflow": false,
+   "blank": false,
+   "errors": []
+  },
+  {
+   "name": "p4-phone",
+   "page": "/app/faces/help/zh.html|eval:[...document.querySelectorAll(\"h3\")].filter(h=>h.nextElementSibling&&h.nextElementSibling.textContent.includes(\"Faces\")).pop().scrollIntoView()|wait:400",
+   "w": 390,
+   "sha": "ee3015c603f3078c",
+   "overflow": false,
+   "blank": false,
+   "errors": []
+  },
+  {
+   "name": "p4-desk",
+   "page": "/app/faces/help/zh.html|eval:[...document.querySelectorAll(\"h3\")].filter(h=>h.nextElementSibling&&h.nextElementSibling.textContent.includes(\"Faces\")).pop().scrollIntoView()|wait:400",
+   "w": 1280,
+   "sha": "9916aa0ab3db9d4f",
+   "overflow": false,
+   "blank": false,
+   "errors": []
+  },
+  {
+   "name": "p5-phone",
+   "page": "/app/faces/help/ja.html|eval:[...document.querySelectorAll(\"h3\")].filter(h=>h.nextElementSibling&&h.nextElementSibling.textContent.includes(\"Faces\")).pop().scrollIntoView()|wait:400",
+   "w": 390,
+   "sha": "12266611b910026d",
+   "overflow": false,
+   "blank": false,
+   "errors": []
+  },
+  {
+   "name": "p5-desk",
+   "page": "/app/faces/help/ja.html|eval:[...document.querySelectorAll(\"h3\")].filter(h=>h.nextElementSibling&&h.nextElementSibling.textContent.includes(\"Faces\")).pop().scrollIntoView()|wait:400",
+   "w": 1280,
+   "sha": "a2656563f13f4332",
+   "overflow": false,
+   "blank": false,
+   "errors": []
+  }
+ ],
+ "machine": [],
+ "answers": {},
+ "look": {
+  "by": "gemini",
+  "author": "claude",
+  "verdict": "GOOD",
+  "notes": [],
+  "shots": "be91cb9c61002300",
+  "at": "2026-12-25T07:56:28+07:00"
+ },
+ "rounds": 5
+}

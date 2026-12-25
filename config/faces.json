@@ -83,6 +83,7 @@
     "sheetBackupSecret": ""
   },
 
-  // Origins allowed to read GET /present (alias/id only, never photos or boxes).
+  // Origins allowed to read GET /present (alias/id only, never photos or boxes) and, for
+  // the player picker, GET /players (codename and a small face picture) and POST /plays.
   "presentCorsOrigins": ["https://kittifirst.github.io"]
 }
