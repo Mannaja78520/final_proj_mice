@@ -18,6 +18,9 @@ import re
 import subprocess
 import sys
 
+sys.path.append(str(pathlib.Path(__file__).resolve().parent.parent / "main_python"))
+
+import ai_status
 import handoff_lease as L
 import handoff_tidy
 import registry
@@ -748,18 +751,26 @@ def digest(data):
         for branch in {task.f.get("Branch", ""), copy["branch"]} - {"", "main"}:
             by_branch.setdefault(branch, []).append(name)
         row = L.board_line(task, now).split(" | ", 1)[1] + " | on " + copy["source"]
+        eta, late = task.f.get("ETA", ""), task.f.get("Late", "")
+        due = ai_status.eta_end(eta)
+        overdue = bool(due and task.status != "done" and not done_branch and now.timestamp() > due)
+        if eta:
+            row += " | ETA %s%s%s" % (eta, " LATE" if overdue else "", " | why: " + late if late else "")
+        if overdue and live:        # an older reason in Late does not cover the time that passed now
+            problems.append("LATE task %s: past ETA %s and no new time (handoff.py eta %s <new time> --why ...)" % (name, eta, name))
         end = task.lease_end()
         if done_branch:
             merged_rows.append("%s | PR of branch %s merged; task file still open (handoff.py tidy) | on %s" % (name, done_branch, copy["source"]))
             problems.append("MERGED task file still open, task %s: PR of branch %s merged" % (name, done_branch))
         elif live:
-            working.append(row)
+            working.insert(0 if overdue else len(working), row)      # late ones on top
             running.append("%s (%s)" % (name, L.vendor(task.owner)))
         elif task.status != "done" and task.f.get("Queue", "").strip().lower() == "auto":
             tier = task.f.get("Tier", "").strip() or "simple"
             reason = task.f.get("Queue-reason", "").strip() or "queued"
-            queued.append("%s | tier %s | reason: %s | %s | on %s" % (
-                name, tier, reason, L.next_step(task.text), copy["source"]))
+            queued.append("%s | tier %s | reason: %s | %s | on %s%s" % (
+                name, tier, reason, L.next_step(task.text), copy["source"],
+                " | ETA %s%s%s" % (eta, " LATE" if overdue else "", " | why: " + late if late else "") if eta else ""))
         elif task.lost(now):
             age = now - end.astimezone()
             age_note = " (expired over %d days)" % RECENT_DAYS if age > datetime.timedelta(days=RECENT_DAYS) else ""

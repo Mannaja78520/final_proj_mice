@@ -324,6 +324,12 @@ def _merged_task_not_working(t, L, HL, now):
     t.ok("MERGED task file still open, task done" in text, "board --all still lists each merged leftover", text)
     t.ok("running 1: live (claude)" in HL.brief(board(copies, [("codex/done", merged_at)])), "brief counts only the running task")
 
+    passed = (now - datetime.timedelta(hours=1)).astimezone().strftime("%Y-%m-%d %H:%M %z")
+    slow = live.replace("Branch: claude/live", "Branch: claude/live\nETA: %s\nLate: an older reason" % passed)
+    d = HL.digest(board(dict(copies, slow=[{"text": slow, "source": "claude/live", "branch": "claude/live"}]), []))
+    t.ok(d["working"][0].startswith("slow ") and " LATE | why: an older reason" in d["working"][0], "board: late work first, with why", str(d["working"]))
+    t.ok(any(p.startswith("LATE task slow") for p in d["problems"]), "board: an old reason does not hide a time that passed again", str(d["problems"]))
+
     later = now + datetime.timedelta(hours=3)      # lease ended long ago: a merged task is not a STALE lease alarm
     d = HL.digest(board(copies, [("codex/done", merged_at)], at=later))
     t.ok(not any("STALE lease, task done" in p for p in d["problems"]), "merged-PR task is not flagged STALE after its lease ends", str(d["problems"]))

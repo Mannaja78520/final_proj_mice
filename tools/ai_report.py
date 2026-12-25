@@ -71,7 +71,8 @@ def report(tasks, events, records, stale, hours, now, machine):
 
     def task_row(t):
         return {"agent": t.get("agent") or "", "model": t.get("model") or "", "task": t.get("name") or "",
-                "doing": t.get("activity") or "", "branch": t.get("branch") or "", "machine": machine}
+                "doing": t.get("activity") or "", "branch": t.get("branch") or "", "machine": machine,
+                "eta": t.get("eta") or "", "late": t.get("late") or "", "overdue": bool(t.get("overdue"))}
 
     def record_row(r):
         return {"at": r.get("at"), "agent": r.get("agent") or "", "task": r.get("task") or "",
@@ -80,14 +81,17 @@ def report(tasks, events, records, stale, hours, now, machine):
     def fresh(t):
         return (t.get("updated") or 0) >= since.timestamp()
 
+    def late_first(rows):
+        return sorted(rows, key=lambda r: not r["overdue"])
+
     def event_row(e):
         return {"at": e[0].isoformat(timespec="seconds"), "kind": e[1], "what": e[2][:200]}
 
     return {
         "made": now.isoformat(timespec="seconds"), "hours": hours, "machine": machine,
-        "working": [task_row(t) for t in tasks if t.get("state") == "working"],
+        "working": late_first(task_row(t) for t in tasks if t.get("state") == "working"),
         # Old task files stay "blocked" for weeks: list the ones touched in the window, count the rest.
-        "blocked": [task_row(t) for t in tasks if t.get("state") == "blocked" and fresh(t)][:LIMIT_ROWS],
+        "blocked": late_first(task_row(t) for t in tasks if t.get("state") == "blocked" and fresh(t))[:LIMIT_ROWS],
         "blocked_older": sum(1 for t in tasks if t.get("state") == "blocked" and not fresh(t)),
         "failed": [record_row(r) for r in recent if r.get("outcome") == "failed"][-LIMIT_ROWS:],
         "stopped": [event_row(e) for e in events if e[1] in BROKEN_EVENTS][-LIMIT_ROWS:],
@@ -118,7 +122,9 @@ def text(data):
             if isinstance(r, str):
                 out.append("- " + r)
             elif "doing" in r:
-                out.append("- %s %s: %s | %s" % (r["agent"] or "?", r["model"], r["task"], r["doing"][:160]))
+                eta = " | ETA %s%s" % (r["eta"], " LATE" if r["overdue"] else "") if r.get("eta") else ""
+                late = " | why: %s" % r["late"] if r.get("late") else ""
+                out.append("- %s %s: %s | %s%s%s" % (r["agent"] or "?", r["model"], r["task"], r["doing"][:160], eta, late))
             elif "kind" in r:
                 out.append("- %s %s %s" % (r["at"][:16], r["kind"], r["what"]))
             else:
