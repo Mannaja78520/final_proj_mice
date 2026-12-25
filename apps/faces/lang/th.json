@@ -96,6 +96,19 @@
   "This PC only.": "เก็บในเครื่องนี้อย่างเดียว",
   "Not saved: that folder is not on this PC, or the face helper is not running.": "ไม่ได้บันทึก: ไม่มีโฟลเดอร์นั้นในเครื่องนี้ หรือตัวช่วยจำหน้าไม่ได้เปิดอยู่",
   "Reading…": "กำลังอ่าน…",
-  "The face helper is not running on this PC.": "ตัวช่วยจำหน้าไม่ได้เปิดอยู่ในเครื่องนี้"
+  "The face helper is not running on this PC.": "ตัวช่วยจำหน้าไม่ได้เปิดอยู่ในเครื่องนี้",
+  "Who counts as stopping to look": "ใครนับว่า “ตั้งใจดู”",
+  "Somebody stops to look when a camera sees their face without a break for the seconds you set. Their file ends in": "นับว่าตั้งใจดูเมื่อกล้องเห็นหน้าต่อเนื่องครบจำนวนวินาทีที่ตั้งไว้ ชื่อไฟล์ของคนนั้นจะลงท้ายด้วย",
+  ". This works for cameras that MICE looks through itself.": " ใช้ได้กับกล้องที่ MICE ดูเองเท่านั้น",
+  "Everyone": "เก็บทุกคน",
+  "Everyone, and mark who stops to look": "เก็บทุกคน และติดป้ายคนที่ตั้งใจดู",
+  "Only who stops to look": "เก็บเฉพาะคนที่ตั้งใจดู",
+  "Any distance": "ระยะไหนก็ได้",
+  "Close to the camera": "ใกล้กล้อง",
+  "Very close to the camera": "ใกล้กล้องมาก",
+  "What to write down": "จะเก็บใครบ้าง",
+  "Seconds": "กี่วินาที",
+  "How close": "ต้องใกล้แค่ไหน",
+  "Not saved: use 1 to 60 seconds, and check that the face helper is running.": "ไม่ได้บันทึก: ใช้ 1 ถึง 60 วินาที และตรวจว่าตัวช่วยจำหน้าเปิดอยู่"
  }
 }

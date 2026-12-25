@@ -539,7 +539,7 @@ class State:
             if jpeg is not None and camera not in self.kept_cameras():
                 jpeg = None
             for f in faces:
-                self.sight_log.see(camera, f, stamp, source, jpeg)
+                self.sight_log.see(camera, f, when, source, jpeg)  # `when` empty: finer than stamp
         def arrival(f):
             return {"who": f.get("who") or "", "id": f.get("id") or "",
                     "known": bool(f.get("known")), "status": f.get("status") or "",
@@ -1368,8 +1368,11 @@ class Handler(BaseHTTPRequestHandler):
         if path == "/log-store":
             if not self.state.sight_log:
                 return self._json({"ok": False, "error": "no log"}, 503)
-            return self._json(*self.state.sight_log.set_copy_to(
-                d.get("copyTo") if isinstance(d, dict) else None))
+            d = d if isinstance(d, dict) else {}
+            if "camera" in d:
+                return self._json(*self.state.sight_log.set_rule(
+                    d.get("camera"), d.get("mode"), d.get("seconds"), d.get("size")))
+            return self._json(*self.state.sight_log.set_copy_to(d.get("copyTo")))
         if path == "/count":
             return self._json(dict({"ok": True}, **self.state.count_today()))
         if path == "/rules":
