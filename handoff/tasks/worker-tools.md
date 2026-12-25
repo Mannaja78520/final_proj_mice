@@ -7,9 +7,9 @@ Conversation:
 Lease-until:
 Status: doing
 Waiting-for:
-Updated: 2026-12-26 00:56 +0700
+Updated: 2026-12-26 01:00 +0700
 Branch: claude/worker-tools
-Last commit: 57307f98
+Last commit: 514080af
 Plan: -
 
 ## Goal
@@ -30,11 +30,15 @@ Undo: remove the flag from the three sections.
 
 ## File status
 <!-- written by tools/handoff.py sync; you write only the Change and Verification cells -->
-Baseline: <starting SHA; reconcile owned commits, working diff and untracked files>
+Baseline: 57307f98
 
 | File | Change | State | Verification | Commit |
 | --- | --- | --- | --- | --- |
-| `<repo/relative/path>` | <short change> | pending | not run | uncommitted |
+| `config/ai_agents.json` | - | modified | not run | uncommitted |
+| `docs/CHANGELOG.md` | - | modified | not run | uncommitted |
+| `docs/changelog/entries/2026-12-26-worker-tools.md` | - | added | not run | uncommitted |
+| `docs/experiments/experiment-records.md` | - | modified | not run | uncommitted |
+| `qc/checks/check_ai_watch_lease.py` | - | modified | not run | uncommitted |
 
 <One latest row per owned source/generated/test/config/doc file, including additions,
 deletions and renames. Use exact paths; link evidence and label quick/full or

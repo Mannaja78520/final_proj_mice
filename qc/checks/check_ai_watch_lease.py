@@ -300,6 +300,15 @@ def _check_reassign_and_return(t, reg, ResetClock):
              "after fallback lease expires, task returns to original AI", repr((actions, body[:220])))
         t.ok(len(dispatched) == 1 and dispatched[0][0] == "claude" and "handoff/tasks/demo.md" in dispatched[0][-1],
              "return dispatches original AI (claude CLI) with short prompt", repr(dispatched))
+        sent = dispatched[0] if dispatched else []
+        t.ok("--tools" in sent and "ToolSearch" in sent[sent.index("--tools") + 1].split(",")
+             and sent.index("--tools") + 2 == sent.index("--output-format"),
+             "launched Claude worker gets the limited tool list, ToolSearch kept", repr(sent))
+        claude_cfg = reg.get("claude") or {}
+        for sec in ("tier_dispatch", "dispatch", "fresh_dispatch"):
+            argv = claude_cfg.get(sec, {}).get("argv", [])
+            t.ok("--tools" in argv and argv.index("--tools") + 2 == argv.index("--output-format"),
+                 "claude %s limits tools, list sits before --output-format" % sec, repr(argv))
 
         # 6. Fallback chain: if both claude and codex are unavailable, dispatch gemini via gemini_dispatch.py
         dispatched.clear()
