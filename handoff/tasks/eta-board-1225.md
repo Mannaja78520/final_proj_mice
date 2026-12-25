@@ -22,7 +22,13 @@ User 2026-12-25: every piece of work shows when it is expected to finish; put it
 - Example picture from user 2026-12-25: waiting-for-you and late on top; drag view is Prasan work (separate PR).
 
 ## Doing now
-`handoff.py eta`, ETA/Late header fields, board and AI report show them, rule added. Running QC, then PR.
+1. main_python/ai_status.py: parse ETA, flag overdue; checked by qc/checks/check_ai_report.py.
+2. tools/handoff.py: `eta` command that wants a reason once the old time passed; config/handoff_fields.json: ETA and Late fields.
+3. tools/ai_report.py and tools/handoff_live.py: show ETA, LATE and why on report and board; same check file.
+4. docs/ai_rules/workflow_plan_qc.md: finish-time rule; AI_RULES.md, AGENTS.md, CLAUDE.md, GEMINI.md built from it.
+5. tools/shared_rules/friend_rules.md, tools/shared_rules/prasan_AGENTS.md, tools/shared_rules/checked.txt: same rule for other repos, confirmed with share_rules.py.
+6. docs/CHANGELOG.md, docs/changelog/entries/2026-12-25-eta-on-board.md, docs/systems/hub-apps.md: built by tools.
+Then QC, PR.
 
 ## File status
 <!-- written by tools/handoff.py sync; you write only the Change and Verification cells -->
@@ -45,21 +51,14 @@ Baseline: 86a90488
 | `tools/handoff.py` | - | modified | not run | uncommitted |
 | `tools/handoff_live.py` | - | modified | not run | uncommitted |
 
-<One latest row per owned source/generated/test/config/doc file, including additions,
-deletions and renames. Use exact paths; link evidence and label quick/full or
-simulated/hardware. Do not attribute other owners' edits. No edits: say so.
-For this handoff file itself, Commit may be `this checkpoint`.>
-
-## Facts found
-- <file:line - what it does / why it matters; so the next AI does not read it again>
 
 ## Done
-- <what landed, with PR or commit and how it was verified>
+- Written, committed; QC on PC (changed checks).
 
 ## Next
-1. <the next concrete step, with the command if there is one>
+1. Push, open PR with label auto-merge, follow CI.
 
 ## Blocked
-- <what it waits on: robot, user account, a person, a decision; or "nothing">
+- nothing
 
 - QC note: check_changelog failed twice. Real error: "delete or fill the Problem: placeholder". Wrong idea: an earlier sed had removed all placeholder lines. Fix: delete that line and git add the entry.
