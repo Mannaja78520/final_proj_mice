@@ -243,7 +243,9 @@ class Looker:
         if got == "ok":
             # Held in memory only, for State.visitors(); never written anywhere.
             self.last = (jpeg, time.time())
-            self.state.sighting(self.camera, faces, "look")
+            # keep: an admin allowed pictures, so the log may hold this one.
+            self.state.sighting(self.camera, faces, "look",
+                                **({"jpeg": jpeg} if keep else {}))
             self._say("looking", "%d face(s), %s" % (len(faces), detail))
             return seq, max(0.0, self.gap - (time.time() - began))
         if got == "kept":

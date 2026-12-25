@@ -1,7 +1,8 @@
 {
  "strings": {
   "Face pictures from these cameras": "这些摄像头的人脸照片",
-  "Off: the face app looks and keeps no picture. On: it may keep pictures of the faces it sees.": "关闭：人脸应用只查看，不保存照片。开启：它可以保存所看到人脸的照片。",
+  "Off: the face app looks and keeps no picture. On: it may keep pictures of the faces it sees, and each sighting in the log gets a picture.": "关闭：人脸应用只查看，不保存照片。开启：它可以保存所看到人脸的照片，记录中的每次发现也会附带照片。",
+  "Who was seen, where and when is always written on this PC, in the folder": "谁在何时何地被看到，总是记录在本机的这个文件夹中：",
   "Let the face app keep pictures from": "允许人脸应用保存此摄像头的照片：",
   "Saved.": "已保存。",
   "Sign in on the hub page first.": "请先在中心页面登录。",

@@ -1,7 +1,8 @@
 {
  "strings": {
   "Face pictures from these cameras": "Face pictures from these cameras",
-  "Off: the face app looks and keeps no picture. On: it may keep pictures of the faces it sees.": "Off: the face app looks and keeps no picture. On: it may keep pictures of the faces it sees.",
+  "Off: the face app looks and keeps no picture. On: it may keep pictures of the faces it sees, and each sighting in the log gets a picture.": "Off: the face app looks and keeps no picture. On: it may keep pictures of the faces it sees, and each sighting in the log gets a picture.",
+  "Who was seen, where and when is always written on this PC, in the folder": "Who was seen, where and when is always written on this PC, in the folder",
   "Let the face app keep pictures from": "Let the face app keep pictures from",
   "Saved.": "Saved.",
   "Sign in on the hub page first.": "Sign in on the hub page first.",

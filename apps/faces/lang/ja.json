@@ -1,7 +1,8 @@
 {
  "strings": {
   "Face pictures from these cameras": "これらのカメラの顔写真",
-  "Off: the face app looks and keeps no picture. On: it may keep pictures of the faces it sees.": "オフ：顔アプリは見るだけで、写真は保存しません。オン：見えた顔の写真を保存することがあります。",
+  "Off: the face app looks and keeps no picture. On: it may keep pictures of the faces it sees, and each sighting in the log gets a picture.": "オフ：顔アプリは見るだけで、写真は保存しません。オン：見えた顔の写真を保存することがあり、記録の各項目にも写真が付きます。",
+  "Who was seen, where and when is always written on this PC, in the folder": "誰がいつどこで認識されたかは、この PC の次のフォルダーに常に記録されます：",
   "Let the face app keep pictures from": "顔アプリに写真の保存を許可するカメラ：",
   "Saved.": "保存しました。",
   "Sign in on the hub page first.": "先にハブのページでサインインしてください。",
