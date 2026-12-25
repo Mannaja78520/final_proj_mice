@@ -1,0 +1,62 @@
+{
+ "taken": "2026-12-25T17:02:27+07:00",
+ "screens": {
+  "shared/web/MICE-ui.js": "d6004ebc90630e55"
+ },
+ "shots": [
+  {
+   "name": "p1-phone",
+   "page": "/app/photobooth-apoe/?from=guest",
+   "w": 390,
+   "sha": "68bdcad35806d9ab",
+   "overflow": false,
+   "blank": false,
+   "errors": [
+    "console: Failed to load resource: the server responded with a status of 401 (Unauthorized)"
+   ]
+  },
+  {
+   "name": "p1-desk",
+   "page": "/app/photobooth-apoe/?from=guest",
+   "w": 1280,
+   "sha": "154bae57dbe62cb5",
+   "overflow": false,
+   "blank": false,
+   "errors": [
+    "console: Failed to load resource: the server responded with a status of 401 (Unauthorized)"
+   ]
+  }
+ ],
+ "machine": [
+  "p1-phone: console: Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+  "p1-desk: console: Failed to load resource: the server responded with a status of 401 (Unauthorized)"
+ ],
+ "answers": {
+  "p1-phone: console: Failed to load resource: the server responded with a status of 401 (Unauthorized)": "Demo hub visitor is not signed in; the 401 is that expected refusal, unchanged by this branch",
+  "p1-desk: console: Failed to load resource: the server responded with a status of 401 (Unauthorized)": "Demo hub visitor is not signed in; the 401 is that expected refusal, unchanged by this branch",
+  "p1-phone.png: Mixed language in the middle of the page, where the message is in lowercase English (\"log in first, or open this on the PC itself\") while the buttons are in Thai.": "Existing sign-in refusal screen on the demo hub; this branch changes only which booth address is framed, not this layout or wording. Left as a separate follow-up",
+  "p1-desk.png: Mixed language in the middle of the page, where the message is in lowercase English while the top-left and center buttons are in Thai.": "Existing sign-in refusal screen on the demo hub; this branch changes only which booth address is framed, not this layout or wording. Left as a separate follow-up",
+  "p1-phone.png: The center message asks the visitor to log in first, but no log-in button is shown—only a retry button directly below it and a back button at the top.": "Existing sign-in refusal screen on the demo hub; this branch changes only which booth address is framed, not this layout or wording. Left as a separate follow-up",
+  "p1-desk.png: The center message asks the visitor to log in first, but no log-in button is shown—only a retry button directly below it and a back button at the top.": "Existing sign-in refusal screen on the demo hub; this branch changes only which booth address is framed, not this layout or wording. Left as a separate follow-up",
+  "p1-phone.png: At the top left, the \"...\" button beside the back pill is stretched vertically into a taller oval, so its top and bottom edges do not line up with the adjacent button.": "Existing sign-in refusal screen on the demo hub; this branch changes only which booth address is framed, not this layout or wording. Left as a separate follow-up",
+  "p1-desk.png: At the top left, the back and \"...\" buttons sit far inset from the left edge without a header bar, and the message sits near the top quarter leaving a large empty dark area below it.": "Existing sign-in refusal screen on the demo hub; this branch changes only which booth address is framed, not this layout or wording. Left as a separate follow-up",
+  "p1-phone.png: The message and retry button sit high up with a large empty dark area covering most of the lower screen, and the unlabeled \"...\" button at the top is unclear.": "Existing sign-in refusal screen on the demo hub; this branch changes only which booth address is framed, not this layout or wording. Left as a separate follow-up"
+ },
+ "look": {
+  "by": "gemini",
+  "author": "claude",
+  "verdict": "FIX",
+  "notes": [
+   "p1-phone.png: Mixed language in the middle of the page, where the message is in lowercase English (\"log in first, or open this on the PC itself\") while the buttons are in Thai.",
+   "p1-desk.png: Mixed language in the middle of the page, where the message is in lowercase English while the top-left and center buttons are in Thai.",
+   "p1-phone.png: The center message asks the visitor to log in first, but no log-in button is shown—only a retry button directly below it and a back button at the top.",
+   "p1-desk.png: The center message asks the visitor to log in first, but no log-in button is shown—only a retry button directly below it and a back button at the top.",
+   "p1-phone.png: At the top left, the \"...\" button beside the back pill is stretched vertically into a taller oval, so its top and bottom edges do not line up with the adjacent button.",
+   "p1-desk.png: At the top left, the back and \"...\" buttons sit far inset from the left edge without a header bar, and the message sits near the top quarter leaving a large empty dark area below it.",
+   "p1-phone.png: The message and retry button sit high up with a large empty dark area covering most of the lower screen, and the unlabeled \"...\" button at the top is unclear."
+  ],
+  "shots": "1b70b974fd1fa94e",
+  "at": "2026-12-25T17:03:19+07:00"
+ },
+ "rounds": 1
+}

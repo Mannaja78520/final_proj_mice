@@ -255,7 +255,11 @@ class AppRoutes:
                                        if _hub.partner_launch.answers(screen) else "", "error":
                                        "This opens on the PC it runs on. Use that PC's screen."})
             home = "http://127.0.0.1:%d" % _hub.PORT
-            return self.send_json({"ok": True, "home": home, "open": "%s/api/partners/go?t=%s"
+            # A booth set up without its TV listener: the page must not frame it.
+            screen = (entry.get("screen") or "") if public else ""
+            return self.send_json({"ok": True, "home": home,
+                                   "screen_up": bool(screen) and _hub.partner_launch.answers(screen),
+                                   "open": "%s/api/partners/go?t=%s"
                                    % (home, partner_enter.TICKETS.make(pid, which))})
 
         if path == "/api/partners/go" and method == "GET":

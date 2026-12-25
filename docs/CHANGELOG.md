@@ -126,6 +126,10 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Problem:* with face recognition on for the FHD Camera, the face watcher opened the same camera twice and used twice the work.
   - *Method:* when the config already lists the PC camera, the first local camera of the Hub list is not added a second time.
   - *By:* 2026-12-25 03:35 claude - found on the real laptop and fixed
+- Play screen: a booth without its TV port no longer shows a blank page — `hub`
+  - *Problem:* the play screen framed the booth's TV port even when nothing listened there.
+  - *Method:* the hub says whether that port answers; without it the page shows the booth itself.
+  - *By:* 2026-12-25 16:50 claude - Play screen: a booth without its TV port no longer shows a blank page
 
 ## 2026-12-24
 
