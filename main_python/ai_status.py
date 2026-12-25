@@ -31,14 +31,15 @@ MODELS = re.compile(r"\b(?:gpt-\d[\w.-]*(?: (?:sol|luna|astra|terra))?|"
 def eta_end(value):
     """When an `ETA:` line says the work should be finished (the later end of a range), or None.
 
-    Reads "2026-12-26 01:00", "2026-12-25 23:30-01:00" (past midnight) and an optional +07:00 zone.
+    Reads "2026-12-26 01:00", "2026-12-25 23:30-01:00" (past midnight) and an optional Z, UTC or +07:00 zone.
+    Anything else on the line is refused, so a wrong time is never read as a right one.
     """
     match = re.match(r"\s*(\d{4})-(\d{2})-(\d{2})[ T]+(\d{1,2}):(\d{2})(?:\s*-\s*(\d{1,2}):(\d{2}))?"
-                     r"(?:\s*([+-])(\d{2}):?(\d{2}))?", value or "")
+                     r"(?:\s*(?:(Z|UTC)|([+-])(\d{2}):?(\d{2})))?\s*$", value or "")
     if not match:
         return None
-    year, month, day, hour, minute, end_hour, end_minute, sign, zone_hour, zone_minute = match.groups()
-    offset = (int(zone_hour) * 60 + int(zone_minute)) * (-1 if sign == "-" else 1) if sign else 7 * 60
+    year, month, day, hour, minute, end_hour, end_minute, utc, sign, zone_hour, zone_minute = match.groups()
+    offset = (int(zone_hour) * 60 + int(zone_minute)) * (-1 if sign == "-" else 1) if sign else (0 if utc else 7 * 60)
     try:
         zone = timezone(timedelta(minutes=offset))
         first = datetime(int(year), int(month), int(day), int(hour), int(minute), tzinfo=zone)

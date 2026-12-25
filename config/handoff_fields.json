@@ -31,7 +31,7 @@
       "format": "sha"
     },
     "Plan": {},
-    "ETA": {},
+    "ETA": {"format": "eta"},
     "Late": {},
     "Output": {},
     "Queue": {

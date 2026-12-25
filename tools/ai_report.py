@@ -81,14 +81,17 @@ def report(tasks, events, records, stale, hours, now, machine):
     def fresh(t):
         return (t.get("updated") or 0) >= since.timestamp()
 
+    def late_first(rows):
+        return sorted(rows, key=lambda r: not r["overdue"])
+
     def event_row(e):
         return {"at": e[0].isoformat(timespec="seconds"), "kind": e[1], "what": e[2][:200]}
 
     return {
         "made": now.isoformat(timespec="seconds"), "hours": hours, "machine": machine,
-        "working": [task_row(t) for t in tasks if t.get("state") == "working"],
+        "working": late_first(task_row(t) for t in tasks if t.get("state") == "working"),
         # Old task files stay "blocked" for weeks: list the ones touched in the window, count the rest.
-        "blocked": [task_row(t) for t in tasks if t.get("state") == "blocked" and fresh(t)][:LIMIT_ROWS],
+        "blocked": late_first(task_row(t) for t in tasks if t.get("state") == "blocked" and fresh(t))[:LIMIT_ROWS],
         "blocked_older": sum(1 for t in tasks if t.get("state") == "blocked" and not fresh(t)),
         "failed": [record_row(r) for r in recent if r.get("outcome") == "failed"][-LIMIT_ROWS:],
         "stopped": [event_row(e) for e in events if e[1] in BROKEN_EVENTS][-LIMIT_ROWS:],
