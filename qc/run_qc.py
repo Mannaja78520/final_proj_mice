@@ -9,6 +9,8 @@
     python qc/run_qc.py --windows-only   the checks CI leaves out of the Linux shards (qc_speed.json)
     python qc/run_qc.py --pc-only        the checks that prove more on the user's PC than on any CI machine
     python qc/run_qc.py --list       what is covered today
+    python qc/run_qc.py --changed --again   run even if these files already passed (else a
+                                     named or --changed set that passed under 6 h ago is not repeated)
     python qc/run_qc.py --help       this text (runs nothing)
 
 Run a named or --changed set of small checks any time: it does not wait for another
@@ -40,6 +42,7 @@ import qc as F  # noqa: E402
 import check_pool  # noqa: E402
 import jobguard  # noqa: E402
 import nopop_guard  # noqa: E402
+import passcache  # noqa: E402
 sys.path.insert(0, str(CODE / "tools"))
 import polite  # noqa: E402
 
@@ -76,17 +79,9 @@ def tree_fingerprint():
             continue
         # The receipt itself, and files the RUNNING system writes, are not
         # source: including them would invalidate every receipt immediately.
-        if f.name in (".qc-receipt.json", "last_timing.json", "last_progress.json", "promt.md", "PLAN.html",
-                      "settings_shared.json", "hub_auth.json",
-                      "hub_password.txt", "faces_login.json", "faces_keep.json",
-                      "BRIDGE.md", "HANDOVER.md",
-                      "plan_state.js", "system_integral.html", "system_integral_state.js"):
-            continue
-        # PATCHES.md is the INDEX of those snapshots (the snapshots themselves
-        # are already skipped, above). Saving one is the last step of every web
-        # change, so hashing this line threw away the twelve-minute run that had
-        # just gone green and made the gate run twice for no new information.
-        if f.name == "PATCHES.md":
+        # (PATCHES.md is only the index of saved snapshots.) The list is shared
+        # with the rerun cache, qc/lib/passcache.py.
+        if f.name in passcache.VOLATILE:
             continue
         # Private runtime output, not an input: the real-CAD check rewrites it.
         # .local/ and scratch/ above likewise hold generated PC data/evidence.
@@ -569,6 +564,19 @@ def main(argv):
         wanted = [(f, m) for f, m in wanted if f.stem in mine]
 
     failed_checks = []
+    passed = {}                  # stem -> assertions passed, for the rerun cache
+    # the same checks on the same files already passed: say so instead of running them
+    # (user 2026-12-25, time). Never for the full suite, which writes the receipt.
+    cache_key = None if os.environ.get("CI") else passcache.key(CODE)
+    if wanted and not broken and not full_run and passcache.eligible(argv):
+        got = passcache.covered(CODE, cache_key, [f.stem for f, _m in wanted])
+        if got:
+            if opened_log:
+                Path(opened_log).unlink(missing_ok=True)
+            print("%sQC PASS%s  %d passed, 0 failed in %.1fs (not run again: same files passed at %s;"
+                  " --again to force)" % (G, D, got[0], time.time() - t_all,
+                                          time.strftime("%H:%M", time.localtime(got[1]))), flush=True)
+            return 0
 
     def report(f, mod, case_results, secs, crash, printed):
         """Print one check's block and count it. Same output, either path."""
@@ -611,6 +619,8 @@ def main(argv):
             failures.append("%s / asserted nothing" % getattr(mod, "TITLE", f.stem))
         if n_fail:
             failed_checks.append(f.stem)
+        else:
+            passed[f.stem] = len([1 for g, _l, _d in case_results if g])
         print("   %s%d ok, %d failed, %.1fs%s"
               % (G if not n_fail else R,
                  len([1 for g, _l, _d in case_results if g]), n_fail, secs, D))
@@ -831,6 +841,8 @@ def main(argv):
     print("%s%s%s  %d passed, %d failed in %.1fs"
           % (G if ok else R, "QC PASS" if ok else "QC FAIL", D,
              total_pass, total_fail, time.time() - t_all))
+    if ok:                       # a check that needed a second try is not remembered
+        passcache.record(CODE, cache_key, {k: v for k, v in passed.items() if k not in flaky})
     # A receipt only for a FULL green run: a filtered or --quick run has not
     # seen everything, so promote must not be allowed to trust it.
     if ok and full_run:
