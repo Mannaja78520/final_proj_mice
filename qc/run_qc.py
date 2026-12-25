@@ -78,7 +78,8 @@ def tree_fingerprint():
         # source: including them would invalidate every receipt immediately.
         if f.name in (".qc-receipt.json", "last_timing.json", "last_progress.json", "promt.md", "PLAN.html",
                       "settings_shared.json", "hub_auth.json",
-                      "hub_password.txt", "faces_login.json", "BRIDGE.md", "HANDOVER.md",
+                      "hub_password.txt", "faces_login.json", "faces_keep.json",
+                      "BRIDGE.md", "HANDOVER.md",
                       "plan_state.js", "system_integral.html", "system_integral_state.js"):
             continue
         # PATCHES.md is the INDEX of those snapshots (the snapshots themselves

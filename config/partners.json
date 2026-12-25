@@ -197,6 +197,11 @@
                        "people": "people", "facesNow": "faces_now",
                        "unknownNow": "unknown_now", "codename": "codename" },
       "zoneNames": { "path": "/api/zones/names", "method": "get" },
+      // "Who is playing?": the people at a place with a small face picture (and
+      // the admin's on/off and wait time for that place), then what was picked.
+      "zonePlayers": { "path": "/api/zones/players", "method": "get",
+                       "query": "zone={zone}&seconds={seconds}", "maxSeconds": 60 },
+      "zonePlays": { "path": "/api/zones/plays", "method": "post" },
       // One person, in any of the answers above, the feed and history.
       "person": { "who": "name", "first": "first_name", "id": "participant_id",
                   "status": "status", "matched": "matched", "callAs": "call_as",

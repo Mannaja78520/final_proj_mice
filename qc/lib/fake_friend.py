@@ -71,6 +71,15 @@ class FakeFriend:
                  "call_as": "พี่บอส", "codename": ""},
                 {"status": "unknown", "codename": "Amber-Otter-001"}],
             "Door": []}
+        # "Who is playing?": their answer for a place, with a real name and a
+        # web address slipped in to prove neither is passed on.
+        self.picker = {"enabled": True, "timeout_s": 90}
+        self.players = [
+            {"id": "a1", "codename": "Amber-Otter", "name": "Boss Somchai",
+             "photo": "data:image/jpeg;base64,AAAA", "closest": True, "publish": True},
+            {"id": "a2", "codename": "Blue-Fox", "photo": "http://example.test/x.jpg",
+             "closest": False, "publish": False}]
+        self.plays = []                 # every start/end that arrived
         fake = self
 
         class H(BaseHTTPRequestHandler):
@@ -107,6 +116,9 @@ class FakeFriend:
                     if "zones" in fake.offers:
                         paths["/api/zones/present"] = {"get": {"parameters": []}}
                         paths["/api/zones/names"] = {"get": {"parameters": []}}
+                    if "players" in fake.offers:
+                        paths["/api/zones/players"] = {"get": {"parameters": []}}
+                        paths["/api/zones/plays"] = {"post": {"requestBody": {}}}
                     return self._send({"openapi": "3.1.0", "paths": paths})
                 if u.path == "/api/health":
                     return self._send({"status": "ok"})
@@ -129,6 +141,10 @@ class FakeFriend:
                                        "unknown_now": sum(1 for p in people
                                                           if p["status"] != "matched"),
                                        "people": people})
+                if u.path == "/api/zones/players" and "players" in fake.offers:
+                    zone = (parse_qs(u.query).get("zone") or [""])[0]
+                    return self._send({"zone": zone, "picker": fake.picker,
+                                       "people": fake.players if zone == "Central hall" else []})
                 if u.path == "/api/node/status":
                     return self._send({"nodes": [{"node_id": "kiosk-1", "online": True,
                                                   "camera_label": "Front desk"}]})
@@ -167,6 +183,12 @@ class FakeFriend:
                     return self._send({"kept": True, "faces": [
                         dict(f, codename="Amber-Otter-%03d" % i)
                         for i, f in enumerate(fake.look_faces)]})
+                if u.path == "/api/zones/plays" and "players" in fake.offers:
+                    fake.calls.append(("POST", u.path, {}))
+                    if not self._authed():
+                        return self._send({"detail": "Not authenticated"}, 401)
+                    fake.plays.append(json.loads(body.decode("utf-8")))
+                    return self._send({"ok": True})
                 fake.calls.append(("POST", u.path, {"bytes": len(body)}))
                 return self._send({"detail": "Not Found"}, 404)
 

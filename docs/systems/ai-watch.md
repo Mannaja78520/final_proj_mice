@@ -40,7 +40,7 @@ PC helper (user 2026-10-29): watches Codex, Gemini and Claude logs for a usage l
 - `tools/limitwatch/planner.py` - Split a long task once into small tasks, each for its own short AI session (user 2026-12-11).  [Planner]
 - `tools/limitwatch/quota.py` - Read-only, config-driven AI quota readers (user 2026-12-10).  [QuotaBucket, AgentQuota, QuotaReader]
 - `tools/limitwatch/reset_time.py` - Read the reset time out of a usage-limit message.  [ResetClock]
-- `tools/limitwatch/review_gate.py` - No hard task merges before an AI of another vendor has read its change (user 2026-12-23).  [ReviewGate]
+- `tools/limitwatch/review_gate.py` - No hard task merges before another AI has read its change (user 2026-12-23, 2026-12-25).  [ReviewGate]
 - `tools/limitwatch/roles.py` - Task roles (config/ai_roles.json): the tier and the short extra prompt of a task that has a Role: line.  [Roles]
 - `tools/limitwatch/share.py` - Pure quota-surplus ranking for sharing work across AIs before resets (user 2026-12-24).
 - `tools/limitwatch/sources.py` - Where each AI writes its limit notice, read incrementally (only new bytes).  [LimitHit, Source, ClaudeTranscript, CodexRollout, TextLog]

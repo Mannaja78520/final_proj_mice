@@ -151,6 +151,8 @@ GATED_POST = {
     "/api/faces/rules",
     # Where guests' face photos are copied to (Sheet/Drive backup): admin only.
     "/api/faces/backup",
+    # Whether the face app may keep pictures from a camera: privacy, admin only.
+    "/api/faces/keep",
     "/api/flash",         # GET reports progress, POST starts a reflash
     # Voice endpoints: asked 2026-09-14 to require login first before doing anything
     "/api/voice/start",
