@@ -265,6 +265,7 @@ body.adv .not-adv{display:none}
 .addvoice{margin:var(--sp-3) 0;border:1px solid var(--line);border-radius:var(--r-md);padding:0 var(--sp-3)}
 .addvoice[open]{padding-bottom:var(--sp-3)}
 .addvoice summary{cursor:pointer;min-height:40px;display:flex;align-items:center;font-weight:600}
+#gvoice .mini{overflow-wrap:anywhere}
 .gvswitch{display:flex;align-items:center;gap:var(--sp-2);min-height:40px;cursor:pointer}
 .addvoice audio{width:100%;max-width:420px}
 .addvoice input[type=file]{max-width:100%;min-width:0}
@@ -3947,9 +3948,6 @@ const _VoiceApp = class _VoiceApp extends (typeof MICE !== "undefined" && MICE.A
       this.$("gvLive").checked = s.live;
       this.$("gvNames").checked = s.names;
       this.$("gvPaid").checked = s.paid;
-      this.$("gvNames").onchange = this.$("gvPaid").onchange = () => {
-      };
-      this.$("gvNames").onchange();
       this.$("gvHow").textContent = got.chosen ? "" : "To use it, pick Google for speaking above and press Save choices.";
     }
     this.$("gvStop").hidden = !p.running;
@@ -4619,11 +4617,11 @@ if (document.readyState === "loading") {
            this service, and not in an app that children are likely to use.
            Think about who will talk to the robot first.</p>
         <p class="mini" id="gvHow"></p>
-        <div class="field"><span>Voice</span><select id="gvVoice"></select></div>
-        <div class="field"><span>Sounds like</span><select id="gvGender">
-          <option value="female">a woman</option><option value="male">a man</option></select></div>
-        <div class="field"><span>How to speak</span>
-          <input id="gvStyle" maxlength="200" placeholder="warm, cheerful"></div>
+        <label class="field"><span>Voice</span><select id="gvVoice"></select></label>
+        <label class="field"><span>Sounds like</span><select id="gvGender">
+          <option value="female">a woman</option><option value="male">a man</option></select></label>
+        <label class="field"><span>How to speak</span>
+          <input id="gvStyle" maxlength="200" placeholder="warm, cheerful"></label>
         <label class="gvswitch"><input type="checkbox" id="gvLive"> Speak new answers live</label>
         <p class="mini">Off: only lines made ahead are spoken. Other answers
            appear as text. Replies leave out the visitor's name, and face

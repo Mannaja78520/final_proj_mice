@@ -3540,9 +3540,6 @@ static SAMPLES = {
     this.$("gvLive").checked = s.live;
     this.$("gvNames").checked = s.names;
     this.$("gvPaid").checked = s.paid;
-    this.$("gvNames").onchange = this.$("gvPaid").onchange = () => {
-    };
-    this.$("gvNames").onchange();
     this.$("gvHow").textContent = got.chosen ? ""
       : "To use it, pick Google for speaking above and press Save choices.";
   }
