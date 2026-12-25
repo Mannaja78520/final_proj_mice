@@ -1,0 +1,151 @@
+{
+ "taken": "2026-12-25T09:37:04+07:00",
+ "screens": {
+  "apps/voice/app.js": "7dbba658d6e065ed",
+  "apps/voice/help/en.html": "2a85d9da61e93ef3",
+  "apps/voice/help/ja.html": "a9e0746a0368c6c5",
+  "apps/voice/help/th.html": "daa51d571cc76db0",
+  "apps/voice/help/zh.html": "4711810deea5ce38",
+  "apps/voice/index.html": "8ec957cfb3fd5f0d",
+  "apps/voice/index.template.html": "12b2c2a9af275fd3",
+  "apps/voice/style.css": "6b0c4521b4763d50"
+ },
+ "shots": [
+  {
+   "name": "p1-phone",
+   "page": "/app/voice/|eval:(function(){var d=document.getElementById(\"addVoice\");for(var e=d;e;e=e.parentElement){e.hidden=false;if(e.tagName===\"DETAILS\")e.open=true}document.getElementById(\"importReview\").hidden=false;document.getElementById(\"importWarn\").innerHTML=\"<li>There may be more than one person. Only the voice heard most was kept.</li>\";d.scrollIntoView()})()|wait:800",
+   "w": 390,
+   "sha": "9932240496b8beee",
+   "overflow": false,
+   "blank": false,
+   "errors": [
+    "console: Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+   ]
+  },
+  {
+   "name": "p1-desk",
+   "page": "/app/voice/|eval:(function(){var d=document.getElementById(\"addVoice\");for(var e=d;e;e=e.parentElement){e.hidden=false;if(e.tagName===\"DETAILS\")e.open=true}document.getElementById(\"importReview\").hidden=false;document.getElementById(\"importWarn\").innerHTML=\"<li>There may be more than one person. Only the voice heard most was kept.</li>\";d.scrollIntoView()})()|wait:800",
+   "w": 1280,
+   "sha": "a692217a04378e6e",
+   "overflow": false,
+   "blank": false,
+   "errors": [
+    "console: Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+   ]
+  },
+  {
+   "name": "p2-phone",
+   "page": "/app/voice/help/en.html",
+   "w": 390,
+   "sha": "f7c2db94d09b959e",
+   "overflow": false,
+   "blank": false,
+   "errors": []
+  },
+  {
+   "name": "p2-desk",
+   "page": "/app/voice/help/en.html",
+   "w": 1280,
+   "sha": "8c5bcb88f450e2c2",
+   "overflow": false,
+   "blank": false,
+   "errors": []
+  },
+  {
+   "name": "p3-phone",
+   "page": "/app/voice/help/th.html",
+   "w": 390,
+   "sha": "7724afd47bd6a15b",
+   "overflow": false,
+   "blank": false,
+   "errors": []
+  },
+  {
+   "name": "p3-desk",
+   "page": "/app/voice/help/th.html",
+   "w": 1280,
+   "sha": "ee3cb4d4ccf20794",
+   "overflow": false,
+   "blank": false,
+   "errors": []
+  },
+  {
+   "name": "p4-phone",
+   "page": "/app/voice/help/ja.html",
+   "w": 390,
+   "sha": "c234699ea2548bb7",
+   "overflow": false,
+   "blank": false,
+   "errors": []
+  },
+  {
+   "name": "p4-desk",
+   "page": "/app/voice/help/ja.html",
+   "w": 1280,
+   "sha": "c622b4e527896e57",
+   "overflow": false,
+   "blank": false,
+   "errors": []
+  },
+  {
+   "name": "p5-phone",
+   "page": "/app/voice/help/zh.html",
+   "w": 390,
+   "sha": "b45ac906fede666f",
+   "overflow": false,
+   "blank": false,
+   "errors": []
+  },
+  {
+   "name": "p5-desk",
+   "page": "/app/voice/help/zh.html",
+   "w": 1280,
+   "sha": "4986e511b64c7820",
+   "overflow": false,
+   "blank": false,
+   "errors": []
+  }
+ ],
+ "machine": [
+  "p1-phone: console: Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
+  "p1-desk: console: Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+ ],
+ "answers": {
+  "p1-phone: console: Failed to load resource: the server responded with a status of 503 (Service Unavailable)": "Expected: the demo hub has no voice helper, so its voice calls answer 503.",
+  "p1-desk: console: Failed to load resource: the server responded with a status of 503 (Service Unavailable)": "Expected: the demo hub has no voice helper, so its voice calls answer 503.",
+  "p1-desk: the left menu (พูดคุย, คำตอบ, เสียงพูด…) starts far down the page, next to \"เพิ่มเสียงจากไฟล์\". Above it, the left column is a big empty gap of about 450 px.": "Existing Voice page layout (side menu centres next to a tall panel), not changed by this branch.",
+  "p1-phone / p1-desk: The browser's own file button reads \"Choose File / No file chosen\" in English. The rest of the page is in Thai.": "The file button text is drawn by the browser in the browser's own language; the page cannot set it.",
+  "p1-phone / p1-desk: Under \"เสียงที่เพิ่มจากไฟล์\" (voices added from a file) there is nothing at all. There is no \"no voices yet\" message, so it looks broken.": "With the helper off the list is not loaded in this picture; with the helper the page shows No voice has been added yet or the reason (app.js listImports).",
+  "p1-phone / p1-desk: The heading \"ความเร็ว\" (speed) has nothing under it. Several dropdowns (สำหรับภาษา, เสียง, ความเร็ว, ระดับเสียง, ภาษาหลัก) are blank with no placeholder text. The empty fields look like normal content.": "Those fields are filled by the voice helper, which the demo hub does not run; not changed by this branch.",
+  "p1-desk: The two checkboxes \"พูดคำตอบออกเสียง\" and \"ตอบเร็วขึ้นด้วยเสียงที่ติดตั้งในเครื่องนี้\" sit on one line and run together, so they read as one sentence. On phone they are on separate lines.": "Existing checkbox layout, not changed by this branch.",
+  "p2/p3/p4/p5 (phone and desk): A \"new\" tag runs straight into the end of headings with no space: \"itselfnew\", \"typingnew\", \"Excelnew\", \"ตัวช่วยเริ่มเองใหม่\", \"起動新\", \"启动新\".": "Existing Help page tag styling, not changed by this branch.",
+  "p2-desk / p3-desk / p4-desk / p5-desk: Pictures in Help are broken. Only alt text shows (\"Voice Chat Box\", \"Set up the speaking voice\", and the same in each language).": "Help pictures are captured separately on the real hub; the demo hub has none. Not changed by this branch.",
+  "p3-desk / p4-desk / p5-desk: Some text stays in English inside the Thai, Japanese and Chinese Help, for example \"code/apps/voice · served at /app/voice/\" and \"Load the AI, Unload the AI\" in Thai. The Help pages are plain unstyled text, which looks unfinished next to the styled Voice page.": "Existing Help text; the new bullet is fully translated in all four languages.",
+  "p1-desk.png: big empty hole on the left; the side menu (พูดคุย, คำตอบ, ...) starts about halfway down the page instead of at the top beside the first box": "Not from this change: the side menu is centred beside the tall panel on main already; this PR adds only the add-voice box.",
+  "p1-phone.png: in the \"add a voice from a file\" box, a dead 0:00 / 0:00 player and the warning \"อาจมีมากกว่าหนึ่งคน\" (may be more than one person) show although no file is chosen; same in p1-desk.png": "Caused by the look script: it forces the review part visible to picture it. The page keeps it hidden until a file has been checked.",
+  "p1-desk.png: many dropdowns are completely blank (language, voice, speed, pitch, main language) with no \"loading\" or \"not available\" text in them; same in p1-phone.png": "Demo hub has no voice helper, so lists cannot be read; the card at the top says so and offers Start.",
+  "p1-desk.png: the headings \"ความเร็ว\" and \"เสียงที่เพิ่มจากไฟล์\" have nothing under them, not even a \"none yet\" line; same in p1-phone.png": "Same cause: the helper is off in the demo; the list line appears once the request answers (a refused connection takes about 2 s on Windows).",
+  "p1-phone.png: the file picker says \"Choose File / No file chosen\" in English on a Thai page; same in p1-desk.png": "The file picker button text comes from the browser language, the page cannot set it; the field label is translated.",
+  "p2-desk.png: broken picture icons at \"Voice Chat Box\" and \"Set up the speaking voice\"; the same two are broken in p3-desk.png, p4-desk.png and p5-desk.png": "Help pictures are not part of this change.",
+  "p2-desk.png: the word \"new\" is stuck to the headings (\"itselfnew\", \"typingnew\", \"Excelnew\", \"cameranew\"); p3-desk.png, p4-desk.png and p5-desk.png also show an English \"new\" stuck to translated headings": "The new badge on help headings comes from the shared help builder, not from this change.",
+  "p2-desk.png: the help looks like a plain unstyled page, with text running edge to edge, a dense technical paragraph before the title, and \"Point 1\" followed by \"Point 3\" with no Point 2; same in p3-desk.png, p4-desk.png and p5-desk.png": "Help page layout is the existing shared template; this change adds one section to it."
+ },
+ "look": {
+  "by": "claude",
+  "author": "claude",
+  "verdict": "FIX",
+  "notes": [
+   "p1-desk.png: big empty hole on the left; the side menu (พูดคุย, คำตอบ, ...) starts about halfway down the page instead of at the top beside the first box",
+   "p1-phone.png: in the \"add a voice from a file\" box, a dead 0:00 / 0:00 player and the warning \"อาจมีมากกว่าหนึ่งคน\" (may be more than one person) show although no file is chosen; same in p1-desk.png",
+   "p1-desk.png: many dropdowns are completely blank (language, voice, speed, pitch, main language) with no \"loading\" or \"not available\" text in them; same in p1-phone.png",
+   "p1-desk.png: the headings \"ความเร็ว\" and \"เสียงที่เพิ่มจากไฟล์\" have nothing under them, not even a \"none yet\" line; same in p1-phone.png",
+   "p1-phone.png: the file picker says \"Choose File / No file chosen\" in English on a Thai page; same in p1-desk.png",
+   "p2-desk.png: broken picture icons at \"Voice Chat Box\" and \"Set up the speaking voice\"; the same two are broken in p3-desk.png, p4-desk.png and p5-desk.png",
+   "p2-desk.png: the word \"new\" is stuck to the headings (\"itselfnew\", \"typingnew\", \"Excelnew\", \"cameranew\"); p3-desk.png, p4-desk.png and p5-desk.png also show an English \"new\" stuck to translated headings",
+   "p2-desk.png: the help looks like a plain unstyled page, with text running edge to edge, a dense technical paragraph before the title, and \"Point 1\" followed by \"Point 3\" with no Point 2; same in p3-desk.png, p4-desk.png and p5-desk.png"
+  ],
+  "shots": "5acbe5aa758af5aa",
+  "at": "2026-12-25T09:39:35+07:00"
+ },
+ "rounds": 3
+}
