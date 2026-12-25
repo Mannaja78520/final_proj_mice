@@ -89,6 +89,8 @@ class SightLog:
         near = not rule["size"] or bool(box and box[3] - box[1] >= rule["size"])
         with self._lock:
             if box and known:
+                self._named = {k: v for k, v in self._named.items()
+                               if abs((stamp - v[0]).total_seconds()) <= SAME_SPOT_SECONDS}
                 self._named[(camera, who)] = (stamp, box)
             elif box and any(
                     cam == camera and abs((stamp - at).total_seconds()) <= SAME_SPOT_SECONDS

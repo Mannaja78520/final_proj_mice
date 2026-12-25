@@ -1,18 +1,18 @@
 {
- "taken": "2026-12-25T17:56:47+07:00",
+ "taken": "2026-12-25T18:12:53+07:00",
  "screens": {
   "apps/faces/help/en.html": "a95bde7215bee02e",
   "apps/faces/help/ja.html": "90db8ec5226c1f63",
   "apps/faces/help/th.html": "2eed198d7249ae31",
   "apps/faces/help/zh.html": "d8a93ebd955f1201",
-  "apps/faces/index.html": "4d2bcf3282643f9a"
+  "apps/faces/index.html": "ddd02220932f22f3"
  },
  "shots": [
   {
    "name": "p1-phone",
    "page": "/app/faces/#seen|wait:3500",
    "w": 390,
-   "sha": "700eda202da8eaa3",
+   "sha": "787bd555dc8a1e01",
    "overflow": false,
    "blank": false,
    "errors": []
@@ -21,7 +21,7 @@
    "name": "p1-desk",
    "page": "/app/faces/#seen|wait:3500",
    "w": 1280,
-   "sha": "ffd224c91bc99adc",
+   "sha": "597554d2531041f4",
    "overflow": false,
    "blank": false,
    "errors": []
@@ -100,14 +100,28 @@
   }
  ],
  "machine": [],
- "answers": {},
+ "answers": {
+  "p2-desk.png: Every section heading has \"new\" joined straight onto the last word with no space or visual separation (\"Running alone or sharing a cameranew\", \"Games and photobooths at one placenew\", \"Face pictures from a cameranew\", \"Who was seen, and whennew\", \"Look at who was seennew\"), making them read like typos.": "Help files are fragments: the hub's Help window adds the style and draws the small new badge; the shooter opened the raw file. Same on main, not changed here.",
+  "p2-phone.png: Section headings also merge into \"new\" with no space (\"Face pictures from a cameranew\", \"Who was seen, and whennew\"), and the page renders as plain unstyled serif text tight against the edges.": "Help files are fragments: the hub's Help window adds the style and draws the small new badge; the shooter opened the raw file. Same on main, not changed here.",
+  "p3-desk.png: Every Thai section heading has untranslated English \"new\" stuck onto the end with no space (such as \"รูปใบหน้าจากกล้องnew\" and \"ดูว่าใครถูกเห็นบ้างnew\"), and \"Places and linked apps\" is left in English inside the Thai paragraph.": "Help files are fragments: the hub's Help window adds the style and draws the small new badge; the shooter opened the raw file. Same on main, not changed here.",
+  "p4-desk.png: Every Japanese section heading has untranslated English \"new\" stuck onto the end with no space (such as \"カメラの顔写真new\" and \"検出した人を見るnew\"), and \"Places and linked apps\" is left in English inside the Japanese paragraph.": "Help files are fragments: the hub's Help window adds the style and draws the small new badge; the shooter opened the raw file. Same on main, not changed here.",
+  "p5-desk.png: Every Chinese section heading has untranslated English \"new\" stuck onto the end with no space (such as \"来自摄像头的人脸照片new\" and \"查看看到了谁new\"), and \"Places and linked apps\" is left in English inside the Chinese paragraph.": "Help files are fragments: the hub's Help window adds the style and draws the small new badge; the shooter opened the raw file. Same on main, not changed here.",
+  "p2-desk.png: Across the desktop Help pages (p2-desk.png, p3-desk.png, p4-desk.png, p5-desk.png), the text appears completely unstyled in default serif font stretching almost edge-to-edge across the full 1280 px width, making long paragraphs hard to read; the same unstyled layout and glued English \"new\" headings also appear on p3-phone.png, p4-phone.png, and p5-phone.png.": "Help files are fragments: the hub's Help window adds the style and draws the small new badge; the shooter opened the raw file. Same on main, not changed here."
+ },
  "look": {
   "by": "gemini",
   "author": "claude",
-  "verdict": "GOOD",
-  "notes": [],
-  "shots": "2eab8f426c749683",
-  "at": "2026-12-25T17:58:54+07:00"
+  "verdict": "FIX",
+  "notes": [
+   "p2-desk.png: Every section heading has \"new\" joined straight onto the last word with no space or visual separation (\"Running alone or sharing a cameranew\", \"Games and photobooths at one placenew\", \"Face pictures from a cameranew\", \"Who was seen, and whennew\", \"Look at who was seennew\"), making them read like typos.",
+   "p2-phone.png: Section headings also merge into \"new\" with no space (\"Face pictures from a cameranew\", \"Who was seen, and whennew\"), and the page renders as plain unstyled serif text tight against the edges.",
+   "p3-desk.png: Every Thai section heading has untranslated English \"new\" stuck onto the end with no space (such as \"รูปใบหน้าจากกล้องnew\" and \"ดูว่าใครถูกเห็นบ้างnew\"), and \"Places and linked apps\" is left in English inside the Thai paragraph.",
+   "p4-desk.png: Every Japanese section heading has untranslated English \"new\" stuck onto the end with no space (such as \"カメラの顔写真new\" and \"検出した人を見るnew\"), and \"Places and linked apps\" is left in English inside the Japanese paragraph.",
+   "p5-desk.png: Every Chinese section heading has untranslated English \"new\" stuck onto the end with no space (such as \"来自摄像头的人脸照片new\" and \"查看看到了谁new\"), and \"Places and linked apps\" is left in English inside the Chinese paragraph.",
+   "p2-desk.png: Across the desktop Help pages (p2-desk.png, p3-desk.png, p4-desk.png, p5-desk.png), the text appears completely unstyled in default serif font stretching almost edge-to-edge across the full 1280 px width, making long paragraphs hard to read; the same unstyled layout and glued English \"new\" headings also appear on p3-phone.png, p4-phone.png, and p5-phone.png."
+  ],
+  "shots": "f9113356b69a6674",
+  "at": "2026-12-25T18:14:36+07:00"
  },
- "rounds": 2
+ "rounds": 3
 }

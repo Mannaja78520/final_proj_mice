@@ -124,6 +124,8 @@ def run(t):
         t.ok(log.see("gate", away, "2026-12-25T12:05:00", "look"),
              "and so is a stranger there later")
 
+    over_http(t, m)
+
     import io
     import friend_api
     said = {"kept": False, "faces": [
@@ -140,3 +142,47 @@ def run(t):
         friend_api.urllib.request.urlopen = real
     t.eq((state, sorted(f["known"] for f in faces)), ("ok", [False, True]),
          "an unsure box of nobody is dropped; a recognised one is kept")
+
+
+def over_http(t, m):
+    """The same list through the real watcher and hub, signed out and in."""
+    import json
+    import os
+    import threading
+    from http.server import ThreadingHTTPServer
+    spec = importlib.util.spec_from_file_location("_faces_service_seen", F.CODE / "apps" / "faces" / "service.py")
+    S = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(S)
+    with tempfile.TemporaryDirectory() as tmp:
+        st = S.State("reconize")
+        st.sight_log = m.SightLog(Path(tmp) / "log")
+        st.sight_log.see("door", {"who": "Cy", "known": True}, "2026-12-25T10:00:00", "look", b"JPEG")
+        S.Handler.state = st
+        srv = ThreadingHTTPServer(("127.0.0.1", 0), S.Handler)
+        threading.Thread(target=srv.serve_forever, daemon=True).start()
+        cfg = Path(tmp) / "faces.json"
+        cfg.write_text(json.dumps({"service": "http://127.0.0.1:%d" % srv.server_port}), encoding="utf-8")
+        was = os.environ.get("MICE_FACES_CONFIG")
+        os.environ["MICE_FACES_CONFIG"] = str(cfg)
+        try:
+            base, _ = F.start_hub()
+            F.logout_qc()
+            ident = st.sight_log.recent()["items"][0]["id"].replace(" ", "%20")
+            listed, one = base + "/api/faces/sightings", base + "/api/faces/sightings/picture?id="
+            code, body = F.get(listed)
+            t.eq((code, json.loads(body).get("hidden"), "Cy" in str(body)), (200, True, False),
+                 "signed out: no names")
+            t.eq(F.get(one + ident)[0], 403, "signed out: no picture")
+            F.login(base)
+            code, body = F.get(listed)
+            t.eq((code, json.loads(body)["total"]), (200, 1), "signed in: the list")
+            t.eq((F.get(one + ident)[0], F.get(one + "nope/nope/nope")[0]), (200, 404),
+                 "signed in: the picture, and 404 for one that is not there")
+        finally:
+            F.logout_qc()
+            if was is None:
+                os.environ.pop("MICE_FACES_CONFIG", None)
+            else:
+                os.environ["MICE_FACES_CONFIG"] = was
+            srv.shutdown()
+            srv.server_close()

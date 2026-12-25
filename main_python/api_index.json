@@ -277,6 +277,22 @@
    "file": "hub_api_faces.py"
   },
   {
+   "path": "/api/faces/sightings",
+   "method": "GET",
+   "what": "",
+   "params": [],
+   "file": "hub_api_faces.py"
+  },
+  {
+   "path": "/api/faces/sightings/picture",
+   "method": "GET",
+   "what": "",
+   "params": [
+    "id"
+   ],
+   "file": "hub_api_faces.py"
+  },
+  {
    "path": "/api/faces/start",
    "method": "GET",
    "what": "",
