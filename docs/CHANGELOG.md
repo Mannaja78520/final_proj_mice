@@ -7,6 +7,10 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
 
 **Improved**
 
+- QC no longer reruns a selection that already passed on the same files — `docs`
+  - *Problem:* the same QC selection was often run again with no file changed, costing only time.
+  - *Method:* a green run remembers which checks passed on exactly these files (6 h); --again forces a run; the full suite never skips.
+  - *By:* 2026-12-26 01:13 claude - QC no longer reruns a selection that already passed on the same files
 - Camera view: the Mirror button turns blue while it is on — `camera`
   - *Problem:* a real-camera test showed the Mirror button looked the same on and off.
   - *By:* 2026-12-26 00:09 claude - Camera view: the Mirror button turns blue while it is on
