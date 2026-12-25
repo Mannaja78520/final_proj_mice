@@ -81,6 +81,15 @@ def run(t):
             t.eq(names("near", (4, 5)), ["18-00-05_engaged.txt"], "a near face does")
             t.eq(log.set_rule("near", "maybe", 3, 0)[1], 400, "an unknown choice is refused")
             t.eq(log.set_rule("near", "tag", 0, 0)[1], 400, "0 seconds is refused")
+            log.set_rule("twice", "only", 3, 0)
+            t.eq(names("twice", (0, 4)), [], "two passes 4 seconds apart are not a stay")
+            log.set_rule("two", "only", 3, 0.3)
+            for sec in range(4):   # one picture, a near stranger and a far one
+                for box in ([0, 0.1, 0.4, 0.8], [0.6, 0.1, 0.7, 0.2]):
+                    log.see("two", {"known": False, "box": box},
+                            "2026-12-25T18:00:%02d" % sec, "look")
+            t.eq(len(list((log.root / "two").rglob("*_engaged.txt"))), 1,
+                 "a far face in the same picture does not undo a near stay")
             log.set_copy_to(stay)
             t.eq((log.rule("near")["mode"], log.copy_to()), ("only", stay),
                  "saving the folder keeps the camera choices")

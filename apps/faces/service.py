@@ -510,7 +510,7 @@ class State:
             if jpeg is not None and camera not in self.kept_cameras():
                 jpeg = None
             for f in faces:
-                self.sight_log.see(camera, f, stamp, source, jpeg)
+                self.sight_log.see(camera, f, when, source, jpeg)  # `when` empty: finer than stamp
         out = []
         for f in fresh:
             ev = {"who": f.get("who") or "", "id": f.get("id") or "",

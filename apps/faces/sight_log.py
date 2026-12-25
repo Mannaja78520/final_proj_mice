@@ -27,7 +27,7 @@ GAP_SECONDS = 60.0
 MIN_FREE_BYTES = 5 * 1024 ** 3
 COPY_NAME = "MICE-cctv"
 # Out of the picture for longer than this ends one stay in front of a camera.
-STAY_BREAK_SECONDS = 5.0
+STAY_BREAK_SECONDS = 1.5
 # all = write everyone. tag = and mark who stopped to look. only = just those.
 MODES = ("all", "tag", "only")
 # size: least face height as a part of the picture height, 0 = any distance.
@@ -76,12 +76,16 @@ class SightLog:
             visit = self._last.get(key)
             first = visit is None or abs((stamp - visit["seen"]).total_seconds()) > self.gap
             if first:
-                visit = {"seen": stamp, "since": None, "engaged": False}
-            elif (stamp - visit["seen"]).total_seconds() > STAY_BREAK_SECONDS:
-                visit["since"] = None
+                visit = {"seen": stamp, "since": None, "near": stamp, "engaged": False}
             visit["seen"] = stamp
-            visit["since"] = (visit["since"] or stamp) if near else None
-            engaged = (mode != "all" and not visit["engaged"] and visit["since"] is not None
+            # A far face is not looking, and must not undo the stay of a near one:
+            # strangers share one key, and one picture can hold both.
+            if near:
+                if (visit["since"] is None
+                        or (stamp - visit["near"]).total_seconds() > STAY_BREAK_SECONDS):
+                    visit["since"] = stamp
+                visit["near"] = stamp
+            engaged = (near and mode != "all" and not visit["engaged"]
                        and (stamp - visit["since"]).total_seconds() >= rule["seconds"])
             visit["engaged"] = visit["engaged"] or engaged
             self._last[key] = visit

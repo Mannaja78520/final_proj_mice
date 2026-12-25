@@ -116,6 +116,7 @@ p.warn{color:var(--warn)}
       <h3>Who counts as stopping to look</h3>
       <p class="mini">Somebody stops to look when a camera sees their face without a break for the seconds you set. Their file ends in <b>_engaged</b>. This works for cameras that MICE looks through itself.</p>
       <div id="lList"></div>
+      <span class="statline" id="lRule" role="status" hidden></span>
     </div>
   </div>
   <div id="wSrcs" class="tech" style="margin-top:var(--sp-4)" hidden>
@@ -528,9 +529,11 @@ function showLogStore(d, saved){
 // The cameras come with the picture switches, what each one writes with the log.
 let logNames = [], logRules = null, logDrawn = "";
 function drawLogCams(){
+  if (!logNames.length) document.getElementById("lCams").hidden = true;
   if (!logRules || !logNames.length) return;
   const drawn = JSON.stringify([logNames, logRules]);
   const list = document.getElementById("lList");
+  document.getElementById("lCams").hidden = false;
   if (drawn === logDrawn || list.contains(document.activeElement)) return;
   logDrawn = drawn;
   list.textContent = "";
@@ -586,12 +589,6 @@ function drawLogCams(){
     set.append(cam, row);
     list.append(set);
   }
-  const stat = document.createElement("span");
-  stat.className = "statline";
-  stat.id = "lRule";
-  stat.setAttribute("role", "status");
-  stat.hidden = true;
-  list.append(stat);
   document.getElementById("lCams").hidden = false;
 }
 async function loadLogStore(){
