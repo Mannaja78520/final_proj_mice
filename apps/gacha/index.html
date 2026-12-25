@@ -26,6 +26,7 @@
   .tr-grid i.bad{border:2px solid currentColor}
   .tr-legend{display:flex;flex-wrap:wrap;gap:var(--sp-1) var(--sp-3);margin:var(--sp-2) 0;font-size:12px}
   .bars b{display:inline-block;height:12px;background:var(--acc);border-radius:var(--r-sm)}
+td[data-live="status"]{min-width:130px;max-width:220px;overflow-wrap:anywhere}
   /* The prize list arrives after load; without a floor the select grows and the row below it wraps onto a new line. */
   #gItem{min-width:min(380px,100%)}
   .tabbed{--tabs-hold:264px} /* height of the phone tab list, kept from the first paint */
@@ -486,13 +487,17 @@ class GachaApp extends (window.MICE && window.MICE.App ? window.MICE.App : Objec
       this.esc(k) + '</option>').join("") + '</select></td>';
   }
 
-  drawMachines() {
-    this.$("mTable").tBodies[0].innerHTML = this.S.machines.map((m, i) => {
+  liveStock(L) {
+    return L.error ? "-" : (L.stock < 0 ? "not counted" : L.stock);
+  }
+
+  // what the board says right now: stage, Hall sensor, magnets passed, and which board it is
+  liveStatus(m) {
       const L = m.live || {};
       const c = L.cfg || {};
-      let statusHtml = "";
+    let statusHtml = "";
       if (L.error) {
-        statusHtml = '<span class="tech mini danger">' + this.esc(L.error) + '</span>';
+        statusHtml = '<span class="mini danger">Not answering</span><span class="tech mini"> (' + this.esc(L.error) + ')</span>';
       } else {
         const stText = L.state === 'idle' && L.motion_result && !['done', 'idle'].includes(L.motion_result) ? L.motion_result : (STATE[L.state] || L.state || 'ready');
         const phaseBadge = L.phase ? '<span class="badge" style="background:var(--sunk);color:var(--txt);border:1px solid var(--line);padding:2px 6px;border-radius:4px;font-size:11px;margin-left:4px">' + this.esc(L.phase) + '</span>' : '';
@@ -500,13 +505,49 @@ class GachaApp extends (window.MICE && window.MICE.App ? window.MICE.App : Objec
           ? '<span style="color:var(--ok);font-weight:bold;font-size:12px">🟢 Slot sensor: slot found</span>' 
           : '<span style="color:var(--mut);font-size:12px">⚪ Slot sensor: no slot</span>';
         const pocketInfo = L.pos_known && L.pos !== undefined ? '<span style="font-size:12px;color:var(--mut)"> (P' + (L.pos + 1) + '/' + (c.slots || 4) + ')</span>' : '';
-        statusHtml = '<div><b>' + this.esc(stText) + '</b>' + phaseBadge + '</div><div>' + hallBadge + pocketInfo + (L.open === false ? ' <span class="mini danger">closed</span>' : '') + '</div>';
+        statusHtml = '<div><b>' + this.esc(stText) + '</b>' + phaseBadge + '</div><div>' + hallBadge + pocketInfo + (L.open === false ? ' <span class="mini danger">closed</span>' : '') + '</div>' +
+          (L.hits === undefined ? '' : '<div style="font-size:12px;white-space:nowrap"><span>Magnets passed</span> <b>' + this.esc(L.hits) + '</b></div>');
       }
 
+    const board = '<div class="mini"><span>Board</span> ' + this.esc(m.module || m.id) +
+      (m.at ? '<span class="tech"> &middot; ' + this.esc(m.at) + '</span>' : '') + '</div>';
+    return statusHtml + board;
+  }
+
+  // Keeps the live cells fresh without redrawing the inputs someone may be typing in.
+  async pollLive() {
+    if (this.polling || document.hidden || !this.S || !this.S.machines.length || !this.$("mTable").offsetParent) return;
+    this.polling = true;
+    try {
+      const a = await MICE.Api.get("/api/gacha", {timeout: 15000});
+      if (!a.ok) { this.stale = true; this.stat.warn("Old values shown - the hub is not answering", "GET /api/gacha"); return; }
+      if (this.stale) { this.stale = false; this.stat.ready("Live again", "GET /api/gacha"); }
+      const rows = this.$("mTable").tBodies[0].querySelectorAll("tr[data-i]");
+      rows.forEach(tr => {
+        const old = this.S.machines[tr.dataset.i];
+        const m = old && a.data.machines.find(x => x.id === old.id);
+        if (!m) return;
+        old.live = m.live; old.at = m.at;
+        const L = m.live || {};
+        const put = (k, html) => {
+          const td = tr.querySelector('[data-live="' + k + '"]');
+          if (td && td.dataset.html !== String(html)) { td.dataset.html = html; td.innerHTML = html; }
+        };
+        put("stock", this.liveStock(L));
+        put("given", L.given == null ? "-" : L.given);
+        put("status", this.liveStatus(old));
+      });
+    } finally { this.polling = false; }
+  }
+
+  drawMachines() {
+    this.$("mTable").tBodies[0].innerHTML = this.S.machines.map((m, i) => {
+      const L = m.live || {};
+      const c = L.cfg || {};
       let tr = '<tr data-i="' + i + '">' + this.cell(m.label, "label") + this.cell(m.module || m.id, "module") +
         this.cell(m.item, "item") + this.modeCell(m.mode) + this.cell(m.place, "place") + this.cell((m.near || []).join(" "), "near") +
-        '<td>' + (L.error ? "-" : (L.stock < 0 ? "not counted" : L.stock)) + '</td><td>' + (L.given == null ? "-" : L.given) + '</td>' +
-        '<td>' + statusHtml + '</td>' +
+        '<td data-live="stock">' + this.liveStock(L) + '</td><td data-live="given">' + (L.given == null ? "-" : L.given) + '</td>' +
+        '<td data-live="status">' + this.liveStatus(m) + '</td>' +
         '<td><div style="display:flex;gap:4px;flex-wrap:wrap">' +
         '<button onclick="mcmd(' + i + ',\'GSTOCK ADD \'+val(\'ballN\'))">add balls</button>' +
         '<button onclick="mcmd(' + i + ',\'GSTOCK \'+val(\'ballN\'))">set balls</button>' +
@@ -543,12 +584,30 @@ class GachaApp extends (window.MICE && window.MICE.App ? window.MICE.App : Objec
           '<div><label style="display:block;margin-bottom:2px"><b>Travel speed (50-1023):</b></label>' +
           '<input type="number" id="t_speed_' + i + '" value="' + (c.speed || 500) + '" style="width:80px"> ' +
           '<button onclick="setCfg(' + i + ',\'speed\',val(\'t_speed_' + i + '\'))">Save</button></div>' +
+          '<div><label style="display:block;margin-bottom:2px"><b>Pockets for the first dispense:</b></label>' +
+          '<input type="number" min="1" max="64" id="t_first_' + i + '" value="' + (c.first != null ? c.first : 2) + '" style="width:80px"> ' +
+          '<button onclick="setCfg(' + i + ',\'first\',val(\'t_first_' + i + '\'))">Save</button></div>' +
+          '<div><label style="display:block;margin-bottom:2px"><b>First dispense speed:</b></label>' +
+          '<input type="number" min="50" max="1023" id="t_first_speed_' + i + '" value="' + (c.first_speed != null ? c.first_speed : 320) + '" style="width:80px"> ' +
+          '<button onclick="setCfg(' + i + ',\'first_speed\',val(\'t_first_speed_' + i + '\'))">Save</button></div>' +
+          '<div><label style="display:block;margin-bottom:2px"><b>Speed up over (ms):</b></label>' +
+          '<input type="number" min="0" max="3000" id="t_accel_' + i + '" value="' + (c.accel != null ? c.accel : 300) + '" style="width:80px"> ' +
+          '<button onclick="setCfg(' + i + ',\'accel\',val(\'t_accel_' + i + '\'))">Save</button></div>' +
+          '<div><label style="display:block;margin-bottom:2px"><b>Slow down over (ms):</b></label>' +
+          '<input type="number" min="0" max="3000" id="t_decel_' + i + '" value="' + (c.decel != null ? c.decel : 250) + '" style="width:80px"> ' +
+          '<button onclick="setCfg(' + i + ',\'decel\',val(\'t_decel_' + i + '\'))">Save</button></div>' +
+          '<div><label style="display:block;margin-bottom:2px"><b>Start slowing at (% of the way):</b></label>' +
+          '<input type="number" min="0" max="100" id="t_brake_at_' + i + '" value="' + (c.brake_at != null ? c.brake_at : 70) + '" style="width:80px"> ' +
+          '<button onclick="setCfg(' + i + ',\'brake_at\',val(\'t_brake_at_' + i + '\'))">Save</button></div>' +
+          '<div><label style="display:block;margin-bottom:2px"><b>Search leg after passing (ms):</b></label>' +
+          '<input type="number" min="50" max="5000" id="t_seek_' + i + '" value="' + (c.seek != null ? c.seek : 800) + '" style="width:80px"> ' +
+          '<button onclick="setCfg(' + i + ',\'seek\',val(\'t_seek_' + i + '\'))">Save</button></div>' +
           '<div><label style="display:block;margin-bottom:2px"><b>Extra push past the slot (ms / speed):</b></label>' +
-          '<input type="number" id="t_over_' + i + '" value="' + (c.overshoot != null ? c.overshoot : 180) + '" style="width:65px"> ' +
+          '<input type="number" id="t_over_' + i + '" value="' + (c.overshoot != null ? c.overshoot : 0) + '" style="width:65px"> ' +
           '<input type="number" id="t_overspeed_' + i + '" value="' + (c.overshoot_speed || 380) + '" style="width:65px"> ' +
           '<button onclick="setCfg(' + i + ',\'overshoot\',val(\'t_over_' + i + '\'));setCfg(' + i + ',\'overshoot_speed\',val(\'t_overspeed_' + i + '\'))">Save</button></div>' +
           '<div><label style="display:block;margin-bottom:2px"><b>Back-and-forth shake (ms / speed):</b></label>' +
-          '<input type="number" id="t_ret_' + i + '" value="' + (c.return != null ? c.return : 280) + '" style="width:65px"> ' +
+          '<input type="number" id="t_ret_' + i + '" value="' + (c.return != null ? c.return : 0) + '" style="width:65px"> ' +
           '<input type="number" id="t_retspeed_' + i + '" value="' + (c.return_speed || 360) + '" style="width:65px"> ' +
           '<button onclick="setCfg(' + i + ',\'return\',val(\'t_ret_' + i + '\'));setCfg(' + i + ',\'return_speed\',val(\'t_retspeed_' + i + '\'))">Save</button></div>' +
           '<div><label style="display:block;margin-bottom:2px"><b>Extra turn after the sensor (ms):</b></label>' +
@@ -561,6 +620,7 @@ class GachaApp extends (window.MICE && window.MICE.App ? window.MICE.App : Objec
           '<div style="margin-top:10px;display:flex;gap:8px">' +
           '<button class="primary" onclick="saveAllTuning(' + i + ')">Save All Tuning</button>' +
           '<button onclick="mcmd(' + i + ',\'GCALIB\')">&#9889; Auto-set the extra turn now</button>' +
+          '<button onclick="mcmd(' + i + ',\'GPRIME RESET\')">Wheel is empty: next one is the first</button>' +
           '<button onclick="toggleTuning(' + i + ')">Close</button></div>' +
           '</td></tr>';
       }
@@ -588,7 +648,13 @@ class GachaApp extends (window.MICE && window.MICE.App ? window.MICE.App : Objec
       ['overshoot_speed', this.val('t_overspeed_' + i)],
       ['return', this.val('t_ret_' + i)],
       ['return_speed', this.val('t_retspeed_' + i)],
-      ['center_speed', this.val('t_cspeed_' + i)]
+      ['center_speed', this.val('t_cspeed_' + i)],
+      ['first', this.val('t_first_' + i)],
+      ['first_speed', this.val('t_first_speed_' + i)],
+      ['accel', this.val('t_accel_' + i)],
+      ['decel', this.val('t_decel_' + i)],
+      ['brake_at', this.val('t_brake_at_' + i)],
+      ['seek', this.val('t_seek_' + i)]
     ];
     for (const [k, v] of fields) {
       if (v !== "") {
@@ -1071,6 +1137,7 @@ class GachaApp extends (window.MICE && window.MICE.App ? window.MICE.App : Objec
   }
 
   init() {
+    setInterval(() => this.pollLive(), 2000);   // the live cells only
     this.drawHooks();
     this.vpLoad();
     if (window.MICELogin) MICELogin.mount(this.$("loginHere"));

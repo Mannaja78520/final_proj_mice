@@ -21,19 +21,31 @@
 
     #define GACHA_MAGNETS          4      // magnets around the holder (one turn)
     #define GACHA_SLOTS            4      // pockets; magnets must be a multiple of this
-    #define GACHA_DROP_SLOTS       1      // pockets per dispense (1 = normal vending; 2 = initial empty wheel prime)
+    #define GACHA_DROP_SLOTS       1      // pockets per dispense once the wheel is primed
+    #define GACHA_FIRST_SLOTS      2      // pockets for the FIRST dispense: the ball is not at the chute yet
+    #define GACHA_FIRST_SPEED      320    // slow, so the empty pocket can take the ball; also used until a run is learned
+    #define GACHA_ACCEL_MS         300    // ramp from creep speed up to travel speed
+    #define GACHA_DECEL_MS         250    // ramp back down before the last magnet
+    #define GACHA_BRAKE_AT_PCT     70     // start slowing at this % of the learned travel between magnets
+    #define GACHA_STALL_MS        2500    // no magnet this long while travelling: push harder, never above speed
+    #define GACHA_STALL_STEP_MS    300
+    #define GACHA_STALL_STEP_PWM    45
+    #define GACHA_SEEK_MS          800    // furthest the search goes to each side of where it stopped
+    #define GACHA_SEEK_PULSE_MS     60    // after running past the magnet: first pulse, halved each time again
+    #define GACHA_SEEK_PULSE_MIN_MS 15
+    #define GACHA_SEEK_PULSE_MAX_MS 150   // it grows to this when a pulse does not reach the magnet
+    #define GACHA_SEEK_REST_MS     100    // stand still between pulses
+    #define GACHA_SEEK_MAX_SLIPS    12    // rolled off the magnet this often = give up
     #define GACHA_INTAKE_DWELL_MS  300    // dwell time at receive position before rotating to let gravity feed capsule (ms)
     #define GACHA_SPEED            500    // travel speed between pockets (0-1023)
     #define GACHA_SLOT_TIMEOUT_MS  5000   // no magnet for this long while turning = jammed
     #define GACHA_DEBOUNCE_MS      5      // hall must read the same this long to count
     #define GACHA_SETTLE_MS        0      // keep turning this long after a magnet, to centre the pocket
-    #define GACHA_OVERSHOOT_MS     180    // 1. forward overshoot past drop lip (ms)
+    #define GACHA_OVERSHOOT_MS     0      // optional shake: forward past the hall (ms, 0 = off)
     #define GACHA_OVERSHOOT_SPEED  380    // gentle forward overshoot speed (0-1023)
-    #define GACHA_RETURN_MS        250    // 2. reverse rock duration past magnet to agitate prize (ms)
+    #define GACHA_RETURN_MS        0      // optional shake: back again (ms, 0 = off)
     #define GACHA_RETURN_SPEED     360    // gentle reverse rock speed (0-1023)
-    #define GACHA_CENTER_SPEED     260    // 3. gentle forward steps to a debounced Hall stop (0-1023)
-    #define GACHA_CENTER_PULSE_MS   15    // motor-on step; loop stays responsive to Hall and STOP
-    #define GACHA_CENTER_REST_MS    35    // motor-off rest between steps
+    #define GACHA_CENTER_SPEED     260    // creep speed into the hall (0-1023)
     #define GACHA_CENTER_WAIT_MS    40    // settle before accepting debounced Hall
     #define GACHA_REVERSE_REST_MS   60    // additional nonblocking rest after reversing
     #define GACHA_CENTER_ADVANCE_MS 18    // estimate into Hall band; GCALIB may update it
@@ -45,9 +57,6 @@
     #define GACHA_CALIB_REVERSE_MS  260
     #define GACHA_CALIB_REVERSE_PWM 320
     #define GACHA_CALIB_REST_MS     100
-    #define GACHA_CALIB_FIND_STEPS  50
-    #define GACHA_CALIB_SPAN_STEPS  20
-    #define GACHA_CALIB_SPAN_MS     10
     #define GACHA_PAUSE_MS         5000   // 4. stationary pause after Hall found (ms, user requested 5s)
     #define GACHA_FALLBACK_SLOT_MS 0      // timed slot backup if sensor fails (0 = disable, ms per slot)
     // Hardware note: Motor has anti-back-EMF Schottky diode (drop ~0.187V). Future INA219 sensor on I2C.

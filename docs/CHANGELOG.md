@@ -84,6 +84,11 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Problem:* from 25 December the Hub's New Year theme replaced the theme a web test had saved, so 8 of its 17 colour checks failed on every branch with no code change.
   - *Method:* the throwaway Hub that tests start has the seasonal schedule off. The colour limits and the theme itself are unchanged, and the check now proves it with the date 25 December passed in.
   - *By:* 2026-12-25 01:10 claude - The New Year theme no longer makes the web tests fail
+- Gacha: a stopped or jammed turn no longer makes the next prize turn twice, and the search gives up in one fixed time (#681) — `gacha`
+  - *Problem:* after STOP or a jam between magnets the next prize could move two pockets; a search that rolled off again had no overall deadline.
+  - *Method:* the board remembers pockets already advanced and a mid-pocket stop; one deadline for the whole search.
+  - *Numbers:* motion simulation only; not yet flashed to the real dispenser.
+  - *By:* 2026-12-25 11:50 claude - Gacha: a stopped or jammed turn no longer makes the next prize turn twice, and the search gives up in one fixed time
 - Share as virtual camera works in the installed Hub — `camera`
   - *Problem:* the installed Hub (MiceHub.exe) always said the virtual camera package was not installed, even when the PC had it.
   - *Method:* the Hub now loads that one package from the Python of the same version on the PC; the package is still not shipped inside the program.
@@ -202,6 +207,10 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Problem:* visitors saw the browser bar on the activities page, and full screen would drop on every page change.
   - *Method:* the page goes full screen on the first tap and opens activities over itself. Staff leave with Esc, F11 or a 2 second hold on the title. Also fixed: a very long activity name no longer makes a phone scroll sideways, and the cards no longer jump when they load. Web skills: webapp-design, impeccable, agent-browser, break-ui, fix-layout-shift Web proof: /guest/, 390 and 1280 px, console errors 0, opened an activity and came back in full screen, switched all four languages, held the title to reach /admin, long names at 360 px; layout shift 0.001 on a slow network (no video, ffmpeg is not installed).
   - *By:* 2026-12-24 00:10 claude - Activities page goes full screen and stays full screen
+- Prize machines page shows each machine live — `gacha`
+  - *Problem:* the machine table did not refresh by itself and did not show magnets passed or which board answered.
+  - *Method:* poll the board status every 2 seconds and repaint only the live cells.
+  - *By:* 2026-12-24 15:38 claude - Prize machines page shows each machine live
 - The install test prints a progress line every 5 minutes — `tools`
   - *Problem:* A long install step printed nothing for 30+ minutes, so a slow download looked like a stopped test.
   - *Method:* While a step runs, one line about every 5 minutes: step, minutes so far, disk file growth (read only, no guest session).
@@ -305,6 +314,14 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Method:* Help now only reads which programs are installed. The buttons follow the chosen language, list dots stay inside their card, short cards are not stretched, and the line with program file names shows only with technical details on.
   - *Numbers:* text visible after 261 to 405 ms (before: 4624 to 4779 ms), Thai and English at 390 and 1280 px. 0 px sideways overflow in 4 languages at 360, 390 and 1280 px.
   - *By:* 2026-12-24 05:38 claude - Help opens at once instead of after 4.6 seconds
+- Prize machine stops smoothly on the hall, first dispense primes the wheel — `gacha`
+  - *Problem:* the motor pulsed stop-start near the magnet, could overshoot to the next one, and the first dispense did not prime the wheel. A holder that slid back behind its magnet counted that magnet again, so the next prize stayed in the same pocket.
+  - *Method:* ramp the speed up and down, brake once on the hall, search back and forth if missed, separate slow 2-pocket first dispense. Calibration also turns steadily and times the pass across the magnet. Starting off the hall, a magnet met within less than half a pocket of travel is not counted.
+  - *By:* 2026-12-24 15:46 claude - Prize machine stops smoothly on the hall, first dispense primes the wheel
+- Gacha goes back and forth until it rests on the magnet — `gacha`
+  - *Problem:* a wheel that slid past the magnet backed up too far once and ended the dispense as a jam.
+  - *Method:* search both sides of the magnet, with short pulses after each slip past it, until it rests on the magnet or times out.
+  - *By:* 2026-12-24 20:40 claude - Gacha goes back and forth until it rests on the magnet
 - Camera page shows why the virtual camera is unavailable in Thai, Japanese and Chinese — `camera`
   - *Problem:* the reason the virtual camera is unavailable stayed English on Thai, Japanese and Chinese pages.
   - *Method:* added the five server messages to the camera app language files.

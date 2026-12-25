@@ -30,7 +30,7 @@ def run(t):
     root = F.CODE
     cpp = (root / "firmware/src/modules/gacha/GachaModule.cpp").read_text(encoding="utf-8")
     methods = "\n\n".join(_block(cpp, "void GachaModule::" + name + "(", whole=True)
-                            for name in ("startTurn", "startNudge", "startCenter", "startCalibrate", "startSpan",
+                            for name in ("startTurn", "seekMove", "startNudge", "beginRun", "driveRun", "beginVerify", "startCalibrate", "startSpan",
                                          "finish", "invalidateReference", "resetDefaults", "loop"))
     for name, marker, args in (
             ("nudge", 'if (cmd == "GNUDGE")', "String argv[], int argc, String& reply"),
