@@ -118,6 +118,13 @@
      "-p",
      "--model",
      "{cheap_model}",
+     "--safe-mode",
+     "--strict-mcp-config",
+     "--tools",
+     "",
+     "--no-session-persistence",
+     "--system-prompt",
+     "Answer in as few words as possible. If the message is only ok, reply ok.",
      "{prompt}"
     ]
    },

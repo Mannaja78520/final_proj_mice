@@ -134,6 +134,10 @@ def _check_ping(t, reg, ResetClock):
         by_aid = {_aid_for(a): a for a in seen_argvs}
         t.ok("haiku" in by_aid["claude"] and by_aid["claude"][-1] == "ok",
              "claude ping uses cheap model haiku and tiny prompt", repr(by_aid.get("claude")))
+        lean = {"--safe-mode", "--strict-mcp-config", "--no-session-persistence", "--system-prompt", "--tools"}
+        c = by_aid["claude"]
+        t.ok(lean <= set(c) and c[c.index("--tools") + 1] == "",
+             "claude ping loads no rules, memory, connectors or tools", repr(c))
         t.ok("gpt-6-luna" in by_aid["codex"] and "model_reasoning_effort=low" in by_aid["codex"],
              "codex ping uses cheap model and low effort", repr(by_aid.get("codex")))
         t.ok("gemini-helium-low" in by_aid["gemini"] and "low" in by_aid["gemini"],

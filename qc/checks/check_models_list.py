@@ -37,6 +37,11 @@ def run(t):
 
 def check_update(t, mod):
     """--update takes a newer model only after its test passes, and skips an AI that is OFF."""
+    seen = []
+    mod.run_cli = lambda argv, timeout=180: seen.append(argv) or (0, '{"modelUsage": {"claude-x-1": {}}}')
+    t.eq(mod.claude_resolve("x"), "claude-x-1", "the Claude probe reads the model id the CLI used")
+    t.ok({"--safe-mode", "--strict-mcp-config", "--tools"} <= set(seen[0]), "the Claude probe loads no rules or tools",
+         repr(seen[0]))
     t.eq(mod.newest("gemini-4-neon-medium", ["gemini-4.1-neon-medium", "gemini-4.1-neon-high", "gemini-3-neon-medium"]),
          ["gemini-4.1-neon-medium"], "newer = same family and effort, higher version")
     t.eq(mod.newest("gpt-6.2-sol", ["gpt-6.3-astra", "gpt-6.2-sol"], "gpt-astra"), ["gpt-6.3-astra"],

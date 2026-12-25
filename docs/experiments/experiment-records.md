@@ -4536,3 +4536,20 @@ Setup: same 6 sentences and read-back check as the section above. Both models in
 - MICE read back wrong in every run of both models. Respelling did not help.
 - Verdict: neither passes all English words inside Thai. VoxCPM2 on CPU is too slow for live talk. Wayu is fast enough but its licence forbids commercial use. Not connected to the Hub.
 - Audio and transcripts stay in `.local/voice_samples/natural-1225/` (not in git).
+
+## 2026-12-25 - what one `claude -p` helper call loads (lean ping)
+
+Setup: Claude Code 2.1.346, Haiku, Windows PC, run from the repo root, two calls per variant, prompt "ok" (last four rows: "Do not use any tool. Reply with only: ok"). Number is input + cache write + cache read tokens of the call.
+
+| Flags | Call 1 | Call 2 |
+| --- | --- | --- |
+| none (old ping; call 1 ran tools) | 138155 | 66580 |
+| `--safe-mode` | 39062 | 39062 |
+| hooks off, `--strict-mcp-config --tools "" --disable-slash-commands` | 14732 | 14732 |
+| safe mode, no MCP, no tools, one-line system prompt | 939 | 939 |
+| hooks off only | 57515 | 57515 |
+| + `--strict-mcp-config` | 57249 | 57249 |
+| + `--strict-mcp-config --tools` with 8 tools | 34923 | 34923 |
+| + `--strict-mcp-config --tools "Read,Grep,Glob"` | 17479 | 17479 |
+
+Verdict: the built-in tool list is the largest part of a helper's start-up load. The ping now uses the 939 form. Worker dispatch is unchanged. Pings were about 0.6% of 15 days of Claude usage, so the saving is real but small.
