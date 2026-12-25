@@ -33,6 +33,11 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
 - Camera view: the Mirror button turns blue while it is on — `camera`
   - *Problem:* a real-camera test showed the Mirror button looked the same on and off.
   - *By:* 2026-12-26 00:09 claude - Camera view: the Mirror button turns blue while it is on
+- Record of the local model chat summary trial — `docs`
+  - *Problem:* it was unknown whether a local model can shorten a long chat for an AI handoff, and what it costs the GPU.
+  - *Method:* one trial with Qwen3.5-4B while the GPU was idle; nothing was wired into any app.
+  - *Numbers:* about 56% fewer tokens, +4.4 GB VRAM, finished work reported as not started; see docs/experiments/experiment-records.md (2026-12-26).
+  - *By:* 2026-12-26 04:31 claude - Record of the local model chat summary trial
 
 ## 2026-12-25
 
