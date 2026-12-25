@@ -190,6 +190,7 @@
   ", any other program by the name it sends as": ", โปรแกรมอื่นตามชื่อที่ส่งมาใน",
   ", Who has access:": ", ใครเข้าถึงได้:",
   "no machine holds it": "ไม่มีเครื่องใดมี",
+  "machine does not answer": "ติดต่อเครื่องไม่ได้",
   "this one is empty, go to another": "อันนี้ว่าง ไปอันอื่น",
   "prize ready here": "รางวัลพร้อมที่นี่",
   "for the admin: works past the limits and when the event is closed, and is still counted": "สำหรับแอดมิน: ใช้ได้เกินขีดจำกัดและเมื่องานปิดแล้ว และยังนับอยู่",

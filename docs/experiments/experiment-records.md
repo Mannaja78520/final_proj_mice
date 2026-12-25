@@ -4411,6 +4411,8 @@ Verdict: the full install, repeat and uninstall of the 24 December version **pas
 
 - Verdict: 8 of 8 dispenses on the new build ended on the magnet, one magnet each, no jam, stall push never needed. Every arrival goes past the magnet first and then comes back (1-2 slips): works, but the braking can be tuned. Not exercised: first prize turning 2 slots (board already primed), stall push. Raw log: `.local/gacha-bench-1225.jsonl` on the lab PC.
 
+Added later the same day: run 27 (`GDISPENSE`, user asked for one more): 8463 ms, 1 magnet counted, stopped on the Hall, `seek_slips` 2, result done.
+
 ## 2026-12-25 One wait call instead of repeated status checks (claude, wait-for-1225)
 
 - Question: does `tools/wait_for.py` cut the turns spent asking "done yet?".

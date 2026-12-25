@@ -56,7 +56,7 @@ DEFAULT_CFG = {
     "webhooks": {},
     "low_stock": 2,
     "wait_s": 20,
-    "busy_wait_s": 8,
+    "busy_wait_s": 15,
     "given_results": ["done", "timed"],
     "messages": {},
     # games that give a prize (A47-6): [{game, result (pattern), min, max (score range), item, person}]
@@ -165,6 +165,7 @@ class Gacha(GachaStock):
         self.cfg_path = Path(cfg_path)
         self.data = Path(data_dir)
         self.send = send
+        self.finished = {}   # (machine, seq) -> (result, who), from any status read
         self.find_dev = find_dev
         self.fetch = fetch or self._fetch
         self.post = post or self._post
@@ -422,6 +423,11 @@ class Gacha(GachaStock):
         try:
             txt = self.ask(m, "G?")
             st = json.loads(txt[txt.index("{"):])
+            # The board keeps only its LAST turn. Note every finished one seen,
+            # or a quick next press makes the one before look like a jam.
+            last = st.get("last") or {}
+            if last.get("result") not in ("turning", "none", None):
+                self.finished[(m.get("id"), last.get("seq"))] = (last["result"], last.get("who", ""))
             return st
         except Exception as e:                                   # noqa: BLE001
             return {"error": str(e)}
@@ -580,6 +586,7 @@ class Gacha(GachaStock):
                     continue
                 seq = _int(reply.split("seq=")[1].split()[0], 0) if "seq=" in reply else 0
                 stock = _int(reply.split("stock=")[1].split()[0], -1) if "stock=" in reply else -1
+                self.finished.pop((m["id"], seq), None)   # a rebooted board counts from 1 again
                 first = asked or (self.candidates(item)[0]["id"] if self.candidates(item) else "")
                 moved = bool(first) and not _same(m["id"], first)
                 msg = self.message("instead" if instead_of else "go_to" if moved else "here",
@@ -608,8 +615,11 @@ class Gacha(GachaStock):
                     got = self._instead(item, person, app, asked, force, by, wait)
                     if got:
                         return got
+                # Set up but off the network is not "no machine holds it".
+                say = ("not reachable" if why == "no machine" and whys and set(whys) == {"not reachable"}
+                       else why)
                 row = self.log_event(dict(base, kind="refused", reason=why,
-                                          message=self.message("refused_" + why.replace(" ", "_"),
+                                          message=self.message("refused_" + say.replace(" ", "_"),
                                                                item=self.item_label(item))))
                 self.hook("refused", row)
                 if why == "out everywhere":
@@ -662,18 +672,15 @@ class Gacha(GachaStock):
     def wait_done(self, m, seq):
         """Poll the board until its last dispense is `seq` and finished; log + hook it."""
         end = self.clock() + _int(self.cfg().get("wait_s"), 20)
-        res = "unknown"
-        while self.clock() < end:
-            st = self.status_of(m)
-            last = st.get("last") or {}
-            if last.get("seq") == seq and last.get("result") not in ("turning", None):
-                res = last["result"]
-                break
-            self.sleep(0.25)
+        while self.clock() < end and (m["id"], seq) not in self.finished:
+            self.status_of(m)
+            if (m["id"], seq) not in self.finished:
+                self.sleep(0.25)
+        res, who = self.finished.get((m["id"], seq), ("unknown", ""))
         given = res in (self.cfg().get("given_results") or ["done"])
         row = self.log_event({"kind": "done" if given else "jam", "machine": m["id"],
                               "seq": seq, "result": res, "item": m.get("item", ""),
-                              "person": (self.status_of(m).get("last") or {}).get("who", "")})
+                              "person": who})
         self.hook("dispensed" if given else "jam", row)
         return res
 
@@ -853,6 +860,7 @@ DEFAULT_MESSAGES = {
     "refused_item_used_up_for_this_event": "{item}หมดสำหรับงานนี้แล้ว",
     "refused_out_everywhere": "{item}หมดทุกตู้แล้ว",
     "refused_no_machine": "ยังไม่มีตู้ที่ใส่{item}",
+    "refused_not_reachable": "ติดต่อตู้ไม่ได้ ตรวจไฟและ WiFi ของตู้",
     "instead": "{asked_item}หมดแล้ว รับ{item}แทนได้ที่{machine} {place}",
     "refused_busy": "ตู้กำลังปล่อยของอยู่ รอสักครู่แล้วลองใหม่นะ",
     "refused_no_item": "ไม่ได้บอกว่าจะให้ของอะไร",
