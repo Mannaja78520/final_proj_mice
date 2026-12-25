@@ -730,7 +730,10 @@ HUBS = discovery.Finder("hubs", lambda ip: probe_hub(ip),
 # and the sweep runs behind it; only a page idle longer than that waits.
 MODULES = discovery.Finder("modules", lambda ip: probe_module(ip),
                            patient=lambda ip: _probe_patiently(ip),
-                           ttl=10, key=lambda m: m["id"], grace=45, serve_stale=60)
+                           ttl=10, key=lambda m: m["id"], grace=45, serve_stale=60,
+                           # This PC is never a board: its port 80 redirects to the hub,
+                           # which logged a 404 for /api/status on every sweep.
+                           skip_self=True)
 
 
 def lan_ips():
