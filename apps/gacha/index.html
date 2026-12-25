@@ -346,7 +346,7 @@ const HOOKS = [["dispensed", "a prize fell"], ["empty", "a machine ran out"], ["
 const MSG_KEYS = [["here", "prize ready here"], ["go_to", "this one is empty, go to another"],
                   ["refused_event_closed", "event not started"], ["refused_person_limit_reached", "person had enough"],
                   ["refused_item_used_up_for_this_event", "kind used up"], ["refused_out_everywhere", "out everywhere"],
-                  ["refused_no_machine", "no machine holds it"], ["refused_not_reachable", "machine does not answer"], ["refused_busy", "machine still giving the last one"], ["instead", "ran out, another kind given instead"]];
+                  ["refused_no_machine", "no machine holds it"], ["refused_busy", "machine still giving the last one"], ["instead", "ran out, another kind given instead"]];
 const STATE = {idle: "ready", turning: "turning", homing: "finding the loading place", dispensing: "giving"};
 const RCOLS = {rItems: ["event", "item", "total", "per_person", "note"],
                rPeople: ["event", "person", "item", "times", "special", "note"]};

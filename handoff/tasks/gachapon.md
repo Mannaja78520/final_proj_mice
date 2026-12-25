@@ -10,6 +10,7 @@ Last commit: f01c61bd
 Plan: A47-1 firmware, A47-2 hub app, A47-3 voice, A47-4 friend list, A47-5 [hw] bench
 
 ## Goal
+User 2026-12-25: pressing to dispense must work every time; apply the last-round fix and test.
 User 2026-12-24 (Thai, summarised): two real boards are on the bench. Stop smoothly on the hall (ramp, not pulses);
 only the very first dispense turns 2 pockets slowly, later 1 pocket fast; the hub page shows each board,
 stage, hall reading and magnets passed. Only gacha-1 has a mechanism, gacha-2 is a bare board.
@@ -34,6 +35,11 @@ SolidWorks: E:\final_proj\mice\model\gachapong (read only, never in git).
 Lab window ended 14:00Z 2026-10-22: do NOT flash; the PC RC session flashes.
 
 ## Doing now
+claude 2026-12-25 (claude/gacha-busy), user: the dispense button works only sometimes.
+Files: apps/gacha/gacha.py, config/gacha.json, qc/checks/check_gacha.py. Checked by --changed QC.
+Causes from the Hub log: 8 s busy wait < 9 s turn; off-WiFi read as 'no machine holds it'; false jam.
+Firmware of PR 681 still NOT on gacha-1: it was off WiFi (2026-12-25 16:38).
+
 claude 2026-12-25 (claude/gacha-bench), tested on real gacha-1 (WiFi), new build md5 de37d490 flashed:
 dispense 5/5, GHOME 2/2, game win through the Hub 3/3, all ended on the magnet, one magnet each.
 Numbers: docs/experiments/experiment-records.md (2026-12-25 Gacha drum); raw `.local/gacha-bench-1225.jsonl`.
