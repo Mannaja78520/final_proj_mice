@@ -26,6 +26,8 @@ Watcher routes and game/booth screens done. Now the camera keep switch (user asl
 - `apps/faces/service.py` (/keep), `main_python/hub_api_faces.py`, `main_python/hub_auth.py`, `apps/faces/index.html`, lang and help files: the admin switch, checked in a browser.
 - Earlier part: `apps/faces/service.py`, `config/partners.json`, `qc/lib/fake_friend.py`: players and plays routes, checked by `qc/checks/check_faces_codename.py`.
 
+Also changing: `.gitignore`, `apps/faces/help/`, `apps/faces/lang/`, `apps/faces/index.html`, `apps/faces/service.py`, `apps/faces/look.py`, `apps/faces/friend_api.py`, `docs/friend/reconize_help_package/`, `main_python/hub_api_faces.py`, `main_python/hub_auth.py`, `docs/CHANGELOG.md`, `docs/changelog/`.
+
 ## File status
 <!-- written by tools/handoff.py sync; you write only the Change and Verification cells -->
 Baseline: d0f01b7f

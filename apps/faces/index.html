@@ -504,16 +504,19 @@ async function loadKeep(){
     const row = document.createElement("div");
     row.className = "row";
     const label = document.createElement("label");
+    label.style.cssText = "display:flex;gap:var(--sp-2);align-items:flex-start;min-width:0";
     const box = document.createElement("input");
     box.type = "checkbox";
     box.checked = on.includes(name);
     box.onchange = () => saveKeep(name, box);
+    const text = document.createElement("span");
+    text.style.cssText = "min-width:0;overflow-wrap:anywhere";
     const who = document.createElement("span");
-    who.textContent = " Let the face app keep pictures from " ;
+    who.textContent = "Let the face app keep pictures from";
     const cam = document.createElement("b");
     cam.textContent = name;
-    cam.style.overflowWrap = "anywhere";
-    label.append(box, who, cam);
+    text.append(who, " ", cam);
+    label.append(box, text);
     row.append(label);
     list.append(row);
   }
