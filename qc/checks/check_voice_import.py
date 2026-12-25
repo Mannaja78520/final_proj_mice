@@ -248,6 +248,11 @@ def over_http(t, V, np, json):
             brain.cfg["tts"]["oneVoice"] = ""
             t.eq(brain.resolve_voice("th")[1], "th-TH-PremwadeeNeural", "also when the language list names it")
             store = brain.profiles
+            waiting = store.folder(store.active) / "voice" / "imported" / "_pending" / "0123456789ab"
+            waiting.mkdir(parents=True)
+            (waiting / "preview.wav").write_bytes(b"not saved yet")
+            made = store.create("qc copy", store.active)
+            t.ok(not list(store.folder(made).rglob("_pending")), "a copied character gets no unsaved voice file")
             store.write(store.root / "active.json", {"name": "default"})
             status, got = call("/import?step=delete", {"id": "0123456789ab"})
             t.eq((status, got.get("code")), (409, "default_character"), "the default character is never written")

@@ -20,14 +20,14 @@ User 2026-12-25 (thread "Make voice natural and playful"): give a sound file (mp
 
 ## Doing now
 Plan (file: why; how it is checked):
-- `apps/voice/voice_import.py`, `apps/voice/service.py`, `apps/voice/speaker.py`: check, cut and save a voice from a file; consent with owner and date; delete; `check_voice_import`.
+- `apps/voice/voice_import.py`, `apps/voice/service.py`, `apps/voice/speaker.py`, `apps/voice/profiles.py`: check, cut and save a voice from a file; consent with owner and date; delete; `check_voice_import`.
 - `apps/voice/app.js`, `apps/voice/index.template.html`, `apps/voice/style.css`, built `apps/voice/index.html`, `apps/voice/index.legacy.html`: the section on the Voice page.
 - `apps/voice/lang/th.json`, `apps/voice/lang/ja.json`, `apps/voice/lang/zh.json`, `apps/voice/help/en.html`, `apps/voice/help/th.html`, `apps/voice/help/ja.html`, `apps/voice/help/zh.html`: four languages and Help.
 - `main_python/hub_auth.py`, `main_python/main.py`: signed-in only, through the hub, and only from the PC that runs it (else `this_pc_only`); reason codes for too big; longer wait for the voice making.
 - `apps/voice/tts_spark/speaker.py`: the temp copy of the joined recording is removed after use.
 - Default character is never written (`default_character`), like every other save.
 - One import step at a time uses its own lock in `service.py`, not `exclusivePaths`. `/import` holds the character lock only while it picks the folder: held for the whole import, one waiting switch would stop every question for minutes.
-- Code review 2026-12-25 (gemini): five findings, all fixed: a far `service` address gets no voice file; the lock above; clipped parts are judged at the level of the file; the voice maker's temp copy stays in the waiting folder; a deleted event voice leaves the chosen one.
+- Code review 2026-12-25 (gemini): five findings, all fixed: a far `service` address gets no voice file; the lock above; clipped parts are judged at the level of the file; the voice maker's temp copy stays in the waiting folder; a deleted event voice leaves the chosen one. Second round: copying a character skips the unsaved sound (`apps/voice/profiles.py`), fixed.
 - `apps/voice/speaker.py`: a saved voice that is gone (deleted or switched off) is not chosen; the language's own voice speaks.
 - `qc/checks/check_voice_user_clips.py`: its text check follows the new line that adds the own voice.
 - `qc/checks/check_voice_import.py`: the check above, through the helper and through the hub.
@@ -39,6 +39,7 @@ Plan (file: why; how it is checked):
 | `apps/voice/voice_import.py` | see plan | done | changed QC | this branch |
 | `apps/voice/service.py` | see plan | done | changed QC | this branch |
 | `apps/voice/speaker.py` | see plan | done | changed QC | this branch |
+| `apps/voice/profiles.py` | see plan | done | changed QC | this branch |
 | `apps/voice/tts_spark/speaker.py` | see plan | done | changed QC | this branch |
 | `apps/voice/app.js` | see plan | done | changed QC | this branch |
 | `apps/voice/index.template.html` | see plan | done | changed QC | this branch |
