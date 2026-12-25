@@ -41,7 +41,7 @@ For this handoff file itself, Commit may be `this checkpoint`.>
 - Read on the laptop 2026-12-25 (netstat + one request): MiceHub.exe sweeps its own 4 IPs; port 80 answers 302 to 8642; 8642 has no /api/status. /api/cameras 200 comes from faces and the Hub page and is normal.
 
 ## Done
-- Fix and test written; see PR.
+- Fix and test written; PR #721. quick-qc first failed only because the PR body lacked a 'Not run:' line; added.
 
 ## Next
 1. After merge: rebuild MiceHub.exe on the laptop and watch the log.
