@@ -21,7 +21,35 @@ Plan: -
 - Choice by claude: self-signed HTTPS on port 8443, sender login = hub login, web camera appears in the camera list as web:<id>.
 
 ## Doing now
-apps/camera/cam_web.py + send.html, hub_https.py, cam_sources/cam_stream/hub_api_cameras/hub_auth, qc check, help, changelog.
+| File | Why | How it is checked |
+| --- | --- | --- |
+| apps/camera/cam_web.py | hold the pictures another device sends | qc/checks/check_camera_web.py |
+| apps/camera/send.html | the page that sends a browser camera | fake-camera browser test, web_look |
+| apps/camera/app.js | show the address of the send page | web_look, layout shift harness |
+| apps/camera/index.template.html | place for that address | web_look, 360/390/1280 px |
+| apps/camera/index.html | built from the template | python tools/build_web.py |
+| apps/camera/cam_sources.py | list web: cameras | check_camera_web |
+| apps/camera/cam_stream.py | web: pictures need login from other machines | check_camera_web |
+| apps/camera/help/en.html | Help for the new feature | Help parity check, web_look |
+| apps/camera/help/th.html | same, Thai | Help parity check, web_look |
+| apps/camera/help/ja.html | same, Japanese | Help parity check, web_look |
+| apps/camera/help/zh.html | same, Chinese | Help parity check, web_look |
+| apps/camera/lang/th.json | words of the new screens | language check |
+| apps/camera/lang/ja.json | words of the new screens | language check |
+| apps/camera/lang/zh.json | words of the new screens | language check |
+| main_python/hub_https.py | HTTPS door so a browser may open its camera | check_camera_web |
+| main_python/main.py | start the HTTPS door | check_camera_web, check_hub |
+| main_python/hub_api_cameras.py | receive frames, give the address | check_camera_web |
+| main_python/hub_auth.py | sending needs login | need_login check |
+| main_python/api_index.json | generated API list | api_index check |
+| docs/HUB_API.md | document the new API | api check |
+| docs/systems.json | ownership of the new files | check_systems |
+| docs/systems/app-camera.md | generated from systems.json | check_systems |
+| docs/systems/hub-media.md | generated from systems.json | check_systems |
+| docs/systems/qc.md | generated from systems.json | check_systems |
+| qc/checks/check_camera_web.py | test of the feature | run itself |
+| docs/CHANGELOG.md | generated change log | check_changelog |
+| docs/changelog/entries/2026-12-25-cam-web-sender.md | change log entry | check_changelog |
 
 ## File status
 <!-- written by tools/handoff.py sync; you write only the Change and Verification cells -->
@@ -67,10 +95,11 @@ For this handoff file itself, Commit may be `this checkpoint`.>
 - apps/camera/cam_stream.py `_private` - web: pictures need login from other machines.
 
 ## Done
-- 38f73602: feature, check_camera_web, help and words in 4 languages. Fake-camera browser test (Edge): send, watch, stop, no page errors.
+- Review 2026-12-25 by Gemini (Codex out of quota): timeout, key mode, cert age, fullmatch, double Start fixed; re-review approves (its one note is already met: do_handshake_on_connect=False).
+- Feature commit: feature, check_camera_web, help and words in 4 languages. Fake-camera browser test (Edge): send, watch, stop, no page errors.
 
 ## Next
-1. Independent review, then PR ready + auto-merge; follow CI.
+1. Follow CI on PR 718 (ready, auto-merge).
 2. After merge: rebuild MiceHub.exe and restart the Hub only after checking with the CCTV thread; try with a real second notebook (not done).
 
 ## Blocked

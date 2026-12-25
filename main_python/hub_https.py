@@ -10,10 +10,13 @@ import socket
 import ssl
 import subprocess
 import threading
+import time
 from http.server import ThreadingHTTPServer
 from pathlib import Path
 
 _state = {"port": 0, "ips": None}
+REMAKE_AFTER = 800 * 86400          # the certificate lasts 825 days
+IDLE = 30                           # seconds a silent connection may hold a thread
 
 
 def find_openssl():
@@ -38,7 +41,8 @@ def make_cert(folder, names, ips):
     cert, key, stamp = folder / "cert.pem", folder / "key.pem", folder / "made-for.txt"
     alt = ",".join(["DNS:" + n for n in ["localhost"] + names] +
                    ["IP:" + i for i in ["127.0.0.1"] + sorted(set(ips))])
-    if cert.is_file() and key.is_file() and stamp.is_file() and stamp.read_text() == alt:
+    if cert.is_file() and key.is_file() and stamp.is_file() and stamp.read_text() == alt \
+            and time.time() - stamp.stat().st_mtime < REMAKE_AFTER:
         return cert, key, ""
     openssl = find_openssl()
     if not openssl:
@@ -54,6 +58,7 @@ def make_cert(folder, names, ips):
         creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
     if run.returncode:
         return None, None, "openssl could not make the certificate"
+    os.chmod(key, 0o600)
     stamp.write_text(alt)
     return cert, key, ""
 
@@ -61,6 +66,11 @@ def make_cert(folder, names, ips):
 class _Server(ThreadingHTTPServer):
     allow_reuse_address = False       # never share a port another program holds
     request_queue_size = 64
+
+    def get_request(self):
+        sock, addr = super().get_request()
+        sock.settimeout(IDLE)          # a stalled handshake or request ends
+        return sock, addr
 
 
 def start(host, port, handler, folder, names, ips):

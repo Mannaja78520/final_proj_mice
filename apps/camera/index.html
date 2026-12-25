@@ -74,8 +74,8 @@
     <span class="mini" id="addSay" aria-live="polite"></span></div>
 </div>
 
-<p class="mini" id="otherDevice" hidden>Another notebook or phone on this network can be a camera. Open this address on it:
-  <a id="otherLink" target="_blank" rel="noopener"></a> <span>The first visit warns about the certificate: choose to continue, then log in.</span></p>
+<p class="mini" id="otherDevice" style="margin-bottom:var(--sp-4)">Another notebook or phone on this network can be a camera. Open this address on it:
+  <a id="otherLink" target="_blank" rel="noopener" style="display:block;min-height:1.5em;overflow-wrap:anywhere"></a> <span>The first visit warns about the certificate: choose to continue, then log in.</span></p>
 
 <div class="mini" id="looking">Looking for cameras… this takes a few seconds.</div>
 <div class="grid" id="cams"></div>
@@ -117,10 +117,11 @@ class CameraApp extends (window.MICE && window.MICE.App ? window.MICE.App : Obje
       window.MICELogin.mount(this.$('loginHere'));
     }
     fetch('/api/cameras/web').then(r => r.json()).then(d => {
-      if (!d.url) return;
-      this.$('otherLink').textContent = this.$('otherLink').href = d.url;
-      this.$('otherDevice').hidden = false;
-    }).catch(() => {});
+      // the words are there from the start and the address has its own line, so
+      // nothing below moves when it arrives; a hub without HTTPS takes them away
+      if (!d.url) this.$('otherDevice').hidden = true;
+      else this.$('otherLink').textContent = this.$('otherLink').href = d.url;
+    }).catch(() => { this.$('otherDevice').hidden = true; });
     const gone = e => {
       if (e.detail && e.detail.authed) document.querySelectorAll('.need-login').forEach(n => n.remove());
     };

@@ -14,7 +14,7 @@ import cam_relay
 GONE_AFTER = 10.0               # seconds without a frame: off the list
 MAX_FRAME = 1024 * 1024
 MAX_SENDERS = 8
-_ID = re.compile(r"[a-z0-9]{6,20}$")
+_ID = re.compile(r"[a-z0-9]{6,20}")
 
 _senders = {}                   # id -> WebCamRelay
 _lock = threading.Lock()
@@ -51,7 +51,7 @@ class WebCamRelay(cam_relay.PcCamRelay):
 
 def push(sid, name, jpeg):
     """Take one frame. -> why not, or "" when taken."""
-    if not _ID.match(sid or ""):
+    if not _ID.fullmatch(sid or ""):
         return "that sender id is not valid"
     if not (jpeg[:2] == b"\xff\xd8" and jpeg[-2:] == b"\xff\xd9"):
         return "that is not a JPEG picture"

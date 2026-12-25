@@ -1,0 +1,150 @@
+{
+ "taken": "2026-12-25T14:05:35+07:00",
+ "screens": {
+  "apps/camera/app.js": "9e894d78765a78ad",
+  "apps/camera/help/en.html": "e888acfad2056a00",
+  "apps/camera/help/ja.html": "a62458c8f17332bf",
+  "apps/camera/help/th.html": "53d78cd85486a26d",
+  "apps/camera/help/zh.html": "39c8d5110d50f411",
+  "apps/camera/index.html": "479de906cd97e55c",
+  "apps/camera/index.template.html": "3a263e7b0b9f0a51",
+  "apps/camera/send.html": "94c54e449bf31171"
+ },
+ "shots": [
+  {
+   "name": "p1-phone",
+   "page": "/app/camera/send.html",
+   "w": 390,
+   "sha": "f1cfc2e9cc755036",
+   "overflow": false,
+   "blank": false,
+   "errors": []
+  },
+  {
+   "name": "p1-desk",
+   "page": "/app/camera/send.html",
+   "w": 1280,
+   "sha": "7e429472f40b750a",
+   "overflow": false,
+   "blank": false,
+   "errors": []
+  },
+  {
+   "name": "p2-phone",
+   "page": "/app/camera/",
+   "w": 390,
+   "sha": "97dedfdf4232db4f",
+   "overflow": false,
+   "blank": false,
+   "errors": []
+  },
+  {
+   "name": "p2-desk",
+   "page": "/app/camera/",
+   "w": 1280,
+   "sha": "018377b651b71c03",
+   "overflow": false,
+   "blank": false,
+   "errors": []
+  },
+  {
+   "name": "p3-phone",
+   "page": "/app/camera/help/en.html",
+   "w": 390,
+   "sha": "d3037695e8d3c120",
+   "overflow": false,
+   "blank": false,
+   "errors": []
+  },
+  {
+   "name": "p3-desk",
+   "page": "/app/camera/help/en.html",
+   "w": 1280,
+   "sha": "bf58ff4a4c6e58ea",
+   "overflow": false,
+   "blank": false,
+   "errors": []
+  },
+  {
+   "name": "p4-phone",
+   "page": "/app/camera/help/th.html",
+   "w": 390,
+   "sha": "391917ed7c3dc008",
+   "overflow": false,
+   "blank": false,
+   "errors": []
+  },
+  {
+   "name": "p4-desk",
+   "page": "/app/camera/help/th.html",
+   "w": 1280,
+   "sha": "829e898b2ccc057c",
+   "overflow": false,
+   "blank": false,
+   "errors": []
+  },
+  {
+   "name": "p5-phone",
+   "page": "/app/camera/help/ja.html",
+   "w": 390,
+   "sha": "4334087469ca730a",
+   "overflow": false,
+   "blank": false,
+   "errors": []
+  },
+  {
+   "name": "p5-desk",
+   "page": "/app/camera/help/ja.html",
+   "w": 1280,
+   "sha": "36dd96f6186de1a2",
+   "overflow": false,
+   "blank": false,
+   "errors": []
+  },
+  {
+   "name": "p6-phone",
+   "page": "/app/camera/help/zh.html",
+   "w": 390,
+   "sha": "adc474fd1bd43958",
+   "overflow": false,
+   "blank": false,
+   "errors": []
+  },
+  {
+   "name": "p6-desk",
+   "page": "/app/camera/help/zh.html",
+   "w": 1280,
+   "sha": "98c09d154919be9f",
+   "overflow": false,
+   "blank": false,
+   "errors": []
+  }
+ ],
+ "machine": [],
+ "answers": {
+  "p5-phone.png: The bottom of the page is cut off mid-word (\"JPEG の画像ファイルは送れませ\"), hiding the rest of the Japanese help page including the new notebook/phone camera section.": "Picture height limit: a very long page is shot only to the window-limited height. The Japanese help page scrolls normally, and the new section is present in ja.html.",
+  "p3-phone.png, p3-desk.png, p4-phone.png, p4-desk.png, p5-phone.png, p5-desk.png, p6-phone.png, p6-desk.png: Broken image icons appear under the first two sections (\"Camera Live Stream Box\" and \"Add a network camera\", plus their translated equivalents; only the first is reached before cutoff on p5-phone.png).": "Help fragments were opened bare. Inside the app Help viewer the data-shot attribute supplies these pictures. The image tags were not changed by this work.",
+  "p4-phone.png, p4-desk.png: English button labels (\"Add a camera\", \"Add\", \"Settings\", \"Look again\") are mixed into the Thai instructions instead of the Thai button names shown on the app (\"เพิ่มกล้อง\", \"ดูอีกครั้ง\").": "These English button names are in older help text that this change did not touch. The new section uses the Thai button name that the app shows.",
+  "p4-phone.png, p4-desk.png, p5-phone.png, p5-desk.png, p6-phone.png, p6-desk.png: The main heading leaves \"Cameras\" untranslated in English, and the top line on p3 to p6 shows raw English technical paths (\"code/apps/camera · served at /app/camera/ · list: GET /api/cameras\").": "The path line and the Cameras heading are the existing header of every help fragment, shown here because the fragment was opened outside the Help viewer. Not changed by this work.",
+  "p2-phone.png, p2-desk.png: The status text \"กำลังมอง...\" beside the \"+ เพิ่มกล้อง\" button reads like an unnatural literal Thai translation compared to \"กำลังค้นหากล้อง...\" below it.": "Existing translation of the looking-for-cameras status on the Cameras page. Not changed by this work.",
+  "p1-desk.png, p2-desk.png: The logged-in account box (\"เข้าสู่ระบบแล้ว super_admin\") has a large empty white gap filling its lower half, and the sender card on p1-phone.png and p1-desk.png also leaves extra blank space below \"ยังไม่ได้ส่ง\".": "The account box is the shared login component. The space under the status line is kept on purpose so the text can grow to two lines without moving the controls below.",
+  "p2-phone.png: In the top bar, the third row with the \"ไทย\" language selector and \"แสดงรายละเอียดทางเทคนิค\" checkbox is shifted to the right with an empty gap on the left.": "The top bar is the shared header of all MICE pages. Not changed by this work."
+ },
+ "look": {
+  "by": "gemini",
+  "author": "claude",
+  "verdict": "FIX",
+  "notes": [
+   "p5-phone.png: The bottom of the page is cut off mid-word (\"JPEG の画像ファイルは送れませ\"), hiding the rest of the Japanese help page including the new notebook/phone camera section.",
+   "p3-phone.png, p3-desk.png, p4-phone.png, p4-desk.png, p5-phone.png, p5-desk.png, p6-phone.png, p6-desk.png: Broken image icons appear under the first two sections (\"Camera Live Stream Box\" and \"Add a network camera\", plus their translated equivalents; only the first is reached before cutoff on p5-phone.png).",
+   "p4-phone.png, p4-desk.png: English button labels (\"Add a camera\", \"Add\", \"Settings\", \"Look again\") are mixed into the Thai instructions instead of the Thai button names shown on the app (\"เพิ่มกล้อง\", \"ดูอีกครั้ง\").",
+   "p4-phone.png, p4-desk.png, p5-phone.png, p5-desk.png, p6-phone.png, p6-desk.png: The main heading leaves \"Cameras\" untranslated in English, and the top line on p3 to p6 shows raw English technical paths (\"code/apps/camera · served at /app/camera/ · list: GET /api/cameras\").",
+   "p2-phone.png, p2-desk.png: The status text \"กำลังมอง...\" beside the \"+ เพิ่มกล้อง\" button reads like an unnatural literal Thai translation compared to \"กำลังค้นหากล้อง...\" below it.",
+   "p1-desk.png, p2-desk.png: The logged-in account box (\"เข้าสู่ระบบแล้ว super_admin\") has a large empty white gap filling its lower half, and the sender card on p1-phone.png and p1-desk.png also leaves extra blank space below \"ยังไม่ได้ส่ง\".",
+   "p2-phone.png: In the top bar, the third row with the \"ไทย\" language selector and \"แสดงรายละเอียดทางเทคนิค\" checkbox is shifted to the right with an empty gap on the left."
+  ],
+  "shots": "18b11f745327bda4",
+  "at": "2026-12-25T14:07:28+07:00"
+ },
+ "rounds": 2
+}

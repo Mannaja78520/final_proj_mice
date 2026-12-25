@@ -28,10 +28,11 @@ class CameraApp extends (window.MICE && window.MICE.App ? window.MICE.App : Obje
       window.MICELogin.mount(this.$('loginHere'));
     }
     fetch('/api/cameras/web').then(r => r.json()).then(d => {
-      if (!d.url) return;
-      this.$('otherLink').textContent = this.$('otherLink').href = d.url;
-      this.$('otherDevice').hidden = false;
-    }).catch(() => {});
+      // the words are there from the start and the address has its own line, so
+      // nothing below moves when it arrives; a hub without HTTPS takes them away
+      if (!d.url) this.$('otherDevice').hidden = true;
+      else this.$('otherLink').textContent = this.$('otherLink').href = d.url;
+    }).catch(() => { this.$('otherDevice').hidden = true; });
     const gone = e => {
       if (e.detail && e.detail.authed) document.querySelectorAll('.need-login').forEach(n => n.remove());
     };
