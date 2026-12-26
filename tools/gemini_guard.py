@@ -355,12 +355,13 @@ def python_in(hooks):
     return None
 
 
-def install_book(book, root, repo=None, codex=False):
+def install_book(book, root, repo=None, codex=False, tries=2):
     """Puts our hooks in Claude's settings.json or Codex's hooks.json and keeps everything else in it.
     Writes only what changed: Codex asks the user to trust a changed hook again."""
     book.parent.mkdir(exist_ok=True)
     try:
-        said = _read(book)
+        old = book.read_bytes() if book.is_file() else None
+        said = json.loads(old.decode("utf-8")) if old is not None else {}
         hooks = said.setdefault("hooks", {})
         for event, mine in book_entry(book.parent, root, codex, python_in(hooks)).items():
             others = []
@@ -376,6 +377,11 @@ def install_book(book, root, repo=None, codex=False):
         if not f.is_file() or f.read_bytes() != data:
             tmp = f.with_suffix(".%d.tmp" % os.getpid())
             tmp.write_bytes(data)
+            if f == book and (book.read_bytes() if book.is_file() else None) != old:
+                tmp.unlink()                        # the user or their app saved it meanwhile: start over
+                if tries:
+                    return install_book(book, root, repo, codex, tries - 1)
+                return "changed while we wrote; left alone: %s" % book
             os.replace(tmp, f)
             done = "installed"
     return done

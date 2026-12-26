@@ -1056,8 +1056,11 @@ class Launchers(Step):
             if hooks:
                 git_guard.install(hooks)
             gemini_guard.write_parent(c.ours, create=True)
-            gemini_guard.install(Path.home() / ".gemini" / "config", c.ours.as_posix())
-            gemini_guard.install_others(c.ours)
+            said = [gemini_guard.install(Path.home() / ".gemini" / "config", c.ours.as_posix())]
+            said += gemini_guard.install_others(c.ours).values()
+            for why in said:
+                if "left alone" in why:
+                    self.warn("guard_failed", why=why)
         ps = c.local / "tmp" / "make_shortcuts.ps1"
         ps.parent.mkdir(parents=True, exist_ok=True)
         ps.write_text(self.ps_script(items, str(c.ours / "main_python" / "nong.ico"), sc.get("remove", [])), encoding="utf-8-sig")

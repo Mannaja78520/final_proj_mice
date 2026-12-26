@@ -1,13 +1,13 @@
 # Rules that are only text get a guard
 
 <!-- header lines are written by the program (new / claim / renew / sync); add no other line or field here -->
-Owner:
+Owner: claude
 Kind: rules
 Conversation:
-Lease-until:
+Lease-until: 2026-12-27 02:34 +0700
 Status: doing
 Waiting-for:
-Updated: 2026-12-26 15:52 +0700
+Updated: 2026-12-27 01:04 +0700
 Branch: claude/rules-enforce-1226
 Last commit: ecbd0bda
 Plan: -
@@ -119,3 +119,8 @@ names end_guard.py as its log file, a device name with the quotes in its middle.
   - `tools/gemini_guard.py:396,421`: `book_entry` embeds `Path(sys.executable)` and `install_book` compares raw bytes, so alternating `pc_assistant_ensure.py` (system `python`) and `Update MICE.bat` (`.local/venv/Scripts/python.exe`) rewrites `~/.codex/hooks.json` and revokes Codex `/hooks` trust.
   - `tools/gemini_guard.py:37,155` + `.claude/settings.json:28`: `OURS` (`final_proj[\\/]+mice|mice_system|\b[a-z]:[\\/]+mice\b`) does not match a plain clone of `final_proj_mice`, causing `.claude/settings.json`'s hook to return `{}` and skip all checks.
   - `handoff/tasks/rules-enforce-1226.md:40,95-99`: plan goes straight to merge/PR while open user-choice items (a) global Codex `Stop` writing `.git/end_guard_asked` and MICE `handoff.py` instructions in non-MICE repos and (b) Codex blocked on friend repos remain unresolved.
+- Round 2, codex: CHANGES
+  - [boot_probe.py:50](E:/final_proj/MICE/mice_system/.staging/rules-enforce-1226/tools/boot_probe.py:50) opens cameras by OpenCV index after listing names with FFmpeg. [QC:134](E:/final_proj/MICE/mice_system/.staging/rules-enforce-1226/qc/checks/check_gemini_guard.py:134) expects that forbidden behavior. Open by device name and assert the selected name with a mock.
+  - [cam_day.py:27](E:/final_proj/MICE/mice_system/.staging/rules-enforce-1226/tools/cam_day.py:27) requests a snapshot from every listed camera, including phone cameras. Add this diagnostic to the plan and test that a mixed device list only triggers a capture from the named PC camera.
+  - [gemini_guard.py:363](E:/final_proj/MICE/mice_system/.staging/rules-enforce-1226/tools/gemini_guard.py:363) reads and later replaces the whole settings file. A concurrent edit can be lost despite the atomic replace. Protect the read–modify–write and test an intervening edit.
+  - [installer/steps.py:1060](E:/final_proj/MICE/mice_system/.staging/rules-enforce-1226/tools/installer/steps.py:1060) discards hook installation results. The installer can finish silently when settings are malformed and the guard never installs. Surface the failure and exercise that path in installer QC.

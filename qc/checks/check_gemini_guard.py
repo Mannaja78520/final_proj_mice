@@ -119,22 +119,28 @@ def run(t):
     for d in ("tools", "qc"):
         for f in sorted((F.CODE / d).rglob("*.py")):
             code = f.read_text(encoding="utf-8", errors="replace")
-            if "VideoCapture" in code and f.name not in ("check_gemini_guard.py", "gemini_guard.py", "boot_probe.py"):
+            if "VideoCapture" in code and f.name not in ("check_gemini_guard.py", "gemini_guard.py"):
                 t.ok(not G.by_number(code), "opens no camera by number: " + f.name)
     import boot_probe as B
+    import cam_day
     from unittest import mock
-    cv2, opened = mock.MagicMock(CAP_DSHOW=700, CAP_MSMF=1400), []
-    cv2.VideoCapture.side_effect = lambda i, api: opened.append((i, api)) or mock.MagicMock(isOpened=lambda: False)
-    with mock.patch.dict(sys.modules, {"cv2": cv2}):
+    cv2, opened = mock.MagicMock(), []
+    shot = lambda cmd, **k: opened.append(cmd[cmd.index("-i") + 1]) or mock.Mock(returncode=0, stdout=bytes([90]) * 2304)
+    with mock.patch.object(B.subprocess, "run", side_effect=shot):
         with mock.patch.object(B, "camera_names", return_value=["manny (Windows Virtual Camera)", "FHD Camera"]):
-            t.contains(B.cameras().get("dshow 0"), "a phone", "the boot probe names the phone")
-        t.eq(opened, [(1, 700)], "and never opens it, nor a number without a name")
-        with mock.patch.object(B, "camera_names", return_value=["FHD Camera"]):
-            B.cameras()
-        t.eq(opened[1:], [(0, 700)], "it opens by the numbers that have names, never by the other driver's own order")
+            t.eq(B.cameras(), {"manny (Windows Virtual Camera)": "a phone, not opened", "FHD Camera": "mean 90"},
+                 "the boot probe names the phone and looks at the PC camera")
+        t.eq(opened, ["video=FHD Camera"], "it opens only by name, never the phone")
         with mock.patch.object(B, "camera_names", return_value="no ffmpeg"):
             B.cameras()
-        t.eq(len(opened), 2, "without names it opens nothing")
+        t.eq(len(opened), 1, "without names it opens nothing")
+    listed = json.dumps({"cameras": [{"name": "Galaxy Tab S9", "dev": "pc:Galaxy Tab S9"},
+                                     {"name": "FHD Camera", "dev": "pc:FHD Camera"}]}).encode()
+    with tempfile.TemporaryDirectory() as tmp, \
+            mock.patch.object(cam_day, "get", side_effect=lambda url, **k: listed if url.endswith("cameras") else b"") as asked:
+        cam_day.run("http://x", Path(tmp))
+    t.eq([c.args[0].rsplit("=", 1)[-1] for c in asked.call_args_list][1:], ["pc%3AFHD%20Camera"],
+         "the camera day asks no phone for a picture")
     with mock.patch.dict(sys.modules, {"cv2": cv2}), mock.patch.object(B.urllib.request, "urlopen", side_effect=OSError("no hub")) as asked:
         B.via_hub(["Galaxy Tab S9", "FHD Camera"])
     t.eq([c.args[0].rsplit("=", 1)[1] for c in asked.call_args_list], ["pc%3AFHD%20Camera"], "nor asks the hub for a phone")
@@ -179,6 +185,10 @@ def run(t):
         t.eq(G.install_others(above / "mice_system", home=person), {"Claude": "installed", "Codex": "up to date"}, "Claude and Codex are wired")
         before = book.read_bytes()
         t.eq(G.install_others(above / "mice_system", home=person)["Claude"], "up to date", "the second time writes nothing")
+        real, n = G.source_bytes, []
+        with mock.patch.object(G, "source_bytes", side_effect=lambda r=None: (n.append(1), book.write_bytes(before + b" " * len(n))) and real(r)):
+            t.contains(G.install_book(book, above / "mice_system"), "left alone", "a file saved while we write is not overwritten")
+        book.write_bytes(before)
         got = json.loads(before)
         t.ok(got["model"] == "m" and [h["matcher"] for h in got["hooks"]["PreToolUse"]] == ["Edit", "Bash|PowerShell"]
              and json.dumps(got["hooks"]["Stop"]).count("end_guard.py") == 1 and "save_session.py" in json.dumps(got["hooks"]["Stop"]) and book.read_bytes() == before, "other settings are kept", got)
