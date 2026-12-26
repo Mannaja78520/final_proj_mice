@@ -53,7 +53,7 @@
   ]
  },
  "ping_interval_seconds": 1800,
- "unavailable_recheck_seconds": 21600,
+ "unavailable_recheck_seconds": 900,
  "ping_timeout_seconds": 60,
  "ping_log": ".local/ai_watch/ping.log",
  "unknown_reset_retry_minutes": 30,
@@ -309,7 +309,9 @@
    "usage": {
     "kind": "codex_rollout",
     "glob": "~/.codex/sessions/**/*.jsonl",
-    "max_files": 20
+    "max_files": 20,
+    "live_argv": ["codex", "app-server"],
+    "live_timeout_seconds": 10
    },
    "review": {
     "argv": [

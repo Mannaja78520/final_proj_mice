@@ -23,6 +23,7 @@ import handoff_lease as L
 from . import one_shot as OS
 from . import token_budget as TB
 from .burn import BurnRate
+from .pinger import mark_limit
 from .review_gate import ReviewGate
 from .worktrees import is_protected_branch
 
@@ -476,6 +477,9 @@ class CompletionTracker:
                 if not job.get("after"):
                     self.start_record(job, now)
                     job["born"] = born
+                    proof = job.pop("quota_recovery", None)
+                    if proof:
+                        self.d.pinger.adopt_recovery(job["agent"], proof)
                 jobs[job["task"]] = job
                 self.d.event("TRACK %s (%s)" % (job["task"], job["agent"]))
             except (OSError, ValueError, KeyError) as e:
@@ -653,7 +657,8 @@ class CompletionTracker:
         if reset:
             if not self._stop(job, popen, now):
                 return []
-            d.state.setdefault("limited", {})[agent] = _iso(reset)
+            if not reported_limit or reported_limit <= now:
+                mark_limit(d.state, agent, reset, now, predicted=True)
             d.event("NEAR_LIMIT %s: %s stopped before its limit (resets %s)" % (name, agent, _iso(reset)))
             self.save_wip(job)
             return self._start_next(name, job, self._other(job, now, quotas), now, quotas, "HANDOFF")

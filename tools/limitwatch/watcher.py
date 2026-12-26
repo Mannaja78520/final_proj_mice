@@ -24,7 +24,7 @@ from .failover import FailoverPolicy
 from .completion import Processes
 from .jobs import Launcher, pid_alive, session_running
 from .lease_dispatch import LeaseDispatcher
-from .pinger import AgentPinger
+from .pinger import AgentPinger, mark_limit
 from .quota import QuotaReader
 from .reset_time import ResetClock
 from .sources import KINDS
@@ -81,7 +81,7 @@ class Watcher:
         self.failover = FailoverPolicy(self.registry, self.state, clock=self.clock) if self.registry else None
         self.pinger = pinger or (
             AgentPinger(self.registry, self.clock, self.repo_root, self.state, now=self.now, event_fn=self.event,
-                        quota_fn=self.quota_reader.read if self.quota_reader else None)
+                        quota_fn=getattr(self.quota_reader, "read_live", self.quota_reader.read) if self.quota_reader else None)
             if self.registry else None
         )
         self.dispatcher = dispatcher or (
@@ -143,6 +143,11 @@ class Watcher:
                 continue          # a healthy or closed draft-report PR: a person's turn, not ours
             if task.live(now) or task.f.get("Queue", "").strip().lower() == "auto":
                 return True
+            if self.dispatcher and self.pinger and task.owner and not copy.get("unsure") and task.f.get("Queue") != "paused":
+                owner = self.registry.resolve(task.owner)
+                if (owner and self.registry.enabled(owner) and self.pinger.has_limit(owner, now)
+                        and self.dispatcher._in_flight(task, now) and self.dispatcher.owner_stopped(task, owner, None, now)):
+                    return True  # a confirmed stopped owner may recover within the existing takeover window
         return False
 
     def _discover_local_tasks(self, now):
@@ -210,24 +215,31 @@ class Watcher:
         reset = self.clock.parse(hit.text, hit.written_at)
         far = dt.timedelta(hours=self.cfg["handoff_if_reset_over_hours"])
         long = self.matcher.is_long(hit.provider, hit.text) or bool(reset and reset - hit.written_at > far)
-        self.state["limited"][hit.provider] = _iso(reset or now + dt.timedelta(
-            minutes=self.cfg["unknown_reset_retry_minutes"]))
+        until = reset or now + dt.timedelta(minutes=self.cfg["unknown_reset_retry_minutes"])
+        agent = self.registry.resolve(hit.provider) if self.registry else None
+        rec = self.state["availability"].get(agent or hit.provider, {})
+        latest = _t(self.state.get("limit_observed_at", {}).get(agent or hit.provider))
+        last_ok = _t(rec.get("last_ok"))
+        newer = any(stamp and stamp > hit.written_at for stamp in (latest, last_ok))
+        if not newer:
+            mark_limit(self.state, hit.provider, until, hit.written_at)
         if self.dispatcher:
             agent = self.dispatcher.registry.resolve(hit.provider)
-            if agent:
-                self.state["limited"][agent] = self.state["limited"][hit.provider]
-                if any(job.get("agent") == agent for job in self.state.get("auto_jobs", {}).values()):
-                    self.event("LIMIT %s: managed tasks remain tracked; completion handles handoff" % agent)
-                    return
+            if agent and not newer:
+                mark_limit(self.state, agent, until, hit.written_at)
         goal = self._goal_of(hit)
         self.event("LIMIT %s %s reset=%s long=%s session=%s :: %s" % (
             hit.provider, "(handed-off work)" if goal else "", _iso(reset), long, hit.session,
             hit.text[:160]))
+        if goal is None and brief.only_asked(hit.source):
+            self.event("READ_ONLY_LIMIT %s: question interrupted by quota; retry the original request after recovery (log=%s)"
+                       % (hit.provider, hit.source))
+            return
+        if agent and any(job.get("agent") == agent for job in self.state.get("auto_jobs", {}).values()):
+            self.event("LIMIT %s: managed tasks remain tracked; completion handles handoff" % agent)
+            return
         if reset and reset <= now and long:
             self.event("  limit already over, nothing to do")
-            return
-        if goal is None and brief.only_asked(hit.source):
-            self.event("  it only answered a question (read-only); nothing to hand over or resume")
             return
         if long:
             if self._handoff(hit, reset, goal, now):

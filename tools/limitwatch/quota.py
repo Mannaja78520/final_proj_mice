@@ -3,7 +3,7 @@
 Reads how much quota each AI has left and when it resets from official local
 sources named in config/ai_agents.json (`usage` per agent):
 - agy_usage: `agy usage --output-format json` (Gemini + Antigravity 3p pool)
-- codex_rollout: newest non-null `rate_limits` record in ~/.codex/sessions/**/*.jsonl
+- codex_rollout: newest non-null `rate_limits` record, with a live app-server probe for recovery
 - statusline_json: optional official Claude Code statusline JSON (unknown if absent)
 - claude_usage: `claude -p /usage`, answered by Claude Code itself: no model call, no cost
 
@@ -18,11 +18,57 @@ import json
 import os
 import re
 import subprocess
+import threading
 from pathlib import Path
 
-from .pinger import _resolve_exe
+from .pinger import _kill_tree, _resolve_exe
 
 UTC = dt.timezone.utc
+
+
+def _codex_rate_limits(argv, timeout):
+    """Read the official app-server account RPC over stdio, without starting a turn."""
+    exe = _resolve_exe(argv[0])
+    if not exe:
+        return None
+    try:
+        proc = subprocess.Popen([exe, *argv[1:]], stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+                                stderr=subprocess.DEVNULL, cwd=Path.home(), encoding="utf-8", errors="replace",
+                                creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+    except OSError:
+        return None
+
+    def send(msg):
+        proc.stdin.write(json.dumps(msg) + "\n")
+        proc.stdin.flush()
+
+    timer = threading.Timer(timeout, _kill_tree, args=(proc, False))
+    timer.start()
+    try:
+        send({"id": 1, "method": "initialize", "params": {"clientInfo": {"name": "mice_ai_watch", "version": "1"}}})
+        for line in proc.stdout:
+            response = json.loads(line)
+            if not isinstance(response, dict):
+                continue
+            if response.get("id") == 1:
+                if "result" not in response:
+                    return None
+                send({"method": "initialized"})
+                send({"id": 2, "method": "account/rateLimits/read"})
+            elif response.get("id") == 2:
+                return response.get("result")
+    except (OSError, ValueError):
+        return None
+    finally:
+        timer.cancel()
+        timer.join()
+        try:
+            proc.stdin.close()
+            proc.wait(timeout=2)
+        except (OSError, subprocess.TimeoutExpired):
+            _kill_tree(proc)
+        proc.stdout.close()
+    return None
 
 
 def _parse_iso(value):
@@ -115,7 +161,7 @@ class QuotaBucket:
 
 class AgentQuota:
     def __init__(self, agent_id, status="unknown", buckets=None, extra_pools=None,
-                 observed_at=None, source="", error=""):
+                 observed_at=None, source="", error="", live=False, complete=True):
         self.agent_id = agent_id
         self.status = status
         self.buckets = list(buckets or [])
@@ -123,6 +169,8 @@ class AgentQuota:
         self.observed_at = observed_at
         self.source = source
         self.error = error
+        self.live = live
+        self.complete = complete
 
     def active_buckets(self, now=None):
         if now is None:
@@ -130,6 +178,8 @@ class AgentQuota:
         return [b for b in self.buckets if not b.is_expired(now)]
 
     def min_left_percent(self, now=None):
+        if self.status == "blocked":
+            return 0.0
         active = self.active_buckets(now)
         if not active:
             return None
@@ -152,6 +202,8 @@ class AgentQuota:
         return parts
 
     def format_summary(self, now, min_left=3, max_age_minutes=30):
+        if self.status == "blocked":
+            return "provider denied usage, " + ", ".join(self._observation(now, max_age_minutes))
         if self.status != "ok" or not self.buckets:
             return "quota unknown, source " + (self.source or "unknown")
         parts = [b.format(now) for b in self.buckets]
@@ -181,13 +233,15 @@ def expand_home(path_str, home):
 
 
 class QuotaReader:
-    def __init__(self, registry, run_fn=None, home=None, now=None):
+    def __init__(self, registry, run_fn=None, home=None, now=None, rpc_fn=None):
         self.registry = registry
         self.run_fn = run_fn or self._default_run
         self.home = str(home) if home is not None else os.path.expanduser("~")
         self.now = now or (lambda: dt.datetime.now(UTC))
         self._cache = {}                    # a CLI reading costs seconds: reuse it inside one pass
         self._agy_cache = {}                # agy usage returns every pool at once: cache raw output per argv
+        self._rpc_fn = rpc_fn or _codex_rate_limits
+        self._codex_live = {}
 
     def _default_run(self, argv, timeout):
         try:
@@ -215,10 +269,43 @@ class QuotaReader:
         if kind == "agy_usage":
             return self._read_agy(agent_id, spec, now)
         if kind == "codex_rollout":
-            return self._read_codex(agent_id, spec, now)
+            hit = self._cached_codex_live(agent_id, spec, now)
+            return hit if hit and hit.status != "unknown" else self._read_codex(agent_id, spec, now)
         if kind == "statusline_json":
             return self._read_statusline(agent_id, spec, now)
         return AgentQuota(agent_id, status="unknown")
+
+    def _cached_codex_live(self, agent_id, spec, now):
+        hit = self._codex_live.get(agent_id)
+        if hit and dt.timedelta(0) <= now - hit.observed_at < dt.timedelta(seconds=spec.get("cache_seconds", 45)):
+            return hit
+        return None
+
+    def read_live(self, agent_id, now=None):
+        now = now or self.now()
+        spec = self.registry.usage_spec(agent_id) or {}
+        argv = spec.get("live_argv")
+        if spec.get("kind") != "codex_rollout" or not argv:
+            return self.read(agent_id, now)
+        if not self._cached_codex_live(agent_id, spec, now):
+            result = self._rpc_fn(argv, int(spec.get("live_timeout_seconds", 10)))
+            status, buckets = "unknown", []
+            if isinstance(result, dict):
+                if result.get("ordinaryUsageAllowed") is False:
+                    status = "blocked"
+                elif isinstance(result.get("rateLimits"), dict):
+                    limits = result["rateLimits"]
+                    for key, label in (("primary", "5h"), ("secondary", "week")):
+                        part = limits.get(key)
+                        if isinstance(part, dict) and isinstance(part.get("usedPercent"), (int, float)):
+                            used = part["usedPercent"]
+                            if 0 <= used <= 100:
+                                buckets.append(QuotaBucket(label, 100 - used, _parse_epoch(part.get("resetsAt"))))
+                    if len(buckets) == 2:
+                        status = "ok"
+            self._codex_live[agent_id] = AgentQuota(agent_id, status, buckets, observed_at=now,
+                                                   source="codex app-server", live=True)
+        return self.read(agent_id, now)
 
     def _read_claude(self, agent_id, spec, now):
         hit = self._cache.get(agent_id)
@@ -233,7 +320,8 @@ class QuotaReader:
         if rc != 0 or not buckets:
             return AgentQuota(agent_id, status="unknown", source="claude /usage", error=(err or "")[:120])
         self._cache[agent_id] = AgentQuota(agent_id, status="ok", buckets=buckets, observed_at=now,
-                                           source="claude /usage")
+                                           source="claude /usage", live=True,
+                                           complete={b.window for b in buckets} == {"5h", "week"})
         return self._cache[agent_id]
 
     def _read_agy(self, agent_id, spec, now):
@@ -258,7 +346,8 @@ class QuotaReader:
         if not buckets and not extra:
             return AgentQuota(agent_id, status="unknown", source="agy usage")
         return AgentQuota(agent_id, status="ok", buckets=buckets, extra_pools=extra,
-                          observed_at=observed_at, source="agy usage")
+                          observed_at=observed_at, source="agy usage", live=True,
+                          complete={b.window for b in buckets} == {"5h", "week"})
 
     def _parse_agy_json(self, text, target_group, extra_wanted):
         try:
@@ -334,9 +423,12 @@ class QuotaReader:
                 buckets = self._codex_buckets(rl)
                 if not buckets:
                     continue
-                obs = _parse_iso(obj.get("timestamp")) or dt.datetime.fromtimestamp(mtime, tz=UTC)
+                stamp = _parse_iso(obj.get("timestamp"))
+                obs = stamp or dt.datetime.fromtimestamp(mtime, tz=UTC)
                 if newest is None or obs > newest.observed_at:
-                    newest = AgentQuota(agent_id, status="ok", buckets=buckets, observed_at=obs, source="codex rollout")
+                    newest = AgentQuota(agent_id, status="ok", buckets=buckets, observed_at=obs, source="codex rollout",
+                                        complete=stamp is not None and len(buckets) == 2
+                                        and rl.get("limit_id") in (None, "codex"))
                 break
         return newest or AgentQuota(agent_id, status="unknown", source="codex rollout")
 
@@ -378,5 +470,6 @@ class QuotaReader:
             buckets.append(QuotaBucket(label, left, reset))
         if not buckets:
             return AgentQuota(agent_id, status="unknown", source="statusline")
-        obs = _parse_iso(data.get("timestamp")) or mtime
-        return AgentQuota(agent_id, status="ok", buckets=buckets, observed_at=obs, source="statusline")
+        stamp = _parse_iso(data.get("timestamp"))
+        return AgentQuota(agent_id, status="ok", buckets=buckets, observed_at=stamp or mtime, source="statusline",
+                          complete=stamp is not None and {b.window for b in buckets} == {"5h", "week"})

@@ -44,6 +44,13 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Numbers:* about 56% fewer tokens, +4.4 GB VRAM, finished work reported as not started; see docs/experiments/experiment-records.md (2026-12-26).
   - *By:* 2026-12-26 04:31 claude - Record of the local model chat summary trial
 
+**Fixed**
+
+- Resume queued AI work when provider quota returns early — `ai-watch`
+  - *Problem:* A saved quota limit kept eligible work waiting after the provider quota had recovered.
+  - *Method:* AI Watch and handoff use quota read after the limit to recognize recovery and make the provider eligible again.
+  - *By:* 2026-12-26 15:49 codex - Resume queued AI work when provider quota returns early
+
 ## 2026-12-25
 
 **New**

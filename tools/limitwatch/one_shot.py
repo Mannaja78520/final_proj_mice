@@ -10,6 +10,7 @@ from pathlib import Path
 import handoff_lease as L
 
 from . import token_budget as TB
+from .pinger import mark_limit
 
 ENDED = "idle run"
 FIELD = re.compile(r"^One-shot:[ \t]*(\S+)[ \t]+(\d+)[ \t]+(\d+)[ \t]*$", re.M)
@@ -57,7 +58,8 @@ def step(c, name, job, popen, now, quotas):
         why = "its AI was switched off"
     if not why and reset:
         why = "its AI is near its own limit"
-        d.state.setdefault("limited", {})[agent] = reset.astimezone(dt.timezone.utc).isoformat()
+        if not told or told <= now:
+            mark_limit(d.state, agent, reset, now, predicted=True)
     if not why:
         why = c.looping(job, now)
         failed = bool(why)

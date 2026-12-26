@@ -51,7 +51,7 @@ def _resolve_exe(cmd, home=None):
     return None
 
 
-def _kill_tree(proc):
+def _kill_tree(proc, drain=True):
     """Stop our own ping with its children: killing a .cmd shim alone leaves the real CLI running."""
     try:
         import psutil
@@ -63,10 +63,22 @@ def _kill_tree(proc):
             p.kill()
         except Exception:
             pass
-    try:
-        proc.communicate(timeout=5)
-    except Exception:
-        pass
+    if drain:
+        try:
+            proc.communicate(timeout=5)
+        except Exception:
+            pass
+
+
+def mark_limit(state, agent_id, until, observed_at, *, predicted=False):
+    """Keep the reset deadline and the time we observed exhaustion separately."""
+    state.setdefault("limited", {})[agent_id] = _iso(until)
+    state.setdefault("limit_observed_at", {})[agent_id] = _iso(observed_at)
+    predictions = state.setdefault("limit_predictions", {})
+    if predicted:
+        predictions[agent_id] = True
+    else:
+        predictions.pop(agent_id, None)
 
 
 class AgentPinger:
@@ -101,19 +113,96 @@ class AgentPinger:
             return False
         return agent_id in self.registry.agents
 
+    def has_limit(self, agent_id, now):
+        until = _t(self.state["limited"].get(agent_id))
+        rec = self.state["availability"].get(agent_id, {})
+        unavailable = _t(rec.get("unavailable_until"))
+        return bool((until and until > now) or (rec.get("status") == "unavailable"
+                    and rec.get("reason") != NOT_FOUND and (unavailable is None or unavailable > now)))
+
+    def _predicted_hold(self, agent_id, now):
+        until = _t(self.state["limited"].get(agent_id))
+        return until and until > now and self.state.get("limit_predictions", {}).get(agent_id)
+
+    def reconcile_quota(self, agent_id, quota, now):
+        if not self.registry.enabled(agent_id) or not self.has_limit(agent_id, now):
+            return False
+        if self._predicted_hold(agent_id, now):
+            return False  # the worker stopped proactively, before provider enforcement
+        if not quota or quota.status != "ok" or not quota.complete or not quota.observed_at or not quota.buckets:
+            return False
+        age = now - quota.observed_at
+        max_age = dt.timedelta(minutes=float(self.registry.cfg.get("quota_parallel", {}).get("max_age_minutes", 30)))
+        if not dt.timedelta(0) <= age <= max_age:
+            return False
+        rec = self.state["availability"].get(agent_id, {})
+        if rec.get("reason") == NOT_FOUND:
+            return False
+        marked = _t(self.state.get("limit_observed_at", {}).get(agent_id))
+        if agent_id not in self.state["limited"]:
+            marked = _t(rec.get("last_ping"))
+        if marked is None:
+            # Legacy state has a deadline but no observation time. Only a new
+            # live observation in this pass can prove it wrong.
+            if not quota.live or quota.observed_at != now:
+                return False
+        elif quota.observed_at <= marked:
+            return False
+        if any(b.is_expired(now) or b.left_percent <= self.registry.min_left_percent for b in quota.buckets):
+            return False
+        self.clear_limit(agent_id)
+        self.state["availability"][agent_id] = {
+            "status": "available", "unavailable_until": None, "last_ping": _iso(now),
+            "last_ok": _iso(quota.observed_at), "reason": "quota recovered",
+        }
+        self.event("QUOTA BACK %s: available again" % agent_id)
+        return True
+
+    def read_quota(self, agent_id, reader, now):
+        if not reader or not self.registry.enabled(agent_id):
+            return None
+        read = getattr(reader, "read_live", reader.read) if self.has_limit(agent_id, now) else reader.read
+        quota = read(agent_id, now)
+        self.reconcile_quota(agent_id, quota, now)
+        return quota
+
+    def clear_limit(self, agent_id):
+        aliases = [marked for marked in self.state["limited"] if self.registry.resolve(marked) == agent_id]
+        for marked in set(aliases) | {agent_id}:
+            self.state["limited"].pop(marked, None)
+            self.state.get("limit_observed_at", {}).pop(marked, None)
+            self.state.get("limit_predictions", {}).pop(marked, None)
+
+    def limit_snapshot(self, agent_id):
+        until = self.state["limited"].get(agent_id)
+        marked = self.state.get("limit_observed_at", {}).get(agent_id)
+        if not until:
+            marked = self.state["availability"].get(agent_id, {}).get("last_ping")
+        return [until, marked, bool(self.state.get("limit_predictions", {}).get(agent_id))]
+
+    def adopt_recovery(self, agent_id, proof):
+        snapshot, recovery = proof
+        if self.registry.enabled(agent_id) and snapshot == self.limit_snapshot(agent_id):
+            self.clear_limit(agent_id)
+            self.state["availability"][agent_id] = recovery
+
     def due(self, agent_id, now):
-        rec = self.state["availability"].get(agent_id)
-        if not rec or not rec.get("last_ping"):
+        rec = self.state["availability"].get(agent_id, {})
+        last = _t(rec.get("last_ping"))
+        marked = _t(self.state.get("limit_observed_at", {}).get(agent_id))
+        if self.has_limit(agent_id, now):
+            latest = max((t for t in (last, marked) if t is not None), default=None)
+            return latest is None or (now - latest).total_seconds() >= self.registry.unavailable_recheck
+        if last is None:
             return True
-        last = _t(rec["last_ping"])
         age = (now - last).total_seconds()
         if rec.get("status") == "unknown":
             wait = FIRST_RETRY_SECONDS * 2 ** min(int(rec.get("tries", 1)) - 1, 10)
             return age >= min(wait, self.registry.ping_interval)
         if rec.get("status") == "unavailable":
             until = _t(rec.get("unavailable_until"))
-            if until and until > now:      # the reset is known: wait for it, with a rare backstop
-                return age >= self.registry.unavailable_recheck
+            if until and until > now:
+                return age >= self.registry.unavailable_recheck  # includes a missing CLI
             if until and last < until:
                 return True
         return age >= self.registry.ping_interval
@@ -122,7 +211,22 @@ class AgentPinger:
         now = now or self.now()
         results = {}
         for aid in self.registry.ids():
-            if self.registry.enabled(aid) and self.due(aid, now):
+            if not self.registry.enabled(aid):
+                continue
+            if self.has_limit(aid, now):
+                if self._predicted_hold(aid, now):
+                    continue
+                quota = self._quota(aid, now)
+                if self.reconcile_quota(aid, quota, now):
+                    continue
+                if quota and quota.live and quota.observed_at == now and quota.is_low(self.registry.min_left_percent, now):
+                    rec = self.state["availability"].get(aid, {})
+                    deadlines = (_t(self.state["limited"].get(aid)), _t(rec.get("unavailable_until")))
+                    until = max((t for t in deadlines if t and t > now),
+                                default=now + dt.timedelta(minutes=self.registry.unknown_retry_minutes))
+                    mark_limit(self.state, aid, until, now)  # invalidate older recovery receipts
+                    continue  # live exhaustion is already confirmed, no model ping needed
+            if self.due(aid, now):
                 results[aid] = self.ping(aid, now)
         return results
 
@@ -143,7 +247,7 @@ class AgentPinger:
                 "last_ping": _iso(now),
                 "reason": output.strip()[:160] or "usage limit",
             }
-            self.state["limited"][agent_id] = _iso(until)
+            mark_limit(self.state, agent_id, until, now)
         elif rc == 0:
             rec = {
                 "status": "available",
@@ -152,7 +256,7 @@ class AgentPinger:
                 "last_ok": _iso(now),
                 "reason": "ok",
             }
-            self.state["limited"].pop(agent_id, None)
+            self.clear_limit(agent_id)
             if prev == "unavailable":
                 self.event("PING BACK %s: available again" % agent_id)
         elif output != NOT_FOUND:            # any other failure says nothing about the limit
@@ -168,26 +272,29 @@ class AgentPinger:
         self._log(now, agent_id, rec)
         return rec
 
+    def _quota(self, agent_id, now):
+        try:
+            return self.quota_fn(agent_id, now)
+        except Exception as e:
+            self.event("PING QUOTA %s unreadable: %s" % (agent_id, e))
+            return None
+
     def _unclear(self, agent_id, output, now):
         """No clear answer. The real quota decides; without one the state is unknown, never "limited"."""
         reason = output.strip()[:160]
-        try:
-            quota = self.quota_fn(agent_id, now)
-        except Exception as e:
-            self.event("PING QUOTA %s unreadable: %s" % (agent_id, e))
-            quota = None
+        quota = self._quota(agent_id, now)
         if quota is not None and quota.status == "ok":
             least = float(self.registry.min_left_percent)
             low = [b for b in quota.active_buckets(now) if b.left_percent < least]
-            if low:                         # used quota does not come back before its reset, so age is no matter
+            if low:
                 resets = [b.reset_at for b in low if b.reset_at]
                 until = max(resets) if resets else now + dt.timedelta(minutes=self.registry.unknown_retry_minutes)
                 return {"status": "unavailable", "unavailable_until": _iso(until), "last_ping": _iso(now),
                         "reason": "quota %d%% left" % round(min(b.left_percent for b in low))}
             age = (now - quota.observed_at).total_seconds() if quota.observed_at else None
             limit = float(self.registry.cfg.get("quota_parallel", {}).get("max_age_minutes", 30)) * 60
-            if output == TIMED_OUT and quota.active_buckets(now) and age is not None and 0 <= age <= limit:
-                self.state["limited"].pop(agent_id, None)
+            if (output == TIMED_OUT and not self.has_limit(agent_id, now) and quota.active_buckets(now)
+                    and age is not None and 0 <= age <= limit):
                 return {"status": "available", "unavailable_until": None, "last_ping": _iso(now), "last_ok": _iso(now),
                         "reason": "slow ping, quota %d%% left" % round(quota.min_left_percent(now))}
         old = self.state["availability"].get(agent_id, {})
