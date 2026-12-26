@@ -152,6 +152,27 @@ def run(t):
     t.eq((shared(FRIENDS[0]), shared(FRIENDS[0], codex=True)), ("ask", "deny"),
          "a friend's repo: Claude asks; Codex has no ask (it would run it), so it is denied")
     t.eq(shared("git push origin main", cwd="D:\\other"), None, "another project is left alone")
+    t.eq(shared("git push origin feature", cwd="E:\\final_proj\\MICE\\APOE"), "ask", "a push from inside a friend's folder asks")
+    for c in ("gh pr merge gemini/photobooth", 'gh pr merge 42 --squash --subject "Fix APOE sync"'):
+        t.eq((G.judge(c) or [""])[0], "deny", "a friend's name in a branch or title is still our merge: " + c)
+    apoe = "E:\\final_proj\\MICE\\APOE"
+    got = G.answer("PreToolUse", {"cwd": apoe, "toolCall": {"args": {"CommandLine": "git push origin feat"}}}, "R:/repo")
+    t.eq(got.get("decision"), "force_ask", "Gemini too asks for a push from inside a friend's folder")
+    t.eq([shared(c, cwd=apoe) for c in ("git -C E:\\final_proj\\MICE\\mice_system push origin main", "gh pr merge 12 -R owner/mice_system")],
+         ["deny", "deny"], "a command that names our repo is judged as ours")
+    cam = "can wake a camera, seen by review: "
+    for c in ("python - <<'EOF'\nimport subprocess\nsubprocess.run('ffmpeg -f dshow -i video=\"manny (Windows Virtual Camera)\" x.png', shell=True)\nEOF",
+              'agent-browser eval "navigator.mediaDevices.getUserMedia({video:true}).then(ds => ds.map(d => d.deviceId))"',
+              'cmd /c ffmpeg -f dshow -i video="manny (Windows Virtual Camera)" -frames:v 1 x.png',
+              'cmd /c python -c "import cv2; cv2.VideoCapture(0)"',
+              "@'\nimport cv2\ncv2.VideoCapture(0)\n'@ | python -",
+              'python -c "import cv2; cv2.VideoCapture(-1)"', 'python -c "import cv2; cv2.VideoCapture(index=0)"',
+              'python -c "import cv2; [cv2.VideoCapture(i, 700) for i in range(4)]"'):
+        t.eq((G.judge(c) or ["", ""])[1], G.CAMERA, cam + c[:70])
+    for c in ('python -c \'import subprocess; subprocess.run(["ffmpeg", "-f", "dshow", "-i", "video=FHD Camera", "iphone-check.png"])\'',
+              'agent-browser eval "navigator.mediaDevices.getUserMedia({audio:true, video:false})"'):
+        t.eq(G.judge(c), None, "no phone camera in it: " + c[:70])
+    t.eq((G.judge("powershell -NoProfile -Command git push origin main") or [""])[0], "deny", "an unquoted shell line is read too")
     settings = json.loads((F.CODE / ".claude" / "settings.json").read_text(encoding="utf-8"))
     wired = json.dumps(settings.get("hooks", {}).get("PreToolUse"))
     t.ok("Bash|PowerShell" in wired and "gemini_guard.py" in wired and "$s claude" in wired, "Claude is wired to it", wired[:200])
@@ -212,12 +233,16 @@ def run(t):
             line = as_program(json.loads(cfg.read_text())["hooks"]["Stop"][-1]["hooks"][0])
 
             def stop():
-                r = subprocess.run(line, input=b'{"cwd": "here"}', capture_output=True, timeout=30, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+                r = subprocess.run(line, input=b'{"cwd": "mice_system/here"}', capture_output=True, timeout=30, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
                 return r.returncode, r.stdout.decode().strip()
             t.eq(stop(), (0, ""), "%s may stop when the repo is gone" % who)
             guard.parent.mkdir(exist_ok=True)
             guard.write_text("import json, sys\nprint(json.load(sys.stdin)['cwd'])\n")
-            t.eq(stop(), (0, "here"), "%s's Stop hook reaches end_guard.py" % who)
+            t.eq(stop(), (0, "mice_system/here"), "%s's Stop hook reaches end_guard.py" % who)
+            r = subprocess.run(line, input=b'{"cwd": "D:/other"}', capture_output=True, timeout=30, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+            t.eq((r.returncode, r.stdout.strip()), (0, b""), "%s's Stop hook leaves another project alone" % who)
+            r = subprocess.run(line, input=b'{"cwd": "E:/final_proj/MICE/APOE"}', capture_output=True, timeout=30, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+            t.eq((r.returncode, r.stdout.strip()), (0, b""), "%s's Stop hook leaves a friend's repo alone" % who)
             guard.unlink()
             line = as_program(json.loads(cfg.read_text())["hooks"]["PreToolUse"][-1]["hooks"][0])
             for command, want in (("git push origin main", "deny"), ("git status", None)):

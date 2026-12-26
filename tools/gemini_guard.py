@@ -118,6 +118,7 @@ REBOOT = ("This restarts or switches off a real machine. Do not look for another
           "why, and let the user do it.")
 
 
+DEVICE = r"""video=\\?["']?([^\n"'\\]{1,80})"""
 # a phone or tablet shows up in Windows as "<its name> (Windows Virtual Camera)"
 PHONE = re.compile(r"windows virtual camera|galaxy|iphone|android", re.I)
 CAMERA = ("This can wake the user's phone camera. Open the PC's own camera by its name "
@@ -131,21 +132,34 @@ def phone_camera(cmd, command):
     name = _name(cmd[0])
     if not (name.startswith("py") or name in ("node", "npx", "ffmpeg", "ffplay", "agent-browser")):
         return False
-    text = command if any(w.startswith("<<") for w in cmd) else " ".join(cmd)
-    devices = re.findall(r"video=([^\n\"']{1,80})", command) if text is command else [
-        w.split("video=", 1)[1] or after for w, after in zip(cmd, cmd[1:] + [""]) if "video=" in w]
+    text = command if any(w.startswith("<<") or w == "-" for w in cmd) else " ".join(cmd)
+    if text is command:
+        devices = re.findall(DEVICE, command)
+    else:                                            # word by word: the name ends at its quote or at the word's end
+        devices = [d for w, after in zip(cmd, cmd[1:] + [""])
+                   for d in (re.findall(DEVICE, w) or ([after] if w.endswith("video=") else []))]
     if any(PHONE.search(d) for d in devices):          # the device's name only, not the file it writes
         return True
     if by_number(text):
         return True
-    asks = re.search(r"getUserMedia\s*\((.{0,200})", text, re.S)
-    return bool(asks and "video" in asks[1] and "deviceId" not in asks[1] and "--use-fake-device" not in command)
+    return "--use-fake-device" not in command and any(
+        re.search(r"\bvideo\b(?!\s*:\s*false)", ask) and "deviceId" not in ask for ask in media_asks(text))
+
+
+def media_asks(text):
+    """What each getUserMedia( ... ) call asks for: the text up to its own closing bracket."""
+    for m in re.finditer(r"getUserMedia\s*\(", text):
+        depth, end = 1, m.end()
+        while end < len(text) and depth and end - m.end() < 400:
+            depth += {"(": 1, ")": -1}.get(text[end], 0)
+            end += 1
+        yield text[m.end():end]
 
 
 def by_number(text):
     """cv2.VideoCapture(0), or a variable with a camera API or in a loop over numbers. A path or an address is fine."""
-    return bool(re.search(r"VideoCapture\(\s*(\d+\s*[,)]|\w+\s*,\s*(cv2\.CAP_(DSHOW|MSMF|ANY)|api)\b)", text)
-                or re.search(r"VideoCapture\(\s*(\w+)\s*\).*\bfor\s+\1\s+in\s+range\s*\(|\bfor\s+(\w+)\s+in\s+range\s*\(.*VideoCapture\(\s*\2\s*\)", text, re.S))
+    return bool(re.search(r"VideoCapture\(\s*((index\s*=\s*)?-?\d+\s*[,)]|\w+\s*,\s*(cv2\.CAP_(DSHOW|MSMF|ANY)|api)\b)", text)
+                or re.search(r"VideoCapture\(\s*(\w+)\s*[,)].*\bfor\s+\1\s+in\s+range\s*\(|\bfor\s+(\w+)\s+in\s+range\s*\(.*VideoCapture\(\s*\2\s*[,)]", text, re.S))
 
 
 def tool_answer(data, codex=False):
@@ -153,7 +167,7 @@ def tool_answer(data, codex=False):
     command = str((data.get("tool_input") or {}).get("command") or "")
     if not OURS.search("%s %s" % (data.get("cwd") or "", command)):
         return {}
-    got = judge(command, full=full_access())
+    got = judge(command, full=full_access(), folder=str(data.get("cwd") or ""))
     if not got:
         return {}
     ask = got[0] == "force_ask"
@@ -184,11 +198,17 @@ def full_access():
     return bool(ok and inside.value)
 
 
-def judge(command, depth=0, full=False):
+def merge_target(folder, rest):
+    """The repo a gh pr merge acts on: the folder, --repo and a PR's address. A branch or a title is not a repo."""
+    named = [after for w, after in zip(rest, rest[1:]) if w in ("-R", "--repo")]
+    named += [w for w in rest if w.startswith(("--repo=", "https://"))]
+    return " ".join(named or [folder]).replace("\\", "/")
+
+
+def judge(command, depth=0, full=False, folder=""):
     """None, or (decision, reason) for one shell line.
 
-    full: the merge, main and hook rules are off; friends' repos, the QC lock and removing guards stay."""
-    folder = ""
+    full: the merge, main and hook rules are off; friends' repos, the QC lock and removing guards stay. folder: where the line runs."""
     for cmd in words(command):
         name, rest = _name(cmd[0]), cmd[1:]
         if reboots(cmd):
@@ -198,8 +218,13 @@ def judge(command, depth=0, full=False):
         if name in ("cd", "set-location", "pushd") and rest:
             folder = rest[-1]
         if name in SHELLS and depth < 3:
-            for w in rest:
-                got = judge(w, depth + 1, full) if " " in w else None
+            lines = [w for w in rest if " " in w]
+            for i, w in enumerate(rest):             # unquoted: cmd /c git push ...
+                if w.lower() in ("/c", "/k", "-c", "-command") and len(rest) > i + 2:
+                    lines.append(" ".join('"%s"' % x if re.search(r"[\s;|&(){}]", x) else x for x in rest[i + 1:]))
+                    break
+            for line in lines:
+                got = judge(line, depth + 1, full, folder)
                 if got:
                     return got
         if any(w.endswith("run_qc.py") for w in cmd) and "--no-lock" in cmd:
@@ -207,7 +232,7 @@ def judge(command, depth=0, full=False):
                             "(python qc/run_qc.py --changed --quiet).")
         if any(w.endswith("git_guard.py") or w.endswith("gemini_guard.py") for w in cmd) and "remove" in cmd:
             return "deny", "The guards stay on; only the user takes them off."
-        if name == "gh" and rest[:2] == ["pr", "merge"] and FRIENDS.search((folder + " " + " ".join(rest)).replace("\\", "/")):
+        if name == "gh" and rest[:2] == ["pr", "merge"] and FRIENDS.search(merge_target(folder, rest)):
             return "force_ask", "This merges in a friend's repo. Only with the user's yes."
         if not full and name == "gh" and rest[:2] == ["pr", "merge"]:
             return "deny", "Do not merge by hand. Add the label auto-merge: GitHub merges when the full QC is green."
@@ -218,7 +243,10 @@ def judge(command, depth=0, full=False):
             if rest[i] in GIT_VALUE and i + 1 < len(rest):
                 if not full and "hookspath" in rest[i + 1].lower():
                     return "deny", "The git hooks stay on."
-                where += " " + rest[i + 1]
+                if rest[i] == "-C" and re.match(r"[A-Za-z]:|[\\/]", rest[i + 1]):
+                    where = rest[i + 1]              # an absolute path: the folder we stood in no longer counts
+                else:
+                    where += " " + rest[i + 1]
                 i += 1
             i += 1
         sub, args = (rest[i] if i < len(rest) else ""), rest[i + 1:]
@@ -264,7 +292,8 @@ def answer(event, data, root):
     if not about_mice(data):
         return {}
     if event == "PreToolUse":
-        got = judge(str(((data.get("toolCall") or {}).get("args") or {}).get("CommandLine") or ""), full=full_access())
+        args = (data.get("toolCall") or {}).get("args") or {}
+        got = judge(str(args.get("CommandLine") or ""), full=full_access(), folder=str(args.get("Cwd") or data.get("cwd") or ""))
         return {"decision": got[0], "reason": "MICE rule: " + got[1]} if got else {}
     if event == "SessionStart":
         write_parent(root)
@@ -500,9 +529,16 @@ def main(argv):
     if argv[:1] == ["stop"]:                       # end_guard.py from the repo, or nothing when the repo is gone
         if len(argv) < 2 or not Path(argv[1]).is_file():
             return 0
+        given = sys.stdin.buffer.read()
+        try:                                       # Codex's hooks file is for every project: hold only ours
+            where = str(json.loads(given.decode("utf-8") or "{}").get("cwd") or os.getcwd())
+        except (ValueError, AttributeError):
+            where = os.getcwd()
+        if not OURS.search(where) or FRIENDS.search(where.replace("\\", "/")):   # a friend's repo is never "push it"
+            return 0
         # Read and hand on the pipes ourselves: a child with CREATE_NO_WINDOW and no pipes of its own gets a hidden
         # console on Windows and waits there for input that never comes (2026-12-27).
-        r = subprocess.run([sys.executable, argv[1]], input=sys.stdin.buffer.read(), capture_output=True,
+        r = subprocess.run([sys.executable, argv[1]], input=given, capture_output=True,
                            creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
         sys.stdout.buffer.write(r.stdout)
         sys.stderr.buffer.write(r.stderr)
