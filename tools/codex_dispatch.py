@@ -18,7 +18,7 @@ from pathlib import Path
 
 from limitwatch import model_choice
 from limitwatch.agents import managed_provider_enabled
-from limitwatch.direct_gate import enter, one_at_a_time, tasks_of
+from limitwatch.direct_gate import BUSY_CODE, BUSY_MSG, enter, model_tier, one_at_a_time, tasks_of
 from limitwatch.worktrees import dispatch_lock
 
 HOME = os.path.expanduser("~/.codex")
@@ -38,8 +38,10 @@ def session_args(config_path=None):
     return [arg for key, value in data["codex"].get("session", {}).items() for arg in ("-c", f"{key}={value}")]
 
 
-def heavy_slot(cwd, tier, read_only):
+def heavy_slot(cwd, tier, read_only, model=None):
     """A lock for one heavy Codex job on this PC, held until this job ends. Yields False when taken."""
+    if not tier and model:
+        tier = model_tier(Path(__file__).resolve().parents[1], "codex", model)
     if not tier:
         tasks = tasks_of(cwd)[1]
         tier = tasks[0].f.get("Tier", "").strip().lower() if tasks else ""
@@ -116,9 +118,13 @@ def main():
     a = ap.parse_args()
     if not managed_provider_enabled(Path(__file__).resolve().parents[1], "codex"):
         raise SystemExit("codex is disabled by the user")
-    with heavy_slot(a.cwd, a.tier, a.read_only) as free:
+    with heavy_slot(a.cwd, a.tier, a.read_only, a.model) as free:
         if not free:            # before the lease is claimed, so a refused start leaves nothing behind
-            raise SystemExit("not started: another heavy Codex job is running; start this one after it ends")
+            os.makedirs(os.path.dirname(os.path.abspath(a.log)), exist_ok=True)
+            with open(a.log + ".err", "a", encoding="utf-8") as err:
+                err.write(BUSY_MSG + "\n")
+            print(BUSY_MSG, file=sys.stderr)
+            return BUSY_CODE
         return run_job(a)
 
 

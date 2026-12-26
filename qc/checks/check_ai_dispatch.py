@@ -170,6 +170,49 @@ def _check_heavy_slot(t):
            for agent, tier in (("codex", "architect"), ("codex", "normal"), ("claude", "hard"))]
     t.eq(got, [False, True, True], "one heavy Codex job holds back only another heavy Codex job")
 
+    # Contention between a direct heavy start and AI Watch: BUSY_CODE defers without a failure count.
+    from limitwatch import completion as CMP, direct_gate as DG
+    with tempfile.TemporaryDirectory() as tmp:
+        cd.HOME = tmp
+        with cd.heavy_slot(tmp, None, False, model="gpt-6.2-sol") as held:
+            t.ok(held, "direct heavy start with --model only holds the slot")
+            with cd.heavy_slot(tmp, "hard", False) as blocked:
+                t.ok(not blocked, "a second heavy job is blocked by a --model-only heavy start")
+            t.eq([DG.heavy_busy("codex", "hard", Path(tmp) / "mice_heavy"),
+                  DG.heavy_busy("codex", "normal", Path(tmp) / "mice_heavy"),
+                  DG.heavy_busy("claude", "hard", Path(tmp) / "mice_heavy")],
+                 [True, False, False], "heavy_busy sees only a held heavy Codex slot")
+        # has_capacity checks heavy_busy even when auto_jobs/active is empty.
+        empty_stub = NS(state={"auto_jobs": {}}, _procs={}, _capacity_entries=[],
+                        completion=NS(incoming_jobs=dict, procs=NS(alive=lambda job, proc: False)),
+                        registry=NS(quota_parallel=lambda *a: 3, tier_weight=lambda tier: 1, max_parallel=lambda agent: 3))
+        orig_busy = LD.heavy_busy
+        LD.heavy_busy = lambda agent, tier: agent == "codex" and tier in ("hard", "architect")
+        try:
+            t.eq([cls.has_capacity(empty_stub, "codex", None, tier="hard", check_round=False),
+                  cls.has_capacity(empty_stub, "codex", None, tier="normal", check_round=False)],
+                 [False, True], "empty active map still waits when heavy_busy is True")
+        finally:
+            LD.heavy_busy = orig_busy
+        events, requeued, failed = [], [], []
+        d_stub = NS(repo_root=tmp, _procs={"t1": object()}, state={"auto_jobs": {"t1": {"agent": "codex", "tier": "hard", "cwd": tmp, "log": str(Path(tmp) / "job.log")}}},
+                    failover=NS(record_outcome=lambda *a, **k: failed.append(a)),
+                    _requeue_task=lambda path, ag, why, now, tier=None: requeued.append((ag, why, tier)),
+                    event=events.append)
+        tracker = object.__new__(CMP.CompletionTracker)
+        tracker.d = d_stub
+        out = tracker._check_ended("t1", d_stub.state["auto_jobs"]["t1"], DG.BUSY_CODE, None, {})
+        t.eq((out, "t1" in d_stub.state["auto_jobs"], failed, requeued),
+             ([], False, [], [("codex", "waiting for heavy Codex slot", "hard")]),
+             "BUSY_CODE requeues the task without recording a failure or keeping a live job")
+        # Inbox-adopted / reloaded job: rc is None, marker is in log.err.
+        d_stub.state["auto_jobs"]["t2"] = {"agent": "codex", "tier": "hard", "cwd": tmp, "log": str(Path(tmp) / "job2.log")}
+        (Path(tmp) / "job2.log.err").write_text(DG.BUSY_MSG + "\n", encoding="utf-8")
+        out2 = tracker._check_ended("t2", d_stub.state["auto_jobs"]["t2"], None, None, {})
+        t.eq((out2, "t2" in d_stub.state["auto_jobs"], failed, len(requeued)),
+             ([], False, [], 2), "rc=None with BUSY_MSG in log.err also defers without recording a failure")
+        t.ok(any("AUTO_DEFER" in e for e in events), "BUSY_CODE logs AUTO_DEFER", str(events))
+
 
 def _check_gemini_dispatch(t):
     gemini = _load_mod("mice_gemini_dispatch_qc", "tools/gemini_dispatch.py")

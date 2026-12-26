@@ -24,6 +24,8 @@ from .worktrees import dispatch_lock, is_protected_branch, main_worktree
 PASS_ENV = "MICE_DISPATCH_TASK"
 TIERS = ("simple", "normal", "hard", "architect")
 LOCK_WAIT = 120                 # seconds; AI Watch holds the same lock while it starts workers
+BUSY_CODE = 75                  # EX_TEMPFAIL: heavy slot taken, retry without counting a failure
+BUSY_MSG = "not started: another heavy Codex job is running; start this one after it ends"
 
 
 def pass_for(task, agent):
@@ -39,6 +41,14 @@ def _git(cwd, *args):
 def one_at_a_time(agent, tier):
     """Heavy Codex jobs run one after another: two together empty the 5-hour quota too fast."""
     return agent == "codex" and tier in ("hard", "architect")
+
+
+def heavy_busy(agent, tier, lock_dir=None):
+    """True when a heavy Codex job already holds the per-PC slot lock."""
+    if not one_at_a_time(agent, tier):
+        return False
+    with dispatch_lock(lock_dir or Path.home() / ".codex" / "mice_heavy") as free:
+        return not free
 
 
 def tasks_of(cwd):
