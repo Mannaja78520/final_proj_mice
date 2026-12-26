@@ -1,20 +1,20 @@
 # Notice an early quota reset and resume waiting work, for every AI
 
 <!-- header lines are written by the program (new / claim / renew / sync); add no other line or field here -->
-Owner: codex
+Owner:
 Queue-reason: review_fix
 Late: missed 2026-12-26 17:15-18:15: Resumed after the computer move. CI and independent review timing is unknown.
 ETA: unknown
 Queue: auto
 Kind: project
 Conversation: auto-202612261933
-Lease-until: 2026-12-27 03:26 +0700
+Lease-until:
 Status: doing
 Waiting-for:
-Updated: 2026-12-27 02:42 +0700
+Updated: 2026-12-27 03:03 +0700
 Branch: claude/quota-early-reset
 Tier: hard
-Last commit: d6e04f23
+Last commit: 035d09b7
 Plan: -
 
 ## Goal
@@ -29,7 +29,7 @@ User 2026-12-26 (project chat): Codex quota came back before the announced time;
 - 2026-12-27, Gemini diff review and Codex fix: after saved Codex recovery, refresh old rollout readings through app-server. During an outage, a superseded rollout yields unknown quota and the existing conservative capacity. A newer exhausted rollout remains actionable.
 
 ## Doing now
-Hard review fix in managed Codex `auto-202612261933`. Reproduced and fixed the stale quota after a send receipt. Verify with sabotage and changed QC, then push the draft. Skills: mice-debugging, mice-contract-check, mice-verification and token-thrift.
+Managed Codex `auto-202612261933` fixed and verified the review finding. Changed QC is green at `035d09b7`. Release the branch for AI Watch review with PR #744 still a draft and labeled `auto-merge`. Skills: mice-debugging, mice-contract-check, mice-verification and token-thrift.
 
 ## Plan and ownership
 1. state["limited"] and state["availability"] are cleared when a reading taken after the mark shows every window above min_left_percent. An old reading must not clear it.
@@ -54,21 +54,21 @@ Baseline: e194839e
 | File | Change | State | Verification | Commit |
 | --- | --- | --- | --- | --- |
 | `config/ai_agents.json` | configure quota probe and fallback cadence | modified | changed QC and GitHub full QC at `67e6643d` | ee9b03ee |
-| `docs/CHANGELOG.md` | generated change log | modified | regenerated, QC pending | d6e04f23 |
-| `docs/changelog/entries/2026-12-26-quota-early-reset.md` | log the refresh after send-receipt adoption | added | QC pending | d6e04f23 |
-| `qc/checks/check_ai_completion.py` | isolate the PC's heavy-worker slot in fake completion scenarios | pending | not run | uncommitted |
+| `docs/CHANGELOG.md` | generated change log | modified | regenerated, changed QC passed | d6e04f23 |
+| `docs/changelog/entries/2026-12-26-quota-early-reset.md` | log the refresh after send-receipt adoption | added | changed QC passed | d6e04f23 |
+| `qc/checks/check_ai_completion.py` | isolate the PC's heavy-worker slot in fake completion scenarios | modified | changed QC passed | 035d09b7 |
 | `qc/checks/check_ai_failover.py` | verify cold send and board, rollout and RPC precedence, receipt and watcher liveness | modified | changed QC and merged-base focused QC passed | ce56580a |
 | `qc/checks/check_ai_watch.py` | verify interrupted read-only request report | modified | changed QC and GitHub full QC at `67e6643d` | ee9b03ee |
 | `qc/checks/check_ai_watch_lease.py` | verify watcher recovery and fallback cadence | modified | changed QC and GitHub full QC at `67e6643d` | 3dce0a8d |
-| `qc/checks/check_auto_dispatch.py` | isolate the heavy-worker lock and cover first-pass send receipt adoption during RPC outage | modified | 63 focused assertions passed, sabotage pending | d6e04f23 |
+| `qc/checks/check_auto_dispatch.py` | isolate the heavy-worker lock and cover first-pass send receipt adoption during RPC outage | modified | 63 focused assertions, sabotage and changed QC passed | 035d09b7 |
 | `qc/checks/check_handoff_live.py` | keep the saved-state board fixture offline | modified | changed QC and GitHub full QC at `67e6643d` | 12c906b2 |
 | `tools/handoff.py` | use saved quota recovery during send | modified | focused QC passed | ce56580a |
 | `tools/handoff_live.py` | use saved quota recovery for board status | modified | focused QC passed | ce56580a |
 | `tools/limitwatch/burn.py` | identify the windows that are running out | modified | changed QC and GitHub full QC at `67e6643d` | 3dce0a8d |
-| `tools/limitwatch/completion.py` | refresh this pass's quota after adopting sender proof and before job checks | modified | focused regression passed | d6e04f23 |
+| `tools/limitwatch/completion.py` | refresh this pass's quota after adopting sender proof and before job checks | modified | focused regression, sabotage and changed QC passed | d6e04f23 |
 | `tools/limitwatch/failover.py` | record limit observation time | modified | changed QC and GitHub full QC at `67e6643d` | ee9b03ee |
 | `tools/limitwatch/one_shot.py` | keep the exact forecast windows in one-shot rounds | modified | changed QC and GitHub full QC at `67e6643d` | 3dce0a8d |
-| `tools/limitwatch/pinger.py` | report whether a recovery receipt was accepted | modified | focused regression passed | d6e04f23 |
+| `tools/limitwatch/pinger.py` | report whether a recovery receipt was accepted | modified | focused regression and changed QC passed | d6e04f23 |
 | `tools/limitwatch/quota.py` | refresh missing, old or exhausted Codex rollouts and honor newer successful evidence | modified | focused QC passed | ce56580a |
 | `tools/limitwatch/watcher.py` | reconcile limits and share recovery records with the watcher quota reader | modified | focused QC passed | ce56580a |
 
@@ -86,6 +86,7 @@ Baseline: e194839e
 - `tools/sabotage.py --check auto_dispatch` caught both failures when the quota refresh was disabled and passed after restoration (1 of 1). The first wrapper attempt passed the spec on stdin, which the waiter drops. Using a temporary spec file fixed that invocation.
 - Changed QC on `d6e04f23`: 2,771 passed, 4 failed in 464.8s. Three completion scenarios selected a fallback because the real heavy Codex slot was occupied. The motion system map matched the new dispatch assertion's wording. The first preflight command also hit PowerShell's native quoting before QC started, then the stdin version confirmed Windows temp. QC reported an OpenVINO GPU plugin warning and two Python escape warnings.
 - Isolated heavy-slot admission in the completion fixture and renamed the matching assertion. `python tools/systems.py verify` passed and all eight pre-QC web files were byte-identical.
+- Changed QC on `035d09b7`: 2,775 passed, 0 failed in 463.9s (`qc/last_run.log`). Warnings covered a media fixture, isolated rules-age notices, Python escape syntax, an empty worked-memory fixture and an unavailable OpenVINO GPU plugin. All eight unrelated web files still matched their pre-QC bytes. Quota recovery and the RPC outage were simulated.
 - Claimed on `claude/quota-early-reset` and checked live Codex app-server. The worktree board reported Codex free from the read-only quota RPC despite the saved future deadline.
 - Claude reviews found stale-hit reporting, partial Antigravity data, forecast holds, stale launch receipts after a newer live denial, and overly frequent retries after a missing CLI. Fixed each case. Final review pending.
 - Smoke check passed stale/fresh samples for all four providers. `compileall`, change-log validation and whitespace checks passed. Comparison with origin/main confirmed the Codex ping command is identical and no excluded paths have tracked changes.
@@ -110,7 +111,7 @@ Baseline: e194839e
 - Merged `e194839e` at `27555824` and regenerated the changelog from both sets of entries. Generated rules and changelog validation passed. Focused quota, dispatch, token-budget and changelog QC on the combined tree passed 301 assertions in 77.7s. The full suite on the new head remains a GitHub gate. No controlled live quota reset was triggered.
 
 ## Next
-1. AI Watch follows draft PR #744 with `auto-merge`. Start the independent review when the managed writing process exits and mark ready only on approval.
+1. AI Watch follows draft PR #744 with `auto-merge`. Start the independent review of the verified `035d09b7` code when the managed writing process exits and mark ready only on approval.
 2. Verify both GitHub QC gates for the released head and confirm the squash merge. Archive the result and clear the `stall-cases` dependency once merge is evidenced.
 
 ## Blocked
