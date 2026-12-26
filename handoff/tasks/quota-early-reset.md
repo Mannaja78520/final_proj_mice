@@ -2,17 +2,18 @@
 
 <!-- header lines are written by the program (new / claim / renew / sync); add no other line or field here -->
 Owner: codex
-ETA: 2026-12-26 17:15-18:15
+Late: missed 2026-12-26 17:15-18:15: Resumed after the computer move. CI and independent review timing is unknown.
+ETA: unknown
 Queue: auto
 Kind: project
 Conversation: send-202612270051
-Lease-until: 2026-12-27 01:36 +0700
+Lease-until: 2026-12-27 01:39 +0700
 Status: doing
 Waiting-for:
-Updated: 2026-12-27 00:51 +0700
+Updated: 2026-12-27 00:56 +0700
 Branch: claude/quota-early-reset
 Tier: hard
-Last commit: 78c21084
+Last commit: ca2e4adc
 Plan: -
 
 ## Goal
@@ -23,7 +24,11 @@ User 2026-12-26 (project chat): Codex quota came back before the announced time;
 - 2026-12-26, coordinator note: decide from a live quota reading, not the remembered reset time; every AI; cheap and script-based; AI Watch starts with AI work; test a simulated early reset with the watcher not running; list uncovered cases.
 - Standing: user 2026-10-29, no start at Windows logon. Keep that; if a case can only be closed by a logon start or scheduled task, write it under Blocked for the user.
 
+- 2026-12-27, user (resume brief): keep PR #744 a draft with `auto-merge` while AI Watch obtains final independent review and marks it ready. Keep the scope and no-logon-start decision.
+
 ## Doing now
+Merge current `origin/main` to include the independently delivered Codex ping isolation. In `qc/checks/check_auto_dispatch.py`, clarify the new test comment that the system map reads as the motion PASS command. Check the generated map, review the updated plan, and verify the combined tree.
+
 Run regression checks, sabotage both timestamp outcomes and get independent review on the final code. Skills used: mice-debugging, mice-contract-check, mice-verification and token-thrift.
 - `config/ai_agents.json`, `tools/limitwatch/quota.py` and `tools/limitwatch/pinger.py`: read current quota, validate recovery and bound fallback. Check with fake quota windows and a real read-only Codex probe.
 - `tools/handoff.py`, `tools/handoff_live.py`, `tools/limitwatch/watcher.py`, `tools/limitwatch/failover.py`, `tools/limitwatch/completion.py` and `tools/limitwatch/one_shot.py`: share recovery across send, board and watcher, with lease, forecast and retry protections. Check watcher-off send and managed waiting work with simulated processes.
@@ -54,7 +59,7 @@ Baseline: ecbd0bda
 | `qc/checks/check_ai_failover.py` | stopped-watcher dispatch and board regression | modified | not run | 78c21084 |
 | `qc/checks/check_ai_watch.py` | verify interrupted read-only request report | modified | not run | ee9b03ee |
 | `qc/checks/check_ai_watch_lease.py` | verify watcher recovery and fallback cadence | modified | not run | 78c21084 |
-| `qc/checks/check_auto_dispatch.py` | - | modified | not run | 78c21084 |
+| `qc/checks/check_auto_dispatch.py` | stale/fresh waiting-work dispatch for all four providers; clarify comment | pending | system-map failure 51985542604; rerun pending | uncommitted |
 | `tools/handoff.py` | use quota recovery during send | modified | not run | ee9b03ee |
 | `tools/handoff_live.py` | show recovered provider in board | modified | not run | ee9b03ee |
 | `tools/limitwatch/completion.py` | adopt sender proof and distinguish predicted holds | modified | not run | 6c70eed4 |
@@ -79,9 +84,10 @@ Baseline: ecbd0bda
 - First GitHub full QC run 51925709138 found plan-path coverage, a watcher idle fixture without a pinger, and a Codex slot already occupied by a preceding fixture. Listed the paths and fixed both fixture interactions. Also verified forecast refill, repeat-limit backoff, and model-only Claude exhaustion in an isolated smoke test.
 - Second GitHub full QC run 51926422180 on 6c70eed4: 1 failure of 2622, the missing plan review by another AI. Plan review round 1 (gemini) led to the `_blocked_at()` fix and four-provider tests. Local ai_watch_lease, ai_failover and auto_dispatch: 238 passed.
 
+- 2026-12-27: resumed after the explicit 16:45 pause for the computer move. `check` confirmed the managed Codex lease at `ca2e4adc`. AI Watch is running, with tracked job evidence. Quick QC 51985542604 failed because the new dispatch test comment matched the motion PASS name in the system map. Preserved earlier results and the generated web files in the worktree.
+
 ## Next
-0. 2026-12-26 16:45: stopped by the user (moving computer). AI Watch is OFF and its worker was stopped. Work is committed and pushed. Not merged yet. On the new PC: fetch this branch, then continue with step 1.
-1. Plan review round 2, sabotage both timestamp outcomes, changed QC, then push and open the draft PR with auto-merge. AI Watch gets the independent review and marks it ready.
+1. Plan review round 2, isolated sabotage of both timestamp outcomes, and changed QC. Update draft PR #744 with the evidence and `auto-merge`; AI Watch reviews the exact final diff and marks it ready. Follow GitHub QC and merge.
 
 ## Blocked
 - Shutdown, reboot, an explicit stop or a killed watcher can leave work waiting until AI Watch starts again. No quota polls execute during sleep.
