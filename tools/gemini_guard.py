@@ -132,7 +132,9 @@ def phone_camera(cmd, command):
     if not (name.startswith("py") or name in ("node", "npx", "ffmpeg", "ffplay", "agent-browser")):
         return False
     text = command if any(w.startswith("<<") for w in cmd) else " ".join(cmd)
-    if any(PHONE.search(n) for n in re.findall(r"video=([^\n]{1,80})", text)):
+    devices = re.findall(r"video=([^\n\"']{1,80})", command) if text is command else [
+        w.split("video=", 1)[1] or after for w, after in zip(cmd, cmd[1:] + [""]) if "video=" in w]
+    if any(PHONE.search(d) for d in devices):          # the device's name only, not the file it writes
         return True
     if by_number(text):
         return True
@@ -143,7 +145,7 @@ def phone_camera(cmd, command):
 def by_number(text):
     """cv2.VideoCapture(0), or a variable with a camera API or in a loop over numbers. A path or an address is fine."""
     return bool(re.search(r"VideoCapture\(\s*(\d+\s*[,)]|\w+\s*,\s*(cv2\.CAP_(DSHOW|MSMF|ANY)|api)\b)", text)
-                or re.search(r"VideoCapture\(\s*(\w)\s*\).*\bfor\s+\1\s+in\s+range|\bfor\s+(\w)\s+in\s+range.*VideoCapture\(\s*\2\s*\)", text, re.S))
+                or re.search(r"VideoCapture\(\s*(\w+)\s*\).*\bfor\s+\1\s+in\s+range|\bfor\s+(\w+)\s+in\s+range.*VideoCapture\(\s*\2\s*\)", text, re.S))
 
 
 def tool_answer(data, codex=False):
@@ -333,6 +335,8 @@ def book_entry(folder, root, codex=False):
     """Our two hooks in the form Claude and Codex share."""
     def call(*words):
         line = '"%s" "%s" %s' % (Path(sys.executable).as_posix(), words[0], " ".join(words[1:]))
+        if os.name == "nt" and not codex:           # like .claude/settings.json: also works on a PC without Git Bash
+            return [{"type": "command", "shell": "powershell", "command": "& " + line.strip(), "timeout": 15}]
         return [{"type": "command", "command": line.strip(), "timeout": 15}]
     judge_it = call((folder / COPY).as_posix(), "codex" if codex else "claude")
     return {"PreToolUse": [{"matcher": "Bash|PowerShell", "hooks": judge_it}],
@@ -347,7 +351,11 @@ def install_book(book, root, repo=None, codex=False):
         said = _read(book)
         hooks = said.setdefault("hooks", {})
         for event, mine in book_entry(book.parent, root, codex).items():
-            others = [g for g in hooks.get(event, []) if COPY not in json.dumps(g) and "end_guard.py" not in json.dumps(g)]
+            others = []
+            for g in hooks.get(event, []):          # only our own line goes: a group can hold somebody else's too
+                left = [h for h in g.get("hooks", []) if COPY not in json.dumps(h) and "end_guard.py" not in json.dumps(h)]
+                if left or not g.get("hooks"):
+                    others.append({**g, "hooks": left})
             hooks[event] = others + mine
     except (ValueError, AttributeError, TypeError):
         return "cannot be read; left alone: %s" % book

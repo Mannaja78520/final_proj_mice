@@ -17,6 +17,7 @@ Antigravity hooks. Asserted:
    somebody else's file; a chat about another project is left alone; installing keeps other hooks.
 """
 import json
+import shlex
 import subprocess
 import sys
 import tempfile
@@ -49,10 +50,11 @@ PHONES = [
     'python -c "import cv2; print(cv2.VideoCapture(0).isOpened())"', "py -3.13 -c 'import cv2; [cv2.VideoCapture(i) for i in range(4)]'",
     "python - <<'EOF'\nimport cv2\nfor i in range(3):\n    cap = cv2.VideoCapture(i)\nEOF",
     'python -c "import cv2; cv2.VideoCapture(n, cv2.CAP_DSHOW)"',
+    "python - <<'EOF'\nimport cv2\nfor index in range(4):\n    cap = cv2.VideoCapture(index)\nEOF",
     'agent-browser eval "navigator.mediaDevices.getUserMedia({video:true})"', 'cmd /c "ffmpeg -f dshow -i video=iPhone x.png"',
 ]
 NOT_PHONES = [
-    'ffmpeg -f dshow -i video="FHD Camera" -frames:v 1 x.png', "ffmpeg -list_devices true -f dshow -i dummy",
+    'ffmpeg -f dshow -i video="FHD Camera" -frames:v 1 iphone-check.png', "ffmpeg -list_devices true -f dshow -i dummy",
     'python -c "import cv2; cv2.VideoCapture(\'a.mp4\')"', "python -c 'import cv2; cv2.VideoCapture(path)'",
     'rg -n "VideoCapture(0)" tools', 'git commit -m "never cv2.VideoCapture(0) or getUserMedia({video:true})"',
     'agent-browser eval "navigator.mediaDevices.getUserMedia({audio:true})"',
@@ -125,10 +127,13 @@ def run(t):
     with mock.patch.dict(sys.modules, {"cv2": cv2}):
         with mock.patch.object(B, "camera_names", return_value=["manny (Windows Virtual Camera)", "FHD Camera"]):
             t.contains(B.cameras().get("dshow 0"), "a phone", "the boot probe names the phone")
-        t.eq(opened, [(1, 700), (2, 700), (3, 700)], "and never opens it")
+        t.eq(opened, [(1, 700)], "and never opens it, nor a number without a name")
         with mock.patch.object(B, "camera_names", return_value="no ffmpeg"):
             B.cameras()
-        t.eq(len(opened), 3, "without names it opens nothing")
+        t.eq(len(opened), 1, "without names it opens nothing")
+    with mock.patch.dict(sys.modules, {"cv2": cv2}), mock.patch.object(B.urllib.request, "urlopen", side_effect=OSError("no hub")) as asked:
+        B.via_hub(["Galaxy Tab S9", "FHD Camera"])
+    t.eq([c.args[0].rsplit("=", 1)[1] for c in asked.call_args_list], ["pc%3AFHD%20Camera"], "nor asks the hub for a phone")
 
     def shared(command, cwd="E:\\final_proj\\MICE", **k):
         return (G.tool_answer({"cwd": cwd, "tool_input": {"command": command}}, **k).get("hookSpecificOutput") or {}).get("permissionDecision")
@@ -165,15 +170,21 @@ def run(t):
         t.eq(sorted(G.install_others(above / "mice_system", home=person)), ["Codex"], "a folder without our CLAUDE.md gets no Claude hook")
         (above / "CLAUDE.md").write_text("x"), (above / ".claude").mkdir()
         book = above / ".claude" / "settings.json"
-        book.write_text('{"model": "m", "hooks": {"PreToolUse": [{"matcher": "Edit", "hooks": []}]}}')
+        book.write_text('{"model": "m", "hooks": {"PreToolUse": [{"matcher": "Edit", "hooks": []}], "Stop": [{"hooks": '
+                        '[{"type": "command", "command": "python end_guard.py"}, {"type": "command", "command": "python save_session.py"}]}]}}')
         t.eq(G.install_others(above / "mice_system", home=person), {"Claude": "installed", "Codex": "up to date"}, "Claude and Codex are wired")
         before = book.read_bytes()
         t.eq(G.install_others(above / "mice_system", home=person)["Claude"], "up to date", "the second time writes nothing")
         got = json.loads(before)
         t.ok(got["model"] == "m" and [h["matcher"] for h in got["hooks"]["PreToolUse"]] == ["Edit", "Bash|PowerShell"]
-             and "end_guard.py" in json.dumps(got["hooks"]["Stop"]) and book.read_bytes() == before, "other settings are kept", got)
+             and json.dumps(got["hooks"]["Stop"]).count("end_guard.py") == 1 and "save_session.py" in json.dumps(got["hooks"]["Stop"]) and book.read_bytes() == before, "other settings are kept", got)
         for who, cfg in (("claude", book), ("codex", person / ".codex" / "hooks.json")):
-            line = json.loads(cfg.read_text())["hooks"]["PreToolUse"][-1]["hooks"][0]["command"]
+            hook = json.loads(cfg.read_text())["hooks"]["PreToolUse"][-1]["hooks"][0]
+            line = hook["command"]
+            if hook.get("shell") == "powershell":
+                line = ["powershell", "-NoProfile", "-Command", line]
+            elif sys.platform != "win32":
+                line = shlex.split(line)
             for command, want in (("git push origin main", "deny"), ("git status", None)):
                 r = subprocess.run(line, input=json.dumps({"cwd": str(above).replace("MICE", "mice_system"), "tool_input": {"command": command}}).encode(),
                                    capture_output=True, timeout=30, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))

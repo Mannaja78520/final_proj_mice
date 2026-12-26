@@ -33,7 +33,7 @@ def session_id():
     return n.value
 
 
-def cameras(most=4):
+def cameras():
     try:
         import cv2
     except ImportError as e:
@@ -46,7 +46,7 @@ def cameras(most=4):
     found = {"dshow %d" % i: "a phone, not opened" for i in phones}
     # msmf counts in its own order, so with a phone around its numbers are not safe to open
     for name, api in (("dshow", cv2.CAP_DSHOW), ("msmf", cv2.CAP_MSMF))[:1 if phones else 2]:
-        for i in sorted(set(range(most)) - phones):
+        for i in sorted(set(range(len(names))) - phones):      # only a number that has a name
             cap = cv2.VideoCapture(i, api)
             try:
                 if cap.isOpened():
@@ -80,8 +80,9 @@ def via_hub(names, base="http://127.0.0.1:8642"):
     got = {}
     if not isinstance(names, list) or not names:
         return got
+    from gemini_guard import PHONE
     for name in names:
-        if "virtual" in name.lower():
+        if "virtual" in name.lower() or PHONE.search(name):
             continue
         try:
             import cv2
