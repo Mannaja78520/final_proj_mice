@@ -32,6 +32,7 @@ THE TWO FAILURES IT IS BUILT AROUND
   picture that has quietly stopped being now.
 """
 import http.client
+import io
 import json
 import os
 import socket
@@ -428,6 +429,71 @@ def extract_jpegs(buf):
         buf = buf[end + 2:]
 
 
+# A webcam now and then hands over a picture with a flat grey bar across it
+# (user 2026-12-26). The bars are already there in what Windows' own camera API
+# delivers, so they are mended here: the bar is painted over with the same strip
+# of the picture before.
+BAR_RUN = 8             # this many flat grey 8x8 blocks in a row make a bar
+BAR_PART = 4            # a picture with over 1/4 of its lines grey is left alone
+BAR_REPEAT = 3          # a line grey for longer than this is part of the room
+
+
+def grey_lines(jpeg):
+    """(rows, columns) of 8x8 blocks holding a run of flat mid grey.
+
+    A lost block decodes to exactly 128, 128, 128. A real grey wall is near that
+    but not exact eight blocks in a row (measured on this PC: 62 bar lines of 62
+    found, none wrong, where "126 to 130" also marked 462 lines of wall)."""
+    from PIL import Image
+    with Image.open(io.BytesIO(jpeg)) as img:
+        img.draft("YCbCr", (img.width // 8, img.height // 8))   # one pixel a block: cheap
+        planes = img.convert("YCbCr").split()
+    mask = [bytearray(p.point([1 if v == 128 else 0 for v in range(256)]).tobytes())
+            for p in planes]
+    w, h = planes[0].size
+    flat = bytes(y & u & v for y, u, v in zip(*mask))
+    run = b"\x01" * BAR_RUN
+    return ({r for r in range(h) if run in flat[r * w:(r + 1) * w]},
+            {c for c in range(w) if run in flat[c::w]})
+
+
+class Mender:
+    """Paints a passing grey bar over with the picture before; one per stream."""
+
+    def __init__(self):
+        self.last = None                    # the picture last shown
+        self.seen = ({}, {})                # pictures in a row each line has been grey
+
+    def mend(self, jpeg):
+        try:
+            from PIL import Image
+            rows, cols = grey_lines(jpeg)
+            self.seen = tuple({n: seen.get(n, 0) + 1 for n in now}
+                              for seen, now in zip(self.seen, (rows, cols)))
+            new_rows, new_cols = ([n for n, times in seen.items() if times <= BAR_REPEAT]
+                                  for seen in self.seen)
+            out = jpeg
+            if self.last is not None and (new_rows or new_cols):
+                with Image.open(io.BytesIO(jpeg)) as img, Image.open(io.BytesIO(self.last)) as old:
+                    w, h = img.size
+                    boxes = [(0, r * 8, w, min(h, r * 8 + 8)) for r in new_rows
+                             if len(rows) * 8 * BAR_PART <= h]
+                    boxes += [(c * 8, 0, min(w, c * 8 + 8), h) for c in new_cols
+                              if len(cols) * 8 * BAR_PART <= w]
+                    if boxes and old.size == img.size:
+                        fixed = img.convert("RGB")
+                        before = old.convert("RGB")
+                        for box in boxes:
+                            fixed.paste(before.crop(box), box)
+                        buf = io.BytesIO()
+                        fixed.save(buf, "JPEG", quality=92, subsampling=1)
+                        out = buf.getvalue()
+            self.last = out
+            return out
+        except Exception:                                    # noqa: BLE001 - no PIL, odd bytes
+            return jpeg
+
+
 class FaceStreamChannel:
     """Secondary full-res/ROI stream channel sharing one PcCamRelay's single ffmpeg."""
 
@@ -518,6 +584,7 @@ class PcCamRelay(CamRelay):
         self.plan = plan
         self.face_stream = str(face_stream or "")
         self.face_channel = FaceStreamChannel(self) if self.face_stream else None
+        self.menders = {"main": Mender(), "face": Mender()}
         self.uvc = uvc
         self.turn = 0                  # degrees clockwise (cam_sources sets it)
         self.mirror = False            # left to right (cam_sources sets it)
@@ -598,7 +665,7 @@ class PcCamRelay(CamRelay):
                     for jpeg in frames:
                         self.got_at = time.time()
                         self.fails = 0
-                        self.face_channel._publish(jpeg)
+                        self.face_channel._publish(self.menders["face"].mend(jpeg))
                     if len(buf) > 8 * 1024 * 1024:
                         buf = b""
             finally:
@@ -688,5 +755,5 @@ class PcCamRelay(CamRelay):
         for jpeg in frames:
             self.got_at = time.time()
             self.fails = 0
-            self._publish(jpeg)
+            self._publish(self.menders["main"].mend(jpeg))
         return tail

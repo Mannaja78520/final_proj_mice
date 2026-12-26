@@ -18,7 +18,7 @@ Camera viewer app.
 - `apps/camera/app.js` - (no header line - add one)  [CameraApp]
 - `apps/camera/app.json`
 - `apps/camera/cam_identity.py` - Which physical camera is this? One stable key per camera, across replugs.
-- `apps/camera/cam_relay.py` - One connection to a camera, many people watching it.  [CamRelay, FaceStreamChannel, PcCamRelay]
+- `apps/camera/cam_relay.py` - One connection to a camera, many people watching it.  [CamRelay, Mender, FaceStreamChannel, PcCamRelay]
 - `apps/camera/cam_sources.py` - Every camera the rig can see, as ONE list (user 2026-11-23).  [UrlCamRelay]
 - `apps/camera/cam_stream.py` - Camera app HTTP stream and snapshot owner (/api/dev/cam.stream, /api/dev/cam.jpg).  [CameraStreamService]
 - `apps/camera/cam_web.py` - Cameras that are another device's browser (send.html posts JPEG frames here).  [WebCamRelay]
