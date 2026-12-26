@@ -655,7 +655,7 @@ def _send(a, popen_fn, git_fn, quota_reader):
 
     pinger = AgentPinger(registry, None, ROOT, state, now=lambda: now)
     failover = FailoverPolicy(registry, state)
-    qreader = quota_reader if quota_reader is not None else QuotaReader(registry, now=lambda: now)
+    qreader = quota_reader if quota_reader is not None else QuotaReader(registry, now=lambda: now, watch_state=state)
     dispatcher = LeaseDispatcher(registry, pinger, ROOT, state, now=lambda: now,
                                  popen_fn=popen_fn, git_fn=git_fn, quota_reader=qreader, failover=failover)
 
@@ -681,8 +681,10 @@ def _send(a, popen_fn, git_fn, quota_reader):
         candidates = registry.prefer_order(tier, exclude=[owner_id] if held and owner_id else ())
 
     chosen = None
+    recovery = None
     for aid in candidates:
-        q = qreader.read(aid, now) if qreader else None
+        snapshot = pinger.limit_snapshot(aid)
+        q = pinger.read_quota(aid, qreader, now)
         why = live.ai_skip_reason(state, registry, pinger, failover, q, aid, now)
         if not why and not registry.takes(aid, task.f.get("Role"), task.f.get("Written-by")):
             why = "role requires an independent reviewer"
@@ -691,6 +693,8 @@ def _send(a, popen_fn, git_fn, quota_reader):
             why = "quota-weighted parallel capacity reached"
         if not why:
             chosen = aid
+            if snapshot != pinger.limit_snapshot(aid):
+                recovery = [snapshot, state["availability"][aid]]
             break
         print("skipped %s: %s" % (aid, why))
     if not chosen:
@@ -778,7 +782,7 @@ def _send(a, popen_fn, git_fn, quota_reader):
                                    "started_at": datetime.datetime.now().astimezone().isoformat(),
                                    "requested_model": model, "requested_effort": effort,
                                    "pid": getattr(proc, "pid", None), "log": log, "cwd": str(work),
-                                   "branch": task.branch})
+                                   "branch": task.branch, "quota_recovery": recovery})
     _maybe_start_watcher()
     print("sent %s -> %s (tier %s, pid %s)" % (path.stem, chosen, tier, getattr(proc, "pid", "-")))
 

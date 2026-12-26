@@ -607,26 +607,24 @@ def ai_statuses(root, now, quota_reader=None):
         return []
     reg = AgentRegistry.load(cfg_path, main_worktree(root) / "_out" / "ai_watch" / "provider_disabled")
     state = load_watch_state(root)
-    avail = state.get("availability") or {}
-    limited = state.get("limited") or {}
     pinger = AgentPinger(reg, None, root, state, now=lambda: now)
     failover = FailoverPolicy(reg, state)
-    qreader = quota_reader if quota_reader is not None else QuotaReader(reg, now=lambda: now)
+    qreader = quota_reader if quota_reader is not None else QuotaReader(reg, now=lambda: now, watch_state=state)
     lines, extras = [], []
     for aid in reg.ids():
+        q = pinger.read_quota(aid, qreader, now)
         if not reg.enabled(aid):
             base = "disabled by user"
         elif failover.is_paused(aid, now):
             until = failover.pause_until(aid, now)
             why = failover.pause_reason(aid)
             base = "paused until %s%s" % (L.stamp(until), " (%s)" % why if why else "")
-        elif aid not in avail and aid not in limited:
+        elif aid not in state["availability"] and aid not in state["limited"]:
             base = "unknown"
         elif pinger.is_available(aid, now):
             base = "free"
         else:
             base = ai_limit_reason(state, aid, now)
-        q = qreader.read(aid, now) if qreader else None
         max_age = float(reg.cfg.get("quota_parallel", {}).get("max_age_minutes", 30))
         qtext = q.format_summary(now, reg.min_left_percent, max_age_minutes=max_age) if q else "quota unknown"
         lines.append("%s | %s | %s" % (aid, base, qtext))

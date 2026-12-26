@@ -13,6 +13,7 @@ import tempfile
 import threading
 import time
 from pathlib import Path
+from unittest.mock import patch
 
 import qc as F
 
@@ -107,6 +108,7 @@ class World:
                 p.wait(timeout=10)
 
 
+@patch("limitwatch.lease_dispatch.heavy_busy", new=lambda *_: False)
 def run(t):
     from limitwatch.quota import AgentQuota, QuotaBucket
 
@@ -243,6 +245,10 @@ def run(t):
         t.ok(not waits([(0, 20), (2, 6)], until=NOW + dt.timedelta(minutes=2, seconds=30)),
              "the window resets before it runs out: no hand-over", "")
         t.ok(waits([(0, 1)]), "almost nothing left: hand over even with no speed yet", "")
+        quota = AgentQuota("claude", "ok", [QuotaBucket("5h", 0, reset), QuotaBucket("week", 100)])
+        deadline, windows = w.d.completion.near_limit("claude", {"claude": quota}, NOW) or (None, ())
+        t.eq((deadline, [b.window for b in windows]), (reset, ["5h"]),
+             "the forecast excludes an unused window with no reset time")
 
         # Claude's own /usage answer is read, with no model call
         from limitwatch.quota import QuotaReader

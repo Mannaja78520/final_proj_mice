@@ -13,6 +13,7 @@ import sys
 import tempfile
 from contextlib import redirect_stderr, redirect_stdout
 from pathlib import Path
+from unittest.mock import patch
 
 import qc as F
 
@@ -118,7 +119,7 @@ def _check_quota_readers(t, reg, QuotaReader, now):
             agy_calls.append(list(argv))
             return 0, agy_json, ""
 
-        qr = QuotaReader(reg, run_fn=fake_run, home=home, now=lambda: now)
+        qr = QuotaReader(reg, run_fn=fake_run, home=home, now=lambda: now, rpc_fn=lambda *_: None)
         gq = qr.read("gemini", now)
         t.ok(gq.status == "ok" and round(gq.min_left_percent(now)) == 89,
              "agy_usage parses Gemini Models quota", gq.format_summary(now))
@@ -151,6 +152,62 @@ def _check_quota_readers(t, reg, QuotaReader, now):
         current = qr.read("codex", now)
         t.eq(current.buckets[0].left_percent, 42.0,
              "codex quota uses newest observation even if an older session file was modified later")
+
+        rpc_calls = []
+        response = {"ordinaryUsageAllowed": True, "rateLimits": {
+            "primary": {"usedPercent": 21, "resetsAt": r5h},
+            "secondary": {"usedPercent": 3, "resetsAt": rwk},
+        }}
+
+        def rpc(argv, timeout):
+            rpc_calls.append(argv)
+            return response or None
+
+        live = QuotaReader(reg, home=home, rpc_fn=rpc)
+        q = live.read_live("codex", now)
+        t.ok(q.live and q.observed_at == now and q.min_left_percent(now) == 79,
+             "app-server reads both live Codex windows without a model turn", q.format_summary(now))
+        t.eq(live.read("codex", now), q, "dispatch uses the same live data after a recovery probe")
+        live.read_live("codex", now)
+        t.eq(rpc_calls, [["codex", "app-server"]], "one live app-server request per pass")
+        stale_at = now + dt.timedelta(hours=1)
+        t.eq(QuotaReader(reg, home=home, rpc_fn=rpc).read("codex", stale_at).min_left_percent(stale_at), 79,
+             "an old healthy rollout refreshes live quota")
+        t.eq(QuotaReader(reg, home=home / "empty", rpc_fn=rpc).read("codex", now).min_left_percent(now), 79,
+             "an absent rollout refreshes live quota")
+        newer.write_text(json.dumps({"timestamp": (now - dt.timedelta(minutes=1)).isoformat(),
+            "payload": {"rate_limits": {"primary": {"used_percent": 100, "resets_at": r5h}}}}) + "\n",
+            encoding="utf-8")
+        later = now + dt.timedelta(minutes=2)
+        t.eq(live.read("codex", later).min_left_percent(later), 79,
+             "ordinary Codex reads refresh live quota after the cache expires over an exhausted rollout")
+        fresh = QuotaReader(reg, home=home, rpc_fn=rpc)
+        t.eq(fresh.read("codex", later).min_left_percent(later), 79,
+             "a fresh Codex reader probes live quota over a 0% rollout with a future reset")
+        response["ordinaryUsageAllowed"] = False
+        later += dt.timedelta(minutes=2)
+        t.eq(live.read_live("codex", later).status, "blocked", "a provider denial cannot be replaced by cached rollout data")
+        response.clear()
+        outage = later + dt.timedelta(minutes=2)
+        t.eq(live.read_live("codex", outage).min_left_percent(outage), 0,
+             "an unavailable app-server falls back to a timestamped rollout")
+        for state in ({"last_quota_recovery": {"codex": now.isoformat()}},
+                      {"availability": {"codex": {"last_ok": now.isoformat()}}}):
+            recovered = QuotaReader(reg, home=home, rpc_fn=rpc, watch_state=state)
+            q = recovered.read("codex", outage)
+            t.ok(q.status == "unknown" and not q.is_low(reg.min_left_percent, outage) and not q.active_buckets(outage),
+                 "a successful observation supersedes the exhausted rollout during an RPC outage", repr(state))
+        newer.write_text(json.dumps({"timestamp": later.isoformat(), "payload": {"rate_limits": {
+            "primary": {"used_percent": 100, "resets_at": r5h},
+        }}}) + "\n", encoding="utf-8")
+        t.eq(recovered.read("codex", outage).min_left_percent(outage), 0,
+             "a new exhaustion reading after recovery still blocks Codex during an RPC outage")
+
+        claude = QuotaReader(reg, run_fn=lambda *_: (0, "Current session: 20% used\n"
+                             "Current week (all models): 40% used\nCurrent week (Opus): 100% used\n", ""))
+        scoped = claude.read("claude", now)
+        t.eq(scoped.min_left_percent(now), 60.0, "normal Claude capacity still uses the shared windows")
+        t.eq(min(b.left_percent for b in scoped.recovery_buckets), 0.0, "Claude model-only limits count for early recovery")
 
         # the statusline reader stays for a PC without the CLI; the shipped config uses claude_usage
         qr.registry.agents["claude"]["usage"] = {"kind": "statusline_json", "path": "~/.claude/statusline.json"}
@@ -453,6 +510,25 @@ def _check_watcher_autostop(t, ai_watch, Watcher, L, cfg, now):
                                           status="doing", queue="", tier="simple", updated=L.stamp(now)), encoding="utf-8")
         t.eq(w.has_active_work(now), False, "expired unqueued lease is idle")
 
+        from limitwatch.agents import AgentRegistry
+        from limitwatch.quota import QuotaReader
+
+        reader = QuotaReader(AgentRegistry(cfg), home=d, run_fn=lambda *_: (1, "", "fixture"), rpc_fn=lambda *_: None)
+        watched = Watcher(wcfg, out, root, now=lambda: now, home=d, agents_cfg=cfg, quota_reader=reader)
+        watched.dispatcher.owner_stopped = lambda *args: True
+        watched.state["limited"]["claude"] = (now + dt.timedelta(hours=4)).isoformat()
+        t.eq(watched.has_active_work(now), True, "watcher stays on for a recently expired, verified stopped and limited owner")
+        watched.dispatcher.owner_stopped = lambda *args: False
+        t.eq(watched.has_active_work(now), False, "a limit does not prove the expired owner's process stopped")
+        watched.dispatcher.owner_stopped = lambda *args: True
+        watched.state["limited"].clear()
+        denial = {"status": "unavailable", "unavailable_until": (now + dt.timedelta(hours=4)).isoformat(),
+                  "reason": "quota 0% left"}
+        watched.state["availability"]["claude"] = denial
+        t.eq(watched.has_active_work(now), True, "a confirmed quota denial from a ping keeps the watcher on")
+        denial["reason"] = "program not found"
+        t.eq(watched.has_active_work(now), False, "a missing program is not evidence of a quota wait")
+
         # Queued task -> active
         tfile.write_text(BASE_TASK.format(owner="", lease="", status="doing", queue="auto",
                                           tier="simple", updated=L.stamp(now)), encoding="utf-8")
@@ -696,11 +772,13 @@ def _check_worktree_end_to_end(t, ai_watch, Watcher, LeaseDispatcher, AgentRegis
                     at = when or dt.datetime.now().astimezone()
                     return AgentQuota(aid, "ok", [QuotaBucket("5h", 90, at + dt.timedelta(hours=1))], observed_at=at)
 
-            def send(*argv):
+            fake_quota = RealQuota()
+
+            def send(*argv, quota=fake_quota):
                 out = io.StringIO()
                 try:
                     with redirect_stdout(out):
-                        handoff.send_cmd(list(argv), popen_fn=fake_popen, quota_reader=RealQuota())
+                        handoff.send_cmd(list(argv), popen_fn=fake_popen, quota_reader=quota)
                 except SystemExit as exc:
                     return out.getvalue() + str(exc)
                 return out.getvalue()
@@ -717,9 +795,97 @@ def _check_worktree_end_to_end(t, ai_watch, Watcher, LeaseDispatcher, AgentRegis
             _git(main_repo, "config", "--unset", "remote.origin.pushurl")
             t.ok("push refused" in out and no_start("task-send") and len(launched) == before,
                  "a first claim that cannot be pushed leaves no branch behind", out)
+            early = new_file.parent / "task-early-reset.md"
+            early.write_text(queued(early.stem, "").replace(L.stamp(now), real), encoding="utf-8")
+            observed = dt.datetime.now(UTC)
+            marked = observed - dt.timedelta(minutes=2)
+            reset = (observed + dt.timedelta(hours=5)).isoformat()
+            available = {aid: {"status": "unavailable", "unavailable_until": reset, "last_ping": marked.isoformat()}
+                         for aid in reg.ids()}
+            state_file = main_repo / "_out" / "ai_watch" / "state.json"
+            state_file.parent.mkdir(parents=True, exist_ok=True)
+            state_file.write_text(json.dumps({"limited": dict.fromkeys(reg.ids(), reset),
+                                              "availability": available,
+                                              "limit_observed_at": dict.fromkeys(reg.ids(), marked.isoformat())}), encoding="utf-8")
+
+            class OldQuota(RealQuota):
+                def read(self, aid, when=None):
+                    q = super().read(aid, when)
+                    q.observed_at = marked - dt.timedelta(seconds=1)
+                    return q
+
+            for aid in reg.ids():
+                old = send(early.stem, "--agent", aid, "--dry-run", quota=OldQuota())
+                t.ok("skipped %s: limited until" % aid in old and no_start(early.stem),
+                     "a pre-limit reading cannot release " + aid, old)
+                new = send(early.stem, "--agent", aid, "--dry-run")
+                t.ok("chosen" in new and "skipped" not in new, "send chooses %s after its early reset" % aid, new)
+            ais = HL.ai_statuses(main_repo, observed, quota_reader=RealQuota())
+            t.ok(all(any(line.startswith(aid + " | free |") for line in ais) for aid in reg.ids()),
+                 "board recognizes early recovery for all four providers", str(ais))
+
+            from limitwatch import quota as quota_module
+            from limitwatch.quota import QuotaReader
+
+            rollout = main_repo / ".codex" / "sessions" / "rollout-limited.jsonl"
+            rollout.parent.mkdir(parents=True)
+            reset_epoch = dt.datetime.fromisoformat(reset).timestamp()
+            rollout.write_text(json.dumps({"timestamp": marked.isoformat(), "payload": {"rate_limits": {
+                "primary": {"used_percent": 100, "resets_at": reset_epoch},
+                "secondary": {"used_percent": 10},
+            }}}) + "\n", encoding="utf-8")
+            result = {"rateLimits": {"primary": {"usedPercent": 20, "resetsAt": reset_epoch},
+                                     "secondary": {"usedPercent": 10}}}
+            rpc_up = True
+
+            def real_reader(registry, **kwargs):
+                return QuotaReader(registry, home=main_repo, run_fn=lambda *_: (1, "", "fixture"),
+                                   rpc_fn=lambda *_: result if rpc_up else None, **kwargs)
+
+            saved_state = state_file.read_text(encoding="utf-8")
+            state_after = json.loads(saved_state)
+            pinger_after = AgentPinger(reg, None, main_repo, state_after)
+            recovered_at = observed - dt.timedelta(minutes=1)
+            recovered = real_reader(reg).read_live("codex", recovered_at)
+            t.ok(pinger_after.reconcile_quota("codex", recovered, recovered_at), "persist the early Codex recovery", "")
+            state_file.write_text(json.dumps(state_after), encoding="utf-8")
+            with patch.object(quota_module, "QuotaReader", real_reader), patch.object(HL, "QuotaReader", real_reader):
+                out = send(early.stem, "--agent", "codex", "--dry-run", quota=None)
+                t.ok("chosen" in out and "skipped" not in out, "cold send probes live Codex quota after recovery", out)
+                ais = HL.ai_statuses(main_repo, observed)
+                t.ok(any(line.startswith("codex | free | 5h 80% left") for line in ais),
+                     "cold board shows live Codex quota after recovery", str(ais))
+                rpc_up = False
+                out = send(early.stem, "--agent", "codex", "--dry-run", quota=None)
+                t.ok("chosen" in out and "skipped" not in out,
+                     "cold send accepts the saved recovery during a Codex RPC outage", out)
+                rpc_up = True
+            state_file.write_text(saved_state, encoding="utf-8")
+            before = len(launched)
+            out = send(early.stem, "--agent", "codex", quota=real_reader(reg))
+            t.ok("sent task-early-reset -> codex" in out and len(launched) == before + 1,
+                 "send starts the waiting work before the announced reset with no watcher", out)
+            inbox_item = main_repo / ".local" / "ai_watch" / "inbox" / (early.stem + ".json")
+            t.ok(inbox_item.is_file(), "the stopped-watcher launch records a receipt", str(inbox_item))
+            if inbox_item.is_file():
+                receipt = json.loads(inbox_item.read_text(encoding="utf-8"))
+                proof = receipt.get("quota_recovery")
+                t.ok(bool(proof), "send hands the limit recovery proof to the next watcher", str(bool(proof)))
+                if proof:
+                    watch_state = json.loads(state_file.read_text(encoding="utf-8"))
+                    adopted = AgentPinger(reg, None, main_repo, watch_state)
+                    watch_state["limit_observed_at"]["codex"] = observed.isoformat()
+                    adopted.adopt_recovery("codex", proof)
+                    t.ok(not adopted.is_available("codex", observed), "receipt cannot clear a newer limit", repr(proof))
+                    watch_state["limit_observed_at"]["codex"] = marked.isoformat()
+                    adopted.adopt_recovery("codex", proof)
+                    t.ok(adopted.is_available("codex", observed), "the next watcher can apply the send's recovery", repr(proof))
+
+            before = len(launched)
             out = send("task-send", "--tier", "normal")
             t.ok("sent task-send" in out and not no_start("task-send") and len(launched) == before + 1,
                  "the next send starts it on its new branch", out)
+
             # written in the main folder: `handoff.py new` can only say Branch: main (2026-12-24)
             on_main = new_file.parent / "task-main.md"
             on_main.write_text(L.set_field(L.set_field(queued("task-main", "").replace(L.stamp(now), real),
