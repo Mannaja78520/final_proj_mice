@@ -1,19 +1,19 @@
 # Notice an early quota reset and resume waiting work, for every AI
 
 <!-- header lines are written by the program (new / claim / renew / sync); add no other line or field here -->
-Owner: codex
+Owner:
 Late: missed 2026-12-26 17:15-18:15: Resumed after the computer move. CI and independent review timing is unknown.
 ETA: unknown
 Queue: auto
 Kind: project
 Conversation: codex dispatch
-Lease-until: 2026-12-27 02:15 +0700
+Lease-until:
 Status: doing
 Waiting-for:
-Updated: 2026-12-27 01:30 +0700
+Updated: 2026-12-27 01:33 +0700
 Branch: claude/quota-early-reset
 Tier: hard
-Last commit: 67e6643d
+Last commit: dd255568
 Plan: -
 
 ## Goal
@@ -27,16 +27,7 @@ User 2026-12-26 (project chat): Codex quota came back before the announced time;
 - 2026-12-27, user (resume brief): keep PR #744 a draft with `auto-merge` while AI Watch obtains final independent review and marks it ready. Keep the scope and no-logon-start decision.
 
 ## Doing now
-Writer verification is complete. AI Watch owns the independent diff review and merge follow-up when this worker exits.
-
-Merge current `origin/main` to include the independently delivered Codex ping isolation. In `qc/checks/check_auto_dispatch.py`, clarify the new test comment that the system map reads as the motion PASS command. Check the generated map, review the updated plan, and verify the combined tree.
-
-Act on plan review round 2: make `tools/limitwatch/burn.py` identify the exact depleting windows, carry them through completion and one-shot, anchor contradiction backoff in the pinger, and keep the watcher alive for confirmed quota denials stored as availability. Use `qc/checks/check_ai_completion.py`, `qc/checks/check_ai_watch_lease.py` and `qc/checks/check_ai_failover.py` to prove these regressions.
-
-Keep `qc/checks/check_handoff_live.py` offline by stubbing its quota reader. Rerun changed QC with test temp data outside the managed worker scratch directory. Keep the draft open for AI Watch to run the independent review. Skills used: mice-debugging, mice-contract-check, mice-verification and token-thrift.
-- `config/ai_agents.json`, `tools/limitwatch/quota.py` and `tools/limitwatch/pinger.py`: read current quota, validate recovery and bound fallback. Check with fake quota windows and a real read-only Codex probe.
-- `tools/handoff.py`, `tools/handoff_live.py`, `tools/limitwatch/watcher.py`, `tools/limitwatch/failover.py`, `tools/limitwatch/completion.py` and `tools/limitwatch/one_shot.py`: share recovery across send, board and watcher, with lease, forecast and retry protections. Check watcher-off send and managed waiting work with simulated processes.
-- `qc/checks/check_ai_failover.py`, `qc/checks/check_ai_watch.py`, `qc/checks/check_ai_watch_lease.py`, `qc/checks/check_auto_dispatch.py`: regression checks for timestamps, limits, retry, stopped-watcher dispatch and read-only reporting. Run sabotage and changed QC.
+Writer verification is complete. AI Watch owns the independent diff review and merge follow-up after the managed writer exits. Skills used during implementation: mice-debugging, mice-contract-check, mice-verification and token-thrift.
 
 ## Plan and ownership
 1. state["limited"] and state["availability"] are cleared when a reading taken after the mark shows every window above min_left_percent. An old reading must not clear it.
@@ -100,6 +91,7 @@ Baseline: 22230eda
 - Main advanced to `22230eda` through PR #742 while local QC waited. Integrated it by retaining both imports in `completion.py`: the upstream heavy-slot deferral and this task's quota marking. Rerun QC on the combined tree.
 
 - 2026-12-27: combined source `67e6643d` passed local `python qc/run_qc.py --changed --quiet --jobs 2` with **2,740 passed, 0 failed**. The saved-state board, token-budget and fake Codex dispatch checks all passed with the corrected fixture and standard Windows temp data. GitHub `quick-qc` and [full-qc 51988713950](https://github.com/Mannaja78520/final_proj_mice/actions/runs/51988713950) passed on the same source. PR #744 is still draft with `auto-merge`. No controlled live resets were triggered.
+- 2026-12-27 01:32 +0700: fetched both branches and reconciled the live Codex lease at `dd255568`. Only this handoff changed since `67e6643d`. GitHub quick QC passed at `dd255568` and [full QC 51990163363](https://github.com/Mannaja78520/final_proj_mice/actions/runs/51990163363) was running. AI Watch tracked this writer as a live hard-tier job. Existing generated web edits are outside this task's ownership.
 
 ## Next
 1. AI Watch follows draft PR #744 with `auto-merge`. Start the independent review when the managed writing process exits and mark ready only on approval.
