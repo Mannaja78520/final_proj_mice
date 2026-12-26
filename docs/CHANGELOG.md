@@ -43,6 +43,11 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Method:* one trial with Qwen3.5-4B while the GPU was idle; nothing was wired into any app.
   - *Numbers:* about 56% fewer tokens, +4.4 GB VRAM, finished work reported as not started; see docs/experiments/experiment-records.md (2026-12-26).
   - *By:* 2026-12-26 04:31 claude - Record of the local model chat summary trial
+- Codex jobs use less of the 5-hour quota — `tools`
+  - *Problem:* two Codex jobs emptied the 5-hour quota in about 75 minutes; many calls only asked whether a test had finished.
+  - *Method:* Codex is told to wait for a long command in one call, shortens its conversation at 120000 tokens, and runs one heavy job at a time.
+  - *Numbers:* before: 103 of 264 calls only waited. After: not measured yet.
+  - *By:* 2026-12-26 16:30 claude - Codex jobs use less of the 5-hour quota
 
 ## 2026-12-25
 

@@ -13,17 +13,39 @@ Run it detached (PowerShell: Start-Process python -ArgumentList ... -WindowStyle
 The app may need a restart (or reopening the project) to refresh its list once.
 Standard library only. Never edits the user's config.toml.
 """
-import argparse, datetime, json, os, shutil, sqlite3, subprocess, sys, time
+import argparse, contextlib, datetime, json, os, shutil, sqlite3, subprocess, sys, time
 from pathlib import Path
 
 from limitwatch import model_choice
 from limitwatch.agents import managed_provider_enabled
-from limitwatch.direct_gate import enter
+from limitwatch.direct_gate import enter, one_at_a_time, tasks_of
+from limitwatch.worktrees import dispatch_lock
 
 HOME = os.path.expanduser("~/.codex")
 DB = HOME + "/state_5.sqlite"
 PFX = chr(92) * 2 + "?" + chr(92)  # Windows long-path prefix
 TIERS_PATH = Path(__file__).resolve().parent.parent / "config" / "ai_model_tiers.json"
+# Every look at a running command sends the whole conversation again, so it costs quota.
+WAIT_NOTE = (
+    "\n\nSave quota: wait for a long command (QC, tests, a build) in ONE call with a yield_time_ms of at"
+    " least 600000, or with tools/wait_for.py. Never poll it every few seconds. In long work, save the"
+    " task file at each finished stage.")
+
+
+def session_args(config_path=None):
+    """`-c key=value` pairs from the "session" block of the codex entry in ai_model_tiers.json."""
+    data = json.loads(Path(config_path or TIERS_PATH).read_text(encoding="utf-8"))
+    return [arg for key, value in data["codex"].get("session", {}).items() for arg in ("-c", f"{key}={value}")]
+
+
+def heavy_slot(cwd, tier, read_only):
+    """A lock for one heavy Codex job on this PC, held until this job ends. Yields False when taken."""
+    if not tier:
+        tasks = tasks_of(cwd)[1]
+        tier = tasks[0].f.get("Tier", "").strip().lower() if tasks else ""
+    if read_only or not one_at_a_time("codex", tier):
+        return contextlib.nullcontext(True)
+    return dispatch_lock(Path(HOME) / "mice_heavy")
 
 
 def resolve_model_effort(tier=None, model=None, effort=None, config_path=None):
@@ -94,6 +116,13 @@ def main():
     a = ap.parse_args()
     if not managed_provider_enabled(Path(__file__).resolve().parents[1], "codex"):
         raise SystemExit("codex is disabled by the user")
+    with heavy_slot(a.cwd, a.tier, a.read_only) as free:
+        if not free:            # before the lease is claimed, so a refused start leaves nothing behind
+            raise SystemExit("not started: another heavy Codex job is running; start this one after it ends")
+        return run_job(a)
+
+
+def run_job(a):
     a.tier = enter(Path(__file__).resolve().parents[1], a.cwd, "codex", a.tier, a.read_only, a.model)
     access = ["-s", "read-only"] if a.read_only else ["--dangerously-bypass-approvals-and-sandbox"]
     model, effort = resolve_model_effort(tier=a.tier, model=a.model, effort=a.effort)
@@ -104,7 +133,9 @@ def main():
     env = dict(os.environ, CODEX_INTERNAL_ORIGINATOR_OVERRIDE="codex_work_desktop")
     with open(a.log, "ab") as out, open(a.log + ".err", "ab") as err:
         p = subprocess.Popen(["node", codex_js(), "exec", "-m", model, "-c", f"model_reasoning_effort={effort}",
-                              *access, "--skip-git-repo-check", "-C", a.cwd, a.prompt], env=env, stdin=subprocess.DEVNULL, stdout=out, stderr=err, cwd=a.cwd, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+                              *session_args(),
+                              *access, "--skip-git-repo-check", "-C", a.cwd,
+                              a.prompt if a.read_only else a.prompt + WAIT_NOTE], env=env, stdin=subprocess.DEVNULL, stdout=out, stderr=err, cwd=a.cwd, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
         mine, flipped = norm(a.cwd), set()
 
         def scan():

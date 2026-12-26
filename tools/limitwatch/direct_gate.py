@@ -36,6 +36,11 @@ def _git(cwd, *args):
     return p.stdout.strip() if p.returncode == 0 else ""
 
 
+def one_at_a_time(agent, tier):
+    """Heavy Codex jobs run one after another: two together empty the 5-hour quota too fast."""
+    return agent == "codex" and tier in ("hard", "architect")
+
+
 def tasks_of(cwd):
     """(worktree root, [unfinished tasks on the checked-out branch]); a held task comes first."""
     if not Path(cwd).is_dir():
