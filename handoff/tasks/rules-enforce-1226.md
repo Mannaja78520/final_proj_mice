@@ -4,12 +4,12 @@
 Owner: claude
 Kind: rules
 Conversation:
-Lease-until: 2026-12-27 02:34 +0700
+Lease-until: 2026-12-27 02:37 +0700
 Status: doing
 Waiting-for:
-Updated: 2026-12-27 01:04 +0700
+Updated: 2026-12-27 01:52 +0700
 Branch: claude/rules-enforce-1226
-Last commit: ecbd0bda
+Last commit: a94b1d90
 Plan: -
 
 ## Goal
@@ -53,29 +53,32 @@ Next, in order: `PYTHONPATH=main_python python .local/t.py check_gemini_guard` (
 
 ## File status
 <!-- written by tools/handoff.py sync; you write only the Change and Verification cells -->
-Baseline: ecbd0bda
+Baseline: e174c922
 
 | File | Change | State | Verification | Commit |
 | --- | --- | --- | --- | --- |
-| `.claude/settings.json` | - | modified | not run | uncommitted |
-| `AGENTS.md` | - | modified | not run | uncommitted |
-| `AI_RULES.md` | - | modified | not run | uncommitted |
-| `CLAUDE.md` | - | modified | not run | uncommitted |
-| `GEMINI.md` | - | modified | not run | uncommitted |
-| `docs/CHANGELOG.md` | - | modified | not run | uncommitted |
-| `docs/ai_rules/brief_style.md` | - | modified | not run | uncommitted |
-| `docs/ai_rules/start_here.md` | - | modified | not run | uncommitted |
-| `docs/changelog/entries/2026-12-26-rules-enforce-1226.md` | - | added | not run | uncommitted |
-| `docs/systems/agents.md` | - | modified | not run | uncommitted |
-| `qc/checks/check_gemini_guard.py` | - | modified | not run | uncommitted |
-| `tools/ai_brief.txt` | - | modified | not run | uncommitted |
-| `tools/boot_probe.py` | - | modified | not run | uncommitted |
-| `tools/gemini_guard.py` | - | modified | not run | uncommitted |
-| `tools/installer/steps.py` | - | modified | not run | uncommitted |
-| `tools/pc_assistant_ensure.py` | - | modified | not run | uncommitted |
-| `tools/shared_rules/checked.txt` | - | modified | not run | uncommitted |
-| `tools/shared_rules/friend_rules.md` | - | modified | not run | uncommitted |
-| `tools/shared_rules/prasan_AGENTS.md` | - | modified | not run | uncommitted |
+| `.claude/settings.json` | - | modified | not run | 941abfa8 |
+| `AGENTS.md` | - | modified | not run | 941abfa8 |
+| `AI_RULES.md` | - | modified | not run | 941abfa8 |
+| `CLAUDE.md` | - | modified | not run | 941abfa8 |
+| `GEMINI.md` | - | modified | not run | 941abfa8 |
+| `config/install_text.json` | - | modified | not run | 4ebc9968 |
+| `docs/CHANGELOG.md` | - | modified | not run | 941abfa8 |
+| `docs/ai_rules/brief_style.md` | - | modified | not run | 941abfa8 |
+| `docs/ai_rules/start_here.md` | - | modified | not run | 941abfa8 |
+| `docs/changelog/entries/2026-12-26-rules-enforce-1226.md` | - | added | not run | 84f22668 |
+| `docs/systems/agents.md` | - | modified | not run | 941abfa8 |
+| `docs/systems/app-camera.md` | - | modified | not run | 7f45f4e0 |
+| `qc/checks/check_gemini_guard.py` | - | modified | not run | a94b1d90 |
+| `tools/ai_brief.txt` | - | modified | not run | 941abfa8 |
+| `tools/boot_probe.py` | - | modified | not run | 4ebc9968 |
+| `tools/cam_day.py` | - | modified | not run | 4ebc9968 |
+| `tools/gemini_guard.py` | - | modified | not run | a94b1d90 |
+| `tools/installer/steps.py` | - | modified | not run | 4ebc9968 |
+| `tools/pc_assistant_ensure.py` | - | modified | not run | 941abfa8 |
+| `tools/shared_rules/checked.txt` | - | modified | not run | 941abfa8 |
+| `tools/shared_rules/friend_rules.md` | - | modified | not run | 941abfa8 |
+| `tools/shared_rules/prasan_AGENTS.md` | - | modified | not run | 941abfa8 |
 
 <One latest row per owned source/generated/test/config/doc file, including additions,
 deletions and renames. Use exact paths; link evidence and label quick/full or

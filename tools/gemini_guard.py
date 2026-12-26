@@ -27,6 +27,7 @@ hooks.json, so it works whatever branch a worktree is on. tools/pc_assistant_ens
 import ctypes
 import json
 import os
+import posixpath
 import re
 import subprocess
 import sys
@@ -253,7 +254,8 @@ def judge(command, depth=0, full=False, folder=""):
                 if not full and "hookspath" in rest[i + 1].lower():
                     return "deny", "The git hooks stay on."
                 if rest[i] == "-C":                  # git walks there from where we stand
-                    where = os.path.normpath(os.path.join(where, rest[i + 1]))
+                    step = rest[i + 1].replace("\\", "/")    # same answer on Windows and on the Linux checks
+                    where = posixpath.normpath(step if re.match(r"[A-Za-z]:|/", step) else posixpath.join(where.replace("\\", "/"), step))
                 else:
                     where += " " + rest[i + 1]
                 i += 1
