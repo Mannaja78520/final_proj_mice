@@ -22,7 +22,19 @@ The user asked (2026-12-26): are the rules complete, is there nothing to add, an
 - Plan (medium): 1 same guard for Claude and Codex, 2 camera rule in the guard and the boot probe, 3 three rules in docs/ai_rules and the shared rule files, 4 checks proven by breaking them, 5 fresh-chat review, merge, send to all repos.
 
 ## Doing now
-QC, then a fresh-chat review, then the PR.
+The change grew past the short plan above, so the plan was written out per file on 2026-12-26 16:30, after the code (the check asked for it).
+
+| File | Why | How it is checked |
+| --- | --- | --- |
+| `tools/gemini_guard.py` | one judge for Gemini, Claude and Codex; camera rule; installs its own line only | `check_gemini_guard` |
+| `.claude/settings.json` | Claude in the repo runs the shared judge | `check_gemini_guard`, live refusal seen |
+| `tools/pc_assistant_ensure.py`, `tools/installer/steps.py` | a new PC gets the guard without a hand step | `check_pc_assistant_ensure`; new-PC install not run |
+| `tools/boot_probe.py` | the probe never opens a phone camera | `check_gemini_guard` |
+| `docs/ai_rules/start_here.md`, `docs/ai_rules/brief_style.md` | three rules: root cause, cameras in tests, report every finding | `build_ai_rules.py` drift check |
+| `tools/shared_rules/friend_rules.md`, `tools/shared_rules/prasan_AGENTS.md` | the same three rules for the other repos | `share_rules.py confirm` |
+| `qc/checks/check_gemini_guard.py` | proves the above, on Linux and Windows command forms | broken on purpose, then fixed |
+
+Next: merge origin/main, QC, PR.
 
 ## File status
 <!-- written by tools/handoff.py sync; you write only the Change and Verification cells -->
