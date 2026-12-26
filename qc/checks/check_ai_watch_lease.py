@@ -110,6 +110,7 @@ def _check_ping(t, reg, ResetClock):
         state = {}
         events = []
         seen_argvs = []
+        seen_cwds = {}
         responses = {
             "claude": (0, "You've hit your limit · resets 11:00am (Asia/Bangkok)"),
             "codex": (0, "ok"),
@@ -124,6 +125,7 @@ def _check_ping(t, reg, ResetClock):
 
         def popen(argv, **kw):
             seen_argvs.append(list(argv))
+            seen_cwds[_aid_for(argv)] = (Path(kw["cwd"]), list(Path(kw["cwd"]).iterdir()))
             rc, out = responses[_aid_for(argv)]
             return FakeProc(rc=rc, out=out)
 
@@ -140,6 +142,16 @@ def _check_ping(t, reg, ResetClock):
              "claude ping loads no rules, memory, connectors or tools", repr(c))
         t.ok("gpt-6-luna" in by_aid["codex"] and "model_reasoning_effort=low" in by_aid["codex"],
              "codex ping uses cheap model and low effort", repr(by_aid.get("codex")))
+        t.ok(seen_cwds["codex"][0] != tmp and not seen_cwds["codex"][1] and not seen_cwds["codex"][0].exists(),
+             "codex ping uses and cleans an empty isolated folder", repr(seen_cwds["codex"]))
+        t.ok({"--ignore-user-config", "--ignore-rules", "--sandbox", "read-only"} <= set(by_aid["codex"]),
+             "codex ping ignores rules and user config", repr(by_aid["codex"]))
+        responses["codex"] = (1, "usage_limit_exceeded")
+        limited = pinger.ping("codex")
+        t.ok(limited["status"] == "unavailable" and "codex" in state["limited"],
+             "isolated codex ping still detects usage limits", repr(limited))
+        responses["codex"] = (0, "ok")
+        pinger.ping("codex")
         t.ok("gemini-helium-low" in by_aid["gemini"] and "low" in by_aid["gemini"],
              "gemini ping uses cheap model and low effort", repr(by_aid.get("gemini")))
         t.ok("claude-sonnet-5-5-low" in by_aid["claude_agy"] and "low" in by_aid["claude_agy"],

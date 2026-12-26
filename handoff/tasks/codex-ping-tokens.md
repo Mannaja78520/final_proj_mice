@@ -4,13 +4,13 @@
 Owner: codex
 Kind: project
 Conversation: direct-202612261541
-Lease-until: 2026-12-26 16:28 +0700
+Lease-until: 2026-12-26 16:29 +0700
 Status: doing
 Waiting-for:
-Updated: 2026-12-26 15:43 +0700
+Updated: 2026-12-26 15:44 +0700
 Branch: claude/codex-ping-tokens
 Tier: normal
-Last commit: -
+Last commit: 2751595f
 Plan: -
 
 ## Goal
@@ -19,6 +19,8 @@ The user (2026-12-26, project chat): "GPT has reset; whatever you said you would
 ## Requirements and decisions
 - 2026-12-26, user (project chat): hand the open Codex items to Codex.
 - 2026-12-26, plan: do not touch face boxes, Hub camera, voice, or local summary/model trials; other threads own them.
+
+- 2026-12-26, user: do not repeat repo baseline; board command is the baseline finding; approximately 57k from token thread was not re-measured. Use isolated ping folder and retain limit detection.
 
 ## Plan and ownership
 1. Measure the current check from the same working folder AI Watch uses: input, cached and output tokens from the rollout token_count, not the CLI "tokens used" line.
@@ -32,14 +34,20 @@ The user (2026-12-26, project chat): "GPT has reset; whatever you said you would
 - QC --changed green, PR with label auto-merge merged.
 
 ## Doing now
-Measure the current Codex check, then try smaller argv. Files: config/ai_agents.json (codex ping), its check under qc/checks. Checked by before/after token_count and QC --changed.
+Implement isolated Codex ping folder and regression check; retain prior measured scratch result and baseline finding.
 
 ## File status
 Baseline: ecbd0bda
 
 | File | Change | State | Verification | Commit |
 | --- | --- | --- | --- | --- |
-| `handoff/tasks/codex-ping-tokens.md` | task | done | not run | this checkpoint |
+| `handoff/tasks/codex-ping-tokens.md` | task | doing | not run | uncommitted |
+| `config/ai_agents.json` | isolated Codex ping settings | done | check_ai_watch_lease pass | uncommitted |
+| `tools/limitwatch/pinger.py` | isolated ping cwd | done | real ping available; check_ai_watch_lease pass | uncommitted |
+| `qc/checks/check_ai_watch_lease.py` | isolation and limit regression | done | 52 passed | uncommitted |
+| `docs/experiments/experiment-records.md` | record prior findings | done | recorded | uncommitted |
+| `docs/changelog/entries/2026-12-26-codex-ping-isolation.md` | changelog | done | not run | uncommitted |
+| `docs/CHANGELOG.md` | generated changelog | done | built | uncommitted |
 
 ## Facts found
 - 2026-12-26 15:37 +0700: baseline repo-folder ping (`gpt-6-luna`, prompt `ok`) followed repo instructions and launched a board command; stopped before completion. No rollout token_count was recorded. Do not repeat with unrestricted tools. Git worktree remained clean.
@@ -48,10 +56,10 @@ Baseline: ecbd0bda
 - 2026-12-26 one call from an empty scratch folder, gpt-6-luna: input 15150 (cached 11520), output 5. Not yet measured from the repo folder.
 
 ## Done
-- nothing yet
+- Isolated Codex ping and read-only rule-free flags; real ping returned available on 2026-12-26 15:45 +0700. check_ai_watch_lease passed 52 checks.
 
 ## Next
-1. Find a safe way to measure the repo-folder baseline without letting the ping execute project work; then test and implement isolated ping cwd, verify limit detection and deliver.
+1. Run QC --changed, then open PR and track merge.
 
 ## Blocked
 - nothing
