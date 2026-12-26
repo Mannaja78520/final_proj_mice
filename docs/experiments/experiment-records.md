@@ -4659,3 +4659,10 @@ Reply time, 10 questions, Qwen2.5-0.5B, question text already known (speech reco
 - The 0.5B model answered "have you eaten" with a food shop on floor 1, which no saved answer says.
 - Not connected to the Hub. Files: `.local/voice_samples/lively-1226/` (not in git).
 
+
+
+## 2026-12-26 Codex availability ping context
+
+- Setup: gpt-6-luna, prompt `ok`; repo-folder baseline launched a board command and was stopped before completion. No rollout token count was recorded. The token thread reported about 57k tokens; this figure was not re-measured.
+- Empty temporary folder with `--ignore-user-config --ignore-rules --sandbox read-only`: answered once; rollout token_count input 12,274, cached 6,272, output 15. A separate empty-folder call recorded input 15,150, cached 11,520, output 5; its exact flags were not recorded.
+- Verdict: isolated folder avoids the observed repo-instruction behavior; a measured before/after reduction cannot be established from these runs.
