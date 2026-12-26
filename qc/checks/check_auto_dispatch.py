@@ -291,7 +291,7 @@ def run(t):
         t.eq(reader.read("codex", tick).min_left_percent(tick), 0, "before adoption RPC outage falls back to 0%")
         with patch.object(disp.completion.procs, "stop", return_value=False) as stop:
             disp.auto_dispatch(tick)
-            t.eq(stop.call_count, 0, "the first dispatch pass keeps the newly sent Codex worker alive")
+            t.eq(stop.call_count, 0, "receipt adoption keeps the newly sent Codex worker alive")
         t.eq(disp._quotas["codex"].status, "unknown", "dispatch uses refreshed quota after adopting the receipt")
         t.eq(state["auto_jobs"]["sent"]["pid"], sent.pid, "the watcher tracks the launched worker")
         t.ok("codex" not in state["limited"], "the accepted receipt clears the quota limit")

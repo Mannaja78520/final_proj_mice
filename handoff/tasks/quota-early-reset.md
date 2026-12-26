@@ -8,13 +8,13 @@ ETA: unknown
 Queue: auto
 Kind: project
 Conversation: auto-202612261933
-Lease-until: 2026-12-27 03:25 +0700
+Lease-until: 2026-12-27 03:26 +0700
 Status: doing
 Waiting-for:
-Updated: 2026-12-27 02:40 +0700
+Updated: 2026-12-27 02:42 +0700
 Branch: claude/quota-early-reset
 Tier: hard
-Last commit: 651824c7
+Last commit: d6e04f23
 Plan: -
 
 ## Goal
@@ -54,21 +54,21 @@ Baseline: e194839e
 | File | Change | State | Verification | Commit |
 | --- | --- | --- | --- | --- |
 | `config/ai_agents.json` | configure quota probe and fallback cadence | modified | changed QC and GitHub full QC at `67e6643d` | ee9b03ee |
-| `docs/CHANGELOG.md` | generated change log | modified | regenerated, QC pending | uncommitted |
-| `docs/changelog/entries/2026-12-26-quota-early-reset.md` | log the refresh after send-receipt adoption | added | QC pending | uncommitted |
-| `qc/checks/check_ai_completion.py` | verify forecasts carry only depleting windows | modified | changed QC and GitHub full QC at `67e6643d` | 3dce0a8d |
+| `docs/CHANGELOG.md` | generated change log | modified | regenerated, QC pending | d6e04f23 |
+| `docs/changelog/entries/2026-12-26-quota-early-reset.md` | log the refresh after send-receipt adoption | added | QC pending | d6e04f23 |
+| `qc/checks/check_ai_completion.py` | isolate the PC's heavy-worker slot in fake completion scenarios | pending | not run | uncommitted |
 | `qc/checks/check_ai_failover.py` | verify cold send and board, rollout and RPC precedence, receipt and watcher liveness | modified | changed QC and merged-base focused QC passed | ce56580a |
 | `qc/checks/check_ai_watch.py` | verify interrupted read-only request report | modified | changed QC and GitHub full QC at `67e6643d` | ee9b03ee |
 | `qc/checks/check_ai_watch_lease.py` | verify watcher recovery and fallback cadence | modified | changed QC and GitHub full QC at `67e6643d` | 3dce0a8d |
-| `qc/checks/check_auto_dispatch.py` | isolate the heavy-worker lock and cover first-pass send receipt adoption during RPC outage | modified | 63 focused assertions passed, sabotage pending | uncommitted |
+| `qc/checks/check_auto_dispatch.py` | isolate the heavy-worker lock and cover first-pass send receipt adoption during RPC outage | modified | 63 focused assertions passed, sabotage pending | d6e04f23 |
 | `qc/checks/check_handoff_live.py` | keep the saved-state board fixture offline | modified | changed QC and GitHub full QC at `67e6643d` | 12c906b2 |
 | `tools/handoff.py` | use saved quota recovery during send | modified | focused QC passed | ce56580a |
 | `tools/handoff_live.py` | use saved quota recovery for board status | modified | focused QC passed | ce56580a |
 | `tools/limitwatch/burn.py` | identify the windows that are running out | modified | changed QC and GitHub full QC at `67e6643d` | 3dce0a8d |
-| `tools/limitwatch/completion.py` | refresh this pass's quota after adopting sender proof and before job checks | modified | focused regression passed | uncommitted |
+| `tools/limitwatch/completion.py` | refresh this pass's quota after adopting sender proof and before job checks | modified | focused regression passed | d6e04f23 |
 | `tools/limitwatch/failover.py` | record limit observation time | modified | changed QC and GitHub full QC at `67e6643d` | ee9b03ee |
 | `tools/limitwatch/one_shot.py` | keep the exact forecast windows in one-shot rounds | modified | changed QC and GitHub full QC at `67e6643d` | 3dce0a8d |
-| `tools/limitwatch/pinger.py` | report whether a recovery receipt was accepted | modified | focused regression passed | uncommitted |
+| `tools/limitwatch/pinger.py` | report whether a recovery receipt was accepted | modified | focused regression passed | d6e04f23 |
 | `tools/limitwatch/quota.py` | refresh missing, old or exhausted Codex rollouts and honor newer successful evidence | modified | focused QC passed | ce56580a |
 | `tools/limitwatch/watcher.py` | reconcile limits and share recovery records with the watcher quota reader | modified | focused QC passed | ce56580a |
 
@@ -83,6 +83,9 @@ Baseline: e194839e
 - 02:37: first regression run stopped before the new case (40 passed, 7 failed in 56.8s). The fake dispatcher consulted the PC's real heavy Codex slot, which is held by this managed job. Isolate the slot in this fixture and rerun against unpatched code.
 - Isolated regression on unpatched source: 61 passed, 2 failed in 0.47s. The watcher accepted the receipt and cleared the saved limit, but applied the pre-adoption 0% sample and attempted to stop the worker once.
 - Fixed source passed all 63 dispatch assertions in 0.40s. The same quota map now reaches burn tracking, running job checks and later admission with the old 0% sample replaced by unknown.
+- `tools/sabotage.py --check auto_dispatch` caught both failures when the quota refresh was disabled and passed after restoration (1 of 1). The first wrapper attempt passed the spec on stdin, which the waiter drops. Using a temporary spec file fixed that invocation.
+- Changed QC on `d6e04f23`: 2,771 passed, 4 failed in 464.8s. Three completion scenarios selected a fallback because the real heavy Codex slot was occupied. The motion system map matched the new dispatch assertion's wording. The first preflight command also hit PowerShell's native quoting before QC started, then the stdin version confirmed Windows temp. QC reported an OpenVINO GPU plugin warning and two Python escape warnings.
+- Isolated heavy-slot admission in the completion fixture and renamed the matching assertion. `python tools/systems.py verify` passed and all eight pre-QC web files were byte-identical.
 - Claimed on `claude/quota-early-reset` and checked live Codex app-server. The worktree board reported Codex free from the read-only quota RPC despite the saved future deadline.
 - Claude reviews found stale-hit reporting, partial Antigravity data, forecast holds, stale launch receipts after a newer live denial, and overly frequent retries after a missing CLI. Fixed each case. Final review pending.
 - Smoke check passed stale/fresh samples for all four providers. `compileall`, change-log validation and whitespace checks passed. Comparison with origin/main confirmed the Codex ping command is identical and no excluded paths have tracked changes.

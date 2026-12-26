@@ -13,6 +13,7 @@ import tempfile
 import threading
 import time
 from pathlib import Path
+from unittest.mock import patch
 
 import qc as F
 
@@ -107,6 +108,7 @@ class World:
                 p.wait(timeout=10)
 
 
+@patch("limitwatch.lease_dispatch.heavy_busy", new=lambda *_: False)
 def run(t):
     from limitwatch.quota import AgentQuota, QuotaBucket
 
