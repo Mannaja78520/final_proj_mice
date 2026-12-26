@@ -175,7 +175,7 @@ def _omni(t, brain, svc):
     try:
         brain.cfg["tts"]["voices"]["th"] = "person:" + pid
         brain.cfg["tts"]["rate"], brain.cfg["tts"]["omniSteps"] = "+40%", 20
-        brain.cfg["say"] = {"th": {"เอไอ": "เอ ไอ"}}
+        brain.cfg["say"] = {"th": [["เอไอ", "เอ ไอ"], ["เสีย"], "broken"]}
         brain.feeling_ready = lambda pid_, prov: True
         a, why = brain.say("หุ่นเอไอค่ะ", "th")
         t.ok(a and said and "เอ ไอ" in said[-1][0] and abs(said[-1][1] - 1.4) < 1e-9 and said[-1][2] == 20,
