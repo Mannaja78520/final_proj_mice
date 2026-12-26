@@ -44,11 +44,12 @@ For this handoff file itself, Commit may be `this checkpoint`.>
 - Measured 2026-12-26: calls that only waited were 44 of 143 and 59 of 121 (32% and 50% of input tokens).
 
 ## Done
-- Code and tests written; related AI checks passed locally (43 and 418 cases).
+- Code and tests written; 2026-12-26 changed QC: every check passed except 'this branch has the plan it needs' (no other-AI plan review yet). Draft PR, not merged.
 
 ## Next
-0. 2026-12-26 16:45: user is moving computers. Branch pushed with a PR (auto-merge); if it is not merged, check its CI.
-1. After the next real Codex job, count the waiting calls and the largest context again.
+1. Plan review by another AI (required: touches config/ai_model_tiers.json): python tools/plan_gate.py review codex-quota-save
+2. python qc/run_qc.py --changed --quiet, push, mark the draft PR ready, add label auto-merge.
+3. After the next real Codex job, count the waiting calls and the largest context again.
 
 ## Blocked
 - nothing
