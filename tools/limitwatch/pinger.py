@@ -72,13 +72,14 @@ def _kill_tree(proc, drain=True):
 
 
 def mark_limit(state, agent_id, until, observed_at, *, predicted=None):
-    """Keep the reset deadline and the time we observed exhaustion separately."""
+    """Record the deadline and both the first and latest observations of this limit."""
     state.setdefault("limited", {})[agent_id] = _iso(until)
-    state.setdefault("limit_observed_at", {})[agent_id] = _iso(observed_at)
+    observations = state.setdefault("limit_observed_at", {})
+    state.setdefault("limit_started_at", {}).setdefault(agent_id, observations.get(agent_id) or _iso(observed_at))
+    observations[agent_id] = _iso(observed_at)
     predictions = state.setdefault("limit_predictions", {})
     if predicted is not None:
-        predictions[agent_id] = {b.window: b.left_percent for b in predicted.active_buckets(observed_at)
-                                 if b.reset_at is None or b.reset_at == until}
+        predictions[agent_id] = {b.window: b.left_percent for b in predicted}
     else:
         predictions.pop(agent_id, None)
 
@@ -157,8 +158,9 @@ class AgentPinger:
         elif quota.observed_at <= marked:
             return False
         previous = _t(self.state.get("last_quota_recovery", {}).get(agent_id))
+        started = _t(self.state.get("limit_started_at", {}).get(agent_id)) or marked
         backoff = dt.timedelta(seconds=self.registry.unavailable_recheck)
-        if previous and marked and previous <= marked < previous + backoff and now < marked + backoff:
+        if previous and started and previous <= started < previous + backoff and now < started + backoff:
             return False  # the provider contradicted our last recovery, so give it time before retrying
         if any(b.is_expired(now) or b.left_percent <= self.registry.min_left_percent for b in quota.recovery_buckets):
             return False
@@ -187,6 +189,7 @@ class AgentPinger:
         for marked in set(aliases) | {agent_id}:
             self.state["limited"].pop(marked, None)
             self.state.get("limit_observed_at", {}).pop(marked, None)
+            self.state.get("limit_started_at", {}).pop(marked, None)
             self.state.get("limit_predictions", {}).pop(marked, None)
 
     def limit_snapshot(self, agent_id):

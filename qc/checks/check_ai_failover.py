@@ -489,6 +489,14 @@ def _check_watcher_autostop(t, ai_watch, Watcher, L, cfg, now):
         t.eq(watched.has_active_work(now), True, "watcher stays on for a recently expired, verified stopped and limited owner")
         watched.dispatcher.owner_stopped = lambda *args: False
         t.eq(watched.has_active_work(now), False, "a limit does not prove the expired owner's process stopped")
+        watched.dispatcher.owner_stopped = lambda *args: True
+        watched.state["limited"].clear()
+        denial = {"status": "unavailable", "unavailable_until": (now + dt.timedelta(hours=4)).isoformat(),
+                  "reason": "quota 0% left"}
+        watched.state["availability"]["claude"] = denial
+        t.eq(watched.has_active_work(now), True, "a confirmed quota denial from a ping keeps the watcher on")
+        denial["reason"] = "program not found"
+        t.eq(watched.has_active_work(now), False, "a missing program is not evidence of a quota wait")
 
         # Queued task -> active
         tfile.write_text(BASE_TASK.format(owner="", lease="", status="doing", queue="auto",
@@ -787,6 +795,7 @@ def _check_worktree_end_to_end(t, ai_watch, Watcher, LeaseDispatcher, AgentRegis
             t.ok("sent task-early-reset -> codex" in out and len(launched) == before + 1,
                  "send starts the waiting work before the announced reset with no watcher", out)
             inbox_item = main_repo / ".local" / "ai_watch" / "inbox" / (early.stem + ".json")
+            t.ok(inbox_item.is_file(), "the stopped-watcher launch records a receipt", str(inbox_item))
             if inbox_item.is_file():
                 receipt = json.loads(inbox_item.read_text(encoding="utf-8"))
                 proof = receipt.get("quota_recovery")

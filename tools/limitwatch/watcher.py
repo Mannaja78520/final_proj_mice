@@ -24,7 +24,7 @@ from .failover import FailoverPolicy
 from .completion import Processes
 from .jobs import Launcher, pid_alive, session_running
 from .lease_dispatch import LeaseDispatcher
-from .pinger import AgentPinger, mark_limit
+from .pinger import AgentPinger, NOT_FOUND, mark_limit
 from .quota import QuotaReader
 from .reset_time import ResetClock
 from .sources import KINDS
@@ -135,6 +135,7 @@ class Watcher:
             entries = self._discover_local_tasks(now)
         limits = self.state.get("limited", {})
         recovered = self.state.get("last_quota_recovery", {})
+        availability = self.state.get("availability", {})
         for _, task, copy in entries:
             if self.dispatcher and self.dispatcher.is_done(task, copy):
                 continue
@@ -145,11 +146,14 @@ class Watcher:
                 continue          # a healthy or closed draft-report PR: a person's turn, not ours
             if task.live(now) or task.f.get("Queue", "").strip().lower() == "auto":
                 return True
-            if self.dispatcher and (limits or recovered) and task.owner and not copy.get("unsure") and task.f.get("Queue") != "paused":
+            if self.dispatcher and task.owner and not copy.get("unsure") and task.f.get("Queue") != "paused":
                 registry = self.dispatcher.registry
                 owner = registry.resolve(task.owner)
                 ended = task.lease_end()
-                limit_times = (_t(limits.get(owner)), _t(recovered.get(owner)))
+                record = availability.get(owner, {})
+                denied = (record.get("unavailable_until") if record.get("status") == "unavailable"
+                          and record.get("reason") != NOT_FOUND else None)
+                limit_times = (_t(limits.get(owner)), _t(recovered.get(owner)), _t(denied))
                 recent_limit = ended and any(at and at >= ended for at in limit_times)
                 if (recent_limit and owner and registry.enabled(owner)
                         and self.dispatcher._in_flight(task, now) and self.dispatcher.owner_stopped(task, owner, None, now)):

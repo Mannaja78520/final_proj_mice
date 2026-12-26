@@ -49,7 +49,7 @@ def over(c, name, job, now):
 def step(c, name, job, popen, now, quotas):
     """One look at a running round: [] = goes on, else it was stopped and ended."""
     d, agent = c.d, job["agent"]
-    reset = c.near_limit(agent, quotas, now)
+    reset, windows = c.near_limit(agent, quotas, now) or (None, ())
     told = _t(d.state.get("limited", {}).get(agent))
     if told and told > now:
         reset = told
@@ -59,7 +59,7 @@ def step(c, name, job, popen, now, quotas):
     if not why and reset:
         why = "its AI is near its own limit"
         if not told or told <= now:
-            mark_limit(d.state, agent, reset, now, predicted=quotas[agent])
+            mark_limit(d.state, agent, reset, now, predicted=windows)
     if not why:
         why = c.looping(job, now)
         failed = bool(why)

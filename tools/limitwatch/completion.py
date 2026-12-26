@@ -368,15 +368,15 @@ class CompletionTracker:
         return BurnRate(self.d.state.setdefault("burn", {}), self.window_minutes)
 
     def near_limit(self, agent, quotas, now):
-        """The reset time when this AI is about to run out, else None."""
+        """The wait deadline and depleting windows when this AI is near its limit."""
         q = (quotas or {}).get(agent)
         if not q:
             return None
-        waits = self.burn.runs_out(agent, q, now, self.margin_minutes, self.floor_percent)
-        if not waits:
+        windows = self.burn.runs_out(agent, q, now, self.margin_minutes, self.floor_percent)
+        if not windows:
             return None
-        resets = [r for r in waits if r]
-        return max(resets) if resets else now + dt.timedelta(minutes=self.d.registry.unknown_retry_minutes)
+        fallback = now + dt.timedelta(minutes=self.d.registry.unknown_retry_minutes)
+        return max((b.reset_at for b in windows if b.reset_at), default=fallback), windows
 
     def pushed_done(self, task, job):
         """Status: done and the worktree's newest commit is on origin (the Last commit line may be empty)."""
@@ -650,7 +650,7 @@ class CompletionTracker:
             d._requeue_task(task_path, agent, "wait", now, tier=job.get("tier"))
             self.save_wip(job)
             return self._start_next(name, job, self._other(job, now, quotas), now, quotas, "PROVIDER_OFF")
-        reset = self.near_limit(agent, quotas, now)
+        reset, windows = self.near_limit(agent, quotas, now) or (None, ())
         reported_limit = _t(d.state.get("limited", {}).get(agent))
         if reported_limit and reported_limit > now:
             reset = reported_limit
@@ -658,7 +658,7 @@ class CompletionTracker:
             if not self._stop(job, popen, now):
                 return []
             if not reported_limit or reported_limit <= now:
-                mark_limit(d.state, agent, reset, now, predicted=quotas[agent])
+                mark_limit(d.state, agent, reset, now, predicted=windows)
             d.event("NEAR_LIMIT %s: %s stopped before its limit (resets %s)" % (name, agent, _iso(reset)))
             self.save_wip(job)
             return self._start_next(name, job, self._other(job, now, quotas), now, quotas, "HANDOFF")
