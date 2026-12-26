@@ -186,7 +186,7 @@ def run(t):
         t.ok((tasks / "active.md").read_text(encoding="utf-8").find("codex:outside") >= 0,
              "lower concurrency never stops the already active task")
 
-    # Quota is back before the announced reset: the watcher's own pass starts the waiting task, for every AI.
+    # When quota returns before the announced reset, the watcher starts the waiting task for every AI.
     for aid in cfg["agents"]:
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)

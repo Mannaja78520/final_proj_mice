@@ -59,7 +59,7 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
 - Resume queued AI work when provider quota returns early — `ai-watch`
   - *Problem:* A saved quota limit kept eligible work waiting after the provider quota had recovered.
   - *Method:* AI Watch and handoff use quota read after the limit to recognize recovery and make the provider eligible again.
-  - *By:* 2026-12-26 15:49 codex - Resume queued AI work when provider quota returns early
+  - *By:* 2026-12-26 15:49 codex - Resume queued AI work when provider quota returns early → 2026-12-27 00:56 codex - Reconciled Codex ping isolation and verified early reset across the four configured providers
 
 ## 2026-12-25
 
