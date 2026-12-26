@@ -14,6 +14,7 @@ import json
 import sys
 import tempfile
 from pathlib import Path
+from unittest.mock import patch
 
 import qc as F
 
@@ -227,10 +228,11 @@ def run(t):
         state = {"limited": dict.fromkeys(reg.ids(), far.isoformat()),
                  "limit_observed_at": dict.fromkeys(reg.ids(), marked.isoformat())}
         rpc_calls = []
+        rpc_up = True
 
         def rpc(argv, timeout):
             rpc_calls.append(argv)
-            if len(rpc_calls) > 3:
+            if not rpc_up:
                 return None
             return {"rateLimits": {"primary": {"usedPercent": 20, "resetsAt": far.timestamp()},
                                    "secondary": {"usedPercent": 10}}}
@@ -245,15 +247,20 @@ def run(t):
         got = disp.auto_dispatch(launch_at)
         t.eq([x[1:3] for x in got], [("codex-refilled", "codex")],
              "auto-dispatch uses live Codex quota after the recovery probe cache expires")
-        running_at = launch_at + dt.timedelta(minutes=1)
-        quotas = reader.read_all(running_at)
-        t.eq(disp.check_auto_jobs(running_at, quotas=quotas), [], "running work has no quota handoff")
-        t.ok(len(rpc_calls) == 3 and "codex-refilled" in state["auto_jobs"] and "codex" not in state["limited"],
-             "the next job check probes again and preserves the running Codex worker", repr(rpc_calls))
-        outage = running_at + dt.timedelta(minutes=1)
-        t.eq(disp.check_auto_jobs(outage, quotas=reader.read_all(outage)), [], "RPC outage has no quota handoff")
-        t.ok(len(rpc_calls) == 4 and "codex-refilled" in state["auto_jobs"] and "codex" not in state["limited"],
-             "post-recovery outage leaves the running worker alone", repr(rpc_calls))
+        with patch.object(disp.completion.procs, "stop", return_value=False) as stop:
+            running_at = launch_at + dt.timedelta(minutes=1)
+            quotas = reader.read_all(running_at)
+            t.eq(disp.check_auto_jobs(running_at, quotas=quotas), [], "running work has no quota handoff")
+            t.ok(len(rpc_calls) == 3 and "codex-refilled" in state["auto_jobs"] and "codex" not in state["limited"],
+                 "the next job check probes again and preserves the running Codex worker", repr(rpc_calls))
+            outage = running_at + dt.timedelta(minutes=1)
+            rpc_up = False
+            quotas = reader.read_all(outage)
+            t.eq(quotas["codex"].status, "unknown", "an exhausted rollout predating recovery cannot supply outage quota")
+            t.eq(disp.check_auto_jobs(outage, quotas=quotas), [], "RPC outage has no quota handoff")
+            t.ok(len(rpc_calls) == 4 and "codex-refilled" in state["auto_jobs"] and "codex" not in state["limited"],
+                 "post-recovery outage leaves the running worker alone", repr(rpc_calls))
+            t.eq(stop.call_count, 0, "neither check tries to stop the running Codex worker")
 
     with tempfile.TemporaryDirectory() as tmp:
         root = Path(tmp)

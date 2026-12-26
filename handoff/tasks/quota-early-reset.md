@@ -51,8 +51,8 @@ Baseline: 22230eda
 | File | Change | State | Verification | Commit |
 | --- | --- | --- | --- | --- |
 | `config/ai_agents.json` | configure quota probe and fallback cadence | modified | changed QC and GitHub full QC at `67e6643d` | ee9b03ee |
-| `docs/CHANGELOG.md` | generated change log | modified | changelog validation and changed QC at `67e6643d` | 77e1e1da |
-| `docs/changelog/entries/2026-12-26-quota-early-reset.md` | log the fix | added | changelog validation and changed QC at `67e6643d` | 77e1e1da |
+| `docs/CHANGELOG.md` | generated change log | modified | changelog validation passed | this checkpoint |
+| `docs/changelog/entries/2026-12-26-quota-early-reset.md` | log the fix and post-recovery Codex refresh | added | changelog validation passed | this checkpoint |
 | `qc/checks/check_ai_completion.py` | verify forecasts carry only depleting windows | modified | changed QC and GitHub full QC at `67e6643d` | 3dce0a8d |
 | `qc/checks/check_ai_failover.py` | verify cold send and board, rollout and RPC precedence, receipt and watcher liveness | modified | focused QC passed | uncommitted |
 | `qc/checks/check_ai_watch.py` | verify interrupted read-only request report | modified | changed QC and GitHub full QC at `67e6643d` | ee9b03ee |
@@ -96,6 +96,7 @@ Baseline: 22230eda
 - 2026-12-27: combined source `67e6643d` passed local `python qc/run_qc.py --changed --quiet --jobs 2` with **2,740 passed, 0 failed**. The saved-state board, token-budget and fake Codex dispatch checks all passed with the corrected fixture and standard Windows temp data. GitHub `quick-qc` and [full-qc 51988713950](https://github.com/Mannaja78520/final_proj_mice/actions/runs/51988713950) passed on the same source. PR #744 is still draft with `auto-merge`. No controlled live resets were triggered.
 - 2026-12-27 01:32 +0700: fetched both branches and reconciled the live Codex lease at `dd255568`. Only this handoff changed since `67e6643d`. GitHub quick QC passed at `dd255568` and [full QC 51990163363](https://github.com/Mannaja78520/final_proj_mice/actions/runs/51990163363) was running. AI Watch tracked this writer as a live hard-tier job. Existing generated web edits are outside this task's ownership.
 - 2026-12-27 review fix: before the patch, the disk fixture returned 0% after cache expiry and prevented dispatch. Focused `ai_failover auto_dispatch ai_watch_lease handoff_live ai_completion` passed 392 assertions after the fix, including cold send, current worker continuity, RPC outage and a newer exhaustion reading.
+- 2026-12-27 01:51 +0700: live Codex app-server reported both windows without a model turn. First sabotage caught missing refresh. The outage sabotage passed silently because the fake stop had no observable effect, so the test now asserts the outage reading and records every stop request without accessing a real PID.
 
 ## Next
 1. AI Watch follows draft PR #744 with `auto-merge`. Start the independent review when the managed writing process exits and mark ready only on approval.
