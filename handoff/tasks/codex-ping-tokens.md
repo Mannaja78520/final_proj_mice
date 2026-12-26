@@ -4,13 +4,13 @@
 Owner: codex
 Kind: project
 Conversation: direct-202612261541
-Lease-until: 2026-12-26 16:29 +0700
+Lease-until: 2026-12-26 16:39 +0700
 Status: doing
 Waiting-for:
-Updated: 2026-12-26 15:44 +0700
+Updated: 2026-12-26 15:54 +0700
 Branch: claude/codex-ping-tokens
 Tier: normal
-Last commit: 2751595f
+Last commit: e7680d97
 Plan: -
 
 ## Goal
@@ -34,20 +34,20 @@ The user (2026-12-26, project chat): "GPT has reset; whatever you said you would
 - QC --changed green, PR with label auto-merge merged.
 
 ## Doing now
-Implement isolated Codex ping folder and regression check; retain prior measured scratch result and baseline finding.
+Change `tools/limitwatch/pinger.py` to use a temporary folder selected by `config/ai_agents.json` for the Codex ping; verify isolation and usage-limit detection with `qc/checks/check_ai_watch_lease.py`, a real ping, and QC --changed. Record prior measured scratch result and baseline finding.
 
 ## File status
+<!-- written by tools/handoff.py sync; you write only the Change and Verification cells -->
 Baseline: ecbd0bda
 
 | File | Change | State | Verification | Commit |
 | --- | --- | --- | --- | --- |
-| `handoff/tasks/codex-ping-tokens.md` | task | doing | not run | uncommitted |
-| `config/ai_agents.json` | isolated Codex ping settings | done | check_ai_watch_lease pass | uncommitted |
-| `tools/limitwatch/pinger.py` | isolated ping cwd | done | real ping available; check_ai_watch_lease pass | uncommitted |
-| `qc/checks/check_ai_watch_lease.py` | isolation and limit regression | done | 52 passed | uncommitted |
-| `docs/experiments/experiment-records.md` | record prior findings | done | recorded | uncommitted |
-| `docs/changelog/entries/2026-12-26-codex-ping-isolation.md` | changelog | done | not run | uncommitted |
-| `docs/CHANGELOG.md` | generated changelog | done | built | uncommitted |
+| `config/ai_agents.json` | isolated Codex ping settings | modified | check_ai_watch_lease pass | e7680d97 |
+| `docs/CHANGELOG.md` | generated changelog | modified | built | e7680d97 |
+| `docs/changelog/entries/2026-12-26-codex-ping-isolation.md` | changelog | added | not run | e7680d97 |
+| `docs/experiments/experiment-records.md` | record prior findings | modified | recorded | e7680d97 |
+| `qc/checks/check_ai_watch_lease.py` | isolation and limit regression | modified | 52 passed | e7680d97 |
+| `tools/limitwatch/pinger.py` | isolated ping cwd | modified | real ping available; check_ai_watch_lease pass | e7680d97 |
 
 ## Facts found
 - 2026-12-26 15:37 +0700: baseline repo-folder ping (`gpt-6-luna`, prompt `ok`) followed repo instructions and launched a board command; stopped before completion. No rollout token_count was recorded. Do not repeat with unrestricted tools. Git worktree remained clean.
