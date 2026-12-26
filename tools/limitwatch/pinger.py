@@ -132,11 +132,14 @@ class AgentPinger:
         if not self.registry.enabled(agent_id):
             return None
         argv = self.registry.format_argv(agent_id, "ping", prompt=self.registry.prompt("ping"))
-        if self.registry.get(agent_id).get("ping", {}).get("isolated_cwd"):
-            with tempfile.TemporaryDirectory(prefix="ai-ping-") as cwd:
-                rc, output = self._run(argv, cwd)
-        else:
-            rc, output = self._run(argv)
+        try:
+            if self.registry.get(agent_id).get("ping", {}).get("isolated_cwd"):
+                with tempfile.TemporaryDirectory(prefix="ai-ping-", ignore_cleanup_errors=True) as cwd:
+                    rc, output = self._run(argv, cwd)
+            else:
+                rc, output = self._run(argv)
+        except OSError as e:
+            rc, output = -1, str(e)
         limited = self.registry.is_limit(agent_id, output)
         reset = self.clock.parse(output, now) if limited else None
         prev = self.state["availability"].get(agent_id, {}).get("status")

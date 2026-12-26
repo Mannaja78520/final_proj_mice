@@ -23,9 +23,9 @@ The user (2026-12-26, project chat): "GPT has reset; whatever you said you would
 - 2026-12-26, user: do not repeat repo baseline; board command is the baseline finding; approximately 57k from token thread was not re-measured. Use isolated ping folder and retain limit detection.
 
 ## Plan and ownership
-1. Measure the current check from the same working folder AI Watch uses: input, cached and output tokens from the rollout token_count, not the CLI "tokens used" line.
-2. Try smaller argv (empty working folder, --ephemeral, --ignore-rules, --ignore-user-config, --disable <feature>), at most 3 rounds, stop if gain < 2%.
-3. Keep the smallest one that still logs in and still shows the usage-limit text when out of quota.
+1. Record the observed repo-folder board command and the unverified token-thread figure, per user decision.
+2. Use the previously measured isolated folder and flags; retain rollout records and limit detection.
+3. Verify a real ping, regression checks, QC and merged PR.
 - Owns: config/ai_agents.json (codex ping only), tools/limitwatch/ if the folder must change, the matching check under qc/checks/, the change-log entry, docs/experiments/experiment-records.md.
 
 ## Acceptance
@@ -63,3 +63,19 @@ Baseline: ecbd0bda
 
 ## Blocked
 - nothing
+
+## Plan review
+- Round 1, gemini: CHANGES
+  - [pinger.py:125-128](file:///E:/final_proj/MICE/mice_system/.staging/codex-ping-tokens/tools/limitwatch/pinger.py#L125-L128): `TemporaryDirectory(prefix="ai-ping-")` omits `ignore_cleanup_errors=True`, while `_kill_tree` ([pinger.py:52-66](file:///E:/final_proj/MICE/mice_system/.staging/codex-ping-tokens/tools/limitwatch/pinger.py#L52-L66)) kills children without waiting; on Windows timeout a lingering `.cmd`/`node` CWD handle raises `PermissionError` on exit, aborting `ping()` before state update and skipping remaining agents in `tick()` — pass `ignore_cleanup_errors=True` and wait briefly on killed kids.
+  - [codex-ping-tokens.md:22](file:///E:/final_proj/MICE/mice_system/.staging/codex-ping-tokens/handoff/tasks/codex-ping-tokens.md#L21-L24): Plan step 2 lists `--ephemeral`, which conflicts with [quota.py:295-330](file:///E:/final_proj/MICE/mice_system/.staging/codex-ping-tokens/tools/limitwatch/quota.py#L295-L330) (`codex_rollout` reads `~/.codex/sessions/**/*.jsonl`) and Plan step 1's rollout `token_count` check — drop `--ephemeral` from the plan unless rollout quota refresh is confirmed unaffected.
+  - [codex-ping-tokens.md:22](file:///E:/final_proj/MICE/mice_system/.staging/codex-ping-tokens/handoff/tasks/codex-ping-tokens.md#L21-L24) & [experiment-records.md:4663-4667](file:///E:/final_proj/MICE/mice_system/.staging/codex-ping-tokens/docs/experiments/experiment-records.md#L4663-L4667): Shipped after 1 combo still loading 12,274 input tokens without trying Plan step 2's `--disable <feature>` rounds or recording flags for the 15,150-token run — run a recorded empty-folder control and up to 2 `--disable` rounds (stop if gain < 2%).
+  - [check_ai_watch_lease.py:118-146](file:///E:/final_proj/MICE/mice_system/.staging/codex-ping-tokens/qc/checks/check_ai_watch_lease.py#L118-L146): Missing tests that non-isolated agents (`claude`, `gemini`, `claude_agy`) still run with `cwd == repo_root` and that an isolated ping timeout/cleanup error still records `unknown` and lets `tick()` finish.
+  - [experiment-records.md:4663](file:///E:/final_proj/MICE/mice_system/.staging/codex-ping-tokens/docs/experiments/experiment-records.md#L4663): `### 2026-12-26 ? Codex availability ping context` has a broken dash and level-3 heading that nests Codex ping under the preceding Voice section — change to `## 2026-12-26 Codex availability ping context`.
+
+- Response: Cleanup uses ignore_cleanup_errors and OSError becomes an unclear ping; other agents retain their cwd. The user replaced the baseline requirement and requested the isolated folder, so further optimization trials are not required. No ephemeral flag is used. The experiment heading was corrected; the missing flags are explicitly unknown.
+- Round 2, gemini: APPROVE
+  - No blocking issues found above 80% confidence after weighing Round 1 responses against the code:
+  - [pinger.py:125-133](file:///E:/final_proj/MICE/mice_system/.staging/codex-ping-tokens/tools/limitwatch/pinger.py#L125-L133) isolates only `isolated_cwd` agents with `ignore_cleanup_errors=True` and turns `OSError` into an unclear (`unknown`) ping without aborting `tick()`.
+  - [ai_agents.json:257-273](file:///E:/final_proj/MICE/mice_system/.staging/codex-ping-tokens/config/ai_agents.json#L257-L273) omits `--ephemeral` (preserving `codex_rollout` in [quota.py:295-330](file:///E:/final_proj/MICE/mice_system/.staging/codex-ping-tokens/tools/limitwatch/quota.py#L295-L330)), adds `--sandbox read-only` (matching `only_asked()` in [brief.py:39-48](file:///E:/final_proj/MICE/mice_system/.staging/codex-ping-tokens/tools/limitwatch/brief.py#L39-L48)), and stays compatible with [check_models.py:84-88](file:///E:/final_proj/MICE/mice_system/.staging/codex-ping-tokens/tools/check_models.py#L84-L88).
+  - [check_ai_watch_lease.py:134-143](file:///E:/final_proj/MICE/mice_system/.staging/codex-ping-tokens/qc/checks/check_ai_watch_lease.py#L134-L143) covers isolated empty cwd + cleanup, non-isolated agent cwd retention, and limit detection, while [check_direct_gate.py:173-231](file:///E:/final_proj/MICE/mice_system/.staging/codex-ping-tokens/qc/checks/check_direct_gate.py#L173-L231) covers Codex ping timeouts and `OSError` against the real config.
+  - [experiment-records.md:4663-4667](file:///E:/final_proj/MICE/mice_system/.staging/codex-ping-tokens/docs/experiments/experiment-records.md#L4663-L4667) and [2026-12-26-codex-ping-isolation.md](file:///E:/final_proj/MICE/mice_system/.staging/codex-ping-tokens/docs/changelog/entries/2026-12-26-codex-ping-isolation.md) match the user's updated baseline decision and changelog rules.
