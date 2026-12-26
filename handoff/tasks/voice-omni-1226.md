@@ -6,12 +6,12 @@ ETA: 2026-12-27 02:30-03:45
 Tier: hard
 Kind: project
 Conversation:
-Lease-until: 2026-12-27 02:35 +0700
+Lease-until: 2026-12-27 02:10 +0700
 Status: doing
 Waiting-for:
-Updated: 2026-12-27 01:06 +0700
+Updated: 2026-12-27 01:25 +0700
 Branch: claude/voice-omni-provider-1226
-Last commit: 706db284
+Last commit: 115eabe9
 Plan: -
 
 ## Goal
@@ -59,18 +59,18 @@ How natural the voice sounds has not been judged by a person on the newest sampl
 
 ## File status
 <!-- written by tools/handoff.py sync; you write only the Change and Verification cells -->
-Baseline: ecbd0bda
+Baseline: e174c922
 
 | File | Change | State | Verification | Commit |
 | --- | --- | --- | --- | --- |
-| `apps/voice/app.js` | sound quality and word list on the page | modified | browser at 360/768/1440, voice checks | 706db284 |
+| `apps/voice/app.js` | sound quality and word list on the page | modified | browser at 360/768/1440, voice checks | 0f007756 |
 | `apps/voice/help/en.html` | two Help items | modified | voice checks | 706db284 |
 | `apps/voice/help/ja.html` | two Help items | modified | voice checks | 706db284 |
 | `apps/voice/help/th.html` | two Help items | modified | voice checks | fe1834d7 |
 | `apps/voice/help/zh.html` | two Help items | modified | voice checks | 706db284 |
 | `apps/voice/idle_unload.py` | count the helper as a held model | modified | check_voice_people | fe1834d7 |
-| `apps/voice/index.html` | tiles and word list markup | modified | browser at 360/768/1440, voice checks | 706db284 |
-| `apps/voice/index.legacy.html` | tiles and word list markup | modified | browser at 360/768/1440, voice checks | 706db284 |
+| `apps/voice/index.html` | tiles and word list markup | modified | browser at 360/768/1440, voice checks | 0f007756 |
+| `apps/voice/index.legacy.html` | tiles and word list markup | modified | browser at 360/768/1440, voice checks | 0f007756 |
 | `apps/voice/index.template.html` | tiles and word list markup | modified | browser at 360/768/1440, voice checks | 66b5116a |
 | `apps/voice/lang/ja.json` | 14 strings | modified | voice checks | 66b5116a |
 | `apps/voice/lang/th.json` | 14 strings | modified | voice checks | 66b5116a |
@@ -78,7 +78,7 @@ Baseline: ecbd0bda
 | `apps/voice/local_llm.py` | part of the new voice support | modified | voice checks | e33cfcb7 |
 | `apps/voice/providers.py` | call to the OmniVoice helper | modified | voice checks, live helper test | 66b5116a |
 | `apps/voice/service.py` | unload keeps the helper off; new default voice | modified | check_voice_people | fe1834d7 |
-| `apps/voice/speaker.py` | order, stand-in, restart wait, word list | modified | voice checks, end-to-end run | 706db284 |
+| `apps/voice/speaker.py` | order, stand-in, restart wait, word list | modified | voice checks, end-to-end run | 0f007756 |
 | `apps/voice/spoken_form.py` | skip a broken word row | modified | check_voice_people | c011eb51 |
 | `apps/voice/style.css` | word rows | modified | browser at 360/768/1440 | fe1834d7 |
 | `apps/voice/tts_omni/README.md` | new helper | added | live: 8 lines, times in records | 66b5116a |
@@ -89,12 +89,12 @@ Baseline: ecbd0bda
 | `config/voice_styles.json` | voice, provider, faster speed | modified | voice checks | 66b5116a |
 | `docs/CHANGELOG.md` | record and change log | modified | read over | fe1834d7 |
 | `docs/changelog/entries/2026-12-26-voice-omni.md` | record and change log | added | read over | fe1834d7 |
-| `docs/changelog/looks/voice-omni-provider-1226.json` | picture review record | added | web_look status complete | 706db284 |
+| `docs/changelog/looks/voice-omni-provider-1226.json` | picture review record | added | web_look status complete | 115eabe9 |
 | `docs/experiments/experiment-records.md` | record and change log | modified | read over | 66b5116a |
 | `docs/systems/app-voice.md` | system map entry | modified | system check | ec6c3caa |
 | `docs/systems/motion-smooth.md` | - | modified | not run | fe1d1be0 |
 | `qc/checks/check_voice_first_sentence.py` | cover the new voice | modified | ran | e33cfcb7 |
-| `qc/checks/check_voice_people.py` | cover the new voice | modified | ran | 706db284 |
+| `qc/checks/check_voice_people.py` | cover the new voice | modified | ran | 0f007756 |
 | `qc/checks/check_voice_pre_speak.py` | cover the new voice | modified | ran | e33cfcb7 |
 | `qc/checks/check_voice_styles.py` | cover the new voice | modified | ran | 42461770 |
 
