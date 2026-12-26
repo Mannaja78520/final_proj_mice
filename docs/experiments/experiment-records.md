@@ -4660,6 +4660,38 @@ Reply time, 10 questions, Qwen2.5-0.5B, question text already known (speech reco
 - Not connected to the Hub. Files: `.local/voice_samples/lively-1226/` (not in git).
 
 
+## 2026-12-26 local chat summary for a handoff: better prompt, second pass, bigger models
+
+### Setup
+- Follow-up to the one trial above, whose summary reported finished work as not started.
+- Same PC, llama.cpp b13712 `llama-server`, **CPU only** (`CUDA_VISIBLE_DEVICES=-1 -ngl 0 -t 8 -c 32768 --reasoning off`, temperature 0, 1,800 answer tokens per call, below-normal priority). Voice services kept the GPU; they were not touched.
+- Input: a later, longer copy of the same private chat, frozen once: 52 entries, 160,612 characters, including the progress checklists and the chat's own compaction summaries. The last 8 entries (17,993 characters) stay word for word; only the older part is summarised (41,375 Qwen tokens, 44,327 Gemma tokens), in chunks of 30,000 characters.
+- Methods: `base` = the first trial's prompt, each chunk alone. `prompt` = fixed headings DONE / OPEN / REQUIREMENTS / FILES and "finished is never OPEN". `twopass` = `prompt`, then one merge call. `rolling` = each chunk rewrites the notes so far.
+- Scripts and outputs: `.scratch/magnitude/bench/sum2.py`, `facts2.py`, `sum2/` (not in git).
+
+### Result (one run each, one chat)
+Facts: 10 statements true at the end of the summarised part (finished items, open items, user requirements), written down before reading any output. Scored by hand by the same AI that ran the trial. Stale = finished work listed again as still to do.
+
+| model | method | facts found | stale lines | seconds (CPU) | notes tokens |
+| --- | --- | --- | --- | --- | --- |
+| Qwen3.5-4B Q4_K_XL | base | 5/10 | more than 10 | 787 | 2,274 |
+| Qwen3.5-4B | prompt | 10/10 | more than 10, contradicts itself | 880 | 3,377 |
+| Qwen3.5-4B | twopass | 9/10 | 3 | 1,368 | 1,119 |
+| Qwen3.5-4B | rolling | 8/10 | about 0 | 1,320 | 1,800 |
+| Gemma 4 E4B | twopass | 9/10 | 5 | 1,034 | 1,796 |
+| Gemma 4 12B QAT q4_0 | twopass | 6/10, one requirement reversed | 7 | 2,849 | 1,397 |
+| **Qwen3.5-9B Q4_K_M** | **twopass** | **10/10** | **0** | **1,573** | **1,111** |
+
+- Extra GPU memory: 0 (CPU run).
+- Qwen3.5-9B still gave one pull request number (`#25`) that is nowhere in the input.
+- Size with Qwen3.5-9B: notes 3,882 characters + 17,993 kept = 21,875 characters, under half of Prasan's default `context_handoff_chars` of 48,000.
+- Facts collected by code instead of the model (last progress checklist + every pull request link with its state from `gh pr view`), put in front of the notes: 903 characters, 2.6 s, no model, no GPU. It gives the merged state of each linked pull request correctly; it does not remove stale lines inside the notes.
+
+### Verdict
+- Fixed for this input with Qwen3.5-9B and two passes: no finished work reported as still to do.
+- Not wired into Prasan: 26 minutes on CPU is too slow to run while handing off.
+- Not measured: GPU time and memory for these runs (about 3.4 GB was free; the 9B file alone is 5.7 GB), RAM use, a second run, a second chat, an AI actually continuing from the notes.
+
 
 ## 2026-12-26 Codex availability ping context
 

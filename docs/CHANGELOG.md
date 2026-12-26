@@ -47,6 +47,11 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Method:* one trial with Qwen3.5-4B while the GPU was idle; nothing was wired into any app.
   - *Numbers:* about 56% fewer tokens, +4.4 GB VRAM, finished work reported as not started; see docs/experiments/experiment-records.md (2026-12-26).
   - *By:* 2026-12-26 04:31 claude - Record of the local model chat summary trial
+- Record the local chat summary retry: methods and bigger models — `experiments`
+  - *Problem:* the local summary of a long chat listed finished work as not started.
+  - *Method:* fixed DONE/OPEN headings, a second merge pass and bigger local models on CPU; docs only, nothing wired in.
+  - *Numbers:* Qwen3.5-9B two-pass 10/10 facts, 0 stale lines, 1,573 s on CPU; see docs/experiments/experiment-records.md.
+  - *By:* 2026-12-26 16:22 claude - Record the local chat summary retry: methods and bigger models
 - Reduce Codex availability ping context — `ai-watch`
   - *Problem:* Codex availability pings loaded project instructions and could run repository commands.
   - *Method:* Run Codex pings in a temporary empty folder with rules and user config ignored.
