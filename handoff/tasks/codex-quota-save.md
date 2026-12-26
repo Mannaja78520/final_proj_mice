@@ -2,14 +2,15 @@
 
 <!-- header lines are written by the program (new / claim / renew / sync); add no other line or field here -->
 Owner: gemini
+Queue-reason: repair_pr
 Queue: auto
 Tier: normal
 Kind: project
-Conversation: send-202612270100
-Lease-until: 2026-12-27 01:45 +0700
+Conversation: auto-202612261807
+Lease-until: 2026-12-27 01:52 +0700
 Status: doing
 Waiting-for:
-Updated: 2026-12-27 01:00 +0700
+Updated: 2026-12-27 01:07 +0700
 Branch: claude/codex-quota-save
 Last commit: -
 Plan: -
