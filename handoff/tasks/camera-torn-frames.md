@@ -1,0 +1,49 @@
+# PC camera grey bars are painted over
+
+<!-- header lines are written by the program (new / claim / renew / sync); add no other line or field here -->
+Owner: claude
+Kind: project
+Conversation:
+Lease-until:
+Status: doing
+Waiting-for:
+Updated: 2026-12-26 15:18 +0700
+Branch: claude/cam-grey-frames-1226
+Last commit: -
+Plan: -
+
+## Goal
+"แถบเทาที่มาเป็นช่วงๆนั้นมาทุกที่ทุกรอบ" (user 2026-12-26): no grey bars in the PC camera picture.
+
+## Requirements and decisions
+- Fix the grey bars and verify on the laptop FHD camera only, never a phone camera (user 2026-12-26, project thread).
+
+## Doing now
+Paused 2026-12-26: the user is moving computers ("ปิดงานต่างๆให้หน่อยจะย้ายคอม"). Branch holds work in progress, not merged.
+
+## File status
+Baseline: ecbd0bda
+
+| File | Change | State | Verification | Commit |
+| --- | --- | --- | --- | --- |
+| `apps/camera/cam_relay.py` | grey_lines + Mender fill passing grey bars from the last shown picture | done, not tried inside the Hub | check_camera_hub 46/46 | WIP |
+| `qc/checks/check_camera_hub.py` | checks for the mending | done | 46/46 | WIP |
+| `docs/changelog/entries/2026-12-26-torn-frames.md` | entry | done | changelog build | WIP |
+| `docs/CHANGELOG.md` | generated | done | changelog build | WIP |
+
+## Facts found
+- The bars are already in the frames from Windows' own Media Foundation capture (no Hub, no ffmpeg): 1080p 96/300 and 122/300, 720p 70/300, 640x480 13/300, 640x360 28/300 (smaller sizes not checked by eye).
+- GPU-surface and CPU capture paths both have them; ffmpeg dshow yuyv422 and nv12 both have them. No software setting removed them. Camera/USB or Windows decoder: not separable without other hardware.
+- Bar lines are exactly Y=U=V=128 in 8 px rows. A wider range (126..130) wrongly marks still wall rows.
+- Not checked: Windows Camera app, phone camera bars, PC reboot (uptime since 2026-12-25 09:25).
+
+## Done
+- Mender written; 20 s recording: 80 bad pictures of 600 before, 1 after, 14.9 ms per picture (two streams are mended).
+
+## Next
+1. Check on the new computer whether its camera shows bars at all; if not, decide whether this change is still wanted.
+2. 3 minute real-camera replay (was stopped), measure CPU cost, then PR, merge, rebuild MiceHub.exe, look at the live view.
+3. Separate asks still open: face boxes scattered and lagging on the station, detection size by camera resolution, crowd mode (1280), tracking walking people. Face_Regonize PR 15 is a draft waiting for a real-camera test.
+
+## Blocked
+- nothing

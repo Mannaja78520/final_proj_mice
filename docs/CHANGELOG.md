@@ -44,6 +44,14 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Numbers:* about 56% fewer tokens, +4.4 GB VRAM, finished work reported as not started; see docs/experiments/experiment-records.md (2026-12-26).
   - *By:* 2026-12-26 04:31 claude - Record of the local model chat summary trial
 
+**Fixed**
+
+- PC camera: a passing grey bar is painted over — `camera`
+  - *Problem:* the PC webcam now and then hands over a picture with a flat grey bar across it.
+  - *Method:* the Hub finds the grey lines and fills them from the picture shown just before.
+  - *Numbers:* FHD webcam, 20 s recording: 80 of 600 pictures had a bar before, 1 after; about 15 ms of work per picture.
+  - *By:* 2026-12-26 16:45 claude - PC camera: a passing grey bar is painted over
+
 ## 2026-12-25
 
 **New**
