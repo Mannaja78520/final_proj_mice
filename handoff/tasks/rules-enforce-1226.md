@@ -79,3 +79,9 @@ an output file named like a phone, loop variables longer than one letter.
 Left, needs the user: (a) Codex's Stop hook also runs in the user's other projects; (b) Codex is refused a push to a
 friend's repo although `docs/ai_rules/packs/friend_and_public.md` gives standing approval, and the answer depends on
 how the path is written; (c) reading `core.hooksPath` is refused like changing it (older behaviour).
+
+## Review round 2 (Codex, 2026-12-26 16:00)
+
+Fixed: the probe's second driver (msmf has no names, so it is not opened any more), a `$` in the PowerShell path,
+a list called range_files. Not fixed, too unlikely: an output file called video=iphone..., an unrelated hook that
+names end_guard.py as its log file, a device name with the quotes in its middle. (a) (b) (c) wait for the user's choice.

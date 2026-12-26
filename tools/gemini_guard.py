@@ -145,7 +145,7 @@ def phone_camera(cmd, command):
 def by_number(text):
     """cv2.VideoCapture(0), or a variable with a camera API or in a loop over numbers. A path or an address is fine."""
     return bool(re.search(r"VideoCapture\(\s*(\d+\s*[,)]|\w+\s*,\s*(cv2\.CAP_(DSHOW|MSMF|ANY)|api)\b)", text)
-                or re.search(r"VideoCapture\(\s*(\w+)\s*\).*\bfor\s+\1\s+in\s+range|\bfor\s+(\w+)\s+in\s+range.*VideoCapture\(\s*\2\s*\)", text, re.S))
+                or re.search(r"VideoCapture\(\s*(\w+)\s*\).*\bfor\s+\1\s+in\s+range\s*\(|\bfor\s+(\w+)\s+in\s+range\s*\(.*VideoCapture\(\s*\2\s*\)", text, re.S))
 
 
 def tool_answer(data, codex=False):
@@ -336,7 +336,7 @@ def book_entry(folder, root, codex=False):
     def call(*words):
         line = '"%s" "%s" %s' % (Path(sys.executable).as_posix(), words[0], " ".join(words[1:]))
         if os.name == "nt" and not codex:           # like .claude/settings.json: also works on a PC without Git Bash
-            return [{"type": "command", "shell": "powershell", "command": "& " + line.strip(), "timeout": 15}]
+            return [{"type": "command", "shell": "powershell", "command": "& " + line.strip().replace("'", "''").replace('"', "'"), "timeout": 15}]
         return [{"type": "command", "command": line.strip(), "timeout": 15}]
     judge_it = call((folder / COPY).as_posix(), "codex" if codex else "claude")
     return {"PreToolUse": [{"matcher": "Bash|PowerShell", "hooks": judge_it}],

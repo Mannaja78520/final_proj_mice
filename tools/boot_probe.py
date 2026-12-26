@@ -44,8 +44,8 @@ def cameras():
         return {"not opened": "without the camera names a number could be the user's phone (%s)" % names}
     phones = {i for i, n in enumerate(names) if PHONE.search(n)}
     found = {"dshow %d" % i: "a phone, not opened" for i in phones}
-    # msmf counts in its own order, so with a phone around its numbers are not safe to open
-    for name, api in (("dshow", cv2.CAP_DSHOW), ("msmf", cv2.CAP_MSMF))[:1 if phones else 2]:
+    # only dshow: msmf counts in its own order and gives no names, so its number 0 could be a phone
+    for name, api in (("dshow", cv2.CAP_DSHOW),):
         for i in sorted(set(range(len(names))) - phones):      # only a number that has a name
             cap = cv2.VideoCapture(i, api)
             try:

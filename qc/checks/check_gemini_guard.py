@@ -56,6 +56,7 @@ PHONES = [
 NOT_PHONES = [
     'ffmpeg -f dshow -i video="FHD Camera" -frames:v 1 iphone-check.png', "ffmpeg -list_devices true -f dshow -i dummy",
     'python -c "import cv2; cv2.VideoCapture(\'a.mp4\')"', "python -c 'import cv2; cv2.VideoCapture(path)'",
+    "python -c 'import cv2; [cv2.VideoCapture(path) for path in range_files]'",
     'rg -n "VideoCapture(0)" tools', 'git commit -m "never cv2.VideoCapture(0) or getUserMedia({video:true})"',
     'agent-browser eval "navigator.mediaDevices.getUserMedia({audio:true})"',
     "agent-browser eval \"navigator.mediaDevices.getUserMedia({video:{deviceId:{exact:id}}})\"",
@@ -128,9 +129,12 @@ def run(t):
         with mock.patch.object(B, "camera_names", return_value=["manny (Windows Virtual Camera)", "FHD Camera"]):
             t.contains(B.cameras().get("dshow 0"), "a phone", "the boot probe names the phone")
         t.eq(opened, [(1, 700)], "and never opens it, nor a number without a name")
+        with mock.patch.object(B, "camera_names", return_value=["FHD Camera"]):
+            B.cameras()
+        t.eq(opened[1:], [(0, 700)], "it opens by the numbers that have names, never by the other driver's own order")
         with mock.patch.object(B, "camera_names", return_value="no ffmpeg"):
             B.cameras()
-        t.eq(len(opened), 1, "without names it opens nothing")
+        t.eq(len(opened), 2, "without names it opens nothing")
     with mock.patch.dict(sys.modules, {"cv2": cv2}), mock.patch.object(B.urllib.request, "urlopen", side_effect=OSError("no hub")) as asked:
         B.via_hub(["Galaxy Tab S9", "FHD Camera"])
     t.eq([c.args[0].rsplit("=", 1)[1] for c in asked.call_args_list], ["pc%3AFHD%20Camera"], "nor asks the hub for a phone")
