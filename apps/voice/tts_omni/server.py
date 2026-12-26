@@ -14,7 +14,8 @@ PC: README.md beside this file.
 
 One line is made, then CHECKED (the voice did not change sex or squeak, the
 last word is not cut off, no hole inside a phrase). A failed check makes the
-line again with the next seed; the best take is sent. A best take that is still
+line again with the next seed; the best take is sent. A hole left in the best
+take is closed up, so a phrase is never sent split in two. A best take that is still
 the wrong voice or cut off is refused (422), so it is never played or cached.
 
     POST /quit -> close and free the graphics memory
@@ -95,6 +96,11 @@ def hole(x):
     return (int(np.diff(loud).max()) - 1) * 0.01 if len(loud) > 1 else 0.0
 
 
+def hole_limit(text):
+    """The longest pause in seconds a line may have."""
+    return 0.45 if " " in text.strip() else 0.15
+
+
 def faults(x, text, voice):
     """What is wrong with this take (empty = good). `voice` = the reference's
     (pitch, lowest stretch). A space in Thai text is a breath, so a longer hole
@@ -106,9 +112,23 @@ def faults(x, text, voice):
         out.append("voice")
     if tail_db(x) > -40:
         out.append("cut")
-    if hole(x) > (0.45 if " " in text.strip() else 0.15):
+    if hole(x) > hole_limit(text):
         out.append("hole")
     return out
+
+
+def close_holes(x, limit, keep):
+    """Shorten every quiet stretch longer than `limit` seconds to `keep`."""
+    w = int(0.01 * RATE)
+    loud = np.nonzero(level(x, w) > np.abs(x).max() * 10 ** (-35 / 20))[0]
+    parts, start = [], 0
+    for a, b in zip(loud[:-1], loud[1:]):
+        if (b - a - 1) * 0.01 > limit:
+            half = int(keep / 2 * RATE)
+            parts.append(x[start:(a + 1) * w + half])
+            start = b * w - half
+    parts.append(x[start:])
+    return np.concatenate(parts)
 
 
 def trim(x):
@@ -190,6 +210,8 @@ def speak(S, text, speed, steps, seed):
             fade_duration=0.0)[0], dtype="float32").squeeze()
 
     x, bad, tries = best_take(make, text, S["voice"], seed)
+    if "hole" in bad:
+        x = close_holes(x, hole_limit(text), 0.3 if " " in text.strip() else 0.08)
     return trim(x), bad, tries
 
 

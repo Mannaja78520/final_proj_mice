@@ -261,6 +261,13 @@ def _omni_safe(t, brain, svc):
             codes.append(422 if "(422" in str(e) else str(e))
     t.eq(codes, [422, 422, 200], "a cut-off or wrong-voice take is refused; a small pause is still sent")
 
+    gap = np.zeros(int(0.4 * srv.RATE), dtype="float32")
+    tone = 0.5 * np.sin(np.arange(srv.RATE // 2) * 0.05).astype("float32")
+    split = np.concatenate([tone, gap, tone])
+    closed = srv.close_holes(split, 0.15, 0.08)
+    t.ok(srv.hole(split) > 0.3 and srv.hole(closed) <= 0.15 and len(closed) > 2 * len(tone),
+         "a pause inside a phrase is closed up, and no sound is lost", (srv.hole(split), srv.hole(closed)))
+
     prov = {"base": base, "jobs": {"speak": {"start": {"python": [sys.executable],
                                                        "script": "apps/voice/tts_omni/server.py"}}}}
     ready = type(brain).feeling_ready
@@ -281,6 +288,70 @@ def _omni_safe(t, brain, svc):
     finally:
         brain.service = real_service
         httpd.server_close()
+    _omni_off(t, brain, svc, prov, pid)
+
+
+def _omni_off(t, brain, svc, prov, pid):
+    """After an unload, a cached line, the watcher, and two lines at once."""
+    import copy
+    import threading
+    import time
+    idle = _load("mice_idle_people", "apps/voice/idle_unload.py")
+    starts, ready = [], type(brain).feeling_ready
+    state = brain.helpers_state()
+    t.ok(copy.copy(brain).helpers_state() is state, "the watcher's copy of the brain shares the helper state")
+
+    state["up"]["omni"] = "x"
+    t.ok(idle.IdleUnloader.holds_models(type("H", (), {"brain": brain})()) is True,
+         "an OmniVoice helper alone counts as something to unload")
+
+    real_service, real_omni, old_tts = brain.service, svc.providers.omni_speak, dict(brain.cfg["tts"])
+    brain.service = lambda p: dict(real_service(p), base="http://127.0.0.1:9") if p == "omni" else real_service(p)
+    svc.providers.omni_speak = lambda *a, **k: (b"RIFF" + b"\x0a" * 400, None)
+    try:
+        brain.cfg["tts"]["voices"] = dict(brain.cfg["tts"]["voices"], th="person:" + pid)
+        brain.feeling_ready = lambda pid_, prov_: True
+        brain.say("บรรทัดที่เก็บไว้ค่ะ", "th")
+        brain.feeling_ready = lambda pid_, prov_: starts.append(1) or False
+        brain.helpers_state()["off"] = True
+        got, _ = brain.say("บรรทัดที่เก็บไว้ค่ะ", "th")
+        t.ok(got and b"\x0a" in got and not starts,
+             "a line made before plays with the helper closed", len(starts))
+        brain.feeling_up()
+        brain.say("คำตอบที่เตรียมไว้ค่ะ", "th", prebuild=True)
+        t.ok(not starts, "after Unload the watcher and the saved answers do not start it again", len(starts))
+        brain.say("มีคนถามจริงค่ะ", "th")
+        t.ok(starts and not state["off"], "a line a visitor asks for starts it again", len(starts))
+    finally:
+        brain.service, svc.providers.omni_speak = real_service, real_omni
+        brain.cfg["tts"] = old_tts
+        brain.feeling_ready = lambda pid_, prov_: False
+
+    opened = []
+
+    class Proc:
+        def poll(self):
+            return None
+
+        def terminate(self):
+            pass
+
+    real_popen, real_python = svc.subprocess.Popen, brain.helper_python
+    svc.subprocess.Popen = lambda *a, **k: time.sleep(0.2) or opened.append(1) or Proc()
+    brain.helper_python = lambda start: "python"
+    try:
+        quiet = dict(prov, base="http://127.0.0.1:9", kind="omni")
+        two = [threading.Thread(target=ready, args=(brain, "twice", quiet)) for _ in range(2)]
+        for th in two:
+            th.start()
+        for th in two:
+            th.join(10)
+        t.eq(len(opened), 1, "two lines at once start one helper")
+    finally:
+        svc.subprocess.Popen = real_popen
+        del brain.helper_python
+        brain._feeling_proc.pop("twice", None)
+        state["up"].clear()
 
 
 def _agree(t, brain):

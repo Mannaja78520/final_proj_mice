@@ -530,12 +530,19 @@ class Speaker:
             if kind == "omni":
                 if not who or who.get("engine") != "omni":
                     return None, "it speaks only its own saved voice"
-                if not self.feeling_ready(pid, prov):
-                    return None, getattr(self, "_feeling_why", {}).get(pid) or "it is starting"
                 tempo = self.tempo_of(rate)
                 steps = tcfg.get("omniSteps") or (sjob.get("tune") or {}).get("steps")
-                return self._spoken("%s:%s|steps=%s|tempo=%.2f" % (pid, who["id"], steps, tempo),
-                                    text, "", "",
+                ident_o = "%s:%s|steps=%s|tempo=%.2f" % (pid, who["id"], steps, tempo)
+                path = self._cache_path(ident_o, text, rate="", pitch="")
+                # A line made before plays at once, with the helper still closed.
+                if not (self._cached(path, ident_o) or _recent(path)):
+                    if not prebuild:
+                        self.helpers_state()["off"] = False
+                    elif self.helpers_state()["off"]:
+                        return None, "it was unloaded"
+                    if not self.feeling_ready(pid, prov):
+                        return None, getattr(self, "_feeling_why", {}).get(pid) or "it is starting"
+                return self._spoken(ident_o, text, "", "",
                                     lambda: providers.omni_speak(
                                         prov, "", sjob, text, lang, "",
                                         timeout=float(sjob.get("timeoutSeconds") or 20),
@@ -548,6 +555,8 @@ class Speaker:
                     mine = self.person("person:%s" % who.get("fallback"))
                     if not mine:
                         return None, "it has no stand-in for that voice"
+                if prebuild and self.helpers_state()["off"]:     # nor a stand-in's model
+                    return None, "it was unloaded"
                 if not self.feeling_ready(pid, prov):
                     return None, getattr(self, "_feeling_why", {}).get(pid) or "it is starting"
                 feel = (sty.get("emotion") if skey else "") or "neutral"
@@ -637,6 +646,8 @@ class Speaker:
         tcfg = self.cfg.get("tts") or {}
         if clip or not (text or "").strip() or not tcfg.get("enabled") or not tcfg.get("preSpeak"):
             return False
+
+        self.helpers_state()["off"] = False     # a real answer: it may start again
 
         def run():
             try:
@@ -776,10 +787,31 @@ class Speaker:
                  if p in known and "speak" in (known[p].get("jobs") or {}) and p not in chain]
         return first + chain
 
+    def helpers_state(self):
+        """Shared with every copy of this brain (the saved-answer sweep works on
+        one): the start lock, what was started, and whether Unload closed it."""
+        state = self.__dict__.get("_helpers")
+        if state is None:
+            state = self.__dict__.setdefault("_helpers", {
+                "lock": threading.Lock(), "off": False, "up": {}})
+        return state
+
+    def helper_held(self):
+        """True while an OmniVoice helper may hold graphics memory (idle unload)."""
+        return bool(self.helpers_state()["up"])
+
     def feeling_ready(self, pid, prov):
         """Is the feeling server up? If not and it is installed, start it in the
         background and say so; this line goes to the next service meanwhile.
         Never blocks a visitor on a 20 s model load."""
+        with self.helpers_state()["lock"]:     # two lines at once start one helper
+            up = self._helper_ready(pid, prov)
+            proc = self._feeling_proc.get(pid)
+            if prov.get("kind") == "omni" and (up or (proc is not None and proc.poll() is None)):
+                self.helpers_state()["up"][pid] = (prov.get("base") or "").rstrip("/")
+            return up
+
+    def _helper_ready(self, pid, prov):
         if not hasattr(self, "_feeling_why"):
             self._feeling_why, self._feeling_proc, self._feeling_at = {}, {}, {}
         job = (prov.get("jobs") or {}).get("speak") or {}
@@ -842,17 +874,27 @@ class Speaker:
         try:
             urllib.request.urlopen(urllib.request.Request(base + "/quit", data=b"{}", method="POST"),
                                    timeout=2).close()
+            return True
         except Exception:                           # noqa: BLE001
-            pass                                    # already gone
+            return False                            # already gone, or still loading
 
     def quit_helpers(self):
         """Unload: the OmniVoice helper gives its graphics memory back too (only
-        where it is installed, so it can be started again)."""
-        for pid in (self.services().get("providers") or {}):
-            prov = self.service(pid)
-            start = ((prov.get("jobs") or {}).get("speak") or {}).get("start") or {}
-            if prov.get("kind") == "omni" and self.helper_python(start):
-                self.quit_helper((prov.get("base") or "").rstrip("/"))
+        where it is installed, so it can be started again). It then stays closed
+        until a line is really asked for: the saved-answer watcher must not
+        start it again."""
+        state = self.helpers_state()
+        with state["lock"]:
+            state["off"] = True
+            for pid in (self.services().get("providers") or {}):
+                prov = self.service(pid)
+                start = ((prov.get("jobs") or {}).get("speak") or {}).get("start") or {}
+                if prov.get("kind") == "omni" and self.helper_python(start):
+                    proc = getattr(self, "_feeling_proc", {}).pop(pid, None)
+                    if not self.quit_helper((prov.get("base") or "").rstrip("/")) \
+                            and proc is not None and proc.poll() is None:
+                        proc.terminate()        # still loading: it cannot be asked yet
+                state["up"].pop(pid, None)
 
     @staticmethod
     def helper_folder(start):
@@ -869,6 +911,8 @@ class Speaker:
         except Exception:                               # noqa: BLE001
             who = None
         if who and who.get("engine") == "omni":
+            if self.helpers_state()["off"]:          # Unload closed it on purpose
+                return False
             return any(self.feeling_ready(pid, self.service(pid))
                        for pid in self.speak_order("", who)
                        if self.service(pid).get("kind") == "omni")

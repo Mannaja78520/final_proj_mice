@@ -8,9 +8,9 @@ Conversation:
 Lease-until:
 Status: doing
 Waiting-for:
-Updated: 2026-12-26 14:28 +0700
+Updated: 2026-12-26 15:46 +0700
 Branch: claude/voice-omni-provider-1226
-Last commit: c011eb51
+Last commit: e33cfcb7
 Plan: -
 
 ## Goal
@@ -30,6 +30,13 @@ Files and how each is checked:
 - config/voice_people.json, config/voice_providers.json, config/voice_styles.json: check_voice_people and check_voice_styles.
 - qc/checks/check_voice_people.py, qc/checks/check_voice_styles.py: run them.
 - docs/ (change-log entry, experiment record, system map, look record): the gate checks.
+- config/voice.json (first-start default), apps/voice/service.py and local_llm.py (rest a failed provider, close the helper on unload): check_voice_people.
+How the round 1 findings are handled (each has a test in check_voice_people):
+1. Fresh PC: config/voice.json now names the new voice and +20%; a profile that already chose a voice keeps it.
+2. Old helper: /health gives a code stamp; a helper with another stamp is told to quit; unloading Voice closes it.
+3. The provider is not offered as the one speaker of everything, and a saved choice of it is ignored in the shared order.
+4. A take that stays without a voice or cut off is answered 422 and is not stored.
+5. A full graphics card answers 503; Voice rests the provider and the next voice speaks.
 
 ## File status
 <!-- written by tools/handoff.py sync; you write only the Change and Verification cells -->
@@ -37,31 +44,39 @@ Baseline: ecbd0bda
 
 | File | Change | State | Verification | Commit |
 | --- | --- | --- | --- | --- |
-| `apps/voice/app.js` | sound quality and word list on the page | modified | browser at 360/768/1440, voice checks | 66b5116a |
-| `apps/voice/help/en.html` | two Help items | modified | voice checks | 66b5116a |
-| `apps/voice/help/ja.html` | two Help items | modified | voice checks | 66b5116a |
-| `apps/voice/help/th.html` | two Help items | modified | voice checks | 66b5116a |
-| `apps/voice/help/zh.html` | two Help items | modified | voice checks | 66b5116a |
-| `apps/voice/index.html` | tiles and word list markup | modified | browser at 360/768/1440, voice checks | 66b5116a |
-| `apps/voice/index.legacy.html` | tiles and word list markup | modified | browser at 360/768/1440, voice checks | 66b5116a |
+| `apps/voice/app.js` | sound quality and word list on the page | modified | browser at 360/768/1440, voice checks | uncommitted |
+| `apps/voice/help/en.html` | two Help items | modified | voice checks | uncommitted |
+| `apps/voice/help/ja.html` | two Help items | modified | voice checks | uncommitted |
+| `apps/voice/help/th.html` | two Help items | modified | voice checks | uncommitted |
+| `apps/voice/help/zh.html` | two Help items | modified | voice checks | uncommitted |
+| `apps/voice/idle_unload.py` | count the helper as a held model | modified | check_voice_people | uncommitted |
+| `apps/voice/index.html` | tiles and word list markup | modified | browser at 360/768/1440, voice checks | uncommitted |
+| `apps/voice/index.legacy.html` | tiles and word list markup | modified | browser at 360/768/1440, voice checks | uncommitted |
 | `apps/voice/index.template.html` | tiles and word list markup | modified | browser at 360/768/1440, voice checks | 66b5116a |
 | `apps/voice/lang/ja.json` | 14 strings | modified | voice checks | 66b5116a |
 | `apps/voice/lang/th.json` | 14 strings | modified | voice checks | 66b5116a |
 | `apps/voice/lang/zh.json` | 14 strings | modified | voice checks | 66b5116a |
+| `apps/voice/local_llm.py` | part of the new voice support | modified | voice checks | e33cfcb7 |
 | `apps/voice/providers.py` | call to the OmniVoice helper | modified | voice checks, live helper test | 66b5116a |
-| `apps/voice/speaker.py` | order, stand-in, restart wait, word list | modified | voice checks, end-to-end run | 66b5116a |
+| `apps/voice/service.py` | unload keeps the helper off; new default voice | modified | check_voice_people | uncommitted |
+| `apps/voice/speaker.py` | order, stand-in, restart wait, word list | modified | voice checks, end-to-end run | uncommitted |
 | `apps/voice/spoken_form.py` | skip a broken word row | modified | check_voice_people | c011eb51 |
-| `apps/voice/style.css` | word rows | modified | browser at 360/768/1440 | 66b5116a |
+| `apps/voice/style.css` | word rows | modified | browser at 360/768/1440 | uncommitted |
 | `apps/voice/tts_omni/README.md` | new helper | added | live: 8 lines, times in records | 66b5116a |
-| `apps/voice/tts_omni/server.py` | new helper | added | live: 8 lines, times in records | 66b5116a |
-| `config/voice_people.json` | voice, provider, faster speed | modified | voice checks | 66b5116a |
+| `apps/voice/tts_omni/server.py` | new helper | added | live: 8 lines, times in records | uncommitted |
+| `config/voice.json` | new default voice | modified | voice checks | e33cfcb7 |
+| `config/voice_people.json` | voice, provider, faster speed | modified | voice checks | uncommitted |
 | `config/voice_providers.json` | voice, provider, faster speed | modified | voice checks | 66b5116a |
 | `config/voice_styles.json` | voice, provider, faster speed | modified | voice checks | 66b5116a |
-| `docs/CHANGELOG.md` | record and change log | modified | read over | 66b5116a |
-| `docs/changelog/entries/2026-12-26-voice-omni.md` | record and change log | added | read over | 66b5116a |
+| `docs/CHANGELOG.md` | record and change log | modified | read over | uncommitted |
+| `docs/changelog/entries/2026-12-26-voice-omni.md` | record and change log | added | read over | uncommitted |
+| `docs/changelog/looks/voice-omni-provider-1226.json` | picture review record | added | web_look status complete | uncommitted |
 | `docs/experiments/experiment-records.md` | record and change log | modified | read over | 66b5116a |
-| `qc/checks/check_voice_people.py` | cover the new voice | modified | ran | c011eb51 |
-| `qc/checks/check_voice_styles.py` | cover the new voice | modified | ran | 66b5116a |
+| `docs/systems/app-voice.md` | system map entry | modified | system check | ec6c3caa |
+| `qc/checks/check_voice_first_sentence.py` | cover the new voice | modified | ran | e33cfcb7 |
+| `qc/checks/check_voice_people.py` | cover the new voice | modified | ran | uncommitted |
+| `qc/checks/check_voice_pre_speak.py` | cover the new voice | modified | ran | e33cfcb7 |
+| `qc/checks/check_voice_styles.py` | cover the new voice | modified | ran | 42461770 |
 
 ## Plan review
 - Round 1, codex: CHANGES
@@ -70,3 +85,11 @@ Baseline: ecbd0bda
   - The provider picker lets users save OmniVoice as the sole global speaker, but the backend requires an OmniVoice persona and Thai text. That choice can mute other replies. Exclude it from the global picker and test the saved configuration. [app.js](/E:/final_proj/MICE/mice_system/.staging/voice-omni-1226/apps/voice/app.js:3673) [speaker.py](/E:/final_proj/MICE/mice_system/.staging/voice-omni-1226/apps/voice/speaker.py:507)
   - If every take fails the audio checks, the helper still returns HTTP 200 and the caller can cache the faulty clip. Test exhausted retries and send unusable audio to the fallback path. [server.py](/E:/final_proj/MICE/mice_system/.staging/voice-omni-1226/apps/voice/tts_omni/server.py:226) [speaker.py](/E:/final_proj/MICE/mice_system/.staging/voice-omni-1226/apps/voice/speaker.py:1008)
   - The fallback test only simulates a helper that is unready. A ready helper that hits GPU OOM returns HTTP 500, which receives no cooldown and can fail again on every line. Test fallback and recovery after a warm helper fails. [check_voice_people.py](/E:/final_proj/MICE/mice_system/.staging/voice-omni-1226/qc/checks/check_voice_people.py:179) [service.py](/E:/final_proj/MICE/mice_system/.staging/voice-omni-1226/apps/voice/service.py:364)
+- Round 2, codex: CHANGES
+  - A take with an over-limit pause still returns HTTP 200 and can be cached. Test fallback when all four takes split a phrase like เยี่ยมชม. [server.py](/E:/final_proj/MICE/mice_system/.staging/voice-omni-1226/apps/voice/tts_omni/server.py:242)
+  - Idle unload misses OmniVoice when only its model is loaded, and the FAQ watcher can restart it after unload. Test that it stays off until speech is requested. [idle_unload.py](/E:/final_proj/MICE/mice_system/.staging/voice-omni-1226/apps/voice/idle_unload.py:112) [service.py](/E:/final_proj/MICE/mice_system/.staging/voice-omni-1226/apps/voice/service.py:1398)
+  - The FAQ watcher and a live reply can both launch OmniVoice before either stores the process handle. Serialize startup and test that overlapping requests launch one helper. [speaker.py](/E:/final_proj/MICE/mice_system/.staging/voice-omni-1226/apps/voice/speaker.py:803)
+  - Switching pronunciation languages silently discards unsaved rows. Preserve drafts per language or prompt before clearing them, and test switching away and back. [app.js](/E:/final_proj/MICE/mice_system/.staging/voice-omni-1226/apps/voice/app.js:3067)
+  - OmniVoice checks helper readiness before reading its cache, so a warm clip can fall back to another voice while the helper starts. Check the cache first and test playback with the helper stopped. [speaker.py](/E:/final_proj/MICE/mice_system/.staging/voice-omni-1226/apps/voice/speaker.py:530)
+  - Rebuilding the Hub leaves the private runtime and reference clip to be provisioned separately. Verify the deployed checkout has both and that OmniVoice actually spoke the live test line. [README.md](/E:/final_proj/MICE/mice_system/.staging/voice-omni-1226/apps/voice/tts_omni/README.md:7)
+Plan decision: claude - all round 2 findings fixed with tests (a pause is closed up instead of refused, so the voice does not switch); the private runtime and reference clip are documented in the helper README and get verified with a live line at deploy.

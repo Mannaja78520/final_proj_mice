@@ -3018,7 +3018,8 @@ static SAMPLES = {
   // English alone has dozens of voices: show the chosen voice's country
   // (en-US, en-GB...) - the full list stays in the box below.
   const cur = list.find(v => sel && v.name === sel.value);
-  const near = v => v.own || !cur || !cur.locale || v.locale === cur.locale;
+  // A voice of this PC carries only "th": it names no country, so it hides none.
+  const near = v => v.own || !cur || !/-/.test(cur.locale || "") || v.locale === cur.locale;
   [["Female", "Women"], ["Male", "Men"]].forEach(([g, head]) => {
     const mine = list.filter(v => v.gender === g && near(v)).sort((a, b) => (b.own ? 1 : 0) - (a.own ? 1 : 0));
     if (!mine.length) return;
@@ -3069,10 +3070,19 @@ static SAMPLES = {
   const lang = this.sayLang();
   // A redraw of the tiles must not throw away words still being typed.
   if (rows.dataset.lang === lang && this.sayTyped) return;
+  // Words typed but not saved wait here while another language is shown.
+  this.sayDrafts = this.sayDrafts || {};
+  if (this.sayTyped) this.sayDrafts[rows.dataset.lang] = this.sayRowPairs();
+  const draft = this.sayDrafts[lang];
   rows.dataset.lang = lang;
-  this.sayTyped = false;
+  this.sayTyped = !!draft;
   rows.textContent = "";
-  (((this.cfg.say || {})[lang]) || []).forEach(pair => this.addSayWord(pair));
+  (draft || ((this.cfg.say || {})[lang]) || []).forEach(pair => this.addSayWord(pair));
+}
+
+  sayRowPairs(){
+  return [...this.$("sayRows").children].map(row =>
+    [...row.querySelectorAll("input")].map(i => i.value.trim()));
 }
 
   addSayWord(pair){
@@ -3085,7 +3095,11 @@ static SAMPLES = {
     input.placeholder = label; input.setAttribute("aria-label", label);
     input.value = pair ? pair[i] : "";
     input.oninput = () => { this.sayTyped = true; };
-    row.appendChild(input);
+    const field = document.createElement("label");
+    const name = document.createElement("span");
+    name.className = "mini"; name.textContent = label;
+    field.append(name, input);
+    row.appendChild(field);
     return input;
   });
   const button = (text, label, run) => {
@@ -3103,15 +3117,15 @@ static SAMPLES = {
   });
   button("×", "Remove this word", () => { this.sayTyped = true; row.remove(); });
   rows.appendChild(row);
-  if (!pair) inputs[0].focus();
+  if (!pair){ this.sayTyped = true; inputs[0].focus(); }
 }
 
   async saveSayWords(){
-  const pairs = [...this.$("sayRows").children].map(row =>
-    [...row.querySelectorAll("input")].map(i => i.value.trim())).filter(p => p[0] && p[1]);
+  const pairs = this.sayRowPairs().filter(p => p[0] && p[1]);
   this.cfg.say = Object.assign({}, this.cfg.say, {[this.sayLang()]: pairs});
   if (await this.postConfig("sayStat")) {
     this.sayTyped = false;
+    delete (this.sayDrafts || {})[this.sayLang()];
     this.$("sayStat").textContent = "Saved.";
   }
 }

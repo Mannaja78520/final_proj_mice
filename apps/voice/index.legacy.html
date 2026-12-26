@@ -270,9 +270,10 @@ body.adv .not-adv{display:none}
 .addvoice audio{width:100%;max-width:420px}
 .addvoice input[type=file]{max-width:100%;min-width:0}
 .say-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto auto;gap:var(--sp-2);margin-bottom:var(--sp-2)}
+.say-row label{display:block;min-width:0;margin:0}
 .say-row input{min-width:0;width:100%}
-.say-row button{min-width:40px;min-height:40px}
-@media (max-width:480px){.say-row{grid-template-columns:minmax(0,1fr) auto auto;margin-bottom:var(--sp-4)}.say-row input:first-child{grid-column:1/-1}}
+.say-row button{min-width:40px;min-height:40px;align-self:end}
+@media (max-width:480px){.say-row{grid-template-columns:minmax(0,1fr) auto auto;margin-bottom:var(--sp-4)}.say-row label:first-child{grid-column:1/-1}}
 .imports{list-style:none;padding:0;margin:0}
 .imports li{display:flex;gap:var(--sp-2);align-items:center;justify-content:space-between;flex-wrap:wrap}
 .imports span{overflow-wrap:anywhere;min-width:0}
@@ -3421,7 +3422,7 @@ const _VoiceApp = class _VoiceApp extends (typeof MICE !== "undefined" && MICE.A
     const sel = ((this.langVoice || {})[lang] || {}).sel;
     const one = (this.$("oneVoice") || {}).value || "";
     const cur = list.find((v) => sel && v.name === sel.value);
-    const near = (v) => v.own || !cur || !cur.locale || v.locale === cur.locale;
+    const near = (v) => v.own || !cur || !/-/.test(cur.locale || "") || v.locale === cur.locale;
     [["Female", "Women"], ["Male", "Men"]].forEach(([g, head]) => {
       const mine = list.filter((v) => v.gender === g && near(v)).sort((a, b) => (b.own ? 1 : 0) - (a.own ? 1 : 0));
       if (!mine.length) return;
@@ -3481,10 +3482,16 @@ const _VoiceApp = class _VoiceApp extends (typeof MICE !== "undefined" && MICE.A
     if (!rows) return;
     const lang = this.sayLang();
     if (rows.dataset.lang === lang && this.sayTyped) return;
+    this.sayDrafts = this.sayDrafts || {};
+    if (this.sayTyped) this.sayDrafts[rows.dataset.lang] = this.sayRowPairs();
+    const draft = this.sayDrafts[lang];
     rows.dataset.lang = lang;
-    this.sayTyped = false;
+    this.sayTyped = !!draft;
     rows.textContent = "";
-    ((this.cfg.say || {})[lang] || []).forEach((pair) => this.addSayWord(pair));
+    (draft || (this.cfg.say || {})[lang] || []).forEach((pair) => this.addSayWord(pair));
+  }
+  sayRowPairs() {
+    return [...this.$("sayRows").children].map((row) => [...row.querySelectorAll("input")].map((i) => i.value.trim()));
   }
   addSayWord(pair) {
     const rows = this.$("sayRows");
@@ -3500,7 +3507,12 @@ const _VoiceApp = class _VoiceApp extends (typeof MICE !== "undefined" && MICE.A
       input.oninput = () => {
         this.sayTyped = true;
       };
-      row.appendChild(input);
+      const field = document.createElement("label");
+      const name = document.createElement("span");
+      name.className = "mini";
+      name.textContent = label;
+      field.append(name, input);
+      row.appendChild(field);
       return input;
     });
     const button = (text, label, run) => {
@@ -3523,13 +3535,17 @@ const _VoiceApp = class _VoiceApp extends (typeof MICE !== "undefined" && MICE.A
       row.remove();
     });
     rows.appendChild(row);
-    if (!pair) inputs[0].focus();
+    if (!pair) {
+      this.sayTyped = true;
+      inputs[0].focus();
+    }
   }
   async saveSayWords() {
-    const pairs = [...this.$("sayRows").children].map((row) => [...row.querySelectorAll("input")].map((i) => i.value.trim())).filter((p) => p[0] && p[1]);
+    const pairs = this.sayRowPairs().filter((p) => p[0] && p[1]);
     this.cfg.say = Object.assign({}, this.cfg.say, { [this.sayLang()]: pairs });
     if (await this.postConfig("sayStat")) {
       this.sayTyped = false;
+      delete (this.sayDrafts || {})[this.sayLang()];
       this.$("sayStat").textContent = "Saved.";
     }
   }

@@ -172,6 +172,7 @@ class Brain(FaceLink, Translator, Listener, Speaker, Faq, LocalLlm, Answerer):
         self._stt_batches = {}
         self._preload_thread = None
         self._tts_lock = threading.Lock()   # protects per-line synthesis slots
+        self.helpers_state()         # made here so every copy of this brain shares it
         self.faq_err = ""            # why the answers file could not be read
         # One GPU, shared by priority (tools/jobsched.py, config/scheduler.json):
         # a live question jumps ahead of translation/helper/warm-up work.

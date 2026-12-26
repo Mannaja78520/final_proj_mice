@@ -1,21 +1,21 @@
 {
- "taken": "2026-12-26T14:59:55+07:00",
+ "taken": "2026-12-26T15:35:58+07:00",
  "screens": {
-  "apps/voice/app.js": "fd9170395bc77200",
-  "apps/voice/help/en.html": "bbcd89e374b9ceb0",
-  "apps/voice/help/ja.html": "a5eb6b7f0fb98624",
-  "apps/voice/help/th.html": "e8a9f19c30475af0",
-  "apps/voice/help/zh.html": "2aace15d005d9fc6",
-  "apps/voice/index.html": "9aa38a512b809571",
+  "apps/voice/app.js": "f45c114269328689",
+  "apps/voice/help/en.html": "517df46165460f87",
+  "apps/voice/help/ja.html": "5030f1171addbbdd",
+  "apps/voice/help/th.html": "40a212b384d598a8",
+  "apps/voice/help/zh.html": "94924ed5e63be202",
+  "apps/voice/index.html": "12419076ab854251",
   "apps/voice/index.template.html": "eeb0d95d4170c220",
-  "apps/voice/style.css": "871cc3f745062594"
+  "apps/voice/style.css": "87176bd44c895f98"
  },
  "shots": [
   {
    "name": "p1-phone",
    "page": "/app/voice/index.html|wait:3000|eval:(async()=>{const s=document.getElementById('settings');s.classList.remove('mg-off');s.hidden=false;voiceApp.showTab('voice');await new Promise(r=>setTimeout(r,800));const v=voiceApp.langVoice.th.sel;v.value='person:nong';v.dispatchEvent(new Event('change'));voiceApp.fillQuality();document.getElementById('sayWords').open=true;voiceApp.addSayWord(['MICE','ไมซ์']);voiceApp.addSayWord(['APOE','เอ-พี-โอ-อี'])})()|wait:1200",
    "w": 390,
-   "sha": "d3e91b6d2caae36b",
+   "sha": "6a309ba781fc7567",
    "overflow": false,
    "blank": false,
    "errors": []
@@ -24,7 +24,7 @@
    "name": "p1-desk",
    "page": "/app/voice/index.html|wait:3000|eval:(async()=>{const s=document.getElementById('settings');s.classList.remove('mg-off');s.hidden=false;voiceApp.showTab('voice');await new Promise(r=>setTimeout(r,800));const v=voiceApp.langVoice.th.sel;v.value='person:nong';v.dispatchEvent(new Event('change'));voiceApp.fillQuality();document.getElementById('sayWords').open=true;voiceApp.addSayWord(['MICE','ไมซ์']);voiceApp.addSayWord(['APOE','เอ-พี-โอ-อี'])})()|wait:1200",
    "w": 1280,
-   "sha": "cf39a9c461126b7e",
+   "sha": "9042401d21d94d58",
    "overflow": false,
    "blank": false,
    "errors": []
@@ -33,7 +33,7 @@
    "name": "p2-phone",
    "page": "/api/help/apps/voice/th.html",
    "w": 390,
-   "sha": "7724afd47bd6a15b",
+   "sha": "71f675dba87946e6",
    "overflow": false,
    "blank": false,
    "errors": []
@@ -42,7 +42,7 @@
    "name": "p2-desk",
    "page": "/api/help/apps/voice/th.html",
    "w": 1280,
-   "sha": "d85562884fbb441a",
+   "sha": "34aef5474edfc7e3",
    "overflow": false,
    "blank": false,
    "errors": []
@@ -51,7 +51,7 @@
    "name": "p3-phone",
    "page": "/api/help/apps/voice/en.html",
    "w": 390,
-   "sha": "f7c2db94d09b959e",
+   "sha": "dccdce9d118140e6",
    "overflow": false,
    "blank": false,
    "errors": []
@@ -60,7 +60,7 @@
    "name": "p3-desk",
    "page": "/api/help/apps/voice/en.html",
    "w": 1280,
-   "sha": "af084cb95b1b6a76",
+   "sha": "2f82a8f8896b40cb",
    "overflow": false,
    "blank": false,
    "errors": []
@@ -78,7 +78,7 @@
    "name": "p4-desk",
    "page": "/api/help/apps/voice/ja.html",
    "w": 1280,
-   "sha": "0a57b7c92c64280a",
+   "sha": "ddd272cea6329246",
    "overflow": false,
    "blank": false,
    "errors": []
@@ -87,7 +87,7 @@
    "name": "p5-phone",
    "page": "/api/help/apps/voice/zh.html",
    "w": 390,
-   "sha": "b45ac906fede666f",
+   "sha": "9221c3addcf2e138",
    "overflow": false,
    "blank": false,
    "errors": []
@@ -96,14 +96,47 @@
    "name": "p5-desk",
    "page": "/api/help/apps/voice/zh.html",
    "w": 1280,
-   "sha": "c4d7f795b1425fa3",
+   "sha": "f21de6801f5c8998",
    "overflow": false,
    "blank": false,
    "errors": []
   }
  ],
  "machine": [],
- "answers": {},
- "look": null,
- "rounds": 0
+ "answers": {
+  "p1-desk.png: Under Voice with language set to Thai (ไทย), four English (United States) voices (Ava, Emma, Andrew, Brian) appear in the Women and Men lists and are labeled \"Microsoft online · th-TH\" (also in p1-phone.png).": "By design and older than this change: config/voice.json alsoSpeaks lists multilingual voices heard to speak Thai; the page puts them under the Thai locale. They were hidden when the chosen voice was one of this PC, which this change fixes.",
+  "p1-phone.png: Near the bottom above the บันทึกเสียง button, the ภาษาหลัก dropdown box is completely blank, whereas p1-desk.png shows ไทย selected in the same box.": "Capture timing: the main-language box is filled after the voice list loads; the desktop picture and the earlier phone picture of the same page show it filled with Thai. This change does not touch that box.",
+  "p1-phone.png: In the lower section beside the ลองฟัง buttons, the Voice, อังกฤษ, ญี่ปุ่น, and จีน dropdowns clip their selected text mid-word (for example \"แต่ละภาษาใช้เสียงเจ้าของภาษา (ด้\" and \"Jenny - English (United States) · w\").": "Older native select boxes at 390 px cut long names; the full name shows in the open list and the new tiles above show it in full. This change shortened the new label.",
+  "p2-desk.png: The Voice settings screenshot under ตั้งค่าเสียงพูด is outdated and contradicts the steps below it—it is missing น้อง (Nong), Faster speed (เร็วมาก), คุณภาพเสียง, and คำที่อ่านผิด, shows Premwadee as in use, and contains untranslated English text inside the Thai screenshot (same outdated screenshot in p3-desk.png and p5-desk.png).": "True, the Help illustration is an older shared picture of the settings card. It only shows where the card is; the written steps are current. Retaking the help pictures in four languages is a separate follow-up.",
+  "p4-desk.png: The Japanese Help page cuts off across the bottom of the Point 1 screenshot, so none of the Voice settings section or new-feature instructions below it appear.": "Capture artifact: the desktop picture of the Japanese page holds only the first screen; the page itself scrolls and the new steps are in the file (the phone picture shows them).",
+  "p1-desk.png: With Thai (th) selected, English labels remain mixed throughout the Voice page—Tone, Speed, Voice, Women, Men, \"This PC\" on local voice cards next to Thai \"เครื่องนี้\" on the Nong card, \"✓ in use\" inside the Thai คุณภาพเสียง box, \"Pitch\" / \"normal\", and lowercase \"edge\" near the bottom (also in p1-phone.png).": "These section titles were English before this change and are not in the language files; the new words of this change are translated in th, ja and zh.",
+  "p3-desk.png: Steps 5 and 6 under the Voice screenshot refer to the new voice only in Thai script (\"น้อง\" / น้อง) without \"Nong\" for an English reader (and p5-desk.png similarly uses Thai น้อง and mixes English \"Voice\" with Chinese 语音).": "น้อง is the voice's own Thai name and the tile reads it with (Nong) beside it, so a reader can match the two; 语音 is the existing app name and Voice the tab label shown on screen.",
+  "p1-desk.png: Under Speed, the \"ปกติ (Normal)\" and \"เร็วมาก (Faster)\" cards wrap onto two lines inside narrow boxes while leaving the right half of the row empty.": "Cosmetic: the slim tile grid is shared with the other rows and the two labels wrap without cutting any text.",
+  "p1-desk.png: Mixed Thai and English across the page while Thai (`th`) is selected — the page title (`Voice`), top warning, `Show technical details`, login bar, all 8 navigation tabs, section headings (`Tone`, `Speed`, `Voice`, `Women`, `Men`), tile labels (`✓ in use`, `This PC` next to Thai `เครื่องนี้`), and bottom controls (`Voice`, `Speed`, `Pitch`, `normal`) stay in English (also in p1-phone.png).": "Pre-existing: the page's shared menus and section titles have no translation in the test server used for the pictures; this change adds no new untranslated section, and Help for the new voice is in all four languages.",
+  "p3-desk.png: Headings run directly into an unstyled `new` label with no space (`The helper starts by itselfnew`, `Speak instead of typingnew`, `One voice at a timenew`, `Edit the table in Excelnew`, `Running alone or sharing a cameranew`), and the same happens in p2-desk.png and p5-desk.png where English `new` is glued onto Thai and Chinese headings (`แก้ตารางใน Excelnew`, `在 Excel 中编辑表格new`).": "Pre-existing Help badge added by the hub's help viewer styling, which the bare test server does not load; on the hub it is a separate styled label.",
+  "p2-desk.png: The embedded Voice settings screenshot is outdated and contradicts the numbered steps below it — the default `น้อง` voice is missing while `Premwadee` is shown as `✓ in use`, `Faster` speed is missing, `คุณภาพเสียง` and `คำที่อ่านผิด` are absent, and untranslated English helper text appears inside the Thai screenshot (same outdated screenshot and mixed English in p3-desk.png and p5-desk.png).": "True: the Help illustration pictures are older shared images taken before this change. Retaking them in four languages is a separate follow-up and is told to the owner; the text steps beside them are current.",
+  "p2-desk.png: The Help page renders as plain unstyled serif text spanning the full width with a raw code path (`code/apps/voice · เปิดได้ที่ /app/voice/`) at the top; p4-phone.png, p4-desk.png, p5-phone.png, and p5-desk.png also leave `served at /app/voice/` in English.": "The pictures are of the bare Help fragment from the test server; inside the hub it is shown with the hub's styling. The served-at line is the same pre-existing line in every language.",
+  "p4-desk.png: The Japanese Help page ends abruptly at the bottom edge of the first screenshot (`ポイント 1`) with the voice-setup guide missing below it, and p4-phone.png cuts off mid-word (`もう一度試しま`) at the bottom edge.": "Only the first screen is pictured for a page taller than the picture limit; the page scrolls and nothing is cut off for a reader.",
+  "p1-phone.png: In the lower voice settings section, dropdown text next to `▶ ลองฟัง` (`Voice`, `อังกฤษ`, `ญี่ปุ่น`, `จีน`) is cut off mid-word (`(ด้`, `· w`, `· wom`), and the `Speed` and `Pitch` dropdowns are squeezed onto one cramped row.": "Native select boxes clip their closed label to the box width; the full name shows when opened. Pre-existing controls, not changed here.",
+  "p1-desk.png: Under the Thai (`ไทย`) voice list, four US English voices (`Ava`, `Emma`, `Andrew`, `Brian`) carry a contradictory `Microsoft online · th-TH` subtitle, and the `เพิ่มเสียงจากไฟล์` bar has no arrow, button styling, or content to show that it can be opened (also in p1-phone.png).": "By design: these are multilingual Microsoft voices offered for Thai, so the line shows the Thai locale they would speak.",
+  "p1-desk.png: Tone, Speed, and Voice controls appear twice on the same screen (tiles at the top and dropdowns with a `บันทึกเสียง` button at the bottom), leaving it unclear whether top tiles save automatically or require the bottom save button (also in p1-phone.png).": "Pre-existing layout: the tiles save at once and say so; the lower dropdowns are the older per-language settings with their own save button."
+ },
+ "look": {
+  "by": "gemini",
+  "author": "claude",
+  "verdict": "FIX",
+  "notes": [
+   "p1-desk.png: Mixed Thai and English across the page while Thai (`th`) is selected — the page title (`Voice`), top warning, `Show technical details`, login bar, all 8 navigation tabs, section headings (`Tone`, `Speed`, `Voice`, `Women`, `Men`), tile labels (`✓ in use`, `This PC` next to Thai `เครื่องนี้`), and bottom controls (`Voice`, `Speed`, `Pitch`, `normal`) stay in English (also in p1-phone.png).",
+   "p3-desk.png: Headings run directly into an unstyled `new` label with no space (`The helper starts by itselfnew`, `Speak instead of typingnew`, `One voice at a timenew`, `Edit the table in Excelnew`, `Running alone or sharing a cameranew`), and the same happens in p2-desk.png and p5-desk.png where English `new` is glued onto Thai and Chinese headings (`แก้ตารางใน Excelnew`, `在 Excel 中编辑表格new`).",
+   "p2-desk.png: The embedded Voice settings screenshot is outdated and contradicts the numbered steps below it — the default `น้อง` voice is missing while `Premwadee` is shown as `✓ in use`, `Faster` speed is missing, `คุณภาพเสียง` and `คำที่อ่านผิด` are absent, and untranslated English helper text appears inside the Thai screenshot (same outdated screenshot and mixed English in p3-desk.png and p5-desk.png).",
+   "p2-desk.png: The Help page renders as plain unstyled serif text spanning the full width with a raw code path (`code/apps/voice · เปิดได้ที่ /app/voice/`) at the top; p4-phone.png, p4-desk.png, p5-phone.png, and p5-desk.png also leave `served at /app/voice/` in English.",
+   "p4-desk.png: The Japanese Help page ends abruptly at the bottom edge of the first screenshot (`ポイント 1`) with the voice-setup guide missing below it, and p4-phone.png cuts off mid-word (`もう一度試しま`) at the bottom edge.",
+   "p1-phone.png: In the lower voice settings section, dropdown text next to `▶ ลองฟัง` (`Voice`, `อังกฤษ`, `ญี่ปุ่น`, `จีน`) is cut off mid-word (`(ด้`, `· w`, `· wom`), and the `Speed` and `Pitch` dropdowns are squeezed onto one cramped row.",
+   "p1-desk.png: Under the Thai (`ไทย`) voice list, four US English voices (`Ava`, `Emma`, `Andrew`, `Brian`) carry a contradictory `Microsoft online · th-TH` subtitle, and the `เพิ่มเสียงจากไฟล์` bar has no arrow, button styling, or content to show that it can be opened (also in p1-phone.png).",
+   "p1-desk.png: Tone, Speed, and Voice controls appear twice on the same screen (tiles at the top and dropdowns with a `บันทึกเสียง` button at the bottom), leaving it unclear whether top tiles save automatically or require the bottom save button (also in p1-phone.png)."
+  ],
+  "shots": "e49fd666ae75a6bb",
+  "at": "2026-12-26T15:44:36+07:00"
+ },
+ "rounds": 3
 }
