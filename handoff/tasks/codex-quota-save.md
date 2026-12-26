@@ -32,16 +32,19 @@ counting a failure or keeping a live lease.
 
 ## File status
 <!-- written by tools/handoff.py sync; you write only the Change and Verification cells -->
-Baseline: <starting SHA; reconcile owned commits, working diff and untracked files>
+Baseline: ecbd0bda (origin/main merged at e174c922)
 
 | File | Change | State | Verification | Commit |
 | --- | --- | --- | --- | --- |
-| `<repo/relative/path>` | <short change> | pending | not run | uncommitted |
-
-<One latest row per owned source/generated/test/config/doc file, including additions,
-deletions and renames. Use exact paths; link evidence and label quick/full or
-simulated/hardware. Do not attribute other owners' edits. No edits: say so.
-For this handoff file itself, Commit may be `this checkpoint`.>
+| `config/ai_model_tiers.json` | Add codex session auto-compact and timeout settings | done | codex_dispatch 50/50 PASS (GIT_CEILING_DIRECTORIES) | 1f5af7d0 |
+| `docs/CHANGELOG.md` | Rebuilt to include codex-quota-save and resolve merge conflict with origin/main | done | changelog 12/12 PASS | this checkpoint |
+| `docs/changelog/entries/2026-12-26-codex-quota-save.md` | Add changelog entry for Codex quota savings | done | changelog 12/12 PASS | 1f5af7d0 |
+| `handoff/tasks/codex-quota-save.md` | Task plan, review rounds, and file status table | done | handoff_first 167/167 PASS, plan_gate ok | this checkpoint |
+| `qc/checks/check_ai_dispatch.py` | Test session args, wait note, heavy slot, BUSY_CODE, and rc=None deferral | done | codex_dispatch 50/50 PASS (GIT_CEILING_DIRECTORIES) | 1f5af7d0 |
+| `tools/codex_dispatch.py` | Send session args/WAIT_NOTE and guard heavy slots with BUSY_CODE/BUSY_MSG | done | codex_dispatch 50/50 PASS (GIT_CEILING_DIRECTORIES) | 1f5af7d0 |
+| `tools/limitwatch/completion.py` | Defer heavy-slot contention (rc=75 or rc=None with BUSY_MSG) without failure | done | codex_dispatch 50/50 PASS (GIT_CEILING_DIRECTORIES) | 1f5af7d0 |
+| `tools/limitwatch/direct_gate.py` | Add BUSY_CODE, BUSY_MSG, one_at_a_time(), heavy_busy() | done | codex_dispatch 50/50 PASS (GIT_CEILING_DIRECTORIES) | 1f5af7d0 |
+| `tools/limitwatch/lease_dispatch.py` | Gate heavy Codex capacity on active heavy jobs and heavy_busy() | done | codex_dispatch 50/50 PASS (GIT_CEILING_DIRECTORIES) | 1f5af7d0 |
 
 ## Facts found
 - AI Watch starts Codex through tools/codex_dispatch.py for both of its start commands (config/ai_agents.json).
