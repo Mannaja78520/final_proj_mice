@@ -197,9 +197,12 @@ class AgentPinger:
         return [self.state["limited"].get(agent_id), marked and _iso(marked), agent_id in self.state.get("limit_predictions", {})]
 
     def adopt_recovery(self, agent_id, proof):
+        """Return whether the sender's proof still matches the watcher's limit."""
         snapshot, recovery = proof
         if self.registry.enabled(agent_id) and snapshot == self.limit_snapshot(agent_id):
             self._record_recovery(agent_id, recovery)
+            return True
+        return False
 
     def _record_recovery(self, agent_id, rec):
         self.clear_limit(agent_id)

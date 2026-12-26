@@ -40,6 +40,7 @@ class Proc:
         self.pid = Proc.n
 
 
+@patch("limitwatch.lease_dispatch.heavy_busy", new=lambda *_: False)
 def run(t):
     from limitwatch.agents import AgentRegistry
     from limitwatch.lease_dispatch import LeaseDispatcher
@@ -261,6 +262,39 @@ def run(t):
             t.ok(len(rpc_calls) == 4 and "codex-refilled" in state["auto_jobs"] and "codex" not in state["limited"],
                  "post-recovery outage leaves the running worker alone", repr(rpc_calls))
             t.eq(stop.call_count, 0, "neither check tries to stop the running Codex worker")
+
+    with tempfile.TemporaryDirectory() as tmp:
+        root = Path(tmp)
+        marked = now - dt.timedelta(minutes=2)
+        rollout = root / ".codex" / "sessions" / "rollout-limited.jsonl"
+        rollout.parent.mkdir(parents=True)
+        rollout.write_text(json.dumps({"timestamp": marked.isoformat(), "payload": {"rate_limits": {
+            "primary": {"used_percent": 100, "resets_at": far.timestamp()},
+            "secondary": {"used_percent": 10},
+        }}}) + "\n", encoding="utf-8")
+        state = {"limited": {"codex": far.isoformat()}, "limit_observed_at": {"codex": marked.isoformat()}}
+        sender = AgentPinger(reg, ResetClock({}), root, json.loads(json.dumps(state)))
+        snapshot = sender.limit_snapshot("codex")
+        refilled = AgentQuota("codex", "ok", [QuotaBucket("5h", 80), QuotaBucket("week", 90)],
+                              observed_at=now, live=True)
+        t.ok(sender.reconcile_quota("codex", refilled, now), "send sees early Codex recovery")
+        reader = QuotaReader(reg, home=root, run_fn=lambda *_: (1, "", "fixture"),
+                             rpc_fn=lambda *_: None, watch_state=state)
+        pinger = AgentPinger(reg, ResetClock({}), root, state)
+        sent = Proc()
+        disp = LeaseDispatcher(reg, pinger, root, state, popen_fn=popen, git_fn=git, quota_reader=reader,
+                               pid_alive_fn=lambda pid: pid == sent.pid)
+        disp.completion.hand_in({"task": "sent", "agent": "codex", "pid": sent.pid, "cwd": str(root),
+                                 "branch": "codex/sent", "tier": "simple", "log": str(root / "sent.log"),
+                                 "quota_recovery": [snapshot, sender.state["availability"]["codex"]]})
+        tick = now + dt.timedelta(seconds=1)
+        t.eq(reader.read("codex", tick).min_left_percent(tick), 0, "before adoption RPC outage falls back to 0%")
+        with patch.object(disp.completion.procs, "stop", return_value=False) as stop:
+            disp.auto_dispatch(tick)
+            t.eq(stop.call_count, 0, "the first dispatch pass keeps the newly sent Codex worker alive")
+        t.eq(disp._quotas["codex"].status, "unknown", "dispatch uses refreshed quota after adopting the receipt")
+        t.eq(state["auto_jobs"]["sent"]["pid"], sent.pid, "the watcher tracks the launched worker")
+        t.ok("codex" not in state["limited"], "the accepted receipt clears the quota limit")
 
     with tempfile.TemporaryDirectory() as tmp:
         root = Path(tmp)

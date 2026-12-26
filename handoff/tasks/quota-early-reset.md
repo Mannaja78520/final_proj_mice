@@ -8,13 +8,13 @@ ETA: unknown
 Queue: auto
 Kind: project
 Conversation: auto-202612261933
-Lease-until: 2026-12-27 03:18 +0700
+Lease-until: 2026-12-27 03:25 +0700
 Status: doing
 Waiting-for:
-Updated: 2026-12-27 02:33 +0700
+Updated: 2026-12-27 02:40 +0700
 Branch: claude/quota-early-reset
 Tier: hard
-Last commit: 27555824
+Last commit: 651824c7
 Plan: -
 
 ## Goal
@@ -29,7 +29,7 @@ User 2026-12-26 (project chat): Codex quota came back before the announced time;
 - 2026-12-27, Gemini diff review and Codex fix: after saved Codex recovery, refresh old rollout readings through app-server. During an outage, a superseded rollout yields unknown quota and the existing conservative capacity. A newer exhausted rollout remains actionable.
 
 ## Doing now
-Hard review fix verified by managed Codex `auto-202612261842`. Draft PR #744 goes back to AI Watch for independent review and merge tracking after this writer exits. Skills: mice-debugging, mice-contract-check, mice-verification and token-thrift.
+Hard review fix in managed Codex `auto-202612261933`. Reproduced and fixed the stale quota after a send receipt. Verify with sabotage and changed QC, then push the draft. Skills: mice-debugging, mice-contract-check, mice-verification and token-thrift.
 
 ## Plan and ownership
 1. state["limited"] and state["availability"] are cleared when a reading taken after the mark shows every window above min_left_percent. An old reading must not clear it.
@@ -38,11 +38,13 @@ Hard review fix verified by managed Codex `auto-202612261842`. Draft PR #744 goe
 4. The watcher stays on while work waits for a limited AI. A read-only dispatch that hit a limit is queued or reported, not dropped (events.log 2026-12-26 00:18:28).
 5. List every other case where waiting work is not resumed (reboot, sleep, killed process, unknown owner).
 - Review fix ownership: `tools/limitwatch/quota.py`, `tools/limitwatch/watcher.py`, `tools/handoff.py`, `tools/handoff_live.py`, `qc/checks/check_ai_failover.py`, `qc/checks/check_auto_dispatch.py`, this task and its changelog.
+- 02:33 review: keep the receipt and read ordering fix together in the same PR. Own `tools/limitwatch/pinger.py`, `tools/limitwatch/completion.py` and `qc/checks/check_auto_dispatch.py`. Reuse the existing reader and snapshot check. No provider calls in the regression.
 - Not yours: config/ai_agents.json codex ping argv (task codex-ping-tokens). No face, camera, voice or local-summary files.
 
 ## Acceptance
 - A check simulates: limit mark with a future reset, fresh reading with quota left, watcher not running: the AI is used again and waiting work is dispatched. A second check: old reading keeps the mark. Both fail without the fix.
 - Same behaviour for claude, codex, gemini, claude_agy.
+- A stopped-watcher send receipt survives the first dispatch pass when Codex RPC fails over to a 0% rollout older than the receipt. The worker stays tracked, the old quota is replaced for the whole pass, and newer exhaustion remains valid.
 - QC --changed green, change-log entry, other-vendor review, PR merged.
 
 ## File status
@@ -52,24 +54,23 @@ Baseline: e194839e
 | File | Change | State | Verification | Commit |
 | --- | --- | --- | --- | --- |
 | `config/ai_agents.json` | configure quota probe and fallback cadence | modified | changed QC and GitHub full QC at `67e6643d` | ee9b03ee |
-| `docs/CHANGELOG.md` | generated change log | modified | regeneration and validation passed on merged base | 27555824 |
-| `docs/changelog/entries/2026-12-26-quota-early-reset.md` | log the fix and post-recovery Codex refresh | added | changelog validation passed | ce56580a |
+| `docs/CHANGELOG.md` | generated change log | modified | regenerated, QC pending | uncommitted |
+| `docs/changelog/entries/2026-12-26-quota-early-reset.md` | log the refresh after send-receipt adoption | added | QC pending | uncommitted |
 | `qc/checks/check_ai_completion.py` | verify forecasts carry only depleting windows | modified | changed QC and GitHub full QC at `67e6643d` | 3dce0a8d |
 | `qc/checks/check_ai_failover.py` | verify cold send and board, rollout and RPC precedence, receipt and watcher liveness | modified | changed QC and merged-base focused QC passed | ce56580a |
 | `qc/checks/check_ai_watch.py` | verify interrupted read-only request report | modified | changed QC and GitHub full QC at `67e6643d` | ee9b03ee |
 | `qc/checks/check_ai_watch_lease.py` | verify watcher recovery and fallback cadence | modified | changed QC and GitHub full QC at `67e6643d` | 3dce0a8d |
-| `qc/checks/check_auto_dispatch.py` | verify four-provider recovery, Codex launch and running jobs after cache expiry and RPC outage | modified | changed QC, merged-base focused QC and both sabotages passed | a2599542 |
+| `qc/checks/check_auto_dispatch.py` | isolate the heavy-worker lock and cover first-pass send receipt adoption during RPC outage | modified | 63 focused assertions passed, sabotage pending | uncommitted |
 | `qc/checks/check_handoff_live.py` | keep the saved-state board fixture offline | modified | changed QC and GitHub full QC at `67e6643d` | 12c906b2 |
 | `tools/handoff.py` | use saved quota recovery during send | modified | focused QC passed | ce56580a |
 | `tools/handoff_live.py` | use saved quota recovery for board status | modified | focused QC passed | ce56580a |
 | `tools/limitwatch/burn.py` | identify the windows that are running out | modified | changed QC and GitHub full QC at `67e6643d` | 3dce0a8d |
-| `tools/limitwatch/completion.py` | adopt sender proof and hold only the depleting quota windows | modified | changed QC and GitHub full QC at `67e6643d` | 3dce0a8d |
+| `tools/limitwatch/completion.py` | refresh this pass's quota after adopting sender proof and before job checks | modified | focused regression passed | uncommitted |
 | `tools/limitwatch/failover.py` | record limit observation time | modified | changed QC and GitHub full QC at `67e6643d` | ee9b03ee |
 | `tools/limitwatch/one_shot.py` | keep the exact forecast windows in one-shot rounds | modified | changed QC and GitHub full QC at `67e6643d` | 3dce0a8d |
-| `tools/limitwatch/pinger.py` | keep the latest denial for freshness and the first for retry timing | modified | changed QC and GitHub full QC at `67e6643d` | 3dce0a8d |
+| `tools/limitwatch/pinger.py` | report whether a recovery receipt was accepted | modified | focused regression passed | uncommitted |
 | `tools/limitwatch/quota.py` | refresh missing, old or exhausted Codex rollouts and honor newer successful evidence | modified | focused QC passed | ce56580a |
 | `tools/limitwatch/watcher.py` | reconcile limits and share recovery records with the watcher quota reader | modified | focused QC passed | ce56580a |
-| `handoff/tasks/quota-early-reset.md` | record both review resolutions and hand back to AI Watch | modified | checked against the live lease and draft PR | this checkpoint |
 
 ## Facts found
 - tools/limitwatch/pinger.py:99 ready() is False while state["limited"] is in the future; 114-116 a known reset waits for unavailable_recheck.
@@ -79,6 +80,9 @@ Baseline: e194839e
 - `claim` protects ownership, `queue` records authorized work, and both ensure AI Watch starts. `send` makes the immediate provider selection and `board` reads the same availability state.
 
 ## Done
+- 02:37: first regression run stopped before the new case (40 passed, 7 failed in 56.8s). The fake dispatcher consulted the PC's real heavy Codex slot, which is held by this managed job. Isolate the slot in this fixture and rerun against unpatched code.
+- Isolated regression on unpatched source: 61 passed, 2 failed in 0.47s. The watcher accepted the receipt and cleared the saved limit, but applied the pre-adoption 0% sample and attempted to stop the worker once.
+- Fixed source passed all 63 dispatch assertions in 0.40s. The same quota map now reaches burn tracking, running job checks and later admission with the old 0% sample replaced by unknown.
 - Claimed on `claude/quota-early-reset` and checked live Codex app-server. The worktree board reported Codex free from the read-only quota RPC despite the saved future deadline.
 - Claude reviews found stale-hit reporting, partial Antigravity data, forecast holds, stale launch receipts after a newer live denial, and overly frequent retries after a missing CLI. Fixed each case. Final review pending.
 - Smoke check passed stale/fresh samples for all four providers. `compileall`, change-log validation and whitespace checks passed. Comparison with origin/main confirmed the Codex ping command is identical and no excluded paths have tracked changes.
@@ -134,3 +138,5 @@ By gemini, 2026-12-27 02:33 +0700. Fix each one, or write here why it is wrong.
 - [tools/limitwatch/completion.py:446-488](file:///E:/final_proj/MICE/mice_system/.staging/quota-early-reset/tools/limitwatch/completion.py#L446-L488) + [tools/limitwatch/lease_dispatch.py:990-996](file:///E:/final_proj/MICE/mice_system/.staging/quota-early-reset/tools/limitwatch/lease_dispatch.py#L990-L996): `auto_dispatch()` calls `quota_reader.read_all(now)` before `check_auto_jobs()` runs `completion.adopt()`, so when `handoff.py send` launches Codex with a `quota_recovery` receipt and the next watcher tick hits a Codex app-server RPC outage (the exact case where `pinger.tick()` could not recover Codex itself), `quotas["codex"]` still holds the unsuperseded pre-recovery `0%` rollout; `adopt()` clears the limit and writes `last_quota_recovery`, then `check()` immediately feeds that stale `0%` rollout into `burn.note()` and `_check_running()`, killing the freshly launched Codex worker via `near_limit()` and re-marking Codex limited (and keeping Codex `is_low` for the rest of `auto_dispatch()`) — make `AgentPinger.adopt_recovery()` return whether it applied recovery, return recovered agents from `CompletionTracker.adopt()`, refresh `quotas[agent] = d.quota_reader.read(agent, now)` before `burn.note()` and `_check_running()` when `quotas is not None` and `d.quota_reader` is present, and add a regression check in [qc/checks/check_auto_dispatch.py](file:///E:/final_proj/MICE/mice_system/.staging/quota-early-reset/qc/checks/check_auto_dispatch.py) or [qc/checks/check_ai_failover.py](file:///E:/final_proj/MICE/mice_system/.staging/quota-early-reset/qc/checks/check_ai_failover.py) exercising `auto_dispatch()` adopting a `send` `quota_recovery` inbox receipt over a `0%` rollout during an RPC outage.
 
 VERDICT: CHANGES
+
+Resolution (Codex): Accepted. `adopt_recovery()` reports success, and the tracker rereads each recovered agent into the shared quota map before burn tracking and job checks. Regression reproduces the stop attempt and the stale reading on the old code.

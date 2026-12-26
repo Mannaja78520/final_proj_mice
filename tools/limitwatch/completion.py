@@ -471,6 +471,7 @@ class CompletionTracker:
         return self._start_next(name, job, wanted, now, quotas, "TAKEOVER")
 
     def adopt(self, jobs, now):
+        recovered = set()
         for f in sorted(self.inbox().glob("*.json")) if self.inbox().is_dir() else []:
             try:
                 job = json.loads(f.read_text(encoding="utf-8"))
@@ -479,19 +480,24 @@ class CompletionTracker:
                     self.start_record(job, now)
                     job["born"] = born
                     proof = job.pop("quota_recovery", None)
-                    if proof:
-                        self.d.pinger.adopt_recovery(job["agent"], proof)
+                    if proof and self.d.pinger.adopt_recovery(job["agent"], proof):
+                        recovered.add(job["agent"])
                 jobs[job["task"]] = job
                 self.d.event("TRACK %s (%s)" % (job["task"], job["agent"]))
             except (OSError, ValueError, KeyError) as e:
                 self.d.event("TRACK_ERROR %s %r" % (f.name, e))
             f.unlink(missing_ok=True)
+        return recovered
 
     # ---- one pass -------------------------------------------------------------------
     def check(self, now, quotas=None):
         d = self.d
         jobs = d.state.setdefault("auto_jobs", {})
-        self.adopt(jobs, now)
+        recovered = self.adopt(jobs, now)
+        if quotas is not None and d.quota_reader:
+            # Replace readings taken before adoption for both job checks and this dispatch pass.
+            for agent in recovered:
+                quotas[agent] = d.quota_reader.read(agent, now)
         self.burn.note(quotas, now)
         actions = []
         for name, job in list(jobs.items()):
