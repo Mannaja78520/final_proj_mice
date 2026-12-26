@@ -8,13 +8,13 @@ ETA: unknown
 Queue: auto
 Kind: project
 Conversation: auto-202612261842
-Lease-until: 2026-12-27 02:32 +0700
+Lease-until: 2026-12-27 02:41 +0700
 Status: doing
 Waiting-for:
-Updated: 2026-12-27 01:48 +0700
+Updated: 2026-12-27 01:56 +0700
 Branch: claude/quota-early-reset
 Tier: hard
-Last commit: 42dc87b8
+Last commit: a2599542
 Plan: -
 
 ## Goal
@@ -26,9 +26,10 @@ User 2026-12-26 (project chat): Codex quota came back before the announced time;
 - Standing: user 2026-10-29, no start at Windows logon. Keep that; if a case can only be closed by a logon start or scheduled task, write it under Blocked for the user.
 
 - 2026-12-27, user (resume brief): keep PR #744 a draft with `auto-merge` while AI Watch obtains final independent review and marks it ready. Keep the scope and no-logon-start decision.
+- 2026-12-27, Gemini diff review and Codex fix: after saved Codex recovery, refresh old rollout readings through app-server. During an outage, a superseded rollout yields unknown quota and the existing conservative capacity. A newer exhausted rollout remains actionable.
 
 ## Doing now
-Hard review fix (managed Codex `auto-202612261842`). The implementation and targeted tests pass. Run sabotage and changed QC on the checkpoint, then push the verified source with PR #744 still draft. Skills: mice-debugging, mice-contract-check, mice-verification and token-thrift.
+Hard review fix (managed Codex `auto-202612261842`). Both sabotages and changed QC passed at `a2599542`. Integrate the latest main and regenerate the conflicting changelog, then push PR #744 as a draft. Skills: mice-debugging, mice-contract-check, mice-verification and token-thrift.
 
 ## Plan and ownership
 1. state["limited"] and state["availability"] are cleared when a reading taken after the mark shows every window above min_left_percent. An old reading must not clear it.
@@ -51,24 +52,23 @@ Baseline: 22230eda
 | File | Change | State | Verification | Commit |
 | --- | --- | --- | --- | --- |
 | `config/ai_agents.json` | configure quota probe and fallback cadence | modified | changed QC and GitHub full QC at `67e6643d` | ee9b03ee |
-| `docs/CHANGELOG.md` | generated change log | modified | changelog validation passed | this checkpoint |
-| `docs/changelog/entries/2026-12-26-quota-early-reset.md` | log the fix and post-recovery Codex refresh | added | changelog validation passed | this checkpoint |
+| `docs/CHANGELOG.md` | generated change log | modified | changelog validation passed | ce56580a |
+| `docs/changelog/entries/2026-12-26-quota-early-reset.md` | log the fix and post-recovery Codex refresh | added | changelog validation passed | ce56580a |
 | `qc/checks/check_ai_completion.py` | verify forecasts carry only depleting windows | modified | changed QC and GitHub full QC at `67e6643d` | 3dce0a8d |
-| `qc/checks/check_ai_failover.py` | verify cold send and board, rollout and RPC precedence, receipt and watcher liveness | modified | focused QC passed | uncommitted |
+| `qc/checks/check_ai_failover.py` | verify cold send and board, rollout and RPC precedence, receipt and watcher liveness | modified | focused QC passed | ce56580a |
 | `qc/checks/check_ai_watch.py` | verify interrupted read-only request report | modified | changed QC and GitHub full QC at `67e6643d` | ee9b03ee |
 | `qc/checks/check_ai_watch_lease.py` | verify watcher recovery and fallback cadence | modified | changed QC and GitHub full QC at `67e6643d` | 3dce0a8d |
-| `qc/checks/check_auto_dispatch.py` | verify four-provider recovery, Codex launch and running jobs after cache expiry and RPC outage | modified | focused QC passed | uncommitted |
+| `qc/checks/check_auto_dispatch.py` | verify four-provider recovery, Codex launch and running jobs after cache expiry and RPC outage | modified | focused QC passed | a2599542 |
 | `qc/checks/check_handoff_live.py` | keep the saved-state board fixture offline | modified | changed QC and GitHub full QC at `67e6643d` | 12c906b2 |
-| `tools/handoff.py` | use saved quota recovery during send | modified | focused QC passed | uncommitted |
-| `tools/handoff_live.py` | use saved quota recovery for board status | modified | focused QC passed | uncommitted |
+| `tools/handoff.py` | use saved quota recovery during send | modified | focused QC passed | ce56580a |
+| `tools/handoff_live.py` | use saved quota recovery for board status | modified | focused QC passed | ce56580a |
 | `tools/limitwatch/burn.py` | identify the windows that are running out | modified | changed QC and GitHub full QC at `67e6643d` | 3dce0a8d |
 | `tools/limitwatch/completion.py` | adopt sender proof and hold only the depleting quota windows | modified | changed QC and GitHub full QC at `67e6643d` | 3dce0a8d |
 | `tools/limitwatch/failover.py` | record limit observation time | modified | changed QC and GitHub full QC at `67e6643d` | ee9b03ee |
 | `tools/limitwatch/one_shot.py` | keep the exact forecast windows in one-shot rounds | modified | changed QC and GitHub full QC at `67e6643d` | 3dce0a8d |
 | `tools/limitwatch/pinger.py` | keep the latest denial for freshness and the first for retry timing | modified | changed QC and GitHub full QC at `67e6643d` | 3dce0a8d |
-| `tools/limitwatch/quota.py` | refresh missing, old or exhausted Codex rollouts and honor newer successful evidence | modified | focused QC passed | uncommitted |
-| `tools/limitwatch/watcher.py` | reconcile limits and share recovery records with the watcher quota reader | modified | focused QC passed | uncommitted |
-| `handoff/tasks/quota-early-reset.md` | record independent review fixes and current evidence | modified | not run | this checkpoint |
+| `tools/limitwatch/quota.py` | refresh missing, old or exhausted Codex rollouts and honor newer successful evidence | modified | focused QC passed | ce56580a |
+| `tools/limitwatch/watcher.py` | reconcile limits and share recovery records with the watcher quota reader | modified | focused QC passed | ce56580a |
 
 ## Facts found
 - tools/limitwatch/pinger.py:99 ready() is False while state["limited"] is in the future; 114-116 a known reset waits for unavailable_recheck.
@@ -97,6 +97,8 @@ Baseline: 22230eda
 - 2026-12-27 01:32 +0700: fetched both branches and reconciled the live Codex lease at `dd255568`. Only this handoff changed since `67e6643d`. GitHub quick QC passed at `dd255568` and [full QC 51990163363](https://github.com/Mannaja78520/final_proj_mice/actions/runs/51990163363) was running. AI Watch tracked this writer as a live hard-tier job. Existing generated web edits are outside this task's ownership.
 - 2026-12-27 review fix: before the patch, the disk fixture returned 0% after cache expiry and prevented dispatch. Focused `ai_failover auto_dispatch ai_watch_lease handoff_live ai_completion` passed 392 assertions after the fix, including cold send, current worker continuity, RPC outage and a newer exhaustion reading.
 - 2026-12-27 01:51 +0700: live Codex app-server reported both windows without a model turn. First sabotage caught missing refresh. The outage sabotage passed silently because the fake stop had no observable effect, so the test now asserts the outage reading and records every stop request without accessing a real PID.
+- Both revised sabotages were caught and the restored check passed. Two changed QC runs on `a2599542` reported 2,697 passed and 7 failed. The fake Codex launch found the real task lease, and token-budget fixtures under `.local` were excluded from progress. Python resolves `TMPDIR` before `TEMP` and `TMP`, so the second run still used the repo temp. The next run asserts that Python selects the Windows temp directory before starting QC.
+- Verified changed QC on `a2599542` with Windows temp selected by Python: 2,759 passed, 0 failed in 453.3s. Fake dispatch passed 50 assertions and token-budget checks passed 38. Main advanced to `e194839e` during QC. Refreshed rules and confirmed the only merge conflict is `docs/CHANGELOG.md`.
 
 ## Next
 1. AI Watch follows draft PR #744 with `auto-merge`. Start the independent review when the managed writing process exits and mark ready only on approval.
