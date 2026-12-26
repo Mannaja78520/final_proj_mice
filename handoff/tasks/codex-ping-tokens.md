@@ -32,7 +32,7 @@ The user (2026-12-26, project chat): "GPT has reset; whatever you said you would
 - QC --changed green, PR with label auto-merge merged.
 
 ## Doing now
-Nothing yet.
+Measure the current Codex check, then try smaller argv. Files: config/ai_agents.json (codex ping), its check under qc/checks. Checked by before/after token_count and QC --changed.
 
 ## File status
 Baseline: ecbd0bda
