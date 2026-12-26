@@ -6,13 +6,13 @@ ETA: 2026-12-26 17:15-18:15
 Queue: auto
 Kind: project
 Conversation: claude dispatch
-Lease-until: 2026-12-26 17:06 +0700
+Lease-until: 2026-12-26 17:21 +0700
 Status: doing
 Waiting-for:
-Updated: 2026-12-26 16:21 +0700
+Updated: 2026-12-26 16:36 +0700
 Branch: claude/quota-early-reset
 Tier: hard
-Last commit: fe407c5c
+Last commit: 78c21084
 Plan: -
 
 ## Goal
@@ -51,15 +51,16 @@ Baseline: ecbd0bda
 | `config/ai_agents.json` | configure quota probe and fallback cadence | modified | not run | ee9b03ee |
 | `docs/CHANGELOG.md` | generated change log | modified | not run | ee9b03ee |
 | `docs/changelog/entries/2026-12-26-quota-early-reset.md` | log the fix | added | not run | ee9b03ee |
-| `qc/checks/check_ai_failover.py` | stopped-watcher dispatch and board regression | modified | not run | 6c70eed4 |
+| `qc/checks/check_ai_failover.py` | stopped-watcher dispatch and board regression | modified | not run | 78c21084 |
 | `qc/checks/check_ai_watch.py` | verify interrupted read-only request report | modified | not run | ee9b03ee |
-| `qc/checks/check_ai_watch_lease.py` | verify watcher recovery and fallback cadence | modified | not run | uncommitted |
+| `qc/checks/check_ai_watch_lease.py` | verify watcher recovery and fallback cadence | modified | not run | 78c21084 |
+| `qc/checks/check_auto_dispatch.py` | - | modified | not run | 78c21084 |
 | `tools/handoff.py` | use quota recovery during send | modified | not run | ee9b03ee |
 | `tools/handoff_live.py` | show recovered provider in board | modified | not run | ee9b03ee |
 | `tools/limitwatch/completion.py` | adopt sender proof and distinguish predicted holds | modified | not run | 6c70eed4 |
 | `tools/limitwatch/failover.py` | record limit observation time | modified | not run | ee9b03ee |
 | `tools/limitwatch/one_shot.py` | preserve predicted holds | modified | not run | 6c70eed4 |
-| `tools/limitwatch/pinger.py` | validate quota evidence against limit time | modified | not run | uncommitted |
+| `tools/limitwatch/pinger.py` | validate quota evidence against limit time | modified | not run | 78c21084 |
 | `tools/limitwatch/quota.py` | read live Codex quota without a model turn | modified | not run | 6c70eed4 |
 | `tools/limitwatch/watcher.py` | reconcile limits before dispatch, report read-only quota failures | modified | not run | 6c70eed4 |
 
@@ -79,6 +80,7 @@ Baseline: ecbd0bda
 - Second GitHub full QC run 51926422180 on 6c70eed4: 1 failure of 2622, the missing plan review by another AI. Plan review round 1 (gemini) led to the `_blocked_at()` fix and four-provider tests. Local ai_watch_lease, ai_failover and auto_dispatch: 238 passed.
 
 ## Next
+0. 2026-12-26 16:45: stopped by the user (moving computer). AI Watch is OFF and its worker was stopped. Work is committed and pushed. Not merged yet. On the new PC: fetch this branch, then continue with step 1.
 1. Plan review round 2, sabotage both timestamp outcomes, changed QC, then push and open the draft PR with auto-merge. AI Watch gets the independent review and marks it ready.
 
 ## Blocked
