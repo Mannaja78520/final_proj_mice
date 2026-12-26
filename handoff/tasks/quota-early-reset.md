@@ -1,13 +1,14 @@
 # Notice an early quota reset and resume waiting work, for every AI
 
 <!-- header lines are written by the program (new / claim / renew / sync); add no other line or field here -->
-Owner: codex
+Owner: claude:ai-watch
+Queue: auto
 Kind: project
-Conversation: direct-202612261541
-Lease-until: 2026-12-26 16:49 +0700
+Conversation: claude dispatch
+Lease-until: 2026-12-26 17:03 +0700
 Status: doing
 Waiting-for:
-Updated: 2026-12-26 16:04 +0700
+Updated: 2026-12-26 16:18 +0700
 Branch: claude/quota-early-reset
 Tier: hard
 Last commit: 0e1269bf
