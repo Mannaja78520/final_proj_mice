@@ -23,6 +23,7 @@ import handoff_lease as L
 from . import one_shot as OS
 from . import token_budget as TB
 from .burn import BurnRate
+from .direct_gate import BUSY_CODE, BUSY_MSG
 from .pinger import mark_limit
 from .review_gate import ReviewGate
 from .worktrees import is_protected_branch
@@ -693,9 +694,14 @@ class CompletionTracker:
     def _check_ended(self, name, job, rc, now, quotas):
         d, agent = self.d, job["agent"]
         d._procs.pop(name, None)
-        self._record_round_usage(job, rc, now)
         jobs = d.state["auto_jobs"]
         path = Path(job.get("cwd") or d.repo_root) / "handoff" / "tasks" / (name + ".md")
+        if rc == BUSY_CODE or (rc is None and BUSY_MSG in _tail("%s.err" % job.get("log"))):
+            jobs.pop(name, None)
+            d._requeue_task(path, agent, "waiting for heavy Codex slot", now, tier=job.get("tier"))
+            d.event("AUTO_DEFER %s: %s (heavy Codex slot busy)" % (name, agent))
+            return []
+        self._record_round_usage(job, rc, now)
         branch = job.get("branch", "")
         if d._cloud_delivery and branch in d._open_prs:
             if path.is_file() and L.Task(name, path.read_text(encoding="utf-8")).f.get("Queue") == "paused":

@@ -95,6 +95,8 @@ Baseline: e174c922
 
 - Changed QC at `3dce0a8d`: 2,675 passed, 7 failed. Quota and completion checks passed. The saved-state board fixture used the live quota reader, and token-budget fixtures inherited a `.local` temp path that the progress check intentionally excludes. The fake Codex dispatch also timed out under the first run. Rerun in the normal Windows temp directory after stubbing the board fixture.
 
+- Main advanced to `22230eda` through PR #742 while local QC waited. Integrated it by retaining both imports in `completion.py`: the upstream heavy-slot deferral and this task's quota marking. Rerun QC on the combined tree.
+
 ## Next
 1. Resolve Gemini plan review round 2, verify the new cases, and rerun changed QC. Update draft PR #744 with the evidence and `auto-merge`; AI Watch reviews the exact final diff and marks it ready. Follow GitHub QC and merge.
 
