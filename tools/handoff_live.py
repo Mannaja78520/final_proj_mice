@@ -609,7 +609,7 @@ def ai_statuses(root, now, quota_reader=None):
     state = load_watch_state(root)
     pinger = AgentPinger(reg, None, root, state, now=lambda: now)
     failover = FailoverPolicy(reg, state)
-    qreader = quota_reader if quota_reader is not None else QuotaReader(reg, now=lambda: now)
+    qreader = quota_reader if quota_reader is not None else QuotaReader(reg, now=lambda: now, watch_state=state)
     lines, extras = [], []
     for aid in reg.ids():
         q = pinger.read_quota(aid, qreader, now)

@@ -655,7 +655,7 @@ def _send(a, popen_fn, git_fn, quota_reader):
 
     pinger = AgentPinger(registry, None, ROOT, state, now=lambda: now)
     failover = FailoverPolicy(registry, state)
-    qreader = quota_reader if quota_reader is not None else QuotaReader(registry, now=lambda: now)
+    qreader = quota_reader if quota_reader is not None else QuotaReader(registry, now=lambda: now, watch_state=state)
     dispatcher = LeaseDispatcher(registry, pinger, ROOT, state, now=lambda: now,
                                  popen_fn=popen_fn, git_fn=git_fn, quota_reader=qreader, failover=failover)
 

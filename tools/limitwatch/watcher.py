@@ -76,7 +76,7 @@ class Watcher:
         self.registry = AgentRegistry(agents_cfg, control_dir=self.out / "provider_disabled",
                                       picks=Path(__file__).resolve().parents[2]) if agents_cfg else None
         self.quota_reader = quota_reader or (
-            QuotaReader(self.registry, home=self.home, now=self.now) if self.registry else None
+            QuotaReader(self.registry, home=self.home, now=self.now, watch_state=self.state) if self.registry else None
         )
         self.failover = FailoverPolicy(self.registry, self.state, clock=self.clock) if self.registry else None
         self.pinger = pinger or (

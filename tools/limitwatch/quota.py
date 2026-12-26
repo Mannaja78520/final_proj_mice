@@ -234,7 +234,7 @@ def expand_home(path_str, home):
 
 
 class QuotaReader:
-    def __init__(self, registry, run_fn=None, home=None, now=None, rpc_fn=None):
+    def __init__(self, registry, run_fn=None, home=None, now=None, rpc_fn=None, *, watch_state=None):
         self.registry = registry
         self.run_fn = run_fn or self._default_run
         self.home = str(home) if home is not None else os.path.expanduser("~")
@@ -243,6 +243,7 @@ class QuotaReader:
         self._agy_cache = {}                # agy usage returns every pool at once: cache raw output per argv
         self._rpc_fn = rpc_fn or _codex_rate_limits
         self._codex_live = {}
+        self._watch_state = watch_state if watch_state is not None else {}
 
     def _default_run(self, argv, timeout):
         try:
@@ -270,8 +271,7 @@ class QuotaReader:
         if kind == "agy_usage":
             return self._read_agy(agent_id, spec, now)
         if kind == "codex_rollout":
-            hit = self._cached_codex_live(agent_id, spec, now)
-            return hit if hit and hit.status != "unknown" else self._read_codex(agent_id, spec, now)
+            return self._read_codex_quota(agent_id, spec, now)
         if kind == "statusline_json":
             return self._read_statusline(agent_id, spec, now)
         return AgentQuota(agent_id, status="unknown")
@@ -285,28 +285,52 @@ class QuotaReader:
     def read_live(self, agent_id, now=None):
         now = now or self.now()
         spec = self.registry.usage_spec(agent_id) or {}
-        argv = spec.get("live_argv")
-        if spec.get("kind") != "codex_rollout" or not argv:
-            return self.read(agent_id, now)
-        if not self._cached_codex_live(agent_id, spec, now):
-            result = self._rpc_fn(argv, int(spec.get("live_timeout_seconds", 10)))
-            status, buckets = "unknown", []
-            if isinstance(result, dict):
-                if result.get("ordinaryUsageAllowed") is False:
-                    status = "blocked"
-                elif isinstance(result.get("rateLimits"), dict):
-                    limits = result["rateLimits"]
-                    for key, label in (("primary", "5h"), ("secondary", "week")):
-                        part = limits.get(key)
-                        if isinstance(part, dict) and isinstance(part.get("usedPercent"), (int, float)):
-                            used = part["usedPercent"]
-                            if 0 <= used <= 100:
-                                buckets.append(QuotaBucket(label, 100 - used, _parse_epoch(part.get("resetsAt"))))
-                    if len(buckets) == 2:
-                        status = "ok"
-            self._codex_live[agent_id] = AgentQuota(agent_id, status, buckets, observed_at=now,
-                                                   source="codex app-server", live=True)
+        if spec.get("kind") == "codex_rollout":
+            return self._read_codex_quota(agent_id, spec, now, force_live=True)
         return self.read(agent_id, now)
+
+    def _read_codex_quota(self, agent_id, spec, now, *, force_live=False):
+        can_probe = spec.get("live_argv") and self.registry.enabled(agent_id)
+        live = self._cached_codex_live(agent_id, spec, now) if can_probe else None
+        if can_probe and force_live and live is None:
+            live = self._probe_codex(agent_id, spec, now)
+        if live and live.status != "unknown":
+            return live
+
+        rollout = self._read_codex(agent_id, spec, now)
+        observed = rollout.observed_at
+        last_recovery = _parse_iso(self._watch_state.get("last_quota_recovery", {}).get(agent_id))
+        last_ok = _parse_iso(self._watch_state.get("availability", {}).get(agent_id, {}).get("last_ok"))
+        superseded = observed is not None and any(at and observed < at for at in (last_recovery, last_ok))
+        max_age = float(self.registry.cfg.get("quota_parallel", {}).get("max_age_minutes", 30)) * 60
+        stale = observed is None or not 0 <= (now - observed).total_seconds() <= max_age
+        if can_probe and live is None and (superseded or stale or rollout.min_left_percent(now) is None
+                                          or rollout.is_low(self.registry.min_left_percent, now)):
+            live = self._probe_codex(agent_id, spec, now)
+            if live.status != "unknown":
+                return live
+        # An older rollout cannot overrule a later successful observation, even during an RPC outage.
+        return AgentQuota(agent_id, source=rollout.source) if superseded else rollout
+
+    def _probe_codex(self, agent_id, spec, now):
+        result = self._rpc_fn(spec["live_argv"], int(spec.get("live_timeout_seconds", 10)))
+        status, buckets = "unknown", []
+        if isinstance(result, dict):
+            if result.get("ordinaryUsageAllowed") is False:
+                status = "blocked"
+            elif isinstance(result.get("rateLimits"), dict):
+                limits = result["rateLimits"]
+                for key, label in (("primary", "5h"), ("secondary", "week")):
+                    part = limits.get(key)
+                    if isinstance(part, dict) and isinstance(part.get("usedPercent"), (int, float)):
+                        used = part["usedPercent"]
+                        if 0 <= used <= 100:
+                            buckets.append(QuotaBucket(label, 100 - used, _parse_epoch(part.get("resetsAt"))))
+                if len(buckets) == 2:
+                    status = "ok"
+        quota = AgentQuota(agent_id, status, buckets, observed_at=now, source="codex app-server", live=True)
+        self._codex_live[agent_id] = quota
+        return quota
 
     def _read_claude(self, agent_id, spec, now):
         hit = self._cache.get(agent_id)
