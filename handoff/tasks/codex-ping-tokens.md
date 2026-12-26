@@ -1,13 +1,13 @@
 # Make the Codex availability check load as little as possible
 
 <!-- header lines are written by the program (new / claim / renew / sync); add no other line or field here -->
-Owner:
+Owner: codex
 Kind: project
-Conversation:
-Lease-until:
+Conversation: direct-202612261535
+Lease-until: 2026-12-26 16:20 +0700
 Status: doing
 Waiting-for:
-Updated: 2026-12-26 15:34 +0700
+Updated: 2026-12-26 15:35 +0700
 Branch: claude/codex-ping-tokens
 Tier: normal
 Last commit: -
