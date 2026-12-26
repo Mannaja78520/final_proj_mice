@@ -30,6 +30,8 @@ The change grew past the short plan above, so the plan was written out per file 
 | `.claude/settings.json` | Claude in the repo runs the shared judge | `check_gemini_guard`, live refusal seen |
 | `tools/pc_assistant_ensure.py`, `tools/installer/steps.py` | a new PC gets the guard without a hand step | `check_pc_assistant_ensure`; new-PC install not run |
 | `tools/boot_probe.py` | the probe never opens a phone camera | `check_gemini_guard` |
+| `tools/cam_day.py` | the camera day never asks a phone for a picture | `check_gemini_guard` |
+| `config/install_text.json` | the installer says when the guard did not install | installer checks in `--changed` QC |
 | `docs/ai_rules/start_here.md`, `docs/ai_rules/brief_style.md` | three rules: root cause, cameras in tests, report every finding | `build_ai_rules.py` drift check |
 | `tools/shared_rules/friend_rules.md`, `tools/shared_rules/prasan_AGENTS.md` | the same three rules for the other repos; `tools/shared_rules/checked.txt` holds the confirmed hash | `share_rules.py confirm` |
 | `qc/checks/check_gemini_guard.py` | proves the above, on Linux and Windows command forms | broken on purpose, then fixed |
@@ -124,3 +126,5 @@ names end_guard.py as its log file, a device name with the quotes in its middle.
   - [cam_day.py:27](E:/final_proj/MICE/mice_system/.staging/rules-enforce-1226/tools/cam_day.py:27) requests a snapshot from every listed camera, including phone cameras. Add this diagnostic to the plan and test that a mixed device list only triggers a capture from the named PC camera.
   - [gemini_guard.py:363](E:/final_proj/MICE/mice_system/.staging/rules-enforce-1226/tools/gemini_guard.py:363) reads and later replaces the whole settings file. A concurrent edit can be lost despite the atomic replace. Protect the read–modify–write and test an intervening edit.
   - [installer/steps.py:1060](E:/final_proj/MICE/mice_system/.staging/rules-enforce-1226/tools/installer/steps.py:1060) discards hook installation results. The installer can finish silently when settings are malformed and the guard never installs. Surface the failure and exercise that path in installer QC.
+
+Plan decision: claude - 2026-12-27, both rounds are used. All four round 2 (codex) points are fixed: the probe opens cameras by name, the camera day skips phones, a settings file saved meanwhile is not overwritten, the installer warns. check_gemini_guard 163 checks, 0 failed.
