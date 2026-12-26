@@ -429,9 +429,10 @@ def _branch_lease_and_send(t, handoff, L, HL, now):
         t.contains(said, "refused: t has no", "send refuses a task without a plan (tools/plan_gate.py)")
         tfile.write_text(planned, encoding="utf-8")
 
-        # Verify board ends with AI status lines (fake gh so no network)
+        # Verify the saved watcher state without contacting GitHub or quota providers.
         HL.run = lambda cmd, cwd, stdin=None: (1, "", "offline") if cmd[0] == "gh" else old_run(cmd, cwd, stdin=stdin)
-        rc, board_out = _call(handoff, "board")
+        with patch.object(HL, "QuotaReader", return_value=None):
+            rc, board_out = _call(handoff, "board")
         t.ok(rc == 0 and "codex | limited until" in board_out and "gemini | free" in board_out and "claude | unknown" in board_out,
              "board ends with AI status lines from saved watcher state", board_out[-300:])
     finally:

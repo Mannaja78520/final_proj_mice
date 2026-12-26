@@ -10,10 +10,10 @@ Conversation: send-202612270051
 Lease-until: 2026-12-27 01:49 +0700
 Status: doing
 Waiting-for:
-Updated: 2026-12-27 01:07 +0700
+Updated: 2026-12-27 01:12 +0700
 Branch: claude/quota-early-reset
 Tier: hard
-Last commit: 0ebf4b05
+Last commit: 3dce0a8d
 Plan: -
 
 ## Goal
@@ -31,7 +31,7 @@ Merge current `origin/main` to include the independently delivered Codex ping is
 
 Act on plan review round 2: make `tools/limitwatch/burn.py` identify the exact depleting windows, carry them through completion and one-shot, anchor contradiction backoff in the pinger, and keep the watcher alive for confirmed quota denials stored as availability. Use `qc/checks/check_ai_completion.py`, `qc/checks/check_ai_watch_lease.py` and `qc/checks/check_ai_failover.py` to prove these regressions.
 
-Verify the review fixes and run changed QC. Keep the draft open for AI Watch to run the independent review. Skills used: mice-debugging, mice-contract-check, mice-verification and token-thrift.
+Keep `qc/checks/check_handoff_live.py` offline by stubbing its quota reader. Rerun changed QC with test temp data outside the managed worker scratch directory. Keep the draft open for AI Watch to run the independent review. Skills used: mice-debugging, mice-contract-check, mice-verification and token-thrift.
 - `config/ai_agents.json`, `tools/limitwatch/quota.py` and `tools/limitwatch/pinger.py`: read current quota, validate recovery and bound fallback. Check with fake quota windows and a real read-only Codex probe.
 - `tools/handoff.py`, `tools/handoff_live.py`, `tools/limitwatch/watcher.py`, `tools/limitwatch/failover.py`, `tools/limitwatch/completion.py` and `tools/limitwatch/one_shot.py`: share recovery across send, board and watcher, with lease, forecast and retry protections. Check watcher-off send and managed waiting work with simulated processes.
 - `qc/checks/check_ai_failover.py`, `qc/checks/check_ai_watch.py`, `qc/checks/check_ai_watch_lease.py`, `qc/checks/check_auto_dispatch.py`: regression checks for timestamps, limits, retry, stopped-watcher dispatch and read-only reporting. Run sabotage and changed QC.
@@ -58,20 +58,21 @@ Baseline: e174c922
 | `config/ai_agents.json` | configure quota probe and fallback cadence | modified | not run | ee9b03ee |
 | `docs/CHANGELOG.md` | generated change log | modified | not run | 77e1e1da |
 | `docs/changelog/entries/2026-12-26-quota-early-reset.md` | log the fix | added | not run | 77e1e1da |
-| `qc/checks/check_ai_completion.py` | verify forecasts carry only depleting windows | modified | not run | uncommitted |
-| `qc/checks/check_ai_failover.py` | verify stopped-watcher send, receipt and watcher liveness | modified | not run | uncommitted |
+| `qc/checks/check_ai_completion.py` | verify forecasts carry only depleting windows | modified | not run | 3dce0a8d |
+| `qc/checks/check_ai_failover.py` | verify stopped-watcher send, receipt and watcher liveness | modified | not run | 3dce0a8d |
 | `qc/checks/check_ai_watch.py` | verify interrupted read-only request report | modified | not run | ee9b03ee |
-| `qc/checks/check_ai_watch_lease.py` | verify watcher recovery and fallback cadence | modified | not run | uncommitted |
+| `qc/checks/check_ai_watch_lease.py` | verify watcher recovery and fallback cadence | modified | not run | 3dce0a8d |
 | `qc/checks/check_auto_dispatch.py` | stale/fresh waiting-work dispatch for all four providers; clarify comment | modified | system-map failure 51985542604; rerun pending | 77e1e1da |
+| `qc/checks/check_handoff_live.py` | keep the saved-state board fixture offline | modified | not run | uncommitted |
 | `tools/handoff.py` | use quota recovery during send | modified | not run | ee9b03ee |
 | `tools/handoff_live.py` | show recovered provider in board | modified | not run | ee9b03ee |
-| `tools/limitwatch/burn.py` | identify the windows that are running out | modified | not run | uncommitted |
-| `tools/limitwatch/completion.py` | adopt sender proof and hold only the depleting quota windows | modified | not run | uncommitted |
+| `tools/limitwatch/burn.py` | identify the windows that are running out | modified | not run | 3dce0a8d |
+| `tools/limitwatch/completion.py` | adopt sender proof and hold only the depleting quota windows | modified | not run | 3dce0a8d |
 | `tools/limitwatch/failover.py` | record limit observation time | modified | not run | ee9b03ee |
-| `tools/limitwatch/one_shot.py` | keep the exact forecast windows in one-shot rounds | modified | not run | uncommitted |
-| `tools/limitwatch/pinger.py` | keep the latest denial for freshness and the first for retry timing | modified | not run | uncommitted |
+| `tools/limitwatch/one_shot.py` | keep the exact forecast windows in one-shot rounds | modified | not run | 3dce0a8d |
+| `tools/limitwatch/pinger.py` | keep the latest denial for freshness and the first for retry timing | modified | not run | 3dce0a8d |
 | `tools/limitwatch/quota.py` | read live Codex quota without a model turn | modified | not run | 6c70eed4 |
-| `tools/limitwatch/watcher.py` | reconcile limits, retain confirmed quota waits and report read-only quota failures | modified | not run | uncommitted |
+| `tools/limitwatch/watcher.py` | reconcile limits, retain confirmed quota waits and report read-only quota failures | modified | not run | 3dce0a8d |
 
 ## Facts found
 - tools/limitwatch/pinger.py:99 ready() is False while state["limited"] is in the future; 114-116 a known reset waits for unavailable_recheck.
@@ -91,6 +92,8 @@ Baseline: e174c922
 - 2026-12-27: resumed after the explicit 16:45 pause for the computer move. `check` confirmed the managed Codex lease at `ca2e4adc`. AI Watch is running, with tracked job evidence. Quick QC 51985542604 failed because the new dispatch test comment matched the motion PASS name in the system map. Preserved earlier results and the generated web files in the worktree.
 
 - Both isolated sabotage checks caught rejection of fresh quota and acceptance of stale quota at `77e1e1da`, for queued dispatch and stopped-watcher send. Restored versions passed. Live Codex app-server reported both windows at 00:59 +0700 without a model turn.
+
+- Changed QC at `3dce0a8d`: 2,675 passed, 7 failed. Quota and completion checks passed. The saved-state board fixture used the live quota reader, and token-budget fixtures inherited a `.local` temp path that the progress check intentionally excludes. The fake Codex dispatch also timed out under the first run. Rerun in the normal Windows temp directory after stubbing the board fixture.
 
 ## Next
 1. Resolve Gemini plan review round 2, verify the new cases, and rerun changed QC. Update draft PR #744 with the evidence and `auto-merge`; AI Watch reviews the exact final diff and marks it ready. Follow GitHub QC and merge.
