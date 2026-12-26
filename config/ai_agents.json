@@ -249,10 +249,15 @@
     "cheap": "gpt-6-luna"
    },
    "ping": {
+    "isolated_cwd": true,
     "argv": [
      "codex",
      "exec",
      "--skip-git-repo-check",
+     "--ignore-user-config",
+     "--ignore-rules",
+     "--sandbox",
+     "read-only",
      "-m",
      "{cheap_model}",
      "-c",
