@@ -4659,6 +4659,17 @@ Reply time, 10 questions, Qwen2.5-0.5B, question text already known (speech reco
 - The 0.5B model answered "have you eaten" with a food shop on floor 1, which no saved answer says.
 - Not connected to the Hub. Files: `.local/voice_samples/lively-1226/` (not in git).
 
+## 2026-12-26 Voice: OmniVoice as the app's default voice (claude)
+
+- Setup: the owner's laptop, RTX GPU, OmniVoice 0.2.1 behind apps/voice/tts_omni on 127.0.0.1, synthetic reference clip, 8 event lines, warm model, another voice helper also on the card (total used about 3.0 GB during the app test).
+- Seconds per line by diffusion steps (mean): 10 = 0.35, 12 = 0.41, 16 = 0.55, 20 = 0.68.
+- Seconds per line, 12 steps, speed 1.2: 0.50-1.02 (mostly 0.50-0.65). Speed 1.4: 0.51-1.64. 20 steps, speed 1.2: 0.86-1.81. A slow line is a retry after a failed check.
+- Speech to text, two judges, 12 steps at speed 1.2 and 1.4: match 0.947-1.0; one judge missed the last word of line 06 at 1.2. The 20-step set was not checked this way.
+- Longest silence inside a line: 0.08-0.11 s on the line that had been split at เยี่ยมชม; 0.18-0.20 s on a line whose text has a space.
+- Through the app: new line 1.73 s, repeated line 0.03 s, helper unreachable and not installed: stand-in voice in 3.76 s.
+- Not measured: how natural it sounds (the owner judges by ear), a room speaker, weaker GPUs.
+- Verdict: made the default, with the previous feeling voice as the automatic stand-in. 12 steps.
+
 
 ## 2026-12-26 local chat summary for a handoff: better prompt, second pass, bigger models
 

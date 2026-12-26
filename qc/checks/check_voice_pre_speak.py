@@ -60,6 +60,7 @@ def run(t):
         cfg.update({"faqAskAgain": 0, "presence": {"on": False}, "face": {"on": False},
                     "stt": {"enabled": False}})
         cfg["tts"]["preSpeak"] = True
+        cfg["tts"]["voices"]["th"] = "th-TH-PremwadeeNeural"   # this check fakes the online voice
         (tmp / "voice.json").write_text(json.dumps(cfg, ensure_ascii=False), encoding="utf-8")
         (tmp / "qa.json").write_text(json.dumps({"faqs": FAQS}, ensure_ascii=False), encoding="utf-8")
         brain = svc.Brain(str(tmp / "voice.json"), str(tmp / "qa.json"))

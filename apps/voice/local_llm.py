@@ -244,6 +244,7 @@ class LocalLlm:
 
     def unload(self):
         """Unload LLM and STT models from memory and free GPU/RAM."""
+        getattr(self, "quit_helpers", lambda: None)()     # speaker.py
         with self._gpu("background"):
             self._resources.clear()
             self._llm = None

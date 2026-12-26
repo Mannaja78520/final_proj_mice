@@ -33,7 +33,14 @@ def spoken(text, lang, data=None):
     """`text` with every written form of `lang` swapped for its spoken one.
     A Latin word matches whole words only, any case."""
     data = table() if data is None else data
-    for written, said in data.get(lang) or []:
+    pairs = data.get(lang) if isinstance(data, dict) else None
+    for pair in pairs or []:
+        # The page's own list comes from a saved file: skip a broken row
+        # instead of losing every spoken line.
+        if not (isinstance(pair, (list, tuple)) and len(pair) == 2 and pair[0]
+                and all(isinstance(x, str) for x in pair)):
+            continue
+        written, said = pair
         pat = re.escape(written)
         if written[:1].isascii() and written[:1].isalnum():
             pat = r"(?<![A-Za-z0-9])" + pat

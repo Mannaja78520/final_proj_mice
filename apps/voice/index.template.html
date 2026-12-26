@@ -188,6 +188,23 @@
            Microsoft's online voices. A Thai woman's voice ends with ค่ะ, a
            man's with ครับ, by itself.</p>
         <div id="voiceTiles"><p class="mini">Reading the voices…</p></div>
+        <div id="omniQuality" hidden>
+          <h3>Sound quality</h3>
+          <div class="tiles slim" id="stepTiles" role="radiogroup" aria-label="Sound quality"></div>
+          <p class="mini">For the voice made with OmniVoice only. More care takes
+             about twice as long for each new sentence.</p>
+        </div>
+        <details id="sayWords" class="addvoice">
+          <summary>Words it says wrong</summary>
+          <p class="mini">Write the word as it is on the screen, then as it should
+             sound. The screen still shows the first one. ▶ plays the second one.</p>
+          <div id="sayRows"></div>
+          <div class="row">
+            <button type="button" onclick="voiceApp.addSayWord()">Add a word</button>
+            <button type="button" class="primary" onclick="voiceApp.saveSayWords()">Save the words</button>
+          </div>
+          <p class="mini" id="sayStat" aria-live="polite"></p>
+        </details>
         <p class="mini" id="quickStat" aria-live="polite"></p>
       </section>
       <details id="addVoice" class="addvoice" ontoggle="voiceApp.listImports()">

@@ -348,7 +348,8 @@ class Speaker:
                 if l in out:
                     out[l].append({"name": "person:" + pid, "says": p.get("says") or pid,
                                    "gender": {"female": "Female", "male": "Male"}.get(p.get("gender"), ""),
-                                   "locale": l, "own": True, "note": p.get("note") or ""})
+                                   "locale": l, "own": True, "note": p.get("note") or "",
+                                   "engine": p.get("engine") or ""})
         for v in self._edge_voices():
             loc = str(v.get("Locale") or "")
             for l in langs:
@@ -458,6 +459,8 @@ class Speaker:
         text = EMOJI_RE.sub("", text or "").strip()
         if not text:
             return None, "there was nothing to speak"
+        # This character's own word list first (Voice page), then the shipped one.
+        text = spoken_form.spoken(text, lang or main_lang(text), self.cfg.get("say") or {})
         text = spoken_form.spoken(text, lang or main_lang(text))
         if voice:
             ident, named = voice, voice
@@ -494,6 +497,8 @@ class Speaker:
                 if got:
                     return got, None
 
+        asked = []                                  # OmniVoice wanted for this line
+
         def one(pid, prov):
             kind = prov.get("kind")
             if prebuild and not keep and prov.get("prebuild") is False:
@@ -524,20 +529,52 @@ class Speaker:
                                     lambda: providers.azure_speak(
                                         prov, self.key_for(pid), prov["jobs"]["speak"], text,
                                         lang, named, timeout=10, rate=r, pitch=p))
+            if kind == "omni":
+                if not who or who.get("engine") != "omni":
+                    return None, "it speaks only its own saved voice"
+                tempo = self.tempo_of(rate)
+                steps = tcfg.get("omniSteps") or (sjob.get("tune") or {}).get("steps")
+                ident_o = "%s:%s|steps=%s|tempo=%.2f" % (pid, who["id"], steps, tempo)
+                path = self._cache_path(ident_o, text, rate="", pitch="")
+                # A line made before plays at once, with the helper still closed.
+                if not (self._cached(path, ident_o) or _recent(path)):
+                    if not prebuild:
+                        self.helpers_state()["off"] = False
+                    elif self.helpers_state()["off"]:
+                        return None, "it was unloaded"
+                    asked.append(pid)
+                    if not self.feeling_ready(pid, prov):
+                        return None, getattr(self, "_feeling_why", {}).get(pid) or "it is starting"
+                return self._spoken(ident_o, text, "", "",
+                                    lambda: providers.omni_speak(
+                                        prov, "", sjob, text, lang, "",
+                                        timeout=float(sjob.get("timeoutSeconds") or 20),
+                                        tempo=tempo, steps=steps))
             if kind == "feeling":
+                # An OmniVoice voice has no speaker numbers: its `fallback`
+                # voice of this service stands in.
+                mine = who
+                if who and who.get("engine") == "omni":
+                    mine = self.person("person:%s" % who.get("fallback"))
+                    if not mine:
+                        return None, "it has no stand-in for that voice"
+                if any(self._helper_alive(p) for p in asked):     # live lines too:
+                    return None, "the chosen voice holds the card"   # two models do not fit
+                if prebuild and self.helpers_state()["off"]:     # nor a stand-in's model
+                    return None, "it was unloaded"
                 if not self.feeling_ready(pid, prov):
                     return None, getattr(self, "_feeling_why", {}).get(pid) or "it is starting"
                 feel = (sty.get("emotion") if skey else "") or "neutral"
                 # New clarity settings = new sound: never replay a clip cut by the old ones (A45-26).
                 tune = ("|tune=" + json.dumps(sjob["tune"], sort_keys=True)) if sjob.get("tune") else ""
                 tempo = self.tempo_of(rate)
-                tune += ("|person=%s" % who["id"]) if who else ""
+                tune += ("|person=%s" % mine["id"]) if mine else ""
                 tune += ("|tempo=%.2f" % tempo) if abs(tempo - 1) >= 0.01 else ""
                 return self._spoken("%s:%s%s%s" % (pid, feel, tag, tune), text, "", "",
                                     lambda: providers.feeling_speak(
                                         prov, "", sjob, text, lang, "",
                                         timeout=float(sjob.get("timeoutSeconds") or 20), emotion=feel,
-                                        person=who, tempo=tempo))
+                                        person=mine, tempo=tempo))
             wire = providers.WIRES.get(kind, {}).get("speak")
             if not wire:
                 return None, "it cannot speak"
@@ -615,6 +652,8 @@ class Speaker:
         if clip or not (text or "").strip() or not tcfg.get("enabled") or not tcfg.get("preSpeak"):
             return False
 
+        self.helpers_state()["off"] = False     # a real answer: it may start again
+
         def run():
             try:
                 self.say(text, lang or "", voice=voice or "", prebuild=True)
@@ -691,13 +730,16 @@ class Speaker:
 
     def style_extra(self, key):
         """A key a character's snapshot may predate (`featured`, `speeds`,
-        A45-29): the character's own voice_styles, else the shipped one."""
+        A45-29): the character's own voice_styles, else the shipped one.
+        `speeds` adds up: a speed shipped later must show on an old snapshot
+        too, and the character's own entry of the same name still wins."""
         got = self.styles().get(key)
-        if got is None:
+        if got is None or key == "speeds":
             try:
-                got = (registry.load(self._m().CODE / "config" / "voice_styles.json") or {}).get(key)
+                shipped = (registry.load(self._m().CODE / "config" / "voice_styles.json") or {}).get(key)
             except (OSError, ValueError):
-                got = None
+                shipped = None
+            got = {**(shipped or {}), **(got or {})} if key == "speeds" else shipped
         return got
 
     def style_choice(self, style=None):
@@ -731,10 +773,13 @@ class Speaker:
         `prefer`) - the chosen order stays as the backup, so a line is never
         left unsaid when the feeling voice is off or still starting. A saved
         voice (`who`) puts the feeling services first."""
-        chain = self.chain("speak")
         known = self.services().get("providers") or {}
+        # OmniVoice speaks only its own saved voice, so it is never a shared
+        # speaker: saved as one it would leave every other voice silent.
+        chain = [p for p in self.chain("speak") if (known.get(p) or {}).get("kind") != "omni"]
         if who:
-            first = [p for p, v in known.items() if v.get("kind") == "feeling"
+            kinds = ("omni", "feeling") if who.get("engine") == "omni" else ("feeling",)
+            first = [p for k in kinds for p, v in known.items() if v.get("kind") == k
                      and "speak" in (v.get("jobs") or {}) and p not in chain]
             return first + chain
         if not skey:
@@ -747,43 +792,148 @@ class Speaker:
                  if p in known and "speak" in (known[p].get("jobs") or {}) and p not in chain]
         return first + chain
 
+    def helpers_state(self):
+        """Shared with every copy of this brain (the saved-answer sweep works on
+        one): the start lock, what was started, and whether Unload closed it."""
+        state = self.__dict__.get("_helpers")
+        if state is None:
+            state = self.__dict__.setdefault("_helpers", {
+                "lock": threading.Lock(), "off": False, "up": {},
+                "proc": {}, "why": {}, "at": {}})
+        return state
+
+    def _helper_alive(self, pid):
+        """Loading or up: one we started still runs, or one found up from before."""
+        state = self.helpers_state()
+        proc = state["proc"].get(pid)
+        return proc.poll() is None if proc is not None else pid in state["up"]
+
+    def helper_held(self):
+        """True while an OmniVoice helper may hold graphics memory (idle unload)."""
+        return bool(self.helpers_state()["up"])
+
     def feeling_ready(self, pid, prov):
         """Is the feeling server up? If not and it is installed, start it in the
         background and say so; this line goes to the next service meanwhile.
         Never blocks a visitor on a 20 s model load."""
+        with self.helpers_state()["lock"]:     # two lines at once start one helper
+            up = self._helper_ready(pid, prov)
+            proc = self._feeling_proc.get(pid)
+            if prov.get("kind") == "omni":
+                held = self.helpers_state()["up"]
+                if up or (proc is not None and proc.poll() is None):
+                    held[pid] = (prov.get("base") or "").rstrip("/")
+                else:
+                    held.pop(pid, None)
+            return up
+
+    def _helper_ready(self, pid, prov):
         if not hasattr(self, "_feeling_why"):
-            self._feeling_why, self._feeling_proc = {}, {}
+            # One record for every copy: the watcher works on a copy of the brain.
+            state = self.helpers_state()
+            self._feeling_why, self._feeling_proc, self._feeling_at = state["why"], state["proc"], state["at"]
         job = (prov.get("jobs") or {}).get("speak") or {}
         base = (prov.get("base") or "").rstrip("/")
         try:
             with urllib.request.urlopen(base + "/health", timeout=0.5) as r:
-                if json.loads(r.read()).get("ok"):
-                    return True
+                said = json.loads(r.read())
         except Exception:                           # noqa: BLE001
-            pass
+            said = {}
         st = job.get("start") or {}
+        if said.get("ok"):
+            # A helper left over from before an update still answers: it is
+            # asked to close, and the next line starts the new one.
+            stamp = self.helper_stamp(st)
+            if not (said.get("code") and stamp and said["code"] != stamp and self.helper_python(st)):
+                return True
+            self.quit_helper(base)
+            self._feeling_proc.pop(pid, None)
+            self._feeling_why[pid] = "an older one is closing"
+            return False
         proc = self._feeling_proc.get(pid)
         if proc is not None and proc.poll() is None:
             self._feeling_why[pid] = "it is still starting"
             return False
-        pys = st.get("python") or []
-        py = next((self._m().CODE / x for x in (pys if isinstance(pys, list) else [pys]) if (self._m().CODE / x).exists()), None)
+        # A helper that stopped (card full, broken install) is not started
+        # again for every line a visitor hears.
+        if proc is not None and time.time() - self._feeling_at.get(pid, 0) < 300:
+            self._feeling_why[pid] = "it stopped while starting - see .local/%s/server.log" % self.helper_folder(st)
+            return False
+        py = self.helper_python(st)
         if not py or not st.get("script"):
-            self._feeling_why[pid] = "it is not installed (python apps/voice/tts_spark/setup.py)"
+            self._feeling_why[pid] = "it is not installed (see %s)" % Path(str(st.get("script") or "")).parent.as_posix()
             return False
         env = dict(os.environ, **{k: str(self._m().CODE / v) for k, v in (st.get("env") or {}).items()})
-        logs = self._m().CODE / ".local" / "tts_spark"
+        logs = self._m().CODE / ".local" / self.helper_folder(st)
         logs.mkdir(parents=True, exist_ok=True)
         with open(logs / "server.log", "ab") as log:
             self._feeling_proc[pid] = self._m().subprocess.Popen(
                 [str(py), "-u", str(self._m().CODE / st["script"])] + [str(a) for a in st.get("args") or []],
                 cwd=str(self._m().CODE), env=env, stdout=log, stderr=self._m().subprocess.STDOUT, creationflags=NO_WINDOW)
+        self._feeling_at[pid] = time.time()
         self._feeling_why[pid] = "it was asleep and is starting now"
         return False
 
+    def helper_python(self, start):
+        """The helper's own Python on this PC, or None (= not installed)."""
+        pys = start.get("python") or []
+        return next((self._m().CODE / x for x in (pys if isinstance(pys, list) else [pys])
+                     if (self._m().CODE / x).exists()), None)
+
+    def helper_stamp(self, start):
+        """The code a new helper would run ("" = unknown), as its /health says it."""
+        try:
+            return hashlib.sha1((self._m().CODE / start["script"]).read_bytes()).hexdigest()[:12]
+        except (OSError, KeyError):
+            return ""
+
+    @staticmethod
+    def quit_helper(base):
+        try:
+            urllib.request.urlopen(urllib.request.Request(base + "/quit", data=b"{}", method="POST"),
+                                   timeout=2).close()
+            return True
+        except Exception:                           # noqa: BLE001
+            return False                            # already gone, or still loading
+
+    def quit_helpers(self):
+        """Unload: the OmniVoice helper gives its graphics memory back too (only
+        where it is installed, so it can be started again). It then stays closed
+        until a line is really asked for: the saved-answer watcher must not
+        start it again."""
+        state = self.helpers_state()
+        with state["lock"]:
+            state["off"] = True
+            for pid in (self.services().get("providers") or {}):
+                prov = self.service(pid)
+                start = ((prov.get("jobs") or {}).get("speak") or {}).get("start") or {}
+                if prov.get("kind") == "omni" and self.helper_python(start):
+                    proc = state["proc"].pop(pid, None)
+                    if not self.quit_helper((prov.get("base") or "").rstrip("/")) \
+                            and proc is not None and proc.poll() is None:
+                        proc.terminate()        # still loading: it cannot be asked yet
+                state["up"].pop(pid, None)
+
+    @staticmethod
+    def helper_folder(start):
+        """.local folder of a helper, from its script's folder (apps/voice/tts_omni)."""
+        return Path(str(start.get("script") or "tts_spark")).parent.name or "tts_spark"
+
     def feeling_up(self):
         """Are the manner's preferred feeling services up? Starts them if not
-        (so the model loads at boot, not at the first visitor)."""
+        (so the model loads at boot, not at the first visitor). With an
+        OmniVoice voice chosen only that helper is started: two models do not
+        fit a busy card, and the stand-in starts when it is first needed."""
+        try:
+            who = self.person(self.resolve_voice("")[1])
+        except Exception:                               # noqa: BLE001
+            who = None
+        if who and who.get("engine") == "omni":
+            if self.helpers_state()["off"]:          # Unload closed it on purpose
+                return False
+            return any(self.feeling_ready(pid, self.service(pid))
+                       for pid in self.speak_order("", who)
+                       if self.service(pid).get("kind") == "omni")
         skey, _ = self.style_choice()
         if not skey:
             return False
