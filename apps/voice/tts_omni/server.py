@@ -14,7 +14,10 @@ PC: README.md beside this file.
 
 One line is made, then CHECKED (the voice did not change sex or squeak, the
 last word is not cut off, no hole inside a phrase). A failed check makes the
-line again with the next seed; the best take is sent.
+line again with the next seed; the best take is sent. A best take that is still
+the wrong voice or cut off is refused (422), so it is never played or cached.
+
+    POST /quit -> close and free the graphics memory
 """
 import argparse
 import hashlib
@@ -35,6 +38,9 @@ RATE = 24000
 STEPS = (8, 32)            # fewer is faster; under 8 the voice breaks up
 SPEED = (0.8, 1.5)
 TRIES = 4
+BROKEN = {"voice", "cut"}  # a best take with one of these is not sent: another voice speaks
+# Voice asks a helper made from older code to quit (it outlives a restart of Voice).
+CODE_STAMP = hashlib.sha1(Path(__file__).read_bytes()).hexdigest()[:12]
 
 
 def level(x, win):
@@ -203,10 +209,15 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_GET(self):                                 # noqa: N802
         if self.path.rstrip("/") == "/health":
-            return self._json({"ok": True, "service": "tts-omni", "device": self.S["device"]})
+            return self._json({"ok": True, "service": "tts-omni", "device": self.S["device"],
+                               "code": CODE_STAMP})
         self._json({"ok": False, "error": "unknown address"}, 404)
 
     def do_POST(self):                                # noqa: N802
+        if self.path.rstrip("/") == "/quit":
+            self._json({"ok": True})
+            threading.Thread(target=self.server.shutdown, daemon=True).start()
+            return
         if self.path.rstrip("/") != "/speak":
             return self._json({"ok": False, "error": "unknown address"}, 404)
         try:
@@ -227,7 +238,9 @@ class Handler(BaseHTTPRequestHandler):
             with self.lock:                           # one GPU job at a time
                 x, bad, tries = speak(self.S, text, speed, steps, seed)
         except RuntimeError as exc:                   # graphics memory taken by someone else
-            return self._json({"ok": False, "error": "it could not make that line: %s" % exc}, 500)
+            return self._json({"ok": False, "error": "it could not make that line: %s" % exc}, 503)
+        if BROKEN & set(bad):
+            return self._json({"ok": False, "error": "no take passed the check: %s" % ", ".join(bad)}, 422)
         wav = to_wav(x)
         self.send_response(200)
         self.send_header("Content-Type", "audio/wav")

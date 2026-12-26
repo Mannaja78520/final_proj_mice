@@ -146,6 +146,7 @@ def _say(t, brain, svc):
         brain.feeling_ready = lambda pid_, prov: False
         brain.cfg["tts"]["voices"]["th"] = "th-TH-PremwadeeNeural"
     _omni(t, brain, svc)
+    _omni_safe(t, brain, svc)
     prov = _load("mice_voice_providers_people", "apps/voice/providers.py")
     sent = {}
     prov._call = lambda url, body=None, **k: sent.update(body) or b"RIFF" + b"\0" * 200
@@ -189,6 +190,97 @@ def _omni(t, brain, svc):
         svc.providers.omni_speak, svc.providers.feeling_speak = real_omni, real_feel
         brain.cfg["say"], brain.cfg["tts"] = old_say, old_tts
         brain.feeling_ready = lambda pid_, prov: False
+
+
+def _omni_safe(t, brain, svc):
+    """What another AI found in the plan (2026-12-26): a fresh PC's default, a
+    shared-speaker mix-up, a full card, a broken take, a left-over helper."""
+    import json
+    import sys
+    import threading
+    import time
+    import numpy as np
+    shipped = json.loads(re.sub(r"(?m)^\s*//.*$", "", (F.CODE / "config" / "voice.json")
+                                .read_text(encoding="utf-8")))["tts"]
+    t.ok(shipped["voices"]["th"] == "person:nong" and shipped["rate"] == "+20%",
+         "a fresh PC starts with the new voice at the picked speed", (shipped["voices"]["th"], shipped["rate"]))
+
+    real_chain = brain.chain
+    brain.chain = lambda job: ["omni", "edge"] if job == "speak" else real_chain(job)
+    t.eq(brain.speak_order("", None), ["edge"],
+         "saved as the shared speaker, OmniVoice is left out, so other voices still speak")
+    brain.chain = real_chain
+    t.eq(brain.services_view()["providers"]["omni"]["kind"], "omni", "the page is told which one it is")
+
+    people = brain.people()["people"]
+    pid = next(k for k, p in people.items() if p.get("engine") == "omni")
+    real_omni, real_feel = svc.providers.omni_speak, svc.providers.feeling_speak
+    old_tts, asked = dict(brain.cfg["tts"]), []
+
+    def full(*a, **k):
+        asked.append(1)
+        raise svc.providers.Refused("it said no (503 no room on the card)")
+    svc.providers.omni_speak = full
+    svc.providers.feeling_speak = lambda *a, **k: (b"RIFF" + b"\x09" * 400, None)
+    try:
+        brain.cfg["tts"]["voices"] = dict(brain.cfg["tts"]["voices"], th="person:" + pid)
+        brain.feeling_ready = lambda pid_, prov: True
+        brain._rest = {}
+        one, _ = brain.say("การ์ดเต็มหนึ่งค่ะ", "th")
+        two, _ = brain.say("การ์ดเต็มสองค่ะ", "th")
+        t.ok(one and two and len(asked) == 1,
+             "no room on the card: the stand-in speaks, and OmniVoice rests instead of failing each line",
+             len(asked))
+        brain._rest["omni"] = time.time() - 3600
+        brain.say("การ์ดเต็มสามค่ะ", "th")
+        t.eq(len(asked), 2, "after the rest it is tried again")
+    finally:
+        svc.providers.omni_speak, svc.providers.feeling_speak = real_omni, real_feel
+        brain.cfg["tts"], brain._rest = old_tts, {}
+        brain.feeling_ready = lambda pid_, prov: False
+
+    srv = _load("mice_tts_omni_people", "apps/voice/tts_omni/server.py")
+    bad = []
+    srv.speak = lambda *a: (np.zeros(2400, dtype="float32"), list(bad), 4)
+    srv.Handler.S, srv.Handler.cfg = {"device": "test"}, {"speed": 1.0, "steps": 12}
+
+    def helper():
+        httpd = srv.ThreadingHTTPServer(("127.0.0.1", 0), srv.Handler)
+        th = threading.Thread(target=httpd.serve_forever, daemon=True)
+        th.start()
+        return httpd, th, "http://127.0.0.1:%d" % httpd.server_address[1]
+
+    httpd, th, base = helper()
+    codes = []
+    for fault in (["cut"], ["voice"], ["hole"]):
+        bad[:] = fault
+        try:
+            svc.providers.omni_speak({"base": base}, "", {}, "ลองค่ะ", "th", "", timeout=5)
+            codes.append(200)
+        except svc.providers.Refused as e:
+            codes.append(422 if "(422" in str(e) else str(e))
+    t.eq(codes, [422, 422, 200], "a cut-off or wrong-voice take is refused; a small pause is still sent")
+
+    prov = {"base": base, "jobs": {"speak": {"start": {"python": [sys.executable],
+                                                       "script": "apps/voice/tts_omni/server.py"}}}}
+    ready = type(brain).feeling_ready
+    t.ok(ready(brain, "left-over", prov) is True, "a helper running today's code is used")
+    srv.CODE_STAMP = "older-code"
+    t.ok(ready(brain, "left-over", prov) is False, "a helper left over from older code is not used")
+    th.join(5)
+    t.ok(not th.is_alive(), "and it is told to close")
+    httpd.server_close()
+
+    httpd, th, base = helper()
+    real_service = brain.service
+    brain.service = lambda p: dict(prov, base=base, kind="omni") if p == "omni" else real_service(p)
+    try:
+        brain.unload()
+        th.join(5)
+        t.ok(not th.is_alive(), "Unload closes the OmniVoice helper, so the card gets its memory back")
+    finally:
+        brain.service = real_service
+        httpd.server_close()
 
 
 def _agree(t, brain):

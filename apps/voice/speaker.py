@@ -757,8 +757,10 @@ class Speaker:
         `prefer`) - the chosen order stays as the backup, so a line is never
         left unsaid when the feeling voice is off or still starting. A saved
         voice (`who`) puts the feeling services first."""
-        chain = self.chain("speak")
         known = self.services().get("providers") or {}
+        # OmniVoice speaks only its own saved voice, so it is never a shared
+        # speaker: saved as one it would leave every other voice silent.
+        chain = [p for p in self.chain("speak") if (known.get(p) or {}).get("kind") != "omni"]
         if who:
             kinds = ("omni", "feeling") if who.get("engine") == "omni" else ("feeling",)
             first = [p for k in kinds for p, v in known.items() if v.get("kind") == k
@@ -784,11 +786,20 @@ class Speaker:
         base = (prov.get("base") or "").rstrip("/")
         try:
             with urllib.request.urlopen(base + "/health", timeout=0.5) as r:
-                if json.loads(r.read()).get("ok"):
-                    return True
+                said = json.loads(r.read())
         except Exception:                           # noqa: BLE001
-            pass
+            said = {}
         st = job.get("start") or {}
+        if said.get("ok"):
+            # A helper left over from before an update still answers: it is
+            # asked to close, and the next line starts the new one.
+            stamp = self.helper_stamp(st)
+            if not (said.get("code") and stamp and said["code"] != stamp and self.helper_python(st)):
+                return True
+            self.quit_helper(base)
+            self._feeling_proc.pop(pid, None)
+            self._feeling_why[pid] = "an older one is closing"
+            return False
         proc = self._feeling_proc.get(pid)
         if proc is not None and proc.poll() is None:
             self._feeling_why[pid] = "it is still starting"
@@ -798,8 +809,7 @@ class Speaker:
         if proc is not None and time.time() - self._feeling_at.get(pid, 0) < 300:
             self._feeling_why[pid] = "it stopped while starting - see .local/%s/server.log" % self.helper_folder(st)
             return False
-        pys = st.get("python") or []
-        py = next((self._m().CODE / x for x in (pys if isinstance(pys, list) else [pys]) if (self._m().CODE / x).exists()), None)
+        py = self.helper_python(st)
         if not py or not st.get("script"):
             self._feeling_why[pid] = "it is not installed (see %s)" % Path(str(st.get("script") or "")).parent.as_posix()
             return False
@@ -813,6 +823,36 @@ class Speaker:
         self._feeling_at[pid] = time.time()
         self._feeling_why[pid] = "it was asleep and is starting now"
         return False
+
+    def helper_python(self, start):
+        """The helper's own Python on this PC, or None (= not installed)."""
+        pys = start.get("python") or []
+        return next((self._m().CODE / x for x in (pys if isinstance(pys, list) else [pys])
+                     if (self._m().CODE / x).exists()), None)
+
+    def helper_stamp(self, start):
+        """The code a new helper would run ("" = unknown), as its /health says it."""
+        try:
+            return hashlib.sha1((self._m().CODE / start["script"]).read_bytes()).hexdigest()[:12]
+        except (OSError, KeyError):
+            return ""
+
+    @staticmethod
+    def quit_helper(base):
+        try:
+            urllib.request.urlopen(urllib.request.Request(base + "/quit", data=b"{}", method="POST"),
+                                   timeout=2).close()
+        except Exception:                           # noqa: BLE001
+            pass                                    # already gone
+
+    def quit_helpers(self):
+        """Unload: the OmniVoice helper gives its graphics memory back too (only
+        where it is installed, so it can be started again)."""
+        for pid in (self.services().get("providers") or {}):
+            prov = self.service(pid)
+            start = ((prov.get("jobs") or {}).get("speak") or {}).get("start") or {}
+            if prov.get("kind") == "omni" and self.helper_python(start):
+                self.quit_helper((prov.get("base") or "").rstrip("/"))
 
     @staticmethod
     def helper_folder(start):

@@ -3671,7 +3671,8 @@ static SAMPLES = {
   box.textContent = "";
   this.svcPick = {};
   Object.entries(g.jobs || {}).forEach(([job, j]) => {
-    const can = Object.entries(g.providers).filter(([, p]) => job in (p.jobs || {}));
+    // "omni" speaks only its own saved voice: it is picked as a voice, not as the speaker.
+    const can = Object.entries(g.providers).filter(([, p]) => job in (p.jobs || {}) && p.kind !== "omni");
     const use = (g.use || {})[job] || [];
     const row = document.createElement("div");
     row.className = "field";

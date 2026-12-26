@@ -363,7 +363,7 @@ class Brain(FaceLink, Translator, Listener, Speaker, Faq, LocalLlm, Answerer):
                 got, why = one(pid, prov)
             except providers.Refused as e:
                 got, why = None, str(e)
-                if "429" in why:
+                if "429" in why or "(503" in why:      # used up, or no room on the card
                     rest[pid] = time.time()
             except (OSError, ValueError, KeyError, IndexError, TypeError) as e:
                 got, why = None, "%s: %s" % (e.__class__.__name__, e)
@@ -394,6 +394,7 @@ class Brain(FaceLink, Translator, Listener, Speaker, Faq, LocalLlm, Answerer):
         for pid in (reg.get("providers") or {}):
             prov = self.service(pid)
             out[pid] = {"says": prov.get("says") or pid, "free": prov.get("free") or "",
+                        "kind": prov.get("kind") or "",
                         "jobs": {j: (v.get("model") or "") for j, v in prov["jobs"].items()},
                         "needsKey": providers.needs_key(prov),
                         "hasKey": bool(self.key_for(pid)) if providers.needs_key(prov) else True,
