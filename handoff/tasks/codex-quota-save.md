@@ -1,14 +1,15 @@
 # Codex uses less quota per task
 
 <!-- header lines are written by the program (new / claim / renew / sync); add no other line or field here -->
-Owner: claude
+Owner: gemini
+Queue: auto
 Tier: normal
 Kind: project
-Conversation: ea77be21-072a-4d53-898d-263f86d0f235
-Lease-until: 2026-12-26 17:15 +0700
+Conversation: send-202612270100
+Lease-until: 2026-12-27 01:45 +0700
 Status: doing
 Waiting-for:
-Updated: 2026-12-26 16:30 +0700
+Updated: 2026-12-27 01:00 +0700
 Branch: claude/codex-quota-save
 Last commit: -
 Plan: -
@@ -59,3 +60,9 @@ Not on GitHub, so copy these if they are wanted:
 
 ## Blocked
 - nothing
+
+## Plan review
+- Round 1, codex: CHANGES
+  - `tools/limitwatch/lease_dispatch.py:734` claims and pushes before the wrapper takes the heavy-job lock. If a direct start wins that race, the wrapper exits and AI Watch tracks a job that never started. Handle a busy slot as queueing and test that contention leaves no live lease or failure count.
+  - `tools/plan_gate.py:222` tries Codex first for a Claude-authored plan when Codex is enabled. The task records a no-Codex requirement. Route this review to Gemini or a fresh Claude session.
+  - `handoff/tasks/codex-quota-save.md:52` measures wait calls and peak context. Neither establishes quota savings, and QC only checks the arguments and prompt. Compare quota used for equivalent completed work and verify that compaction actually occurs.
