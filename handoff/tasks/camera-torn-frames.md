@@ -45,5 +45,7 @@ Baseline: ecbd0bda
 2. 3 minute real-camera replay (was stopped), measure CPU cost, then PR, merge, rebuild MiceHub.exe, look at the live view.
 3. Separate asks still open: face boxes scattered and lagging on the station, detection size by camera resolution, crowd mode (1280), tracking walking people. Face_Regonize PR 15 is a draft waiting for a real-camera test.
 
+4. User asked 2026-12-26 about blur: virtual camera outputs 1280x720 (apps/camera/virtual_cam.py) and the station asks max 1280x720 (Face_Regonize CameraNode.tsx), camera gives 1920x1080. Try 1080p for both and measure sharpness and CPU. Not measured yet.
+
 ## Blocked
 - nothing
