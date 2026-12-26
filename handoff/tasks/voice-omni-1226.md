@@ -25,6 +25,11 @@ The robot's Thai voice sounds natural and answers fast, and the owner can tune i
 
 ## Doing now
 Deliver by PR, then rebuild and restart the Hub and the voice helper, set the voice in the active profile and check it live.
+Files and how each is checked:
+- apps/voice/ (page, app.js, help in four languages, lang strings, speaker.py, providers.py, spoken_form.py, tts_omni/): the voice checks, then the real page in a browser at 390, 768 and 1440 px with worst-case words.
+- config/voice_people.json, config/voice_providers.json, config/voice_styles.json: check_voice_people and check_voice_styles.
+- qc/checks/check_voice_people.py, qc/checks/check_voice_styles.py: run them.
+- docs/ (change-log entry, experiment record, system map, look record): the gate checks.
 
 ## File status
 <!-- written by tools/handoff.py sync; you write only the Change and Verification cells -->
