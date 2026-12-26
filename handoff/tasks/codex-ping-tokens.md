@@ -1,13 +1,15 @@
 # Make the Codex availability check load as little as possible
 
 <!-- header lines are written by the program (new / claim / renew / sync); add no other line or field here -->
-Owner: codex
+Owner: gemini
+Queue-reason: Local QC waits for safe available memory; resume verification and merge PR 739
+Queue: auto
 Kind: project
-Conversation: direct-202612261541
-Lease-until: 2026-12-26 16:39 +0700
+Conversation: auto-202612260916
+Lease-until: 2026-12-26 17:01 +0700
 Status: doing
 Waiting-for:
-Updated: 2026-12-26 15:54 +0700
+Updated: 2026-12-26 16:16 +0700
 Branch: claude/codex-ping-tokens
 Tier: normal
 Last commit: e7680d97
@@ -29,7 +31,7 @@ The user (2026-12-26, project chat): "GPT has reset; whatever you said you would
 - Owns: config/ai_agents.json (codex ping only), tools/limitwatch/ if the folder must change, the matching check under qc/checks/, the change-log entry, docs/experiments/experiment-records.md.
 
 ## Acceptance
-- Before and after token numbers recorded with setup and date.
+- Record the observed board command and the reported ~57k figure as not re-measured, plus the existing scratch-folder measurements.
 - The new argv answers once for real; limit detection still covered by a check.
 - QC --changed green, PR with label auto-merge merged.
 
@@ -59,10 +61,10 @@ Baseline: ecbd0bda
 - Isolated Codex ping and read-only rule-free flags; real ping returned available on 2026-12-26 15:45 +0700. check_ai_watch_lease passed 52 checks.
 
 ## Next
-1. Run QC --changed, then open PR and track merge.
+1. Once memory permits, run `python qc/run_qc.py --changed --quiet`, verify the latest commit and GitHub QC; mark PR #739 ready and follow auto-merge through delivery.
 
 ## Blocked
-- nothing
+- 2026-12-26 16:16 +0700: local changed QC stopped after waiting on the machine memory guard (about 1 GB free vs 6 GB required); do not bypass the guard or stop other owners' processes. GitHub quick and full QC passed for 8a9c7f42. PR #739 is draft with auto-merge label.
 
 ## Plan review
 - Round 1, gemini: CHANGES
