@@ -101,6 +101,9 @@ def main(argv=None):
             if gemini_guard.state(home, repo) in ("not installed", "old"):
                 print("Gemini guard: %s" % gemini_guard.install(home, repo))
             gemini_guard.write_parent(repo)
+            for who, said in gemini_guard.install_others(repo).items():
+                if said != "up to date":
+                    print("%s guard: %s" % (who, said))
         except OSError as e:
             print("Git or Gemini guard: could not be installed (%s)" % e)
     if flag.exists():

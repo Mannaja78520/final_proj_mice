@@ -33,27 +33,33 @@ def session_id():
     return n.value
 
 
-def cameras(most=4):
-    try:
-        import cv2
-    except ImportError as e:
-        return {"error": str(e)}
+def cameras():
+    """A look at each PC camera, opened by its name: a number can be the user's phone in another program's order."""
+    from gemini_guard import PHONE
+    names = camera_names()
+    if not isinstance(names, list) or not names:
+        return {"not opened": "without the camera names nothing says which one is the user's phone (%s)" % names}
     found = {}
-    for name, api in (("dshow", cv2.CAP_DSHOW), ("msmf", cv2.CAP_MSMF)):
-        for i in range(most):
-            cap = cv2.VideoCapture(i, api)
-            try:
-                if cap.isOpened():
-                    for _ in range(20):                 # first frames are often black while exposure settles
-                        ok, frame = cap.read()
-                    # a blocked camera can "open" and then deliver nothing or pure black
-                    found["%s %d" % (name, i)] = "%dx%d mean %.0f" % (frame.shape[1], frame.shape[0], frame.mean()) if ok else "opens, no picture"
-                    if ok and frame.mean() < 5:
-                        # seen on the laptop: the running hub held the camera and a second reader got black frames
-                        found["%s %d" % (name, i)] += " BLACK (in use by another program such as the MICE hub, or covered)"
-            finally:
-                cap.release()
-    return found or "none"
+    for n in names:
+        if PHONE.search(n):
+            found[n] = "a phone, not opened"
+            continue
+        try:    # 20 small grey frames: the first ones are often black while exposure settles
+            r = subprocess.run(["ffmpeg", "-hide_banner", "-loglevel", "error", "-f", "dshow", "-i", "video=" + n,
+                                "-frames:v", "20", "-vf", "scale=64:36", "-pix_fmt", "gray", "-f", "rawvideo", "-"],
+                               capture_output=True, timeout=30, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+        except (OSError, subprocess.SubprocessError) as e:
+            found[n] = "not opened: %s" % str(e)[:80]
+            continue
+        frame = r.stdout[-64 * 36:]
+        if r.returncode or len(frame) < 64 * 36:
+            found[n] = "no picture"
+            continue
+        mean = sum(frame) / len(frame)
+        found[n] = "mean %.0f" % mean
+        if mean < 5:    # seen on the laptop: the running hub held the camera and a second reader got black frames
+            found[n] += " BLACK (in use by another program such as the MICE hub, or covered)"
+    return found
 
 
 def camera_names():
@@ -72,10 +78,11 @@ def via_hub(names, base="http://127.0.0.1:8642"):
     """The same cameras as a running MICE hub sees them. A webcam the hub is already reading gives a second
     program black frames, so this is the picture to believe then. Nothing is saved."""
     got = {}
-    if not isinstance(names, list):
+    if not isinstance(names, list) or not names:
         return got
+    from gemini_guard import PHONE
     for name in names:
-        if "virtual" in name.lower():
+        if "virtual" in name.lower() or PHONE.search(name):
             continue
         try:
             import cv2

@@ -67,7 +67,7 @@ Camera viewer app.
 
 - nothing
 
-## Checks that test it (34)
+## Checks that test it (35)
 
 - `check_app_help`
 - `check_browser_leaks`
@@ -90,6 +90,7 @@ Camera viewer app.
 - `check_camera_standalone`
 - `check_camera_web`
 - `check_friend_camera_turn`
+- `check_gemini_guard`
 - `check_installer`
 - `check_login_anywhere`
 - `check_old_browser`
@@ -104,4 +105,4 @@ Camera viewer app.
 - `check_voice_import`
 - `check_web_skills`
 
-Run them: `python qc/run_qc.py --no-build check_app_help check_browser_leaks check_build_web check_cam_boards_data check_cam_caps check_cam_controls check_cam_ir check_cam_lab check_cam_liveness check_cam_panel check_cam_range_sim check_cam_uvc check_cam_viewers check_camera check_camera_hub check_camera_keep check_camera_need_login check_camera_people check_camera_standalone check_camera_web check_friend_camera_turn check_installer check_login_anywhere check_old_browser check_page_frame check_pc_camera check_rebrand check_serve_stale check_skill_packs check_studio_dialogs check_ux_audit_round2 check_virtual_cam check_voice_import check_web_skills`
+Run them: `python qc/run_qc.py --no-build check_app_help check_browser_leaks check_build_web check_cam_boards_data check_cam_caps check_cam_controls check_cam_ir check_cam_lab check_cam_liveness check_cam_panel check_cam_range_sim check_cam_uvc check_cam_viewers check_camera check_camera_hub check_camera_keep check_camera_need_login check_camera_people check_camera_standalone check_camera_web check_friend_camera_turn check_gemini_guard check_installer check_login_anywhere check_old_browser check_page_frame check_pc_camera check_rebrand check_serve_stale check_skill_packs check_studio_dialogs check_ux_audit_round2 check_virtual_cam check_voice_import check_web_skills`

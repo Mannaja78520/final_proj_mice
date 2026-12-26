@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Hooks that Gemini (Antigravity app and `agy`) cannot skip while it works on MICE.
+"""Hooks that Gemini (Antigravity app and `agy`), Claude and Codex cannot skip while they work on MICE.
 
     python tools/gemini_guard.py install | status | remove | parent (only refresh the rule files above the repo)
 
@@ -15,15 +15,19 @@ main (parent_rules below) at every task start, push, pull, install and new Gemin
   SessionStart   the short rules again, with the repo's real path (a chat in any other folder)
   PreToolUse     DENY: push to main, --no-verify, switching the git hooks off, run_qc --no-lock, gh pr merge;
                  a push in a friend's repo asks the person
-                 and a command that restarts or switches off a real machine (also for Claude: "reboot")
+                 and a command that restarts or switches off a real machine, or opens a phone's camera
                  (merge, main and hook rules are off in a Full access turn of the user's desk app)
   Stop           a turn that changed files must end with the checklist, once
+Claude and Codex (2026-12-26): both open the folder above the repo too, where no hook was set, so the rules were only
+text for them. "install" gives them the same PreToolUse judge and end_guard.py at Stop: Claude in <that folder>/.claude/
+settings.json, Codex in ~/.codex/hooks.json. Codex skips a new hook until the user trusts it once with /hooks.
 Only commands and chats about MICE are judged; on an error in here Gemini just goes on. The script is copied next to
 hooks.json, so it works whatever branch a worktree is on. tools/pc_assistant_ensure.py installs it.
 """
 import ctypes
 import json
 import os
+import posixpath
 import re
 import subprocess
 import sys
@@ -32,8 +36,8 @@ from pathlib import Path
 NAME = "mice-rules"
 FULL_JOB = "Local\\ai-full-access"
 COPY = "mice_gemini_guard.py"
-FRIENDS = re.compile(r"(^|[/ ])(Face_Regonize|All-Jao-Games|Photobooth(-run)?)([/ ]|$)", re.I)   # a folder, not a branch name
-OURS = re.compile(r"final_proj[\\/]+mice|mice_system|\b[a-z]:[\\/]+mice\b", re.I)
+FRIENDS = re.compile(r"(^|[/ ])(Face_Regonize|All-Jao-Games|Photobooth(-run|-APOE)?|APOE)([/ ]|$)", re.I)   # a folder, not a branch name
+OURS = re.compile(r"final_proj(_|[\\/]+)mice|mice_system|\b[a-z]:[\\/]+mice\b", re.I)
 SHELLS = {"cmd", "bash", "sh", "powershell", "pwsh"}
 GIT_VALUE = {"-C", "-c", "--git-dir", "--work-tree", "--namespace"}
 EDIT_TOOLS = re.compile(r"write|edit|replace|create_file|delete_file", re.I)
@@ -45,7 +49,7 @@ RULES = """MICE rules, always on. The repo is %(root)s (this project folder may 
 4. Every code change: one change-log entry (tools/changelog.py new, then build). User-facing changes require four-language Help parity.
 5. Push the branch, open the PR, label auto-merge. GitHub runs full QC and merges when green. Follow through verified delivery; do not stop at PR creation.
 6. End every turn that changed files with a block that starts with the word CHECKLIST: branch, PR link, change log, checks run with their result, what was NOT run.
-Pushing to main, --no-verify, --no-lock and gh pr merge are blocked by a hook; do not look for another way."""
+Pushing to main, --no-verify, --no-lock and gh pr merge are not allowed, also where no hook stops you; do not look for another way."""
 
 CHECKLIST = ("You changed files in this turn. Before you stop, finish the flow (checks green, change log, branch pushed, PR) or say "
              "plainly what is missing, then print the block: CHECKLIST, with branch, PR link, change log, checks run and their "
@@ -115,13 +119,73 @@ REBOOT = ("This restarts or switches off a real machine. Do not look for another
           "why, and let the user do it.")
 
 
-def claude_reboot(data):
-    """Claude's PreToolUse answer: only the reboot rule."""
-    got = judge(str((data.get("tool_input") or {}).get("command") or ""))
-    if not got or got[1] != REBOOT:
+DEVICE = r"""video=\\?["']?([^\n"'\\]{1,80})"""
+# a phone or tablet shows up in Windows as "<its name> (Windows Virtual Camera)"
+PHONE = re.compile(r"windows virtual camera|galaxy|iphone|android", re.I)
+CAMERA = ("This can wake the user's phone camera. Open the PC's own camera by its name "
+          '(ffmpeg -f dshow -i video="FHD Camera"), never by number or as the browser\'s default. '
+          "To change code that holds this text, use the edit tool.")
+
+
+def requoted(word):
+    """One word of an unquoted shell tail, quoted so that reading it again gives the same word."""
+    if not re.search(r"""[\s;|&(){}"']""", word):
+        return word
+    quote = "'" if '"' in word and "'" not in word else '"'
+    return quote + word + quote
+
+
+def phone_camera(cmd, command):
+    """True when this one command opens a camera that may be the user's phone: by number, by a phone's name, or as
+    the browser's default. A program file is not looked into: qc/checks/check_gemini_guard.py reads those in tools/."""
+    name = _name(cmd[0])
+    if not (name.startswith("py") or name in ("node", "npx", "ffmpeg", "ffplay", "agent-browser")):
+        return False
+    fed = "|" in command and name.startswith("py") and all(w.startswith("-") for w in cmd[1:])   # `... | python`
+    text = command if fed or any(w.startswith("<<") or w == "-" for w in cmd) else " ".join(cmd)
+    if text is command:
+        devices = re.findall(DEVICE, command)
+    else:                                            # word by word: the name ends at its quote or at the word's end
+        devices = [d for w, after in zip(cmd, cmd[1:] + [""])
+                   for d in (re.findall(DEVICE, w) or ([after] if w.endswith("video=") else []))]
+    if any(PHONE.search(d) for d in devices):          # the device's name only, not the file it writes
+        return True
+    if by_number(text):
+        return True
+    return "--use-fake-device" not in command and any(
+        re.search(r"\bvideo\b(?!\s*:\s*false)", ask) and "deviceId" not in ask for ask in media_asks(text))
+
+
+def media_asks(text):
+    """What each getUserMedia( ... ) call asks for: the text up to its own closing bracket."""
+    for m in re.finditer(r"getUserMedia\s*\(", text):
+        depth, end = 1, m.end()
+        while end < len(text) and depth and end - m.end() < 400:
+            depth += {"(": 1, ")": -1}.get(text[end], 0)
+            end += 1
+        yield text[m.end():end]
+
+
+def by_number(text):
+    """cv2.VideoCapture(0), or a variable with a camera API or in a loop over numbers. A path or an address is fine."""
+    return bool(re.search(r"VideoCapture\(\s*((index\s*=\s*)?-?\d+\s*[,)]|\w+\s*,\s*(cv2\.CAP_(DSHOW|MSMF|ANY)|api)\b)", text)
+                or re.search(r"VideoCapture\(\s*(\w+)\s*[,)].*\bfor\s+\1\s+in\s+range\s*\(|\bfor\s+(\w+)\s+in\s+range\s*\(.*VideoCapture\(\s*\2\s*[,)]", text, re.S))
+
+
+def tool_answer(data, codex=False):
+    """The PreToolUse answer in the form Claude and Codex share."""
+    command = str((data.get("tool_input") or {}).get("command") or "")
+    if not OURS.search("%s %s" % (data.get("cwd") or "", command)):
         return {}
-    return {"hookSpecificOutput": {"hookEventName": "PreToolUse", "permissionDecision": "deny",
-                                   "permissionDecisionReason": "MICE rule: " + REBOOT}}
+    got = judge(command, full=full_access(), folder=str(data.get("cwd") or ""))
+    if not got:
+        return {}
+    ask = got[0] == "force_ask"
+    if ask and codex:                              # Codex has no "ask": it would run the command
+        got = "deny", got[1] + " Codex cannot ask here: give the user the command to run."
+    return {"hookSpecificOutput": {"hookEventName": "PreToolUse",
+                                   "permissionDecision": "ask" if ask and not codex else "deny",
+                                   "permissionDecisionReason": "MICE rule: " + got[1]}}
 
 
 def full_access():
@@ -144,20 +208,33 @@ def full_access():
     return bool(ok and inside.value)
 
 
-def judge(command, depth=0, full=False):
+def merge_target(folder, rest):
+    """The repo a gh pr merge acts on: the folder, --repo and a PR's address. A branch or a title is not a repo."""
+    named = [after for w, after in zip(rest, rest[1:]) if w in ("-R", "--repo")]
+    named += [w for w in rest if w.startswith(("--repo=", "https://"))]
+    return " ".join(named or [folder]).replace("\\", "/")
+
+
+def judge(command, depth=0, full=False, folder=""):
     """None, or (decision, reason) for one shell line.
 
-    full: the merge, main and hook rules are off; friends' repos, the QC lock and removing guards stay."""
-    folder = ""
+    full: the merge, main and hook rules are off; friends' repos, the QC lock and removing guards stay. folder: where the line runs."""
     for cmd in words(command):
         name, rest = _name(cmd[0]), cmd[1:]
         if reboots(cmd):
             return "deny", REBOOT
+        if phone_camera(cmd, command):
+            return "deny", CAMERA
         if name in ("cd", "set-location", "pushd") and rest:
             folder = rest[-1]
         if name in SHELLS and depth < 3:
-            for w in rest:
-                got = judge(w, depth + 1, full) if " " in w else None
+            lines = [w for w in rest if " " in w]
+            for i, w in enumerate(rest):             # unquoted: cmd /c git push ...
+                if w.lower() in ("/c", "/k", "-c", "-command") and len(rest) > i + 2:
+                    lines.append(" ".join(requoted(x) for x in rest[i + 1:]))
+                    break
+            for line in lines:
+                got = judge(line, depth + 1, full, folder)
                 if got:
                     return got
         if any(w.endswith("run_qc.py") for w in cmd) and "--no-lock" in cmd:
@@ -165,6 +242,8 @@ def judge(command, depth=0, full=False):
                             "(python qc/run_qc.py --changed --quiet).")
         if any(w.endswith("git_guard.py") or w.endswith("gemini_guard.py") for w in cmd) and "remove" in cmd:
             return "deny", "The guards stay on; only the user takes them off."
+        if name == "gh" and rest[:2] == ["pr", "merge"] and FRIENDS.search(merge_target(folder, rest)):
+            return "force_ask", "This merges in a friend's repo. Only with the user's yes."
         if not full and name == "gh" and rest[:2] == ["pr", "merge"]:
             return "deny", "Do not merge by hand. Add the label auto-merge: GitHub merges when the full QC is green."
         if name != "git":
@@ -174,7 +253,11 @@ def judge(command, depth=0, full=False):
             if rest[i] in GIT_VALUE and i + 1 < len(rest):
                 if not full and "hookspath" in rest[i + 1].lower():
                     return "deny", "The git hooks stay on."
-                where += " " + rest[i + 1]
+                if rest[i] == "-C":                  # git walks there from where we stand
+                    step = rest[i + 1].replace("\\", "/")    # same answer on Windows and on the Linux checks
+                    where = posixpath.normpath(step if re.match(r"[A-Za-z]:|/", step) else posixpath.join(where.replace("\\", "/"), step))
+                else:
+                    where += " " + rest[i + 1]
                 i += 1
             i += 1
         sub, args = (rest[i] if i < len(rest) else ""), rest[i + 1:]
@@ -220,7 +303,8 @@ def answer(event, data, root):
     if not about_mice(data):
         return {}
     if event == "PreToolUse":
-        got = judge(str(((data.get("toolCall") or {}).get("args") or {}).get("CommandLine") or ""), full=full_access())
+        args = (data.get("toolCall") or {}).get("args") or {}
+        got = judge(str(args.get("CommandLine") or ""), full=full_access(), folder=str(args.get("Cwd") or data.get("cwd") or ""))
         return {"decision": got[0], "reason": "MICE rule: " + got[1]} if got else {}
     if event == "SessionStart":
         write_parent(root)
@@ -285,6 +369,73 @@ def install(home, root, repo=None):
     tmp.write_text(json.dumps(all_hooks, indent=2), encoding="utf-8")
     os.replace(tmp, book)
     return "installed"
+
+
+def book_entry(folder, root, codex=False, python=None):
+    """Our two hooks in the form Claude and Codex share. Stop goes through our copy too: when the repo is gone, python
+    itself would answer "no such file" with exit 2, which both read as "do not stop"."""
+    def call(*words):
+        line = '"%s" "%s" %s' % (python or Path(sys.executable).as_posix(), (folder / COPY).as_posix(), " ".join(words))
+        if os.name == "nt" and not codex:           # like .claude/settings.json: also works on a PC without Git Bash
+            return [{"type": "command", "shell": "powershell", "command": "& " + line.strip().replace("'", "''").replace('"', "'"), "timeout": 15}]
+        return [{"type": "command", "command": line.strip(), "timeout": 15}]
+    judge_it = call("codex" if codex else "claude")
+    return {"PreToolUse": [{"matcher": "Bash|PowerShell", "hooks": judge_it}],
+            "Stop": [{"hooks": call("stop", '"%s/tools/end_guard.py"' % Path(root).as_posix())}]}
+
+
+def python_in(hooks):
+    """The python our installed line already names, while it exists. The updater and the PC assistant run on different
+    ones; swapping them would change the line and make Codex drop the user's trust."""
+    for g in hooks.get("PreToolUse", []):
+        for h in g.get("hooks", []):
+            said = re.match(r"""(?:& )?['"]([^'"]+)['"]""", str(h.get("command")))
+            if COPY in str(h.get("command")) and said and Path(said[1]).is_file():
+                return said[1]
+    return None
+
+
+def install_book(book, root, repo=None, codex=False, tries=2):
+    """Puts our hooks in Claude's settings.json or Codex's hooks.json and keeps everything else in it.
+    Writes only what changed: Codex asks the user to trust a changed hook again."""
+    book.parent.mkdir(exist_ok=True)
+    try:
+        old = book.read_bytes() if book.is_file() else None
+        said = json.loads(old.decode("utf-8")) if old is not None else {}
+        hooks = said.setdefault("hooks", {})
+        for event, mine in book_entry(book.parent, root, codex, python_in(hooks)).items():
+            others = []
+            for g in hooks.get(event, []):          # only our own line goes: a group can hold somebody else's too
+                left = [h for h in g.get("hooks", []) if COPY not in json.dumps(h) and "end_guard.py" not in json.dumps(h)]
+                if left or not g.get("hooks"):
+                    others.append({**g, "hooks": left})
+            hooks[event] = others + mine
+    except (ValueError, AttributeError, TypeError):
+        return "cannot be read; left alone: %s" % book
+    done = "up to date"
+    for f, data in ((book.parent / COPY, source_bytes(repo)), (book, json.dumps(said, indent=2).encode())):
+        if not f.is_file() or f.read_bytes() != data:
+            tmp = f.with_suffix(".%d.tmp" % os.getpid())
+            tmp.write_bytes(data)
+            if f == book and (book.read_bytes() if book.is_file() else None) != old:
+                tmp.unlink()                        # the user or their app saved it meanwhile: start over
+                if tries:
+                    return install_book(book, root, repo, codex, tries - 1)
+                return "changed while we wrote; left alone: %s" % book
+            os.replace(tmp, f)
+            done = "installed"
+    return done
+
+
+def install_others(root, repo=None, home=None):
+    """Claude (chats opened in the folder above the repo) and Codex, when they are on this PC."""
+    home, root = home or Path.home(), main_checkout(root)   # a task folder is temporary
+    above, out = root.parent, {}
+    if (home / ".claude").is_dir() and (above / "CLAUDE.md").is_file():
+        out["Claude"] = install_book(above / ".claude" / "settings.json", root, repo)
+    if (home / ".codex").is_dir():
+        out["Codex"] = install_book(home / ".codex" / "hooks.json", root, repo, codex=True)
+    return out
 
 
 def state(home, root, repo=None):
@@ -377,21 +528,40 @@ def main(argv):
         if got:                                    # NO output = no opinion. {} reads as a refusal of the command (2026-12-04)
             print(json.dumps(got))
         return 0
-    if argv[:1] == ["reboot"]:                    # .claude/settings.json: Claude's Bash and PowerShell calls
+    if argv[:1] in (["claude"], ["codex"]):       # their Bash and PowerShell calls
         try:
-            got = claude_reboot(json.loads(sys.stdin.buffer.read().decode("utf-8") or "{}"))
-        except Exception as e:                                   # noqa: BLE001 - a broken guard must not stop Claude
+            got = tool_answer(json.loads(sys.stdin.buffer.read().decode("utf-8") or "{}"), codex=argv[0] == "codex")
+        except Exception as e:                                   # noqa: BLE001 - a broken guard must not stop them
             print("mice guard: %s" % e, file=sys.stderr)
             got = {}
         if got:
             print(json.dumps(got))
         return 0
+    if argv[:1] == ["stop"]:                       # end_guard.py from the repo, or nothing when the repo is gone
+        if len(argv) < 2 or not Path(argv[1]).is_file():
+            return 0
+        given = sys.stdin.buffer.read()
+        try:                                       # Codex's hooks file is for every project: hold only ours
+            where = str(json.loads(given.decode("utf-8") or "{}").get("cwd") or os.getcwd())
+        except (ValueError, AttributeError):
+            where = os.getcwd()
+        if not OURS.search(where) or FRIENDS.search(where.replace("\\", "/")):   # a friend's repo is never "push it"
+            return 0
+        # Read and hand on the pipes ourselves: a child with CREATE_NO_WINDOW and no pipes of its own gets a hidden
+        # console on Windows and waits there for input that never comes (2026-12-27).
+        r = subprocess.run([sys.executable, argv[1]], input=given, capture_output=True,
+                           creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+        sys.stdout.buffer.write(r.stdout)
+        sys.stderr.buffer.write(r.stderr)
+        return r.returncode
     home, root = Path.home() / ".gemini" / "config", main_root()
     what = argv[0] if argv else "status"
     if what == "parent":                           # the git hooks call this after a pull and before a push
         write_parent(root)
     elif what == "install":
         print("Gemini guard: %s" % install(home, root))
+        for who, said in install_others(root).items():
+            print("%s guard: %s" % (who, said))
         print("Rules in the folder above the repo: %s" % (", ".join(write_parent(root)) or "up to date"))
     elif what == "remove":
         book = home / "hooks.json"
