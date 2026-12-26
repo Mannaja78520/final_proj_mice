@@ -4627,3 +4627,35 @@ Setup: 10 new lines written like chat answers, fixed before the first run, 7 Eng
 - Waited 120 s for free memory; a first try gave up after 3 hours while another voice job used the card.
 - Not measured: effect on voice reply time, a second run, Claude's own token count, an AI actually continuing from the summary.
 - Verdict: not worth wiring into Prasan as is. It saves 56% of the text but loses the order of events, and it needs 4.4 GB of GPU memory next to voice.
+
+## 2026-12-26 Voice: drawn-out endings and reply time (claude)
+
+Setup: OmniVoice with its own synthetic high-pitch clip, lab laptop RTX 5070 Ti Laptop, model warm, 8 lines (greeting, teasing, normal, English words, long). Gates: median pitch 225-360 Hz with no 1 s window under 200 Hz, and the last 40 ms before padding under -40 dB; up to 4 seeds. Added length 0.45 s (0.25 s for lines under 16 characters), own silence trim keeping 0.25 s after the last sound. No person listened after this change.
+
+Failures found on the way: added length made one short greeting flip to a male pitch (118 Hz) and another squeak (388 Hz); one farewell line still cut at the end on the first seed. The gates catch all three.
+
+| lines (8 each) | held last sound, mean s | heard vs text said (2 judges) | voice s |
+| --- | --- | --- | --- |
+| before (model default trim, 32 steps) | 0.18 | 0.92 | about 1.05 |
+| added length, plain text | 0.19 | 0.92 | 1.0-1.2 |
+| stretched spelling | 0.29 | 0.87 | 1.0-1.3 |
+| stretched spelling and punctuation | 0.29 | 0.86 | 1.1-1.3 (3.4 with 3 takes) |
+| stretched spelling, 20 steps | - | 0.85 | 0.64-0.79 |
+
+The judge score squashes repeated letters. It counts English written in Latin letters as a mismatch.
+
+Reply time, 10 questions, Qwen2.5-0.5B, question text already known (speech recognition not included):
+
+| part | seconds |
+| --- | --- |
+| saved FAQ answer | about 0.01 |
+| model answer, GPU / CPU | 0.24-0.40 / 0.21-0.41 |
+| voice, 32 / 20 / 16 steps | 1.0-1.3 / 0.63-0.74 / 0.50-0.58 |
+| voice on CPU only, 16 / 8 steps | 10-14 / 5.5-7.2 |
+
+- Voice time barely depends on answer length (1.7-4.9 s of audio), so splitting into clauses would not help here.
+- At 20 and 16 steps one of the 10 real answers failed a gate on the first seed.
+- Weaker GPUs: not measured.
+- The 0.5B model answered "have you eaten" with a food shop on floor 1, which no saved answer says.
+- Not connected to the Hub. Files: `.local/voice_samples/lively-1226/` (not in git).
+
