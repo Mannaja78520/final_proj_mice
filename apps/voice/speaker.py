@@ -497,7 +497,7 @@ class Speaker:
                 if got:
                     return got, None
 
-        waits = []                                  # OmniVoice asked, not up yet
+        asked = []                                  # OmniVoice wanted for this line
 
         def one(pid, prov):
             kind = prov.get("kind")
@@ -542,8 +542,8 @@ class Speaker:
                         self.helpers_state()["off"] = False
                     elif self.helpers_state()["off"]:
                         return None, "it was unloaded"
+                    asked.append(pid)
                     if not self.feeling_ready(pid, prov):
-                        waits.append(pid)
                         return None, getattr(self, "_feeling_why", {}).get(pid) or "it is starting"
                 return self._spoken(ident_o, text, "", "",
                                     lambda: providers.omni_speak(
@@ -558,8 +558,8 @@ class Speaker:
                     mine = self.person("person:%s" % who.get("fallback"))
                     if not mine:
                         return None, "it has no stand-in for that voice"
-                if any(self._helper_loading(p) for p in waits):   # live lines too:
-                    return None, "the chosen voice is still starting"   # two models do not fit
+                if any(self._helper_alive(p) for p in asked):     # live lines too:
+                    return None, "the chosen voice holds the card"   # two models do not fit
                 if prebuild and self.helpers_state()["off"]:     # nor a stand-in's model
                     return None, "it was unloaded"
                 if not self.feeling_ready(pid, prov):
@@ -802,9 +802,11 @@ class Speaker:
                 "proc": {}, "why": {}, "at": {}})
         return state
 
-    def _helper_loading(self, pid):
-        proc = self.helpers_state()["proc"].get(pid)
-        return proc is not None and proc.poll() is None
+    def _helper_alive(self, pid):
+        """Loading or up: one we started still runs, or one found up from before."""
+        state = self.helpers_state()
+        proc = state["proc"].get(pid)
+        return proc.poll() is None if proc is not None else pid in state["up"]
 
     def helper_held(self):
         """True while an OmniVoice helper may hold graphics memory (idle unload)."""

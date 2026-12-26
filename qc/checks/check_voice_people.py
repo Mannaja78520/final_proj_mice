@@ -374,7 +374,32 @@ def _omni_off(t, brain, svc, prov, pid):
         brain._feeling_proc.pop("twice", None)
         state["up"].clear()
 
+    _omni_fails_up(t, brain, svc, pid)
     _omni_loading(t, brain, svc, prov, pid)
+
+
+def _omni_fails_up(t, brain, svc, pid):
+    """OmniVoice is up and this line fails: no second model is started beside it."""
+    real_omni, real_feel, old_tts = svc.providers.omni_speak, svc.providers.feeling_speak, dict(brain.cfg["tts"])
+    asked = []
+
+    def ready(p, v):                               # "omni" was up before the Voice started
+        asked.append(p)
+        if p == "omni":
+            brain.helpers_state()["up"][p] = v.get("base") or "x"
+        return True
+    svc.providers.omni_speak = lambda *a, **k: (None, "timed out")
+    svc.providers.feeling_speak = lambda *a, **k: (b"RIFF" + b"\x09" * 400, None)
+    try:
+        brain.cfg["tts"]["voices"] = dict(brain.cfg["tts"]["voices"], th="person:" + pid)
+        brain.feeling_ready, brain._rest = ready, {}
+        brain.say("ประโยคที่พูดไม่ทันค่ะ", "th")
+        t.eq(asked, ["omni"], "OmniVoice up but the line failed: the other voice model is not started")
+    finally:
+        svc.providers.omni_speak, svc.providers.feeling_speak = real_omni, real_feel
+        brain.cfg["tts"], brain._rest = old_tts, {}
+        brain.feeling_ready = lambda pid_, prov: False
+        brain.helpers_state()["up"].clear()
 
 
 def _omni_loading(t, brain, svc, prov, pid):
