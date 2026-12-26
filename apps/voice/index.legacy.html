@@ -2408,7 +2408,7 @@ const _VoiceApp = class _VoiceApp extends (typeof MICE !== "undefined" && MICE.A
   async profileAction(action, extra = {}) {
     var _a;
     const stat = this.$("profileStat");
-    if ((action === "select" || action === "create") && (this.profileDirty || this.sayTyped || this.sheet.some((row) => row.dirty) || this.removedRows)) {
+    if ((action === "select" || action === "create") && (this.profileDirty || this.unsavedSay() || this.sheet.some((row) => row.dirty) || this.removedRows)) {
       stat.textContent = "Save your edits first, or reload the saved character.";
       return false;
     }
@@ -2450,7 +2450,7 @@ const _VoiceApp = class _VoiceApp extends (typeof MICE !== "undefined" && MICE.A
     }
   }
   async reloadProfile() {
-    if ((this.profileDirty || this.sayTyped || this.sheet.some((row) => row.dirty) || this.removedRows) && !confirm("Reload saved values and discard the edits on this page?")) return;
+    if ((this.profileDirty || this.unsavedSay() || this.sheet.some((row) => row.dirty) || this.removedRows) && !confirm("Reload saved values and discard the edits on this page?")) return;
     await this.loadStores();
   }
   async uploadProfileAsset() {
@@ -3460,7 +3460,7 @@ const _VoiceApp = class _VoiceApp extends (typeof MICE !== "undefined" && MICE.A
     if (!box || !tiles) return;
     const one = (this.$("oneVoice") || {}).value || "";
     const mine = Object.values(this.voicesByLang || {}).flat();
-    const chosen = [one].concat(Object.values(this.langVoice || {}).map((v) => v.sel && v.sel.value));
+    const chosen = one ? [one] : Object.values(this.langVoice || {}).map((v) => v.sel && v.sel.value);
     box.hidden = !mine.some((v) => v.engine === "omni" && chosen.includes(v.name));
     tiles.textContent = "";
     if (box.hidden) return;
@@ -3491,6 +3491,9 @@ const _VoiceApp = class _VoiceApp extends (typeof MICE !== "undefined" && MICE.A
     this.sayTyped = !!draft;
     rows.textContent = "";
     (draft || (this.cfg.say || {})[lang] || []).forEach((pair) => this.addSayWord(pair));
+  }
+  unsavedSay() {
+    return this.sayTyped || Object.keys(this.sayDrafts || {}).length > 0;
   }
   sayRowPairs() {
     return [...this.$("sayRows").children].map((row) => [...row.querySelectorAll("input")].map((i) => i.value.trim()));
@@ -3581,6 +3584,7 @@ const _VoiceApp = class _VoiceApp extends (typeof MICE !== "undefined" && MICE.A
       b.type = "button";
       b.textContent = "▶ Try";
       b.onclick = () => this.tryVoice(lang, sel.value || "");
+      sel.onchange = () => this.fillQuality();
       f.appendChild(lab);
       f.appendChild(sel);
       f.appendChild(b);
@@ -3595,6 +3599,7 @@ const _VoiceApp = class _VoiceApp extends (typeof MICE !== "undefined" && MICE.A
       s.disabled = b.disabled = on;
       f.classList.toggle("off", on);
     });
+    this.fillQuality();
     const note = this.$("voiceNote");
     const sc = this.scenarioList().find((x) => (x.name || "") === (this.cfg.scenario || ""));
     if (note) {

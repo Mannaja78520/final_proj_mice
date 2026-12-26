@@ -543,8 +543,7 @@ class Speaker:
                     elif self.helpers_state()["off"]:
                         return None, "it was unloaded"
                     if not self.feeling_ready(pid, prov):
-                        if prebuild:
-                            waits.append(pid)
+                        waits.append(pid)
                         return None, getattr(self, "_feeling_why", {}).get(pid) or "it is starting"
                 return self._spoken(ident_o, text, "", "",
                                     lambda: providers.omni_speak(
@@ -559,7 +558,7 @@ class Speaker:
                     mine = self.person("person:%s" % who.get("fallback"))
                     if not mine:
                         return None, "it has no stand-in for that voice"
-                if prebuild and any(self._helper_loading(p) for p in waits):
+                if any(self._helper_loading(p) for p in waits):   # live lines too:
                     return None, "the chosen voice is still starting"   # two models do not fit
                 if prebuild and self.helpers_state()["off"]:     # nor a stand-in's model
                     return None, "it was unloaded"
@@ -804,7 +803,7 @@ class Speaker:
         return state
 
     def _helper_loading(self, pid):
-        proc = getattr(self, "_feeling_proc", {}).get(pid)
+        proc = self.helpers_state()["proc"].get(pid)
         return proc is not None and proc.poll() is None
 
     def helper_held(self):
@@ -907,7 +906,7 @@ class Speaker:
                 prov = self.service(pid)
                 start = ((prov.get("jobs") or {}).get("speak") or {}).get("start") or {}
                 if prov.get("kind") == "omni" and self.helper_python(start):
-                    proc = getattr(self, "_feeling_proc", {}).pop(pid, None)
+                    proc = state["proc"].pop(pid, None)
                     if not self.quit_helper((prov.get("base") or "").rstrip("/")) \
                             and proc is not None and proc.poll() is None:
                         proc.terminate()        # still loading: it cannot be asked yet

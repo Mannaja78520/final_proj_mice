@@ -2103,7 +2103,7 @@ static langName(code){
   async profileAction(action, extra = {}){
     const stat = this.$("profileStat");
     if ((action === "select" || action === "create") &&
-        (this.profileDirty || this.sayTyped || this.sheet.some(row => row.dirty) || this.removedRows)) {
+        (this.profileDirty || this.unsavedSay() || this.sheet.some(row => row.dirty) || this.removedRows)) {
       stat.textContent = "Save your edits first, or reload the saved character."; return false;
     }
     if (this.convActive || this.mvBtn || this.$("speakingNow")?.hidden === false) {
@@ -2135,7 +2135,7 @@ static langName(code){
   }
 
   async reloadProfile(){
-    if ((this.profileDirty || this.sayTyped || this.sheet.some(row => row.dirty) || this.removedRows) &&
+    if ((this.profileDirty || this.unsavedSay() || this.sheet.some(row => row.dirty) || this.removedRows) &&
         !confirm("Reload saved values and discard the edits on this page?")) return;
     await this.loadStores();
   }
@@ -3051,7 +3051,8 @@ static SAMPLES = {
   if (!box || !tiles) return;
   const one = (this.$("oneVoice") || {}).value || "";
   const mine = Object.values(this.voicesByLang || {}).flat();
-  const chosen = [one].concat(Object.values(this.langVoice || {}).map(v => v.sel && v.sel.value));
+  const chosen = one ? [one]
+    : Object.values(this.langVoice || {}).map(v => v.sel && v.sel.value);
   box.hidden = !mine.some(v => v.engine === "omni" && chosen.includes(v.name));
   tiles.textContent = "";
   if (box.hidden) return;
@@ -3080,6 +3081,8 @@ static SAMPLES = {
   rows.textContent = "";
   (draft || ((this.cfg.say || {})[lang]) || []).forEach(pair => this.addSayWord(pair));
 }
+
+  unsavedSay(){ return this.sayTyped || Object.keys(this.sayDrafts || {}).length > 0; }
 
   sayRowPairs(){
   return [...this.$("sayRows").children].map(row =>
@@ -3157,6 +3160,7 @@ static SAMPLES = {
     const b = document.createElement("button");
     b.type = "button"; b.textContent = "▶ Try";
     b.onclick = () => this.tryVoice(lang, sel.value || "");
+    sel.onchange = () => this.fillQuality();
     f.appendChild(lab); f.appendChild(sel); f.appendChild(b);
     box.appendChild(f);
     this.langVoice[lang] = {sel, f, b};
@@ -3170,6 +3174,7 @@ static SAMPLES = {
     s.disabled = b.disabled = on;
     f.classList.toggle("off", on);
   });
+  this.fillQuality();
   // A scenario with a voice of its own wins over this tab: say so here, or
   // a change on this tab seems to do nothing.
   const note = this.$("voiceNote");

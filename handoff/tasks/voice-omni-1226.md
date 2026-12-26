@@ -2,13 +2,14 @@
 
 <!-- header lines are written by the program (new / claim / renew / sync); add no other line or field here -->
 Owner: claude
+ETA: 2026-12-27 02:30-03:45
 Tier: hard
 Kind: project
 Conversation:
 Lease-until: 2026-12-27 02:35 +0700
 Status: doing
 Waiting-for:
-Updated: 2026-12-27 01:05 +0700
+Updated: 2026-12-27 01:06 +0700
 Branch: claude/voice-omni-provider-1226
 Last commit: 706db284
 Plan: -

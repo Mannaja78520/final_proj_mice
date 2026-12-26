@@ -394,6 +394,9 @@ def _omni_loading(t, brain, svc, prov, pid):
     brain.helper_python = early.helper_python = lambda start: "python"
     brain.service = early.service = lambda p: quiet if p == "omni" else real_service(p)
     try:
+        other = copy.copy(brain)
+        other.__dict__.pop("_feeling_proc", None)
+        other.helper_python, other.service = early.helper_python, early.service
         ready(brain, "omni", quiet)
         ready(early, "omni", quiet)
         t.eq(len(started), 1, "a copy of the brain made earlier does not start a second helper")
@@ -402,6 +405,15 @@ def _omni_loading(t, brain, svc, prov, pid):
         early.feeling_ready = lambda p, v: asked.append(p) or ready(early, p, v)
         early.say("คำตอบระหว่างกำลังโหลดค่ะ", "th", prebuild=True)
         t.eq(asked, ["omni"], "a line made ahead does not load a second voice model meanwhile")
+        del asked[:]
+        early.say("คำตอบสดระหว่างกำลังโหลดค่ะ", "th")
+        t.eq(asked, ["omni"], "nor does a live line")
+        stopped = []
+        Loading.terminate = lambda self: stopped.append(1)
+        other.quit_helpers()
+        t.eq(stopped, [1], "unload from another copy stops a helper still loading")
+        other.helpers_state()["off"] = False
+        ready(brain, "omni", quiet)
         dead.append(1)
         ready(brain, "omni", quiet)
         t.ok(not brain.helper_held(), "a helper that stopped holds nothing", brain.helpers_state()["up"])
