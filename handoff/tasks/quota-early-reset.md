@@ -1,19 +1,19 @@
 # Notice an early quota reset and resume waiting work, for every AI
 
 <!-- header lines are written by the program (new / claim / renew / sync); add no other line or field here -->
-Owner: codex
+Owner:
 Late: missed 2026-12-26 17:15-18:15: Resumed after the computer move. CI and independent review timing is unknown.
 ETA: unknown
 Queue: auto
 Kind: project
 Conversation: send-202612270051
-Lease-until: 2026-12-27 01:49 +0700
+Lease-until:
 Status: doing
 Waiting-for:
-Updated: 2026-12-27 01:12 +0700
+Updated: 2026-12-27 01:29 +0700
 Branch: claude/quota-early-reset
 Tier: hard
-Last commit: 3dce0a8d
+Last commit: 67e6643d
 Plan: -
 
 ## Goal
@@ -27,6 +27,8 @@ User 2026-12-26 (project chat): Codex quota came back before the announced time;
 - 2026-12-27, user (resume brief): keep PR #744 a draft with `auto-merge` while AI Watch obtains final independent review and marks it ready. Keep the scope and no-logon-start decision.
 
 ## Doing now
+Writer verification is complete. AI Watch owns the independent diff review and merge follow-up when this worker exits.
+
 Merge current `origin/main` to include the independently delivered Codex ping isolation. In `qc/checks/check_auto_dispatch.py`, clarify the new test comment that the system map reads as the motion PASS command. Check the generated map, review the updated plan, and verify the combined tree.
 
 Act on plan review round 2: make `tools/limitwatch/burn.py` identify the exact depleting windows, carry them through completion and one-shot, anchor contradiction backoff in the pinger, and keep the watcher alive for confirmed quota denials stored as availability. Use `qc/checks/check_ai_completion.py`, `qc/checks/check_ai_watch_lease.py` and `qc/checks/check_ai_failover.py` to prove these regressions.
@@ -51,28 +53,28 @@ Keep `qc/checks/check_handoff_live.py` offline by stubbing its quota reader. Rer
 
 ## File status
 <!-- written by tools/handoff.py sync; you write only the Change and Verification cells -->
-Baseline: e174c922
+Baseline: 22230eda
 
 | File | Change | State | Verification | Commit |
 | --- | --- | --- | --- | --- |
-| `config/ai_agents.json` | configure quota probe and fallback cadence | modified | not run | ee9b03ee |
-| `docs/CHANGELOG.md` | generated change log | modified | not run | 77e1e1da |
-| `docs/changelog/entries/2026-12-26-quota-early-reset.md` | log the fix | added | not run | 77e1e1da |
-| `qc/checks/check_ai_completion.py` | verify forecasts carry only depleting windows | modified | not run | 3dce0a8d |
-| `qc/checks/check_ai_failover.py` | verify stopped-watcher send, receipt and watcher liveness | modified | not run | 3dce0a8d |
-| `qc/checks/check_ai_watch.py` | verify interrupted read-only request report | modified | not run | ee9b03ee |
-| `qc/checks/check_ai_watch_lease.py` | verify watcher recovery and fallback cadence | modified | not run | 3dce0a8d |
-| `qc/checks/check_auto_dispatch.py` | stale/fresh waiting-work dispatch for all four providers; clarify comment | modified | system-map failure 51985542604; rerun pending | 77e1e1da |
-| `qc/checks/check_handoff_live.py` | keep the saved-state board fixture offline | modified | not run | uncommitted |
-| `tools/handoff.py` | use quota recovery during send | modified | not run | ee9b03ee |
-| `tools/handoff_live.py` | show recovered provider in board | modified | not run | ee9b03ee |
-| `tools/limitwatch/burn.py` | identify the windows that are running out | modified | not run | 3dce0a8d |
-| `tools/limitwatch/completion.py` | adopt sender proof and hold only the depleting quota windows | modified | not run | 3dce0a8d |
-| `tools/limitwatch/failover.py` | record limit observation time | modified | not run | ee9b03ee |
-| `tools/limitwatch/one_shot.py` | keep the exact forecast windows in one-shot rounds | modified | not run | 3dce0a8d |
-| `tools/limitwatch/pinger.py` | keep the latest denial for freshness and the first for retry timing | modified | not run | 3dce0a8d |
-| `tools/limitwatch/quota.py` | read live Codex quota without a model turn | modified | not run | 6c70eed4 |
-| `tools/limitwatch/watcher.py` | reconcile limits, retain confirmed quota waits and report read-only quota failures | modified | not run | 3dce0a8d |
+| `config/ai_agents.json` | configure quota probe and fallback cadence | modified | changed QC and GitHub full QC at `67e6643d` | ee9b03ee |
+| `docs/CHANGELOG.md` | generated change log | modified | changelog validation and changed QC at `67e6643d` | 77e1e1da |
+| `docs/changelog/entries/2026-12-26-quota-early-reset.md` | log the fix | added | changelog validation and changed QC at `67e6643d` | 77e1e1da |
+| `qc/checks/check_ai_completion.py` | verify forecasts carry only depleting windows | modified | changed QC and GitHub full QC at `67e6643d` | 3dce0a8d |
+| `qc/checks/check_ai_failover.py` | verify stopped-watcher send, receipt and watcher liveness | modified | changed QC and GitHub full QC at `67e6643d`; fresh/stale sabotage at `77e1e1da` | 3dce0a8d |
+| `qc/checks/check_ai_watch.py` | verify interrupted read-only request report | modified | changed QC and GitHub full QC at `67e6643d` | ee9b03ee |
+| `qc/checks/check_ai_watch_lease.py` | verify watcher recovery and fallback cadence | modified | changed QC and GitHub full QC at `67e6643d` | 3dce0a8d |
+| `qc/checks/check_auto_dispatch.py` | stale/fresh waiting-work dispatch for all four providers; clarify comment | modified | changed QC and GitHub full QC at `67e6643d`; fresh/stale sabotage at `77e1e1da` | 77e1e1da |
+| `qc/checks/check_handoff_live.py` | keep the saved-state board fixture offline | modified | changed QC and GitHub full QC at `67e6643d` | 12c906b2 |
+| `tools/handoff.py` | use quota recovery during send | modified | changed QC and GitHub full QC at `67e6643d` | ee9b03ee |
+| `tools/handoff_live.py` | show recovered provider in board | modified | changed QC and GitHub full QC at `67e6643d` | ee9b03ee |
+| `tools/limitwatch/burn.py` | identify the windows that are running out | modified | changed QC and GitHub full QC at `67e6643d` | 3dce0a8d |
+| `tools/limitwatch/completion.py` | adopt sender proof and hold only the depleting quota windows | modified | changed QC and GitHub full QC at `67e6643d` | 3dce0a8d |
+| `tools/limitwatch/failover.py` | record limit observation time | modified | changed QC and GitHub full QC at `67e6643d` | ee9b03ee |
+| `tools/limitwatch/one_shot.py` | keep the exact forecast windows in one-shot rounds | modified | changed QC and GitHub full QC at `67e6643d` | 3dce0a8d |
+| `tools/limitwatch/pinger.py` | keep the latest denial for freshness and the first for retry timing | modified | changed QC and GitHub full QC at `67e6643d` | 3dce0a8d |
+| `tools/limitwatch/quota.py` | read live Codex quota without a model turn | modified | changed QC and GitHub full QC at `67e6643d`; live Codex account RPC | 6c70eed4 |
+| `tools/limitwatch/watcher.py` | reconcile limits, retain confirmed quota waits and report read-only quota failures | modified | changed QC and GitHub full QC at `67e6643d` | 3dce0a8d |
 
 ## Facts found
 - tools/limitwatch/pinger.py:99 ready() is False while state["limited"] is in the future; 114-116 a known reset waits for unavailable_recheck.
@@ -97,8 +99,11 @@ Baseline: e174c922
 
 - Main advanced to `22230eda` through PR #742 while local QC waited. Integrated it by retaining both imports in `completion.py`: the upstream heavy-slot deferral and this task's quota marking. Rerun QC on the combined tree.
 
+- 2026-12-27: combined source `67e6643d` passed local `python qc/run_qc.py --changed --quiet --jobs 2` with **2,740 passed, 0 failed**. The saved-state board, token-budget and fake Codex dispatch checks all passed with the corrected fixture and standard Windows temp data. GitHub `quick-qc` and [full-qc 51988713950](https://github.com/Mannaja78520/final_proj_mice/actions/runs/51988713950) passed on the same source. PR #744 is still draft with `auto-merge`. No controlled live resets were triggered.
+
 ## Next
-1. Resolve Gemini plan review round 2, verify the new cases, and rerun changed QC. Update draft PR #744 with the evidence and `auto-merge`; AI Watch reviews the exact final diff and marks it ready. Follow GitHub QC and merge.
+1. AI Watch follows draft PR #744 with `auto-merge`. Start the independent review when the managed writing process exits and mark ready only on approval.
+2. Verify both GitHub QC gates for the released head and confirm the squash merge. Archive the result and clear the `stall-cases` dependency once merge is evidenced.
 
 ## Blocked
 - Shutdown, reboot, an explicit stop or a killed watcher can leave work waiting until AI Watch starts again. No quota polls execute during sleep.
