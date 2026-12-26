@@ -494,7 +494,13 @@ def main(argv):
     if argv[:1] == ["stop"]:                       # end_guard.py from the repo, or nothing when the repo is gone
         if len(argv) < 2 or not Path(argv[1]).is_file():
             return 0
-        return subprocess.run([sys.executable, argv[1]], creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0)).returncode
+        # Read and hand on the pipes ourselves: a child with CREATE_NO_WINDOW and no pipes of its own gets a hidden
+        # console on Windows and waits there for input that never comes (2026-12-27).
+        r = subprocess.run([sys.executable, argv[1]], input=sys.stdin.buffer.read(), capture_output=True,
+                           creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+        sys.stdout.buffer.write(r.stdout)
+        sys.stderr.buffer.write(r.stderr)
+        return r.returncode
     home, root = Path.home() / ".gemini" / "config", main_root()
     what = argv[0] if argv else "status"
     if what == "parent":                           # the git hooks call this after a pull and before a push

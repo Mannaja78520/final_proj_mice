@@ -187,7 +187,7 @@ def run(t):
         other.write_text("x")
         cfg = person / ".codex" / "hooks.json"
         kept = cfg.read_text()
-        cfg.write_text(kept.replace(Path(sys.executable).as_posix(), other.as_posix()))
+        cfg.write_bytes(kept.replace(Path(sys.executable).as_posix(), other.as_posix()).encode())  # same line ends as installed
         t.eq(G.install_others(above / "mice_system", home=person)["Codex"], "up to date", "the python in an installed line is kept")
         other.unlink()
         t.eq((G.install_others(above / "mice_system", home=person)["Codex"], cfg.read_text()), ("installed", kept), "one that is gone is replaced")
