@@ -42,6 +42,8 @@ Baseline: ecbd0bda
 | `handoff/tasks/codex-ping-tokens.md` | task | done | not run | this checkpoint |
 
 ## Facts found
+- 2026-12-26 15:37 +0700: baseline repo-folder ping (`gpt-6-luna`, prompt `ok`) followed repo instructions and launched a board command; stopped before completion. No rollout token_count was recorded. Do not repeat with unrestricted tools. Git worktree remained clean.
+- 2026-12-26 15:38 +0700: empty temporary folder, `--ignore-user-config --ignore-rules --sandbox read-only`, same model and prompt: answered once; rollout token_count input 12274, cached 6272, output 15. This is not a completed repo-folder baseline.
 - config/ai_agents.json codex "ping": codex exec --skip-git-repo-check -m {cheap_model} -c model_reasoning_effort=low {prompt}.
 - 2026-12-26 one call from an empty scratch folder, gpt-6-luna: input 15150 (cached 11520), output 5. Not yet measured from the repo folder.
 
@@ -49,7 +51,7 @@ Baseline: ecbd0bda
 - nothing yet
 
 ## Next
-1. Step 1 of the plan.
+1. Find a safe way to measure the repo-folder baseline without letting the ping execute project work; then test and implement isolated ping cwd, verify limit detection and deliver.
 
 ## Blocked
 - nothing
