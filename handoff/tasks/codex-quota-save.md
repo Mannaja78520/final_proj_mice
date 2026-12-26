@@ -51,5 +51,11 @@ For this handoff file itself, Commit may be `this checkpoint`.>
 2. python qc/run_qc.py --changed --quiet, push, mark the draft PR ready, add label auto-merge.
 3. After the next real Codex job, count the waiting calls and the largest context again.
 
+## Before leaving the old computer (2026-12-26)
+Not on GitHub, so copy these if they are wanted:
+- The project folder E:/final_proj as a whole (uncommitted files in the main checkout and worktrees, _out, .local, local data).
+- The user's .claude and .codex folders (memory and chat history).
+- AI Watch is OFF. Turn it on by hand on the new computer.
+
 ## Blocked
 - nothing
