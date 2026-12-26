@@ -5,10 +5,10 @@ Owner: claude
 Tier: hard
 Kind: project
 Conversation:
-Lease-until:
+Lease-until: 2026-12-27 02:35 +0700
 Status: doing
 Waiting-for:
-Updated: 2026-12-26 16:55 +0700
+Updated: 2026-12-27 01:05 +0700
 Branch: claude/voice-omni-provider-1226
 Last commit: 706db284
 Plan: -
