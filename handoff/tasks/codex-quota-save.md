@@ -47,6 +47,7 @@ For this handoff file itself, Commit may be `this checkpoint`.>
 - Code and tests written; related AI checks passed locally (43 and 418 cases).
 
 ## Next
+0. 2026-12-26 16:45: user is moving computers. Branch pushed with a PR (auto-merge); if it is not merged, check its CI.
 1. After the next real Codex job, count the waiting calls and the largest context again.
 
 ## Blocked
