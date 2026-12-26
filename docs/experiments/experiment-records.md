@@ -4691,3 +4691,10 @@ Facts: 10 statements true at the end of the summarised part (finished items, ope
 - Fixed for this input with Qwen3.5-9B and two passes: no finished work reported as still to do.
 - Not wired into Prasan: 26 minutes on CPU is too slow to run while handing off.
 - Not measured: GPU time and memory for these runs (about 3.4 GB was free; the 9B file alone is 5.7 GB), RAM use, a second run, a second chat, an AI actually continuing from the notes.
+
+
+## 2026-12-26 Codex availability ping context
+
+- Setup: gpt-6-luna, prompt `ok`; repo-folder baseline launched a board command and was stopped before completion. No rollout token count was recorded. The token thread reported about 57k tokens; this figure was not re-measured.
+- Empty temporary folder with `--ignore-user-config --ignore-rules --sandbox read-only`: answered once; rollout token_count input 12,274, cached 6,272, output 15. A separate empty-folder call recorded input 15,150, cached 11,520, output 5; its exact flags were not recorded.
+- Verdict: isolated folder avoids the observed repo-instruction behavior; a measured before/after reduction cannot be established from these runs.

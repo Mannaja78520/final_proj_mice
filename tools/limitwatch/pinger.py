@@ -11,6 +11,7 @@ import datetime as dt
 import os
 import shutil
 import subprocess
+import tempfile
 from pathlib import Path
 
 UTC = dt.timezone.utc
@@ -131,7 +132,14 @@ class AgentPinger:
         if not self.registry.enabled(agent_id):
             return None
         argv = self.registry.format_argv(agent_id, "ping", prompt=self.registry.prompt("ping"))
-        rc, output = self._run(argv)
+        try:
+            if self.registry.get(agent_id).get("ping", {}).get("isolated_cwd"):
+                with tempfile.TemporaryDirectory(prefix="ai-ping-", ignore_cleanup_errors=True) as cwd:
+                    rc, output = self._run(argv, cwd)
+            else:
+                rc, output = self._run(argv)
+        except OSError as e:
+            rc, output = -1, str(e)
         limited = self.registry.is_limit(agent_id, output)
         reset = self.clock.parse(output, now) if limited else None
         prev = self.state["availability"].get(agent_id, {}).get("status")
@@ -194,14 +202,14 @@ class AgentPinger:
         tries = int(old.get("tries", 0)) + 1 if old.get("status") == "unknown" else 1
         return {"status": "unknown", "unavailable_until": None, "last_ping": _iso(now), "tries": tries, "reason": reason}
 
-    def _run(self, argv):
+    def _run(self, argv, cwd=None):
         if argv and self.popen_fn is subprocess.Popen:
             resolved = _resolve_exe(argv[0])
             if not resolved:
                 return -1, NOT_FOUND
             argv = [resolved] + list(argv[1:])
         kwargs = {
-            "cwd": str(self.repo_root),
+            "cwd": str(cwd or self.repo_root),
             "stdin": subprocess.DEVNULL,
             "stdout": subprocess.PIPE,
             "stderr": subprocess.PIPE,

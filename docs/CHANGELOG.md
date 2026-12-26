@@ -48,6 +48,11 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Method:* fixed DONE/OPEN headings, a second merge pass and bigger local models on CPU; docs only, nothing wired in.
   - *Numbers:* Qwen3.5-9B two-pass 10/10 facts, 0 stale lines, 1,573 s on CPU; see docs/experiments/experiment-records.md.
   - *By:* 2026-12-26 16:22 claude - Record the local chat summary retry: methods and bigger models
+- Reduce Codex availability ping context — `ai-watch`
+  - *Problem:* Codex availability pings loaded project instructions and could run repository commands.
+  - *Method:* Run Codex pings in a temporary empty folder with rules and user config ignored.
+  - *Numbers:* Prior scratch-folder result and baseline finding are recorded in docs/experiments/experiment-records.md.
+  - *By:* 2026-12-26 15:44 codex - Reduce Codex availability ping context
 
 ## 2026-12-25
 
