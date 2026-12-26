@@ -31,7 +31,7 @@ The change grew past the short plan above, so the plan was written out per file 
 | `tools/pc_assistant_ensure.py`, `tools/installer/steps.py` | a new PC gets the guard without a hand step | `check_pc_assistant_ensure`; new-PC install not run |
 | `tools/boot_probe.py` | the probe never opens a phone camera | `check_gemini_guard` |
 | `docs/ai_rules/start_here.md`, `docs/ai_rules/brief_style.md` | three rules: root cause, cameras in tests, report every finding | `build_ai_rules.py` drift check |
-| `tools/shared_rules/friend_rules.md`, `tools/shared_rules/prasan_AGENTS.md` | the same three rules for the other repos | `share_rules.py confirm` |
+| `tools/shared_rules/friend_rules.md`, `tools/shared_rules/prasan_AGENTS.md` | the same three rules for the other repos; `tools/shared_rules/checked.txt` holds the confirmed hash | `share_rules.py confirm` |
 | `qc/checks/check_gemini_guard.py` | proves the above, on Linux and Windows command forms | broken on purpose, then fixed |
 
 Next: merge origin/main, QC, PR.
