@@ -30,6 +30,10 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Method:* 10 new lines, one take each, read back by two speech-to-text models.
   - *Numbers:* current voice 6/10 lines and 2.0 s; OmniVoice with its own synthetic voice 8/10 and about 1.1 s; see docs/experiments/experiment-records.md.
   - *By:* 2026-12-26 02:53 claude - Record: how well live Thai speech works on new sentences
+- Claude and Codex are held by the same guard as Gemini, and no test may wake a phone camera — `tools`
+  - *Problem:* only Gemini was held by the guard; for Claude and Codex the rules were text, and a test opened the user's phone camera.
+  - *Method:* the same judge as a hook for all three, camera opens by number or phone name refused, and three new rules (root cause, cameras in tests, report every finding).
+  - *By:* 2026-12-26 15:51 claude - Claude and Codex are held by the same guard as Gemini, and no test may wake a phone camera
 - QC no longer reruns a selection that already passed on the same files — `docs`
   - *Problem:* the same QC selection was often run again with no file changed, costing only time.
   - *Method:* a green run remembers which checks passed on exactly these files (6 h); --again forces a run; the full suite never skips.
@@ -61,6 +65,11 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
 
 **Fixed**
 
+- PC camera: a passing grey bar is painted over — `camera`
+  - *Problem:* the PC webcam now and then hands over a picture with a flat grey bar across it.
+  - *Method:* the Hub finds the grey lines and fills them from the picture shown just before.
+  - *Numbers:* FHD webcam, 20 s recording: 80 of 600 pictures had a bar before, 1 after; about 15 ms of work per picture.
+  - *By:* 2026-12-26 16:45 claude - PC camera: a passing grey bar is painted over
 - Resume queued AI work when provider quota returns early — `ai-watch`
   - *Problem:* A saved quota limit kept eligible work waiting after the provider quota had recovered.
   - *Method:* AI Watch and handoff use quota read after the limit to make the provider eligible again. Codex refreshes an exhausted rollout via the live quota probe, and a newer successful quota observation supersedes the older rollout during a probe outage.
