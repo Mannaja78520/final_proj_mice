@@ -1,0 +1,109 @@
+{
+ "taken": "2026-12-26T14:59:55+07:00",
+ "screens": {
+  "apps/voice/app.js": "fd9170395bc77200",
+  "apps/voice/help/en.html": "bbcd89e374b9ceb0",
+  "apps/voice/help/ja.html": "a5eb6b7f0fb98624",
+  "apps/voice/help/th.html": "e8a9f19c30475af0",
+  "apps/voice/help/zh.html": "2aace15d005d9fc6",
+  "apps/voice/index.html": "9aa38a512b809571",
+  "apps/voice/index.template.html": "eeb0d95d4170c220",
+  "apps/voice/style.css": "871cc3f745062594"
+ },
+ "shots": [
+  {
+   "name": "p1-phone",
+   "page": "/app/voice/index.html|wait:3000|eval:(async()=>{const s=document.getElementById('settings');s.classList.remove('mg-off');s.hidden=false;voiceApp.showTab('voice');await new Promise(r=>setTimeout(r,800));const v=voiceApp.langVoice.th.sel;v.value='person:nong';v.dispatchEvent(new Event('change'));voiceApp.fillQuality();document.getElementById('sayWords').open=true;voiceApp.addSayWord(['MICE','ไมซ์']);voiceApp.addSayWord(['APOE','เอ-พี-โอ-อี'])})()|wait:1200",
+   "w": 390,
+   "sha": "d3e91b6d2caae36b",
+   "overflow": false,
+   "blank": false,
+   "errors": []
+  },
+  {
+   "name": "p1-desk",
+   "page": "/app/voice/index.html|wait:3000|eval:(async()=>{const s=document.getElementById('settings');s.classList.remove('mg-off');s.hidden=false;voiceApp.showTab('voice');await new Promise(r=>setTimeout(r,800));const v=voiceApp.langVoice.th.sel;v.value='person:nong';v.dispatchEvent(new Event('change'));voiceApp.fillQuality();document.getElementById('sayWords').open=true;voiceApp.addSayWord(['MICE','ไมซ์']);voiceApp.addSayWord(['APOE','เอ-พี-โอ-อี'])})()|wait:1200",
+   "w": 1280,
+   "sha": "cf39a9c461126b7e",
+   "overflow": false,
+   "blank": false,
+   "errors": []
+  },
+  {
+   "name": "p2-phone",
+   "page": "/api/help/apps/voice/th.html",
+   "w": 390,
+   "sha": "7724afd47bd6a15b",
+   "overflow": false,
+   "blank": false,
+   "errors": []
+  },
+  {
+   "name": "p2-desk",
+   "page": "/api/help/apps/voice/th.html",
+   "w": 1280,
+   "sha": "d85562884fbb441a",
+   "overflow": false,
+   "blank": false,
+   "errors": []
+  },
+  {
+   "name": "p3-phone",
+   "page": "/api/help/apps/voice/en.html",
+   "w": 390,
+   "sha": "f7c2db94d09b959e",
+   "overflow": false,
+   "blank": false,
+   "errors": []
+  },
+  {
+   "name": "p3-desk",
+   "page": "/api/help/apps/voice/en.html",
+   "w": 1280,
+   "sha": "af084cb95b1b6a76",
+   "overflow": false,
+   "blank": false,
+   "errors": []
+  },
+  {
+   "name": "p4-phone",
+   "page": "/api/help/apps/voice/ja.html",
+   "w": 390,
+   "sha": "c234699ea2548bb7",
+   "overflow": false,
+   "blank": false,
+   "errors": []
+  },
+  {
+   "name": "p4-desk",
+   "page": "/api/help/apps/voice/ja.html",
+   "w": 1280,
+   "sha": "0a57b7c92c64280a",
+   "overflow": false,
+   "blank": false,
+   "errors": []
+  },
+  {
+   "name": "p5-phone",
+   "page": "/api/help/apps/voice/zh.html",
+   "w": 390,
+   "sha": "b45ac906fede666f",
+   "overflow": false,
+   "blank": false,
+   "errors": []
+  },
+  {
+   "name": "p5-desk",
+   "page": "/api/help/apps/voice/zh.html",
+   "w": 1280,
+   "sha": "c4d7f795b1425fa3",
+   "overflow": false,
+   "blank": false,
+   "errors": []
+  }
+ ],
+ "machine": [],
+ "answers": {},
+ "look": null,
+ "rounds": 0
+}

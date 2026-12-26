@@ -714,13 +714,16 @@ class Speaker:
 
     def style_extra(self, key):
         """A key a character's snapshot may predate (`featured`, `speeds`,
-        A45-29): the character's own voice_styles, else the shipped one."""
+        A45-29): the character's own voice_styles, else the shipped one.
+        `speeds` adds up: a speed shipped later must show on an old snapshot
+        too, and the character's own entry of the same name still wins."""
         got = self.styles().get(key)
-        if got is None:
+        if got is None or key == "speeds":
             try:
-                got = (registry.load(self._m().CODE / "config" / "voice_styles.json") or {}).get(key)
+                shipped = (registry.load(self._m().CODE / "config" / "voice_styles.json") or {}).get(key)
             except (OSError, ValueError):
-                got = None
+                shipped = None
+            got = {**(shipped or {}), **(got or {})} if key == "speeds" else shipped
         return got
 
     def style_choice(self, style=None):
