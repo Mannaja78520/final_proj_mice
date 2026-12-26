@@ -1,13 +1,13 @@
 # PC camera grey bars are painted over
 
 <!-- header lines are written by the program (new / claim / renew / sync); add no other line or field here -->
-Owner:
+Owner: claude
 Kind: project
 Conversation:
-Lease-until:
+Lease-until: 2026-12-27 02:48 +0700
 Status: doing
 Waiting-for:
-Updated: 2026-12-26 16:54 +0700
+Updated: 2026-12-27 02:03 +0700
 Branch: claude/cam-grey-frames-1226
 Last commit: -
 Plan: -
