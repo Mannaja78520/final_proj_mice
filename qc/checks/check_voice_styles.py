@@ -248,7 +248,7 @@ def _feeling(t, brain, svc, tmp):
         again = svc.Brain.feeling_ready(brain, "feeling", prov)
         t.ok(not again and len(started) == 1, "and not started twice while it loads")
         job["start"] = dict(job["start"], python=[str(tmp / "no-such-python.exe")])
-        brain._feeling_proc = {}
+        brain._feeling_proc, brain._feeling_at = {}, {}
         svc.Brain.feeling_ready(brain, "feeling", prov)
         t.ok("not installed" in brain._feeling_why.get("feeling", ""),
              "not installed says how to install it", brain._feeling_why)

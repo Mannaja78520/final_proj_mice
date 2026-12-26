@@ -95,6 +95,23 @@
                                    "env": {"HF_HOME": ".local/tts_spark/hf"},
                                    "waitSeconds": 60}}}
     },
+    // The robot's own voice (user 2026-12-26, picked by ear). Used only by a
+    // saved voice with "engine": "omni"; never part of the shared speak chain.
+    "omni": {
+      "says": "OmniVoice (this PC)", "kind": "omni",
+      "base": "http://127.0.0.1:8780",
+      "free": "Free and offline on this PC's graphics card (about 3.5 GB). Under 1 s a line, then instant from the cache. Not for commercial use (model licence CC BY-NC).",
+      "jobs": {"speak": {"styles": "none", "languages": ["th"], "timeoutSeconds": 20,
+                         // 12 steps: 0.4 s a line, as clear to speech-to-text as
+                         // 32 steps (docs/experiments/experiment-records.md, 2026-12-26).
+                         "tune": {"steps": 12},
+                         "start": {"python": [".local/tts_omni/venv/Scripts/python.exe",
+                                              ".local/tts_omni/venv/bin/python"],
+                                   "script": "apps/voice/tts_omni/server.py",
+                                   "args": ["--port", "8780"],
+                                   "env": {"HF_HOME": ".local/tts_omni/hf"},
+                                   "waitSeconds": 90}}}
+    },
     "gemini": {
       "says": "Google Gemini (AI Studio)", "kind": "gemini",
       "base": "https://generativelanguage.googleapis.com/v1beta",

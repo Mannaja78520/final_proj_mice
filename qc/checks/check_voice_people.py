@@ -76,11 +76,20 @@ def _data(t, brain):
     people = brain.people().get("people") or {}
     t.ok({p.get("gender") for p in people.values()} >= {"female", "male"},
          "there are saved voices for women AND men", sorted(people))
+    # An OmniVoice voice copies a clip: no speaker numbers, but a stand-in
+    # voice of the same gender that has them.
+    def numbered(p):
+        return len(p.get("speaker") or []) == 32 and all(isinstance(v, int) for v in p.get("speaker") or [])
+
+    def whole(p):
+        if p.get("engine") != "omni":
+            return numbered(p)
+        stand = people.get(p.get("fallback")) or {}
+        return numbered(stand) and stand.get("gender") == p.get("gender")
     bad = [k for k, p in people.items()
-           if p.get("gender") not in ("female", "male") or len(p.get("speaker") or []) != 32
-           or not all(isinstance(v, int) for v in p.get("speaker") or [])
+           if p.get("gender") not in ("female", "male") or not whole(p)
            or "Neural" not in str(p.get("backup") or "") or not p.get("languages")]
-    t.ok(not bad, "every saved voice has a gender, 32 speaker tokens, a backup voice and its languages", bad)
+    t.ok(not bad, "every saved voice has a gender, a way to speak, a backup voice and its languages", bad)
     rows = brain.voices_by_lang().get("th") or []
     own = [r for r in rows if r.get("own")]
     t.ok(len(own) == len([p for p in people.values() if "th" in p["languages"]])
@@ -120,7 +129,7 @@ def _say(t, brain, svc):
              and abs(told[-1][2] - 1.2) < 1e-9,
              "the line reaches the feeling voice with that speaker, its gender and the speed as tempo",
              (why, told[-1:]))
-        other = next(k for k in people if k != pid)
+        other = next(k for k, p in people.items() if k != pid and p.get("engine") != "omni")
         brain.cfg["tts"]["voices"]["th"] = "person:" + other
         b, _ = brain.say("สวัสดีครับ", "th")
         t.ok(b and b != a, "another saved voice is another sound, never the first one's cache")
@@ -136,6 +145,7 @@ def _say(t, brain, svc):
         svc.providers.feeling_speak = real
         brain.feeling_ready = lambda pid_, prov: False
         brain.cfg["tts"]["voices"]["th"] = "th-TH-PremwadeeNeural"
+    _omni(t, brain, svc)
     prov = _load("mice_voice_providers_people", "apps/voice/providers.py")
     sent = {}
     prov._call = lambda url, body=None, **k: sent.update(body) or b"RIFF" + b"\0" * 200
@@ -144,6 +154,41 @@ def _say(t, brain, svc):
     t.ok(sent.get("speaker") == [1] * 32 and sent.get("gender") == "male"
          and sent.get("tune") == {"tailMs": 450, "tempo": 1.2},
          "the speaker, gender and tempo go to the server with the line", sent)
+
+
+def _omni(t, brain, svc):
+    """User 2026-12-26: the most natural voice is the default; without it the
+    stand-in speaks."""
+    people = brain.people()["people"]
+    pid = next(k for k, p in people.items() if p.get("engine") == "omni")
+    who = brain.person("person:" + pid)
+    t.eq(brain.speak_order("", who)[:2], ["omni", "feeling"],
+         "its own helper goes first, then the feeling voice with the stand-in")
+    real_omni, real_feel = svc.providers.omni_speak, svc.providers.feeling_speak
+    said, stood = [], []
+    svc.providers.omni_speak = (lambda prov, key, job, text, lang, voice, timeout, style="", tempo=1.0, steps=None:
+                                said.append((text, tempo, steps)) or (b"RIFF" + b"\x07" * 400, None))
+    svc.providers.feeling_speak = (lambda prov, key, job, text, lang, voice, timeout, style="", emotion="",
+                                   person=None, tempo=1.0:
+                                   stood.append(person and person.get("speaker")) or (b"RIFF" + b"\x08" * 400, None))
+    old_say, old_tts = brain.cfg.get("say"), dict(brain.cfg["tts"])
+    try:
+        brain.cfg["tts"]["voices"]["th"] = "person:" + pid
+        brain.cfg["tts"]["rate"], brain.cfg["tts"]["omniSteps"] = "+40%", 20
+        brain.cfg["say"] = {"th": {"เอไอ": "เอ ไอ"}}
+        brain.feeling_ready = lambda pid_, prov: True
+        a, why = brain.say("หุ่นเอไอค่ะ", "th")
+        t.ok(a and said and "เอ ไอ" in said[-1][0] and abs(said[-1][1] - 1.4) < 1e-9 and said[-1][2] == 20,
+             "the page's word list, speed and care reach the OmniVoice helper", (why, said[-1:]))
+        brain.feeling_ready = lambda pid_, prov: pid_ != "omni"
+        b, why = brain.say("ลาก่อนค่ะ", "th")
+        stand = people[people[pid]["fallback"]]["speaker"]
+        t.ok(b and stood and stood[-1] == stand and len(said) == 1,
+             "OmniVoice not ready: the stand-in voice says the line", (why, stood[-1:]))
+    finally:
+        svc.providers.omni_speak, svc.providers.feeling_speak = real_omni, real_feel
+        brain.cfg["say"], brain.cfg["tts"] = old_say, old_tts
+        brain.feeling_ready = lambda pid_, prov: False
 
 
 def _agree(t, brain):

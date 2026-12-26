@@ -2997,6 +2997,8 @@ static SAMPLES = {
     if (sc && sc.style) this.$("quickStat").textContent = "The event “" + sc.name
       + "” has a tone of its own, so that one is used there. Change it on Personality.";
   }
+  this.fillQuality();
+  this.fillSayWords();
   if (this.voicesReady) this.warmQuick(warm);
   if (!voices) return;
   if (!this.voicesReady) return;                 // still reading: keep "Reading the voices…"
@@ -3040,6 +3042,79 @@ static SAMPLES = {
   });
 }
 
+
+  // OmniVoice only: how many passes make one sentence (tts.omniSteps).
+  fillQuality(){
+  const box = this.$("omniQuality"), tiles = this.$("stepTiles");
+  if (!box || !tiles) return;
+  const one = (this.$("oneVoice") || {}).value || "";
+  const mine = Object.values(this.voicesByLang || {}).flat();
+  const chosen = [one].concat(Object.values(this.langVoice || {}).map(v => v.sel && v.sel.value));
+  box.hidden = !mine.some(v => v.engine === "omni" && chosen.includes(v.name));
+  tiles.textContent = "";
+  if (box.hidden) return;
+  const now = Number((this.cfg.tts || {}).omniSteps) || 12;
+  [[12, "Quick"], [20, "More care"]].forEach(([steps, label]) => this.quickTile(tiles, {
+    label, on: now === steps,
+    pick: () => { this.cfg.tts = Object.assign(this.cfg.tts || {}, {omniSteps: steps}); this.quickSave("Sound quality saved"); }}));
+}
+
+  // The character's own "say it like this" pairs (voice.json say.<language>),
+  // used before the shipped list in config/voice_say.json.
+  sayLang(){ return (this.$("quickLang") || {}).value || "th"; }
+
+  fillSayWords(){
+  const rows = this.$("sayRows");
+  if (!rows) return;
+  const lang = this.sayLang();
+  // A redraw of the tiles must not throw away words still being typed.
+  if (rows.dataset.lang === lang && this.sayTyped) return;
+  rows.dataset.lang = lang;
+  this.sayTyped = false;
+  rows.textContent = "";
+  (((this.cfg.say || {})[lang]) || []).forEach(pair => this.addSayWord(pair));
+}
+
+  addSayWord(pair){
+  const rows = this.$("sayRows");
+  const row = document.createElement("div");
+  row.className = "say-row";
+  const inputs = ["Written", "Said as"].map((label, i) => {
+    const input = document.createElement("input");
+    input.type = "text"; input.maxLength = 80;
+    input.placeholder = label; input.setAttribute("aria-label", label);
+    input.value = pair ? pair[i] : "";
+    input.oninput = () => { this.sayTyped = true; };
+    row.appendChild(input);
+    return input;
+  });
+  const button = (text, label, run) => {
+    const b = document.createElement("button");
+    b.type = "button"; b.textContent = text; b.title = label;
+    b.setAttribute("aria-label", label);
+    b.onclick = run;
+    row.appendChild(b);
+  };
+  button("▶", "Play it", () => {
+    const said = inputs[1].value.trim() || inputs[0].value.trim();
+    if (!said) return;
+    const q = this.quickBody({lang: this.sayLang()});
+    this.speak(said, q.lang, Object.assign(q.t, {agree: false}));
+  });
+  button("×", "Remove this word", () => { this.sayTyped = true; row.remove(); });
+  rows.appendChild(row);
+  if (!pair) inputs[0].focus();
+}
+
+  async saveSayWords(){
+  const pairs = [...this.$("sayRows").children].map(row =>
+    [...row.querySelectorAll("input")].map(i => i.value.trim())).filter(p => p[0] && p[1]);
+  this.cfg.say = Object.assign({}, this.cfg.say, {[this.sayLang()]: pairs});
+  if (await this.postConfig("sayStat")) {
+    this.sayTyped = false;
+    this.$("sayStat").textContent = "Saved.";
+  }
+}
 
   // One row per language: its own voice, used when no one voice is chosen.
   fillLangVoices(){
