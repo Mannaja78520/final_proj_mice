@@ -200,6 +200,14 @@ def _check_ping(t, reg, ResetClock):
         clk.advance(minutes=1)
         t.eq(checked.reconcile_quota("gemini", checked.quota_fn("gemini", clk()), clk()), False,
              "unchanged quota cannot clear a proactive burn-rate hold")
+        healthy = checked.quota_fn
+        checked.quota_fn = lambda aid, now: AgentQuota(aid, "ok", [QuotaBucket("week", 70, future)],
+            observed_at=now, live=True, model_buckets=[QuotaBucket("week (other pool)", 0, future)])
+        checked.tick()
+        checked.quota_fn = healthy
+        clk.advance(minutes=1)
+        t.eq(checked.reconcile_quota("gemini", checked.quota_fn("gemini", clk()), clk()), False,
+             "another pool hitting its limit does not discard the proactive hold")
         refilled = AgentQuota("gemini", "ok", [QuotaBucket("week", 95, future + dt.timedelta(days=7))],
                               observed_at=clk(), live=True)
         t.ok(checked.reconcile_quota("gemini", refilled, clk()) and "gemini_argon" not in wstate["limited"],
@@ -220,6 +228,18 @@ def _check_ping(t, reg, ResetClock):
         checked.tick()
         checked.adopt_recovery("codex", receipt)
         t.eq(checked.is_available("codex"), False, "a fresh denial invalidates an older launch receipt")
+
+        # an expired mark is still stored, and a later ping found the quota empty again
+        mark_limit(wstate, "claude", clk() - dt.timedelta(minutes=1), clk() - dt.timedelta(minutes=10))
+        old_receipt = [checked.limit_snapshot("claude"), dict(wstate["availability"]["claude"])]
+        wstate["availability"]["claude"] = {"status": "unavailable", "unavailable_until": future.isoformat(),
+                                            "last_ping": clk().isoformat(), "reason": "quota 0% left"}
+        between = AgentQuota("claude", "ok", [QuotaBucket("week", 70, future)], live=True,
+                             observed_at=clk() - dt.timedelta(minutes=5))
+        t.eq(checked.reconcile_quota("claude", between, clk()), False,
+             "a reading older than the newest denial cannot clear it")
+        checked.adopt_recovery("claude", old_receipt)
+        t.eq(checked.is_available("claude"), False, "a receipt older than the newest denial cannot clear it")
 
         wstate["availability"]["gemini"] = {"status": "unavailable", "reason": "program not found",
             "last_ping": clk().isoformat(), "unavailable_until": (clk() + dt.timedelta(minutes=30)).isoformat()}

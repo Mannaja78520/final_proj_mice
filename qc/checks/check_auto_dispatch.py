@@ -186,6 +186,32 @@ def run(t):
         t.ok((tasks / "active.md").read_text(encoding="utf-8").find("codex:outside") >= 0,
              "lower concurrency never stops the already active task")
 
+    # Quota is back before the announced reset: the watcher's own pass starts the waiting task, for every AI.
+    for aid in cfg["agents"]:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            tasks = root / "handoff" / "tasks"
+            tasks.mkdir(parents=True)
+            (tasks / "waiting.md").write_text(_task(tier="simple"), encoding="utf-8")
+            reg = AgentRegistry(cfg)
+            marked = now - dt.timedelta(minutes=2)
+            state = {"limited": dict.fromkeys(reg.ids(), far.isoformat()),
+                     "limit_observed_at": dict.fromkeys(reg.ids(), marked.isoformat())}
+            seen = {"at": marked - dt.timedelta(minutes=1)}
+
+            def back(agent, at):
+                return AgentQuota(agent, "ok", [QuotaBucket("5h", 90), QuotaBucket("week", 90)],
+                                  observed_at=seen["at"]) if agent == aid else None
+            pinger = AgentPinger(reg, ResetClock({}), root, state, popen_fn=popen, quota_fn=back)
+            disp = LeaseDispatcher(reg, pinger, root, state, popen_fn=popen, git_fn=git,
+                                   pid_alive_fn=lambda pid: pid in alive)
+            pinger.tick(now)
+            t.eq(disp.auto_dispatch(now), [], "a reading from before the limit keeps work waiting for " + aid)
+            seen["at"] = now
+            pinger.tick(now)
+            t.eq([x[1:3] for x in disp.auto_dispatch(now)], [("waiting", aid)],
+                 "waiting work starts on %s hours before its announced reset" % aid)
+
     with tempfile.TemporaryDirectory() as tmp:
         root = Path(tmp)
         tasks = root / "handoff" / "tasks"

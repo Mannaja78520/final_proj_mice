@@ -773,9 +773,12 @@ def _check_worktree_end_to_end(t, ai_watch, Watcher, LeaseDispatcher, AgentRegis
                     q.observed_at = marked - dt.timedelta(seconds=1)
                     return q
 
-            old = send(early.stem, "--agent", "codex", "--dry-run", quota=OldQuota())
-            t.ok("skipped codex: limited until" in old and no_start(early.stem),
-                 "a pre-limit reading cannot release a provider", old)
+            for aid in reg.ids():
+                old = send(early.stem, "--agent", aid, "--dry-run", quota=OldQuota())
+                t.ok("skipped %s: limited until" % aid in old and no_start(early.stem),
+                     "a pre-limit reading cannot release " + aid, old)
+                new = send(early.stem, "--agent", aid, "--dry-run")
+                t.ok("chosen" in new and "skipped" not in new, "send chooses %s after its early reset" % aid, new)
             ais = HL.ai_statuses(main_repo, observed, quota_reader=RealQuota())
             t.ok(all(any(line.startswith(aid + " | free |") for line in ais) for aid in reg.ids()),
                  "board recognizes early recovery for all four providers", str(ais))

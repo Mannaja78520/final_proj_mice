@@ -125,6 +125,16 @@ class AgentPinger:
         until = _t(self.state["limited"].get(agent_id))
         return bool(until and until > now and agent_id in self.state.get("limit_predictions", {}))
 
+    def _blocked_at(self, agent_id):
+        """When the block was last confirmed; None for an old state file that only kept the deadline."""
+        rec = self.state["availability"].get(agent_id, {})
+        pinged = _t(rec.get("last_ping"))
+        if agent_id not in self.state["limited"]:
+            return pinged
+        marked = _t(self.state.get("limit_observed_at", {}).get(agent_id))
+        # an expired mark may still be stored when a later ping found the quota empty again
+        return max(marked, pinged) if marked and pinged and rec.get("status") == "unavailable" else marked
+
     def reconcile_quota(self, agent_id, quota, now):
         if not self.registry.enabled(agent_id) or not self.has_limit(agent_id, now):
             return False
@@ -137,9 +147,7 @@ class AgentPinger:
         rec = self.state["availability"].get(agent_id, {})
         if rec.get("reason") == NOT_FOUND:
             return False
-        marked = _t(self.state.get("limit_observed_at", {}).get(agent_id))
-        if agent_id not in self.state["limited"]:
-            marked = _t(rec.get("last_ping"))
+        marked = self._blocked_at(agent_id)
         if marked is None:
             # Legacy state has a deadline but no observation time. Only a new
             # live observation in this pass can prove it wrong.
@@ -181,11 +189,8 @@ class AgentPinger:
             self.state.get("limit_predictions", {}).pop(marked, None)
 
     def limit_snapshot(self, agent_id):
-        until = self.state["limited"].get(agent_id)
-        marked = self.state.get("limit_observed_at", {}).get(agent_id)
-        if not until:
-            marked = self.state["availability"].get(agent_id, {}).get("last_ping")
-        return [until, marked, agent_id in self.state.get("limit_predictions", {})]
+        marked = self._blocked_at(agent_id)
+        return [self.state["limited"].get(agent_id), marked and _iso(marked), agent_id in self.state.get("limit_predictions", {})]
 
     def adopt_recovery(self, agent_id, proof):
         snapshot, recovery = proof
@@ -231,6 +236,9 @@ class AgentPinger:
                 if (quota and quota.live and quota.observed_at == now
                         and (quota.status == "blocked" or any(b.left_percent <= self.registry.min_left_percent
                              for b in quota.recovery_buckets if not b.is_expired(now)))):
+                    if self._predicted_hold(aid, now):
+                        self.state["limit_observed_at"][aid] = _iso(now)
+                        continue  # keep the forecast windows even if another pool is depleted
                     rec = self.state["availability"].get(aid, {})
                     deadlines = (_t(self.state["limited"].get(aid)), _t(rec.get("unavailable_until")))
                     until = max((t for t in deadlines if t and t > now),
