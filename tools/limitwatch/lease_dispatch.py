@@ -27,7 +27,7 @@ from . import one_shot, owner_proof, share  # noqa: E402
 from . import token_budget as TB  # noqa: E402
 from .calibration import QuotaCalibrator  # noqa: E402
 from .completion import CompletionTracker  # noqa: E402
-from .direct_gate import PASS_ENV, pass_for  # noqa: E402
+from .direct_gate import PASS_ENV, heavy_busy, one_at_a_time, pass_for  # noqa: E402
 from .failover import FailoverPolicy  # noqa: E402
 from .jobs import NO_WINDOW, pid_alive, session_running  # noqa: E402
 from .pinger import _resolve_exe  # noqa: E402
@@ -837,6 +837,10 @@ class LeaseDispatcher:
             # Merged work uses no AI, and `release` refuses it: its lease must not block others.
             if task.live(now) and not self.is_done(task, copy):
                 active[name] = task.f.get("Tier") or self.task_tier(task)
+        if one_at_a_time(agent, tier) and (
+            any(one_at_a_time(agent, held) for held in active.values()) or heavy_busy(agent, tier)
+        ):
+            return False
         quota = (quotas or {}).get(agent)
         if check_round and not self.round_fits(agent, tier, quota, now):
             return False

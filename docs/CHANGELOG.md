@@ -52,6 +52,11 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Method:* fixed DONE/OPEN headings, a second merge pass and bigger local models on CPU; docs only, nothing wired in.
   - *Numbers:* Qwen3.5-9B two-pass 10/10 facts, 0 stale lines, 1,573 s on CPU; see docs/experiments/experiment-records.md.
   - *By:* 2026-12-26 16:22 claude - Record the local chat summary retry: methods and bigger models
+- Codex jobs use less of the 5-hour quota — `tools`
+  - *Problem:* two Codex jobs emptied the 5-hour quota in about 75 minutes; many calls only asked whether a test had finished.
+  - *Method:* Codex is told to wait for a long command in one call, shortens its conversation at 120000 tokens, and runs one heavy job at a time.
+  - *Numbers:* before: 103 of 264 calls only waited. After: not measured yet.
+  - *By:* 2026-12-26 16:30 claude - Codex jobs use less of the 5-hour quota
 - Reduce Codex availability ping context — `ai-watch`
   - *Problem:* Codex availability pings loaded project instructions and could run repository commands.
   - *Method:* Run Codex pings in a temporary empty folder with rules and user config ignored.
