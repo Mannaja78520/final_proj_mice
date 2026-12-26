@@ -160,12 +160,17 @@ def run(t):
     t.eq(got.get("decision"), "force_ask", "Gemini too asks for a push from inside a friend's folder")
     t.eq([shared(c, cwd=apoe) for c in ("git -C E:\\final_proj\\MICE\\mice_system push origin main", "gh pr merge 12 -R owner/mice_system")],
          ["deny", "deny"], "a command that names our repo is judged as ours")
+    t.eq(shared("git -C ../mice_system push origin main", cwd=apoe), "deny", "a relative -C leaves the friend's folder")
+    t.eq(shared("""powershell -NoProfile -Command git commit -m 'fix "a (b)"' --no-verify"""), "deny",
+         "quotes inside a message do not hide what follows")
     cam = "can wake a camera, seen by review: "
     for c in ("python - <<'EOF'\nimport subprocess\nsubprocess.run('ffmpeg -f dshow -i video=\"manny (Windows Virtual Camera)\" x.png', shell=True)\nEOF",
               'agent-browser eval "navigator.mediaDevices.getUserMedia({video:true}).then(ds => ds.map(d => d.deviceId))"',
               'cmd /c ffmpeg -f dshow -i video="manny (Windows Virtual Camera)" -frames:v 1 x.png',
               'cmd /c python -c "import cv2; cv2.VideoCapture(0)"',
               "@'\nimport cv2\ncv2.VideoCapture(0)\n'@ | python -",
+              "@'\nimport cv2\ncv2.VideoCapture(0)\n'@ | python",
+              """powershell -NoProfile -Command python -c 'import cv2; print("cam (0)"); cv2.VideoCapture(0)'""",
               'python -c "import cv2; cv2.VideoCapture(-1)"', 'python -c "import cv2; cv2.VideoCapture(index=0)"',
               'python -c "import cv2; [cv2.VideoCapture(i, 700) for i in range(4)]"'):
         t.eq((G.judge(c) or ["", ""])[1], G.CAMERA, cam + c[:70])

@@ -126,13 +126,22 @@ CAMERA = ("This can wake the user's phone camera. Open the PC's own camera by it
           "To change code that holds this text, use the edit tool.")
 
 
+def requoted(word):
+    """One word of an unquoted shell tail, quoted so that reading it again gives the same word."""
+    if not re.search(r"""[\s;|&(){}"']""", word):
+        return word
+    quote = "'" if '"' in word and "'" not in word else '"'
+    return quote + word + quote
+
+
 def phone_camera(cmd, command):
     """True when this one command opens a camera that may be the user's phone: by number, by a phone's name, or as
     the browser's default. A program file is not looked into: qc/checks/check_gemini_guard.py reads those in tools/."""
     name = _name(cmd[0])
     if not (name.startswith("py") or name in ("node", "npx", "ffmpeg", "ffplay", "agent-browser")):
         return False
-    text = command if any(w.startswith("<<") or w == "-" for w in cmd) else " ".join(cmd)
+    fed = "|" in command and name.startswith("py") and all(w.startswith("-") for w in cmd[1:])   # `... | python`
+    text = command if fed or any(w.startswith("<<") or w == "-" for w in cmd) else " ".join(cmd)
     if text is command:
         devices = re.findall(DEVICE, command)
     else:                                            # word by word: the name ends at its quote or at the word's end
@@ -221,7 +230,7 @@ def judge(command, depth=0, full=False, folder=""):
             lines = [w for w in rest if " " in w]
             for i, w in enumerate(rest):             # unquoted: cmd /c git push ...
                 if w.lower() in ("/c", "/k", "-c", "-command") and len(rest) > i + 2:
-                    lines.append(" ".join('"%s"' % x if re.search(r"[\s;|&(){}]", x) else x for x in rest[i + 1:]))
+                    lines.append(" ".join(requoted(x) for x in rest[i + 1:]))
                     break
             for line in lines:
                 got = judge(line, depth + 1, full, folder)
@@ -243,8 +252,8 @@ def judge(command, depth=0, full=False, folder=""):
             if rest[i] in GIT_VALUE and i + 1 < len(rest):
                 if not full and "hookspath" in rest[i + 1].lower():
                     return "deny", "The git hooks stay on."
-                if rest[i] == "-C" and re.match(r"[A-Za-z]:|[\\/]", rest[i + 1]):
-                    where = rest[i + 1]              # an absolute path: the folder we stood in no longer counts
+                if rest[i] == "-C":                  # git walks there from where we stand
+                    where = os.path.normpath(os.path.join(where, rest[i + 1]))
                 else:
                     where += " " + rest[i + 1]
                 i += 1
@@ -418,8 +427,8 @@ def install_book(book, root, repo=None, codex=False, tries=2):
 
 def install_others(root, repo=None, home=None):
     """Claude (chats opened in the folder above the repo) and Codex, when they are on this PC."""
-    home, above = home or Path.home(), main_checkout(root).parent
-    out = {}
+    home, root = home or Path.home(), main_checkout(root)   # a task folder is temporary
+    above, out = root.parent, {}
     if (home / ".claude").is_dir() and (above / "CLAUDE.md").is_file():
         out["Claude"] = install_book(above / ".claude" / "settings.json", root, repo)
     if (home / ".codex").is_dir():
