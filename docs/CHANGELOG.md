@@ -43,6 +43,11 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Method:* one trial with Qwen3.5-4B while the GPU was idle; nothing was wired into any app.
   - *Numbers:* about 56% fewer tokens, +4.4 GB VRAM, finished work reported as not started; see docs/experiments/experiment-records.md (2026-12-26).
   - *By:* 2026-12-26 04:31 claude - Record of the local model chat summary trial
+- Reduce Codex availability ping context — `ai-watch`
+  - *Problem:* Codex availability pings loaded project instructions and could run repository commands.
+  - *Method:* Run Codex pings in a temporary empty folder with rules and user config ignored.
+  - *Numbers:* Prior scratch-folder result and baseline finding are recorded in docs/experiments/experiment-records.md.
+  - *By:* 2026-12-26 15:44 codex - Reduce Codex availability ping context
 
 ## 2026-12-25
 
