@@ -34,7 +34,20 @@ The change grew past the short plan above, so the plan was written out per file 
 | `tools/shared_rules/friend_rules.md`, `tools/shared_rules/prasan_AGENTS.md` | the same three rules for the other repos; `tools/shared_rules/checked.txt` holds the confirmed hash | `share_rules.py confirm` |
 | `qc/checks/check_gemini_guard.py` | proves the above, on Linux and Windows command forms | broken on purpose, then fixed |
 
-Next: merge origin/main, QC, PR.
+Paused 2026-12-26 16:42: the user is moving the PC. The last commit is WIP.
+
+Done in the WIP, not proven yet (`check_gemini_guard` ran over 2 minutes without an answer and was stopped; find out why first):
+- a hook line keeps the python it already names (the updater and the PC assistant use different ones; a changed line drops Codex's trust)
+- Stop goes through the installed copy (`stop` verb), so a missing repo cannot hold a chat open
+- a clone called `final_proj_mice` counts as ours
+
+Plan review round 1, answers to the rest:
+- Stop in the folder above the repo does nothing there (not a git folder). Accepted: it works once the chat moves into a worktree.
+- `remove`, uninstall: no removal of the Claude and Codex hooks. Auto mode refused that step; the user decides. A left-over line is harmless now.
+- `status` does not show Claude and Codex yet: add it (read-only).
+- (a) (b) (c) in review round 2 wait for the user. Codex runs none of these hooks until the user trusts them.
+
+Next, in order: `PYTHONPATH=main_python python .local/t.py check_gemini_guard` (or the check through run_qc), `python tools/plan_gate.py review rules-enforce-1226 --by claude` (round 2 of 2), merge origin/main, `--changed` QC (last run 2815 passed, 1 failed: the plan check), PR with auto-merge, `python tools/share_rules.py run --now`, `python tools/gemini_guard.py install`, report to the user.
 
 ## File status
 <!-- written by tools/handoff.py sync; you write only the Change and Verification cells -->
@@ -97,3 +110,12 @@ how the path is written; (c) reading `core.hooksPath` is refused like changing i
 Fixed: the probe's second driver (msmf has no names, so it is not opened any more), a `$` in the PowerShell path,
 a list called range_files. Not fixed, too unlikely: an output file called video=iphone..., an unrelated hook that
 names end_guard.py as its log file, a device name with the quotes in its middle. (a) (b) (c) wait for the user's choice.
+
+## Plan review
+- Round 1, gemini: CHANGES
+  - `tools/gemini_guard.py:402` + `tools/end_guard.py:19-21`: `install_others` wires `end_guard.py` as `Stop` for chats opened above the repo (`E:/final_proj/MICE`), which is not a git repo, so `git -C cwd symbolic-ref` returns `""` and `Stop` silently never fires there; `qc/checks/check_gemini_guard.py:176-186` never executes `Stop`.
+  - `tools/gemini_guard.py:488-496`: `install` adds Claude and Codex hooks plus `mice_gemini_guard.py`, but `remove` and `status` only handle Gemini, leaving Claude and Codex hooks orphaned with no CLI cleanup or status check.
+  - `tools/installer/steps.py:1028` + `uninstall.ps1`: `Launchers.run` writes global `~/.codex/hooks.json` pointing to `sys.executable` and `<root>/MICE_system/tools/end_guard.py` without recording it in `c.manifest` or removing it in `uninstall.ps1`, leaving Codex broken globally after MICE uninstall.
+  - `tools/gemini_guard.py:396,421`: `book_entry` embeds `Path(sys.executable)` and `install_book` compares raw bytes, so alternating `pc_assistant_ensure.py` (system `python`) and `Update MICE.bat` (`.local/venv/Scripts/python.exe`) rewrites `~/.codex/hooks.json` and revokes Codex `/hooks` trust.
+  - `tools/gemini_guard.py:37,155` + `.claude/settings.json:28`: `OURS` (`final_proj[\\/]+mice|mice_system|\b[a-z]:[\\/]+mice\b`) does not match a plain clone of `final_proj_mice`, causing `.claude/settings.json`'s hook to return `{}` and skip all checks.
+  - `handoff/tasks/rules-enforce-1226.md:40,95-99`: plan goes straight to merge/PR while open user-choice items (a) global Codex `Stop` writing `.git/end_guard_asked` and MICE `handoff.py` instructions in non-MICE repos and (b) Codex blocked on friend repos remain unresolved.

@@ -182,13 +182,34 @@ def run(t):
         got = json.loads(before)
         t.ok(got["model"] == "m" and [h["matcher"] for h in got["hooks"]["PreToolUse"]] == ["Edit", "Bash|PowerShell"]
              and json.dumps(got["hooks"]["Stop"]).count("end_guard.py") == 1 and "save_session.py" in json.dumps(got["hooks"]["Stop"]) and book.read_bytes() == before, "other settings are kept", got)
-        for who, cfg in (("claude", book), ("codex", person / ".codex" / "hooks.json")):
-            hook = json.loads(cfg.read_text())["hooks"]["PreToolUse"][-1]["hooks"][0]
+        # another python that exists stays in the line: a changed line makes Codex drop the user's trust
+        other = Path(tmp) / "python.exe"
+        other.write_text("x")
+        cfg = person / ".codex" / "hooks.json"
+        kept = cfg.read_text()
+        cfg.write_text(kept.replace(Path(sys.executable).as_posix(), other.as_posix()))
+        t.eq(G.install_others(above / "mice_system", home=person)["Codex"], "up to date", "the python in an installed line is kept")
+        other.unlink()
+        t.eq((G.install_others(above / "mice_system", home=person)["Codex"], cfg.read_text()), ("installed", kept), "one that is gone is replaced")
+
+        def as_program(hook):
             line = hook["command"]
             if hook.get("shell") == "powershell":
-                line = ["powershell", "-NoProfile", "-Command", line]
-            elif sys.platform != "win32":
-                line = shlex.split(line)
+                return ["powershell", "-NoProfile", "-Command", line]
+            return line if sys.platform == "win32" else shlex.split(line)
+        guard = above / "mice_system" / "tools" / "end_guard.py"
+        for who, cfg in (("claude", book), ("codex", person / ".codex" / "hooks.json")):
+            line = as_program(json.loads(cfg.read_text())["hooks"]["Stop"][-1]["hooks"][0])
+
+            def stop():
+                r = subprocess.run(line, input=b'{"cwd": "here"}', capture_output=True, timeout=30, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+                return r.returncode, r.stdout.decode().strip()
+            t.eq(stop(), (0, ""), "%s may stop when the repo is gone" % who)
+            guard.parent.mkdir(exist_ok=True)
+            guard.write_text("import json, sys\nprint(json.load(sys.stdin)['cwd'])\n")
+            t.eq(stop(), (0, "here"), "%s's Stop hook reaches end_guard.py" % who)
+            guard.unlink()
+            line = as_program(json.loads(cfg.read_text())["hooks"]["PreToolUse"][-1]["hooks"][0])
             for command, want in (("git push origin main", "deny"), ("git status", None)):
                 r = subprocess.run(line, input=json.dumps({"cwd": str(above).replace("MICE", "mice_system"), "tool_input": {"command": command}}).encode(),
                                    capture_output=True, timeout=30, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
@@ -209,6 +230,7 @@ def run(t):
             return json.loads(r.stdout) if r.stdout.strip() else None
         t.eq(call("PreToolUse", "git push origin HEAD:main").get("decision"), "deny", "the installed copy denies it as a program")
         t.eq(call("PreToolUse", "git push origin HEAD:main", cwd="C:\\MICE").get("decision"), "deny", "and in C:\\MICE on the other PCs")
+        t.eq(call("PreToolUse", "git push origin HEAD:main", cwd="D:\\work\\final_proj_mice").get("decision"), "deny", "and in a clone with the name GitHub gives it")
         if sys.platform == "win32":
             data = json.dumps({"cwd": "e:\\final_proj\\mice", "workspacePaths": [],
                                "toolCall": {"args": {"CommandLine": "gh pr merge 12"}}}).encode()

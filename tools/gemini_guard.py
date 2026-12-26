@@ -36,7 +36,7 @@ NAME = "mice-rules"
 FULL_JOB = "Local\\ai-full-access"
 COPY = "mice_gemini_guard.py"
 FRIENDS = re.compile(r"(^|[/ ])(Face_Regonize|All-Jao-Games|Photobooth(-run|-APOE)?|APOE)([/ ]|$)", re.I)   # a folder, not a branch name
-OURS = re.compile(r"final_proj[\\/]+mice|mice_system|\b[a-z]:[\\/]+mice\b", re.I)
+OURS = re.compile(r"final_proj(_|[\\/]+)mice|mice_system|\b[a-z]:[\\/]+mice\b", re.I)
 SHELLS = {"cmd", "bash", "sh", "powershell", "pwsh"}
 GIT_VALUE = {"-C", "-c", "--git-dir", "--work-tree", "--namespace"}
 EDIT_TOOLS = re.compile(r"write|edit|replace|create_file|delete_file", re.I)
@@ -331,16 +331,28 @@ def install(home, root, repo=None):
     return "installed"
 
 
-def book_entry(folder, root, codex=False):
-    """Our two hooks in the form Claude and Codex share."""
+def book_entry(folder, root, codex=False, python=None):
+    """Our two hooks in the form Claude and Codex share. Stop goes through our copy too: when the repo is gone, python
+    itself would answer "no such file" with exit 2, which both read as "do not stop"."""
     def call(*words):
-        line = '"%s" "%s" %s' % (Path(sys.executable).as_posix(), words[0], " ".join(words[1:]))
+        line = '"%s" "%s" %s' % (python or Path(sys.executable).as_posix(), (folder / COPY).as_posix(), " ".join(words))
         if os.name == "nt" and not codex:           # like .claude/settings.json: also works on a PC without Git Bash
             return [{"type": "command", "shell": "powershell", "command": "& " + line.strip().replace("'", "''").replace('"', "'"), "timeout": 15}]
         return [{"type": "command", "command": line.strip(), "timeout": 15}]
-    judge_it = call((folder / COPY).as_posix(), "codex" if codex else "claude")
+    judge_it = call("codex" if codex else "claude")
     return {"PreToolUse": [{"matcher": "Bash|PowerShell", "hooks": judge_it}],
-            "Stop": [{"hooks": call(Path(root).as_posix() + "/tools/end_guard.py")}]}
+            "Stop": [{"hooks": call("stop", '"%s/tools/end_guard.py"' % Path(root).as_posix())}]}
+
+
+def python_in(hooks):
+    """The python our installed line already names, while it exists. The updater and the PC assistant run on different
+    ones; swapping them would change the line and make Codex drop the user's trust."""
+    for g in hooks.get("PreToolUse", []):
+        for h in g.get("hooks", []):
+            said = re.match(r"""(?:& )?['"]([^'"]+)['"]""", str(h.get("command")))
+            if COPY in str(h.get("command")) and said and Path(said[1]).is_file():
+                return said[1]
+    return None
 
 
 def install_book(book, root, repo=None, codex=False):
@@ -350,7 +362,7 @@ def install_book(book, root, repo=None, codex=False):
     try:
         said = _read(book)
         hooks = said.setdefault("hooks", {})
-        for event, mine in book_entry(book.parent, root, codex).items():
+        for event, mine in book_entry(book.parent, root, codex, python_in(hooks)).items():
             others = []
             for g in hooks.get(event, []):          # only our own line goes: a group can hold somebody else's too
                 left = [h for h in g.get("hooks", []) if COPY not in json.dumps(h) and "end_guard.py" not in json.dumps(h)]
@@ -479,6 +491,10 @@ def main(argv):
         if got:
             print(json.dumps(got))
         return 0
+    if argv[:1] == ["stop"]:                       # end_guard.py from the repo, or nothing when the repo is gone
+        if len(argv) < 2 or not Path(argv[1]).is_file():
+            return 0
+        return subprocess.run([sys.executable, argv[1]], creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0)).returncode
     home, root = Path.home() / ".gemini" / "config", main_root()
     what = argv[0] if argv else "status"
     if what == "parent":                           # the git hooks call this after a pull and before a push
