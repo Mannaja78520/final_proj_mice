@@ -38,6 +38,24 @@ How the round 1 findings are handled (each has a test in check_voice_people):
 4. A take that stays without a voice or cut off is answered 422 and is not stored.
 5. A full graphics card answers 503; Voice rests the provider and the next voice speaks.
 
+## Handoff (2026-12-26, owner is moving to another computer)
+Branch `claude/voice-omni-provider-1226`, PR 740 (draft, no auto-merge label).
+
+Done: OmniVoice provider as default with fallback, tuning on the Voice page, Help in four languages, change log, experiment record. Code review round 3 (7 findings) fixed with tests. Picture review answered.
+
+Left, in order:
+1. Independent code re-review of the 7 fixes (Codex, or Gemini) until approved.
+2. PR ready, add label `auto-merge`, watch GitHub CI until merged.
+3. Provision the helper on the PC that runs the Hub (`apps/voice/tts_omni/README.md`): Python venv, model cache, reference clip and its text under `.local/tts_omni/`.
+4. Rebuild MiceHub.exe, restart Hub and voice service, set the Thai voice to `person:nong` in the active profile, check one live line.
+5. Follow-up: retake the Help illustration pictures; translate the older English labels on the Voice page.
+
+NOT live yet: the running Hub and voice service still use main, and the active profile still names `person:thai-woman-3`.
+
+Only on the old PC (not in git): the OmniVoice venv, model weights and reference clip (trial folder on the D: drive), listening samples under `.local/voice_samples/`, other voice models and recordings, voice profiles. Copy these before wiping it. The weights can be downloaded again; the recordings cannot.
+
+How natural the voice sounds has not been judged by a person on the newest samples.
+
 ## File status
 <!-- written by tools/handoff.py sync; you write only the Change and Verification cells -->
 Baseline: ecbd0bda

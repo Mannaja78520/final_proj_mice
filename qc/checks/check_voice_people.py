@@ -26,6 +26,8 @@ import json
 import re
 import shutil
 import tempfile
+import urllib.error
+import urllib.request
 import wave
 from pathlib import Path
 
@@ -261,6 +263,25 @@ def _omni_safe(t, brain, svc):
             codes.append(422 if "(422" in str(e) else str(e))
     t.eq(codes, [422, 422, 200], "a cut-off or wrong-voice take is refused; a small pause is still sent")
 
+    for name, value in (("Origin", "http://evil.example"), ("Sec-Fetch-Mode", "no-cors"),
+                        ("Host", "evil.example")):
+        req = urllib.request.Request(base + "/quit", data=b"{}", method="POST", headers={name: value})
+        try:
+            urllib.request.urlopen(req, timeout=5).close()
+            got = 200
+        except urllib.error.HTTPError as e:
+            got = e.code
+        t.ok(got == 403 and th.is_alive(), "a web page cannot reach the helper (%s)" % name, got)
+
+    takes = [["cut"], ["hole"], ["voice"], ["cut"]]
+    real_faults, tried = srv.faults, iter(takes)
+    srv.faults = lambda *a: next(tried)
+    try:
+        _x, worst, _n = srv.best_take(lambda seed, extra: np.zeros(10), "ลองค่ะ", 200.0, 1)
+    finally:
+        srv.faults = real_faults
+    t.eq(worst, ["hole"], "a take that can be repaired is kept over a cut-off one")
+
     gap = np.zeros(int(0.4 * srv.RATE), dtype="float32")
     tone = 0.5 * np.sin(np.arange(srv.RATE // 2) * 0.05).astype("float32")
     split = np.concatenate([tone, gap, tone])
@@ -352,6 +373,45 @@ def _omni_off(t, brain, svc, prov, pid):
         del brain.helper_python
         brain._feeling_proc.pop("twice", None)
         state["up"].clear()
+
+    _omni_loading(t, brain, svc, prov, pid)
+
+
+def _omni_loading(t, brain, svc, prov, pid):
+    """While the OmniVoice helper is loading, and after it died."""
+    import copy
+    ready, started, dead = type(brain).feeling_ready, [], []
+
+    class Loading:
+        def poll(self):
+            return 1 if dead else None
+
+    quiet = dict(prov, base="http://127.0.0.1:9", kind="omni")
+    early = copy.copy(brain)                       # the watcher copies before any start
+    real_popen, real_python = svc.subprocess.Popen, brain.helper_python
+    real_service, old_tts = brain.service, dict(brain.cfg["tts"])
+    svc.subprocess.Popen = lambda *a, **k: started.append(1) or Loading()
+    brain.helper_python = early.helper_python = lambda start: "python"
+    brain.service = early.service = lambda p: quiet if p == "omni" else real_service(p)
+    try:
+        ready(brain, "omni", quiet)
+        ready(early, "omni", quiet)
+        t.eq(len(started), 1, "a copy of the brain made earlier does not start a second helper")
+        brain.cfg["tts"]["voices"] = dict(brain.cfg["tts"]["voices"], th="person:" + pid)
+        asked = []
+        early.feeling_ready = lambda p, v: asked.append(p) or ready(early, p, v)
+        early.say("คำตอบระหว่างกำลังโหลดค่ะ", "th", prebuild=True)
+        t.eq(asked, ["omni"], "a line made ahead does not load a second voice model meanwhile")
+        dead.append(1)
+        ready(brain, "omni", quiet)
+        t.ok(not brain.helper_held(), "a helper that stopped holds nothing", brain.helpers_state()["up"])
+    finally:
+        svc.subprocess.Popen = real_popen
+        del brain.helper_python
+        brain.service, brain.cfg["tts"] = real_service, old_tts
+        for part in ("proc", "why", "at"):
+            brain.helpers_state()[part].pop("omni", None)
+        brain.helpers_state()["up"].clear()
 
 
 def _agree(t, brain):

@@ -497,6 +497,8 @@ class Speaker:
                 if got:
                     return got, None
 
+        waits = []                                  # OmniVoice asked, not up yet
+
         def one(pid, prov):
             kind = prov.get("kind")
             if prebuild and not keep and prov.get("prebuild") is False:
@@ -541,6 +543,8 @@ class Speaker:
                     elif self.helpers_state()["off"]:
                         return None, "it was unloaded"
                     if not self.feeling_ready(pid, prov):
+                        if prebuild:
+                            waits.append(pid)
                         return None, getattr(self, "_feeling_why", {}).get(pid) or "it is starting"
                 return self._spoken(ident_o, text, "", "",
                                     lambda: providers.omni_speak(
@@ -555,6 +559,8 @@ class Speaker:
                     mine = self.person("person:%s" % who.get("fallback"))
                     if not mine:
                         return None, "it has no stand-in for that voice"
+                if prebuild and any(self._helper_loading(p) for p in waits):
+                    return None, "the chosen voice is still starting"   # two models do not fit
                 if prebuild and self.helpers_state()["off"]:     # nor a stand-in's model
                     return None, "it was unloaded"
                 if not self.feeling_ready(pid, prov):
@@ -793,8 +799,13 @@ class Speaker:
         state = self.__dict__.get("_helpers")
         if state is None:
             state = self.__dict__.setdefault("_helpers", {
-                "lock": threading.Lock(), "off": False, "up": {}})
+                "lock": threading.Lock(), "off": False, "up": {},
+                "proc": {}, "why": {}, "at": {}})
         return state
+
+    def _helper_loading(self, pid):
+        proc = getattr(self, "_feeling_proc", {}).get(pid)
+        return proc is not None and proc.poll() is None
 
     def helper_held(self):
         """True while an OmniVoice helper may hold graphics memory (idle unload)."""
@@ -807,13 +818,19 @@ class Speaker:
         with self.helpers_state()["lock"]:     # two lines at once start one helper
             up = self._helper_ready(pid, prov)
             proc = self._feeling_proc.get(pid)
-            if prov.get("kind") == "omni" and (up or (proc is not None and proc.poll() is None)):
-                self.helpers_state()["up"][pid] = (prov.get("base") or "").rstrip("/")
+            if prov.get("kind") == "omni":
+                held = self.helpers_state()["up"]
+                if up or (proc is not None and proc.poll() is None):
+                    held[pid] = (prov.get("base") or "").rstrip("/")
+                else:
+                    held.pop(pid, None)
             return up
 
     def _helper_ready(self, pid, prov):
         if not hasattr(self, "_feeling_why"):
-            self._feeling_why, self._feeling_proc, self._feeling_at = {}, {}, {}
+            # One record for every copy: the watcher works on a copy of the brain.
+            state = self.helpers_state()
+            self._feeling_why, self._feeling_proc, self._feeling_at = state["why"], state["proc"], state["at"]
         job = (prov.get("jobs") or {}).get("speak") or {}
         base = (prov.get("base") or "").rstrip("/")
         try:

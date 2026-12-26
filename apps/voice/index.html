@@ -2353,6 +2353,7 @@ static langName(code){
   ]);
   if (!c || !c.ok) return;                 // the down-card already explains
   this.resetImport();                      // added voices belong to one character
+  this.sayTyped = false; this.sayDrafts = {};   // so do words typed and not saved
   const snapshot = profiles?.config ? profiles : c;
   this.cfg = snapshot.config;
   if (this.$("gestOn") && this.cfg.gestures) this.$("gestOn").checked = this.cfg.gestures.on !== false;
@@ -2386,7 +2387,7 @@ static langName(code){
   async profileAction(action, extra = {}){
     const stat = this.$("profileStat");
     if ((action === "select" || action === "create") &&
-        (this.profileDirty || this.sheet.some(row => row.dirty) || this.removedRows)) {
+        (this.profileDirty || this.sayTyped || this.sheet.some(row => row.dirty) || this.removedRows)) {
       stat.textContent = "Save your edits first, or reload the saved character."; return false;
     }
     if (this.convActive || this.mvBtn || this.$("speakingNow")?.hidden === false) {
@@ -2418,7 +2419,7 @@ static langName(code){
   }
 
   async reloadProfile(){
-    if ((this.profileDirty || this.sheet.some(row => row.dirty) || this.removedRows) &&
+    if ((this.profileDirty || this.sayTyped || this.sheet.some(row => row.dirty) || this.removedRows) &&
         !confirm("Reload saved values and discard the edits on this page?")) return;
     await this.loadStores();
   }
@@ -3405,11 +3406,14 @@ static SAMPLES = {
 }
 
   async saveSayWords(){
-  const pairs = this.sayRowPairs().filter(p => p[0] && p[1]);
-  this.cfg.say = Object.assign({}, this.cfg.say, {[this.sayLang()]: pairs});
+  // Words typed for another language are saved too.
+  const typed = Object.assign({}, this.sayDrafts, {[this.sayLang()]: this.sayRowPairs()});
+  const say = Object.assign({}, this.cfg.say);
+  Object.keys(typed).forEach(lang => { say[lang] = typed[lang].filter(p => p[0] && p[1]); });
+  this.cfg.say = say;
   if (await this.postConfig("sayStat")) {
     this.sayTyped = false;
-    delete (this.sayDrafts || {})[this.sayLang()];
+    this.sayDrafts = {};
     this.$("sayStat").textContent = "Saved.";
   }
 }

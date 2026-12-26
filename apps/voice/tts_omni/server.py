@@ -150,7 +150,8 @@ def best_take(make, text, voice, seed):
     for i in range(TRIES):
         x = make(seed + i, extra)
         bad = faults(x, text, voice)
-        if best is None or len(bad) < len(best[1]):
+        rank = lambda faulty: (bool(BROKEN & set(faulty)), len(faulty))
+        if best is None or rank(bad) < rank(best[1]):
             best = (x, bad)
         if not bad:
             break
@@ -229,13 +230,31 @@ class Handler(BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(body)
 
+    def _from_a_web_page(self):
+        """No password here, so a page open on this PC must not reach it: every
+        browser request carries Origin or Sec-Fetch-*, and a DNS-rebinding page
+        names its own host in Host."""
+        host = (self.headers.get("Host") or "").strip().rsplit(":", 1)[0].lower()
+        if (self.headers.get("Origin") or host not in ("", "127.0.0.1", "localhost")
+                or any(k.lower().startswith("sec-fetch-") for k in self.headers.keys())):
+            # Windows cuts the line when a reply is sent with the body unread.
+            n = self.headers.get("Content-Length") or "0"
+            self.rfile.read(min(int(n), 64 * 1024) if n.isdigit() else 0)
+            self._json({"ok": False, "error": "a web page cannot use this helper"}, 403)
+            return True
+        return False
+
     def do_GET(self):                                 # noqa: N802
+        if self._from_a_web_page():
+            return
         if self.path.rstrip("/") == "/health":
             return self._json({"ok": True, "service": "tts-omni", "device": self.S["device"],
                                "code": CODE_STAMP})
         self._json({"ok": False, "error": "unknown address"}, 404)
 
     def do_POST(self):                                # noqa: N802
+        if self._from_a_web_page():
+            return
         if self.path.rstrip("/") == "/quit":
             self._json({"ok": True})
             threading.Thread(target=self.server.shutdown, daemon=True).start()

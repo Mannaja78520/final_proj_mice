@@ -1,12 +1,12 @@
 {
- "taken": "2026-12-26T15:35:58+07:00",
+ "taken": "2026-12-26T16:33:45+07:00",
  "screens": {
-  "apps/voice/app.js": "f45c114269328689",
-  "apps/voice/help/en.html": "517df46165460f87",
-  "apps/voice/help/ja.html": "5030f1171addbbdd",
+  "apps/voice/app.js": "d22aeef0b4c68a31",
+  "apps/voice/help/en.html": "a841f500f438953a",
+  "apps/voice/help/ja.html": "16c410049a65489d",
   "apps/voice/help/th.html": "40a212b384d598a8",
-  "apps/voice/help/zh.html": "94924ed5e63be202",
-  "apps/voice/index.html": "12419076ab854251",
+  "apps/voice/help/zh.html": "3a2c0dc0ce3191bc",
+  "apps/voice/index.html": "515d3bacf5abdddb",
   "apps/voice/index.template.html": "eeb0d95d4170c220",
   "apps/voice/style.css": "87176bd44c895f98"
  },
@@ -60,7 +60,7 @@
    "name": "p3-desk",
    "page": "/api/help/apps/voice/en.html",
    "w": 1280,
-   "sha": "2f82a8f8896b40cb",
+   "sha": "1ddf5763c973b574",
    "overflow": false,
    "blank": false,
    "errors": []
@@ -96,7 +96,7 @@
    "name": "p5-desk",
    "page": "/api/help/apps/voice/zh.html",
    "w": 1280,
-   "sha": "f21de6801f5c8998",
+   "sha": "b253457edd044e74",
    "overflow": false,
    "blank": false,
    "errors": []
@@ -119,24 +119,32 @@
   "p4-desk.png: The Japanese Help page ends abruptly at the bottom edge of the first screenshot (`ポイント 1`) with the voice-setup guide missing below it, and p4-phone.png cuts off mid-word (`もう一度試しま`) at the bottom edge.": "Only the first screen is pictured for a page taller than the picture limit; the page scrolls and nothing is cut off for a reader.",
   "p1-phone.png: In the lower voice settings section, dropdown text next to `▶ ลองฟัง` (`Voice`, `อังกฤษ`, `ญี่ปุ่น`, `จีน`) is cut off mid-word (`(ด้`, `· w`, `· wom`), and the `Speed` and `Pitch` dropdowns are squeezed onto one cramped row.": "Native select boxes clip their closed label to the box width; the full name shows when opened. Pre-existing controls, not changed here.",
   "p1-desk.png: Under the Thai (`ไทย`) voice list, four US English voices (`Ava`, `Emma`, `Andrew`, `Brian`) carry a contradictory `Microsoft online · th-TH` subtitle, and the `เพิ่มเสียงจากไฟล์` bar has no arrow, button styling, or content to show that it can be opened (also in p1-phone.png).": "By design: these are multilingual Microsoft voices offered for Thai, so the line shows the Thai locale they would speak.",
-  "p1-desk.png: Tone, Speed, and Voice controls appear twice on the same screen (tiles at the top and dropdowns with a `บันทึกเสียง` button at the bottom), leaving it unclear whether top tiles save automatically or require the bottom save button (also in p1-phone.png).": "Pre-existing layout: the tiles save at once and say so; the lower dropdowns are the older per-language settings with their own save button."
+  "p1-desk.png: Tone, Speed, and Voice controls appear twice on the same screen (tiles at the top and dropdowns with a `บันทึกเสียง` button at the bottom), leaving it unclear whether top tiles save automatically or require the bottom save button (also in p1-phone.png).": "Pre-existing layout: the tiles save at once and say so; the lower dropdowns are the older per-language settings with their own save button.",
+  "p1-desk.png: Mixed English and Thai across the whole page even though \"th\" is selected—warning banner, login controls, all 8 navigation tabs, section headings (Tone, Speed, Voice, Women, Men), tile labels (\"✓ in use\", \"This PC\"), and lower form labels (Voice, Speed, Pitch, normal) remain in English (also in p1-phone.png).": "Those English labels (tabs, Tone, Speed, Voice, Women, Men, This PC, in use) are on main already; this branch does not add them and its own new strings are translated. A full Thai pass of the Voice page is a separate task.",
+  "p4-desk.png: The Japanese Help page cuts off abruptly at the bottom of the first screenshot (\"言語\" dropdown), missing all numbered steps, the voice settings section, and the rest of the guide shown in p2-desk.png, p3-desk.png, and p5-desk.png.": "p4-desk shows only the top of the long Japanese page. p3 and p5 show the rest of the same page structure, and this branch changes only the voice name word in the Japanese text.",
+  "p1-phone.png: The \"ภาษาหลัก\" dropdown near the bottom is completely blank with no visible selected language (unlike \"ไทย\" in p1-desk.png), the Voice/อังกฤษ/ญี่ปุ่น/จีน dropdowns cut off text mid-word against the arrow, and \"Pitch\" sits inline beside the Speed dropdown while \"Speed\" sits stacked above it.": "Checked p1-phone and p1-desk: the main-language box does show its value in Thai. The clipped dropdown text and the Speed/Pitch row are the existing layout from main; this branch does not change them.",
+  "p3-desk.png: Several bold headings near the bottom have an unstyled \"new\" glued directly onto the last word with no space (e.g., \"The helper starts by itselfnew\", \"Speak instead of typingnew\", \"Edit the table in Excelnew\", \"Running alone or sharing a cameranew\"), and the same glued English \"new\" appears on Thai and Chinese headings in p2-desk.png and p5-desk.png.": "The new badge is styled by the Hub help frame; these pictures show the raw Help fragment without that frame.",
+  "p3-desk.png: The embedded Voice settings screenshot is outdated—step 6 right below it tells the user to pick \"Faster\", choose \"Nong\" with \"Quick\"/\"More care\" under \"Sound quality\", and use \"Words it says wrong\", but none of those controls appear in the screenshot (also in p2-desk.png and p5-desk.png).": "True: the Help illustration picture is older than the new controls. The step text describes them. Retaking the illustration is a follow-up written in the task file.",
+  "p2-desk.png: The embedded Voice settings screenshot mixes untranslated English into Thai sentences (\"เครื่องนี้ voices (Thai) are made here on the graphics card...\"), leaves dropdown/note text in English (\"each language its own native voice\", \"edge can change only speed and pitch...\"), and p5-desk.png has the same mixed English plus Thai text (\"เป็นกันเอง (Friendly) - recommended\", \"ไทย\") inside the Chinese screenshot.": "That is the same old illustration image inside Help, not a live screen; retaking it is the follow-up in the task file.",
+  "p1-desk.png: Under Voice with \"สำหรับภาษา\" set to \"ไทย\", the English voices (Ava, Emma, Andrew, Brian - English (United States)) all display \"Microsoft online · th-TH\" underneath, contradicting \"English (United States)\" (also in p1-phone.png).": "By design and already on main: these are Microsoft multilingual voices listed under Thai because they can read Thai, and the subtitle names the language they are speaking.",
+  "p3-desk.png: The Point 1 screenshot misspells the button label as \"Open Reconize\" (same \"Reconize\" typo in p2-desk.png, p4-desk.png, and p5-desk.png), and the Thai, Japanese, and Chinese Help pages leave status/UI strings (\"? · listening waits for the first question...\", \"nobody I know\", \"PC camera\") and \"served at /app/voice/\" (p4-desk.png, p5-desk.png) untranslated in English.": "Reconize is the real name of the friend app on its button, and the English words are inside the old illustration image, not strings added by this branch."
  },
  "look": {
   "by": "gemini",
   "author": "claude",
   "verdict": "FIX",
   "notes": [
-   "p1-desk.png: Mixed Thai and English across the page while Thai (`th`) is selected — the page title (`Voice`), top warning, `Show technical details`, login bar, all 8 navigation tabs, section headings (`Tone`, `Speed`, `Voice`, `Women`, `Men`), tile labels (`✓ in use`, `This PC` next to Thai `เครื่องนี้`), and bottom controls (`Voice`, `Speed`, `Pitch`, `normal`) stay in English (also in p1-phone.png).",
-   "p3-desk.png: Headings run directly into an unstyled `new` label with no space (`The helper starts by itselfnew`, `Speak instead of typingnew`, `One voice at a timenew`, `Edit the table in Excelnew`, `Running alone or sharing a cameranew`), and the same happens in p2-desk.png and p5-desk.png where English `new` is glued onto Thai and Chinese headings (`แก้ตารางใน Excelnew`, `在 Excel 中编辑表格new`).",
-   "p2-desk.png: The embedded Voice settings screenshot is outdated and contradicts the numbered steps below it — the default `น้อง` voice is missing while `Premwadee` is shown as `✓ in use`, `Faster` speed is missing, `คุณภาพเสียง` and `คำที่อ่านผิด` are absent, and untranslated English helper text appears inside the Thai screenshot (same outdated screenshot and mixed English in p3-desk.png and p5-desk.png).",
-   "p2-desk.png: The Help page renders as plain unstyled serif text spanning the full width with a raw code path (`code/apps/voice · เปิดได้ที่ /app/voice/`) at the top; p4-phone.png, p4-desk.png, p5-phone.png, and p5-desk.png also leave `served at /app/voice/` in English.",
-   "p4-desk.png: The Japanese Help page ends abruptly at the bottom edge of the first screenshot (`ポイント 1`) with the voice-setup guide missing below it, and p4-phone.png cuts off mid-word (`もう一度試しま`) at the bottom edge.",
-   "p1-phone.png: In the lower voice settings section, dropdown text next to `▶ ลองฟัง` (`Voice`, `อังกฤษ`, `ญี่ปุ่น`, `จีน`) is cut off mid-word (`(ด้`, `· w`, `· wom`), and the `Speed` and `Pitch` dropdowns are squeezed onto one cramped row.",
-   "p1-desk.png: Under the Thai (`ไทย`) voice list, four US English voices (`Ava`, `Emma`, `Andrew`, `Brian`) carry a contradictory `Microsoft online · th-TH` subtitle, and the `เพิ่มเสียงจากไฟล์` bar has no arrow, button styling, or content to show that it can be opened (also in p1-phone.png).",
-   "p1-desk.png: Tone, Speed, and Voice controls appear twice on the same screen (tiles at the top and dropdowns with a `บันทึกเสียง` button at the bottom), leaving it unclear whether top tiles save automatically or require the bottom save button (also in p1-phone.png)."
+   "p1-desk.png: Mixed English and Thai across the whole page even though \"th\" is selected—warning banner, login controls, all 8 navigation tabs, section headings (Tone, Speed, Voice, Women, Men), tile labels (\"✓ in use\", \"This PC\"), and lower form labels (Voice, Speed, Pitch, normal) remain in English (also in p1-phone.png).",
+   "p4-desk.png: The Japanese Help page cuts off abruptly at the bottom of the first screenshot (\"言語\" dropdown), missing all numbered steps, the voice settings section, and the rest of the guide shown in p2-desk.png, p3-desk.png, and p5-desk.png.",
+   "p1-phone.png: The \"ภาษาหลัก\" dropdown near the bottom is completely blank with no visible selected language (unlike \"ไทย\" in p1-desk.png), the Voice/อังกฤษ/ญี่ปุ่น/จีน dropdowns cut off text mid-word against the arrow, and \"Pitch\" sits inline beside the Speed dropdown while \"Speed\" sits stacked above it.",
+   "p3-desk.png: Several bold headings near the bottom have an unstyled \"new\" glued directly onto the last word with no space (e.g., \"The helper starts by itselfnew\", \"Speak instead of typingnew\", \"Edit the table in Excelnew\", \"Running alone or sharing a cameranew\"), and the same glued English \"new\" appears on Thai and Chinese headings in p2-desk.png and p5-desk.png.",
+   "p3-desk.png: The embedded Voice settings screenshot is outdated—step 6 right below it tells the user to pick \"Faster\", choose \"Nong\" with \"Quick\"/\"More care\" under \"Sound quality\", and use \"Words it says wrong\", but none of those controls appear in the screenshot (also in p2-desk.png and p5-desk.png).",
+   "p2-desk.png: The embedded Voice settings screenshot mixes untranslated English into Thai sentences (\"เครื่องนี้ voices (Thai) are made here on the graphics card...\"), leaves dropdown/note text in English (\"each language its own native voice\", \"edge can change only speed and pitch...\"), and p5-desk.png has the same mixed English plus Thai text (\"เป็นกันเอง (Friendly) - recommended\", \"ไทย\") inside the Chinese screenshot.",
+   "p1-desk.png: Under Voice with \"สำหรับภาษา\" set to \"ไทย\", the English voices (Ava, Emma, Andrew, Brian - English (United States)) all display \"Microsoft online · th-TH\" underneath, contradicting \"English (United States)\" (also in p1-phone.png).",
+   "p3-desk.png: The Point 1 screenshot misspells the button label as \"Open Reconize\" (same \"Reconize\" typo in p2-desk.png, p4-desk.png, and p5-desk.png), and the Thai, Japanese, and Chinese Help pages leave status/UI strings (\"? · listening waits for the first question...\", \"nobody I know\", \"PC camera\") and \"served at /app/voice/\" (p4-desk.png, p5-desk.png) untranslated in English."
   ],
-  "shots": "e49fd666ae75a6bb",
-  "at": "2026-12-26T15:44:36+07:00"
+  "shots": "2bfced22a83faf75",
+  "at": "2026-12-26T16:52:21+07:00"
  },
- "rounds": 3
+ "rounds": 5
 }
