@@ -6,12 +6,12 @@ ETA: 2026-12-27 02:30-03:45
 Tier: hard
 Kind: project
 Conversation:
-Lease-until: 2026-12-27 02:10 +0700
+Lease-until: 2026-12-27 02:37 +0700
 Status: doing
 Waiting-for:
-Updated: 2026-12-27 01:25 +0700
+Updated: 2026-12-27 01:52 +0700
 Branch: claude/voice-omni-provider-1226
-Last commit: 115eabe9
+Last commit: deeebf87
 Plan: -
 
 ## Goal
@@ -78,7 +78,7 @@ Baseline: e174c922
 | `apps/voice/local_llm.py` | part of the new voice support | modified | voice checks | e33cfcb7 |
 | `apps/voice/providers.py` | call to the OmniVoice helper | modified | voice checks, live helper test | 66b5116a |
 | `apps/voice/service.py` | unload keeps the helper off; new default voice | modified | check_voice_people | fe1834d7 |
-| `apps/voice/speaker.py` | order, stand-in, restart wait, word list | modified | voice checks, end-to-end run | 0f007756 |
+| `apps/voice/speaker.py` | order, stand-in, restart wait, word list | modified | voice checks, end-to-end run | deeebf87 |
 | `apps/voice/spoken_form.py` | skip a broken word row | modified | check_voice_people | c011eb51 |
 | `apps/voice/style.css` | word rows | modified | browser at 360/768/1440 | fe1834d7 |
 | `apps/voice/tts_omni/README.md` | new helper | added | live: 8 lines, times in records | 66b5116a |
@@ -91,12 +91,13 @@ Baseline: e174c922
 | `docs/changelog/entries/2026-12-26-voice-omni.md` | record and change log | added | read over | fe1834d7 |
 | `docs/changelog/looks/voice-omni-provider-1226.json` | picture review record | added | web_look status complete | 115eabe9 |
 | `docs/experiments/experiment-records.md` | record and change log | modified | read over | 66b5116a |
-| `docs/systems/app-voice.md` | system map entry | modified | system check | ec6c3caa |
+| `docs/systems/app-voice.md` | system map entry | modified | system check | 68976d7d |
 | `docs/systems/motion-smooth.md` | - | modified | not run | fe1d1be0 |
 | `qc/checks/check_voice_first_sentence.py` | cover the new voice | modified | ran | e33cfcb7 |
-| `qc/checks/check_voice_people.py` | cover the new voice | modified | ran | 0f007756 |
+| `qc/checks/check_voice_people.py` | cover the new voice | modified | ran | deeebf87 |
 | `qc/checks/check_voice_pre_speak.py` | cover the new voice | modified | ran | e33cfcb7 |
 | `qc/checks/check_voice_styles.py` | cover the new voice | modified | ran | 42461770 |
+| `qc/checks/check_voice_tts.py` | - | modified | not run | deeebf87 |
 
 ## Plan review
 - Round 1, codex: CHANGES
