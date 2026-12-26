@@ -120,7 +120,7 @@ def _window_label(raw):
     return text or "quota"
 
 
-CLAUDE_LINE = re.compile(r"Current (session|week \(all models\)):\s*([\d.]+)% used"
+CLAUDE_LINE = re.compile(r"Current (session|week(?: \([^\r\n)]+\))?):\s*([\d.]+)% used"
                          r"(?:\s*\S\s*resets ([A-Z][a-z]{2} \d{1,2})?,?\s*([\d:]+\s*[ap]m))?")
 
 
@@ -161,7 +161,7 @@ class QuotaBucket:
 
 class AgentQuota:
     def __init__(self, agent_id, status="unknown", buckets=None, extra_pools=None,
-                 observed_at=None, source="", error="", live=False, complete=True):
+                 observed_at=None, source="", error="", live=False, complete=True, model_buckets=None):
         self.agent_id = agent_id
         self.status = status
         self.buckets = list(buckets or [])
@@ -171,6 +171,7 @@ class AgentQuota:
         self.error = error
         self.live = live
         self.complete = complete
+        self.recovery_buckets = self.buckets + list(model_buckets or [])
 
     def active_buckets(self, now=None):
         if now is None:
@@ -314,14 +315,19 @@ class QuotaReader:
         argv = list(spec.get("argv") or ["claude", "-p", "/usage", "--settings", '{"disableAllHooks": true}'])
         argv[0] = _resolve_exe(argv[0]) or argv[0]
         rc, out, err = self.run_fn(argv, int(spec.get("timeout_seconds", 30)))
-        buckets = [QuotaBucket("5h" if kind == "session" else "week", 100.0 - float(used),
-                               _claude_reset(day, clock, now))
-                   for kind, used, day, clock in CLAUDE_LINE.findall(out or "")]
+        buckets, model_buckets = [], []
+        for kind, used, day, clock in CLAUDE_LINE.findall(out or ""):
+            left, reset = 100.0 - float(used), _claude_reset(day, clock, now)
+            if kind in ("session", "week", "week (all models)"):
+                buckets.append(QuotaBucket("5h" if kind == "session" else "week", left, reset))
+            else:
+                model_buckets.append(QuotaBucket(kind, left, reset))
         if rc != 0 or not buckets:
             return AgentQuota(agent_id, status="unknown", source="claude /usage", error=(err or "")[:120])
         self._cache[agent_id] = AgentQuota(agent_id, status="ok", buckets=buckets, observed_at=now,
                                            source="claude /usage", live=True,
-                                           complete={b.window for b in buckets} == {"5h", "week"})
+                                           complete={b.window for b in buckets} == {"5h", "week"},
+                                           model_buckets=model_buckets)
         return self._cache[agent_id]
 
     def _read_agy(self, agent_id, spec, now):

@@ -133,6 +133,8 @@ class Watcher:
                 return True  # an unavailable board cannot prove no authorized work
         else:
             entries = self._discover_local_tasks(now)
+        limits = self.state.get("limited", {})
+        recovered = self.state.get("last_quota_recovery", {})
         for _, task, copy in entries:
             if self.dispatcher and self.dispatcher.is_done(task, copy):
                 continue
@@ -143,9 +145,13 @@ class Watcher:
                 continue          # a healthy or closed draft-report PR: a person's turn, not ours
             if task.live(now) or task.f.get("Queue", "").strip().lower() == "auto":
                 return True
-            if self.dispatcher and self.pinger and task.owner and not copy.get("unsure") and task.f.get("Queue") != "paused":
-                owner = self.registry.resolve(task.owner)
-                if (owner and self.registry.enabled(owner) and self.pinger.has_limit(owner, now)
+            if self.dispatcher and (limits or recovered) and task.owner and not copy.get("unsure") and task.f.get("Queue") != "paused":
+                registry = self.dispatcher.registry
+                owner = registry.resolve(task.owner)
+                ended = task.lease_end()
+                limit_times = (_t(limits.get(owner)), _t(recovered.get(owner)))
+                recent_limit = ended and any(at and at >= ended for at in limit_times)
+                if (recent_limit and owner and registry.enabled(owner)
                         and self.dispatcher._in_flight(task, now) and self.dispatcher.owner_stopped(task, owner, None, now)):
                     return True  # a confirmed stopped owner may recover within the existing takeover window
         return False

@@ -658,7 +658,7 @@ class CompletionTracker:
             if not self._stop(job, popen, now):
                 return []
             if not reported_limit or reported_limit <= now:
-                mark_limit(d.state, agent, reset, now, predicted=True)
+                mark_limit(d.state, agent, reset, now, predicted=quotas[agent])
             d.event("NEAR_LIMIT %s: %s stopped before its limit (resets %s)" % (name, agent, _iso(reset)))
             self.save_wip(job)
             return self._start_next(name, job, self._other(job, now, quotas), now, quotas, "HANDOFF")

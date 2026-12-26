@@ -195,14 +195,23 @@ def _check_ping(t, reg, ResetClock):
              and wstate["availability"]["claude"]["status"] == "available"
              and "claude" not in wstate["limited"] and "claude" not in wstate["limit_observed_at"],
              "watcher tick clears both limit marks from live quota without a model ping", repr(wstate))
-        mark_limit(wstate, "gemini", future, clk(), predicted=True)
+        mark_limit(wstate, "gemini", future, clk(), predicted=checked.quota_fn("gemini", clk()))
         mark_limit(wstate, "gemini_argon", future, clk())
         clk.advance(minutes=1)
         t.eq(checked.reconcile_quota("gemini", checked.quota_fn("gemini", clk()), clk()), False,
-             "fresh quota cannot clear a proactive burn-rate hold")
-        mark_limit(wstate, "gemini", future, clk() - dt.timedelta(minutes=1))
-        t.ok(checked.reconcile_quota("gemini", checked.quota_fn("gemini", clk()), clk())
-             and "gemini_argon" not in wstate["limited"], "provider recovery clears its mirrored alias", repr(wstate))
+             "unchanged quota cannot clear a proactive burn-rate hold")
+        refilled = AgentQuota("gemini", "ok", [QuotaBucket("week", 95, future + dt.timedelta(days=7))],
+                              observed_at=clk(), live=True)
+        t.ok(checked.reconcile_quota("gemini", refilled, clk()) and "gemini_argon" not in wstate["limited"],
+             "a refilled window clears the proactive hold and mirrored alias", repr(wstate))
+        mark_limit(wstate, "gemini", future, clk())
+        clk.advance(minutes=1)
+        refilled.observed_at = clk()
+        t.eq(checked.reconcile_quota("gemini", refilled, clk()), False,
+             "a limit right after apparent recovery backs off before trying again")
+        clk.advance(seconds=reg.unavailable_recheck)
+        refilled.observed_at = clk()
+        t.eq(checked.reconcile_quota("gemini", refilled, clk()), True, "fresh recovery works after the brief backoff")
 
         mark_limit(wstate, "codex", future, clk())
         receipt = [checked.limit_snapshot("codex"), dict(wstate["availability"]["gemini"])]

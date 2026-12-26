@@ -23,6 +23,9 @@ User 2026-12-26 (project chat): Codex quota came back before the announced time;
 
 ## Doing now
 Run regression checks, sabotage both timestamp outcomes and get independent review on the final code. Skills used: mice-debugging, mice-contract-check, mice-verification and token-thrift.
+- `config/ai_agents.json`, `tools/limitwatch/quota.py` and `tools/limitwatch/pinger.py`: read current quota, validate recovery and bound fallback. Check with fake quota windows and a real read-only Codex probe.
+- `tools/handoff.py`, `tools/handoff_live.py`, `tools/limitwatch/watcher.py`, `tools/limitwatch/failover.py`, `tools/limitwatch/completion.py` and `tools/limitwatch/one_shot.py`: share recovery across send, board and watcher, with lease, forecast and retry protections. Check watcher-off send and managed waiting work with simulated processes.
+- `qc/checks/check_ai_failover.py`, `qc/checks/check_ai_watch.py`, `qc/checks/check_ai_watch_lease.py`: regression checks for timestamps, limits, retry, stopped-watcher dispatch and read-only reporting. Run sabotage and changed QC.
 
 ## Plan and ownership
 1. state["limited"] and state["availability"] are cleared when a reading taken after the mark shows every window above min_left_percent. An old reading must not clear it.
@@ -70,6 +73,7 @@ Baseline: ecbd0bda
 - Claude reviews found stale-hit reporting, partial Antigravity data, forecast holds, stale launch receipts after a newer live denial, and overly frequent retries after a missing CLI. Fixed each case. Final review pending.
 - Smoke check passed stale/fresh samples for all four providers. `compileall`, change-log validation and whitespace checks passed. Comparison with origin/main confirmed the Codex ping command is identical and no excluded paths have tracked changes.
 - Local regression, sabotage and changed QC are queued behind the machine QC lock. The holder reported available memory below its 6 GB threshold. Push the scoped checkpoint and run the same code on GitHub while the local queue waits.
+- First GitHub full QC run 51925709138 found plan-path coverage, a watcher idle fixture without a pinger, and a Codex slot already occupied by a preceding fixture. Listed the paths and fixed both fixture interactions. Also verified forecast refill, repeat-limit backoff, and model-only Claude exhaustion in an isolated smoke test.
 
 ## Next
 1. Verify the regression with and without recovery, run changed QC, then open the draft PR and follow both GitHub gates to merge.

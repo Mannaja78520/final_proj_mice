@@ -70,13 +70,14 @@ def _kill_tree(proc, drain=True):
             pass
 
 
-def mark_limit(state, agent_id, until, observed_at, *, predicted=False):
+def mark_limit(state, agent_id, until, observed_at, *, predicted=None):
     """Keep the reset deadline and the time we observed exhaustion separately."""
     state.setdefault("limited", {})[agent_id] = _iso(until)
     state.setdefault("limit_observed_at", {})[agent_id] = _iso(observed_at)
     predictions = state.setdefault("limit_predictions", {})
-    if predicted:
-        predictions[agent_id] = True
+    if predicted is not None:
+        predictions[agent_id] = {b.window: b.left_percent for b in predicted.active_buckets(observed_at)
+                                 if b.reset_at is None or b.reset_at == until}
     else:
         predictions.pop(agent_id, None)
 
@@ -122,13 +123,11 @@ class AgentPinger:
 
     def _predicted_hold(self, agent_id, now):
         until = _t(self.state["limited"].get(agent_id))
-        return until and until > now and self.state.get("limit_predictions", {}).get(agent_id)
+        return bool(until and until > now and agent_id in self.state.get("limit_predictions", {}))
 
     def reconcile_quota(self, agent_id, quota, now):
         if not self.registry.enabled(agent_id) or not self.has_limit(agent_id, now):
             return False
-        if self._predicted_hold(agent_id, now):
-            return False  # the worker stopped proactively, before provider enforcement
         if not quota or quota.status != "ok" or not quota.complete or not quota.observed_at or not quota.buckets:
             return False
         age = now - quota.observed_at
@@ -148,13 +147,21 @@ class AgentPinger:
                 return False
         elif quota.observed_at <= marked:
             return False
-        if any(b.is_expired(now) or b.left_percent <= self.registry.min_left_percent for b in quota.buckets):
+        previous = _t(self.state.get("last_quota_recovery", {}).get(agent_id))
+        backoff = dt.timedelta(seconds=self.registry.unavailable_recheck)
+        if previous and marked and previous <= marked < previous + backoff and now < marked + backoff:
+            return False  # the provider contradicted our last recovery, so give it time before retrying
+        if any(b.is_expired(now) or b.left_percent <= self.registry.min_left_percent for b in quota.recovery_buckets):
             return False
-        self.clear_limit(agent_id)
-        self.state["availability"][agent_id] = {
+        if self._predicted_hold(agent_id, now):
+            prior = self.state["limit_predictions"][agent_id]
+            remaining = {b.window: b.left_percent for b in quota.buckets}
+            if not quota.live or not prior or any(remaining.get(window, 0) <= left for window, left in prior.items()):
+                return False
+        self._record_recovery(agent_id, {
             "status": "available", "unavailable_until": None, "last_ping": _iso(now),
             "last_ok": _iso(quota.observed_at), "reason": "quota recovered",
-        }
+        })
         self.event("QUOTA BACK %s: available again" % agent_id)
         return True
 
@@ -178,13 +185,17 @@ class AgentPinger:
         marked = self.state.get("limit_observed_at", {}).get(agent_id)
         if not until:
             marked = self.state["availability"].get(agent_id, {}).get("last_ping")
-        return [until, marked, bool(self.state.get("limit_predictions", {}).get(agent_id))]
+        return [until, marked, agent_id in self.state.get("limit_predictions", {})]
 
     def adopt_recovery(self, agent_id, proof):
         snapshot, recovery = proof
         if self.registry.enabled(agent_id) and snapshot == self.limit_snapshot(agent_id):
-            self.clear_limit(agent_id)
-            self.state["availability"][agent_id] = recovery
+            self._record_recovery(agent_id, recovery)
+
+    def _record_recovery(self, agent_id, rec):
+        self.clear_limit(agent_id)
+        self.state["availability"][agent_id] = rec
+        self.state.setdefault("last_quota_recovery", {})[agent_id] = rec["last_ok"]
 
     def due(self, agent_id, now):
         rec = self.state["availability"].get(agent_id, {})
@@ -214,18 +225,20 @@ class AgentPinger:
             if not self.registry.enabled(aid):
                 continue
             if self.has_limit(aid, now):
-                if self._predicted_hold(aid, now):
-                    continue
                 quota = self._quota(aid, now)
                 if self.reconcile_quota(aid, quota, now):
                     continue
-                if quota and quota.live and quota.observed_at == now and quota.is_low(self.registry.min_left_percent, now):
+                if (quota and quota.live and quota.observed_at == now
+                        and (quota.status == "blocked" or any(b.left_percent <= self.registry.min_left_percent
+                             for b in quota.recovery_buckets if not b.is_expired(now)))):
                     rec = self.state["availability"].get(aid, {})
                     deadlines = (_t(self.state["limited"].get(aid)), _t(rec.get("unavailable_until")))
                     until = max((t for t in deadlines if t and t > now),
                                 default=now + dt.timedelta(minutes=self.registry.unknown_retry_minutes))
                     mark_limit(self.state, aid, until, now)  # invalidate older recovery receipts
                     continue  # live exhaustion is already confirmed, no model ping needed
+                if self._predicted_hold(aid, now):
+                    continue  # a cheap model ping cannot prove the forecast window refilled
             if self.due(aid, now):
                 results[aid] = self.ping(aid, now)
         return results

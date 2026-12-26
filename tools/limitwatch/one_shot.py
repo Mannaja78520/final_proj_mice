@@ -59,7 +59,7 @@ def step(c, name, job, popen, now, quotas):
     if not why and reset:
         why = "its AI is near its own limit"
         if not told or told <= now:
-            mark_limit(d.state, agent, reset, now, predicted=True)
+            mark_limit(d.state, agent, reset, now, predicted=quotas[agent])
     if not why:
         why = c.looping(job, now)
         failed = bool(why)

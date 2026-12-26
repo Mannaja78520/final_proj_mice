@@ -176,6 +176,12 @@ def _check_quota_readers(t, reg, QuotaReader, now):
         t.eq(live.read_live("codex", later + dt.timedelta(minutes=2)).source, "codex rollout",
              "an unavailable app-server falls back to a timestamped rollout")
 
+        claude = QuotaReader(reg, run_fn=lambda *_: (0, "Current session: 20% used\n"
+                             "Current week (all models): 40% used\nCurrent week (Opus): 100% used\n", ""))
+        scoped = claude.read("claude", now)
+        t.eq(scoped.min_left_percent(now), 60.0, "normal Claude capacity still uses the shared windows")
+        t.eq(min(b.left_percent for b in scoped.recovery_buckets), 0.0, "Claude model-only limits count for early recovery")
+
         # the statusline reader stays for a PC without the CLI; the shipped config uses claude_usage
         qr.registry.agents["claude"]["usage"] = {"kind": "statusline_json", "path": "~/.claude/statusline.json"}
         clq = qr.read("claude", now)
@@ -748,10 +754,6 @@ def _check_worktree_end_to_end(t, ai_watch, Watcher, LeaseDispatcher, AgentRegis
             _git(main_repo, "config", "--unset", "remote.origin.pushurl")
             t.ok("push refused" in out and no_start("task-send") and len(launched) == before,
                  "a first claim that cannot be pushed leaves no branch behind", out)
-            out = send("task-send", "--tier", "normal")
-            t.ok("sent task-send" in out and not no_start("task-send") and len(launched) == before + 1,
-                 "the next send starts it on its new branch", out)
-
             early = new_file.parent / "task-early-reset.md"
             early.write_text(queued(early.stem, "").replace(L.stamp(now), real), encoding="utf-8")
             observed = dt.datetime.now(UTC)
@@ -795,6 +797,12 @@ def _check_worktree_end_to_end(t, ai_watch, Watcher, LeaseDispatcher, AgentRegis
                     watch_state["limit_observed_at"]["codex"] = marked.isoformat()
                     adopted.adopt_recovery("codex", proof)
                     t.ok(adopted.is_available("codex", observed), "the next watcher can apply the send's recovery", repr(proof))
+
+            before = len(launched)
+            out = send("task-send", "--tier", "normal")
+            t.ok("sent task-send" in out and not no_start("task-send") and len(launched) == before + 1,
+                 "the next send starts it on its new branch", out)
+
             # written in the main folder: `handoff.py new` can only say Branch: main (2026-12-24)
             on_main = new_file.parent / "task-main.md"
             on_main.write_text(L.set_field(L.set_field(queued("task-main", "").replace(L.stamp(now), real),
