@@ -38,9 +38,15 @@ def cameras(most=4):
         import cv2
     except ImportError as e:
         return {"error": str(e)}
-    found = {}
-    for name, api in (("dshow", cv2.CAP_DSHOW), ("msmf", cv2.CAP_MSMF)):
-        for i in range(most):
+    from gemini_guard import PHONE
+    names = camera_names()
+    if not isinstance(names, list) or not names:
+        return {"not opened": "without the camera names a number could be the user's phone (%s)" % names}
+    phones = {i for i, n in enumerate(names) if PHONE.search(n)}
+    found = {"dshow %d" % i: "a phone, not opened" for i in phones}
+    # msmf counts in its own order, so with a phone around its numbers are not safe to open
+    for name, api in (("dshow", cv2.CAP_DSHOW), ("msmf", cv2.CAP_MSMF))[:1 if phones else 2]:
+        for i in sorted(set(range(most)) - phones):
             cap = cv2.VideoCapture(i, api)
             try:
                 if cap.isOpened():
@@ -72,7 +78,7 @@ def via_hub(names, base="http://127.0.0.1:8642"):
     """The same cameras as a running MICE hub sees them. A webcam the hub is already reading gives a second
     program black frames, so this is the picture to believe then. Nothing is saved."""
     got = {}
-    if not isinstance(names, list):
+    if not isinstance(names, list) or not names:
         return got
     for name in names:
         if "virtual" in name.lower():

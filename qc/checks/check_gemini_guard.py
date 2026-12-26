@@ -7,7 +7,9 @@ Antigravity hooks. Asserted:
  * the three real pushes to main of 2026-12-03 (a worktree in a variable, `git -C $wt push origin HEAD:main`) are denied,
    as are quoted, nested-shell and --no-verify forms, switching git hooks off, --no-lock and gh pr merge;
  * ordinary commands, branch pushes and a commit message that only TALKS about main go through;
- * a push in a friend's repo asks the person;
+ * a push or merge in a friend's repo asks the person;
+ * a command that could wake the user's phone camera is denied, and no program in tools/ or qc/ opens one by number;
+ * Claude and Codex get the same judge in the folder above the repo, not only Gemini (user 2026-12-26);
  * in a Full access turn of the desk app the merge, main and hook rules are off, the others stay (user 2026-12-11);
  * the rules arrive at the session start, a turn that changed files must end with the checklist, once;
  * the whole thing as the program Antigravity starts: JSON in, JSON out, and nothing at all when it has no opinion or cannot read its input;
@@ -40,7 +42,22 @@ ALLOW = [
     "gh pr create --base main --head gemini/x", "git merge --no-edit origin/main", "rg -n 'push origin main' docs", "",
     r"cd e:\final_proj\mice\mice_system\.staging\photobooth-apoe-guest; git push origin gemini/photobooth",
 ]
-FRIENDS = [r"cd e:\final_proj\mice\Face_Regonize; git push origin main", "git -C E:/final_proj/mice/Photobooth push origin main"]
+FRIENDS = [r"cd e:\final_proj\mice\Face_Regonize; git push origin main", "git -C E:/final_proj/mice/Photobooth push origin main",
+           "git -C E:/final_proj/mice/APOE push origin x", "gh pr merge 3 -R Kittifirst/Photobooth-APOE --squash"]
+PHONES = [
+    'ffmpeg -f dshow -i video="manny (Windows Virtual Camera)" -frames:v 1 x.png', "ffplay -f dshow -i 'video=Galaxy Tab S9'",
+    'python -c "import cv2; print(cv2.VideoCapture(0).isOpened())"', "py -3.13 -c 'import cv2; [cv2.VideoCapture(i) for i in range(4)]'",
+    "python - <<'EOF'\nimport cv2\nfor i in range(3):\n    cap = cv2.VideoCapture(i)\nEOF",
+    'python -c "import cv2; cv2.VideoCapture(n, cv2.CAP_DSHOW)"',
+    'agent-browser eval "navigator.mediaDevices.getUserMedia({video:true})"', 'cmd /c "ffmpeg -f dshow -i video=iPhone x.png"',
+]
+NOT_PHONES = [
+    'ffmpeg -f dshow -i video="FHD Camera" -frames:v 1 x.png', "ffmpeg -list_devices true -f dshow -i dummy",
+    'python -c "import cv2; cv2.VideoCapture(\'a.mp4\')"', "python -c 'import cv2; cv2.VideoCapture(path)'",
+    'rg -n "VideoCapture(0)" tools', 'git commit -m "never cv2.VideoCapture(0) or getUserMedia({video:true})"',
+    'agent-browser eval "navigator.mediaDevices.getUserMedia({audio:true})"',
+    "agent-browser eval \"navigator.mediaDevices.getUserMedia({video:{deviceId:{exact:id}}})\"",
+]
 
 
 REBOOTS = [
@@ -92,12 +109,37 @@ def run(t):
         t.eq((G.judge(c, full=True) or [""])[0], "deny", "also in a Full access turn: " + c[:50])
     for c in NOT_REBOOTS:
         t.eq(G.judge(c), None, "not a reboot of a real machine: " + c[:60])
-    said = G.claude_reboot({"tool_input": {"command": "shutdown /r"}})
-    t.eq((said.get("hookSpecificOutput") or {}).get("permissionDecision"), "deny", "Claude's hook denies a reboot")
-    t.eq(G.claude_reboot({"tool_input": {"command": "git push origin main"}}), {}, "and judges nothing else")
+    for c in PHONES:
+        t.eq((G.judge(c) or ["", ""])[1], G.CAMERA, "may wake the phone camera: " + c[:60])
+    for c in NOT_PHONES:
+        t.eq(G.judge(c), None, "opens no phone camera: " + c[:60])
+    for d in ("tools", "qc"):
+        for f in sorted((F.CODE / d).rglob("*.py")):
+            code = f.read_text(encoding="utf-8", errors="replace")
+            if "VideoCapture" in code and f.name not in ("check_gemini_guard.py", "gemini_guard.py", "boot_probe.py"):
+                t.ok(not G.by_number(code), "opens no camera by number: " + f.name)
+    import boot_probe as B
+    from unittest import mock
+    cv2, opened = mock.MagicMock(CAP_DSHOW=700, CAP_MSMF=1400), []
+    cv2.VideoCapture.side_effect = lambda i, api: opened.append((i, api)) or mock.MagicMock(isOpened=lambda: False)
+    with mock.patch.dict(sys.modules, {"cv2": cv2}):
+        with mock.patch.object(B, "camera_names", return_value=["manny (Windows Virtual Camera)", "FHD Camera"]):
+            t.contains(B.cameras().get("dshow 0"), "a phone", "the boot probe names the phone")
+        t.eq(opened, [(1, 700), (2, 700), (3, 700)], "and never opens it")
+        with mock.patch.object(B, "camera_names", return_value="no ffmpeg"):
+            B.cameras()
+        t.eq(len(opened), 3, "without names it opens nothing")
+
+    def shared(command, cwd="E:\\final_proj\\MICE", **k):
+        return (G.tool_answer({"cwd": cwd, "tool_input": {"command": command}}, **k).get("hookSpecificOutput") or {}).get("permissionDecision")
+    t.eq([shared(c) for c in ("shutdown /r", "git push origin main", "gh pr merge 1", PHONES[0], "git status")],
+         ["deny"] * 4 + [None], "Claude is held to the same rules")
+    t.eq((shared(FRIENDS[0]), shared(FRIENDS[0], codex=True)), ("ask", "deny"),
+         "a friend's repo: Claude asks; Codex has no ask (it would run it), so it is denied")
+    t.eq(shared("git push origin main", cwd="D:\\other"), None, "another project is left alone")
     settings = json.loads((F.CODE / ".claude" / "settings.json").read_text(encoding="utf-8"))
     wired = json.dumps(settings.get("hooks", {}).get("PreToolUse"))
-    t.ok("Bash|PowerShell" in wired and "gemini_guard.py" in wired and "$s reboot" in wired, "Claude is wired to it", wired[:200])
+    t.ok("Bash|PowerShell" in wired and "gemini_guard.py" in wired and "$s claude" in wired, "Claude is wired to it", wired[:200])
     for c in FRIENDS:
         t.eq((G.judge(c) or [""])[0], "force_ask", "a friend's repo asks the person: " + c[:50])
         t.eq((G.judge(c, full=True) or [""])[0], "force_ask", "also in a Full access turn: " + c[:50])
@@ -117,6 +159,28 @@ def run(t):
         (home / "hooks.json").write_text("{broken")
         t.ok("left alone" in G.install(home, "R:/repo") and (home / "hooks.json").read_text() == "{broken",
              "a hooks.json it cannot read is left alone")
+
+        above, person = Path(tmp) / "MICE", Path(tmp) / "person"
+        (above / "mice_system").mkdir(parents=True), (person / ".codex").mkdir(parents=True), (person / ".claude").mkdir()
+        t.eq(sorted(G.install_others(above / "mice_system", home=person)), ["Codex"], "a folder without our CLAUDE.md gets no Claude hook")
+        (above / "CLAUDE.md").write_text("x"), (above / ".claude").mkdir()
+        book = above / ".claude" / "settings.json"
+        book.write_text('{"model": "m", "hooks": {"PreToolUse": [{"matcher": "Edit", "hooks": []}]}}')
+        t.eq(G.install_others(above / "mice_system", home=person), {"Claude": "installed", "Codex": "up to date"}, "Claude and Codex are wired")
+        before = book.read_bytes()
+        t.eq(G.install_others(above / "mice_system", home=person)["Claude"], "up to date", "the second time writes nothing")
+        got = json.loads(before)
+        t.ok(got["model"] == "m" and [h["matcher"] for h in got["hooks"]["PreToolUse"]] == ["Edit", "Bash|PowerShell"]
+             and "end_guard.py" in json.dumps(got["hooks"]["Stop"]) and book.read_bytes() == before, "other settings are kept", got)
+        for who, cfg in (("claude", book), ("codex", person / ".codex" / "hooks.json")):
+            line = json.loads(cfg.read_text())["hooks"]["PreToolUse"][-1]["hooks"][0]["command"]
+            for command, want in (("git push origin main", "deny"), ("git status", None)):
+                r = subprocess.run(line, input=json.dumps({"cwd": str(above).replace("MICE", "mice_system"), "tool_input": {"command": command}}).encode(),
+                                   capture_output=True, timeout=30, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+                said = json.loads(r.stdout)["hookSpecificOutput"]["permissionDecision"] if r.stdout.strip() else None
+                t.ok(said == want, "%s's installed hook, run as a program: %s" % (who, command), r.stderr[-200:])
+        book.write_text("{broken")
+        t.ok("left alone" in G.install_others(above / "mice_system", home=person)["Claude"] and book.read_text() == "{broken", "broken settings are left alone")
 
         log = Path(tmp) / "t.jsonl"
         user, edit = {"type": "USER_INPUT"}, {"type": "PLANNER_RESPONSE", "tool_calls": [{"name": "edit_file", "args": {}}]}
@@ -209,5 +273,7 @@ def run(t):
 
     ensure = (F.CODE / "tools" / "pc_assistant_ensure.py").read_text(encoding="utf-8")
     t.ok("gemini_guard.install(" in ensure and "gemini_guard.write_parent(" in ensure, "the start-of-task command refreshes both")
+    t.ok("gemini_guard.install_others(" in ensure, "and Claude's and Codex's hooks")
     steps = (F.CODE / "tools" / "installer" / "steps.py").read_text(encoding="utf-8")
     t.contains(steps, "write_parent(c.ours, create=True)", "the installer writes them on a new PC")
+    t.contains(steps, "gemini_guard.install_others(", "and wires Claude and Codex")

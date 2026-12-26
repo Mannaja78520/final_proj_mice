@@ -30,6 +30,10 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Method:* 10 new lines, one take each, read back by two speech-to-text models.
   - *Numbers:* current voice 6/10 lines and 2.0 s; OmniVoice with its own synthetic voice 8/10 and about 1.1 s; see docs/experiments/experiment-records.md.
   - *By:* 2026-12-26 02:53 claude - Record: how well live Thai speech works on new sentences
+- Claude and Codex are held by the same guard as Gemini, and no test may wake a phone camera — `tools`
+  - *Problem:* only Gemini was held by the guard; for Claude and Codex the rules were text, and a test opened the user's phone camera.
+  - *Method:* the same judge as a hook for all three, camera opens by number or phone name refused, and three new rules (root cause, cameras in tests, report every finding).
+  - *By:* 2026-12-26 15:51 claude - Claude and Codex are held by the same guard as Gemini, and no test may wake a phone camera
 - QC no longer reruns a selection that already passed on the same files — `docs`
   - *Problem:* the same QC selection was often run again with no file changed, costing only time.
   - *Method:* a green run remembers which checks passed on exactly these files (6 h); --again forces a run; the full suite never skips.
