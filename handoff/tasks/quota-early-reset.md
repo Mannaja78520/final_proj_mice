@@ -1,16 +1,17 @@
 # Notice an early quota reset and resume waiting work, for every AI
 
 <!-- header lines are written by the program (new / claim / renew / sync); add no other line or field here -->
-Owner:
+Owner: codex
+Queue-reason: review_fix
 Late: missed 2026-12-26 17:15-18:15: Resumed after the computer move. CI and independent review timing is unknown.
 ETA: unknown
 Queue: auto
 Kind: project
-Conversation: codex dispatch
-Lease-until:
+Conversation: auto-202612261842
+Lease-until: 2026-12-27 02:27 +0700
 Status: doing
 Waiting-for:
-Updated: 2026-12-27 01:33 +0700
+Updated: 2026-12-27 01:42 +0700
 Branch: claude/quota-early-reset
 Tier: hard
 Last commit: dd255568
@@ -118,3 +119,11 @@ Baseline: 22230eda
   - 4. [check_ai_failover.py:783-795](file:///E:/final_proj/MICE/mice_system/.staging/quota-early-reset/qc/checks/check_ai_failover.py#L783-L795): `if inbox_item.is_file():` silently skips all three recovery-receipt checks if the inbox file is missing; assert `t.ok(inbox_item.is_file(), ...)` first, and add a regression check for a predicted hold alongside an untouched `reset_at=None` window.
 
 Plan decision: Codex accepted all four second-round findings. Forecast only the windows BurnRate identifies, anchor backoff at the first denial while tracking the latest separately, keep the watcher on for availability records that confirm quota exhaustion, and require the stopped-watcher receipt in QC. The code still requires independent review on PR #744.
+
+## Review findings
+By gemini, 2026-12-27 01:42 +0700. Fix each one, or write here why it is wrong.
+
+- [tools/limitwatch/quota.py:266-275](file:///E:/final_proj/MICE/mice_system/.staging/quota-early-reset/tools/limitwatch/quota.py#L266-L275) + [tools/limitwatch/pinger.py:169-174](file:///E:/final_proj/MICE/mice_system/.staging/quota-early-reset/tools/limitwatch/pinger.py#L169-L174): once early recovery clears `codex`'s limit, `has_limit()` becomes `False` so `pinger.tick()` and `pinger.read_quota()` stop calling `read_live()`, and after the 45s `_codex_live` cache expires (smaller than `job_poll_seconds=60` and `poll_seconds=180`, and empty in a separate `handoff.py send`/`board` process) `QuotaReader.read("codex")` falls back to the pre-recovery rollout file still holding `0% left` and its future `resets_at`; until a new Codex turn writes a fresh `rate_limits` line, `auto_dispatch()` (`_is_ready`) and `handoff.py send` (`ai_skip_reason`) skip Codex as `quota low`, and `CompletionTracker._check_running()` (`near_limit`) kills a freshly dispatched Codex job 60s after launch and re-marks it limited inside the 15m contradiction backoff — in `QuotaReader.read()` for `codex_rollout`, call `read_live()` whenever `_read_codex()` is missing, stale, or below `min_left_percent` (and ignore a non-live rollout older than `last_quota_recovery`/`last_ok` for `is_low`/`near_limit` when live RPC is unavailable).
+- [qc/checks/check_ai_failover.py:165-177](file:///E:/final_proj/MICE/mice_system/.staging/quota-early-reset/qc/checks/check_ai_failover.py#L165-L177) + [qc/checks/check_auto_dispatch.py:213-224](file:///E:/final_proj/MICE/mice_system/.staging/quota-early-reset/qc/checks/check_auto_dispatch.py#L213-L224): `check_ai_failover.py` only calls `live.read("codex", now)` within the 45s cache and uses `RealQuota` (`90%`) for stopped-watcher `send`/`board`, while `check_auto_dispatch.py` runs one tick with `quota_reader=None`, leaving post-recovery stale `0%` Codex rollout reads untested — add a check with a `0%` future-reset rollout on disk that verifies `read()`/`auto_dispatch()`/`send`/running `check_auto_jobs()` still use live Codex quota after >45s and in a fresh `QuotaReader`.
+
+VERDICT: CHANGES
