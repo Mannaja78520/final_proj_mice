@@ -20,6 +20,11 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Method:* pass --tools with the 16 tools a worker uses (ToolSearch kept); connectors, rules and memory unchanged.
   - *Numbers:* same real task, context tokens 620,637 -> 347,870 (-44%), hidden test passed both; one run per arm, docs/experiments/experiment-records.md.
   - *By:* 2026-12-26 00:57 claude - Claude workers load only the tools they use
+- Record robot voice endings and reply time trial — `voice`
+  - *Problem:* robot voice sounded stiff and cut its endings; reply time per question was unknown.
+  - *Method:* recorded a local trial with added length and pitch and ending gates; nothing is wired in yet.
+  - *Numbers:* reply about 0.5-1.3 s after the question text is known; see docs/experiments/experiment-records.md.
+  - *By:* 2026-12-26 12:47 claude - Record robot voice endings and reply time trial
 - Record: how well live Thai speech works on new sentences — `voice`
   - *Problem:* the Thai voice sounds odd and live lines were only measured on tuned sentences.
   - *Method:* 10 new lines, one take each, read back by two speech-to-text models.
