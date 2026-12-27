@@ -129,13 +129,10 @@ Round 1, codex, 2026-12-27: CHANGES, 9 findings, all accepted and fixed, each wi
 commits are read; `yield --tier` never lowers; one failure told twice counts once; a worker on a red pull request is
 counted; edits of the built plan files are no new try.
 
-Round 2, codex, 2026-12-27 14:10: CHANGES. 25 of its own in-memory assertions passed.
-
-Fixed, each with a test: `stronger` needs an open try; all task files of the branch are one list; a reassigned task gets
+Round 2, codex, 2026-12-27 14:10: CHANGES. 25 of its own in-memory assertions passed. Fixed, each with a test: `stronger` needs an open try; all task files of the branch are one list; a reassigned task gets
 a new conversation id; a removed task file is restored before the try is written; the built system-plan page is skipped.
 
 Not changed, with the reason:
-
 - Launch and failure in the same second: a worker cannot start a model and fail inside one second, and the
   watcher uses one clock value for a failure and the relaunch after it, so equal must count as launched after.
 - Two real failures with exactly the same words given to `yield`: they cannot be told apart from one failure
@@ -148,3 +145,5 @@ before a pull request; a try written while an advisor answer was saved.
 Round 4, codex, 14:32: CHANGES. Fixed with tests: a removed task file is no progress when the exit code is unread; an advisor
 answer starts again from the newer file (a renewed lease no longer loses it); a closed task is no crash. Argued: the gap
 between last read and write is under a millisecond and no writer here locks the file; clock change does not exist in Bangkok.
+Round 6, codex, 14:36: CHANGES. Fixed with a test: the same removed file on a red pull request. Argued again: every writer of a task
+file (renew, claim, sync, fail, an editor) reads and writes it whole; a lock in one of them protects nothing; the old gap is wider.

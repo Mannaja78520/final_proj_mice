@@ -747,7 +747,7 @@ class CompletionTracker:
                 return []
             if d.pr_needs_repair(dict(d._open_prs[branch], isDraft=False)):     # it was sent to repair this pull request
                 worked, _, kind = self._how_it_ended(job, rc)
-                self._same_error(name, job, rc, worked, kind, now)
+                self._same_error(name, job, rc, worked and path.is_file(), kind, now)   # removing its task file is no work
             job.update(awaiting_merge=True, pid=None)
             return self._follow_merge(name, job, now, quotas)
         if not path.is_file():
