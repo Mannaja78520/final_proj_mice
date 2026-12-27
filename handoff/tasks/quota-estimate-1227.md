@@ -1,7 +1,7 @@
 # Dispatch waits forever: a hard round is estimated above a full 5h window
 
 <!-- header lines are written by the program (new / claim / renew / sync); add no other line or field here -->
-Owner:
+Owner: gemini
 Late: missed 2026-12-27 20:23: Changed QC passed in 389.7 seconds. Fetched branch matched and the lease was verified. (was left: Changed QC and push to draft PR 757)
 Queue-reason: review_fix
 Priority: urgent
@@ -11,11 +11,11 @@ ETA-why: The tracked writer must exit before re-review. CI has started and revie
 Queue: auto
 Tier: architect
 Kind: project
-Conversation: auto-20261227195927
-Lease-until:
+Conversation: auto-20261227202955
+Lease-until: 2026-12-27 21:14 +0700
 Status: doing
 Waiting-for:
-Updated: 2026-12-27 20:26 +0700
+Updated: 2026-12-27 20:29 +0700
 Branch: claude/quota-estimate-1227
 Last commit: e536070f
 Plan: -
@@ -125,10 +125,8 @@ Response to round 1: report oversized and floor-impossible forecasts at the shar
 Plan decision: Codex - Move the advisory to `round_need` and use `QUOTA_ESTIMATE_OVERSIZED`, a per-agent and tier forecast warning, not a task wait or a claim about which bucket blocked it. Emit once until the set of oversized windows changes. Actual queue waits still list each candidate's amounts. Shared capacity still uses the same current quota, floors and near-full rule. Add checks for the floor boundary, the warning on a follow-up, successful admission at near-full quota, and suppression across passes. Keep calibration physics and waiting other than this incident separate, as agreed in round 2.
 
 ## Review findings
-By codex, 2026-12-27 19:59 +0700. Fix each one, or write here why it is wrong.
+By codex, 2026-12-27 20:29 +0700. Fix each one, or write here why it is wrong.
 
-[tools/limitwatch/lease_dispatch.py:874](E:/final_proj/MICE/mice_system/.staging/quota-estimate-1227/tools/limitwatch/lease_dispatch.py:874) An advisory emitted during a successful near-full launch suppresses the same warning when that forecast later blocks a tracked task, leaving only a generic wait message. Keep the advisory and report the blocking quota window once per task when no candidate fits.
-
-Resolution: reproduced and fixed in `tools/limitwatch/completion.py` using the shared admission predicate in `tools/limitwatch/share.py`. The task-specific event reports only buckets that rejected an otherwise available candidate and only after all candidates have been considered. It has its own persisted once-per-task flag, independent of both the forecast advisory and the generic waiting state. Gemini advised checking prior non-quota waits and collecting quota blocks from every eligible candidate. The test covers a prior availability wait and a fitting fallback. The flag persists across launches to honor once per tracked task. The initial queue path already reports per-candidate amounts and is outside this review repair.
+tools/limitwatch/review_gate.py:184, A tracked PR blocked by an oversized reviewer forecast still logs only `NO_INDEPENDENT_REVIEW`. Collect the blocking windows from otherwise eligible reviewers and report them once per task when no reviewer can start.
 
 VERDICT: CHANGES
