@@ -6,12 +6,12 @@ ETA: 2026-12-27 15:30-17:30
 Tier: hard
 Kind: rules
 Conversation: d3d82823
-Lease-until: 2026-12-27 14:35 +0700
+Lease-until: 2026-12-27 14:48 +0700
 Status: doing
 Waiting-for:
-Updated: 2026-12-27 13:50 +0700
+Updated: 2026-12-27 14:03 +0700
 Branch: claude/escalate-guard-1227
-Last commit: 3fd53394
+Last commit: 5bf28573
 Plan: -
 
 ## Goal
@@ -70,29 +70,30 @@ Baseline: c8da2760
 
 | File | Change | State | Verification | Commit |
 | --- | --- | --- | --- | --- |
-| `.github/workflows/ci.yml` | - | modified | not run | uncommitted |
-| `AGENTS.md` | - | modified | not run | uncommitted |
-| `AI_RULES.md` | - | modified | not run | uncommitted |
-| `CLAUDE.md` | - | modified | not run | uncommitted |
-| `GEMINI.md` | - | modified | not run | uncommitted |
-| `docs/CHANGELOG.md` | - | modified | not run | uncommitted |
-| `docs/ai_rules/start_here.md` | - | modified | not run | uncommitted |
-| `docs/changelog/entries/2026-12-27-escalate-guard.md` | - | added | not run | uncommitted |
-| `docs/systems.json` | - | modified | not run | uncommitted |
-| `docs/systems/agents.md` | - | modified | not run | uncommitted |
-| `docs/systems/ai-watch.md` | - | modified | not run | uncommitted |
-| `docs/systems/installer.md` | - | modified | not run | uncommitted |
-| `docs/systems/motion-smooth.md` | - | modified | not run | uncommitted |
-| `docs/systems/qc.md` | - | modified | not run | uncommitted |
-| `qc/checks/check_changelog.py` | - | modified | not run | uncommitted |
-| `qc/checks/check_escalate.py` | - | added | not run | uncommitted |
-| `tools/ai_advisor.py` | - | modified | not run | uncommitted |
-| `tools/changelog.py` | - | modified | not run | uncommitted |
-| `tools/escalate.py` | - | added | not run | uncommitted |
-| `tools/handoff.py` | - | modified | not run | uncommitted |
-| `tools/limitwatch/completion.py` | - | modified | not run | uncommitted |
-| `tools/limitwatch/lease_dispatch.py` | - | modified | not run | uncommitted |
-| `tools/stuck.py` | - | modified | not run | uncommitted |
+| `.github/workflows/ci.yml` | runs check_escalate in quick-qc | modified | single checks passed; --changed QC pending | 5bf28573 |
+| `AGENTS.md` | built from docs/ai_rules | modified | single checks passed; --changed QC pending | 5bf28573 |
+| `AI_RULES.md` | built from docs/ai_rules | modified | single checks passed; --changed QC pending | 5bf28573 |
+| `CLAUDE.md` | built from docs/ai_rules | modified | single checks passed; --changed QC pending | 5bf28573 |
+| `GEMINI.md` | built from docs/ai_rules | modified | single checks passed; --changed QC pending | 5bf28573 |
+| `docs/CHANGELOG.md` | built | modified | single checks passed; --changed QC pending | 5bf28573 |
+| `docs/ai_rules/start_here.md` | names the `fail` command and the two-try gate | modified | single checks passed; --changed QC pending | 5bf28573 |
+| `docs/changelog/entries/2026-12-27-escalate-guard.md` | change log entry | added | single checks passed; --changed QC pending | 5bf28573 |
+| `docs/systems.json` | owns the two new files | modified | single checks passed; --changed QC pending | 5bf28573 |
+| `docs/systems/agents.md` | built header | modified | single checks passed; --changed QC pending | 5bf28573 |
+| `docs/systems/ai-watch.md` | built header | modified | single checks passed; --changed QC pending | 5bf28573 |
+| `docs/systems/installer.md` | built header | modified | single checks passed; --changed QC pending | 5bf28573 |
+| `docs/systems/motion-smooth.md` | built header | modified | single checks passed; --changed QC pending | 5bf28573 |
+| `docs/systems/qc.md` | built header | modified | single checks passed; --changed QC pending | 5bf28573 |
+| `qc/checks/check_ai_completion.py` | same error twice on a red pull request | modified | single checks passed; --changed QC pending | uncommitted |
+| `qc/checks/check_changelog.py` | `Fixed before:` line | modified | single checks passed; --changed QC pending | 5bf28573 |
+| `qc/checks/check_escalate.py` | new check | added | single checks passed; --changed QC pending | uncommitted |
+| `tools/ai_advisor.py` | an answer credits only the tries it saw | modified | single checks passed; --changed QC pending | uncommitted |
+| `tools/changelog.py` | `Fixed before:` line | modified | single checks passed; --changed QC pending | 5bf28573 |
+| `tools/escalate.py` | counts failed tries, raises the tier, gates | added | single checks passed; --changed QC pending | uncommitted |
+| `tools/handoff.py` | `fail`, `stronger`, gate in `done` | modified | single checks passed; --changed QC pending | uncommitted |
+| `tools/limitwatch/completion.py` | writes a failed try from a repeated error | modified | single checks passed; --changed QC pending | uncommitted |
+| `tools/limitwatch/lease_dispatch.py` | conversation ids carry seconds | modified | single checks passed; --changed QC pending | uncommitted |
+| `tools/stuck.py` | same red check three times is a failed try | modified | single checks passed; --changed QC pending | uncommitted |
 
 ## Facts found
 - `tools/limitwatch/completion.py` `tried()`: writes a failed round before the checkpoint; the watcher never stops on it.
@@ -129,3 +130,17 @@ Baseline: c8da2760
 - Answer (claude:rules): all 7 points of round 2 accepted and written into ## Doing now.
 
 Plan decision: claude:rules - build it with all 14 points in: Stronger is written only when the new worker itself runs, and there is one count, the Tried lines
+
+## Code review
+
+Round 1, codex, 2026-12-27: CHANGES, 9 findings, all accepted and fixed, each with a test:
+
+1. A failure in the launch minute was credited to the worker that failed: times now carry seconds.
+2. `stronger` believed any text: it now needs `--by <AI>` of another vendor.
+3. An advisor answer credited tries it never saw: it credits only the tries that were in its question.
+4. Two equal tries in one minute became one in CI: lines are counted, not made unique.
+5. Tries written in a merge commit were skipped: merge commits are read, without what a parent had.
+6. `yield --tier` could lower a raised tier: it keeps the higher one.
+7. `fail` and then `yield --failed-way` counted one failure twice: the known try is reused.
+8. A worker repairing an open red pull request never recorded its repeated error: it does now.
+9. Plan-status edits looked like a new fix attempt: built plan files do not count as a change.

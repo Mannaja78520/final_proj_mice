@@ -128,7 +128,14 @@ def text_cases(t, reg):
     t.ok(not E.blocked(E.credit(held(two, "codex", "chat-2"), "codex", reg, NOW)), "another vendor that renews its lease can")
     early = held(tried(1, "gemini", tier="hard"), "gemini", "auto-202612271300")
     t.ok(E.open_tries(E.credit(early, "gemini", reg, NOW)), "a job started before the failure is still the one that failed")
-    late = held(tried(1, "gemini", tier="hard"), "gemini", "auto-202612271430")
+    for conversation, clears in (("auto-20261227140029", False), ("auto-20261227140031", True), ("auto-202612271400", False)):
+        same = tried(1, "gemini", tier="normal").replace("14:00:00", "14:00:30")
+        t.eq(not E.open_tries(E.credit(held(same, "gemini", conversation), "gemini", reg, NOW)),
+             clears and reg.resolve_tier("gemini", "hard") != reg.resolve_tier("gemini", "normal"),
+             "inside one minute the second decides: %s" % conversation)
+    t.ok(E.told(one, "claude", "way  0") and not E.told(one, "claude", "way") and not E.told(TASK, "claude", ""),
+         "one failure told twice is found, another way is not")
+    late = held(tried(1, "gemini", tier="hard"), "gemini", "auto-20261227143000")
     t.eq(bool(E.open_tries(E.credit(late, "gemini", reg, NOW))),
          reg.resolve_tier("gemini", "hard") == reg.resolve_tier("gemini", "architect"),
          "a job started after it with a stronger model is not")
@@ -144,6 +151,28 @@ def branch_cases(t):
     t.eq(judge({NAME: E.stronger(two, "codex", "codex took it over with its hard model", NOW)}), "", "with a stronger AI it may")
     t.eq(judge({"tools/a.py": "1"}, start={E.SELF: "x", NAME: two}), "", "the lines of an earlier branch are not counted again")
     t.eq(judge({NAME: two}, start={"a": "x"}), "", "a branch older than this check passes")
+    again = E.fail(TASK, "claude", "way", "still black", NOW, "hard")
+    again = E.fail(again, "claude", "way", "still black", NOW, "hard")
+    t.contains(judge({NAME: again}), "2 tries failed", "the same words twice in one second are two tries")
+    with repo() as root:
+        git(root, "checkout", "-q", "-b", "side")
+        commit(root, {"b": "1"})
+        git(root, "checkout", "-q", "feat/t")
+        commit(root, {"a": "1"})
+        git(root, "merge", "-q", "--no-ff", "--no-commit", "side")
+        put(root, {NAME: two})
+        git(root, "add", "-A")
+        git(root, "commit", "-q", "-m", "merge")
+        commit(root, {NAME: TASK})
+        t.contains(E.branch_gap(root), "2 tries failed", "lines written in a merge commit count")
+    with repo() as root:
+        git(root, "checkout", "-q", "-b", "main2")
+        commit(root, {NAME: two})
+        git(root, "update-ref", "refs/remotes/origin/main", "HEAD")
+        git(root, "checkout", "-q", "feat/t")
+        commit(root, {"a": "1"})
+        git(root, "merge", "-q", "--no-ff", "-m", "merge", "main2")
+        t.eq(E.branch_gap(root), "", "lines that came in from main do not")
     log = E.ENTRIES + "2026-12-28-t.md"
     t.contains(judge({log: entry("#700 - the bars came back")}), "#700", "a fix that did not hold must be a failed try too")
     t.eq(judge({log: entry("#700 - the bars came back"), NAME: E.fail(TASK, "claude", "#700 cut the frame", "bars", NOW)}), "",
@@ -161,17 +190,36 @@ def tool_cases(t, reg):
             path.write_text(two_held(), encoding="utf-8")
             t.contains(quiet(H.cmd_done, "t")[1], "nothing stronger", "`done` refuses with lines that are not committed")
             t.ok(path.is_file(), "and keeps the task file")
-            quiet(H.tried_cmd, ["stronger", "t", "--agent", "claude", "--how", "codex answered with another cause"])
+            says = ["stronger", "t", "--agent", "claude", "--how", "answered with another cause"]
+            t.contains(quiet(H.tried_cmd, says)[1], "--by", "`stronger` must name the AI")
+            for by in ("claude", "nobody"):
+                t.contains(quiet(H.tried_cmd, says + ["--by", by])[1], "not another vendor", "%s is not a stronger one" % by)
+            t.ok(E.blocked(path.read_text(encoding="utf-8")), "and the task stays blocked")
+            quiet(H.tried_cmd, says + ["--by", "codex"])
             t.eq(E.blocked(path.read_text(encoding="utf-8")), "", "`stronger` clears it")
+            keep = H._capture, H._maybe_start_watcher
+            H._capture = H._maybe_start_watcher = lambda *a, **k: None
+            try:
+                for ways, count in ((["--failed-way", "way 0"], 1), (["--failed-way", "way 9"], 2), ([], 1)):
+                    path.write_text(L.claim(tried(1), "claude", dt.datetime.now().astimezone(), "chat-1", 30), encoding="utf-8")
+                    quiet(H.yield_cmd, ["t", "--agent", "claude", "--tier", "simple", "--reason", "still black"] + ways)
+                    text = path.read_text(encoding="utf-8")
+                    t.eq((len(E.open_tries(text)), E.rank(E.tier_of(text)) >= E.rank("hard")), (count, True),
+                         "yield %s counts a failure once and never lowers the Tier" % ways)
+            finally:
+                H._capture, H._maybe_start_watcher = keep
         finally:
             H.TASKS, H._ensure_watcher = old, watch
         path.write_text(tried(2), encoding="utf-8")
+        asked = E.open_tries(tried(2))
         t.eq(Path(A._open_task(str(root))).resolve(), path.resolve(), "the advisor finds the task of the branch")
-        t.contains(A.with_failed("Why?", path), "way 1 - failed: still black", "the advisor reads what failed")
-        t.ok(not A.write_answered(path, "claude", reg, ["claude", "--model", "x"], NOW) or
+        t.contains(A.with_failed("Why?", asked), "way 1 - failed: still black", "the advisor reads what failed")
+        t.ok(not A.write_answered(path, asked, "claude", reg, ["claude", "--model", "x"], NOW) or
              reg.resolve_tier("claude", "architect") != reg.resolve_tier("claude", "hard"), "its own model is no second opinion")
         path.write_text(tried(2), encoding="utf-8")
-        t.ok(A.write_answered(path, "codex", reg, ["node", "-m", "x"], NOW), "an answer of another vendor counts")
+        t.ok(not A.write_answered(path, asked[:1], "codex", reg, ["node", "-m", "x"], NOW),
+             "an answer does not clear a try that failed while it was written")
+        t.ok(A.write_answered(path, asked, "codex", reg, ["node", "-m", "x"], NOW), "an answer of another vendor counts")
         t.eq(E.blocked(path.read_text(encoding="utf-8")), "", "and clears the task")
 
 
@@ -193,9 +241,9 @@ def stuck_cases(t):
         t.eq(count(), 0, "the first red run is no failed try")
         commit(root, {})
         t.eq(S.code_state(root), first, "a commit does not change the code state")
-        put(root, {NAME: TASK + "more\n", "docs/changelog/entries/e.md": "x"})
+        put(root, {NAME: TASK + "more\n", "docs/changelog/entries/e.md": "x", "docs/plan_state.js": "x"})
         red()
-        t.eq((S.code_state(root), count()), (first, 0), "a task or changelog line is no new try")
+        t.eq((S.code_state(root), count()), (first, 0), "a task, plan or changelog line is no new try")
         put(root, {"tools/a.py": "a = 2\n"})
         red()
         red()

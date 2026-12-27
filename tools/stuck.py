@@ -85,7 +85,7 @@ def current_branch(root=None):
 
 
 def code_state(root=None):
-    """Fingerprint of the file contents, committed or not. Task files and the change log are left out: a lease
+    """Fingerprint of the file contents, committed or not. Task files, the plan page and the change log are left out: a lease
     renewal, a commit or a changelog line is no new try."""
     base = Path(root) if root is not None else HERE.parent
     blobs = {}
@@ -112,7 +112,7 @@ def code_state(root=None):
         part = small[i:i + 100]
         ids = _git(["hash-object", "--", *part], base)[1].split()
         blobs.update(zip(part, ids if len(ids) == len(part) else ["?"] * len(part)))
-    skip = ("handoff/", "docs/changelog/", "docs/CHANGELOG.md")
+    skip = ("handoff/", "docs/changelog/", "docs/CHANGELOG.md", "docs/PLAN.html", "docs/plan_state.js")
     kept = sorted((k, v) for k, v in blobs.items() if not k.startswith(skip))
     return hashlib.sha256(repr(kept).encode("utf-8", errors="replace")).hexdigest()[:16]
 

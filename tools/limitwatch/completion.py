@@ -703,6 +703,28 @@ class CompletionTracker:
             spent = TB.total(TB.read_rows(self.usage_path), self.budget, job["task"], rec.get("since", ""))
             rec.update(moved_at=spent["units"], unpriced=False)
 
+    def _how_it_ended(self, job, rc):
+        """(worked, output, kind) of a round that is over."""
+        # New documented findings and acceptance evidence count, not only code.
+        worked = self.work_signature(job) != job.get("start_work")
+        log, err = _tail(job.get("log")), _tail("%s.err" % job.get("log"))
+        output = err + "\n" + (log if rc not in (0, None) else log[-1200:])
+        return worked, output, self.d.failover.classify(job["agent"], rc, output)
+
+    def _same_error(self, name, job, rc, worked, kind, now):
+        """Count the rounds that end with one and the same error; True, and a failed try, when that is too often."""
+        if kind == "limit":
+            return False
+        lines = [ln.strip() for ln in _tail("%s.err" % job.get("log")).splitlines() if ln.strip()]
+        error = lines[-1][-300:] if (rc not in (0, None) or (rc is None and not worked)) and lines else ""
+        job["same_error"] = int(job.get("same_error") or 0) + 1 if error and error == job.get("error") else 1
+        job["error"] = error
+        if not error or job["same_error"] < self.max_same_error or kind == "transient":
+            return False
+        self.d.event("SAME_ERROR %s: %s failed the same way %d times" % (name, job["agent"], job["same_error"]))
+        self.tried(name, job, "%d times the same error: %s" % (job["same_error"], error), now)
+        return True
+
     def _check_ended(self, name, job, rc, now, quotas):
         d, agent = self.d, job["agent"]
         d._procs.pop(name, None)
@@ -719,6 +741,9 @@ class CompletionTracker:
             if path.is_file() and L.Task(name, path.read_text(encoding="utf-8")).f.get("Queue") == "paused":
                 jobs.pop(name, None)
                 return []
+            if d.pr_needs_repair(dict(d._open_prs[branch], isDraft=False)):     # it was sent to repair this pull request
+                worked, _, kind = self._how_it_ended(job, rc)
+                self._same_error(name, job, rc, worked, kind, now)
             job.update(awaiting_merge=True, pid=None)
             return self._follow_merge(name, job, now, quotas)
         if not path.is_file():
@@ -752,15 +777,7 @@ class CompletionTracker:
             jobs.pop(name, None)
             d.event("BLOCKED %s: needs a person (see its ## Blocked)" % name)
             return [("blocked", name, agent, job.get("tier"))]
-        # New documented findings and acceptance evidence count, not only code.
-        worked = self.work_signature(job) != job.get("start_work")
-        log, err = _tail(job.get("log")), _tail("%s.err" % job.get("log"))
-        output = err
-        if rc not in (0, None):
-            output += "\n" + log
-        else:
-            output += "\n" + log[-1200:]
-        kind = d.failover.classify(agent, rc, output)
+        worked, output, kind = self._how_it_ended(job, rc)
         res = d.failover.record_outcome(agent, name, rc, output, now, tier=job.get("tier"),
                                         is_available_fn=lambda a, t: self._free(a, job, t, quotas))
         if job.get("one_shot"):
@@ -770,14 +787,8 @@ class CompletionTracker:
             d.event("LIMIT_HIT %s: %s" % (name, agent))
             self.save_wip(job)
             return self._start_next(name, job, res.get("next_agent") or agent, now, quotas, "FAILOVER")
-        lines = [ln.strip() for ln in err.splitlines() if ln.strip()]
-        error = lines[-1][-300:] if (rc not in (0, None) or (rc is None and not worked)) and lines else ""
-        job["same_error"] = int(job.get("same_error") or 0) + 1 if error and error == job.get("error") else 1
-        job["error"] = error
-        repeated = bool(error and job["same_error"] >= self.max_same_error and kind != "transient")
+        repeated = self._same_error(name, job, rc, worked, kind, now)
         if repeated:
-            d.event("SAME_ERROR %s: %s failed the same way %d times" % (name, agent, job["same_error"]))
-            self.tried(name, job, "%d times the same error: %s" % (job["same_error"], error), now)
             res, worked = None, False
         elif kind != "transient":
             step, spent = self.budget_step(name, job, now, running=False)

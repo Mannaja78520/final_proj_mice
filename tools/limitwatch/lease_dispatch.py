@@ -650,7 +650,7 @@ class LeaseDispatcher:
             )
             spec = self.registry.get(target) or {}
             section = "fresh_dispatch" if "fresh_dispatch" in spec else "dispatch"
-            claimed, why = self._claim_and_push(path, target, "resume-%s" % now.strftime("%Y%m%d%H%M"), now, cwd=wt_path, tier=tier)
+            claimed, why = self._claim_and_push(path, target, "resume-%s" % now.strftime("%Y%m%d%H%M%S"), now, cwd=wt_path, tier=tier)
             if not claimed:
                 self.event("RESUME_REFUSED %s: %s" % (task.name, why))
                 continue
@@ -731,7 +731,7 @@ class LeaseDispatcher:
         job_cwd = Path(cwd) if cwd else self.repo_root
         if not tier or task.f.get("Queue") == "paused" or not self.registry.enabled(target):
             return None
-        ok, why = self._claim_and_push(path, target, "auto-%s" % now.strftime("%Y%m%d%H%M"), now,
+        ok, why = self._claim_and_push(path, target, "auto-%s" % now.strftime("%Y%m%d%H%M%S"), now,
                                        cwd=job_cwd, tier=tier, authoritative=task)
         if not ok:
             self.event("AUTO_SKIP %s -> %s: %s" % (task.name, target, why))

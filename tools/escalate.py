@@ -1,7 +1,7 @@
 """A fix that failed moves the task to a stronger AI, and that is written down and checked.
 
     python tools/handoff.py fail <task> --agent <you> --way "<what was tried>" --why "<why it failed>"
-    python tools/handoff.py stronger <task> --agent <you> --how "<who or what is stronger now>"
+    python tools/handoff.py stronger <task> --agent <you> --by <the other AI> --how "<what it found>"
 
 WHY (user 2026-12-21, asked again 2026-12-27 "is it in there or not"): "diagnose failures, change strategy or
 escalate capability/effort" was only text. A chat that failed kept the same model, and nothing counted.
@@ -11,6 +11,7 @@ them, `done`, `release --done` and QC (qc/checks/check_escalate.py) say no.
 """
 import re
 import subprocess
+from collections import Counter
 from pathlib import Path
 
 import handoff_lease as L
@@ -22,9 +23,9 @@ ENTRIES = "docs/changelog/entries/"
 TIERS = ("simple", "normal", "hard", "architect")
 LIMIT = 2                      # open failed tries before the work must change hands or strength
 LEAST = 15                     # characters: "asked codex" says nothing about what is stronger now
-LINE = re.compile(r"^- (Tried|Stronger) (\d{4}-\d\d-\d\d \d\d:\d\d) (\S+) \((\w+)\): (.+)$", re.M)
-FIX = ('python tools/handoff.py stronger <task> --agent <you> --how "<who or what is stronger now>", after another AI '
-       'or a higher tier really took it, or python tools/ai_advisor.py answered')
+LINE = re.compile(r"^- (Tried|Stronger) (\d{4}-\d\d-\d\d \d\d:\d\d(?::\d\d)?) (\S+) \((\w+)\): (.+)$", re.M)
+FIX = ('python tools/handoff.py stronger <task> --agent <you> --by <the other AI> --how "<what it found>", after '
+       'another AI really looked at it. python tools/ai_advisor.py writes it by itself')
 
 
 def rank(tier):
@@ -64,7 +65,7 @@ def _add(text, line):
 
 
 def _line(kind, now, ai, tier, words):
-    return "- %s %s %s (%s): %s" % (kind, now.astimezone().strftime("%Y-%m-%d %H:%M"), (ai or "ai").split()[0],
+    return "- %s %s %s (%s): %s" % (kind, now.astimezone().strftime("%Y-%m-%d %H:%M:%S"), (ai or "ai").split()[0],
                                     tier if tier in TIERS else "normal", " ".join(words.split()))
 
 
@@ -81,6 +82,12 @@ def fail(text, ai, way, why, now, tier=""):
     if len(open_tries(text)) >= LIMIT:
         up = higher(up, "hard")
     return L.set_field(text, "Tier", higher(up, tier_of(text, "")))
+
+
+def told(text, ai, way):
+    """Is this very try the last open line already? `fail` and then `yield --failed-way` tell one failure twice."""
+    tries, way = open_tries(text), " ".join(way.split())
+    return bool(tries and tries[-1][2] == ai.split()[0] and tries[-1][4].startswith(way + " - failed: "))
 
 
 def stronger(text, ai, how, now, tier=""):
@@ -121,8 +128,8 @@ def credit(text, ai, registry, now):
     if not tries:
         return text
     tier = tier_of(text)
-    own = re.match(r"(?:auto|send|resume)-(\d{12})", L.fields(text).get("Conversation") or "")
-    if own and own.group(1) < re.sub(r"\D", "", tries[-1][1]):
+    own = re.match(r"(?:auto|send|resume)-(\d{12,14})", L.fields(text).get("Conversation") or "")
+    if own and own.group(1).ljust(14, "0") < re.sub(r"\D", "", tries[-1][1]).ljust(14, "9"):
         return text                                        # started before the failure: still the one that failed
     if not better(text, ai, tier, registry, own):
         return text
@@ -161,26 +168,35 @@ def branch_gap(root=ROOT, main="origin/main"):
         return ""
     if re.search(r"^batch: #\d", _git(root, "log", "--first-parent", "--merges", "--format=%s", base + "..HEAD") or "", re.M):
         return ""              # built by tools/batch_land.py; each pull request was judged alone
-    commits = (_git(root, "rev-list", "--reverse", "--topo-order", "--no-merges", base + "..HEAD") or "").split()
-    if _git(root, "cat-file", "-e", (commits[0] + "^" if commits else base) + ":" + SELF) is None:
+    commits = (_git(root, "rev-list", "--reverse", "--topo-order", "--parents", base + "..HEAD") or "").splitlines()
+    if _git(root, "cat-file", "-e", (commits[0].split()[0] + "^" if commits else base) + ":" + SELF) is None:
         return ""
     seen = {}                  # task file -> its lines, oldest first
 
-    def take(name, text):
-        if name not in seen:
-            old = lines(_git(root, "show", "%s:%s" % (base, name)) or "")
-            seen[name] = (set(old), [])
-        old, new = seen[name]
-        new += [x for x in lines(text) if x not in old and x not in new]
+    def at(sha, name):
+        return lines(_git(root, "show", "%s:%s" % (sha, name)) or "")
 
-    for sha in commits:
-        for name in (_git(root, "diff-tree", "--no-commit-id", "--name-only", "-r", sha, "--", TASKS) or "").splitlines():
-            take(name, _git(root, "show", "%s:%s" % (sha, name)) or "")
+    def take(name, found, parents=()):
+        if name not in seen:
+            seen[name] = (at(base, name), [])
+        old, new = seen[name]
+        known = Counter(old + new)
+        for sha in parents:                                # a merge: what main or the other side wrote is not new here
+            known |= Counter(at(sha, name))
+        for x in found:                                    # the same words twice in one second are still two tries
+            if known[x]:
+                known[x] -= 1
+            else:
+                new.append(x)
+
+    for sha, *parents in map(str.split, commits):          # -c: of a merge only the files that differ from every parent
+        for name in (_git(root, "diff-tree", "--no-commit-id", "--name-only", "-r", "-c", sha, "--", TASKS) or "").splitlines():
+            take(name, at(sha, name), parents if len(parents) > 1 else ())
     dirty = (_git(root, "diff", "--name-only", "HEAD", "--", TASKS) or "") + (
         _git(root, "ls-files", "--others", "--exclude-standard", "--", TASKS) or "")
     for name in dirty.splitlines():
         if (root / name).is_file():
-            take(name, (root / name).read_text(encoding="utf-8", errors="replace"))
+            take(name, lines((root / name).read_text(encoding="utf-8", errors="replace")))
     found = {name: new for name, (_, new) in seen.items()}
     for name, new in sorted(found.items()):
         tries = still_open(new)

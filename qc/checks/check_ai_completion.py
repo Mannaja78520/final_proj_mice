@@ -427,6 +427,21 @@ def run(t):
              "the same error twice: another AI takes it", repr(w.events[-4:]))
         w.stop_all()
 
+        w = World(tmp, "repairerr")                    # the same, but the job was sent to repair its open pull request
+        w.start("ack")
+        w.wait()
+        job = w.jobs["demo"]
+        job["error"], job["same_error"] = "Boom: bad config", 1
+        Path(job["log"] + ".err").write_text("Boom: bad config\n")
+        w.d._procs.pop("demo")
+        job["rc"] = 1
+        w.d._cloud_delivery = True
+        w.d._open_prs = {job["branch"]: {"mergeable": "CONFLICTING"}}
+        w.d.completion.check(NOW + dt.timedelta(minutes=1))
+        t.ok(any("SAME_ERROR" in e for e in w.events) and w.jobs["demo"]["agent"] != "claude",
+             "the same error twice on a red pull request: another AI repairs it", repr(w.events[-4:]))
+        w.stop_all()
+
     with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as tmp:
         # 9. a long task: planned once, one branch + task file per part, parts that depend wait
         import handoff_fields as HF
