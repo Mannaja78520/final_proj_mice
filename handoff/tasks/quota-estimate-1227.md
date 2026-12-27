@@ -1,14 +1,15 @@
 # Dispatch waits forever: a hard round is estimated above a full 5h window
 
 <!-- header lines are written by the program (new / claim / renew / sync); add no other line or field here -->
-Owner:
+Owner: codex
+Queue: auto
 Tier: hard
 Kind: project
-Conversation:
-Lease-until:
+Conversation: send-20261227182534
+Lease-until: 2026-12-27 19:10 +0700
 Status: doing
 Waiting-for:
-Updated: 2026-12-27 18:23 +0700
+Updated: 2026-12-27 18:25 +0700
 Branch: claude/quota-estimate-1227
 Last commit: -
 Plan: -
