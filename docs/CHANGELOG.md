@@ -7,6 +7,10 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
 
 **Improved**
 
+- A missed finish time is challenged by another AI — `ai`
+  - *Problem:* A finish time was only a clock time, often a two hour range. Nobody saw what was left or why, and nothing happened when the time passed.
+  - *Method:* `handoff.py eta` needs what is left, why, and one tight time (30 minutes at most). When it passes, AI Watch sends the three to another AI, once for each missed time, and the owner sees the answer on the next command.
+  - *By:* 2026-12-27 15:15 claude - A missed finish time is challenged by another AI
 - Two failed fixes now force a stronger AI before the work can land — `ai`
   - *Problem:* The rule "after a failed fix use more effort or a stronger AI" existed since 2026-12-21, but only work started by AI Watch followed it. A chat could try the same way again and again, and nothing counted.
   - *Method:* tools/escalate.py writes each failed try into the task file (by hand, from red QC on new code, and from AI Watch), raises the Tier for the next start, and gives the work to a stronger or other AI first. After two failed tries QC and `handoff.py done` stay red until such an AI answered.

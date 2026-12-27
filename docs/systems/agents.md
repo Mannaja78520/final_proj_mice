@@ -157,7 +157,7 @@ The plan, handoffs, the multi-AI review panel and the files every AI reads first
 
 - nothing
 
-## Checks that test it (99)
+## Checks that test it (100)
 
 - `check_ai_calibration`
 - `check_ai_completion`
@@ -201,6 +201,7 @@ The plan, handoffs, the multi-AI review panel and the files every AI reads first
 - `check_hard_timeout`
 - `check_history`
 - `check_idle_improve`
+- `check_late_challenge`
 - `check_light_lane`
 - `check_livedoc`
 - `check_local_panel`

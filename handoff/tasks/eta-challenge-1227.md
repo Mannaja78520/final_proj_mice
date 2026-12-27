@@ -32,7 +32,7 @@ AI Watch sends those three to another AI, which argues about them once. Today no
    time except `unknown`; each at least 10 characters. Refused: a range over 30 minutes, a time that is already past.
    When the old time has passed, `--why` is also kept in `Late:` as today. `renew`, `check` and `eta` print the answer of
    the challenger while it belongs to the current ETA, and only then.
-2. `main_python/ai_status.py`: `eta_start()` next to `eta_end()` (one parser, no second regex).
+2. `main_python/ai_status.py`: `eta_times()`, used by `eta_end()` (one parser, no second regex).
    `config/handoff_fields.json`: header fields `Left` and `ETA-why`. Old task files without them stay valid.
 3. `tools/limitwatch/late_challenge.py` (new), called by `tools/limitwatch/lease_dispatch.py` at the end of
    `auto_dispatch()`, with the entries and quotas it already read. One small file per task,
@@ -73,17 +73,26 @@ Baseline: 1dc0cabf
 
 | File | Change | State | Verification | Commit |
 | --- | --- | --- | --- | --- |
-| `handoff/tasks/eta-challenge-1227.md` | plan | new | read | this checkpoint |
+| tools/limitwatch/late_challenge.py | finds missed times, asks one other AI once | new | check_late_challenge 26/0 | this checkpoint |
+| tools/limitwatch/lease_dispatch.py | runs it each round, counts it as a job | changed | check_late_challenge | this checkpoint |
+| main_python/ai_status.py | `eta_times()`, fields Left and ETA-why | changed | check_ai_report 30/0 | this checkpoint |
+| config/handoff_fields.json, config/ai_agents.json | two fields, one prompt | changed | both checks | this checkpoint |
+| tools/handoff.py | `eta` needs three parts; shows the answer | changed | check_ai_report | this checkpoint |
+| tools/handoff_live.py, tools/ai_report.py | board and report show the two fields | changed | check_ai_report | this checkpoint |
+| docs/ai_rules/workflow_plan_qc.md | Finish time rule | changed | built | this checkpoint |
+| AGENTS.md, AI_RULES.md, CLAUDE.md, GEMINI.md, tools/shared_rules/checked.txt | generated | changed | build_ai_rules, share_rules confirm | this checkpoint |
+| qc/checks/check_late_challenge.py, qc/checks/check_ai_report.py | tests | new, changed | 10 guards switched off, each fails | this checkpoint |
+| docs/systems.json, docs/systems/, docs/changelog/, docs/CHANGELOG.md | registry, change log | generated | built | this checkpoint |
 
 ## Facts found
 - `tools/limitwatch/review_gate.py` picks a reviewer, starts it read only and reads its answer; the pattern to follow.
 - `tools/limitwatch/lease_dispatch.py` `has_capacity()` counts jobs and reviews; a challenge must be counted there too.
 
 ## Done
-- Nothing yet.
+- 15:14 code and tests written. Ten guards switched off one at a time: each made its test fail.
 
 ## Next
-1. Write steps 1 to 6, then the tests.
+1. Related checks, code review by another vendor, `--changed` QC, PR, merge, then the real round.
 
 ## Blocked
 - nothing
