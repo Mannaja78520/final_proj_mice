@@ -105,6 +105,9 @@ function submitSignup(payload) {
     return signupLocked_(function (store, rows) {
       var old = rows.find(function (row) { return row[0] === payload.receipt; });
       if (old) return signupPublicResult_(old);
+      if (PropertiesService.getScriptProperties().getProperty('INTAKE_PAUSED') === 'true') {
+        return { status: 'busy' };
+      }
       var now = Date.now();
       var pending = rows.filter(function (row) { return row[4] === 'queued'; }).length;
       var today = rows.filter(function (row) { return now - (Number(row[1]) || 0) < 86400000; }).length;
@@ -147,15 +150,30 @@ function dropMissingBlob_(receipt, claim) {
   signupLocked_(function (store, rows) {
     var index = rows.findIndex(function (row) { return row[0] === receipt; });
     if (index >= 0 && rows[index][4] === 'queued' && rows[index][5] === claim) {
-      store.sheet.getRange(index + 2, 5, 1, 4).setValues([['photo', claim, '', '']]);
+      store.sheet.getRange(index + 2, 4, 1, 5).setValues([['', 'photo', claim, '', '']]);
     }
     return { status: 'dropped' };
   });
 }
 
+function purgeSignupPhoto_(store, row, index) {
+  try {
+    var file = DriveApp.getFileById(row[3]);
+    if (!file.isTrashed()) file.setTrashed(true);
+    store.sheet.getRange(index + 2, 4, 1, 1).setValues([['']]);
+  } catch (_) {
+    // Keep the reference and give other terminal photos a chance on the next poll.
+    store.sheet.getRange(index + 2, 7, 1, 1).setValues([[Date.now() + SIGNUP_LIMITS.leaseMs]]);
+  }
+}
+
 function claimSignup_() {
   var got = signupLocked_(function (store, rows) {
     var now = Date.now();
+    var cleanup = rows.findIndex(function (row) {
+      return row[3] && row[4] !== 'queued' && (Number(row[6]) || 0) <= now;
+    });
+    if (cleanup >= 0) purgeSignupPhoto_(store, rows[cleanup], cleanup);
     var index = rows.findIndex(function (row) { return row[4] === 'queued' && (Number(row[6]) || 0) <= now; });
     if (index < 0) return { status: 'empty' };
     var row = rows[index];
@@ -182,25 +200,19 @@ function finishSignup_(payload) {
   if (['synced', 'photo', 'alias', 'consent'].indexOf(finalState) === -1
       || !SIGNUP_RECEIPT.test(payload.receipt || '') || !SIGNUP_CLAIM.test(payload.claim || '')
       || (finalState === 'synced' && (!clean || !SIGNUP_ALIAS.test(clean)))) return { status: 'invalid' };
-  var got = signupLocked_(function (store, rows) {
+  return signupLocked_(function (store, rows) {
     var index = rows.findIndex(function (row) { return row[0] === payload.receipt; });
     if (index < 0 || rows[index][5] !== payload.claim) return { status: 'stale' };
     var row = rows[index];
     if (row[4] === 'queued') {
       var result = finalState === 'synced' ? JSON.stringify(clean) : '';
       store.sheet.getRange(index + 2, 5, 1, 4).setValues([[finalState, payload.claim, '', result]]);
+      // A retry must see the terminal result even if cleanup is interrupted.
+      SpreadsheetApp.flush();
     }
-    return { status: 'acknowledged', fileId: row[3] };
+    if (row[3]) purgeSignupPhoto_(store, row, index);
+    return { status: 'acknowledged' };
   });
-  if (got.status === 'acknowledged' && got.fileId) {
-    try {
-      var file = DriveApp.getFileById(got.fileId);
-      if (!file.isTrashed()) file.setTrashed(true);
-    } catch (_) {
-      // Already removed: acknowledgement still stands.
-    }
-  }
-  return { status: got.status };
 }
 
 function doPost(e) {

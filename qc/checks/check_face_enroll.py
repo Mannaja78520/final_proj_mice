@@ -39,6 +39,7 @@ class _FakeReconize(BaseHTTPRequestHandler):
     consents = []
     backups = []
     fail_pdpa_once = False
+    lose_pdpa_reply_once = False
     fail_people_code = 0
 
     def _send(self, obj, code=200):
@@ -63,7 +64,11 @@ class _FakeReconize(BaseHTTPRequestHandler):
                     if q in str(p.get("first_name") or "").lower()
                     or q in str(p.get("participant_id") or "").lower()
                 ]
-            return self._send({"items": items, "total": len(self.people)})
+            page = int(qs.get("page", [1])[0])
+            page_size = int(qs.get("page_size", [50])[0])
+            offset = (page - 1) * page_size
+            return self._send({"items": items[offset:offset + page_size], "total": len(items),
+                               "page": page, "page_size": page_size})
         if parsed.path.startswith("/api/pdpa/status/"):
             pid = urllib.parse.unquote(parsed.path.rsplit("/", 1)[-1])
             choice = "pending"
@@ -95,6 +100,10 @@ class _FakeReconize(BaseHTTPRequestHandler):
                 return self._send({"detail": "pdpa temporary error"}, 503)
             body = json.loads(raw.decode("utf-8") or "{}")
             self.consents.append(body)
+            if _FakeReconize.lose_pdpa_reply_once:
+                _FakeReconize.lose_pdpa_reply_once = False
+                self.close_connection = True
+                return
             return self._send({"recorded": len(body.get("person_ids") or [])}, 200)
         if self.path == "/sheet-backup":
             self.backups.append(json.loads(raw.decode("utf-8") or "{}"))
@@ -317,7 +326,13 @@ const ctx = {
             id, name: blob.name, blob, trashed: false, access: folderAccess,
             getId: () => id, getSharingAccess: () => f.access,
             getBlob: () => f.blob, isTrashed: () => f.trashed,
-            setTrashed(v) { f.trashed = !!v; }
+            setTrashed(v) {
+              if (failTrash) {
+                failTrash = false;
+                throw new Error('transient Drive trash error');
+              }
+              f.trashed = !!v;
+            }
           };
           files[id] = f;
           return f;
@@ -342,6 +357,7 @@ vm.runInContext(gsCode, ctx);
 
 let lockBusy = false;
 let failDriveRead = false;
+let failTrash = false;
 let truncateReply = false;
 
 const srv = http.createServer((req, res) => {
@@ -379,6 +395,8 @@ const srv = http.createServer((req, res) => {
         if (msg.trashFileId) files[msg.trashFileId].setTrashed(true);
         if ('lockBusy' in msg) lockBusy = msg.lockBusy;
         if (msg.failDriveRead) failDriveRead = true;
+        if (msg.failTrash) failTrash = true;
+        if ('pauseIntake' in msg) props.INTAKE_PAUSED = String(msg.pauseIntake);
         if (msg.truncateReply) truncateReply = true;
         const tab = sheets.FaceEnrollQueue;
         if (msg.seed) {
@@ -389,6 +407,7 @@ const srv = http.createServer((req, res) => {
         }
         return reply({
           rows: tab ? tab.rows.length : 0,
+          pendingCleanup: tab ? tab.rows.slice(1).filter((r) => r[3] && r[4] !== 'queued').length : 0,
           files: Object.values(files).map((f) => ({ id: f.id, name: f.name, trashed: f.trashed }))
         });
       }
@@ -586,6 +605,52 @@ def _google_queue_and_recovery(t, recon_base):
             t.eq(worker.step(), "delivered", "the next signup syncs after Drive recovers")
             t.eq(_post_json(g_base + "/rpc/status", {"receipt": r_after}), {"status": "synced", "alias": "Next日本"},
                  "Japanese alias syncs end-to-end after queue recovery")
+
+            for n in range(500):
+                _FakeReconize.people.append({"id": "page-%d" % n, "participant_id": "PAGE-%d" % n})
+            _FakeReconize.people.append({"id": "second-page", "participant_id": "PAGE-LAST", "call_as": "CallOnly"})
+            r_pause = "r" + "fa" * 16
+            pause_payload = {"receipt": r_pause, "alias": "CallOnly", "consent": True,
+                             "party_mode": "solo", "photo_b64": valid_jpg}
+            t.eq(_post_json(g_base + "/rpc/submit", {"payload": pause_payload}), {"status": "queued"},
+                 "signup can queue before operator pauses admission")
+            _post_json(g_base + "/admin/control", {"pauseIntake": True, "failTrash": True})
+            t.eq(_post_json(g_base + "/rpc/submit", {"payload": pause_payload}), {"status": "queued"},
+                 "admission pause preserves the receipt on submit retry")
+            t.eq(_post_json(g_base + "/rpc/submit", {"payload": {**pause_payload, "receipt": "r" + "87" * 16}}),
+                 {"status": "busy"}, "admission pause refuses new receipts")
+
+            _FakeReconize.lose_pdpa_reply_once = True
+            first = worker.step()
+            t.eq(first, "delivered", "a dropped consent reply recovers via status without leaving the signup pending")
+            if first != "delivered":  # Let the remaining assertions report independent failures.
+                _post_json(g_base + "/admin/control", {"advanceMs": 125000})
+                worker.step()
+            t.eq(_post_json(g_base + "/rpc/status", {"receipt": r_pause}),
+                 {"status": "synced", "alias": "CallOnly-2"},
+                 "queued signup drains during rollback and checks call_as on later FaceReg pages")
+            t.eq(_post_json(g_base + "/admin/control", {})["pendingCleanup"], 1,
+                 "a failed Drive trash keeps a durable reference after FaceReg confirms")
+            _post_json(g_base + "/admin/control", {"advanceMs": 125000})
+            t.eq(worker.step(), "empty", "watcher can drain photo cleanup with no signup left")
+            cleanup = _post_json(g_base + "/admin/control", {"pauseIntake": False})
+            t.ok(cleanup["pendingCleanup"] == 0
+                 and any(f["name"] == r_pause + ".jpg" and f["trashed"] for f in cleanup["files"]),
+                 "a later watcher poll trashes the staged photo and clears its reference", cleanup)
+
+            person_id = "QR-G-" + r_pause[1:]
+            with patch.object(backup, "send_async") as send:
+                t.ok(enr.enroll_queued(r_pause, pause_payload)[0] == "synced" and not send.called,
+                     "a retry of a retained receipt reports synced without dispatching another backup")
+            deadline = time.monotonic() + 1.0
+            copies = []
+            while time.monotonic() < deadline:
+                copies = [b for b in _FakeReconize.backups if b.get("participant_id") == person_id]
+                if copies:
+                    break
+                time.sleep(0.02)
+            t.eq([b["alias"] for b in copies], ["CallOnly-2"],
+                 "a committed consent with a dropped reply dispatches the legacy backup once")
 
             cap_receipt = "r" + "17" * 16
             cap_payload = {"payload": {"receipt": cap_receipt, "alias": "LimitGuest", "consent": True,

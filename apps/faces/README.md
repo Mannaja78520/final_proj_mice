@@ -17,7 +17,7 @@ Deploy enrollment separately from `apps/faces/enroll_backup_script.gs` so existi
 2. Create a **private** Google Sheet and a **private** Google Drive staging folder (`Restricted` — never `Anyone with the link`).
 3. In Apps Script **Project Settings -> Script Properties**, set:
    - `SHEET_ID`: private spreadsheet ID (holds the `FaceEnrollQueue` tab)
-   - `FOLDER_ID`: private staging Drive folder ID (temporary encrypted-at-rest selfie blobs, trashed immediately on ACK)
+   - `FOLDER_ID`: private staging Drive folder ID. The watcher moves staged photos to Drive Trash when a signup reaches a final state and retries cleanup if Drive is temporarily unavailable.
    - `SYNC_SECRET`: random 32–128 character secret shared only with the MICE PC
 4. Choose **Deploy -> New deployment -> Web app**, **Execute as: Me**, and **Who has access: Anyone**. The first write creates the `FaceEnrollQueue` tab automatically.
 5. On the MICE PC, save `{ "on": true, "url": "https://script.google.com/macros/s/<DEPLOYMENT_ID>/exec", "secret": "<SYNC_SECRET>" }` to `.local/faces_enroll_cloud.json` (gitignored; never commit URLs or secrets).
@@ -25,9 +25,13 @@ Deploy enrollment separately from `apps/faces/enroll_backup_script.gs` so existi
 
 Google accepts up to 200 pending registrations and 500 new registrations in a rolling 24-hour period. When a nickname is already in use, FaceReg adds a suffix and the Google status page displays the assigned nickname.
 
+The existing optional Google Sheet and Drive copy is best effort. If the watcher stops between recording consent and sending the copy, the FaceReg entry and the Google receipt still survive.
+
 ### Rollback
 
-Set `"on": false` in `.local/faces_enroll_cloud.json` (or remove the file). `GET /api/faces/enroll/link` and `GET /enroll/link` immediately revert the primary QR to the local MICE Wi-Fi enrollment page (`/app/faces/enroll.html` / `/enroll`), while `enroll_backup_script.gs` (**Copy to Google Sheet and Drive**) continues unchanged.
+1. Set the enrollment Apps Script property `INTAKE_PAUSED` to `true`. Shared Google links stop taking new signups, and guests can still check existing receipts. Point new guests to **Local Wi-Fi fallback** during the drain.
+2. Keep the watcher running until the private `FaceEnrollQueue` tab has no `queued` rows and its `Drive file` column is empty. A remaining file reference means cleanup is still pending.
+3. Set `"on": false` in `.local/faces_enroll_cloud.json` (or remove the file). The primary QR reverts to local MICE Wi-Fi enrollment (`/app/faces/enroll.html` or standalone `/enroll`). The optional **Copy to Google Sheet and Drive** deployment is separate.
 
 ## Connected Apps & Integration
 

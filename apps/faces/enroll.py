@@ -178,7 +178,7 @@ class FaceEnroller:
         except Exception as e:                               # noqa: BLE001
             return {"detail": str(e)}, 503
 
-    def _existing_names(self, query=""):
+    def _existing_names(self, query="", *, all_pages=False):
         params = {"page": 1, "page_size": 500}
         got, code = self._req_json("GET", "/api/people?" + urlencode(params))
         if code != 200:
@@ -186,7 +186,18 @@ class FaceEnroller:
         items = list((got.get("items") if isinstance(got, dict) else got) or [])
         clean_q = unicodedata.normalize("NFC", str(query or "")).strip()
         total = got.get("total") if isinstance(got, dict) else None
-        if clean_q and isinstance(total, int) and total > len(items):
+        if all_pages:
+            # FaceReg's search omits call_as. Walk the paginated people list.
+            if not isinstance(total, int):
+                return None, "missing FaceReg people count"
+            while len(items) < total:
+                params["page"] += 1
+                next_page, code = self._req_json("GET", "/api/people?" + urlencode(params))
+                extra = next_page.get("items") if isinstance(next_page, dict) else None
+                if code != 200 or not isinstance(extra, list) or not extra:
+                    return None, "incomplete FaceReg people list"
+                items.extend(extra)
+        elif clean_q and isinstance(total, int) and total > len(items):
             q_got, q_code = self._req_json("GET", "/api/people?" + urlencode({"q": clean_q, "page": 1, "page_size": 500}))
             if q_code == 200:
                 extra = q_got.get("items") if isinstance(q_got, dict) else q_got
@@ -293,13 +304,14 @@ class FaceEnroller:
             return "photo", ""
         return "retry", ""
 
-    def _finish_queued(self, person, *, newly_created=False, pid="", payload=None):
+    def _finish_queued(self, person, *, pid, payload, newly_created=False):
         person_id = person.get("id")
         alias = unicodedata.normalize("NFC", str(person.get("first_name") or "")).strip()
         if not person_id or not ALIAS_RE.fullmatch(alias):
             return "retry", ""
+        status_url = "/api/pdpa/status/" + quote(str(person_id), safe="")
         if not newly_created:
-            status, code = self._req_json("GET", "/api/pdpa/status/" + quote(str(person_id), safe=""))
+            status, code = self._req_json("GET", status_url)
             if code != 200 or not isinstance(status, dict):
                 return "retry", ""
             if status.get("status") == "consented":
@@ -309,21 +321,23 @@ class FaceEnroller:
             if status.get("status") != "pending":
                 return "retry", ""
         recorded, code = self._record_consent(person_id)
-        if code == 200 and isinstance(recorded, dict) and recorded.get("recorded") == 1:
-            if isinstance(payload, dict):
-                party_mode = "group" if str(payload.get("party_mode") or "").lower() == "group" else "solo"
-                self.backup.send_async({
-                    "timestamp": time.strftime("%Y-%m-%dT%H:%M:%S%z"),
-                    "participant_id": person.get("participant_id") or pid,
-                    "person_id": str(person_id),
-                    "alias": alias,
-                    "consent": "consented",
-                    "party_mode": party_mode,
-                    "group_size": 2 if party_mode == "group" else 1,
-                    "photo_b64": str(payload.get("photo_b64") or ""),
-                })
-            return "synced", alias
-        return "retry", ""
+        if code != 200 or not isinstance(recorded, dict) or recorded.get("recorded") != 1:
+            # The POST may have committed before the response was lost.
+            status, code = self._req_json("GET", status_url)
+            if code != 200 or not isinstance(status, dict) or status.get("status") != "consented":
+                return "retry", ""
+        party_mode = "group" if payload.get("party_mode") == "group" else "solo"
+        self.backup.send_async({
+            "timestamp": time.strftime("%Y-%m-%dT%H:%M:%S%z"),
+            "participant_id": person.get("participant_id") or pid,
+            "person_id": str(person_id),
+            "alias": alias,
+            "consent": "consented",
+            "party_mode": party_mode,
+            "group_size": 2 if party_mode == "group" else 1,
+            "photo_b64": str(payload.get("photo_b64") or ""),
+        })
+        return "synced", alias
 
     def _record_consent(self, person_id):
         return self._req_json("POST", "/api/pdpa/record",
@@ -348,9 +362,7 @@ class FaceEnroller:
         alias = unicodedata.normalize("NFC", str(payload.get("alias") or "")).strip()
         if participant_id and not alias:
             alias = "Guest-" + participant_id[-8:].upper()
-        # A shorter query can also find suffixed versions of a full-length nickname.
-        query = alias[:MAX_ALIAS_LENGTH - 5].rstrip() if participant_id else alias
-        taken, err = self._existing_names(query)
+        taken, err = self._existing_names(alias, all_pages=bool(participant_id))
         if taken is None:
             return {"ok": False, "error": "face server unavailable: %s" % err}, 503
 
