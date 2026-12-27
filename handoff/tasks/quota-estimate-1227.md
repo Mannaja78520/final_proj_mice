@@ -1,8 +1,8 @@
 # Dispatch waits forever: a hard round is estimated above a full 5h window
 
 <!-- header lines are written by the program (new / claim / renew / sync); add no other line or field here -->
-Owner:
-Queue-reason: explicit queue
+Owner: codex
+Queue-reason: repair_pr
 Priority: urgent
 ETA: unknown
 Left: Independent review, GitHub checks and merge
@@ -10,11 +10,11 @@ ETA-why: AI Watch reviews after this tracked writer exits; review and merge timi
 Queue: auto
 Tier: architect
 Kind: project
-Conversation: send-20261227182534
-Lease-until:
+Conversation: auto-20261227192757
+Lease-until: 2026-12-27 20:12 +0700
 Status: doing
 Waiting-for:
-Updated: 2026-12-27 19:26 +0700
+Updated: 2026-12-27 19:27 +0700
 Branch: claude/quota-estimate-1227
 Last commit: e8406204
 Plan: -
