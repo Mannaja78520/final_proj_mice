@@ -98,6 +98,10 @@ For this handoff file itself, Commit may be `this checkpoint`.>
 ## Next
 1. Merge, then python tools/share_rules.py run --now.
 
+## Requirements and decisions (after the merge)
+- 2026-12-27 18:04, man, project chat: lift (b), pushes to the friends' repos were always allowed. Done on `claude/friend-push-1227`: plain push passes; rewriting or deleting a branch and merging there still ask.
+- 1. above is done: PR 745 merged, rules sent to the 13 repos on 2026-12-27 (five wait for man's Merge click).
+
 ## Blocked
 - Codex guard: the user has to trust it once with /hooks in Codex.
 

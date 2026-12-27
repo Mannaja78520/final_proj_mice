@@ -7,7 +7,7 @@ Antigravity hooks. Asserted:
  * the three real pushes to main of 2026-12-03 (a worktree in a variable, `git -C $wt push origin HEAD:main`) are denied,
    as are quoted, nested-shell and --no-verify forms, switching git hooks off, --no-lock and gh pr merge;
  * ordinary commands, branch pushes and a commit message that only TALKS about main go through;
- * a push or merge in a friend's repo asks the person;
+ * a merge in a friend's repo asks the person, and so does a push that rewrites or deletes a branch; a plain push is allowed;
  * a command that could wake the user's phone camera is denied, and no program in tools/ or qc/ opens one by number;
  * Claude and Codex get the same judge in the folder above the repo, not only Gemini (user 2026-12-26);
  * in a Full access turn of the desk app the merge, main and hook rules are off, the others stay (user 2026-12-11);
@@ -43,8 +43,12 @@ ALLOW = [
     "gh pr create --base main --head gemini/x", "git merge --no-edit origin/main", "rg -n 'push origin main' docs", "",
     r"cd e:\final_proj\mice\mice_system\.staging\photobooth-apoe-guest; git push origin gemini/photobooth",
 ]
-FRIENDS = [r"cd e:\final_proj\mice\Face_Regonize; git push origin main", "git -C E:/final_proj/mice/Photobooth push origin main",
-           "git -C E:/final_proj/mice/APOE push origin x", "gh pr merge 3 -R Kittifirst/Photobooth-APOE --squash"]
+FRIENDS = [r"cd e:\final_proj\mice\Face_Regonize; git push --force origin main", "git -C E:/final_proj/mice/Photobooth push origin +main",
+           "git -C E:/final_proj/mice/APOE push origin --delete x", "git -C E:/final_proj/mice/APOE push -uf origin x",
+           "git -C E:/final_proj/mice/APOE push origin :x", "git -C E:/final_proj/mice/APOE push --force-with-lease origin x",
+           "gh pr merge 3 -R Kittifirst/Photobooth-APOE --squash"]
+FRIEND_PUSHES = [r"cd e:\final_proj\mice\Face_Regonize; git push origin main", "git -C E:/final_proj/mice/APOE push -u origin fix-door",
+                 "git -C E:/final_proj/mice/All-Jao-Games push"]
 PHONES = [
     'ffmpeg -f dshow -i video="manny (Windows Virtual Camera)" -frames:v 1 x.png', "ffplay -f dshow -i 'video=Galaxy Tab S9'",
     'python -c "import cv2; print(cv2.VideoCapture(0).isOpened())"', "py -3.13 -c 'import cv2; [cv2.VideoCapture(i) for i in range(4)]'",
@@ -152,12 +156,15 @@ def run(t):
     t.eq((shared(FRIENDS[0]), shared(FRIENDS[0], codex=True)), ("ask", "deny"),
          "a friend's repo: Claude asks; Codex has no ask (it would run it), so it is denied")
     t.eq(shared("git push origin main", cwd="D:\\other"), None, "another project is left alone")
-    t.eq(shared("git push origin feature", cwd="E:\\final_proj\\MICE\\APOE"), "ask", "a push from inside a friend's folder asks")
+    t.eq([shared(c, codex=codex) for c in FRIEND_PUSHES for codex in (False, True)], [None] * 6,
+         "a plain push to a friend's repo goes through, for Codex too")
+    t.eq(shared(FRIEND_PUSHES[0] + " --no-verify"), "deny", "but never past the git hooks")
+    t.eq(shared(FRIEND_PUSHES[0] + "; git -C E:/final_proj/MICE/mice_system push origin main"), "deny", "and our main stays shut on the same line")
     for c in ("gh pr merge gemini/photobooth", 'gh pr merge 42 --squash --subject "Fix APOE sync"'):
         t.eq((G.judge(c) or [""])[0], "deny", "a friend's name in a branch or title is still our merge: " + c)
     apoe = "E:\\final_proj\\MICE\\APOE"
-    got = G.answer("PreToolUse", {"cwd": apoe, "toolCall": {"args": {"CommandLine": "git push origin feat"}}}, "R:/repo")
-    t.eq(got.get("decision"), "force_ask", "Gemini too asks for a push from inside a friend's folder")
+    got = G.answer("PreToolUse", {"cwd": apoe, "toolCall": {"args": {"CommandLine": "git push -f origin feat"}}}, "R:/repo")
+    t.eq(got.get("decision"), "force_ask", "Gemini too asks for a forced push from inside a friend's folder")
     t.eq([shared(c, cwd=apoe) for c in ("git -C E:\\final_proj\\MICE\\mice_system push origin main", "gh pr merge 12 -R owner/mice_system")],
          ["deny", "deny"], "a command that names our repo is judged as ours")
     t.eq(shared("git -C ../mice_system push origin main", cwd=apoe), "deny", "a relative -C leaves the friend's folder")

@@ -17,6 +17,9 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Method:* changed one thing at a time (steps, speed, commas, guidance, reference clip) on the same four lines and measured how much the pitch moves. Records only; the voice on the robot is not changed yet.
   - *Numbers:* pitch spread 2.1-2.4 semitones whatever the settings, 2.6-2.9 with a livelier synthetic reference clip; see docs/experiments/experiment-records.md (2026-12-27). Not proven by ear yet.
   - *By:* 2026-12-27 13:26 claude - Measured why the default Thai voice sounds flat
+- Recorded the live try of the new greetings through the Hub — `voice`
+  - *Numbers:* 4 of 4 lines read back right; a new line takes 0.48-1.12 s, a repeated one 0.03-0.04 s (docs/experiments/experiment-records.md, 2026-12-27).
+  - *By:* 2026-12-27 17:45 claude - Recorded the live try of the new greetings through the Hub
 - Several natural camera greetings with คะ for questions — `faces`
   - *Problem:* Camera greetings used only one line per case and turned question endings like หรอค่ะ into statements instead of คะ.
   - *Method:* Allowed one greeting per line in `apps/faces/rules.json` / `apps/faces/rules.py` (picked randomly, never the same line twice in a row), replaced single-line inputs with auto-sizing multi-line textareas in `apps/faces/index.html` (`ResizeObserver` fits wrapped lines on narrow screens), added `answer.tellWords` alongside `answer.askWords` in `config/voice.json` for `apps/voice/speaker.py` `one_particle`, and updated 4-language labels and Help pages.
@@ -45,6 +48,18 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Method:* tools/escalate.py writes each failed try into the task file (by hand, from red QC on new code, and from AI Watch), raises the Tier for the next start, and gives the work to a stronger or other AI first. After two failed tries QC and `handoff.py done` stay red until such an AI answered.
   - *Numbers:* 66 of the 91 fixes logged since 2026-12-15 have another fix in the same area within 2 days, so a fix now says `Fixed before: no` or names the earlier pull requests.
   - *By:* 2026-12-27 13:49 claude - Two failed fixes now force a stronger AI before the work can land
+
+**Fixed**
+
+- Stop hook warns about unpushed commits from parent folder — `tools`
+  - *Problem:* Stop hook (`tools/end_guard.py`) returned nothing when a chat opened the parent folder above the repo (`E:/final_proj/MICE`) because that folder is not a git repo.
+  - *Method:* When `cwd` is not a git repo, check the main checkout (`mice_system`/`final_proj_mice` or `end_guard.py`'s own checkout if directly under `cwd`) and any `.staging` worktree referenced in the current turn of `transcript_path`, while leaving friend repos ignored and asking once per commit head.
+  - *Numbers:* -
+  - *By:* 2026-12-27 18:36 gemini - Stop hook warns about unpushed commits from parent folder
+- AIs may push to the friend repos again — `tools`
+  - *Problem:* The guard refused (Codex) or asked about (Claude, Gemini) every push to a friend's repo, against the user's standing approval of 2026-12-04.
+  - *Method:* A plain push passes for every AI. A push that rewrites or deletes a branch there, and a merge there, still ask the person.
+  - *By:* 2026-12-27 18:07 claude - AIs may push to the friend repos again
 
 ## 2026-12-26
 
