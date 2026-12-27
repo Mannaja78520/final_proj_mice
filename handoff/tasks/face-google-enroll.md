@@ -1,16 +1,16 @@
 # Deploy four-language FaceReg enrollment to Google
 
-Owner: codex
+Owner:
 ETA: unknown
-Left: Independent escalation review, draft PR checks and merge, public Google authorization, and synthetic offline-to-online verification
-ETA-why: Both GitHub gates require review by another provider. Gemini is limited until 08:32 +0700 and Google permission confirmation is pending.
-Last commit: 35c5a08f
-Queue-reason: repair_pr
+Left: Independent escalation answer, draft approval and CI, Google authorization, and live enrollment proof
+ETA-why: Earliest other-provider quota reset is Gemini at 08:32 +0700. Google authorization is pending.
+Last commit: 0417b5be
+Queue-reason: Other-provider quotas prevent the required escalation answer. Earliest observed Gemini availability 08:32 +0700. Draft #758 stays labeled auto-merge. Google deployment remains paused pending approval.
 Priority: urgent
-Updated: 2026-12-28 05:52 +0700
+Updated: 2026-12-28 06:07 +0700
 Queue: auto
 Conversation: auto-20261228055208
-Lease-until: 2026-12-28 06:37 +0700
+Lease-until:
 Status: doing
 Waiting-for:
 Branch: claude/face-google-enroll
@@ -27,17 +27,8 @@ Make the Google Apps Script web app the primary FaceReg enrollment page and reta
 - The public page may accept registrations. Keep Sheet and Drive records private, require explicit consent, limit/validate submissions and keep service secrets server-side. Keep actual FaceReg enrollment as the end-to-end acceptance criterion. Google must accept while MICE is offline and sync idempotently when it returns. Never expose the local service directly or claim synced before FaceReg acknowledges.
 
 ## Doing now
-- Codex / auto-20261228042641, 2026-12-28: continue the architect-tier task at dcc5dc06. The WIP implementation is in e876bc49. Keep the Google queue, watcher, Hub link, and fallback in one PR because the receipt and link contracts cross those boundaries.
-- Resolve Round 1 before the draft. Prove a truncated claim response cannot stop the worker, and an offline nickname collision delivers once with a valid suffixed nickname. Cover a full-length nickname and keep local duplicate handling. Distinguish a confirmed trashed photo from a retryable Drive lookup error.
-- In `qc/checks/check_face_enroll.py` exercise both queue caps and lock contention at the mocked Apps Script boundary. Document the existing 200-pending / 500-per-24-hour limits in `apps/faces/README.md`; keep the limits pending event-size evidence. Remove the unused private setup function from `apps/faces/enroll_google_script.gs`; the first write initializes the sheet.
-- Before rollout, build MiceHub.exe from the delivered source and identify both live process origins. Restart the Hub and Faces watcher when safe, and check the Google link, an offline-to-online synthetic receipt, private queue storage, and existing backup and local fallback.
-- Coupled single-PR delivery (`claude/face-google-enroll`):
-  - `apps/faces/enroll_google_script.gs`: anonymous 4-language intake + private Sheet/Drive lease queue (`FaceEnrollQueue`, constant-time `SYNC_SECRET` check, JPEG/size/consent/NFC-alias validation, missing-blob recovery, trash on ACK).
-  - `apps/faces/enroll_cloud.py` & `apps/faces/service.py`: loopback `CloudEnrollment` pull/finish worker started in both Hub and standalone watcher modes, `/enroll/link` route, and `public_enroll_url` reading private `.local/faces_enroll_cloud.json`.
-  - `apps/faces/enroll.py`: deterministic `QR-G-<receipt>` `participant_id` resume, full-DB `q=` duplicate check, blank-alias collision guard, 409 recovery, PDPA verification before ACK, and `SheetBackup` parity.
-  - `apps/faces/enroll.html`, `main_python/hub_api_faces.py`, `apps/faces/index.html`, `apps/faces/lang/` (`en.json`, `th.json`, `zh.json`, `ja.json`): shared Google (`google.script.run`) + local UI, primary Google QR with collapsible `Local Wi-Fi fallback`, 4-language strings.
-  - `apps/faces/help/` (`en.html`, `th.html`, `zh.html`, `ja.html`), `docs/friend/reconize_help_package/help/`, `apps/faces/README.md`: 4-language guest/operator Help, deployment, and rollback docs.
-  - Verified via `qc/checks/check_face_enroll.py` (Node V8 Apps Script runtime + fault injection + `tools/sabotage.py`), `agent-browser` 390/1280px CLS & worst-case checks, `tools/web_look.py`, and `--changed` QC.
+- Codex / auto-20261228055208, 2026-12-28: architect tier. The queue receipt, watcher, Hub QR link and local fallback share one contract and one PR. Preserve both review rounds and restored mutation results. Correct the independently reported handoff length failure in this file.
+- PR acceptance requires a genuine escalation answer, independent AI Watch review, and green GitHub gates. Rollout acceptance requires explicit Google authorization and one isolated, synthetic offline signup that reaches real FaceReg once with consent, then a merged Hub build and verified fallback. The public intake stays paused until approval.
 
 ## File status
 <!-- written by tools/handoff.py sync; you write only the Change and Verification cells -->
@@ -61,20 +52,21 @@ Baseline: c74604e7
 | `apps/faces/lang/zh.json` | Chinese strings for Google primary QR and local fallback | modified | check_language green | e876bc49 |
 | `apps/faces/service.py` | Start CloudEnrollment in both modes + `/enroll/link` | modified | check_face_enroll subprocess green | e876bc49 |
 | `docs/CHANGELOG.md` | Generated changelog | modified | changelog.py check green | e6dad897 |
-| `docs/PLAN.html` | - | modified | not run | uncommitted |
+| `docs/PLAN.html` | Pre-existing local edit, excluded from checkpoint | modified | not run | uncommitted |
 | `docs/changelog/entries/2026-12-28-face-google-enroll.md` | Changelog entry + Web skills & Web proof | added | changelog.py check green | e6dad897 |
 | `docs/changelog/looks/face-google-enroll.json` | Reviewed phone/desktop screenshots record | added | web_look.py status complete | 35c5a08f |
 | `docs/friend/reconize_help_package/help/en.html` | Friend Help package parity | modified | synced with apps/faces/help/en.html | b3fc62a9 |
 | `docs/friend/reconize_help_package/help/ja.html` | Friend Help package parity | modified | synced with apps/faces/help/ja.html | b3fc62a9 |
 | `docs/friend/reconize_help_package/help/th.html` | Friend Help package parity | modified | synced with apps/faces/help/th.html | b3fc62a9 |
 | `docs/friend/reconize_help_package/help/zh.html` | Friend Help package parity | modified | synced with apps/faces/help/zh.html | b3fc62a9 |
-| `docs/plan_state.js` | - | modified | not run | uncommitted |
-| `docs/system_integral.html` | FACE-GOOGLE plan entry | modified | plan.py doing | e876bc49 |
-| `docs/system_integral_state.js` | Generated plan state entry | modified | plan.py doing | e876bc49 |
+| `docs/plan_state.js` | Pre-existing local edit, excluded from checkpoint | modified | not run | uncommitted |
+| `docs/system_integral.html` | Record the FaceReg handoff, CI blocker and rollout pause | modified | plan.py handoff completed | uncommitted |
+| `docs/system_integral_state.js` | Generated plan state for the same handoff | modified | plan.py handoff completed | uncommitted |
 | `docs/systems/app-faces.md` | Generated system header with new files | modified | check_systems green | e876bc49 |
 | `docs/systems/qc.md` | Generated QC system header | modified | check_systems green | e876bc49 |
+| `handoff/tasks/face-google-enroll.md` | Condense checkpoint and record current CI, reviewer capacity and paused rollout | modified | `check_handoff_first` 181/181 and changed QC 2,004/2,004 | this checkpoint |
 | `main_python/hub_api_faces.py` | Primary Google link + localUrl fallback on `/api/faces/enroll/link` | modified | check_face_enroll + check_faces_sight_log | e876bc49 |
-| `promt.md` | - | modified | not run | uncommitted |
+| `promt.md` | Pre-existing local edit, excluded from checkpoint | modified | not run | uncommitted |
 | `qc/checks/check_face_enroll.py` | Node V8 Apps Script intake, negative tests, lease/fault recovery | modified | check_face_enroll + sabotage 3/3 | 5e9c18c9 |
 
 ## Facts found
@@ -89,6 +81,8 @@ Baseline: c74604e7
 - Google deployment confirmation was requested at the visible Web app dialog. Keep intake paused until the user grants action-time permission and configuration is ready. Execute as the owner with Anyone access for the web app; private Sheet and Drive settings have already been verified. The existing backup deployment was inspected only. Then prove sign-out and all four languages, safe rejections, one synthetic offline signup transferred once into an isolated real FaceReg instance with exact receipt and consent, private storage cleanup, and the separate backup and Wi-Fi fallback. Rebuild and verify the merged Hub on the intended PC. No physical camera needed.
 
 ## Done
+- 06:04 +0700: handoff length check passed 181/181 in 5.7 s; changed QC passed 2,004/2,004 in 175.4 s and printed the existing discovery-thread shutdown traceback. Both exited zero. The 06:06 handoff/plan rerun passed 259/259 in 37.5 s. Evidence: `.local/ai-scratch/wait_for_os7mjvmk.log`, `wait_for_fvnia8xs.log`, and `wait_for_lax75zfr.log`. No live listener was found on this PC at 8000, 8642 or 8769 during the read-only check. Verify process origins on the intended PC before rollout.
+- 05:59 +0700: requested SHA produced `NEWER_HEAD`; fetched `0417b5be` and got `CONTINUE` for the same lease. Rules match and draft #758 retains `auto-merge`. `quick-qc` ran 614 pass / 1 fail in 22.5 s (run 52184177855). Full QC Windows and Linux 1–7 passed; Linux 8 ran 3,072 pass / 2 fail in 140.8 s (run 52184177854): escalation plus the 153-line handoff. The earlier restored run caught all 5 mutations (`wait_for_nqmd6tb4.log`). AI Watch PID 680 and the open managed goal were observed. Gemini, Claude, and Claude AGY were quota-limited. Google remains paused and live checks remain unrun.
 - 2026-12-28 04:30 +0700: live board and GitHub fetched. Supplied b9f6534c returned NEWER_HEAD, dcc5dc06 returned CONTINUE for this lease. GitHub showed no PR for the branch. Generated AI rules match their sources.
 - Preserved earlier QC and screenshot evidence. The listed generated-file changes disappeared from the content diff after Git refreshed the index. The only unrelated content edit is `promt.md`, excluded from commits. No staged or untracked files at resume.
 - 04:34 +0700: the first round-2 invocation hit the wait wrapper's 25-second timeout before a verdict. No review round was recorded. Use a seconds-based timeout that covers the advisor's own runtime.
@@ -104,19 +98,14 @@ Baseline: c74604e7
 - 05:05 +0700: the QR 503s came from the disabled watcher (`/backup`, `/log-store`, `/keep`, `/rules`, `/state`); the enrollment link returned successfully. A no-camera watcher fixture cleared the QR console errors. All 12 refreshed screenshots passed console/overflow checks. The 390 px Simplified Chinese Help reached CLS 0.268 and 0.192 on subsequent runs. The larger observed shift moved shared Help navigation and MAIN. Compare baseline and updated files on the same fixture before attributing it. Logs: `.local/ai-scratch/wait_for_czka6j_j.log` and `wait_for_7gou3qqj.log`.
 - 05:09 +0700: three alternating 390 px baseline/updated Chinese Help pairs all measured CLS 0.192, with identical shift values and source nodes. Cold cache, 80 ms latency and 750/250 kB/s, no scroll until after collecting shifts. The shared navigation shift predates this change. Evidence: `.local/ai-scratch/wait_for_tpe66opb.log`.
 - The follow-up visual review repeated the ambiguous Thai group label. Restored the representative wording in both the initial HTML and Thai translation. Named the private spreadsheet and queue tab in every language, matched the Japanese fallback link label and indented the ordered rollback steps. The venue supplies Wi-Fi details outside the form; no SSID is available in the Hub configuration. Evidence: `.local/ai-scratch/wait_for_qynj182m.log`.
-
 - Latest visual proof captured all 12 guest, QR, and Help views without overflow or console errors. The independent review still found the rollback watcher reference unclear and the steps too close to the card edge. Named MICE Hub and its standalone alternative, improved indentation, and kept Wi-Fi together in the Chinese step. Retained the guest register button so an attempted submission identifies the missing photo or consent, and kept the two QR panels in a single scan order. Private evidence: `.local/ai-scratch/wait_for_62zw4frp.log` and `.local/ai-scratch/wait_for_w76yb9p3.log`.
-- Created a separate Google Apps Script project (MICE FaceReg Public Check-in), private Sheet (MICE FaceReg Check-in Queue), and dedicated Drive folder (MICE FaceReg Check-in Photos). Confirmed the files appeared and the Sheet showed Private to only me and the Drive folder showed Restricted. The original backup deployment was inspected only. Saved the queue code in Code.gs. The HTML template, private settings and anonymous deployment remain pending.
-
-- Final visual spot check captured 12 views without horizontal overflow or console errors. The independent reviewer checked the same 12 shots. Recorded answers on the Help gutter and wrapping, QR order, header checkbox, and backup paragraph. Evidence in .local/ai-scratch/wait_for_qrsjapt_.log and .local/ai-scratch/wait_for_qwce24m5.log; changed QC pending.
-
+- Created a separate Google Apps Script project (MICE FaceReg Public Check-in), private Sheet (MICE FaceReg Check-in Queue), and dedicated Drive folder (MICE FaceReg Check-in Photos). Confirmed the files appeared and the Sheet showed Private to only me and the Drive folder showed Restricted. The original backup deployment was inspected only. Saved the queue code in Code.gs. The HTML template, private settings and anonymous deployment remain pending at this point.
+- Final visual spot check captured 12 views without horizontal overflow or console errors. The independent reviewer checked the same 12 shots. Recorded answers on the Help gutter and wrapping, QR order, header checkbox, and backup paragraph. Evidence in .local/ai-scratch/wait_for_qrsjapt_.log and .local/ai-scratch/wait_for_qwce24m5.log.
 - Changed QC first pass had 2,002 passes and 2 failures in 176.7 s. The plan check requires the exact decision prefix without a list marker. The web check missed two loaded skills until the current worktree log included their canonical paths. Corrected the decision prefix and verified both skill names in tools/skill_use.py output. Evidence in .local/ai-scratch/wait_for_86lk0rzr.log. The combined run also printed an interpreter shutdown traceback; it reported only those two failing checks.
 
 - Changed QC second pass had 2,003 passes and one failure in 179.0 s. The web skill check passed. The plan check reads committed task files, so it could not see the worktree decision. Commit the corrected decision before running the scoped plan check. Evidence in `.local/ai-scratch/wait_for_gwzrppo7.log`.
 - Saved the updated `Code.gs` and the `enroll` HTML template in the separate Apps Script project. Verified that the four private script properties persisted after reopening Project Settings. Intake is paused. The deployment and Google account access await action-time confirmation.
-
 - 05:39 +0700: changed QC for `35c5a08f` passed 2,004 checks with zero failures in 173.7 s. The run also printed the earlier discovery-thread shutdown traceback and exited zero. The direct committed plan check passed. Evidence in `.local/ai-scratch/wait_for_bizk6tny.log`.
-
 - 05:40 +0700: pushed `4529a3b4` and opened draft PR [#758](https://github.com/Mannaja78520/final_proj_mice/pull/758), labeled `auto-merge`. Verified open draft and matching GitHub head. AI Watch owns the current managed job (PID 38452 observed at 05:47).
 - GitHub `quick-qc` ran 615 checks in 21.3 s, with one failed escalation check. Full QC Linux shard 8 ran 3,074 checks in 136 s and failed the same check. The other seven Linux jobs and Windows QC passed. The gate reads committed history, so it counted four expected, restored mutation-run failures as unresolved repair tries. The focused test passed after restoration. GitHub runs 52182645285 and 52182645304. The local `--changed` selection omitted this escalation check.
 - Permission confirmation for anonymous deployment and Google account scopes is pending. The new Apps Script project has saved source and properties, intake paused, no deployment. Live anonymous enrollment, a real FaceReg handoff, optional backup, merged build and post-merge rollout have not been verified.
