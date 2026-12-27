@@ -83,3 +83,4 @@ Baseline: ecbd0bda
 - Needs the user's yes first: any change to drivers, Windows updates, services, Defender or usbipd.
 - Not proven: the cause. No product code changed. PR 747 is a draft with records only; full checks for it not run.
 - Result 18:19-18:24, fault active, 8 s blocks: busy loops on 48 bad of 960, off 22 of 960, so deep processor idle is not needed for the fault. Screen 240 Hz 36 of 799 (31 in the first block), 60 Hz 9 of 882: bad at both rates, so the refresh rate is not the only cause. Copy these to experiment-records.md with the later runs.
+- catch.py ended 18:56, screen back at 240 Hz and brightness 31, no camera program left. All results are in experiment-records.md. Brightness is also bad in both states. Next: the long Ubuntu run (needs the user), then the suspects that need the user's yes.
