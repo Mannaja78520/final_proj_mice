@@ -97,14 +97,14 @@ def run(t):
             handoff.main(["eta", "x", clock(-20) + "-" + (soon + datetime.timedelta(minutes=5)).strftime("%H:%M")] + left + why)
             text = path.read_text(encoding="utf-8")
             handoff.write(path, handoff_lease.set_field(text, "ETA", "2026-01-02 10:00"))
-            handoff.main(["eta", "x", clock(), "--left", "the merge on GitHub", "--why", "waiting for CI"])
+            handoff.main(["eta", "x", clock().replace(" ", "\n"), "--left", "the merge on GitHub", "--why", "waiting for CI"])
             text = path.read_text(encoding="utf-8")
         finally:
             handoff.TASKS = keep
     t.contains(text, "ETA: " + clock(), "new time written")
     t.contains(text, "Left: the merge on GitHub", "what is left is written")
     t.contains(text, "ETA-why: waiting for CI", "why it is left is written")
-    t.contains(text, "Late: missed 2026-01-01 10:00: tests failed twice / missed 2026-01-02 10:00: waiting for CI", "every reason is kept")
+    t.contains(text, "Late: missed 2026-01-01 10:00: tests failed twice / missed 2026-01-02 10:00: waiting for CI (was left: ", "every reason is kept, with what was left then")
     out = ai_report.text(got)
     t.contains(out, "x.md names y", "memory to check is shown")
     t.contains(out, "1 older blocked", "older tasks are counted in the text")

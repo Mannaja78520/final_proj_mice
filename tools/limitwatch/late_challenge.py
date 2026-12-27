@@ -108,34 +108,37 @@ class LateChallenge:
 
     def _active(self, name, task, copy, now):
         """Somebody works on it now and waits for nothing."""
-        if (copy.get("unsure") or task.status in ("done", "blocked") or task.f.get("Waiting-for", "").strip()
+        branch = task.branch or copy.get("branch")      # the newest copy can lie in a checkout of another branch
+        if (copy.get("unsure") or not copy.get("worktree")      # its files are on another PC, whose AI Watch asks
+                or task.status in ("done", "blocked") or task.f.get("Waiting-for", "").strip()
                 or task.f.get("Queue", "").strip().lower() == "paused" or self.d.is_done(task, copy)
-                or self.d.waits_for_person(copy.get("branch") or task.branch)):
+                or self.d.waits_for_person(branch)):
             return False
-        pr = self.d._open_prs.get(copy.get("branch") or task.branch)
+        pr = self.d._open_prs.get(branch)
         if pr and not self.d.pr_needs_repair(pr):
             return False                        # a ready pull request waits for CI and the merge, not for the owner
         job = self.d.state["auto_jobs"].get(name) or {}
         if job.get("waiting") or job.get("awaiting_merge"):
             return False
+        if self.d._can_reassign_live(task, self.d.registry.resolve(task.owner), now):
+            return False                        # its AI is out of quota: the work stands still for that reason
         return task.live(now) or bool(job and self.procs.alive(job, self.d._procs.get(name)))
 
     def _note(self, name, task, now):
         """Remember the current time, and queue the missed one unless it already had its challenge."""
         rec = load(record_path(self.d.repo_root, name))
         before = json.dumps(rec, sort_keys=True)
-        seen, current = rec.get("seen") or {}, _times(task)
-        missed = None
+        seen, current, pending = rec.get("seen") or {}, _times(task), rec.get("pending") or {}
+        missed, last = None, (missed_times(task.f.get("Late", "")) or [""])[-1]
         if self._passed(current["eta"], now):
             missed = current
-        elif seen.get("eta") and seen["eta"] != current["eta"] and self._passed(seen["eta"], now) \
-                and seen["eta"] in missed_times(task.f.get("Late", "")):
-            missed = seen                       # the owner wrote a new time before this pass
+        elif last != current["eta"] and self._passed(last, now):      # the owner wrote a new time before this pass
+            missed = next((old for old in (pending, seen) if old.get("eta") == last), {"eta": last, "left": "", "why": ""})
         if missed and missed["eta"] not in rec.get("asked", []):
-            rec["pending"] = dict(missed, tries=(rec.get("pending") or {}).get("tries", [])
-                                  if (rec.get("pending") or {}).get("eta") == missed["eta"] else [])
+            rec["pending"] = dict(missed, tries=pending.get("tries", []) if pending.get("eta") == missed["eta"] else [])
         if rec.get("pending") and not self._passed(rec["pending"]["eta"], now):
-            rec.pop("pending")
+            gone = rec.pop("pending")
+            self.d.event("LATE_CHALLENGE_GIVEN_UP %s: no AI was free to answer about %s" % (name, gone["eta"]))
         if current["eta"]:
             rec["seen"] = current
         if json.dumps(rec, sort_keys=True) != before:
@@ -150,7 +153,8 @@ class LateChallenge:
     def step(self, entries, now, quotas):
         busy = self.reap(now)
         for name, task, copy in entries:
-            if not task.f.get("ETA", "").strip() or not self._active(name, task, copy, now):
+            if (not task.f.get("ETA", "").strip() or not self._active(name, task, copy, now)
+                    or not self.d.deps_met(task, entries)):      # a split parent waits for its parts
                 continue
             rec = self._note(name, task, now)
             if rec.get("pending") and not rec.get("run") and not busy and self._begin(name, copy, rec, now, quotas):
@@ -159,13 +163,11 @@ class LateChallenge:
     def _begin(self, name, copy, rec, now, quotas):
         """Start the challenge. True = one runs now."""
         d, ask = self.d, rec["pending"]
-        cwd = Path(copy.get("worktree") or d.repo_root)
-        text = copy["text"]
-        if copy.get("worktree"):                # the owner may have changed or finished it since the list was read
-            path = cwd / "handoff" / "tasks" / (name + ".md")
-            if not path.is_file():
-                return False
-            text = path.read_text(encoding="utf-8")
+        cwd = Path(copy["worktree"])
+        path = cwd / "handoff" / "tasks" / (name + ".md")
+        text = _read(path)                      # the owner may have changed or finished it since the list was read
+        if not text:
+            return False
         task = L.Task(name, text)
         if not self._active(name, task, copy, now) or ask["eta"] not in \
                 [task.f.get("ETA", "").strip()] + missed_times(task.f.get("Late", ""))[-1:]:
@@ -176,8 +178,8 @@ class LateChallenge:
             return False                          # it stays pending until an AI is free
         note = cwd / ".local" / "late" / (name + ".md")
         note.parent.mkdir(parents=True, exist_ok=True)
-        note.write_text(self._brief(name, task, ask, cwd, copy), encoding="utf-8")
-        if copy.get("worktree") and _read(path) != text.strip():
+        note.write_text(self._brief(name, task, ask, cwd), encoding="utf-8")
+        if _read(path) != text:
             return False                          # changed while the brief was written: the next pass looks again
         log = d.repo_root / ".local" / "ai_watch" / ("%s-%s.log" % (agent, handle(name)))
         for old in (log, Path(str(log) + ".err")):
@@ -201,19 +203,18 @@ class LateChallenge:
         d.event("LATE_CHALLENGE %s: %s is asked why %s was missed" % (name, agent, ask["eta"]))
         return True
 
-    def _brief(self, name, task, ask, cwd, copy):
+    def _brief(self, name, task, ask, cwd):
         def git(*args):
             rc, out, _ = self.d._default_git(*args, cwd=str(cwd))
             return out.strip()[:1500] if rc == 0 else ""
-        ref = "HEAD" if copy.get("worktree") else "origin/%s" % (copy.get("branch") or "main")
         tried = re.search(r"(?ms)^## Tried\n(.*?)(?=^## |\Z)", task.text)
         rows = [("Task", name), ("What was still left", ask["left"] or "not written"), ("Why it was left", ask["why"] or "not written"),
                 ("Finish time that passed", ask["eta"]), ("Finish time now", task.f.get("ETA", "")),
                 ("Missed before", task.f.get("Late", "")[-1000:] or "nothing"),
                 ("Already tried", tried.group(1).strip()[-1500:] if tried else "nothing written"),
-                ("Last commits", git("log", "-6", "--format=%h %cd %s", "--date=iso", "origin/main.." + ref) or "none"),
-                ("Changed files", git("diff", "--stat=100", "origin/main..." + ref) or "none"),
-                ("Not committed", git("status", "--short") if ref == "HEAD" else "not known"),
+                ("Last commits", git("log", "-6", "--format=%h %cd %s", "--date=iso", "origin/main..HEAD") or "none"),
+                ("Changed files", git("diff", "--stat=100", "origin/main...HEAD") or "none"),
+                ("Not committed", git("status", "--short") or "nothing"),
                 ("Task file, read more there", "handoff/tasks/%s.md" % name)]
         return "\n\n".join("## %s\n%s" % row for row in rows) + "\n"
 
@@ -233,7 +234,8 @@ class LateChallenge:
         d._procs.pop(handle(name), None)
         rc = popen.poll() if popen is not None and hasattr(popen, "poll") else None
         text, errors = _read(run["log"]), _read(run["log"] + ".err")
-        if alive or rc or len(text) < 20:
+        unknown_end = popen is None and errors       # AI Watch started again meanwhile: no exit code, the error text tells
+        if alive or rc or unknown_end or len(text) < 20:
             why = "provider is off" if off else "too slow" if late else "no answer"
             if not off:
                 d.failover.record_outcome(run["agent"], handle(name), rc or 1, (errors + "\n" + text)[-1200:].strip() or why, now, tier="normal")

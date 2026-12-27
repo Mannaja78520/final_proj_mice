@@ -184,7 +184,8 @@ def cmd_eta(name, when, why="", left=""):
     sys.path.append(str(pathlib.Path(__file__).resolve().parent.parent / "main_python"))
     import ai_status
     text = path.read_text(encoding="utf-8")
-    old = fields(text).get("ETA", "").strip()
+    old, was_left = (fields(text).get(key, "").strip() for key in ("ETA", "Left"))
+    when = " ".join(when.split())
     due = ai_status.eta_end(when)
     if when != "unknown" and not due:
         sys.exit('refused: write "YYYY-MM-DD HH:MM", "YYYY-MM-DD HH:MM-HH:MM" or unknown')
@@ -201,7 +202,8 @@ def cmd_eta(name, when, why="", left=""):
     if was_due and moment > was_due:
         if not why:
             sys.exit("refused: the ETA %s has passed; add --why \"<why it is not finished>\"" % old)
-        reasons = [r for r in (fields(text).get("Late", "").strip(), "missed %s: %s" % (old, why)) if r]
+        reasons = [r for r in (fields(text).get("Late", "").strip(), "missed %s: %s%s" % (
+            old, why, " (was left: %s)" % was_left if was_left else "")) if r]
         text = L.set_field(text, "Late", " / ".join(reasons))
     for field, value in (("ETA-why", why), ("Left", left), ("ETA", when), ("Updated", now())):
         if value or field in fields(text):

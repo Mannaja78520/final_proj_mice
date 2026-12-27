@@ -9,12 +9,12 @@ ETA: 2026-12-27 17:45-18:05
 Tier: hard
 Kind: rules
 Conversation: d3d82823
-Lease-until: 2026-12-27 17:43 +0700
+Lease-until: 2026-12-27 18:08 +0700
 Status: doing
 Waiting-for:
-Updated: 2026-12-27 16:58 +0700
+Updated: 2026-12-27 17:23 +0700
 Branch: claude/eta-challenge-1227
-Last commit: bb2ddc88
+Last commit: 2bae3004
 Plan: -
 
 ## Goal
@@ -68,6 +68,17 @@ Limits, said openly: AI Watch must be running on this PC. A chat sees the answer
   start, waiting tasks not all skipped, capacity, a crash could start it twice, board without the new fields, long prompt.
 Plan decision: seven taken (step 3 and 4 above). Not taken: an owner check in `eta`. Every other header command has none
   either, `check` and `claim` guard the owner, and the user did not ask for it.
+- Round 2, codex: CHANGES
+  - A first miss disappears if the owner updates the ETA before AI Watch first sees it. Save the old ETA, Left, and ETA-why when `eta` replaces it. The existing test primes `seen` first. [late_challenge.py](tools/limitwatch/late_challenge.py#L123)
+  - A live task with only a remote branch sends the reviewer to the main checkout. Give the reviewer the task branch’s files so it can verify the right code. [late_challenge.py](tools/limitwatch/late_challenge.py#L159)
+  - `handoff split` leaves the parent’s lease live while it waits for `After` dependencies. Reuse `deps_met()` so the challenger skips that parent. [handoff.py](tools/handoff.py#L952) · [late_challenge.py](tools/limitwatch/late_challenge.py#L109)
+  - After one reviewer fails, the miss silently expires if no second reviewer becomes available. Record that outcome when the pending miss expires and test it with one eligible reviewer. [late_challenge.py](tools/limitwatch/late_challenge.py#L137)
+  - The board hides the answer once the owner follows the rule and sets a new ETA. Show the latest applicable answer on the working row, and include the required `--agent` in the suggested `check` command. [handoff_live.py](tools/handoff_live.py#L754) · [handoff.py](tools/handoff.py#L519)
+  - The ETA parser accepts a newline before the range dash, and `eta` writes it verbatim, breaking the task header. Reject line breaks before writing and test that the file stays intact. [ai_status.py](main_python/ai_status.py#L37) · [handoff.py](tools/handoff.py#L206)
+Plan decision: all six taken, the second in a smaller form. What was left at the missed time is kept in `Late:`; a task
+  without a worktree on this PC is not challenged here (the AI Watch of the PC that has its files does it); a split parent
+  that waits for its parts is skipped; a miss nobody could answer ends with an event; the board still shows the answer after
+  a new time; a line break in the time is removed.
 
 ## Acceptance
 - The checks above are green, and each new guard turned off makes its test fail.
@@ -75,7 +86,7 @@ Plan decision: seven taken (step 3 and 4 above). Not taken: an owner check in `e
 
 ## File status
 <!-- written by tools/handoff.py sync; you write only the Change and Verification cells -->
-Baseline: 1dc0cabf
+Baseline: 80f3e7c4
 
 | File | Change | State | Verification | Commit |
 | --- | --- | --- | --- | --- |
@@ -96,16 +107,16 @@ Baseline: 1dc0cabf
 | `docs/systems/qc.md` | - | modified | not run | eb46dd6c |
 | `main_python/ai_status.py` | `eta_times()`, fields Left and ETA-why | modified | check_ai_report 30/0 | eb46dd6c |
 | `qc/checks/check_ai_dispatch.py` | - | modified | not run | 3a30aef2 |
-| `qc/checks/check_ai_report.py` | - | modified | not run | 3a30aef2 |
+| `qc/checks/check_ai_report.py` | - | modified | not run | uncommitted |
 | `qc/checks/check_handoff_live.py` | - | modified | not run | uncommitted |
 | `qc/checks/check_late_challenge.py` | - | added | not run | uncommitted |
 | `tools/ai_report.py` | - | modified | not run | eb46dd6c |
-| `tools/handoff.py` | `eta` needs three parts; shows the answer | modified | check_ai_report | eb46dd6c |
-| `tools/handoff_live.py` | - | modified | not run | 3a30aef2 |
+| `tools/handoff.py` | `eta` needs three parts; shows the answer | modified | check_ai_report | uncommitted |
+| `tools/handoff_live.py` | - | modified | not run | uncommitted |
 | `tools/limitwatch/late_challenge.py` | finds missed times, asks one other AI once | added | check_late_challenge 26/0 | uncommitted |
-| `tools/limitwatch/lease_dispatch.py` | runs it each round, counts it as a job | modified | check_late_challenge | uncommitted |
-| `tools/limitwatch/review_gate.py` | - | modified | not run | uncommitted |
-| `tools/limitwatch/watcher.py` | - | modified | not run | uncommitted |
+| `tools/limitwatch/lease_dispatch.py` | runs it each round, counts it as a job | modified | check_late_challenge | a5b2553b |
+| `tools/limitwatch/review_gate.py` | - | modified | not run | a5b2553b |
+| `tools/limitwatch/watcher.py` | - | modified | not run | a5b2553b |
 | `tools/shared_rules/checked.txt` | - | modified | not run | eb46dd6c |
 
 ## Facts found
@@ -126,10 +137,11 @@ Baseline: 1dc0cabf
   The other seven are in the code: fresh read after the brief, a ready open pull request is left alone, handle
   `@late/<task>`, AI Watch waits for a running challenge, an older answer is not shown for a new miss, no wrong
   capacity exclusion, a test of the board line. Each switched off once: its test fails.
-- `--changed` QC on 3a30aef2: 2558 passed, 1 failed: this plan needs a second review round (`plan_gate.py review`).
+- Code review 3, codex on a5b2553b: CHANGES, five points, all in the code: a miss AI Watch never saw, a pull request found
+  by the branch of the task, an owner out of quota, an answer cut off while AI Watch started again, a task without files here.
 
 ## Next
-1. `python tools/plan_gate.py review eta-challenge-1227`, `--changed` QC, code review 3, PR, merge.
+1. `--changed` QC, PR, merge.
 2. The real round: a throwaway task with a time that passed gets one real answer, and no second one.
 
 ## Blocked

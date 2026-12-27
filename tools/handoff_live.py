@@ -758,10 +758,13 @@ def digest(data):
         if eta:
             row += " | ETA %s%s%s" % (eta, " LATE" if overdue else "", " | why: " + late if late else "")
             row += "".join(" | %s: %s" % (word, task.f[key]) for word, key in (("left", "Left"), ("because", "ETA-why")) if task.f.get(key))
+        answer = answer_for(data["root"], name, eta, late, now) if live and eta and data.get("root") else None
+        asked = "%s challenged it: handoff.py check %s --agent <you>" % (answer["agent"], name) if answer else ""
+        if asked and not overdue:
+            row += " | missed %s, %s" % (answer["eta"], asked)
         if overdue and live:        # an older reason in Late does not cover the time that passed now
-            answer = answer_for(data["root"], name, eta) if data.get("root") else None
             problems.append("LATE task %s: past ETA %s and no new time (handoff.py eta %s <new time> --left ... --why ...)%s" % (
-                name, eta, name, "; %s challenged it: handoff.py check %s" % (answer["agent"], name) if answer else ""))
+                name, eta, name, "; " + asked if asked else ""))
         end = task.lease_end()
         if done_branch:
             merged_rows.append("%s | PR of branch %s merged; task file still open (handoff.py tidy) | on %s" % (name, done_branch, copy["source"]))

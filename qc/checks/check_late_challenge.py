@@ -121,6 +121,11 @@ def run(t):
         t.ok(started(w) == 1 and rec["run"]["eta"] == "2026-12-11 04:00", "a time that was replaced late is still challenged", repr(rec))
         w.wait()
 
+        w = _world(tmp, "never-seen")
+        rec = step(w, 5, moved)
+        t.ok(started(w) == 1 and rec["run"]["eta"] == "2026-12-11 04:00", "also when AI Watch was off while it passed", repr(rec))
+        w.wait()
+
         # nobody works on it, or it waits for something: no challenge
         for label, task, copy in (
                 ("no live lease", _task(C, **{"Lease-until": "2026-12-11 03:00 +0700"}), None),
@@ -128,11 +133,13 @@ def run(t):
                 ("waiting", _task(C, **{"Waiting-for": "the user"}), None),
                 ("paused", _task(C, Queue="paused"), None),
                 ("unsure copy", _task(C), {"unsure": True}),
+                ("files on another PC", _task(C), {"worktree": ""}),
+                ("split parent waits for its parts", _task(C, After="demo-part"), None),
                 ("no time", _task(C, "unknown"), None),
                 ("missed two days ago", _task(C, "2026-12-09 04:00"), None)):
             w = _world(tmp, "skip-" + label.replace(" ", "-"))
-            step(w, 1, task, copy)
-            t.eq(started(w), 0, "no challenge: " + label)
+            rec = step(w, 1, task, copy)
+            t.ok(started(w) == 0 and not rec, "no challenge: " + label, repr(rec))
 
         w = _world(tmp, "skip-person")
         w.d.waits_for_person = lambda branch: branch == "claude/demo"
@@ -145,6 +152,14 @@ def run(t):
             step(w, 1)
             t.eq(started(w), want, "open pull request: " + label)
             w.wait()
+        w = _world(tmp, "pr-other-checkout")
+        w.d._open_prs = {"claude/demo": {"mergeable": "MERGEABLE"}}
+        step(w, 1, copy={"branch": "main"})
+        t.eq(started(w), 0, "ready pull request: found by the branch of the task, not of the checkout")
+        w = _world(tmp, "skip-quota")
+        w.d.state["limited"] = {"claude": (C.NOW + dt.timedelta(hours=2)).isoformat()}
+        step(w, 1)
+        t.eq(started(w), 0, "no challenge: its AI is out of quota")
         w = _world(tmp, "skip-paused-late")
         brief = w.d.late._brief
 
@@ -179,6 +194,12 @@ def run(t):
         t.ok(started(w) == 2 and "pending" not in rec and any(e.startswith("LATE_CHALLENGE_GIVEN_UP") for e in w.events),
              "after two failures it gives up", repr((rec, w.events[-3:])))
 
+        w = _world(tmp, "nobody-free")
+        w.d.completion.review._reviewer = lambda *a, **k: None
+        step(w, 1)
+        rec = step(w, 25 * 60, _task(C, **{"Lease-until": "2026-12-12 23:00 +0700"}))
+        t.ok("pending" not in rec and any("no AI was free" in e for e in w.events), "a miss nobody could answer ends with an event", repr(w.events))
+
         # it uses capacity while it runs, is not started twice, and is stopped when too slow or switched off
         w = _world(tmp, "slow", "hang")
         w.reg.control_dir = Path(tmp) / "slow-switches"
@@ -210,6 +231,15 @@ def run(t):
         LC.save(LC.record_path(w.repo, "demo"), dict(rec, run=run_, pending={k: run_[k] for k in ("eta", "left", "why", "tries")}))
         step(w, 2)
         t.eq(started(w), 0, "an unclear start is waited for")
+
+        log = Path(tmp) / "cut.log"
+        log.write_text("half an answer, then the program stopped", encoding="utf-8")
+        for error, want in (("the quota is used up", False), ("", True)):
+            w = _world(tmp, "restart-%d" % want)
+            Path(str(log) + ".err").write_text(error, encoding="utf-8")
+            rec = {"run": dict(run_, pid=999999, born=1.0, log=str(log))}
+            w.d.late._finish("demo", rec, C.NOW)
+            t.eq(bool(rec.get("answer")), want, "AI Watch started again, challenger ended with error text %r" % error)
 
         # an error in the challenge never stops the dispatch
         w = _world(tmp, "error")
