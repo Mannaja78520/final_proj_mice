@@ -202,15 +202,28 @@ def run(t):
             if enabled:
                 t.eq(got, [("review", "demo", "gemini", "hard")], "the fitting fallback starts independent review")
                 w.wait()
+                w.stop_all()
                 continue
             t.eq(got, [], "disabled reviewers leave the draft waiting")
             w.reg.set_enabled("codex", True)
-            for minute in (2, 3):
+            w.reg.agents["codex"]["auto_roles"] = ["explorer"]
+            t.eq(_step(w, C, 2, quotas), [], "an ineligible reviewer role leaves the draft waiting")
+            w.reg.agents["codex"].pop("auto_roles", None)
+            w.reg.agents["codex"]["max_parallel"] = 0
+            t.eq(_step(w, C, 3, quotas), [], "a full reviewer slot leaves the draft waiting")
+            t.ok(not any(e.startswith("WAIT_QUOTA demo:") for e in w.events),
+                 "role and slot checks precede reviewer forecast wait reporting")
+            w.reg.agents["codex"].pop("max_parallel", None)
+            t.eq(w.d.completion.review._reviewer("demo", w.jobs["demo"], C.NOW, quotas, exclude=None), None,
+                 "_reviewer returns only the selected agent or None for shared callers")
+            for minute in (4, 5):
                 t.eq(_step(w, C, minute, quotas), [], "the weekly forecast blocks independent review")
             waits = [e for e in w.events if e.startswith("WAIT_QUOTA demo:")]
-            t.eq(len(waits), 1, "report the review quota wait once after an earlier availability wait")
+            t.eq(len(waits), 1, "report the review quota wait once after earlier availability, role and slot waits")
             t.ok(bool(waits) and "codex week needs 98.0%" in waits[0] and "89.0% available" in waits[0]
-                 and "5h" not in waits[0], "the draft wait names only the reviewer's blocking window", repr(waits))
+                 and "no reviewer fits" in waits[0] and "5h" not in waits[0],
+                 "the draft wait names only the reviewer's blocking window", repr(waits))
+            w.stop_all()
 
         # work that needs no review goes on as before
         for name, tier, role in (("normal", "normal", ""), ("report", "hard", "explorer")):

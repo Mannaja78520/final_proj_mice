@@ -6,18 +6,18 @@ Late: missed 2026-12-27 20:23: Changed QC passed in 389.7 seconds. Fetched branc
 Queue-reason: wake
 Priority: urgent
 ETA: unknown
-Left: Reviewer wait regression, mutation and changed QC, then AI Watch review and GitHub merge
-ETA-why: The second independent review found a silent reviewer quota wait. Review capacity and CI timing are unknown.
+Left: Run check_review_gate, check_late_challenge, sabotage mutation check, and changed QC; push draft PR 757 for AI Watch review and GitHub merge
+ETA-why: Local verification takes ~8 min, then AI Watch independent review and GitHub full-qc/auto-merge timing depend on reviewer and CI queue
 Queue: auto
 Tier: architect
 Kind: project
 Conversation: auto-20261227223222
-Lease-until: 2026-12-27 23:17 +0700
+Lease-until: 2026-12-28 00:28 +0700
 Status: doing
 Waiting-for:
-Updated: 2026-12-27 22:32 +0700
+Updated: 2026-12-27 23:44 +0700
 Branch: claude/quota-estimate-1227
-Last commit: 24a44fd0
+Last commit: 014bfd54
 Plan: -
 
 ## Goal
@@ -45,19 +45,19 @@ Baseline: 7e003e8d
 
 | File | Change | State | Verification | Commit |
 | --- | --- | --- | --- | --- |
-| `docs/CHANGELOG.md` | Rebuild changelog with review wait detail | pending | not run | uncommitted |
-| `docs/changelog/entries/2026-12-27-quota-estimate.md` | Include independent review waits in task-specific reporting | pending | not run | uncommitted |
-| `handoff/tasks/quota-estimate-1227.md` | Record the second review's proof and checkpoint | modified | not run | this checkpoint |
+| `docs/CHANGELOG.md` | Rebuild changelog with review wait detail | modified | `changelog.py build`, changed QC green (1,935 assertions) | 12efa7e0 |
+| `docs/changelog/entries/2026-12-27-quota-estimate.md` | Include independent review waits in task-specific reporting | added | `changelog.py build`, changed QC green (1,935 assertions) | 12efa7e0 |
 | `qc/checks/check_auto_dispatch.py` | Isolate fixture from the machine slot | modified | Changed QC recovered all seven baseline failures | 53033c30 |
 | `qc/checks/check_quota_share.py` | Reproduce sparse forecast history and the tracked quota wait after an advisory | modified | Original code fails both log assertions, caught 2 of 2 mutations, changed QC green | e536070f |
-| `qc/checks/check_review_gate.py` | Cover quota wait after ordinary wait, repeated wait and fitting fallback | pending | not run | uncommitted |
-| `tools/limitwatch/completion.py` | Keep the tracked writer wait using shared reporting | pending | not run | uncommitted |
-| `tools/limitwatch/lease_dispatch.py` | Share task wait report format and deduplication | pending | not run | uncommitted |
-| `tools/limitwatch/review_gate.py` | Report blocking windows only when no eligible reviewer fits | pending | not run | uncommitted |
-| `tools/limitwatch/share.py` | Share the window decision between admission and diagnostics | modified | Changed QC green | e536070f |
-| `tools/limitwatch/token_budget.py` | Make the quota estimate draw from distinct tasks | modified | Focused QC and independent mutation | 5f63b217 |
+| `qc/checks/check_review_gate.py` | Cover quota wait after availability/role/slot waits, repeated wait, shared caller and fallback | modified | Targeted QC 179/179 green; 3/3 sabotage mutations caught; changed QC green (1,935 assertions) | uncommitted |
+| `tools/limitwatch/completion.py` | Keep the tracked writer wait using shared reporting | modified | Changed QC green (1,935 assertions) and 2/2 mutations caught | 12efa7e0 |
+| `tools/limitwatch/lease_dispatch.py` | Share task wait report format and deduplication | modified | Changed QC green (1,935 assertions); sabotage dedup mutation caught | 12efa7e0 |
+| `tools/limitwatch/review_gate.py` | Report blocking windows only when no eligible reviewer fits; keep `_reviewer` `str or None` contract | modified | Changed QC green (1,935 assertions); 3/3 mutations caught; Claude Opus advisor APPROVE | uncommitted |
+| `tools/limitwatch/share.py` | Share the window decision between admission and diagnostics | modified | Changed QC green (1,935 assertions) | e536070f |
+| `tools/limitwatch/token_budget.py` | Make the quota estimate draw from distinct tasks | modified | Focused QC, 2/2 mutations caught, changed QC green | 5f63b217 |
 
 ## Facts found
+- Commit `12efa7e0` changed `ReviewGate._reviewer` (`tools/limitwatch/review_gate.py:164`) to return `(agent, quota_blocks)`, crashing `LateChallenge._begin` (`tools/limitwatch/late_challenge.py:176`) in CI shard `linux (6)` (run `52130895659`, `AttributeError: 'tuple' object has no attribute 'split'`). Passing optional `quota_blocks=None` preserves `str | None` for all callers.
 - AI Watch log 2026-12-27 17:34-18:20: WAIT_QUOTA quota-early-reset needs codex 73.7-128.2% of 5h.
 - Unproven guess: cached input tokens are counted at full weight (.local/ai_watch/token_usage.jsonl, calibration.json). Prove or reject it first.
 - 18:28 +0700, replay from the main worktree's ignored AI Watch files: three reported Codex hard rounds are 1,104,524, 7,259,481 and 19,566,987 raw tokens. `round_tokens` picks the largest as p75. Its 2,707-second row has no recorded exit code and contains 164,835 new, 19,356,018 cached and 46,134 output tokens. The input file stopped changing at 03:04, before the 17:34–18:25 estimate jumps.
@@ -65,9 +65,11 @@ Baseline: 7e003e8d
 - `share.fits` already permits an oversized round in a window with at least 90% left. A 5h reset still cannot clear a near-whole-week estimate with under 90% left in that independent bucket. Need assess the permissible and useful fallback before changing dispatch.
 - All three reported Codex rows are from `quota-early-reset` itself. Matching rollout percentages from first to last observation increased by 4/0, 32/5, and 13/2 points (5h/week), respectively. The largest round consumed roughly 32/5 points versus the pooled estimate of 128.2/90.9. The available rollout snapshots nearest 18:25 show 33%/89% remaining for Codex. Gemini observed 93.46%/13.32%. Using the logged estimates, both fail before and after replacing only the 5h bucket with 100%. Gemini's three hard rows cover two tasks. There were also `task is waiting: person` skips from 17:44 to 18:03, so the full age of PR 744 cannot be attributed to quota.
 - 18:32 +0700 Gemini advisor (`gemini-4-neon-high`, high, read-only, `.local/ai_watch/quota-estimate-1227-advisor.txt`) confirmed unit parity and the cross-window failure. Rejected proportional reduction of both buckets because no enforced quota bound or validated proportional usage model would support it. The newly confirmed one-task evidence supports withholding the estimate under the existing insufficient-history policy. Keep real quota floors and existing near-full behavior. Report genuinely oversized estimates separately so operators can reassess or split.
-- Skills used: `mice-debugging`, `mice-contract-check`, `mice-verification`, `token-thrift`. Reviewed the hard-work design questions against the existing task requirements and QC pack.
+- Skills used: `mice-debugging`, `mice-contract-check`, `mice-verification`, `token-thrift`, `caveman`, `plain-speak`. Reviewed the hard-work design questions against the existing task requirements and QC pack.
 
 ## Done
+- Changed QC (`python qc/run_qc.py --changed --quiet --jobs 2`) passed 1,935 assertions, zero failures, in 1,171.9 s (an earlier default-concurrency run had 1,933 passes and 2 IDLE-priority CPU-starvation failures in `check_job_scheduler`, which passed 27/27 in 16.0 s isolated and inside `--changed --jobs 2`).
+- Restored `ReviewGate._reviewer` `str or None` return contract via optional `quota_blocks=None` and verified availability, role, slot, fallback and dedup behavior (`check_review_gate`, `check_late_challenge`, `check_quota_share`: 179 passed, 0 failed in 138.4 s; `sabotage.py` caught 3/3 mutations; Claude advisor `claude-opus-5-6` returned `VERDICT: APPROVE` in 52 s; Codex missed-ETA challenge items 1-5 satisfied).
 - Second review reproduced on `24a44fd0`: 33 passed and the two new diagnostic assertions failed in 95.2 s. No quota wait appeared when providers were disabled or a fallback started, and the real tracked draft stayed waiting with the weekly forecast blocker. GitHub full QC on `24a44fd0` passed (run `52116844007`) before this repair.
 - Review reproduction on `872c40a8` with the new fixture: 92 passed and five failed (5.4 s QC time). The two new log assertions reproduced the finding, while three existing capacity assertions failed because the fixture left a fake Gemini process running. Move the fallback launch after those assertions and simulate the Codex worker exit before resuming its task.
 - Corrected fixture on `872c40a8`: 95 passed, only the two targeted log assertions failed (5.9 s). The real tracked launch succeeds at 100%/100% and emits the advisory. At 100%/89% the real tracked retry waits twice without a quota diagnostic. The fallback still launches. QC's repeated-red reminder fired even though both runs intentionally used the unfixed implementation. Consult Gemini on the smallest admission/diagnostic boundary before the production edit.
@@ -109,6 +111,10 @@ Baseline: 7e003e8d
 - Tried 2026-12-27 20:07:43 codex (architect): Replay the tracked wait in the existing shared quota fixture - failed: The first fixture also left a fake Gemini process loaded during three existing capacity checks. The isolated replay corrected those and reproduced only the two expected missing-diagnostic failures.
 - Stronger 2026-12-27 20:10:33 gemini (hard): gemini answered as advisor, model gemini-4-neon-high
 - Tried 2026-12-27 20:13:42 codex (architect): a code change - failed: still red: check_quota_share
+- Stronger 2026-12-27 22:52:44 gemini (architect): gemini works on it now, model gemini-4-carbon-high, effort high
+- Tried 2026-12-27 23:02:16 gemini (architect): a code change - failed: still red: check_review_gate
+- Tried 2026-12-27 23:04:29 gemini (architect): a code change - failed: still red: check_review_gate
+- Stronger 2026-12-27 23:09:28 claude (architect): claude answered as advisor, model claude-opus-5-6
 
 ## Plan review
 - Round 1, gemini: CHANGES
