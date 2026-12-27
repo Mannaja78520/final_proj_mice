@@ -145,3 +145,7 @@ Round 3, codex, 2026-12-27 14:25: CHANGES, 4 points, all fixed, each with a test
    7 hours older and got no credit: `start_id()` writes both the same way.
 3. A worker that removed its task file before a pull request existed hid its repeated error: it is counted there too.
 4. A try written while an advisor answer was saved could be lost: the file is compared again just before the write.
+
+Round 4, codex, 14:32: CHANGES. Fixed with tests: a removed task file is no progress when the exit code is unread; an advisor
+answer starts again from the newer file (a renewed lease no longer loses it); a closed task is no crash. Argued: the gap
+between last read and write is under a millisecond and no writer here locks the file; clock change does not exist in Bangkok.

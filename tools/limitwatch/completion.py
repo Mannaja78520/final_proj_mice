@@ -758,8 +758,8 @@ class CompletionTracker:
                 d.event("AUTO_DONE %s (%s): merged branch verified" % (name, agent))
                 return []
             d.event("MISSING_TASK %s: task removed without merged proof; attempting recovery" % name)
-            worked, _, kind = self._how_it_ended(job, rc)                       # a removed file is no way around the count
-            self._same_error(name, job, rc, worked, kind, now)
+            kind = self._how_it_ended(job, rc)[2]       # a removed file is no way around the count, and no progress
+            self._same_error(name, job, rc, False, kind, now)
             job.update(awaiting_merge=True, pid=None)
             return self._follow_merge(name, job, now, quotas)
         task = L.Task(name, path.read_text(encoding="utf-8"))

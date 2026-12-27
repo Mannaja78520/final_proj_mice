@@ -250,6 +250,24 @@ def tool_cases(t, reg):
         try:
             t.ok(not A.write_answered(path, asked, "codex", reg, ["node", "-m", "x"], NOW)
                  and len(E.open_tries(path.read_text(encoding="utf-8"))) == 3, "a try written at that very moment is not lost")
+            path.write_text(tried(2), encoding="utf-8")
+            seen = []
+
+            def renewed(*args):                            # only the lease is renewed at that moment
+                if not seen:
+                    path.write_text(tried(2) + "\nrenewed\n", encoding="utf-8")
+                seen.append(1)
+                return real(*args)
+            E.stronger = renewed
+            t.ok(A.write_answered(path, asked, "codex", reg, ["node", "-m", "x"], NOW)
+                 and "renewed" in path.read_text(encoding="utf-8"), "another line written meanwhile stays, and the answer counts")
+            path.write_text(tried(2), encoding="utf-8")
+
+            def closed(*args):
+                path.unlink()
+                return real(*args)
+            E.stronger = closed
+            t.ok(not A.write_answered(path, asked, "codex", reg, ["node", "-m", "x"], NOW), "a task closed meanwhile is no crash")
         finally:
             E.stronger = real
         path.write_text(tried(2), encoding="utf-8")

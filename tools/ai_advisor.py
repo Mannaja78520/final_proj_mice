@@ -136,17 +136,21 @@ def write_answered(path, tried, provider, registry, cmd, now):
     """The answer is the proof that a stronger AI looked: another vendor, or a stronger model than the one that failed.
     `tried`: the failed tries it was told. One that failed while it was thinking is not answered by it."""
     import escalate
-    before = path.read_bytes()
-    text = before.decode("utf-8")
     tier = "architect" if provider == "claude" else _advisor_tier(provider)          # as build_cmd picks it
-    if escalate.open_tries(text) != tried or not escalate.better(text, provider, tier, registry):
-        return False
     how = "%s answered as advisor, model %s" % (provider, cmd[cmd.index("--model" if "--model" in cmd else "-m") + 1])
-    after = escalate.stronger(text, provider, how, now, tier).encode("utf-8")
-    if path.read_bytes() != before:                        # somebody wrote in the task meanwhile: their line stays
-        return False
-    path.write_bytes(after)
-    return True
+    try:
+        for _ in range(3):
+            before = path.read_bytes()
+            text = before.decode("utf-8")
+            if escalate.open_tries(text) != tried or not escalate.better(text, provider, tier, registry):
+                return False
+            after = escalate.stronger(text, provider, how, now, tier).encode("utf-8")
+            if path.read_bytes() == before:                # else somebody wrote in the task meanwhile: start from theirs
+                path.write_bytes(after)
+                return True
+    except FileNotFoundError:                              # the task was closed while the advisor was thinking
+        pass
+    return False
 
 
 def main():
