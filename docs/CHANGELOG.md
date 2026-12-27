@@ -17,6 +17,11 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Method:* changed one thing at a time (steps, speed, commas, guidance, reference clip) on the same four lines and measured how much the pitch moves. Records only; the voice on the robot is not changed yet.
   - *Numbers:* pitch spread 2.1-2.4 semitones whatever the settings, 2.6-2.9 with a livelier synthetic reference clip; see docs/experiments/experiment-records.md (2026-12-27). Not proven by ear yet.
   - *By:* 2026-12-27 13:26 claude - Measured why the default Thai voice sounds flat
+- Face station: chip and detector size measurements recorded — `faces`
+  - *Problem:* it was not known which chip reads faces fastest on this laptop, or what a larger detector picture costs.
+  - *Method:* recorded clips and the face bench, no camera.
+  - *Numbers:* step p95 under load 42.6 ms on the NVIDIA card, 22.1 ms on the Intel graphics; see docs/experiments/experiment-records.md.
+  - *By:* 2026-12-27 15:41 claude - Face station: chip and detector size measurements recorded
 - Two failed fixes now force a stronger AI before the work can land — `ai`
   - *Problem:* The rule "after a failed fix use more effort or a stronger AI" existed since 2026-12-21, but only work started by AI Watch followed it. A chat could try the same way again and again, and nothing counted.
   - *Method:* tools/escalate.py writes each failed try into the task file (by hand, from red QC on new code, and from AI Watch), raises the Tier for the next start, and gives the work to a stronger or other AI first. After two failed tries QC and `handoff.py done` stay red until such an AI answered.

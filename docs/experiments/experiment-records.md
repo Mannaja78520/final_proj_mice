@@ -4751,3 +4751,46 @@ Facts: 10 statements true at the end of the summarised part (finished items, ope
 - Real helper over HTTP with the new clip, 7 lines: 0.37-1.12 s each on the laptop graphics card.
 - Not run: a person judging the 30 lines, a room speaker, the whole voice app with a microphone.
 - Files: `.local/voice_samples/wording-1227/` (not in git).
+
+
+## 2026-12-27 Face station: detector size and which chip (claude)
+
+### Setup
+- Windows laptop, Core Ultra 9 275HX, RTX 5070 Ti Laptop, Intel iGPU (GPU.0), Intel NPU; openvino 2026.5.0; InsightFace buffalo_l. No camera was opened: recorded clips and the bench gallery only.
+- Friend app at the code of ChocolateOwO/Face_Regonize PR 15 for the clip runs. Bench: `tools/face_ov_bench.py`, 125 registered people, 640x360 frames.
+
+### Detector size on a clip of people walking past (browser, iGPU detect + NPU recognise forced, runs interleaved)
+| size | visible face without a box, each run % | stray boxes, each run % | scans per second | server ms |
+| --- | --- | --- | --- | --- |
+| 320 | 26.3 / 28.4 / 29.2 / 28.4 | 3.2 / 3.7 / 5.3 / 2.2 | 17.4-22.3 | 12-16 |
+| 384 | 19.2 / 20.2 / 20.9 / 17.7 | 4.8 / 7.3 / 6.6 / 5.1 | 16.4-18.9 | 25-27 |
+| 512 (3 runs) | 18.6 / 19.2 / 19.5 | 9.2-9.6 | 14.3-15.9 | 30-34 |
+
+- Sitting clip: 320 and 384 both 18.4 scans per second, box more than 25 % off 1.3 / 1.4 %, no missing or extra box.
+
+### Bench `size`: faces found of 125 / right / wrong
+| engine, size | 16 px | 20 px | 24 px | 32 px | 48 px | step p50 / p95 ms |
+| --- | --- | --- | --- | --- | --- | --- |
+| CUDA 320 | 28 found | 67/66/1 | 72/71/1 | 109/108/1 | 123/122/1 | 9.7 / 14.3 |
+| CUDA 384 | 66 found | 93/91/1 | 107/106/1 | 121/120/1 | 123/122/1 | 10.6 / 15.8 |
+| iGPU+NPU 320 | 30/30/0 | 67/66/1 | 72/71/1 | 110/109/1 | 123/122/1 | 12.8 / 15.9 |
+| iGPU+NPU 384 | 66/64/0 | 93/91/1 | 107/106/1 | 121/120/1 | 123/122/1 | 17.1 / 20.7 |
+| iGPU+NPU 448 | 82/81/0 | 102/100/1 | 120/119/1 | 123/122/1 | 123/122/1 | 20.7 / 24.0 |
+| iGPU+NPU 512 | 104/102/1 | 115/114/1 | 121/120/1 | 123/122/1 | 123/122/1 | 24.0 / 26.6 |
+
+### Bench `auto`, size 320, 40 s under load
+| engine for both steps | p95 ms | same person % | faces lost |
+| --- | --- | --- | --- |
+| CUDA (used until now) | 42.6 | 99.21 | 0 |
+| OpenVINO iGPU | 22.1 | 99.21 | 0 |
+| OpenVINO NPU | 64.1 | 99.21 | 0 |
+| OpenVINO CPU | 91.7 | 99.21 | 0 |
+| onnxruntime CPU | 998.3 | 99.21 | 0 |
+
+- Then two rounds, step p95 / p99: iGPU+NPU 29.8 / 33.1 and 26.6 / 33.2 ms; iGPU alone 26.3 / 29.7 and 23.9 / 26.9 ms. Late steps 0 of 400 in all four. Package power swung between runs (43.5-66.1 W), so no power verdict.
+- Windows' own `Windows.Media.FaceAnalysis.FaceDetector` on the same clips: 45 of 70 walking faces, 101 of 101 sitting, 0 false of 25 empty pictures, p50 11.3 ms, about 14.7 ms of CPU time per picture. It finds faces but gives no names.
+
+### Verdict
+- iGPU for both steps, size 320: passes the accuracy tolerance and is the fastest under load. Saved as this PC's verdict and checked by starting the engine without forcing: both steps on GPU.0. Deleting `.local/face/face_openvino.json` goes back to CUDA.
+- Size 384 is the best trade-off for walking people (about 28 to 20 % missing, stray boxes about 4 to 6 %) but stays opt-in. A verdict holds for one size only: at 384 the engine started on CUDA.
+- Not measured: a real camera with the new code, eight real cameras, the NUC, `auto` at 384.
