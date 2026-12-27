@@ -1,8 +1,8 @@
 # Dispatch waits forever: a hard round is estimated above a full 5h window
 
 <!-- header lines are written by the program (new / claim / renew / sync); add no other line or field here -->
-Owner:
-Queue-reason: repair_pr
+Owner: codex
+Queue-reason: review_fix
 Priority: urgent
 ETA: unknown
 Left: AI Watch independent review, GitHub checks and merge
@@ -10,11 +10,11 @@ ETA-why: Quick and Full QC passed on 9dd6a2ea. The tracked writer must exit befo
 Queue: auto
 Tier: architect
 Kind: project
-Conversation: auto-20261227192757
-Lease-until:
+Conversation: auto-20261227195927
+Lease-until: 2026-12-27 20:44 +0700
 Status: doing
 Waiting-for:
-Updated: 2026-12-27 19:50 +0700
+Updated: 2026-12-27 19:59 +0700
 Branch: claude/quota-estimate-1227
 Last commit: eeb1153d
 Plan: -
@@ -108,3 +108,10 @@ Response to round 1: report oversized and floor-impossible forecasts at the shar
   - Missing tests in `qc/checks/check_quota_share.py:511-521`: exercise `completion._start_next` (not only `_free`) to verify no `WAIT_QUOTA_OVERSIZED` when a fallback AI is free, no duplicate per-tick logs while waiting, and no false `WAIT_QUOTA_OVERSIZED` when only a non-oversized bucket blocked.
 
 Plan decision: Codex - Move the advisory to `round_need` and use `QUOTA_ESTIMATE_OVERSIZED`, a per-agent and tier forecast warning, not a task wait or a claim about which bucket blocked it. Emit once until the set of oversized windows changes. Actual queue waits still list each candidate's amounts. Shared capacity still uses the same current quota, floors and near-full rule. Add checks for the floor boundary, the warning on a follow-up, successful admission at near-full quota, and suppression across passes. Keep calibration physics and waiting other than this incident separate, as agreed in round 2.
+
+## Review findings
+By codex, 2026-12-27 19:59 +0700. Fix each one, or write here why it is wrong.
+
+[tools/limitwatch/lease_dispatch.py:874](E:/final_proj/MICE/mice_system/.staging/quota-estimate-1227/tools/limitwatch/lease_dispatch.py:874) An advisory emitted during a successful near-full launch suppresses the same warning when that forecast later blocks a tracked task, leaving only a generic wait message. Keep the advisory and report the blocking quota window once per task when no candidate fits.
+
+VERDICT: CHANGES
