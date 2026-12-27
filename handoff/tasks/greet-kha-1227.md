@@ -2,18 +2,19 @@
 
 <!-- header lines are written by the program (new / claim / renew / sync); add no other line or field here -->
 Owner: gemini
-ETA: 2026-12-27 19:40
-Left: Codex plan review round 2, push, PR creation with auto-merge, CI and merge
-ETA-why: All 4 round-1 review findings fixed and committed; waiting for round-2 plan review and GitHub CI
+Late: missed 2026-12-27 19:40: PR #756 only conflicts in generated docs/CHANGELOG.md; merge + changed QC + GitHub CI typically 15-25 min (was left: Codex plan review round 2, push, PR creation with auto-merge, CI and merge)
+ETA: 2026-12-27 20:20
+Left: Resolve docs/CHANGELOG.md conflict with origin/main, run changed QC, push PR #756, wait for CI and merge
+ETA-why: PR #756 only conflicts in generated docs/CHANGELOG.md; merge + changed QC + GitHub CI typically 15-25 min
 Queue-reason: wake
 Queue: auto
 Tier: normal
 Kind: project
-Conversation: auto-20261227194926
-Lease-until: 2026-12-27 20:34 +0700
+Conversation: c831642f-b1fa-4377-9603-9101b4950476
+Lease-until: 2026-12-27 20:37 +0700
 Status: doing
 Waiting-for:
-Updated: 2026-12-27 19:49 +0700
+Updated: 2026-12-27 19:52 +0700
 Branch: claude/greet-kha-lines-1227
 Last commit: 3931257b
 Plan: -
@@ -116,3 +117,4 @@ For this handoff file itself, Commit may be `this checkpoint`.>
 - Round 2, codex: CHANGES
   - A guest named `ไหม` can hear `คิดถึงกันใช่ไหมค่ะ` in the shipped return greeting. `agree_text` splits at every occurrence of the name, so the question marker gets separated from `ครับ`. Add an exact-output test through `agree_text` with the guest name filled in. [speaker.py](/E:/final_proj/MICE/mice_system/.staging/greet-kha-1227/apps/voice/speaker.py:1036)
   - Two guests arriving together in queue mode can get the same greeting. Both threads can choose before either hub response updates `last_line`. Add a test that holds the first response while a second guest arrives, and coordinate selection across pending requests. [rules.py](/E:/final_proj/MICE/mice_system/.staging/greet-kha-1227/apps/faces/rules.py:259)
+Plan decision: gemini - fixed all 6 findings from Codex rounds 1 and 2 (commits 3931257b and 4bf2f626) with regression tests in check_faces_greet and check_voice_intents; proceed with PR #756 merge after CI green
