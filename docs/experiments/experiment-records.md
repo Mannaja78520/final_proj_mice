@@ -4709,3 +4709,31 @@ Facts: 10 statements true at the end of the summarised part (finished items, ope
 - Setup: gpt-6-luna, prompt `ok`; repo-folder baseline launched a board command and was stopped before completion. No rollout token count was recorded. The token thread reported about 57k tokens; this figure was not re-measured.
 - Empty temporary folder with `--ignore-user-config --ignore-rules --sandbox read-only`: answered once; rollout token_count input 12,274, cached 6,272, output 15. A separate empty-folder call recorded input 15,150, cached 11,520, output 5; its exact flags were not recorded.
 - Verdict: isolated folder avoids the observed repo-instruction behavior; a measured before/after reduction cannot be established from these runs.
+
+## 2026-12-27 Voice: why the default voice sounds unnatural (claude)
+
+- Report: the owner listened to one test file of the default OmniVoice voice and said it is not natural. The file was made by calling the helper directly: 12 steps, speed 1.0, a formal announcement line. The sample the owner had liked before was 20 steps with everyday spoken lines, same reference clip.
+- Setup: same laptop and model, helper functions of apps/voice/tts_omni, 4 lines (formal, spoken, teasing, guiding), 3 fixed seeds each, so 12 files per row. One factor changed per row against "20 steps". Pitch spread = standard deviation in semitones inside a file (from the helper's own pitch tracker); pause = total quiet over 0.1 s.
+
+| changed | speech s | median pitch Hz | pitch spread | pause s | make s | tries |
+| --- | --- | --- | --- | --- | --- | --- |
+| 20 steps (base) | 2.61 | 263 | 2.20 | 0.05 | 1.09 | 1.00 |
+| 12 steps (as reported) | 2.58 | 262 | 2.30 | 0.02 | 0.36 | 1.00 |
+| 32 steps | 2.59 | 266 | 2.25 | 0.03 | 1.24 | 1.08 |
+| 12 steps, speed 1.2 | 2.44 | 260 | 2.34 | 0.00 | 0.56 | 1.42 |
+| speed 0.85 | 2.81 | 274 | 2.12 | 0.14 | 0.63 | 1.00 |
+| commas for spaces | 2.68 | 266 | 2.35 | 0.02 | 0.74 | 1.17 |
+| guidance 1.3 | 2.62 | 263 | 2.16 | 0.06 | 0.83 | 1.08 |
+| guidance 3.0 | 2.67 | 270 | 2.35 | 0.08 | 1.04 | 1.08 |
+| new reference ya_mod_1 | 2.79 | 253 | 2.85 | 0.19 | 1.05 | 1.00 |
+| new reference ya_mod_3 | 2.77 | 246 | 2.62 | 0.04 | 1.46 | 1.17 |
+| new reference teen_mod_1 | 2.69 | 247 | 2.67 | 0.09 | 1.66 | 1.42 |
+| new reference teen_mod_3 | 2.78 | 263 | 2.72 | 0.09 | 1.73 | 1.42 |
+
+- The make times are not comparable: two jobs shared the graphics card.
+- The current reference clip is itself flat: pitch spread 1.6. The 16 new references (synthetic, made from a description with a chatty line, no real person) spread 2.0-3.0.
+- On the formal line alone: 1.9-2.4 with the current reference at 12 steps, 3.1-3.4 with ya_mod_1.
+- Speech to text, one judge, 48 files (12 steps and three new references): match 0.94-1.0; one guiding line heard a wrong word for "booth" with ya_mod_3.
+- Verdict: steps, speed, commas and guidance hardly change how flat the voice is; the reference clip does. Whether flatness is what the owner heard is NOT proven until the owner listens.
+- Not run: listening by a person, a room speaker, the new references through the app, the other eight condition sets through speech to text.
+- Files: `.local/voice_samples/natural2-1227/` with make.py and judge.py (not in git).
