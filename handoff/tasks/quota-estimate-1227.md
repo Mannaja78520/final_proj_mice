@@ -2,19 +2,21 @@
 
 <!-- header lines are written by the program (new / claim / renew / sync); add no other line or field here -->
 Owner: codex
+Queue-reason: explicit queue
+Priority: urgent
 ETA: unknown
 Left: Verify observed quota, choose fix, run regression and QC, then hand draft to AI Watch
 ETA-why: Scheduling fallback needs review; no comparable CI and independent-review timing yet
 Queue: auto
-Tier: architect
+Tier: hard
 Kind: project
 Conversation: send-20261227182534
-Lease-until: 2026-12-27 19:12 +0700
+Lease-until: 2026-12-27 19:17 +0700
 Status: doing
 Waiting-for:
-Updated: 2026-12-27 18:29 +0700
+Updated: 2026-12-27 18:33 +0700
 Branch: claude/quota-estimate-1227
-Last commit: 73b66a33
+Last commit: 841f826c
 Plan: -
 
 ## Goal
@@ -27,7 +29,7 @@ AI Watch must not wait forever: PR 744 sat about 15 h because a usual hard round
 - 2026-12-27, current user dispatch: leave this PR draft with `auto-merge`; AI Watch owns independent review and readiness. Keep provider controls, limits, leases and explicit pauses intact.
 
 ## Doing now
-Hard diagnosis. Compare the exact historical numerator, calibration denominator and available windows. Challenge a numerator-only cache discount because the denominator counts the same raw tokens. Get a narrow advisor assessment before choosing the scheduling change. Then add an isolated regression, verify its failure on the original code, run changed QC and open the draft PR.
+Add an isolated replay regression before changing production. Require three distinct tasks with reported round usage, use one representative round per task, and distinguish an oversized estimate from an ordinary quota wait. Prove both failures on the original code, run changed QC, then open the draft PR.
 
 ## File status
 <!-- written by tools/handoff.py sync; you write only the Change and Verification cells -->
@@ -36,6 +38,11 @@ Baseline: `bd34f704` (fetched origin/main); task branch started at `73b66a33`, m
 | File | Change | State | Verification | Commit |
 | --- | --- | --- | --- | --- |
 | `handoff/tasks/quota-estimate-1227.md` | Plan and replay evidence | done | Live lease and remote compared | this checkpoint |
+| `tools/limitwatch/token_budget.py` | Make the quota estimate draw from distinct tasks | pending | not run | uncommitted |
+| `tools/limitwatch/lease_dispatch.py` | Explain oversized quota waits | pending | not run | uncommitted |
+| `qc/checks/check_quota_share.py` | Reproduce sparse-history hold and oversized wait | pending | not run | uncommitted |
+| `docs/changelog/entries/2026-12-27-quota-estimate.md` | Explain AI Watch behavior change | pending | not run | uncommitted |
+| `docs/CHANGELOG.md` | Rebuild changelog | pending | not run | uncommitted |
 
 ## Facts found
 - AI Watch log 2026-12-27 17:34-18:20: WAIT_QUOTA quota-early-reset needs codex 73.7-128.2% of 5h.
@@ -43,16 +50,19 @@ Baseline: `bd34f704` (fetched origin/main); task branch started at `73b66a33`, m
 - 18:28 +0700, replay from the main worktree's ignored AI Watch files: three reported Codex hard rounds are 1,104,524, 7,259,481 and 19,566,987 raw tokens. `round_tokens` picks the largest as p75. Its 2,707-second row has no recorded exit code and contains 164,835 new, 19,356,018 cached and 46,134 output tokens. The input file stopped changing at 03:04, before the 17:34–18:25 estimate jumps.
 - Saved fit at 18:25:13 +0700: 152,654 raw tokens/1% (5h, 94 samples) and 215,355/1% (week, 14 samples). Replayed 128.179% and 90.859%. The live 18:20:55 event logged 128.2% in 5h, then 18:25:13 logged 129.8%; exact earlier fits were overwritten. Both numerator and calibration count cache reads as raw tokens. Variation during this interval comes from the calibration fit, with cache-heavy sparse round history setting the numerator.
 - `share.fits` already permits an oversized round in a window with at least 90% left. A 5h reset still cannot clear a near-whole-week estimate with under 90% left in that independent bucket. Need assess the permissible and useful fallback before changing dispatch.
+- All three reported Codex rows are from `quota-early-reset` itself. Matching rollout percentages from first to last observation increased by 4/0, 32/5, and 13/2 points (5h/week), respectively. The largest round consumed roughly 32/5 points versus the pooled estimate of 128.2/90.9. The available rollout snapshots nearest 18:25 show 33%/89% remaining for Codex. Gemini observed 93.46%/13.32%. Using the logged estimates, both fail before and after replacing only the 5h bucket with 100%. Gemini's three hard rows cover two tasks. There were also `task is waiting: person` skips from 17:44 to 18:03, so the full age of PR 744 cannot be attributed to quota.
+- 18:32 +0700 Gemini advisor (`gemini-4-neon-high`, high, read-only, `.local/ai_watch/quota-estimate-1227-advisor.txt`) confirmed unit parity and the cross-window failure. Rejected proportional reduction of both buckets because no enforced quota bound or validated proportional usage model would support it. The newly confirmed one-task evidence supports withholding the estimate under the existing insufficient-history policy. Keep real quota floors and existing near-full behavior. Report genuinely oversized estimates separately so operators can reassess or split.
 - Skills used: `mice-debugging`, `mice-contract-check`, `mice-verification`, `token-thrift`. Reviewed the hard-work design questions against the existing task requirements and QC pack.
 
 ## Done
 - Source lookup and real-row replay. Rules generation check passed. Plan registered in the system STATE block.
 
 ## Next
-1. Verify the quota buckets at the observed waits and consult an eligible advisor on bounded dispatch versus a distinct reassessment state.
+1. Write regressions for the historical replay and oversized wait, then run on original code.
 
 ## Blocked
 - nothing
 
 ## Tried
 - Tried 2026-12-27 18:29:25 codex (hard): Read required elapsed_seconds in the replay of every historical usage row - failed: Older unreported rows have no elapsed_seconds; optional field extraction recovered the replay
+- Stronger 2026-12-27 18:32:32 gemini (hard): gemini answered as advisor, model gemini-4-neon-high
