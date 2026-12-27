@@ -90,6 +90,13 @@ Baseline: 1dc0cabf
 
 ## Done
 - 15:14 code and tests written. Ten guards switched off one at a time: each made its test fail.
+- Code review 1, codex on eb46dd6c: CHANGES, eight points. Taken: a task that waits for a person, a task file removed
+  before the start, the board showing an older answer, ending a hung challenger while GitHub is away, a handle name a task
+  could have, the test clock on a UTC runner. Not taken, with reason:
+  - every replaced time in its own queue: the newest miss is asked and its brief lists the earlier ones with their reasons;
+    the user wants few challenges, not a backlog of old ones;
+  - the moment between start and saving the process id: every AI Watch job has it, it is milliseconds, the challenger only
+    reads, and the next pass waits 20 minutes before a second try.
 
 ## Next
 1. Related checks, code review by another vendor, `--changed` QC, PR, merge, then the real round.

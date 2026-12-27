@@ -77,7 +77,7 @@ def run(t):
         try:
             path = Path(tmp) / "x.md"
             path.write_text("# x\n\nOwner: a\nUpdated: -\nETA: 2026-01-01 10:00\n\n## Goal\n", encoding="utf-8")
-            soon = datetime.datetime.now() + datetime.timedelta(hours=2)
+            soon = datetime.datetime.now(datetime.timezone(datetime.timedelta(hours=7))) + datetime.timedelta(hours=2)    # an ETA without a zone is UTC+7
             clock = lambda minutes=0: (soon + datetime.timedelta(minutes=minutes)).strftime("%Y-%m-%d %H:%M")
             wide = clock() + "-" + (soon + datetime.timedelta(minutes=40)).strftime("%H:%M")
 

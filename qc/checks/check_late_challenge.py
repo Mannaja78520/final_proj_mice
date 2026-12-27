@@ -94,9 +94,12 @@ def run(t):
         t.ok(LC.answer_for(w.repo, "demo", "2026-12-11 04:30", moved.f["Late"]), "the answer still shows after the owner wrote a new time")
         t.ok(not LC.answer_for(w.repo, "demo", "2026-12-11 06:00", moved.f["Late"] + " / missed 2026-12-11 04:30: x"),
              "an answer about an older miss is not shown")
+        w.says.write_text("Second answer: split the test in two.")
         step(w, 31, moved)
         t.eq(started(w), 2, "the next missed time gets its own challenge")
+        t.ok(not LC.answer_for(w.repo, "demo", "2026-12-11 04:30"), "the board does not take the older answer for the new miss")
         w.wait()
+        step(w, 32, moved)
 
         # what the owner reads
         keep, handoff.ROOT = handoff.ROOT, w.repo
@@ -106,7 +109,7 @@ def run(t):
                 handoff._show_challenge("demo", moved.text)
         finally:
             handoff.ROOT = keep
-        t.ok(SAYS in out.getvalue(), "handoff.py shows the answer to the owner", out.getvalue())
+        t.ok("Second answer" in out.getvalue() and SAYS not in out.getvalue(), "handoff.py shows the newest answer to the owner", out.getvalue())
 
         # the owner wrote a new time before AI Watch looked
         w = _world(tmp, "moved")
@@ -128,6 +131,16 @@ def run(t):
             step(w, 1, task, copy)
             t.eq(started(w), 0, "no challenge: " + label)
 
+        w = _world(tmp, "skip-person")
+        w.d.waits_for_person = lambda branch: branch == "claude/demo"
+        step(w, 1)
+        t.eq(started(w), 0, "no challenge: only a person can go on")
+        w = _world(tmp, "skip-deleted")
+        w.task.unlink()
+        w.d.late.step([("demo", _task(C), {"text": _task(C).text, "worktree": str(w.repo), "branch": "claude/demo"})],
+                      C.NOW + dt.timedelta(minutes=1), None)
+        t.eq(started(w), 0, "no challenge: the owner removed the task file")
+
         # a challenger that fails: one other AI, then it stops
         w = _world(tmp, "fail", "fail")
         first = step(w, 1)["run"]["agent"]
@@ -148,13 +161,14 @@ def run(t):
             t.eq(w.d.late.running_on(agent), ["demo"], "a running challenge counts as work of that AI")
             step(w, 2)
             t.eq(started(w), 1, "a running challenge is not started twice")
-            proc = w.d._procs["demo-late"]
+            proc = w.d._procs["demo@late"]
             rec = step(w, 25)
             t.ok(proc.poll() is not None and rec["run"]["agent"] != agent, "a challenger that takes over 20 minutes is replaced", repr(rec))
-            proc = w.d._procs["demo-late"]
+            proc = w.d._procs["demo@late"]
             w.reg.set_enabled(rec["run"]["agent"], False)
-            step(w, 26)
-            t.ok(proc.poll() is not None, "switching the provider off stops its challenge")
+            w.d.discover_tasks = lambda *a, **k: setattr(w.d, "_unsure_reason", "GitHub is away") or []
+            w.d.auto_dispatch(C.NOW + dt.timedelta(minutes=26))
+            t.ok(proc.poll() is not None, "switching the provider off stops its challenge, also while GitHub is away")
         finally:
             w.stop_all()
 

@@ -759,7 +759,7 @@ def digest(data):
             row += " | ETA %s%s%s" % (eta, " LATE" if overdue else "", " | why: " + late if late else "")
             row += "".join(" | %s: %s" % (word, task.f[key]) for word, key in (("left", "Left"), ("because", "ETA-why")) if task.f.get(key))
         if overdue and live:        # an older reason in Late does not cover the time that passed now
-            answer = answer_for(data["root"], name, eta, late) if data.get("root") else None
+            answer = answer_for(data["root"], name, eta) if data.get("root") else None
             problems.append("LATE task %s: past ETA %s and no new time (handoff.py eta %s <new time> --left ... --why ...)%s" % (
                 name, eta, name, "; %s challenged it: handoff.py check %s" % (answer["agent"], name) if answer else ""))
         end = task.lease_end()

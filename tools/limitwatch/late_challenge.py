@@ -83,7 +83,7 @@ class LateChallenge:
         """Names of the challenges this AI answers now; has_capacity() counts them."""
         return [name for name, rec in self._records()
                 if (rec.get("run") or {}).get("agent") == agent
-                and self.procs.alive(rec["run"], self.d._procs.get(name + "-late"))]
+                and self.procs.alive(rec["run"], self.d._procs.get(name + "@late"))]
 
     def _save(self, name, rec):
         save(record_path(self.d.repo_root, name), rec)
@@ -98,7 +98,8 @@ class LateChallenge:
     def _active(self, name, task, copy, now):
         """Somebody works on it now and waits for nothing."""
         if (copy.get("unsure") or task.status in ("done", "blocked") or task.f.get("Waiting-for", "").strip()
-                or task.f.get("Queue", "").strip().lower() == "paused" or self.d.is_done(task, copy)):
+                or task.f.get("Queue", "").strip().lower() == "paused" or self.d.is_done(task, copy)
+                or self.d.waits_for_person(copy.get("branch") or task.branch)):
             return False
         job = self.d.state["auto_jobs"].get(name) or {}
         if job.get("waiting") or job.get("awaiting_merge"):
@@ -128,8 +129,12 @@ class LateChallenge:
         return rec
 
     # ---- one pass ------------------------------------------------------------------------
+    def reap(self, now):
+        """End what finished or hangs, also in a round that starts nothing. Returns what still runs."""
+        return [name for name, rec in self._records() if rec.get("run") and not self._finish(name, rec, now)]
+
     def step(self, entries, now, quotas):
-        busy = [name for name, rec in self._records() if rec.get("run") and not self._finish(name, rec, now)]
+        busy = self.reap(now)
         for name, task, copy in entries:
             if not task.f.get("ETA", "").strip() or not self._active(name, task, copy, now):
                 continue
@@ -141,9 +146,13 @@ class LateChallenge:
         """Start the challenge. True = one runs now."""
         d, ask = self.d, rec["pending"]
         cwd = Path(copy.get("worktree") or d.repo_root)
-        path = cwd / "handoff" / "tasks" / (name + ".md")
-        text = path.read_text(encoding="utf-8") if path.is_file() else copy["text"]
-        task = L.Task(name, text)               # it may have changed since the list was read
+        text = copy["text"]
+        if copy.get("worktree"):                # the owner may have changed or finished it since the list was read
+            path = cwd / "handoff" / "tasks" / (name + ".md")
+            if not path.is_file():
+                return False
+            text = path.read_text(encoding="utf-8")
+        task = L.Task(name, text)
         if not self._active(name, task, copy, now) or ask["eta"] not in \
                 [task.f.get("ETA", "").strip()] + missed_times(task.f.get("Late", ""))[-1:]:
             return False
@@ -154,7 +163,7 @@ class LateChallenge:
         note = cwd / ".local" / "late" / (name + ".md")
         note.parent.mkdir(parents=True, exist_ok=True)
         note.write_text(self._brief(name, task, ask, cwd, copy), encoding="utf-8")
-        log = d.repo_root / ".local" / "ai_watch" / ("%s-%s-late.log" % (agent, name))
+        log = d.repo_root / ".local" / "ai_watch" / ("%s-%s@late.log" % (agent, name))
         for old in (log, Path(str(log) + ".err")):
             old.unlink(missing_ok=True)           # an answer of an earlier miss must not be read again
         # Written before the start: if AI Watch dies here, the next pass waits for this one, not a second.
@@ -162,13 +171,13 @@ class LateChallenge:
         rec["run"] = dict(ask, agent=agent, at=now.astimezone(UTC).isoformat(), log=str(log), pid=None)
         self._save(name, rec)
         try:
-            proc = d._launch(agent, name + "-late", d.registry.prompt("late_challenge", brief=note.as_posix()),
+            proc = d._launch(agent, name + "@late", d.registry.prompt("late_challenge", brief=note.as_posix()),
                              section="review", cwd=cwd)
         except OSError as e:
             d.event("LATE_CHALLENGE_FAILED %s: %s did not start: %s" % (name, agent, e))
             self._close(name, rec)
             return False
-        d._procs[name + "-late"] = proc
+        d._procs[name + "@late"] = proc
         d.hold_round(agent, "normal", now)
         pid = getattr(proc, "pid", None)
         rec["run"].update(pid=pid, born=self.procs.born(pid))
@@ -180,7 +189,7 @@ class LateChallenge:
         def git(*args):
             rc, out, _ = self.d._default_git(*args, cwd=str(cwd))
             return out.strip()[:1500] if rc == 0 else ""
-        ref = "HEAD" if (cwd / "handoff" / "tasks" / (name + ".md")).is_file() else "origin/%s" % (copy.get("branch") or "main")
+        ref = "HEAD" if copy.get("worktree") else "origin/%s" % (copy.get("branch") or "main")
         tried = re.search(r"(?ms)^## Tried\n(.*?)(?=^## |\Z)", task.text)
         rows = [("Task", name), ("What was still left", ask["left"] or "not written"), ("Why it was left", ask["why"] or "not written"),
                 ("Finish time that passed", ask["eta"]), ("Finish time now", task.f.get("ETA", "")),
@@ -195,7 +204,7 @@ class LateChallenge:
     def _finish(self, name, rec, now):
         """Read the answer of a challenge that ended. False = it still runs."""
         run, d = rec["run"], self.d
-        popen = d._procs.get(name + "-late")
+        popen = d._procs.get(name + "@late")
         late = now - dt.datetime.fromisoformat(run["at"]) >= TIMEOUT
         off = not d.registry.enabled(run["agent"])
         alive = self.procs.alive(run, popen)
@@ -205,13 +214,13 @@ class LateChallenge:
             return False
         if alive and not self.procs.stop(run, popen):
             return False
-        d._procs.pop(name + "-late", None)
+        d._procs.pop(name + "@late", None)
         rc = popen.poll() if popen is not None and hasattr(popen, "poll") else None
         text, errors = _read(run["log"]), _read(run["log"] + ".err")
         if alive or rc or len(text) < 20:
             why = "provider is off" if off else "too slow" if late else "no answer"
             if not off:
-                d.failover.record_outcome(run["agent"], name + "-late", rc or 1, (errors + "\n" + text)[-1200:].strip() or why, now, tier="normal")
+                d.failover.record_outcome(run["agent"], name + "@late", rc or 1, (errors + "\n" + text)[-1200:].strip() or why, now, tier="normal")
             d.event("LATE_CHALLENGE_FAILED %s: %s, %s" % (name, run["agent"], why))
             self._close(name, rec)
             return True
