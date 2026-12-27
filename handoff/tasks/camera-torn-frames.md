@@ -56,7 +56,9 @@ Baseline: ecbd0bda
 - Lower contrast (8 against 32) and sharpness (0 against 3): 0/580 against 0/696, and 0/408 against 2/408. No conclusion, the fault was weak then.
 - 2026-12-27 14:39-14:45 guided test: waving 5.8% bad, still 6.8%, phone far 5.8%, phone near 3.1%. Motion and the phone are not the trigger. Screen test (tog.py) was invalid, do it again.
 - The Windows USB and camera driver files were replaced 2026-12-09 06:37; oldest record of bars is 2026-12-24. Driver is a suspect (idea of the user), not proven. Test that decides: same camera under Linux from a USB stick. Do not remove a Windows update without the user.
-- The camera stays closed until the user has recorded a clip in the Windows Camera app and says so. Then run clip.py on it, and compare both paths with the same measure.
+- The user looked in the Windows Camera app on 2026-12-27 (told 15:33): it shows grey bars too. So the fault does not need our programs. No clip was recorded.
+- Linux test for the user: E:/camtest/cam.py (`sudo python3 cam.py`, 20 minutes, 1080p and 640x480 in turn, first minute saved as video). It counts missing markers, driver error flags and skipped picture numbers. Checked against a pretend camera only, not yet on the real one. Results come in E:/camtest/camtest-*/result.json, or in the Ubuntu home if the drive is read-only.
+- After the user is back in Windows and allows the camera: measure Windows with the same sizes at once, then compare. A clean Linux run alone proves little, because the fault comes in periods.
 
 ## Done
 - Mender written; 20 s recording: 80 bad pictures of 600 before, 1 after, 14.9 ms per picture (two streams are mended).
