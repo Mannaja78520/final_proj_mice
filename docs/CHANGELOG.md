@@ -46,6 +46,11 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
 
 **Fixed**
 
+- Stop hook warns about unpushed commits from parent folder — `tools`
+  - *Problem:* Stop hook (`tools/end_guard.py`) returned nothing when a chat opened the parent folder above the repo (`E:/final_proj/MICE`) because that folder is not a git repo.
+  - *Method:* When `cwd` is not a git repo, check the main checkout (`mice_system`/`final_proj_mice` or `end_guard.py`'s own checkout if directly under `cwd`) and any `.staging` worktree referenced in the current turn of `transcript_path`, while leaving friend repos ignored and asking once per commit head.
+  - *Numbers:* -
+  - *By:* 2026-12-27 18:36 gemini - Stop hook warns about unpushed commits from parent folder
 - AI Watch bases quota estimates on rounds from distinct tasks — `tools`
   - *Problem:* Several rounds of one task could produce an estimate large enough to keep other work queued across quota resets.
   - *Method:* Estimate from at least three distinct tasks and flag forecasts that exceed a full quota window.
