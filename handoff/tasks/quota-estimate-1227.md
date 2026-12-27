@@ -1,20 +1,20 @@
 # Dispatch waits forever: a hard round is estimated above a full 5h window
 
 <!-- header lines are written by the program (new / claim / renew / sync); add no other line or field here -->
-Owner: codex
+Owner:
 Queue-reason: repair_pr
 Priority: urgent
 ETA: unknown
-Left: GitHub checks, AI Watch independent review and merge
-ETA-why: Quick QC quarantined two failed tries until another vendor responded; rerun on the escalation checkpoint, then AI Watch reviews after this tracked worker exits
+Left: AI Watch independent review, GitHub checks and merge
+ETA-why: Quick and Full QC passed on 9dd6a2ea. The tracked writer must exit before AI Watch reviews the draft.
 Queue: auto
 Tier: architect
 Kind: project
 Conversation: auto-20261227192757
-Lease-until: 2026-12-27 20:26 +0700
+Lease-until:
 Status: doing
 Waiting-for:
-Updated: 2026-12-27 19:41 +0700
+Updated: 2026-12-27 19:50 +0700
 Branch: claude/quota-estimate-1227
 Last commit: eeb1153d
 Plan: -
@@ -73,12 +73,15 @@ Baseline: 7e003e8d
 - Integrated changed QC passed: 1,095 assertions, zero failures, 275.8 s. The live AI Watch record still tracks this Codex hard worker for `claude/quota-estimate-1227`. Its ended-worker path hands the draft to independent review and continues through GitHub checks and merge.
 - Opened PR #757 as a draft with `auto-merge`. GitHub quick QC on `eeb1153d` reported 614 passes and one failure in 18.6 s (`check_escalate`): two later Claude attempts had no committed stronger takeover. The current managed Codex repair recorded its takeover at 19:31:37 +0700. The Gemini advisor independently confirmed the original acceptance and the required escalation record; the read-only advisor command completed in 85.9 s. This advice precedes the separate AI Watch PR review.
 - GitHub full QC on `eeb1153d` failed for the same reason. Shard Linux (8) reported 3,060 passes and one failure in 148.8 s. After the escalation record, local changed QC passed 1,095 assertions with zero failures in 361.1 s, including `check_escalate`. The run printed existing browser-check escape warnings. Local full QC, hardware, and a daemon restart were not run.
+- On escalation checkpoint `9dd6a2ea`, GitHub quick QC passed in 39 s (run `52110195418`). Full QC run `52110195413` passed the escalation shard, but Linux (6) failed three Hub pairing browser assertions after 1,619 passes in 160.2 s. Only the handoff file changed between the two run heads. Rerun the failed shard on the same head to distinguish an intermittent failure from a repeatable blocker.
+- Full QC run `52110195413`, attempt 2, passed on the same `9dd6a2ea` head. Linux (6) passed in 2m02s and all shards plus the aggregate passed. The three Hub pairing failures did not reproduce. GitHub also reported Node.js 20 action deprecation notices.
+- Released the writer lease for AI Watch. Local `check_escalate` and `check_handoff_first` passed 254 assertions in 61.6 s on the release checkpoint.
 
 ## Next
-1. Push the verified escalation checkpoint and verify GitHub runs on the new head. On worker exit AI Watch starts independent review after the required GitHub checks, then handles readiness and merge. Keep the task open until GitHub proves delivery.
+1. On worker exit AI Watch tracks the final handoff checkpoint, waits for GitHub checks, then starts independent review and handles readiness and merge. Keep the task open until GitHub proves delivery. The final checkpoint contains only this handoff file.
 
 ## Blocked
-- GitHub quick and full QC were red on `eeb1153d`. The escalation checkpoint passed locally and needs fresh CI. No production files changed in this repair.
+- Independent review requires the tracked writer to exit. Review, readiness and merge are pending. No production files changed in this repair.
 
 ## Tried
 - Tried 2026-12-27 18:29:25 codex (hard): Read required elapsed_seconds in the replay of every historical usage row - failed: Older unreported rows have no elapsed_seconds; optional field extraction recovered the replay
