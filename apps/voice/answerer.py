@@ -628,7 +628,7 @@ class Answerer:
         """What the robot says when it has nothing whole to say."""
         said = (self.answer_cfg().get("cannotAnswer") or {})
         got = (said.get(lang) or said.get("th")
-               or "ขออภัยครับ ผมยังไม่เข้าใจคำถามนี้ ลองถามใหม่อีกครั้งได้ไหมครับ")
+               or "อุ๊ย ข้อนี้ผมยังไม่รู้เลยครับ ลองถามอีกแบบได้ไหมครับ หรือถามพี่เจ้าหน้าที่ก็ได้นะ")
         # saved in the male ending: a female voice says it with its own
         return self.manner_saved(got, lang) if lang in said or lang == "th" else got
 

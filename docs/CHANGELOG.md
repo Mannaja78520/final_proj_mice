@@ -7,6 +7,21 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
 
 **Improved**
 
+- The robot answers in everyday spoken Thai — `voice`
+  - *Problem:* the voice was fine but the saved Thai answers read like an announcement, and OmniVoice dropped the repeat sign ๆ and read digits wrong (Welcome2024).
+  - *Method:* 22 saved answers, the cannot-answer line and the poem apology rewritten as everyday speech (same facts); known ๆ words are written out and digits are said as Thai words; a new reference clip no longer replays lines cached in the old voice.
+  - *Numbers:* ดีๆ heard in full 0 of 4 before, 2 of 2 after; 2024 right 0 of 5 before, 3 of 3 after; 30 real lines read back by Thai whisper, see docs/experiments/experiment-records.md (2026-12-27).
+  - *By:* 2026-12-27 14:23 claude - The robot answers in everyday spoken Thai
+- Measured why the default Thai voice sounds flat — `voice`
+  - *Problem:* the owner heard the default Thai voice and said it does not sound natural.
+  - *Method:* changed one thing at a time (steps, speed, commas, guidance, reference clip) on the same four lines and measured how much the pitch moves. Records only; the voice on the robot is not changed yet.
+  - *Numbers:* pitch spread 2.1-2.4 semitones whatever the settings, 2.6-2.9 with a livelier synthetic reference clip; see docs/experiments/experiment-records.md (2026-12-27). Not proven by ear yet.
+  - *By:* 2026-12-27 13:26 claude - Measured why the default Thai voice sounds flat
+- Face station: chip and detector size measurements recorded — `faces`
+  - *Problem:* it was not known which chip reads faces fastest on this laptop, or what a larger detector picture costs.
+  - *Method:* recorded clips and the face bench, no camera.
+  - *Numbers:* step p95 under load 42.6 ms on the NVIDIA card, 22.1 ms on the Intel graphics; see docs/experiments/experiment-records.md.
+  - *By:* 2026-12-27 15:41 claude - Face station: chip and detector size measurements recorded
 - A missed finish time is challenged by another AI — `ai`
   - *Problem:* A finish time was only a clock time, often a two hour range. Nobody saw what was left or why, and nothing happened when the time passed.
   - *Method:* `handoff.py eta` needs what is left, why, and one tight time (30 minutes at most). When it passes, AI Watch sends the three to another AI, once for each missed time, and the owner sees the answer on the next command.

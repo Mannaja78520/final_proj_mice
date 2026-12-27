@@ -4709,3 +4709,88 @@ Facts: 10 statements true at the end of the summarised part (finished items, ope
 - Setup: gpt-6-luna, prompt `ok`; repo-folder baseline launched a board command and was stopped before completion. No rollout token count was recorded. The token thread reported about 57k tokens; this figure was not re-measured.
 - Empty temporary folder with `--ignore-user-config --ignore-rules --sandbox read-only`: answered once; rollout token_count input 12,274, cached 6,272, output 15. A separate empty-folder call recorded input 15,150, cached 11,520, output 5; its exact flags were not recorded.
 - Verdict: isolated folder avoids the observed repo-instruction behavior; a measured before/after reduction cannot be established from these runs.
+
+## 2026-12-27 Voice: why the default voice sounds unnatural (claude)
+
+- Report: the owner listened to one test file of the default OmniVoice voice and said it is not natural. The file was made by calling the helper directly: 12 steps, speed 1.0, a formal announcement line. The sample the owner had liked before was 20 steps with everyday spoken lines, same reference clip.
+- Setup: same laptop and model, helper functions of apps/voice/tts_omni, 4 lines (formal, spoken, teasing, guiding), 3 fixed seeds each, so 12 files per row. One factor changed per row against "20 steps". Pitch spread = standard deviation in semitones inside a file (from the helper's own pitch tracker); pause = total quiet over 0.1 s.
+
+| changed | speech s | median pitch Hz | pitch spread | pause s | make s | tries |
+| --- | --- | --- | --- | --- | --- | --- |
+| 20 steps (base) | 2.61 | 263 | 2.20 | 0.05 | 1.09 | 1.00 |
+| 12 steps (as reported) | 2.58 | 262 | 2.30 | 0.02 | 0.36 | 1.00 |
+| 32 steps | 2.59 | 266 | 2.25 | 0.03 | 1.24 | 1.08 |
+| 12 steps, speed 1.2 | 2.44 | 260 | 2.34 | 0.00 | 0.56 | 1.42 |
+| speed 0.85 | 2.81 | 274 | 2.12 | 0.14 | 0.63 | 1.00 |
+| commas for spaces | 2.68 | 266 | 2.35 | 0.02 | 0.74 | 1.17 |
+| guidance 1.3 | 2.62 | 263 | 2.16 | 0.06 | 0.83 | 1.08 |
+| guidance 3.0 | 2.67 | 270 | 2.35 | 0.08 | 1.04 | 1.08 |
+| new reference ya_mod_1 | 2.79 | 253 | 2.85 | 0.19 | 1.05 | 1.00 |
+| new reference ya_mod_3 | 2.77 | 246 | 2.62 | 0.04 | 1.46 | 1.17 |
+| new reference teen_mod_1 | 2.69 | 247 | 2.67 | 0.09 | 1.66 | 1.42 |
+| new reference teen_mod_3 | 2.78 | 263 | 2.72 | 0.09 | 1.73 | 1.42 |
+
+- The make times are not comparable: two jobs shared the graphics card.
+- The current reference clip is itself flat: pitch spread 1.6. The 16 new references (synthetic, made from a description with a chatty line, no real person) spread 2.0-3.0.
+- On the formal line alone: 1.9-2.4 with the current reference at 12 steps, 3.1-3.4 with ya_mod_1.
+- Speech to text, one judge, 48 files (12 steps and three new references): match 0.94-1.0; one guiding line heard a wrong word for "booth" with ya_mod_3.
+- Verdict: steps, speed, commas and guidance hardly change how flat the voice is; the reference clip does. Whether flatness is what the owner heard is NOT proven until the owner listens.
+- Not run: listening by a person, a room speaker, the new references through the app, the other eight condition sets through speech to text.
+- Files: `.local/voice_samples/natural2-1227/` with make.py and judge.py (not in git).
+
+### Follow-up the same day: the wording was the problem, not only the clip
+
+- Owner's ear, 2026-12-27 14:12: sample B (teen_mod_3) good, sample 0 (current clip) also good, "but the words are still not that natural", naming the formal welcome line. So the flat clip was NOT the main cause.
+- Setup: voice B, helper functions, Thai whisper medium reads each file back. Match = letters in common, 1.0 is identical. One judge, no person.
+- Welcome and other lines, 10 lines x 2 seeds, 20 steps, speed 1.0: 20 of 20 made in 1 try, match 0.93-1.0. Pitch spread: formal welcome 2.77/2.89; spoken welcomes 2.53/2.16, 2.77/2.54, 3.53/2.63; "back again" 3.19/3.33; cannot-answer old 3.29/3.09, new 3.51/3.71. Pitch spread does not separate old from new wording.
+- Whisper heard one extra polite word at the end of 3 of those 20 files.
+- Repeat sign: "กลับดีๆ" heard as "กลับดี" 4 of 4; written out "ดีดี" heard in full 2 of 2. Fixed in the helper (say_repeats).
+- Digits: "Welcome2024" heard wrong 5 of 5 (12 steps, speed 1.2); number written in Thai words heard right 4 of 4, and 3 of 3 through the fixed helper. "8:00 - 17:30" and "1,521" right 2 of 2 each. Fixed in the helper (say_numbers).
+- All 30 real saved lines (23 answers, cannot-answer, 6 face greetings) at the app's 12 steps and speed 1.2: 27 of 30 in 1 try, the rest 2-3 tries, no faults left; match 0.91-1.0 except the WiFi line 0.77 (the digits above).
+- Weak spots left: the robot's name is heard as ไมซ์, ไมค์, ไม้ or Mays, both when written MICE and ไมซ์ (8 takes each), so the text stays MICE. "มีค่ะ น้ำดื่ม" was slurred in 3 of 3 and was reworded. The lift line heard "พี่เจ้าหน้าที่" wrong with the app's own seed, right with 4 other seeds.
+- Real helper over HTTP with the new clip, 7 lines: 0.37-1.12 s each on the laptop graphics card.
+- Not run: a person judging the 30 lines, a room speaker, the whole voice app with a microphone.
+- Files: `.local/voice_samples/wording-1227/` (not in git).
+
+
+## 2026-12-27 Face station: detector size and which chip (claude)
+
+### Setup
+- Windows laptop, Core Ultra 9 275HX, RTX 5070 Ti Laptop, Intel iGPU (GPU.0), Intel NPU; openvino 2026.5.0; InsightFace buffalo_l. No camera was opened: recorded clips and the bench gallery only.
+- Friend app at the code of ChocolateOwO/Face_Regonize PR 15 for the clip runs. Bench: `tools/face_ov_bench.py`, 125 registered people, 640x360 frames.
+
+### Detector size on a clip of people walking past (browser, iGPU detect + NPU recognise forced, runs interleaved)
+| size | visible face without a box, each run % | stray boxes, each run % | scans per second | server ms |
+| --- | --- | --- | --- | --- |
+| 320 | 26.3 / 28.4 / 29.2 / 28.4 | 3.2 / 3.7 / 5.3 / 2.2 | 17.4-22.3 | 12-16 |
+| 384 | 19.2 / 20.2 / 20.9 / 17.7 | 4.8 / 7.3 / 6.6 / 5.1 | 16.4-18.9 | 25-27 |
+| 512 (3 runs) | 18.6 / 19.2 / 19.5 | 9.2-9.6 | 14.3-15.9 | 30-34 |
+
+- Sitting clip: 320 and 384 both 18.4 scans per second, box more than 25 % off 1.3 / 1.4 %, no missing or extra box.
+
+### Bench `size`: faces found of 125 / right / wrong
+| engine, size | 16 px | 20 px | 24 px | 32 px | 48 px | step p50 / p95 ms |
+| --- | --- | --- | --- | --- | --- | --- |
+| CUDA 320 | 28 found | 67/66/1 | 72/71/1 | 109/108/1 | 123/122/1 | 9.7 / 14.3 |
+| CUDA 384 | 66 found | 93/91/1 | 107/106/1 | 121/120/1 | 123/122/1 | 10.6 / 15.8 |
+| iGPU+NPU 320 | 30/30/0 | 67/66/1 | 72/71/1 | 110/109/1 | 123/122/1 | 12.8 / 15.9 |
+| iGPU+NPU 384 | 66/64/0 | 93/91/1 | 107/106/1 | 121/120/1 | 123/122/1 | 17.1 / 20.7 |
+| iGPU+NPU 448 | 82/81/0 | 102/100/1 | 120/119/1 | 123/122/1 | 123/122/1 | 20.7 / 24.0 |
+| iGPU+NPU 512 | 104/102/1 | 115/114/1 | 121/120/1 | 123/122/1 | 123/122/1 | 24.0 / 26.6 |
+
+### Bench `auto`, size 320, 40 s under load
+| engine for both steps | p95 ms | same person % | faces lost |
+| --- | --- | --- | --- |
+| CUDA (used until now) | 42.6 | 99.21 | 0 |
+| OpenVINO iGPU | 22.1 | 99.21 | 0 |
+| OpenVINO NPU | 64.1 | 99.21 | 0 |
+| OpenVINO CPU | 91.7 | 99.21 | 0 |
+| onnxruntime CPU | 998.3 | 99.21 | 0 |
+
+- Then two rounds, step p95 / p99: iGPU+NPU 29.8 / 33.1 and 26.6 / 33.2 ms; iGPU alone 26.3 / 29.7 and 23.9 / 26.9 ms. Late steps 0 of 400 in all four. Package power swung between runs (43.5-66.1 W), so no power verdict.
+- Windows' own `Windows.Media.FaceAnalysis.FaceDetector` on the same clips: 45 of 70 walking faces, 101 of 101 sitting, 0 false of 25 empty pictures, p50 11.3 ms, about 14.7 ms of CPU time per picture. It finds faces but gives no names.
+
+### Verdict
+- iGPU for both steps, size 320: passes the accuracy tolerance and is the fastest under load. Saved as this PC's verdict and checked by starting the engine without forcing: both steps on GPU.0. Deleting `.local/face/face_openvino.json` goes back to CUDA.
+- Size 384 is the best trade-off for walking people (about 28 to 20 % missing, stray boxes about 4 to 6 %) but stays opt-in. A verdict holds for one size only: at 384 the engine started on CUDA.
+- Not measured: a real camera with the new code, eight real cameras, the NUC, `auto` at 384.
