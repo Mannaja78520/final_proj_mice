@@ -2,13 +2,15 @@
 
 <!-- header lines are written by the program (new / claim / renew / sync); add no other line or field here -->
 Owner:
+Queue-reason: waiting for provider capacity
+Queue: auto
 Tier: normal
 Kind: project
 Conversation:
 Lease-until:
 Status: doing
 Waiting-for:
-Updated: 2026-12-27 18:26 +0700
+Updated: 2026-12-27 18:27 +0700
 Branch: claude/greet-kha-lines-1227
 Last commit: 08ba37cf
 Plan: -
