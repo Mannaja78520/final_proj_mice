@@ -4747,11 +4747,23 @@ Facts: 10 statements true at the end of the summarised part (finished items, ope
 - Repeat sign: "กลับดีๆ" heard as "กลับดี" 4 of 4; written out "ดีดี" heard in full 2 of 2. Fixed in the helper (say_repeats).
 - Digits: "Welcome2024" heard wrong 5 of 5 (12 steps, speed 1.2); number written in Thai words heard right 4 of 4, and 3 of 3 through the fixed helper. "8:00 - 17:30" and "1,521" right 2 of 2 each. Fixed in the helper (say_numbers).
 - All 30 real saved lines (23 answers, cannot-answer, 6 face greetings) at the app's 12 steps and speed 1.2: 27 of 30 in 1 try, the rest 2-3 tries, no faults left; match 0.91-1.0 except the WiFi line 0.77 (the digits above).
-- Weak spots left: the robot's name is heard as ไมซ์, ไมค์, ไม้ or Mays, both when written MICE and ไมซ์ (8 takes each), so the text stays MICE. "มีค่ะ น้ำดื่ม" was slurred in 3 of 3 and was reworded. The lift line heard "พี่เจ้าหน้าที่" wrong with the app's own seed, right with 4 other seeds.
+- Weak spots left: the robot's name is heard as ไมซ์, ไมค์, ไม้ or Mays, both when written MICE and ไมซ์ (8 takes each); a better spelling was found later the same day, see "The robot's name" below. "มีค่ะ น้ำดื่ม" was slurred in 3 of 3 and was reworded. The lift line heard "พี่เจ้าหน้าที่" wrong with the app's own seed, right with 4 other seeds.
 - Real helper over HTTP with the new clip, 7 lines: 0.37-1.12 s each on the laptop graphics card.
 - Not run: a person judging the 30 lines, a room speaker, the whole voice app with a microphone.
 - Files: `.local/voice_samples/wording-1227/` (not in git).
 
+
+### The robot's name, more spellings (2026-12-27, evening)
+
+- Question: OmniVoice drops the last s of the name, so it sounds like ไม้. Does another spelling keep it?
+- Setup: laptop graphics card, synthetic reference clip B, 12 steps, speed 1.2, 4 or 6 seeds. Two judges: whisper-th-medium reads the clip back; a measure of the hiss after the vowel (s counted from 40 ms). Whisper alone is weak here, ไม้ is a real word.
+- Round 1, 56 clips, 7 spellings, 2 lines, heard with an s: ไมซ์ 8/8, มายซ์ 7/8, MICE 5/8, mice 5/8, ไมส์ 2/8, มายส์ 0/8, ม้ายส์ 0/8. These short lines looked better than real ones.
+- Round 2, 96 clips, 4 real sentences, with and without spaces, 6 seeds, name heard right: มายซ์ (what the app said until now) 8/48, ไมซ์ 19/48. In "น้อง … อยู่ตรงนี้" both 0/12.
+- Round 3, 132 clips, 11 spellings, 2 lines, 6 seeds, hiss of 40 ms or more: มายซ์, มายส์, ไมส์ 0/12, ไมซ์ 1/12, ไมซ 6/12, mysse 6/12, MICE, Mice, มายซ์ส, ไมซ์ส์ 7/12, มายสึ 12/12. Not used: มายสึ (heard as an extra syllable) and ไมซ (heard as ไมโซ or ไม่ซอ). ไมซ์ส์ was read back right 10/12.
+- Round 4, 48 clips, ไมซ์ส์ in the round 2 sentences: 39/48 (6/12, 10/12, 11/12, 12/12 by sentence; with spaces 21/24, without 18/24).
+- Verdict: the OmniVoice helper now writes ไมซ์ส์ (say_name). The weak place left is "น้อง … อยู่ตรงนี้", 6/12. The other feeling voice keeps มายซ์ (right 3/3 on 2026-12-25) and was not tried with the new spelling.
+- Not run: a person listening, a room speaker.
+- Files: `.local/voice_samples/wording-1227/real/` (not in git).
 
 ## 2026-12-27 Face station: detector size and which chip (claude)
 

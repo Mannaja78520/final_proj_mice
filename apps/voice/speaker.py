@@ -922,12 +922,13 @@ class Speaker:
 
     def clip_stamp(self, start):
         """Which reference clip the helper copies, for the cache name: a new
-        clip is a new voice, so an old line is never played in the old one."""
+        clip is a new voice, so an old line is never played in the old one.
+        Raise `say` when the helper's text fixes change how a line sounds."""
         try:
             s = (self._m().CODE / ".local" / self.helper_folder(start) / "reference.wav").stat()
         except OSError:
             return ""
-        return "|clip=%d-%d" % (s.st_size, s.st_mtime_ns)
+        return "|clip=%d-%d|say=2" % (s.st_size, s.st_mtime_ns)
 
     def feeling_up(self):
         """Are the manner's preferred feeling services up? Starts them if not
@@ -1007,9 +1008,10 @@ class Speaker:
             return {}
         return agree.get(self.voice_gender(lang) if gender is None else gender) or {}
 
-    def agree_text(self, text, lang, voice="", style=None):
-        """The page's Try (`agree`): a sample said with the ending and self-word
-        of THAT voice's gender, so a man's voice never tries ค่ะ."""
+    def agree_text(self, text, lang, voice="", style=None, person=""):
+        """The page's Try and the camera greeting (`agree`): a line said with the
+        ending and self-word of THAT voice's gender, so a man's voice never tries
+        ค่ะ. `person` = the names in the line, never changed (จ้า is a nickname too)."""
         if lang != "th":
             return text
         g = ""
@@ -1026,8 +1028,14 @@ class Speaker:
         # the manner's own self-word (น้อง MICE says หนู), as a real answer would
         by = (self.style_choice(style)[1].get("answer") or {}).get("pronounByGender") or {}
         w = dict(w, pronoun=by.get(g) or w.get("pronoun"))
-        text = one_particle(text, w.get("particle") or "", self.particles(), self.ask_words())
-        return one_pronoun(text, w.get("pronoun") or "", self.pronouns())
+
+        def fix(part):
+            part = one_particle(part, w.get("particle") or "", self.particles(), self.ask_words())
+            return one_pronoun(part, w.get("pronoun") or "", self.pronouns())
+        names = "|".join(re.escape(n) for n in str(person).split(", ") if n)
+        if not names:
+            return fix(text)
+        return "".join(p if i % 2 else fix(p) for i, p in enumerate(re.split("(%s)" % names, text)))
 
     def manner_saved(self, text, lang):
         """A saved Thai answer in the manner's own ending and self-word, ONLY

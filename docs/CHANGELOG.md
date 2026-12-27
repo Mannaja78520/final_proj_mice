@@ -17,6 +17,11 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Method:* changed one thing at a time (steps, speed, commas, guidance, reference clip) on the same four lines and measured how much the pitch moves. Records only; the voice on the robot is not changed yet.
   - *Numbers:* pitch spread 2.1-2.4 semitones whatever the settings, 2.6-2.9 with a livelier synthetic reference clip; see docs/experiments/experiment-records.md (2026-12-27). Not proven by ear yet.
   - *By:* 2026-12-27 13:26 claude - Measured why the default Thai voice sounds flat
+- Camera greetings in everyday Thai with the right ending, and the name MICE said clearly — `faces`
+  - *Problem:* the camera greetings sounded like an announcement and said ครับ in a female voice, and the robot's own name lost its last s and sounded like ไม้.
+  - *Method:* greetings rewritten as everyday speech; the voice app now fits ครับ / ค่ะ to the speaking voice for camera lines only and never changes a visitor's name; OmniVoice gets the name spelled ไมซ์ส์.
+  - *Numbers:* the name was read back right in 39 of 48 test clips, before 8 of 48 (docs/experiments/experiment-records.md, 2026-12-27). No person has judged it by ear yet.
+  - *By:* 2026-12-27 17:00 claude - Camera greetings in everyday Thai, with the ending that fits the voice
 - Face station: chip and detector size measurements recorded — `faces`
   - *Problem:* it was not known which chip reads faces fastest on this laptop, or what a larger detector picture costs.
   - *Method:* recorded clips and the face bench, no camera.

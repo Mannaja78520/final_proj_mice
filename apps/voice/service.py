@@ -1259,8 +1259,8 @@ class VoiceHandler(BaseHTTPRequestHandler):
         try:
             voice_name = str(req.get("voice") or "").strip()
             if req.get("agree"):
-                text = self.brain.agree_text(text, req.get("lang") or "", voice_name,
-                                                 style=req.get("style"))
+                text = self.brain.agree_text(text, req.get("lang") or detect_lang(text), voice_name,
+                                                 style=req.get("style"), person=req.get("person") or "")
             # "speed" / "pitch": the page's Try it, heard before saving.
             # Not "rate" - that is the robot speaker's sample rate below.
             folder = getattr(self.brain, "user_voice_folder", lambda: None)()

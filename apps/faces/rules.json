@@ -23,20 +23,20 @@
   "wording": {
     "entry": {
       "known": "สวัสดีครับ {title}{name}",
-      "already": "ยินดีต้อนรับกลับครับ {title}{name}",
-      "unknown": "สวัสดีครับ ยังไม่รู้จักกันเลย กรุณาไปลงทะเบียนก่อนนะครับ"
+      "already": "อ้าว {title}{name} กลับมาแล้วหรอครับ",
+      "unknown": "สวัสดีครับ เรายังไม่เคยเจอกันเลย ลงทะเบียนก่อนนะครับ จะได้จำชื่อกันได้"
     },
     "exit": {
-      "known": "ขอบคุณที่มานะครับ {title}{name}",
-      "already": "ขอบคุณที่มานะครับ {title}{name}",
-      "unknown": "ขอบคุณที่มานะครับ"
+      "known": "ขอบคุณที่แวะมานะครับ {title}{name}",
+      "already": "ขอบคุณที่แวะมานะครับ {title}{name}",
+      "unknown": "ขอบคุณที่แวะมานะครับ ไว้เจอกันใหม่ครับ"
     }
   },
   "_wording": "known: first hello today. already: greeted earlier today. unknown: the face app did not recognise them, so {name} is never filled in. {title} and {name} are the only blanks.",
   "cameras": {},
   "_cameras": "Each camera of the face app, by its id: {\"door-1\": {\"role\": \"entry\", \"wording\": {\"known\": \"...\"}, \"move\": \"wave\", \"module\": \"nong\", \"to\": \"\"}}. role is entry (hello), exit (goodbye) or watch (count only).",
   "milestones": [
-    { "at": 100, "text": "ยินดีด้วยครับ วันนี้มีแขกครบหนึ่งร้อยคนแล้ว", "move": "", "module": "" }
+    { "at": 100, "text": "เย้ วันนี้มีแขกมาครบหนึ่งร้อยคนแล้วครับ", "move": "", "module": "" }
   ],
   "_milestones": "Said once a day when the count of people today reaches `at` (user: 100 people arrived, celebrate). The count is the face app's own: distinct recognised people since midnight. move and module make a robot play a saved move with it.",
   "unlistedCamera": "watch",
