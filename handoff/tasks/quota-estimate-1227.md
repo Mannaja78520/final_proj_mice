@@ -1,23 +1,23 @@
 # Dispatch waits forever: a hard round is estimated above a full 5h window
 
 <!-- header lines are written by the program (new / claim / renew / sync); add no other line or field here -->
-Owner: gemini
+Owner:
 Late: missed 2026-12-27 20:23: Changed QC passed in 389.7 seconds. Fetched branch matched and the lease was verified. (was left: Changed QC and push to draft PR 757)
 Queue-reason: wake
 Priority: urgent
 ETA: unknown
-Left: Run check_review_gate, check_late_challenge, sabotage mutation check, and changed QC; push draft PR 757 for AI Watch review and GitHub merge
-ETA-why: Local verification takes ~8 min, then AI Watch independent review and GitHub full-qc/auto-merge timing depend on reviewer and CI queue
+Left: AI Watch independent re-review, GitHub checks and merge
+ETA-why: The tracked writer must exit before AI Watch starts independent review. CI passed on 6e1f80cc and reviewer/merge queue timing varies.
 Queue: auto
 Tier: architect
 Kind: project
 Conversation: auto-20261227223222
-Lease-until: 2026-12-28 00:28 +0700
+Lease-until:
 Status: doing
 Waiting-for:
-Updated: 2026-12-27 23:44 +0700
+Updated: 2026-12-27 23:49 +0700
 Branch: claude/quota-estimate-1227
-Last commit: 014bfd54
+Last commit: 6e1f80cc
 Plan: -
 
 ## Goal
@@ -49,10 +49,10 @@ Baseline: 7e003e8d
 | `docs/changelog/entries/2026-12-27-quota-estimate.md` | Include independent review waits in task-specific reporting | added | `changelog.py build`, changed QC green (1,935 assertions) | 12efa7e0 |
 | `qc/checks/check_auto_dispatch.py` | Isolate fixture from the machine slot | modified | Changed QC recovered all seven baseline failures | 53033c30 |
 | `qc/checks/check_quota_share.py` | Reproduce sparse forecast history and the tracked quota wait after an advisory | modified | Original code fails both log assertions, caught 2 of 2 mutations, changed QC green | e536070f |
-| `qc/checks/check_review_gate.py` | Cover quota wait after availability/role/slot waits, repeated wait, shared caller and fallback | modified | Targeted QC 179/179 green; 3/3 sabotage mutations caught; changed QC green (1,935 assertions) | uncommitted |
+| `qc/checks/check_review_gate.py` | Cover quota wait after availability/role/slot waits, repeated wait, shared caller and fallback | modified | Targeted QC 179/179 green; 3/3 sabotage mutations caught; changed QC green (1,935 assertions) | 6e1f80cc |
 | `tools/limitwatch/completion.py` | Keep the tracked writer wait using shared reporting | modified | Changed QC green (1,935 assertions) and 2/2 mutations caught | 12efa7e0 |
 | `tools/limitwatch/lease_dispatch.py` | Share task wait report format and deduplication | modified | Changed QC green (1,935 assertions); sabotage dedup mutation caught | 12efa7e0 |
-| `tools/limitwatch/review_gate.py` | Report blocking windows only when no eligible reviewer fits; keep `_reviewer` `str or None` contract | modified | Changed QC green (1,935 assertions); 3/3 mutations caught; Claude Opus advisor APPROVE | uncommitted |
+| `tools/limitwatch/review_gate.py` | Report blocking windows only when no eligible reviewer fits; keep `_reviewer` `str or None` contract | modified | Changed QC green (1,935 assertions); 3/3 mutations caught; Claude Opus advisor APPROVE | 6e1f80cc |
 | `tools/limitwatch/share.py` | Share the window decision between admission and diagnostics | modified | Changed QC green (1,935 assertions) | e536070f |
 | `tools/limitwatch/token_budget.py` | Make the quota estimate draw from distinct tasks | modified | Focused QC, 2/2 mutations caught, changed QC green | 5f63b217 |
 
@@ -68,6 +68,7 @@ Baseline: 7e003e8d
 - Skills used: `mice-debugging`, `mice-contract-check`, `mice-verification`, `token-thrift`, `caveman`, `plain-speak`. Reviewed the hard-work design questions against the existing task requirements and QC pack.
 
 ## Done
+- Pushed `6e1f80cc` to draft PR #757 (`auto-merge`, mergeable). GitHub `quick-qc` (run `52139682400`, 29 s) and `full-qc` (run `52139682378`, all 8 Linux shards including `linux (6)` plus `windows`) passed. Releasing the writer lease so AI Watch runs independent review on exit.
 - Changed QC (`python qc/run_qc.py --changed --quiet --jobs 2`) passed 1,935 assertions, zero failures, in 1,171.9 s (an earlier default-concurrency run had 1,933 passes and 2 IDLE-priority CPU-starvation failures in `check_job_scheduler`, which passed 27/27 in 16.0 s isolated and inside `--changed --jobs 2`).
 - Restored `ReviewGate._reviewer` `str or None` return contract via optional `quota_blocks=None` and verified availability, role, slot, fallback and dedup behavior (`check_review_gate`, `check_late_challenge`, `check_quota_share`: 179 passed, 0 failed in 138.4 s; `sabotage.py` caught 3/3 mutations; Claude advisor `claude-opus-5-6` returned `VERDICT: APPROVE` in 52 s; Codex missed-ETA challenge items 1-5 satisfied).
 - Second review reproduced on `24a44fd0`: 33 passed and the two new diagnostic assertions failed in 95.2 s. No quota wait appeared when providers were disabled or a fallback started, and the real tracked draft stayed waiting with the weekly forecast blocker. GitHub full QC on `24a44fd0` passed (run `52116844007`) before this repair.
@@ -96,10 +97,10 @@ Baseline: 7e003e8d
 - Released the writer lease for AI Watch. Local `check_escalate` and `check_handoff_first` passed 254 assertions in 61.6 s on the release checkpoint.
 
 ## Next
-1. Prove the review regression on `24a44fd0`, fix it, run mutation and affected QC, then push the draft checkpoint. On writer exit, AI Watch owns review, readiness and merge for PR #757. Keep the task open until GitHub proves delivery.
+1. On writer exit, AI Watch tracks the final checkpoint, verifies GitHub checks, and owns independent review, readiness and merge for draft PR #757 with `auto-merge`. Keep the task open until GitHub proves delivery.
 
 ## Blocked
-- No external blocker to the review repair. The next independent review requires the tracked writer to exit.
+- Independent re-review needs the tracked writer to exit. GitHub Quick and Full QC passed on `6e1f80cc` and verify this release checkpoint before merge.
 
 ## Tried
 - Tried 2026-12-27 18:29:25 codex (hard): Read required elapsed_seconds in the replay of every historical usage row - failed: Older unreported rows have no elapsed_seconds; optional field extraction recovered the replay
