@@ -207,6 +207,12 @@
   <div class="f"><h3>二维码人脸自助注册（无需登录 Google）<span class="tag t-new">new</span></h3>
     <p>来宾在手机上扫描<b>登记人脸</b>标签页中的二维码即可打开注册页（无需登录 Google），支持泰语、英语、简体中文与日语切换，拍摄清晰单人自拍、填写或随机生成昵称并勾选 PDPA 同意后，即可解锁拍照亭、游戏与语音互动。</p>
     <p><b>Google 主注册页与离线排队同步。</b> 将 <code>apps/faces/enroll_google_script.gs</code> 与 <code>apps/faces/enroll.html</code> 作为独立的 Google Apps Script 网络应用部署，连接私有的 Google 表格与私有云端硬盘文件夹（脚本属性填写 <code>SHEET_ID</code>、<code>FOLDER_ID</code>、<code>SYNC_SECRET</code>），并在 MICE 电脑的 <code>.local/faces_enroll_cloud.json</code> 中保存该网络应用的 <code>/exec</code> 地址与同步密钥。即使 MICE 暂时离线，Google 也会安全接收并排队保存申请，待 MICE 恢复后自动向 FaceReg 完成去重同步；仅在 FaceReg 确认登记后才向来宾显示完成，排队期间可点击<b>查看注册状态</b>。若现场无外网但连入同一局域网，可展开同一标签页下的<b>本地 Wi-Fi 备用入口</b>，使用本机 <code>/app/faces/enroll.html</code>（或独立模式 <code>/enroll</code>）。</p>
+    <p><b>切回本地报名</b></p>
+    <ol style="padding-inline-start: 1.5em">
+      <li>将 Apps Script 的 <code>INTAKE_PAUSED</code> 属性设为 <code>true</code>，引导新访客使用本地 Wi-Fi 备用入口。</li>
+      <li>在私有电子表格中打开 <code>FaceEnrollQueue</code> 工作表。保持 Faces 监视程序运行，直到没有待同步记录，且保存照片文件编号的 <code>Drive file</code> 列为空。</li>
+      <li>将 <code>.local/faces_enroll_cloud.json</code> 中的 <code>on</code> 设为 <code>false</code>，让主二维码切回本地 Wi-Fi。</li>
+    </ol>
     <p>如需自动在 Google 表格和云端硬盘中保留副本，请将 <code>apps/faces/enroll_backup_script.gs</code> 作为单独的网络应用部署到你的 Google 账号。然后打开 Faces 页面的<b>登记人脸</b>标签，粘贴网络应用地址和密钥，勾选<b>在 Google 表格和云端硬盘中保留副本</b>，再按<b>保存副本设置</b>（需先登录）。设置位于<b>复制到 Google 表格和云端硬盘</b>下，展开<b>Google 网络应用地址和密钥</b>填写地址和<b>密钥</b>。</p>
   </div>
   <div class="f"><h3>独立运行或与其他 MICE 应用共享摄像头<span class="tag t-new">new</span></h3>

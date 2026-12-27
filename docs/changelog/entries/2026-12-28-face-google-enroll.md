@@ -12,3 +12,4 @@ Web proof: /app/faces/enroll.html, /app/faces/ (tab 'Sign up a face' + Local Wi-
 Late plan: Codex added FACE-GOOGLE to docs/system_integral.html during planning, and AI Watch auto-saved both plan and draft files together in WIP commit bea93e6c when Codex hit its 5h quota limit.
 By: 2026-12-28 01:33 codex - initial Google queue, sync worker, FaceReg participant recovery, and enroll UI draft
 By: 2026-12-28 04:08 gemini - hardened queue auth and missing-blob recovery, wired Hub/standalone primary QR and local fallback, updated 4-language Help, added Node V8 fault-injection QC, and completed web look
+By: 2026-12-28 04:56 codex - preserved queued registrations through interrupted connections and nickname collisions, added pause-and-drain rollback, retried staged photo cleanup, and verified four-language Help at 390 and 1280 px with no Help console errors or horizontal overflow. Three 390 px Chinese Help comparisons matched baseline CLS 0.192.

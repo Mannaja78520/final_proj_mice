@@ -2,15 +2,15 @@
 
 Owner: codex
 ETA: unknown
-Left: Check localized rollback Help, run changed QC, open draft, verify GitHub gates and live enrollment
+Left: Refresh the independent visual review, run changed QC, open the draft, and verify GitHub gates and live enrollment
 ETA-why: AI Watch review capacity and authenticated Google deployment time are unknown
-Last commit: 6a0940d7
+Last commit: 5e9c18c9
 Queue-reason: wake
 Priority: urgent
-Updated: 2026-12-28 04:49 +0700
+Updated: 2026-12-28 05:02 +0700
 Queue: auto
 Conversation: auto-20261228042641
-Lease-until: 2026-12-28 05:34 +0700
+Lease-until: 2026-12-28 05:47 +0700
 Status: doing
 Waiting-for:
 Branch: claude/face-google-enroll
@@ -45,11 +45,11 @@ Baseline: c74604e7
 
 | File | Change | State | Verification | Commit |
 | --- | --- | --- | --- | --- |
-| `apps/faces/README.md` | Primary Google deployment, settings and rollback docs | modified | check_docs green | uncommitted |
+| `apps/faces/README.md` | Primary Google deployment, settings and rollback docs | modified | check_docs green | 5e9c18c9 |
 | `apps/faces/enroll.html` | Shared Google and local 4-lang UI + non-error queue states | modified | agent-browser 390/1280 + web_look green | e876bc49 |
-| `apps/faces/enroll.py` | Deterministic participant_id & PDPA recovery + full-DB alias check | modified | check_face_enroll + sabotage 3/3 | uncommitted |
+| `apps/faces/enroll.py` | Deterministic participant_id & PDPA recovery + full-DB alias check | modified | check_face_enroll + sabotage 3/3 | 5e9c18c9 |
 | `apps/faces/enroll_cloud.py` | Outbound queue worker and private `.local` settings | added | check_face_enroll + sabotage 3/3 | 6a0940d7 |
-| `apps/faces/enroll_google_script.gs` | Anonymous intake, private Sheet/Drive lease queue | added | Node V8 check_face_enroll + sabotage | uncommitted |
+| `apps/faces/enroll_google_script.gs` | Anonymous intake, private Sheet/Drive lease queue | added | Node V8 check_face_enroll + sabotage | 5e9c18c9 |
 | `apps/faces/help/en.html` | 4-language guest/operator Help for Google primary & fallback | modified | check_app_help + check_help_drift green | uncommitted |
 | `apps/faces/help/ja.html` | 4-language guest/operator Help for Google primary & fallback | modified | check_app_help + check_language green | uncommitted |
 | `apps/faces/help/th.html` | 4-language guest/operator Help for Google primary & fallback | modified | check_app_help + check_help_drift green | uncommitted |
@@ -60,9 +60,9 @@ Baseline: c74604e7
 | `apps/faces/lang/th.json` | Thai strings for Google primary QR and local fallback | modified | check_language + web_look green | e876bc49 |
 | `apps/faces/lang/zh.json` | Chinese strings for Google primary QR and local fallback | modified | check_language green | e876bc49 |
 | `apps/faces/service.py` | Start CloudEnrollment in both modes + `/enroll/link` | modified | check_face_enroll subprocess green | e876bc49 |
-| `docs/CHANGELOG.md` | Generated changelog | modified | changelog.py check green | e876bc49 |
-| `docs/changelog/entries/2026-12-28-face-google-enroll.md` | Changelog entry + Web skills & Web proof | added | changelog.py check green | e876bc49 |
-| `docs/changelog/looks/face-google-enroll.json` | Reviewed phone/desktop screenshots record | added | web_look.py status complete | e876bc49 |
+| `docs/CHANGELOG.md` | Generated changelog | modified | changelog.py check green | uncommitted |
+| `docs/changelog/entries/2026-12-28-face-google-enroll.md` | Changelog entry + Web skills & Web proof | added | changelog.py check green | uncommitted |
+| `docs/changelog/looks/face-google-enroll.json` | Reviewed phone/desktop screenshots record | added | web_look.py status complete | uncommitted |
 | `docs/friend/reconize_help_package/help/en.html` | Friend Help package parity | modified | synced with apps/faces/help/en.html | uncommitted |
 | `docs/friend/reconize_help_package/help/ja.html` | Friend Help package parity | modified | synced with apps/faces/help/ja.html | uncommitted |
 | `docs/friend/reconize_help_package/help/th.html` | Friend Help package parity | modified | synced with apps/faces/help/th.html | uncommitted |
@@ -73,7 +73,7 @@ Baseline: c74604e7
 | `docs/systems/qc.md` | Generated QC system header | modified | check_systems green | e876bc49 |
 | `main_python/hub_api_faces.py` | Primary Google link + localUrl fallback on `/api/faces/enroll/link` | modified | check_face_enroll + check_faces_sight_log | e876bc49 |
 | `promt.md` | - | modified | not run | uncommitted |
-| `qc/checks/check_face_enroll.py` | Node V8 Apps Script intake, negative tests, lease/fault recovery | modified | check_face_enroll + sabotage 3/3 | uncommitted |
+| `qc/checks/check_face_enroll.py` | Node V8 Apps Script intake, negative tests, lease/fault recovery | modified | check_face_enroll + sabotage 3/3 | 5e9c18c9 |
 
 ## Facts found
 - apps/faces/enroll.html has all four languages and uses file capture, compatible with the Apps Script HTML iframe. Apps Script web apps cannot use a bound script's active Sheet functions at runtime. Open private storage by configured ID.
@@ -83,7 +83,7 @@ Baseline: c74604e7
 - The previous check returned NEWER_HEAD on the supplied SHA, then CONTINUE at 8e4c79d0 after fetching. No draft existed.
 
 ## Next
-- Reproduce the round 2 failures, fix them, then run focused and changed QC. Push owned files, open a draft PR with `auto-merge` and leave it a draft for AI Watch. Follow CI and merge, then verify the deployed Google and rebuilt Hub with the watcher restarted.
+- Complete the refreshed screenshot review and run changed QC. Push owned files, open a draft PR with `auto-merge` and leave it a draft for AI Watch. Follow CI and merge, then verify the deployed Google and rebuilt Hub with the watcher restarted.
 
 ## Done
 - 2026-12-28 04:30 +0700: live board and GitHub fetched. Supplied b9f6534c returned NEWER_HEAD, dcc5dc06 returned CONTINUE for this lease. GitHub showed no PR for the branch. Generated AI rules match their sources.
@@ -92,6 +92,15 @@ Baseline: c74604e7
 - 04:43 +0700: focused regression started at 53 pass / 8 fail, then passed 61 / 61 at `6a0940d7` (9.6 s per run). All five deliberate mutations were detected and restored in 121 s. The automatic failed-check entries at 04:41–04:43 are from that mutation run. Evidence: `.local/ai-scratch/wait_for_g4kurcc2.log`, `wait_for_z01z5apf.log`, and `wait_for_nqmd6tb4.log`.
 - Round 2 regression baseline: 64 passed and 6 failed in 8.5 s. The failing assertions reproduced intake during rollback, dropped consent response, later-page nickname collision, and abandoned cleanup. Evidence: `.local/ai-scratch/wait_for_2nv5wq2w.log`.
 - Round 2 recovery passed 71 assertions in 7.8 s. Private evidence: `.local/ai-scratch/wait_for_cjxl817o.log`. Localized rollback copy and renewed visual proof are in progress. The project design context launcher was unavailable, so used the existing Help and MICE web style.
+- Browser attempt timed out on the new paragraph. The Hub prefers the installed FaceReg Help package, whose English file has no Google intake instructions. Point the fixture at this branch's drop-in package for visual proof, and include the installed package in delivery verification. Evidence: `.local/ai-scratch/wait_for_n6xm73xw.log`.
+- Second browser attempt reached the isolated Hub but the CLI rejected the equals form of its fake-device argument. Use its documented `AGENT_BROWSER_ARGS` environment setting. Evidence: `.local/ai-scratch/wait_for_3_9_djnb.log`.
+- 04:56 +0700: the agent browser reached the revised Help. All 8 Help views (4 languages at 390/1280 px) passed overflow and console checks, with throttled uncached CLS from 0.000 to 0.042. Captured 12 phone/desktop shots and preserved the prior set locally. The QR fixture logged one HTTP 503 per width; verify the failed endpoint. Evidence: `.local/ai-scratch/wait_for__4o87f9v.log`.
+- The Windows Edge session has an Apps Script project editor open whose saved `Code.gs` is the preexisting backup template. Created a separate private project named `MICE FaceReg Public Check-in`. No backup project settings, live URL, or intake data were changed. The new project still needs source files, storage, properties and deployment.
+- Refreshed visual review used Codex after Gemini and both Claude routes returned no usable screenshot review. Split the rollback instructions into three steps in all four languages, localized the Thai link name and deployment verb, and explained the exact `Drive file` header beside its translation. Recheck those changes and the HTTP 503 route. Evidence: `.local/ai-scratch/wait_for_alkq043e.log`.
+- Isolated PyInstaller build succeeded (`.local/face-enroll-package/dist/MiceHub.exe`, 111 seconds elapsed in the wait wrapper, output in `.local/ai-scratch/wait_for_o59sw4ub.log`). It predates the latest Help formatting and is a build check. Rebuild from merged source before installing.
+- 05:05 +0700: the QR 503s came from the disabled watcher (`/backup`, `/log-store`, `/keep`, `/rules`, `/state`); the enrollment link returned successfully. A no-camera watcher fixture cleared the QR console errors. All 12 refreshed screenshots passed console/overflow checks. The 390 px Simplified Chinese Help reached CLS 0.268 and 0.192 on subsequent runs. The larger observed shift moved shared Help navigation and MAIN. Compare baseline and updated files on the same fixture before attributing it. Logs: `.local/ai-scratch/wait_for_czka6j_j.log` and `wait_for_7gou3qqj.log`.
+- 05:09 +0700: three alternating 390 px baseline/updated Chinese Help pairs all measured CLS 0.192, with identical shift values and source nodes. Cold cache, 80 ms latency and 750/250 kB/s, no scroll until after collecting shifts. The shared navigation shift predates this change. Evidence: `.local/ai-scratch/wait_for_tpe66opb.log`.
+- The follow-up visual review repeated the ambiguous Thai group label. Restored the representative wording in both the initial HTML and Thai translation. Named the private spreadsheet and queue tab in every language, matched the Japanese fallback link label and indented the ordered rollback steps. The venue supplies Wi-Fi details outside the form; no SSID is available in the Hub configuration. Evidence: `.local/ai-scratch/wait_for_qynj182m.log`.
 
 ## Acceptance
 Public Google /exec renders all four languages in a clean anonymous session and completes a synthetic consented registration. With MICE temporarily unavailable the Google registration queues, then reaches FaceReg once when MICE returns. The current MICE path and Google backup still work. Verify negative tests for missing consent, malformed/oversized input, and private Sheet/Drive. Verify merged PR and deployed version.
