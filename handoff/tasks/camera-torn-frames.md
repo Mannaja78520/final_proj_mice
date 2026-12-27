@@ -2,12 +2,13 @@
 
 <!-- header lines are written by the program (new / claim / renew / sync); add no other line or field here -->
 Owner: claude
+ETA: 2026-12-27 16:00-18:30
 Kind: project
 Conversation:
 Lease-until: 2026-12-27 02:48 +0700
 Status: doing
 Waiting-for:
-Updated: 2026-12-27 02:03 +0700
+Updated: 2026-12-27 13:13 +0700
 Branch: claude/cam-grey-frames-1226
 Last commit: -
 Plan: -
@@ -38,6 +39,13 @@ Baseline: ecbd0bda
 - Not checked: Windows Camera app, phone camera bars, PC reboot (uptime since 2026-12-25 09:25).
 
 - 2026-12-27, same laptop (boot 2026-12-25 09:25), FHD Camera by name: 1920x1080 180 s gave 5401 frames, 0 with bars, mender 3.2 ms per frame; 1280x720 30 s gave 900 frames, 0 bad, 1.6 ms. The fault is intermittent: it did not happen in this run, the cause is not proven. The mender stays as a safe fallback (no false marks).
+
+- 2026-12-27 13:10-13:41, FHD Camera, its raw MJPG read straight from usbvideo.sys (no Hub, no ffmpeg, no Frame Server, no Windows decoder): the bars are lost data in the camera's own stream. In bad frames restart markers are missing, about 0.3-2.5 KB lost each time (about one USB packet). So the loss is in the camera, its cable or USB transfer, before any Windows decoding and before our code. Which of those is not proven.
+- The fault comes in periods. 13:18-13:31: 1-15 bad per 197-566 raw frames in almost every run, load on or off, also at 720p and 480p. Before 13:16 and after 13:32: 0 bad.
+- In the bad period the camera also sent much smaller files (170-300 KB, normal 515-537 KB); it steps its own JPEG quality, so it probably saw a worse link (a guess).
+- Tested one by one after 13:32 with 0 bad: 8 CPU + 2 RAM burners (100 C), iGPU + NPU, Windows' decoded path, 100 Mbit/s Wi-Fi send, disk scan, Bluetooth search, sharpness/contrast/exposure. CPU load looked like the trigger at first; load off in the bad period was also bad, load on in the good period was clean.
+- The bad period fell when a person was at the laptop (last key or mouse input 13:27:49). Only a coincidence so far.
+- Tools (outside the repo): E:/final_proj/MICE/_out/cam-root, kscap.exe, mon.py (12 s per line to mon.csv, keeps no pictures).
 
 ## Done
 - Mender written; 20 s recording: 80 bad pictures of 600 before, 1 after, 14.9 ms per picture (two streams are mended).

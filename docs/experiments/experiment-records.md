@@ -4709,3 +4709,15 @@ Facts: 10 statements true at the end of the summarised part (finished items, ope
 - Setup: gpt-6-luna, prompt `ok`; repo-folder baseline launched a board command and was stopped before completion. No rollout token count was recorded. The token thread reported about 57k tokens; this figure was not re-measured.
 - Empty temporary folder with `--ignore-user-config --ignore-rules --sandbox read-only`: answered once; rollout token_count input 12,274, cached 6,272, output 15. A separate empty-folder call recorded input 15,150, cached 11,520, output 5; its exact flags were not recorded.
 - Verdict: isolated folder avoids the observed repo-instruction behavior; a measured before/after reduction cannot be established from these runs.
+
+## 2026-12-27 Grey bars: raw FHD Camera stream against the decoded path
+
+- Setup: laptop FHD Camera (USB 5986:1193), 1080p unless said. "raw" = MJPG read from usbvideo.sys, bad = restart marker or end marker missing. "decoded" = NV12 through Windows' Frame Server, bad = 8 px rows of exact 128/128/128. Each cell is bad/frames.
+- 13:10-13:16 raw: 0/596; then 0/296 base, 0/296 CPU, 0/296 RAM, 0/296 720p, 0/296 480p, 0 in the exposure and sharpness runs. Files 460-536 KB at the 1080p defaults.
+- About 13:16-13:18 decoded: base 0/296, CPU 0/295, RAM 0/296, iGPU 0/295, NPU 0/296, all together 3/293.
+- 13:18-13:20, all loads on, raw and decoded in turn: raw 4/266, 3/266, 5/266, 2/266; decoded 19/264, 13/265, 1/265, 9/265. Raw files 173-217 KB.
+- 13:20-13:28 raw: CPU+iGPU 4/535, iGPU+NPU 0/535, CPU+NPU 2/536, CPU+RAM 13/535, again 8/595, 720p 6/416, 480p 7/416, 6 RAM 4/596, 24 CPU 7/566, 2 RAM 1/456, 8 CPU + 2 RAM 15/377, 16 CPU 3/377. Lost bytes per bad place 278-2,504.
+- 13:28-13:30 raw, load off/on in turn (8 CPU + 2 RAM): off 5/197, on 2/197, off 1/197, on 3/197, off 3/197, on 8/197, on at idle priority 5/197.
+- 13:30-13:32 raw: off 7/276, off 1/276, off 1/277, on 0/277, off 0/277, off 0/276. File size back to 515 KB.
+- 13:32-13:41 raw: 0 bad in 8 x 197 (three with load, up to 100 C), in 9 camera-control settings, under iGPU+NPU, Wi-Fi send, disk scan, and Bluetooth search.
+- Verdict: data is lost before Windows decodes the picture. Load is not the switch. The trigger is unknown; the fault comes in periods. Camera, cable and USB transfer are not separated.
