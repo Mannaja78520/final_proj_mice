@@ -1,14 +1,14 @@
 # PC camera grey bars are painted over
 
 <!-- header lines are written by the program (new / claim / renew / sync); add no other line or field here -->
-Owner: claude
-ETA: 2026-12-27 18:30-21:00
+Owner:
+ETA: 2026-12-29 20:00-23:30
 Kind: project
 Conversation:
-Lease-until: 2026-12-27 02:48 +0700
+Lease-until:
 Status: doing
 Waiting-for:
-Updated: 2026-12-27 17:21 +0700
+Updated: 2026-12-27 18:24 +0700
 Branch: claude/cam-grey-frames-1226
 Last commit: -
 Plan: -
@@ -82,3 +82,4 @@ Baseline: ecbd0bda
 - Then: a much longer Ubuntu run (`E:/camtest/cam.py`, hours, needs the user) to separate Windows from the camera.
 - Needs the user's yes first: any change to drivers, Windows updates, services, Defender or usbipd.
 - Not proven: the cause. No product code changed. PR 747 is a draft with records only; full checks for it not run.
+- Result 18:19-18:24, fault active, 8 s blocks: busy loops on 48 bad of 960, off 22 of 960, so deep processor idle is not needed for the fault. Screen 240 Hz 36 of 799 (31 in the first block), 60 Hz 9 of 882: bad at both rates, so the refresh rate is not the only cause. Copy these to experiment-records.md with the later runs.
