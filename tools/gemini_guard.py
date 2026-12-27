@@ -14,7 +14,8 @@ So the rules now come to it. The folder above the repo gets the same rule set as
 main (parent_rules below) at every task start, push, pull, install and new Gemini chat, and Antigravity lifecycle hooks (~/.gemini/config/hooks.json) do the rest:
   SessionStart   the short rules again, with the repo's real path (a chat in any other folder)
   PreToolUse     DENY: push to main, --no-verify, switching the git hooks off, run_qc --no-lock, gh pr merge;
-                 a push in a friend's repo asks the person
+                 a push in a friend's repo is allowed (the user's standing approval), but one that rewrites or
+                 deletes a branch there asks the person, and so does a merge
                  and a command that restarts or switches off a real machine, or opens a phone's camera
                  (merge, main and hook rules are off in a Full access turn of the user's desk app)
   Stop           a turn that changed files must end with the checklist, once
@@ -40,6 +41,7 @@ FRIENDS = re.compile(r"(^|[/ ])(Face_Regonize|All-Jao-Games|Photobooth(-run|-APO
 OURS = re.compile(r"final_proj(_|[\\/]+)mice|mice_system|\b[a-z]:[\\/]+mice\b", re.I)
 SHELLS = {"cmd", "bash", "sh", "powershell", "pwsh"}
 GIT_VALUE = {"-C", "-c", "--git-dir", "--work-tree", "--namespace"}
+REWRITES = re.compile(r"--(force|delete|mirror|prune)|-[a-z]*[fd]", re.I)   # git push options that lose somebody's commits
 EDIT_TOOLS = re.compile(r"write|edit|replace|create_file|delete_file", re.I)
 
 RULES = """MICE rules, always on. The repo is %(root)s (this project folder may be the folder above it).
@@ -266,8 +268,10 @@ def judge(command, depth=0, full=False, folder=""):
         if not full and sub in ("push", "commit") and ("--no-verify" in args or (sub == "commit" and "-n" in args)):
             return "deny", "--no-verify skips the rules. Fix what the hook says instead."
         if sub == "push":
-            if FRIENDS.search(where.replace("\\", "/")):
-                return "force_ask", "This pushes to a friend's repo. Only with the user's yes."
+            if FRIENDS.search(where.replace("\\", "/")):   # allowed, also main: the user, 2026-12-27
+                if any(a.startswith(("+", ":")) or REWRITES.match(a) for a in args):
+                    return "force_ask", "This rewrites or deletes a branch in a friend's repo. Only with the user's yes."
+                continue
             targets = [a.lstrip("+").split(":")[-1] for a in args if not a.startswith("-")][1:]
             if not full and any(re.fullmatch(r"(refs/heads/)?(main|master)", x) for x in targets):
                 return "deny", ("Never push to main. git push -u origin HEAD:refs/heads/gemini/<topic>, then gh pr create, "
