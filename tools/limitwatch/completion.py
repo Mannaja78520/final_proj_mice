@@ -18,6 +18,7 @@ import hashlib
 import json
 from pathlib import Path
 
+import escalate
 import handoff_lease as L
 
 from . import one_shot as OS
@@ -586,6 +587,21 @@ class CompletionTracker:
             text = self.d._default_git("show", "%s^:%s" % (gone.strip(), rel), cwd=cwd)[1] if gone.strip() else ""
         return next((ln[2:].strip() for ln in text.splitlines() if ln.startswith("# ")), "")
 
+    def tried(self, name, job, why, now):
+        """Write a failed round into the task file (tools/escalate.py), so that the next start is a stronger one and
+        two of them block done and QC. An outage, a limit, a stall and a busy PC are no failed try."""
+        try:
+            cwd, branch = Path(job.get("cwd") or self.d.repo_root), job.get("branch", "")
+            if self.d.has_git and (is_protected_branch(branch) or
+                                   self.d._default_git("rev-parse", "--abbrev-ref", "HEAD", cwd=cwd)[1].strip() != branch):
+                return
+            path = cwd / "handoff" / "tasks" / (name + ".md")
+            text = path.read_bytes().decode("utf-8")
+            text = escalate.fail(text, job["agent"], "a round of work by the program", why, now, tier=job.get("tier") or "")
+            path.write_bytes(text.encode("utf-8"))
+        except Exception as e:                               # noqa: BLE001 - a missing file never stops the watcher
+            self.d.event("TRIED_ERROR %s: not written: %r" % (name, e))
+
     def note(self, name, job, outcome, why, now):
         """Write what this approach came to into tools/worked.py. Call it before the token count is reset.
         Only a merged delivery (worked) and work that went round in circles (failed) say something about the approach.
@@ -668,6 +684,7 @@ class CompletionTracker:
             return []
         if why:
             d.event("LOOP %s: %s stopped: %s" % (name, agent, why))
+            self.tried(name, job, why, now)                 # before the checkpoint, so the pushed branch carries it
             self.save_wip(job)
             self.note(name, job, "failed", why, now)
             if step == "change":
@@ -760,6 +777,7 @@ class CompletionTracker:
         repeated = bool(error and job["same_error"] >= self.max_same_error and kind != "transient")
         if repeated:
             d.event("SAME_ERROR %s: %s failed the same way %d times" % (name, agent, job["same_error"]))
+            self.tried(name, job, "%d times the same error: %s" % (job["same_error"], error), now)
             res, worked = None, False
         elif kind != "transient":
             step, spent = self.budget_step(name, job, now, running=False)
@@ -767,6 +785,7 @@ class CompletionTracker:
                 return self.fold(name, job, now, spent)
             if step == "change":
                 d.event("LOOP %s: %s: over its token limit and nothing changed: %s" % (name, agent, spent))
+                self.tried(name, job, "over its token limit and nothing changed: " + spent, now)
                 self.note(name, job, "failed", "over its token limit and nothing changed: " + spent, now)
                 self.new_budget(name, now)
                 worked, repeated = False, True
@@ -844,7 +863,7 @@ class CompletionTracker:
                 text = L.release(text, now, done=False)
             text = L.set_field(L.set_field(text, "Queue", ""), "Queue-reason", why)
             if job.get("tier") in self.d.registry.tiers:
-                text = L.set_field(text, "Tier", job["tier"])
+                text = L.set_field(text, "Tier", escalate.keep_tier(text, job["tier"]))
             path.write_bytes(text.encode("utf-8"))
         self.d.event("GIVE_UP %s: %s" % (name, why))
         return [("gave_up", name, job["agent"], job.get("tier"))]
@@ -869,7 +888,8 @@ class CompletionTracker:
         jobs = d.state["auto_jobs"]
         wt = Path(job.get("cwd") or d.repo_root)
         path = wt / "handoff" / "tasks" / (name + ".md")
-        fields = L.Task(name, path.read_text(encoding="utf-8")).f if path.is_file() else {}
+        text = path.read_text(encoding="utf-8") if path.is_file() else ""
+        fields = L.fields(text)
         if fields.get("Queue") == "paused":
             jobs.pop(name, None)
             d.event("PAUSED %s: explicit user pause" % name)
@@ -877,6 +897,14 @@ class CompletionTracker:
         if job.get("one_shot"):
             return OS.end(self, name, job, now, "it would have to start again (%s)" % tag.lower())
         role, wrote = fields.get("Role", ""), fields.get("Written-by", "")
+        tries = escalate.open_tries(text)
+        if tries:
+            job["tier"] = escalate.keep_tier(text, job.get("tier") or d.registry.default_tier)
+            if (tag not in ("RESEND", "RETRY") or len(tries) >= escalate.LIMIT) and not escalate.better(
+                    text, agent, job["tier"], d.registry):
+                agent = next((a for a in d.registry.prefer_order(job["tier"])
+                              if escalate.better(text, a, job["tier"], d.registry) and d.registry.takes(a, role, wrote)
+                              and self._free(a, job, now, quotas)), agent)
         if job.get("untried_only"):
             remaining = self.untried_providers(job, fields)
             if not remaining:

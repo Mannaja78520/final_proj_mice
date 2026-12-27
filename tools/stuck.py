@@ -8,8 +8,11 @@ such push. `qc/run_qc.py` calls `report()` after a run:
 - Clears the branch count on a green run.
 - Returns at most 3 lines of advice once per check on its second failure after a
   code change, picking an enabled provider with quota left (another vendor first).
+- Writes every failure from the second on as one failed try into the task of this
+  branch (tools/escalate.py), so that the next start is a stronger one.
 - Never writes state or prints anything in GitHub CI.
 """
+import datetime
 import hashlib
 import json
 import os
@@ -21,6 +24,8 @@ HERE = Path(__file__).resolve().parent
 STATE_NAME = "mice_stuck_qc.json"
 CI_VARS = ("CI", "GITHUB_ACTIONS")
 NO_WINDOW = getattr(subprocess, "CREATE_NO_WINDOW", 0)
+PAPER = ("check_changelog", "check_systems", "check_plan_first", "check_escalate", "check_read_rules", "check_docs",
+         "check_pr_body")          # red here is paperwork, not a fix that failed
 TASK_NOTE = "First write the wrong idea and the real error into the task file."
 
 
@@ -80,30 +85,36 @@ def current_branch(root=None):
 
 
 def code_state(root=None):
-    """Fingerprint HEAD plus tracked diffs and untracked file contents."""
+    """Fingerprint of the file contents, committed or not. Task files and the change log are left out: a lease
+    renewal, a commit or a changelog line is no new try."""
     base = Path(root) if root is not None else HERE.parent
-    h = hashlib.sha256()
-    for args in (
-        ["rev-parse", "HEAD"],
-        ["status", "--porcelain"],
-        ["diff", "--no-ext-diff", "HEAD"],
-    ):
-        rc, out = _git(args, base)
-        h.update(f"{rc}\0{out}\0".encode("utf-8", errors="replace"))
-    rc, untracked = _git(["ls-files", "--others", "--exclude-standard"], base)
-    if rc == 0:
-        for rel in sorted(untracked.splitlines()):
-            fp = base / rel
-            h.update(rel.encode("utf-8", errors="replace"))
-            try:
-                st = fp.stat()
-                if st.st_size <= 1_000_000 and fp.is_file():
-                    h.update(fp.read_bytes())
-                else:
-                    h.update(f"{st.st_size}:{st.st_mtime_ns}".encode("ascii"))
-            except OSError:
-                h.update(b"missing")
-    return h.hexdigest()[:16]
+    blobs = {}
+    for line in _git(["-c", "core.quotepath=off", "ls-tree", "-r", "HEAD"], base)[1].splitlines():
+        head, _, name = line.partition("\t")
+        blobs[name] = head.split()[-1]
+    changed = _git(["-c", "core.quotepath=off", "diff", "--no-ext-diff", "--no-renames", "--name-only", "HEAD"], base)[1].splitlines()
+    changed += _git(["-c", "core.quotepath=off", "ls-files", "--others", "--exclude-standard"], base)[1].splitlines()
+    small = []
+    for name in changed:
+        blobs.pop(name, None)
+        fp = base / name
+        try:
+            st = fp.stat()
+            if not fp.is_file():
+                continue
+            if st.st_size <= 1_000_000:
+                small.append(name)
+            else:
+                blobs[name] = f"{st.st_size}:{st.st_mtime_ns}"
+        except OSError:
+            continue
+    for i in range(0, len(small), 100):                    # git applies the line-end rules, so a commit keeps the id
+        part = small[i:i + 100]
+        ids = _git(["hash-object", "--", *part], base)[1].split()
+        blobs.update(zip(part, ids if len(ids) == len(part) else ["?"] * len(part)))
+    skip = ("handoff/", "docs/changelog/", "docs/CHANGELOG.md")
+    kept = sorted((k, v) for k, v in blobs.items() if not k.startswith(skip))
+    return hashlib.sha256(repr(kept).encode("utf-8", errors="replace")).hexdigest()[:16]
 
 
 def _load_state(path):
@@ -131,11 +142,16 @@ def note(branch, failed, state, path=None):
     - Same `state` as the previous failure of a check does not increment count.
     - Returns each check name once when its distinct-code failure count hits 2.
     """
+    return _note(branch, failed, state, path)[0]
+
+
+def _note(branch, failed, state, path=None):
+    """note(), and beside it every check that failed again with new code, from the second time on."""
     if not branch:
-        return []
+        return [], []
     target = Path(path) if path is not None else state_path()
     if target is None:
-        return []
+        return [], []
     data = _load_state(target)
     branches = data["branches"]
     unique_failed = list(dict.fromkeys(str(n).strip() for n in (failed or ()) if str(n).strip()))
@@ -143,9 +159,9 @@ def note(branch, failed, state, path=None):
         if branch in branches:
             branches.pop(branch, None)
             _save_state(target, data)
-        return []
+        return [], []
     bucket = branches.setdefault(branch, {})
-    stuck = []
+    stuck, again = [], []
     changed = False
     for name in unique_failed:
         entry = bucket.get(name)
@@ -158,12 +174,31 @@ def note(branch, failed, state, path=None):
             entry["count"] = int(entry.get("count", 1)) + 1
             entry["last_code"] = str(state)
             changed = True
+            again.append(name)
             if entry["count"] >= 2 and not entry.get("advised"):
                 entry["advised"] = True
                 stuck.append(name)
     if changed:
         _save_state(target, data)
-    return stuck
+    return stuck, again
+
+
+def write_try(names, branch, root=None, ai="", now=None):
+    """One failed try in the task file of this branch. A branch without exactly one task file writes nothing."""
+    names = [n for n in names if n not in PAPER]
+    if not names:
+        return None
+    if str(HERE) not in sys.path:
+        sys.path.insert(0, str(HERE))
+    import escalate
+    path = escalate.task_of(branch, Path(root) if root is not None else HERE.parent)
+    if path is None:
+        return None
+    text = path.read_bytes().decode("utf-8")
+    text = escalate.fail(text, ai or escalate.L.fields(text).get("Owner") or "ai", "a code change",
+                         "still red: " + ", ".join(names[:5]), now or datetime.datetime.now().astimezone())
+    path.write_bytes(text.encode("utf-8"))
+    return path
 
 
 def running_ai(env=None):
@@ -255,7 +290,8 @@ def report(failed, root=None, env=None, branch=None, code=None, path=None):
     br = current_branch(base) if branch is None else branch
     st = code_state(base) if code is None else code
     target = state_path(base) if path is None else Path(path)
-    stuck = note(br, failed, st, path=target)
+    stuck, again = _note(br, failed, st, path=target)
+    write_try(again, br, base, running_ai(env))
     if not stuck:
         return ""
     return advice(stuck, root=base)

@@ -1110,6 +1110,7 @@
         "handoff/",
         "tools/handoff_brief.py",
         "tools/worked.py",
+        "tools/escalate.py",
         "tools/ai_report.py",
         "tools/new_job.py",
         "config/cloud_board.json"
@@ -1121,6 +1122,7 @@
         "check_handoff_tidy",
         "check_handoff_fields",
         "check_new_job",
+        "check_escalate",
         "check_web_skills",
         "check_web_look",
         "check_skill_use",

@@ -117,6 +117,34 @@ def with_tried(question, files=(), error="", raw=False, root=None):
     return tried + "\n\n" + question if tried else question
 
 
+def _open_task(cwd):
+    """The task file of the branch in `cwd` when failed tries are open there (tools/escalate.py), else None."""
+    sys.path.insert(0, str(HERE))
+    import escalate
+    top = escalate._git(cwd, "rev-parse", "--show-toplevel")
+    path = escalate.task_of((escalate._git(cwd, "rev-parse", "--abbrev-ref", "HEAD") or "").strip(), top.strip()) if top else None
+    return path if path and escalate.open_tries(path.read_text(encoding="utf-8")) else None
+
+
+def with_failed(question, path):
+    """The question with the failed tries of this task above it, so that the advisor does not repeat them."""
+    import escalate
+    tries = ["- " + x[4] for x in escalate.open_tries(path.read_text(encoding="utf-8"))]
+    return "Already tried here and failed, do not repeat it:\n" + "\n".join(tries) + "\n\n" + question
+
+
+def write_answered(path, provider, registry, cmd, now):
+    """The answer is the proof that a stronger AI looked: another vendor, or a stronger model than the one that failed."""
+    import escalate
+    text = path.read_bytes().decode("utf-8")
+    tier = "architect" if provider == "claude" else _advisor_tier(provider)          # as build_cmd picks it
+    if not escalate.better(text, provider, tier, registry):
+        return False
+    how = "%s answered as advisor, model %s" % (provider, cmd[cmd.index("--model" if "--model" in cmd else "-m") + 1])
+    path.write_bytes(escalate.stronger(text, provider, how, now, tier).encode("utf-8"))
+    return True
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--provider", choices=_provider_choices(), required=True)
@@ -135,7 +163,9 @@ def main():
                                   main_worktree(HERE.parent) / "_out" / "ai_watch" / "provider_disabled")
     if not registry.enabled(a.provider):
         raise SystemExit("%s is disabled by the user; enable it before requesting advice" % a.provider)
-    cmd = build_cmd(a.provider, with_tried(a.ask, a.files, a.error, a.raw, a.cwd), a.cwd, lines=a.lines, raw=a.raw)
+    task = None if a.raw else _open_task(a.cwd)                       # --raw is planning, not a second opinion on a failure
+    question = with_tried(a.ask, a.files, a.error, a.raw, a.cwd)
+    cmd = build_cmd(a.provider, with_failed(question, task) if task else question, a.cwd, lines=a.lines, raw=a.raw)
     # Never through a shell: cmd.exe ends the command at the first new line, so Gemini got line 1 of every question
     # (found 2026-12-24), and it acts on & | > in the text.
     cmd[0] = shutil.which(cmd[0]) or cmd[0]
@@ -145,6 +175,10 @@ def main():
     code = exit_code(r.returncode, r.stdout)
     if code:
         sys.stderr.write(r.stderr[-500:] or "the advisor gave no answer; ask a narrower question\n")
+    elif task and task.is_file():
+        import datetime
+        if not write_answered(task, a.provider, registry, cmd, datetime.datetime.now().astimezone()):
+            sys.stderr.write("this AI is not stronger than the one that failed: ask another vendor, the failed tries stay open\n")
     raise SystemExit(code)
 
 

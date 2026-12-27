@@ -6,12 +6,12 @@ ETA: 2026-12-27 15:30-17:30
 Tier: hard
 Kind: rules
 Conversation: d3d82823
-Lease-until: 2026-12-27 14:07 +0700
+Lease-until: 2026-12-27 14:35 +0700
 Status: doing
 Waiting-for:
-Updated: 2026-12-27 13:22 +0700
+Updated: 2026-12-27 13:50 +0700
 Branch: claude/escalate-guard-1227
-Last commit: -
+Last commit: 3fd53394
 Plan: -
 
 ## Goal
@@ -66,28 +66,47 @@ Checked by: the new check, `--changed` QC, and a trial on a real branch (two fai
 
 ## File status
 <!-- written by tools/handoff.py sync; you write only the Change and Verification cells -->
-Baseline: <starting SHA; reconcile owned commits, working diff and untracked files>
+Baseline: c8da2760
 
 | File | Change | State | Verification | Commit |
 | --- | --- | --- | --- | --- |
-| `<repo/relative/path>` | <short change> | pending | not run | uncommitted |
-
-<One latest row per owned source/generated/test/config/doc file, including additions,
-deletions and renames. Use exact paths; link evidence and label quick/full or
-simulated/hardware. Do not attribute other owners' edits. No edits: say so.
-For this handoff file itself, Commit may be `this checkpoint`.>
+| `.github/workflows/ci.yml` | - | modified | not run | uncommitted |
+| `AGENTS.md` | - | modified | not run | uncommitted |
+| `AI_RULES.md` | - | modified | not run | uncommitted |
+| `CLAUDE.md` | - | modified | not run | uncommitted |
+| `GEMINI.md` | - | modified | not run | uncommitted |
+| `docs/CHANGELOG.md` | - | modified | not run | uncommitted |
+| `docs/ai_rules/start_here.md` | - | modified | not run | uncommitted |
+| `docs/changelog/entries/2026-12-27-escalate-guard.md` | - | added | not run | uncommitted |
+| `docs/systems.json` | - | modified | not run | uncommitted |
+| `docs/systems/agents.md` | - | modified | not run | uncommitted |
+| `docs/systems/ai-watch.md` | - | modified | not run | uncommitted |
+| `docs/systems/installer.md` | - | modified | not run | uncommitted |
+| `docs/systems/motion-smooth.md` | - | modified | not run | uncommitted |
+| `docs/systems/qc.md` | - | modified | not run | uncommitted |
+| `qc/checks/check_changelog.py` | - | modified | not run | uncommitted |
+| `qc/checks/check_escalate.py` | - | added | not run | uncommitted |
+| `tools/ai_advisor.py` | - | modified | not run | uncommitted |
+| `tools/changelog.py` | - | modified | not run | uncommitted |
+| `tools/escalate.py` | - | added | not run | uncommitted |
+| `tools/handoff.py` | - | modified | not run | uncommitted |
+| `tools/limitwatch/completion.py` | - | modified | not run | uncommitted |
+| `tools/limitwatch/lease_dispatch.py` | - | modified | not run | uncommitted |
+| `tools/stuck.py` | - | modified | not run | uncommitted |
 
 ## Facts found
-- <file:line - what it does / why it matters; so the next AI does not read it again>
+- `tools/limitwatch/completion.py` `tried()`: writes a failed round before the checkpoint; the watcher never stops on it.
+- `tools/escalate.py` `credit()`: a worker the program started counts only when it started after the last failed try.
+- Codex hard and architect are the same model and effort, so for Codex the Tier alone is no upgrade.
 
 ## Done
-- <what landed, with PR or commit and how it was verified>
+- All 8 points of ## Doing now are written. Not merged yet.
 
 ## Next
-1. <the next concrete step, with the command if there is one>
+1. `python qc/run_qc.py --changed --quiet`, then a code review by another vendor, then the PR.
 
 ## Blocked
-- <what it waits on: robot, user account, a person, a decision; or "nothing">
+- nothing
 
 ## Plan review
 - Round 1, codex: CHANGES

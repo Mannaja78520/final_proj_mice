@@ -1,0 +1,243 @@
+"""A fix that failed twice must move to a stronger AI (user 2026-12-21, asked again 2026-12-27).
+
+The rule was only text: chats kept the same model after a failure and nothing counted. tools/escalate.py now
+writes every failed try into the task file. The history cases run in throwaway git repositories; the last case
+judges this branch itself. It proves that another or a stronger AI was brought in, not that its idea was better.
+"""
+import contextlib
+import datetime as dt
+import io
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+import qc as F
+
+sys.path.insert(0, str(F.CODE / "tools"))
+import ai_advisor as A  # noqa: E402
+import escalate as E  # noqa: E402
+import handoff as H  # noqa: E402
+import handoff_lease as L  # noqa: E402
+import stuck as S  # noqa: E402
+from limitwatch.agents import AgentRegistry  # noqa: E402
+from limitwatch.completion import CompletionTracker  # noqa: E402
+
+AREA = "tools"
+TITLE = "two failed tries need a stronger AI before the work may land"
+SLOW = False
+
+NOW = dt.datetime(2026, 12, 27, 14, 0).astimezone()
+TASK = "# t\n\nOwner:\nBranch: feat/t\nTier: normal\n\n## Goal\nStop it.\n\n## Next\n1. x\n"
+NAME = E.TASKS + "t.md"
+
+
+def git(root, *args):
+    return subprocess.run(["git", "-C", str(root), "-c", "user.name=qc", "-c", "user.email=qc@localhost",
+                           "-c", "commit.gpgsign=false"] + list(args), check=True, capture_output=True,
+                          creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0)).stdout
+
+
+def put(root, files):
+    for name, text in files.items():
+        path = root / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(text, encoding="utf-8")
+
+
+def commit(root, files, gone=()):
+    put(root, files)
+    for name in gone:
+        (root / name).unlink()
+    git(root, "add", "-A")
+    git(root, "commit", "-q", "-m", "x")
+
+
+@contextlib.contextmanager
+def repo(start=None):
+    with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as tmp:
+        root = Path(tmp)
+        git(root, "init", "-q", "-b", "feat/t")
+        commit(root, start or {E.SELF: "x", NAME: TASK})
+        git(root, "update-ref", "refs/remotes/origin/main", "HEAD")
+        yield root
+
+
+def judge(*steps, start=None, gone=(), dirty=None):
+    with repo(start) as root:
+        for step in steps:
+            commit(root, step)
+        if gone:
+            commit(root, {}, gone)
+        put(root, dirty or {})
+        return E.branch_gap(root)
+
+
+def tried(n, ai="claude", text=TASK, tier=""):
+    for i in range(n):
+        text = E.fail(text, ai, "way %d" % i, "still black", NOW + dt.timedelta(minutes=i), tier)
+    return text
+
+
+def entry(words):
+    return "---\ndate: 2026-12-28\nkind: fixed\nprs: -\narea: ai\ntitle: t\n---\nFixed before: %s\nBy: 2026-12-28 10:00 claude - t\n" % words
+
+
+def quiet(call, *args):
+    """(printed text, exit words) of a command that may end with sys.exit."""
+    out = io.StringIO()
+    try:
+        with contextlib.redirect_stdout(out), contextlib.redirect_stderr(out):
+            call(*args)
+    except SystemExit as e:
+        return out.getvalue(), str(e.code)
+    return out.getvalue(), ""
+
+
+def text_cases(t, reg):
+    one, two = tried(1), tried(2)
+    t.eq((E.tier_of(one), E.tier_of(two)), ("hard", "architect"), "each failed try raises the Tier")
+    t.eq(E.tier_of(tried(2, text=TASK.replace("normal", "simple"))), "hard", "two failed tries mean at least hard")
+    t.eq(E.tier_of(tried(1, tier="simple")), "normal", "a Tier in the file is never lowered")
+    t.eq(E.keep_tier(one, "simple"), "hard", "the next start is not below the raised Tier")
+    t.eq(E.keep_tier(TASK, "simple"), "simple", "without a failed try nothing changes")
+    t.ok(not E.blocked(one) and E.blocked(two), "the second failed try blocks", E.blocked(two))
+    t.eq(L.fields(two).get("Branch"), "feat/t", "the other fields stay")
+    t.eq(tried(2, text=TASK.replace("\n", "\r\n")).replace("\r\n", "\n"), two, "Windows line ends change nothing")
+    done = E.stronger(two, "codex", "codex took it over with its hard model", NOW)
+    t.ok(not E.blocked(done), "a stronger AI clears it")
+    t.ok(E.blocked(tried(2, text=done)), "two more failures block again")
+    try:
+        E.stronger(two, "codex", "asked codex", NOW)
+        t.ok(False, "a Stronger line must say who and what")
+    except ValueError:
+        t.ok(True, "a Stronger line must say who and what")
+
+    codex = tried(1, "codex", tier="hard")
+    t.ok(not E.better(codex, "codex", "architect", reg), "the same model and effort under another Tier name is not stronger")
+    t.ok(E.better(codex, "gemini", "hard", reg), "another vendor is")
+    t.ok(E.better(one, "claude", "hard", reg) == (reg.resolve_tier("claude", "hard") != reg.resolve_tier("claude", "normal")),
+         "the same AI counts only with another model or effort")
+    t.ok(not E.better(one, "claude", "architect", reg, own=False), "in a chat of a person a Tier in a file changes no model")
+    t.eq(E.order(codex, ["codex", "gemini"], "architect", reg), ["gemini", "codex"], "the stronger one goes first and nobody is dropped")
+    t.eq(E.order(TASK, ["codex", "gemini"], "hard", reg), ["codex", "gemini"], "without a failed try the order stays")
+
+    def held(text, ai, conversation):
+        return L.claim(text, ai, NOW, conversation, 30)
+    t.ok(E.blocked(E.credit(held(two, "claude", "chat-1"), "claude", reg, NOW)), "the chat that failed cannot clear itself by renewing")
+    t.ok(not E.blocked(E.credit(held(two, "codex", "chat-2"), "codex", reg, NOW)), "another vendor that renews its lease can")
+    early = held(tried(1, "gemini", tier="hard"), "gemini", "auto-202612271300")
+    t.ok(E.open_tries(E.credit(early, "gemini", reg, NOW)), "a job started before the failure is still the one that failed")
+    late = held(tried(1, "gemini", tier="hard"), "gemini", "auto-202612271430")
+    t.eq(bool(E.open_tries(E.credit(late, "gemini", reg, NOW))),
+         reg.resolve_tier("gemini", "hard") == reg.resolve_tier("gemini", "architect"),
+         "a job started after it with a stronger model is not")
+
+
+def branch_cases(t):
+    two = tried(2)
+    t.eq(judge({"tools/a.py": "1", NAME: tried(1)}), "", "one failed try may land")
+    t.contains(judge({NAME: tried(1)}, {NAME: two}), "2 tries failed", "two may not")
+    t.contains(judge({NAME: two}, {NAME: TASK}), "2 tries failed", "removing the lines hides nothing")
+    t.contains(judge({NAME: two}, gone=[NAME]), "2 tries failed", "deleting the task file hides nothing")
+    t.contains(judge(dirty={NAME: two}), "2 tries failed", "lines that are not committed yet count")
+    t.eq(judge({NAME: E.stronger(two, "codex", "codex took it over with its hard model", NOW)}), "", "with a stronger AI it may")
+    t.eq(judge({"tools/a.py": "1"}, start={E.SELF: "x", NAME: two}), "", "the lines of an earlier branch are not counted again")
+    t.eq(judge({NAME: two}, start={"a": "x"}), "", "a branch older than this check passes")
+    log = E.ENTRIES + "2026-12-28-t.md"
+    t.contains(judge({log: entry("#700 - the bars came back")}), "#700", "a fix that did not hold must be a failed try too")
+    t.eq(judge({log: entry("#700 - the bars came back"), NAME: E.fail(TASK, "claude", "#700 cut the frame", "bars", NOW)}), "",
+         "and is when written down")
+    t.eq(judge({log: entry("no")}), "", "a first fix needs nothing")
+
+
+def tool_cases(t, reg):
+    old, watch = H.TASKS, H._ensure_watcher
+    with repo() as root:
+        path = root / NAME
+        H.TASKS, H._ensure_watcher = path.parent, lambda *a, **k: None
+        try:
+            t.contains(quiet(H.tried_cmd, ["fail", "t", "--agent", "claude"])[1], "--way and --why", "fail needs the way and the error")
+            path.write_text(two_held(), encoding="utf-8")
+            t.contains(quiet(H.cmd_done, "t")[1], "nothing stronger", "`done` refuses with lines that are not committed")
+            t.ok(path.is_file(), "and keeps the task file")
+            quiet(H.tried_cmd, ["stronger", "t", "--agent", "claude", "--how", "codex answered with another cause"])
+            t.eq(E.blocked(path.read_text(encoding="utf-8")), "", "`stronger` clears it")
+        finally:
+            H.TASKS, H._ensure_watcher = old, watch
+        path.write_text(tried(2), encoding="utf-8")
+        t.eq(Path(A._open_task(str(root))).resolve(), path.resolve(), "the advisor finds the task of the branch")
+        t.contains(A.with_failed("Why?", path), "way 1 - failed: still black", "the advisor reads what failed")
+        t.ok(not A.write_answered(path, "claude", reg, ["claude", "--model", "x"], NOW) or
+             reg.resolve_tier("claude", "architect") != reg.resolve_tier("claude", "hard"), "its own model is no second opinion")
+        path.write_text(tried(2), encoding="utf-8")
+        t.ok(A.write_answered(path, "codex", reg, ["node", "-m", "x"], NOW), "an answer of another vendor counts")
+        t.eq(E.blocked(path.read_text(encoding="utf-8")), "", "and clears the task")
+
+
+def two_held():
+    return L.claim(tried(2), "claude", dt.datetime.now().astimezone(), "chat-1", 30)
+
+
+def stuck_cases(t):
+    with repo({E.SELF: "x", NAME: TASK, "tools/a.py": "a = 0\n"}) as root:
+        def red(names=("check_x",)):
+            return S.report(list(names), root=root, env={}, branch="feat/t")
+
+        def count():
+            return len(E.open_tries((root / NAME).read_text(encoding="utf-8")))
+        git(root, "config", "core.autocrlf", "true")
+        put(root, {"tools/a.py": "a = 1\n"})
+        first = S.code_state(root)
+        red()
+        t.eq(count(), 0, "the first red run is no failed try")
+        commit(root, {})
+        t.eq(S.code_state(root), first, "a commit does not change the code state")
+        put(root, {NAME: TASK + "more\n", "docs/changelog/entries/e.md": "x"})
+        red()
+        t.eq((S.code_state(root), count()), (first, 0), "a task or changelog line is no new try")
+        put(root, {"tools/a.py": "a = 2\n"})
+        red()
+        red()
+        t.eq(count(), 1, "the same check red with new code is one failed try, counted once")
+        put(root, {"tools/a.py": "a = 3\n"})
+        t.eq(red(), "", "the advice is not repeated")
+        t.eq(count(), 2, "but the third code state is the second failed try")
+        for i in range(4, 7):
+            put(root, {"tools/a.py": "a = %d\n" % i})
+            red(("check_changelog",))
+        t.eq(count(), 2, "paperwork checks are no failed try")
+        put(root, {"tools/a.py": "a = 9\n"})
+        S.report(["check_x"], root=root, env={"CI": "1"}, branch="feat/t")
+        t.eq(count(), 2, "CI writes nothing")
+
+
+def watcher_cases(t):
+    class Watcher:
+        has_git = False
+
+        def __init__(self, root):
+            self.repo_root, self.events = root, []
+
+        def event(self, text):
+            self.events.append(text)
+
+    with repo() as root:
+        c = CompletionTracker.__new__(CompletionTracker)
+        c.d = Watcher(root)
+        job = {"agent": "gemini", "tier": "normal", "cwd": str(root), "branch": "feat/t"}
+        c.tried("t", job, "it went in circles", NOW)
+        text = (root / NAME).read_text(encoding="utf-8")
+        t.eq((len(E.open_tries(text)), E.tier_of(text)), (1, "hard"), "a round that failed is written and raises the Tier")
+        c.tried("gone", job, "x", NOW)
+        t.contains(" ".join(c.d.events), "TRIED_ERROR gone", "a missing task file does not stop the watcher")
+
+
+def run(t):
+    reg = AgentRegistry.load(F.CODE / "config" / "ai_agents.json")
+    text_cases(t, reg)
+    branch_cases(t)
+    tool_cases(t, reg)
+    stuck_cases(t)
+    watcher_cases(t)
+    t.eq(E.branch_gap(F.CODE), "", "this branch")
