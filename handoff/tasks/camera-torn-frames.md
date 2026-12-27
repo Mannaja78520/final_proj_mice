@@ -49,6 +49,12 @@ Baseline: ecbd0bda
 - The bad period fell when a person was at the laptop (last key or mouse input 13:27:49). Only a coincidence so far.
 - Tools (outside the repo): E:/final_proj/MICE/_out/cam-root, kscap.exe, mon.py (12 s per line to mon.csv, keeps no pictures).
 
+- 2026-12-27 watch 13:39-14:24, raw 1080p, 10 s runs: 0 bad in every run until 14:22, then 1-2 bad per 197 frames. At 14:21 the camera's quality step (sum of its quantization table) went from 152 to 354-468 and files from about 505 to 300 KB; it then moved between steps on a still scene.
+- 14:29-14:30, sizes in turn, 7 s each (about 137 frames): 1080p 7, 17, 11 bad; 640x480 11, 5, 2; 1280x720 11, 18, 2. The small sizes stayed on the best quality step (152) at 1.9 and 5.2 MB/s, and the loss falls anywhere in the picture. So a too big or too detailed picture is not needed for the loss.
+- Fast motion (idea of the user, 2026-12-27): 640x480, 14:30-14:33, 97 bad of 2508. Motion = mean grey difference between the two frames before. Still (under 0.5): 61/1777 = 3.4%. Moving (1.0 and up): 32/571 = 5.6%. Bars come on a still scene too, so motion is not needed; a planned test with strong motion is still to do.
+- The camera sends video over an isochronous USB endpoint (0x81, up to 3 x 980 bytes each 125 us). That kind of transfer has no retry, so one damaged packet is lost for good. That fits 0.3-2.5 KB per tear, but does not say what damages it.
+- Lower contrast (8 against 32) and sharpness (0 against 3): 0/580 against 0/696, and 0/408 against 2/408. No conclusion, the fault was weak then.
+
 ## Done
 - Mender written; 20 s recording: 80 bad pictures of 600 before, 1 after, 14.9 ms per picture (two streams are mended).
 

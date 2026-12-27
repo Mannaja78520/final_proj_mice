@@ -4721,3 +4721,9 @@ Facts: 10 statements true at the end of the summarised part (finished items, ope
 - 13:30-13:32 raw: off 7/276, off 1/276, off 1/277, on 0/277, off 0/277, off 0/276. File size back to 515 KB.
 - 13:32-13:41 raw: 0 bad in 8 x 197 (three with load, up to 100 C), in 9 camera-control settings, under iGPU+NPU, Wi-Fi send, disk scan, and Bluetooth search.
 - Verdict: data is lost before Windows decodes the picture. Load is not the switch. The trigger is unknown; the fault comes in periods. Camera, cable and USB transfer are not separated.
+- Watch 13:39-14:24, raw 1080p, 10 s runs (about 197 frames): 0 bad until 14:22, then 0-2 bad per run. The camera's quality step (sum of its quantization table) went from 152 to 354-468 at 14:21.
+- 14:29-14:30, 7 s each, sizes in turn, bad per about 137 frames: 1080p 7, 17, 11; 640x480 11, 5, 2; 1280x720 11, 18, 2. 640x480 is only 1.9 MB/s at quality step 152. The place of the loss is spread over the picture.
+- Motion, 640x480, 14:30-14:33, 97 bad of 2508 (mean grey difference between the two frames before): under 0.5: 61/1777 = 3.4%; 0.5-1.0: 4/160 = 2.5%; 1.0 and up: 32/571 = 5.6%. 1080p, 14:23-14:24 and 14:27-14:28: 9 bad of 1716, under 0.5: 5/1035, 0.5-1.0: 2/419, 1.0 and up: 2/262.
+- Contrast 8 against 32: 0/580 against 0/696. Sharpness 0 against 3: 0/408 against 2/408. Weak period, no conclusion.
+- The video endpoint is isochronous (0x81, up to 3 x 980 bytes per 125 us), which has no retry.
+- Verdict, updated: neither motion nor a big picture is needed for the loss. The trigger is still unknown.
