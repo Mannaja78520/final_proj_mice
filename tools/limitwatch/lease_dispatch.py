@@ -833,7 +833,7 @@ class LeaseDispatcher:
             review = job.get("review") or {}
             if review.get("pid") and review.get("agent") == agent and self.completion.procs.alive(review, self._procs.get(name + "-review")):
                 active[name + "-review"] = "normal"
-        active.update((name + "@late", "normal") for name in self.late.running_on(agent))
+        active.update(("@late/" + name, "normal") for name in self.late.running_on(agent))
         for name, task, copy in self._capacity_entries:
             if name == exclude or name in active or self.registry.resolve(task.owner) != agent:
                 continue

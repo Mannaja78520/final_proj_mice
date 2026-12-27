@@ -2,16 +2,19 @@
 
 <!-- header lines are written by the program (new / claim / renew / sync); add no other line or field here -->
 Owner: claude:rules
-ETA: 2026-12-27 16:30
+Left: plan review 2, QC, code review 3, merge, one real round
+ETA-why: review 2 found seven real gaps; the PC restarted into Ubuntu 15:35-16:50
+Late: missed 2026-12-27 16:30: review 2 found seven real gaps; the PC restarted into Ubuntu 15:35-16:50
+ETA: 2026-12-27 17:45-18:05
 Tier: hard
 Kind: rules
 Conversation: d3d82823
-Lease-until: 2026-12-27 17:37 +0700
+Lease-until: 2026-12-27 17:43 +0700
 Status: doing
 Waiting-for:
-Updated: 2026-12-27 16:52 +0700
+Updated: 2026-12-27 16:58 +0700
 Branch: claude/eta-challenge-1227
-Last commit: -
+Last commit: bb2ddc88
 Plan: -
 
 ## Goal
@@ -46,6 +49,8 @@ AI Watch sends those three to another AI, which argues about them once. Today no
    - saves the try before the start, so a crash does not start the same one twice; two tries, then it gives up with an event;
    - gives a short brief: the three fields, earlier misses, `## Tried`, last commits, changed files, and where to read more;
    - never writes the task file: the owner is writing it at the same time.
+   - `tools/limitwatch/watcher.py`: AI Watch does not stop itself while a challenge runs. `tools/limitwatch/review_gate.py`:
+     the reviewer choice takes the name to leave out of the capacity count; a challenge leaves out none.
 4. `config/ai_agents.json`: prompt `late_challenge`. `tools/handoff_live.py`: the board shows Left and ETA-why with
    the time, and the LATE line says when an answer is there and shows the new command. `tools/ai_report.py`: the same two.
 5. `docs/ai_rules/workflow_plan_qc.md`: the Finish time rule gets the three parts, the 30 minutes and the challenge; then
@@ -69,20 +74,39 @@ Plan decision: seven taken (step 3 and 4 above). Not taken: an owner check in `e
 - One real round: a throwaway task with a time that has passed gets one real answer from another AI, and no second one.
 
 ## File status
+<!-- written by tools/handoff.py sync; you write only the Change and Verification cells -->
 Baseline: 1dc0cabf
 
 | File | Change | State | Verification | Commit |
 | --- | --- | --- | --- | --- |
-| tools/limitwatch/late_challenge.py | finds missed times, asks one other AI once | new | check_late_challenge 26/0 | this checkpoint |
-| tools/limitwatch/lease_dispatch.py | runs it each round, counts it as a job | changed | check_late_challenge | this checkpoint |
-| main_python/ai_status.py | `eta_times()`, fields Left and ETA-why | changed | check_ai_report 30/0 | this checkpoint |
-| config/handoff_fields.json, config/ai_agents.json | two fields, one prompt | changed | both checks | this checkpoint |
-| tools/handoff.py | `eta` needs three parts; shows the answer | changed | check_ai_report | this checkpoint |
-| tools/handoff_live.py, tools/ai_report.py | board and report show the two fields | changed | check_ai_report | this checkpoint |
-| docs/ai_rules/workflow_plan_qc.md | Finish time rule | changed | built | this checkpoint |
-| AGENTS.md, AI_RULES.md, CLAUDE.md, GEMINI.md, tools/shared_rules/checked.txt | generated | changed | build_ai_rules, share_rules confirm | this checkpoint |
-| qc/checks/check_late_challenge.py, qc/checks/check_ai_report.py | tests | new, changed | 10 guards switched off, each fails | this checkpoint |
-| docs/systems.json, docs/systems/, docs/changelog/, docs/CHANGELOG.md | registry, change log | generated | built | this checkpoint |
+| `AGENTS.md` | - | modified | not run | eb46dd6c |
+| `AI_RULES.md` | - | modified | not run | eb46dd6c |
+| `CLAUDE.md` | - | modified | not run | eb46dd6c |
+| `GEMINI.md` | - | modified | not run | eb46dd6c |
+| `config/ai_agents.json` | - | modified | not run | eb46dd6c |
+| `config/handoff_fields.json` | - | modified | not run | eb46dd6c |
+| `docs/CHANGELOG.md` | - | modified | not run | eb46dd6c |
+| `docs/ai_rules/workflow_plan_qc.md` | Finish time rule | modified | built | eb46dd6c |
+| `docs/changelog/entries/2026-12-27-eta-challenge.md` | - | added | not run | eb46dd6c |
+| `docs/systems.json` | - | modified | not run | eb46dd6c |
+| `docs/systems/agents.md` | - | modified | not run | eb46dd6c |
+| `docs/systems/ai-watch.md` | - | modified | not run | eb46dd6c |
+| `docs/systems/installer.md` | - | modified | not run | eb46dd6c |
+| `docs/systems/motion-smooth.md` | - | modified | not run | eb46dd6c |
+| `docs/systems/qc.md` | - | modified | not run | eb46dd6c |
+| `main_python/ai_status.py` | `eta_times()`, fields Left and ETA-why | modified | check_ai_report 30/0 | eb46dd6c |
+| `qc/checks/check_ai_dispatch.py` | - | modified | not run | 3a30aef2 |
+| `qc/checks/check_ai_report.py` | - | modified | not run | 3a30aef2 |
+| `qc/checks/check_handoff_live.py` | - | modified | not run | uncommitted |
+| `qc/checks/check_late_challenge.py` | - | added | not run | uncommitted |
+| `tools/ai_report.py` | - | modified | not run | eb46dd6c |
+| `tools/handoff.py` | `eta` needs three parts; shows the answer | modified | check_ai_report | eb46dd6c |
+| `tools/handoff_live.py` | - | modified | not run | 3a30aef2 |
+| `tools/limitwatch/late_challenge.py` | finds missed times, asks one other AI once | added | check_late_challenge 26/0 | uncommitted |
+| `tools/limitwatch/lease_dispatch.py` | runs it each round, counts it as a job | modified | check_late_challenge | uncommitted |
+| `tools/limitwatch/review_gate.py` | - | modified | not run | uncommitted |
+| `tools/limitwatch/watcher.py` | - | modified | not run | uncommitted |
+| `tools/shared_rules/checked.txt` | - | modified | not run | eb46dd6c |
 
 ## Facts found
 - `tools/limitwatch/review_gate.py` picks a reviewer, starts it read only and reads its answer; the pattern to follow.
@@ -99,17 +123,14 @@ Baseline: 1dc0cabf
     reads, and the next pass waits 20 minutes before a second try.
 
 - Code review 2, codex on 3a30aef2: CHANGES, nine points (two repeat what was argued above: own queue, start moment).
+  The other seven are in the code: fresh read after the brief, a ready open pull request is left alone, handle
+  `@late/<task>`, AI Watch waits for a running challenge, an older answer is not shown for a new miss, no wrong
+  capacity exclusion, a test of the board line. Each switched off once: its test fails.
 - `--changed` QC on 3a30aef2: 2558 passed, 1 failed: this plan needs a second review round (`plan_gate.py review`).
 
 ## Next
-Paused 2026-12-27 15:35, the laptop restarts into Ubuntu. Nothing of review 2 is in the code yet. No PR yet.
-1. `late_challenge.py`: read the task file again after the brief is built, right before the start; skip a ready open PR
-   (`d._open_prs`, not `pr_needs_repair`); own handle and log name `@late/<task>` (`demo@late` is a valid task name).
-2. `watcher.py` `has_active_work()`: a running challenge counts, so it is ended before AI Watch stops itself.
-3. `answer_for()`: once the current time passed, only an answer about exactly that time.
-4. `review_gate.py` `_reviewer()`: the challenge must not exclude `<task>-review` from the capacity count.
-5. `check_handoff_live.py`: test the rendered LATE line with a stale answer; a test for each point above, switched off once.
-6. `python tools/plan_gate.py review eta-challenge-1227`, `--changed` QC, PR, merge, then the real round.
+1. `python tools/plan_gate.py review eta-challenge-1227`, `--changed` QC, code review 3, PR, merge.
+2. The real round: a throwaway task with a time that passed gets one real answer, and no second one.
 
 ## Blocked
 - nothing

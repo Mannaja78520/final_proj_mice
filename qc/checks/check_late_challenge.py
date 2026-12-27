@@ -7,6 +7,7 @@ import datetime as dt
 import io
 import sys
 import tempfile
+import types
 from pathlib import Path
 
 import qc as F
@@ -58,6 +59,7 @@ def run(t):
     import handoff
     import handoff_lease as L
     from limitwatch import late_challenge as LC
+    from limitwatch.watcher import Watcher
 
     def step(w, minute, task=None, copy=None):
         """One AI Watch pass; the task file on disk is the owner's newest one."""
@@ -91,13 +93,14 @@ def run(t):
         moved = _task(C, "2026-12-11 04:30", "missed 2026-12-11 04:00: the test hangs")
         step(w, 6, moved)
         t.eq(started(w), 1, "a new time that has not passed asks nothing")
-        t.ok(LC.answer_for(w.repo, "demo", "2026-12-11 04:30", moved.f["Late"]), "the answer still shows after the owner wrote a new time")
-        t.ok(not LC.answer_for(w.repo, "demo", "2026-12-11 06:00", moved.f["Late"] + " / missed 2026-12-11 04:30: x"),
+        t.ok(LC.answer_for(w.repo, "demo", "2026-12-11 04:30", moved.f["Late"], C.NOW + dt.timedelta(minutes=6)), "the answer still shows after the owner wrote a new time")
+        t.ok(not LC.answer_for(w.repo, "demo", "2026-12-11 06:00", moved.f["Late"] + " / missed 2026-12-11 04:30: x", C.NOW),
              "an answer about an older miss is not shown")
         w.says.write_text("Second answer: split the test in two.")
         step(w, 31, moved)
         t.eq(started(w), 2, "the next missed time gets its own challenge")
-        t.ok(not LC.answer_for(w.repo, "demo", "2026-12-11 04:30"), "the board does not take the older answer for the new miss")
+        t.ok(not LC.answer_for(w.repo, "demo", "2026-12-11 04:30", moved.f["Late"], C.NOW + dt.timedelta(minutes=31)),
+             "an older answer is not shown for the new miss")
         w.wait()
         step(w, 32, moved)
 
@@ -135,6 +138,29 @@ def run(t):
         w.d.waits_for_person = lambda branch: branch == "claude/demo"
         step(w, 1)
         t.eq(started(w), 0, "no challenge: only a person can go on")
+        for label, pr, want in (("ready pull request waits for CI", {"mergeable": "MERGEABLE"}, 0),
+                                ("conflicting pull request needs work", {"mergeable": "CONFLICTING"}, 1)):
+            w = _world(tmp, "pr-%d" % want)
+            w.d._open_prs = {"claude/demo": pr}
+            step(w, 1)
+            t.eq(started(w), want, "open pull request: " + label)
+            w.wait()
+        w = _world(tmp, "skip-paused-late")
+        brief = w.d.late._brief
+
+        def paused_meanwhile(*a):
+            w.task.write_text(_task(C, Queue="paused").text, encoding="utf-8", newline="\n")
+            return brief(*a)
+        w.d.late._brief = paused_meanwhile
+        step(w, 1)
+        t.eq(started(w), 0, "no challenge: the owner paused it while the brief was written")
+        w = _world(tmp, "capacity")
+        asked = []
+        real = w.d.has_capacity
+        w.d.has_capacity = lambda a, now, quotas=None, exclude=None, tier=None, **k: asked.append(exclude) or real(a, now, quotas, exclude, tier, **k)
+        step(w, 1)
+        t.ok(asked and set(asked) == {None}, "a real task named demo-review still counts as work", repr(asked))
+        w.wait()
         w = _world(tmp, "skip-deleted")
         w.task.unlink()
         w.d.late.step([("demo", _task(C), {"text": _task(C).text, "worktree": str(w.repo), "branch": "claude/demo"})],
@@ -161,10 +187,14 @@ def run(t):
             t.eq(w.d.late.running_on(agent), ["demo"], "a running challenge counts as work of that AI")
             step(w, 2)
             t.eq(started(w), 1, "a running challenge is not started twice")
-            proc = w.d._procs["demo@late"]
+            watch = types.SimpleNamespace(state={}, dispatcher=types.SimpleNamespace(
+                state={}, late=w.d.late, completion=types.SimpleNamespace(inbox=lambda: Path(tmp) / "no-inbox"),
+                discover_tasks=lambda now: [], _unsure_reason=""))
+            t.eq(Watcher.has_active_work(watch, C.NOW), True, "AI Watch does not stop itself while a challenge runs")
+            proc = w.d._procs["@late/demo"]
             rec = step(w, 25)
             t.ok(proc.poll() is not None and rec["run"]["agent"] != agent, "a challenger that takes over 20 minutes is replaced", repr(rec))
-            proc = w.d._procs["demo@late"]
+            proc = w.d._procs["@late/demo"]
             w.reg.set_enabled(rec["run"]["agent"], False)
             w.d.discover_tasks = lambda *a, **k: setattr(w.d, "_unsure_reason", "GitHub is away") or []
             w.d.auto_dispatch(C.NOW + dt.timedelta(minutes=26))
