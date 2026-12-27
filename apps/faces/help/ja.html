@@ -208,9 +208,9 @@
     <p>来場者はスマートフォンで<b>顔を登録する</b>タブの QR コードを読み取るだけで、Google ログインなしで登録画面を開けます。タイ語・英語・中国語・日本語を切り替え、1 人分の鮮明な顔写真を撮影または選択し、ニックネームを入力（またはランダム作成）して PDPA に同意すると、フォトブース・ゲーム・音声連携を利用できます。</p>
     <p><b>Google 優先登録とオフライン待機同期。</b> <code>apps/faces/enroll_google_script.gs</code> と <code>apps/faces/enroll.html</code> をバックアップ用とは別の Google Apps Script ウェブアプリとしてデプロイし、非公開のスプレッドシートと非公開のドライブフォルダー（スクリプトプロパティ <code>SHEET_ID</code>、<code>FOLDER_ID</code>、<code>SYNC_SECRET</code>）を設定したうえで、MICE PC の <code>.local/faces_enroll_cloud.json</code> に <code>/exec</code> アドレスと同期シークレットを保存します。MICE が一時的にオフラインでも Google 側で安全に待機キューへ受け付け、MICE 復帰後にウォッチャーが重複なく FaceReg へ同期します。FaceReg の登録完了後にのみ完了が表示され、待機中は<b>登録状況を確認</b>ボタンで確認できます。会場でインターネットが使えず同じ Wi-Fi に接続している場合は、同じタブの<b>ローカル Wi-Fi 予備ページ</b>を開いてこの PC の <code>/app/faces/enroll.html</code>（単体時は <code>/enroll</code>）を利用できます。</p>
     <p><b>会場 Wi-Fi からの登録に戻す</b></p>
-    <ol style="padding-inline-start: 1.5em">
+    <ol style="padding-inline-start: 2.25em">
       <li>Apps Script のプロパティ <code>INTAKE_PAUSED</code> を <code>true</code> に設定し、新規の参加者には<b>ローカル Wi-Fi 予備ページ</b>を案内します。</li>
-      <li>非公開のスプレッドシートで <code>FaceEnrollQueue</code> タブを開きます。同期待ちの行がなく、写真ファイルを示す <code>Drive file</code> 列が空になるまで Faces の監視を続けます。</li>
+      <li>非公開のスプレッドシートで <code>FaceEnrollQueue</code> タブを開きます。同期待ちの行がなく、写真ファイルを示す <code>Drive file</code> 列が空になるまで MICE Hub（単体動作時は Faces ウォッチャー）を起動したままにします。</li>
       <li><code>.local/faces_enroll_cloud.json</code> の <code>on</code> を <code>false</code> にして、メインの QR コードを会場 Wi-Fi 用に戻します。</li>
     </ol>
     <p>Google スプレッドシートとドライブに自動でコピーを残すには、<code>apps/faces/enroll_backup_script.gs</code> を別のウェブアプリとしてデプロイします。次に Faces ページの<b>顔を登録する</b>タブを開き、ウェブアプリのアドレスとシークレットを貼り付け、<b>Google スプレッドシートとドライブにコピーを残す</b>にチェックを入れて<b>コピー設定を保存</b>を押します（ログインが必要です）。設定は<b>Google スプレッドシートとドライブへコピー</b>の下の<b>Google ウェブアプリのアドレスとシークレット</b>を開き、アドレスと<b>シークレット</b>を入力します。</p>

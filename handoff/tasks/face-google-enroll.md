@@ -4,7 +4,7 @@ Owner: codex
 ETA: unknown
 Left: Refresh the independent visual review, run changed QC, open the draft, and verify GitHub gates and live enrollment
 ETA-why: AI Watch review capacity and authenticated Google deployment time are unknown
-Last commit: 5e9c18c9
+Last commit: e6dad897
 Queue-reason: wake
 Priority: urgent
 Updated: 2026-12-28 05:02 +0700
@@ -46,7 +46,7 @@ Baseline: c74604e7
 | File | Change | State | Verification | Commit |
 | --- | --- | --- | --- | --- |
 | `apps/faces/README.md` | Primary Google deployment, settings and rollback docs | modified | check_docs green | 5e9c18c9 |
-| `apps/faces/enroll.html` | Shared Google and local 4-lang UI + non-error queue states | modified | agent-browser 390/1280 + web_look green | e876bc49 |
+| `apps/faces/enroll.html` | Shared Google and local 4-lang UI + non-error queue states | modified | agent-browser 390/1280 + web_look green | e6dad897 |
 | `apps/faces/enroll.py` | Deterministic participant_id & PDPA recovery + full-DB alias check | modified | check_face_enroll + sabotage 3/3 | 5e9c18c9 |
 | `apps/faces/enroll_cloud.py` | Outbound queue worker and private `.local` settings | added | check_face_enroll + sabotage 3/3 | 6a0940d7 |
 | `apps/faces/enroll_google_script.gs` | Anonymous intake, private Sheet/Drive lease queue | added | Node V8 check_face_enroll + sabotage | 5e9c18c9 |
@@ -57,7 +57,7 @@ Baseline: c74604e7
 | `apps/faces/index.html` | Primary Google QR and collapsible Local Wi-Fi fallback | modified | agent-browser 390/1280 + web_look green | e876bc49 |
 | `apps/faces/lang/en.json` | English strings for Google primary QR and local fallback | modified | check_language + check_designer_first | e876bc49 |
 | `apps/faces/lang/ja.json` | Japanese strings for Google primary QR and local fallback | modified | check_language green | e876bc49 |
-| `apps/faces/lang/th.json` | Thai strings for Google primary QR and local fallback | modified | check_language + web_look green | e876bc49 |
+| `apps/faces/lang/th.json` | Thai strings for Google primary QR and local fallback | modified | check_language + web_look green | e6dad897 |
 | `apps/faces/lang/zh.json` | Chinese strings for Google primary QR and local fallback | modified | check_language green | e876bc49 |
 | `apps/faces/service.py` | Start CloudEnrollment in both modes + `/enroll/link` | modified | check_face_enroll subprocess green | e876bc49 |
 | `docs/CHANGELOG.md` | Generated changelog | modified | changelog.py check green | uncommitted |
@@ -101,6 +101,9 @@ Baseline: c74604e7
 - 05:05 +0700: the QR 503s came from the disabled watcher (`/backup`, `/log-store`, `/keep`, `/rules`, `/state`); the enrollment link returned successfully. A no-camera watcher fixture cleared the QR console errors. All 12 refreshed screenshots passed console/overflow checks. The 390 px Simplified Chinese Help reached CLS 0.268 and 0.192 on subsequent runs. The larger observed shift moved shared Help navigation and MAIN. Compare baseline and updated files on the same fixture before attributing it. Logs: `.local/ai-scratch/wait_for_czka6j_j.log` and `wait_for_7gou3qqj.log`.
 - 05:09 +0700: three alternating 390 px baseline/updated Chinese Help pairs all measured CLS 0.192, with identical shift values and source nodes. Cold cache, 80 ms latency and 750/250 kB/s, no scroll until after collecting shifts. The shared navigation shift predates this change. Evidence: `.local/ai-scratch/wait_for_tpe66opb.log`.
 - The follow-up visual review repeated the ambiguous Thai group label. Restored the representative wording in both the initial HTML and Thai translation. Named the private spreadsheet and queue tab in every language, matched the Japanese fallback link label and indented the ordered rollback steps. The venue supplies Wi-Fi details outside the form; no SSID is available in the Hub configuration. Evidence: `.local/ai-scratch/wait_for_qynj182m.log`.
+
+- Latest visual proof captured all 12 guest, QR, and Help views without overflow or console errors. The independent review still found the rollback watcher reference unclear and the steps too close to the card edge. Named MICE Hub and its standalone alternative, improved indentation, and kept Wi-Fi together in the Chinese step. Retained the guest register button so an attempted submission identifies the missing photo or consent, and kept the two QR panels in a single scan order. Private evidence: `.local/ai-scratch/wait_for_62zw4frp.log` and `.local/ai-scratch/wait_for_w76yb9p3.log`.
+- Created a separate Google Apps Script project (MICE FaceReg Public Check-in), private Sheet (MICE FaceReg Check-in Queue), and dedicated Drive folder (MICE FaceReg Check-in Photos). Confirmed the files appeared and the Sheet showed Private to only me. The original backup deployment was inspected only. Queue code, private settings, Drive sharing verification, and anonymous deployment remain pending.
 
 ## Acceptance
 Public Google /exec renders all four languages in a clean anonymous session and completes a synthetic consented registration. With MICE temporarily unavailable the Google registration queues, then reaches FaceReg once when MICE returns. The current MICE path and Google backup still work. Verify negative tests for missing consent, malformed/oversized input, and private Sheet/Drive. Verify merged PR and deployed version.
