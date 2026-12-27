@@ -1,15 +1,15 @@
 # A missed finish time is challenged by another AI
 
 <!-- header lines are written by the program (new / claim / renew / sync); add no other line or field here -->
-Owner: claude:rules
+Owner:
 ETA: 2026-12-27 16:30
 Tier: hard
 Kind: rules
 Conversation: d3d82823
-Lease-until: 2026-12-27 17:01 +0700
+Lease-until:
 Status: doing
 Waiting-for:
-Updated: 2026-12-27 15:02 +0700
+Updated: 2026-12-27 15:33 +0700
 Branch: claude/eta-challenge-1227
 Last commit: -
 Plan: -
