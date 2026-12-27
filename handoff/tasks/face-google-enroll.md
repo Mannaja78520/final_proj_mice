@@ -1,13 +1,13 @@
 # Deploy four-language FaceReg enrollment to Google
 
-Owner: gemini
+Owner: codex
 Last commit: fccbf536
-Queue-reason: escalate
+Queue-reason: failover
 Priority: urgent
-Updated: 2026-12-28 01:11 +0700
+Updated: 2026-12-28 01:21 +0700
 Queue: auto
-Conversation: auto-20261228011104
-Lease-until: 2026-12-28 01:56 +0700
+Conversation: auto-20261228012110
+Lease-until: 2026-12-28 02:06 +0700
 Status: doing
 Waiting-for:
 Branch: claude/face-google-enroll
