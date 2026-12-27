@@ -2,16 +2,19 @@
 
 <!-- header lines are written by the program (new / claim / renew / sync); add no other line or field here -->
 Owner: codex
+ETA: unknown
+Left: Verify observed quota, choose fix, run regression and QC, then hand draft to AI Watch
+ETA-why: Scheduling fallback needs review; no comparable CI and independent-review timing yet
 Queue: auto
-Tier: hard
+Tier: architect
 Kind: project
 Conversation: send-20261227182534
-Lease-until: 2026-12-27 19:10 +0700
+Lease-until: 2026-12-27 19:12 +0700
 Status: doing
 Waiting-for:
-Updated: 2026-12-27 18:25 +0700
+Updated: 2026-12-27 18:29 +0700
 Branch: claude/quota-estimate-1227
-Last commit: -
+Last commit: 73b66a33
 Plan: -
 
 ## Goal
@@ -21,32 +24,35 @@ AI Watch must not wait forever: PR 744 sat about 15 h because a usual hard round
 - 2026-12-27, user (project thread): asked whether work splitting and Claude hooks are working well. 2026-12-27, project coordinator (not the user): hand both fixes found by that check to Codex.
 - Acceptance: cause proven from real rows (not guessed); an estimate above a full window can no longer block dispatch silently; regression check fails without the fix; changelog entry; local --changed QC green.
 - Base on origin/main. Do NOT wait for PR 744 (it is the task this bug blocks) and do not edit its branch or worktree.
+- 2026-12-27, current user dispatch: leave this PR draft with `auto-merge`; AI Watch owns independent review and readiness. Keep provider controls, limits, leases and explicit pauses intact.
 
 ## Doing now
-Not started.
+Hard diagnosis. Compare the exact historical numerator, calibration denominator and available windows. Challenge a numerator-only cache discount because the denominator counts the same raw tokens. Get a narrow advisor assessment before choosing the scheduling change. Then add an isolated regression, verify its failure on the original code, run changed QC and open the draft PR.
 
 ## File status
 <!-- written by tools/handoff.py sync; you write only the Change and Verification cells -->
-Baseline: <starting SHA; reconcile owned commits, working diff and untracked files>
+Baseline: `bd34f704` (fetched origin/main); task branch started at `73b66a33`, matching origin. No other worktree changes.
 
 | File | Change | State | Verification | Commit |
 | --- | --- | --- | --- | --- |
-| `<repo/relative/path>` | <short change> | pending | not run | uncommitted |
-
-<One latest row per owned source/generated/test/config/doc file, including additions,
-deletions and renames. Use exact paths; link evidence and label quick/full or
-simulated/hardware. Do not attribute other owners' edits. No edits: say so.
-For this handoff file itself, Commit may be `this checkpoint`.>
+| `handoff/tasks/quota-estimate-1227.md` | Plan and replay evidence | done | Live lease and remote compared | this checkpoint |
 
 ## Facts found
 - AI Watch log 2026-12-27 17:34-18:20: WAIT_QUOTA quota-early-reset needs codex 73.7-128.2% of 5h.
 - Unproven guess: cached input tokens are counted at full weight (.local/ai_watch/token_usage.jsonl, calibration.json). Prove or reject it first.
+- 18:28 +0700, replay from the main worktree's ignored AI Watch files: three reported Codex hard rounds are 1,104,524, 7,259,481 and 19,566,987 raw tokens. `round_tokens` picks the largest as p75. Its 2,707-second row has no recorded exit code and contains 164,835 new, 19,356,018 cached and 46,134 output tokens. The input file stopped changing at 03:04, before the 17:34–18:25 estimate jumps.
+- Saved fit at 18:25:13 +0700: 152,654 raw tokens/1% (5h, 94 samples) and 215,355/1% (week, 14 samples). Replayed 128.179% and 90.859%. The live 18:20:55 event logged 128.2% in 5h, then 18:25:13 logged 129.8%; exact earlier fits were overwritten. Both numerator and calibration count cache reads as raw tokens. Variation during this interval comes from the calibration fit, with cache-heavy sparse round history setting the numerator.
+- `share.fits` already permits an oversized round in a window with at least 90% left. A 5h reset still cannot clear a near-whole-week estimate with under 90% left in that independent bucket. Need assess the permissible and useful fallback before changing dispatch.
+- Skills used: `mice-debugging`, `mice-contract-check`, `mice-verification`, `token-thrift`. Reviewed the hard-work design questions against the existing task requirements and QC pack.
 
 ## Done
-- <what landed, with PR or commit and how it was verified>
+- Source lookup and real-row replay. Rules generation check passed. Plan registered in the system STATE block.
 
 ## Next
-1. Reproduce the estimate for quota-early-reset from .local/ai_watch data and find which term inflates it.
+1. Verify the quota buckets at the observed waits and consult an eligible advisor on bounded dispatch versus a distinct reassessment state.
 
 ## Blocked
 - nothing
+
+## Tried
+- Tried 2026-12-27 18:29:25 codex (hard): Read required elapsed_seconds in the replay of every historical usage row - failed: Older unreported rows have no elapsed_seconds; optional field extraction recovered the replay
