@@ -13,9 +13,9 @@ Conversation: auto-20261227185525
 Lease-until: 2026-12-27 19:51 +0700
 Status: doing
 Waiting-for:
-Updated: 2026-12-27 19:12 +0700
+Updated: 2026-12-27 19:20 +0700
 Branch: claude/greet-kha-lines-1227
-Last commit: 8348e2c2
+Last commit: 93882d4c
 Plan: -
 
 ## Goal
@@ -59,21 +59,21 @@ Baseline: 08ba37cf
 | `apps/faces/lang/th.json` | - | modified | not run | 6faa5bfb |
 | `apps/faces/lang/zh.json` | - | modified | not run | 6faa5bfb |
 | `apps/faces/rules.json` | - | modified | not run | 6faa5bfb |
-| `apps/faces/rules.py` | - | modified | not run | 6faa5bfb |
+| `apps/faces/rules.py` | - | modified | not run | uncommitted |
 | `apps/voice/answerer.py` | - | modified | not run | 6faa5bfb |
 | `apps/voice/speaker.py` | - | modified | not run | 6faa5bfb |
-| `config/voice.json` | - | modified | not run | 6faa5bfb |
-| `docs/CHANGELOG.md` | - | modified | not run | uncommitted |
-| `docs/changelog/entries/2026-12-27-greet-kha-1227.md` | - | added | not run | uncommitted |
+| `config/voice.json` | - | modified | not run | uncommitted |
+| `docs/CHANGELOG.md` | - | modified | not run | d55dd48b |
+| `docs/changelog/entries/2026-12-27-greet-kha-1227.md` | - | added | not run | 93882d4c |
 | `docs/changelog/looks/greet-kha-lines-1227.json` | - | added | not run | uncommitted |
-| `docs/experiments/experiment-records.md` | - | modified | not run | uncommitted |
-| `docs/friend/reconize_help_package/help/en.html` | - | modified | not run | uncommitted |
-| `docs/friend/reconize_help_package/help/ja.html` | - | modified | not run | uncommitted |
-| `docs/friend/reconize_help_package/help/th.html` | - | modified | not run | uncommitted |
-| `docs/friend/reconize_help_package/help/zh.html` | - | modified | not run | uncommitted |
-| `docs/systems/app-faces.md` | - | modified | not run | uncommitted |
-| `qc/checks/check_faces_greet.py` | - | modified | not run | 6faa5bfb |
-| `qc/checks/check_voice_intents.py` | - | modified | not run | 6faa5bfb |
+| `docs/experiments/experiment-records.md` | - | modified | not run | d55dd48b |
+| `docs/friend/reconize_help_package/help/en.html` | - | modified | not run | d55dd48b |
+| `docs/friend/reconize_help_package/help/ja.html` | - | modified | not run | d55dd48b |
+| `docs/friend/reconize_help_package/help/th.html` | - | modified | not run | d55dd48b |
+| `docs/friend/reconize_help_package/help/zh.html` | - | modified | not run | d55dd48b |
+| `docs/systems/app-faces.md` | - | modified | not run | d55dd48b |
+| `qc/checks/check_faces_greet.py` | - | modified | not run | uncommitted |
+| `qc/checks/check_voice_intents.py` | - | modified | not run | uncommitted |
 
 <One latest row per owned source/generated/test/config/doc file, including additions,
 deletions and renames. Use exact paths; link evidence and label quick/full or
@@ -100,7 +100,14 @@ For this handoff file itself, Commit may be `this checkpoint`.>
 ## Next
 1. Finish `python qc/run_qc.py --changed --quiet`.
 2. Commit owned files only (skip the 5 CRLF-only dirty web files), push `claude/greet-kha-lines-1227`, open PR with `Not run:` line and label `auto-merge`.
-3. Follow PR through CI and merge. Then fast-forward main checkout (others own its dirty `config/gacha.json`), restart face watcher (port 8769) and voice helper, rebuild MiceHub.exe if needed, send user samples.
+3. Follow PR through CI and merge. Before fast-forwarding the main checkout, compare its live `apps/faces/rules.json` against old defaults and preserve the greeting switch, camera roles, and custom wording (others also own its dirty `config/gacha.json`). Then restart face watcher (port 8769) and voice helper, rebuild MiceHub.exe if needed, send user samples.
 
 ## Blocked
 - None for PR delivery (changed QC running).
+
+## Plan review
+- Round 1, codex: CHANGES
+  - After Save, `R` is replaced, but the shared greeting textareas still write to the old wording objects. A second Save can silently drop edits. Test Save → edit → Save → reload. `apps/faces/index.html:537,859`
+  - The watcher saves live settings into the same `rules.json` this release changes. Before fast-forwarding, compare the live file with the old defaults and preserve the greeting switch, camera roles, and custom wording. `apps/faces/service.py:1008`
+  - The shared Voice rule changes the statement `มีอยู่บ้างครับ` to `มีอยู่บ้างคะ` because `บ้าง` is treated as a question marker. Add a statement regression and assert the exact output of each shipped greeting. `config/voice.json:125`, `apps/voice/speaker.py:78`, `qc/checks/check_voice_intents.py:303`
+  - A busy skip still advances `last_line`. With two choices, the rig can queue A, skip B, then queue A again. Add a queued → skipped → queued regression. `apps/faces/rules.py:247–279`

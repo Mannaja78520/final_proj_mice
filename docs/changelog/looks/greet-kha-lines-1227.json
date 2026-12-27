@@ -1,11 +1,11 @@
 {
- "taken": "2026-12-27T19:03:54+07:00",
+ "taken": "2026-12-27T19:19:20+07:00",
  "screens": {
   "apps/faces/help/en.html": "4a86a73586686572",
   "apps/faces/help/ja.html": "8a04d9f4dced543e",
   "apps/faces/help/th.html": "89f33353fd52bac3",
   "apps/faces/help/zh.html": "7afb6a792eed8fd6",
-  "apps/faces/index.html": "5bcf97a2ddbca70c"
+  "apps/faces/index.html": "dd168e86f347a953"
  },
  "shots": [
   {
@@ -107,23 +107,30 @@
   "p5-phone.png: The Chinese Help overview and step-by-step screenshots show broken-image icons and fallback text. The same problem appears in p5-desk.png.": "Pre-existing/proxy path: our local stub served apps/faces/help/zh.html raw at /app/faces/help/ without the hub Help viewer image base; this branch only added one text line and changed no image paths.",
   "p1-phone.png: The Thai settings mix in English labels such as “Speaker,” “Celebrations,” and “Add a celebration.” The dropdown near the bottom also shows its empty state in English. The same mix appears in p1-desk.png.": "Pre-existing outside this change: Speaker, Celebrations, Add a celebration and the empty dropdown lacked Thai entries before this branch; this branch added all 4-language entries for its new text and leaves the older translation pass for its own task.",
   "p1-phone.png: “seconds” wraps onto a line by itself at the left edge, away from the 60 field it belongs to.": "Pre-existing outside this change: the cooldown 'seconds' label wrapping belongs to the unchanged input row above the greeting textareas; leaves it for its own layout task.",
-  "p3-phone.png: The main heading splits the Japanese word “あいさつ,” leaving “さつ” alone on the second line.": "Pre-existing outside this change: the Japanese Help main heading wraps on 390px in unchanged text; this branch only added one sentence in step 2 and leaves Help typography for its own task."
+  "p3-phone.png: The main heading splits the Japanese word “あいさつ,” leaving “さつ” alone on the second line.": "Pre-existing outside this change: the Japanese Help main heading wraps on 390px in unchanged text; this branch only added one sentence in step 2 and leaves Help typography for its own task.",
+  "p2-phone.png: The English Help overview and every visible walkthrough image show broken-image icons on both phone and desktop.": "Pre-existing/proxy path: local stub served apps/faces/help/en.html raw at /app/faces/help/ without the hub Help viewer image base; this branch only added one text line and changed no image paths.",
+  "p3-phone.png: The Japanese Help overview and every visible walkthrough image show broken-image icons on both phone and desktop.": "Pre-existing/proxy path: local stub served apps/faces/help/ja.html raw at /app/faces/help/ without the hub Help viewer image base; this branch only added one text line and changed no image paths.",
+  "p4-phone.png: The Thai Help overview and every visible walkthrough image show broken-image icons on both phone and desktop.": "Pre-existing/proxy path: local stub served apps/faces/help/th.html raw at /app/faces/help/ without the hub Help viewer image base; this branch only added one text line and changed no image paths.",
+  "p5-phone.png: The Chinese Help overview and every visible walkthrough image show broken-image icons on both phone and desktop.": "Pre-existing/proxy path: local stub served apps/faces/help/zh.html raw at /app/faces/help/ without the hub Help viewer image base; this branch only added one text line and changed no image paths.",
+  "p1-phone.png: The Thai settings switch to English for “Speaker,” “minutes,” “seconds,” “Celebrations,” and “Add a celebration.” The same mix appears on desktop.": "Pre-existing outside this change: Speaker, minutes, seconds, Celebrations and Add a celebration lacked Thai entries before this branch; this branch added 4-language entries for its new text and leaves the older translation pass for its own task.",
+  "p1-phone.png: In the timing rule for unfamiliar people, “seconds” sits alone on the next line, separated from the “60” field.": "Pre-existing outside this change: the cooldown 'seconds' label wrapping belongs to the unchanged input row above the greeting textareas; leaves it for its own layout task.",
+  "p1-desk.png: The dropdown for personal titles displays “nobody it knows has been seen yet” as a selectable-looking value. The same message appears on phone.": "Pre-existing outside this change: the personal-titles empty dropdown belongs to unchanged code below the greeting editor; leaves it for its own UX task."
  },
  "look": {
   "by": "codex",
   "author": "gemini",
   "verdict": "FIX",
   "notes": [
-   "p2-phone.png: The English Help overview and step-by-step screenshots show broken-image icons and fallback text. The same problem appears in p2-desk.png.",
-   "p3-phone.png: The Japanese Help overview and step-by-step screenshots show broken-image icons and fallback text. The same problem appears in p3-desk.png.",
-   "p4-phone.png: The Thai Help overview and step-by-step screenshots show broken-image icons and fallback text. The same problem appears in p4-desk.png.",
-   "p5-phone.png: The Chinese Help overview and step-by-step screenshots show broken-image icons and fallback text. The same problem appears in p5-desk.png.",
-   "p1-phone.png: The Thai settings mix in English labels such as “Speaker,” “Celebrations,” and “Add a celebration.” The dropdown near the bottom also shows its empty state in English. The same mix appears in p1-desk.png.",
-   "p1-phone.png: “seconds” wraps onto a line by itself at the left edge, away from the 60 field it belongs to.",
-   "p3-phone.png: The main heading splits the Japanese word “あいさつ,” leaving “さつ” alone on the second line."
+   "p2-phone.png: The English Help overview and every visible walkthrough image show broken-image icons on both phone and desktop.",
+   "p3-phone.png: The Japanese Help overview and every visible walkthrough image show broken-image icons on both phone and desktop.",
+   "p4-phone.png: The Thai Help overview and every visible walkthrough image show broken-image icons on both phone and desktop.",
+   "p5-phone.png: The Chinese Help overview and every visible walkthrough image show broken-image icons on both phone and desktop.",
+   "p1-phone.png: The Thai settings switch to English for “Speaker,” “minutes,” “seconds,” “Celebrations,” and “Add a celebration.” The same mix appears on desktop.",
+   "p1-phone.png: In the timing rule for unfamiliar people, “seconds” sits alone on the next line, separated from the “60” field.",
+   "p1-desk.png: The dropdown for personal titles displays “nobody it knows has been seen yet” as a selectable-looking value. The same message appears on phone."
   ],
   "shots": "7d99b1f5be5bc741",
-  "at": "2026-12-27T19:05:14+07:00"
+  "at": "2026-12-27T19:20:08+07:00"
  },
- "rounds": 1
+ "rounds": 2
 }

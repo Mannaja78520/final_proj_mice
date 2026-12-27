@@ -129,6 +129,19 @@ def run(t):
     t.ok(all(a != b for a, b in zip(got, got[1:])) and set(got) == {"a", "b", "c"},
          "every line gets its turn and none is said twice running", got)
     t.eq([pick(["a"]), pick(["a"])], ["a", "a"], "a single line is simply said again")
+    # Busy skip must not advance last_line (queued A -> skipped B -> queued must be B, not A).
+    with tempfile.TemporaryDirectory() as td:
+        rp = Path(td) / "rules.json"
+        two = json.loads(json.dumps(rules))
+        two["wording"]["entry"]["known"] = "Line A\nLine B"
+        rp.write_text(json.dumps(two), encoding="utf-8")
+        states = iter(["queued", "skipped", "queued"])
+        sent = []
+        gr = R.Greeter(rules_path=rp, post=lambda g: (sent.append(g["text"]), (next(states), "test"))[1])
+        gr.consider(ev("Ann", "P1"), now)
+        gr.consider(ev("Bob", "P2"), now + 1)
+        gr.consider(ev("Cid", "P3"), now + 2)
+        t.ok(sent[0] != sent[2], "a skipped busy greeting does not let the next queued greeting repeat", sent)
 
     # ---- cooldown per person, across cameras ---------------------------
     m = mem()

@@ -857,6 +857,7 @@ class FacesApp extends MICE.App {
     if (got.need_login) return rSay("Sign in on the hub page first: changing what the rig says to guests needs it.", "warn");
     if (!got.ok) return rSay("Not saved: " + (got.error || "the face helper refused it."), "err", got.detail);
     R = got.rules || R;
+    drawRules(window._camsSeen || []);
     rSay("Saved. The next person the rig sees gets these words.", "ok");
   }
 }

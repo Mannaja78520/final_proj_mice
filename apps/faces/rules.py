@@ -244,18 +244,24 @@ class Greeter:
             return "failed", "the hub is not answering (%s)" % e
         return got.get("state") or "failed", got.get("why") or got.get("error") or ""
 
-    def _choose(self, lines):
+    def _choose(self, lines, remember=True):
         """Any of the lines, but not the one picked last time."""
-        self.last_line = random.choice([x for x in lines if x != self.last_line] or lines)
-        return self.last_line
+        line = random.choice([x for x in lines if x != self.last_line] or lines)
+        if remember:
+            self.last_line = line
+        return line
 
     def consider(self, event, now=None):
         """Greet this arrival if the rules say so. Returns what happened."""
         now = time.time() if now is None else now
         rules, why = load(self.rules_path)
         self.error = why
+        picked = []
         with self.lock:
-            greeting, said = decide(event, rules, self.memory, now, self._choose)
+            greeting, said = decide(
+                event, rules, self.memory, now,
+                lambda lines: picked.append(self._choose(lines, remember=False)) or picked[-1],
+            )
             if greeting:
                 key = str(event.get("id") or event.get("who") or "")
                 known = bool(event.get("known") and event.get("who"))
@@ -269,6 +275,8 @@ class Greeter:
         state, why = self.post(greeting)
         with self.lock:
             if state == "queued":
+                if picked:
+                    self.last_line = picked[0]
                 if known:
                     self.memory["today"][key] = datetime.fromtimestamp(now).date().isoformat()
             elif self.memory[slot[0]].get(slot[1]) == now:
