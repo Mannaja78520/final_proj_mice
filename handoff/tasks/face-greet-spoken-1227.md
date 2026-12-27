@@ -8,9 +8,9 @@ Conversation: 133a4de0
 Lease-until: 2026-12-27 17:45 +0700
 Status: doing
 Waiting-for:
-Updated: 2026-12-27 17:00 +0700
+Updated: 2026-12-27 17:21 +0700
 Branch: claude/face-greet-spoken-1227
-Last commit: -
+Last commit: 78f74c6f
 Plan: -
 
 ## Goal
@@ -35,25 +35,31 @@ Cross-app reason: the greeting words are in the faces app and say ครับ, 
 
 ## File status
 <!-- written by tools/handoff.py sync; you write only the Change and Verification cells -->
-Baseline: <starting SHA; reconcile owned commits, working diff and untracked files>
+Baseline: 80f3e7c4
 
 | File | Change | State | Verification | Commit |
 | --- | --- | --- | --- | --- |
-| `<repo/relative/path>` | <short change> | pending | not run | uncommitted |
-
-<One latest row per owned source/generated/test/config/doc file, including additions,
-deletions and renames. Use exact paths; link evidence and label quick/full or
-simulated/hardware. Do not attribute other owners' edits. No edits: say so.
-For this handoff file itself, Commit may be `this checkpoint`.>
+| `apps/faces/rules.json` | greeting lines in everyday speech | modified | changed QC, 3573 passed | 78f74c6f |
+| `apps/voice/service.py` | agree finds the language, passes the name on | modified | changed QC, 3573 passed | 78f74c6f |
+| `apps/voice/speaker.py` | the name is never changed; new cache name | modified | changed QC, 3573 passed | 78f74c6f |
+| `apps/voice/tts_omni/server.py` | say_name: the name is written ไมซ์ส์ | modified | changed QC, 3573 passed | 78f74c6f |
+| `docs/CHANGELOG.md` | built | modified | changed QC, 3573 passed | 78f74c6f |
+| `docs/changelog/entries/2026-12-27-face-greet-spoken.md` | new entry | added | changed QC, 3573 passed | 78f74c6f |
+| `docs/experiments/experiment-records.md` | name rounds 1-4 | modified | changed QC, 3573 passed | 78f74c6f |
+| `main_python/hub_speak.py` | agree for camera lines only | modified | changed QC, 3573 passed | 78f74c6f |
+| `qc/checks/check_speak.py` | agree sent for faces only | modified | changed QC, 3573 passed | 78f74c6f |
+| `qc/checks/check_voice_people.py` | คุณจ้า and say_name | modified | changed QC, 3573 passed | 78f74c6f |
 
 ## Facts found
-- <file:line - what it does / why it matters; so the next AI does not read it again>
+- `apps/voice/speaker.py` `clip_stamp`: raise `say` there when the OmniVoice helper's text fixes change, or old cached lines are replayed.
+- `answer.askWords` in the voice config makes หรอครับ become หรอคะ, not หรอค่ะ.
+- `check_faces_count` crashed once with WinError 10053 in a changed QC run at 17:09, then passed 3 of 3 alone and in the next changed run. Cause not known.
 
 ## Done
-- <what landed, with PR or commit and how it was verified>
+- Code, tests, change log and records; changed QC 3573 passed, 1 failed only because the new change-log entry was not yet in git.
 
 ## Next
-1. <the next concrete step, with the command if there is one>
+1. After the merge: pull main on the laptop, say one greeting with a name and one answer through the Hub.
 
 ## Blocked
-- <what it waits on: robot, user account, a person, a decision; or "nothing">
+- nothing
