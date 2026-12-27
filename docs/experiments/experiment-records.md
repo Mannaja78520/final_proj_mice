@@ -4762,6 +4762,7 @@ Facts: 10 statements true at the end of the summarised part (finished items, ope
 - Round 3, 132 clips, 11 spellings, 2 lines, 6 seeds, hiss of 40 ms or more: มายซ์, มายส์, ไมส์ 0/12, ไมซ์ 1/12, ไมซ 6/12, mysse 6/12, MICE, Mice, มายซ์ส, ไมซ์ส์ 7/12, มายสึ 12/12. Not used: มายสึ (heard as an extra syllable) and ไมซ (heard as ไมโซ or ไม่ซอ). ไมซ์ส์ was read back right 10/12.
 - Round 4, 48 clips, ไมซ์ส์ in the round 2 sentences: 39/48 (6/12, 10/12, 11/12, 12/12 by sentence; with spaces 21/24, without 18/24).
 - Verdict: the OmniVoice helper now writes ไมซ์ส์ (say_name). The weak place left is "น้อง … อยู่ตรงนี้", 6/12. The other feeling voice keeps มายซ์ (right 3/3 on 2026-12-25) and was not tried with the new spelling.
+- Live try on the laptop after the merge (17:42, rebuilt MiceHub.exe, cameras kept off): two camera-style greetings and one line with the name went through the Hub queue and ended done (9.3 s for the first line while the model loaded, then 2.6 and 3.6 s with the playing time). The voice helper alone: 0.48-1.12 s for a new line, 0.03-0.04 s for a repeated one. Four of four lines read back right, ครับ became ค่ะ / คะ, the visitor name จ้า stayed.
 - Not run: a person listening, a room speaker.
 - Files: `.local/voice_samples/wording-1227/real/` (not in git).
 

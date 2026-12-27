@@ -17,6 +17,9 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Method:* changed one thing at a time (steps, speed, commas, guidance, reference clip) on the same four lines and measured how much the pitch moves. Records only; the voice on the robot is not changed yet.
   - *Numbers:* pitch spread 2.1-2.4 semitones whatever the settings, 2.6-2.9 with a livelier synthetic reference clip; see docs/experiments/experiment-records.md (2026-12-27). Not proven by ear yet.
   - *By:* 2026-12-27 13:26 claude - Measured why the default Thai voice sounds flat
+- Recorded the live try of the new greetings through the Hub — `voice`
+  - *Numbers:* 4 of 4 lines read back right; a new line takes 0.48-1.12 s, a repeated one 0.03-0.04 s (docs/experiments/experiment-records.md, 2026-12-27).
+  - *By:* 2026-12-27 17:45 claude - Recorded the live try of the new greetings through the Hub
 - The other repos get the new finish time rule too — `tools`
   - *Problem:* The short rules for the friend repos and Prasan still asked for a clock range and no reason, against the new rule of the main repo.
   - *Method:* Both texts now ask for what is left, why, and one tight time (30 minutes at most).
