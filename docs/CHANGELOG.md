@@ -56,6 +56,10 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Method:* When `cwd` is not a git repo, check the main checkout (`mice_system`/`final_proj_mice` or `end_guard.py`'s own checkout if directly under `cwd`) and any `.staging` worktree referenced in the current turn of `transcript_path`, while leaving friend repos ignored and asking once per commit head.
   - *Numbers:* -
   - *By:* 2026-12-27 18:36 gemini - Stop hook warns about unpushed commits from parent folder
+- AI Watch bases quota estimates on rounds from distinct tasks — `tools`
+  - *Problem:* Several rounds of one task could produce an estimate large enough to keep other work queued across quota resets.
+  - *Method:* Estimate from at least three distinct tasks and flag forecasts that exceed a full quota window. When no eligible provider fits, report which windows are holding up a tracked task or its independent review.
+  - *By:* 2026-12-27 18:38 codex - AI Watch bases quota estimates on rounds from distinct tasks
 - AIs may push to the friend repos again — `tools`
   - *Problem:* The guard refused (Codex) or asked about (Claude, Gemini) every push to a friend's repo, against the user's standing approval of 2026-12-04.
   - *Method:* A plain push passes for every AI. A push that rewrites or deletes a branch there, and a merge there, still ask the person.

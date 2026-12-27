@@ -7,13 +7,14 @@ LeaseDispatcher.auto_dispatch) claims the next unclaimed task from the board, re
 `Tier:` line (simple|hard, config/ai_agents.json default_tier), and starts a fresh lean
 session through the vendor dispatcher with --tier. A per-AI max_parallel cap holds;
 DONE tasks and tasks under another AI's live lease are never started.
-Fakes only: clock, ping state, Popen, git, pid liveness. No AI is called.
+Fakes only: clock, ping state, Popen, git, pid liveness, PC-wide Codex slot. No AI is called.
 """
 import datetime as dt
 import json
 import sys
 import tempfile
 from pathlib import Path
+from unittest.mock import patch
 
 import qc as F
 
@@ -39,7 +40,9 @@ class Proc:
         self.pid = Proc.n
 
 
-def run(t):
+@patch("limitwatch.lease_dispatch.heavy_busy", return_value=False)
+def run(t, _machine_slot):
+    # Managed QC can hold the actual slot. This fixture models capacity from its own jobs and leases.
     from limitwatch.agents import AgentRegistry
     from limitwatch.lease_dispatch import LeaseDispatcher
     from limitwatch.pinger import AgentPinger
