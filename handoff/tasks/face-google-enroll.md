@@ -2,15 +2,15 @@
 
 Owner: codex
 ETA: unknown
-Left: Complete changed QC, open the draft, and verify GitHub gates and live enrollment
+Left: Open the draft, follow AI Watch review and GitHub checks, and verify live Google enrollment
 ETA-why: AI Watch review capacity and authenticated Google deployment time are unknown
-Last commit: b3fc62a9
+Last commit: 35c5a08f
 Queue-reason: wake
 Priority: urgent
-Updated: 2026-12-28 05:24 +0700
+Updated: 2026-12-28 05:38 +0700
 Queue: auto
 Conversation: auto-20261228042641
-Lease-until: 2026-12-28 06:09 +0700
+Lease-until: 2026-12-28 06:23 +0700
 Status: doing
 Waiting-for:
 Branch: claude/face-google-enroll
@@ -63,7 +63,7 @@ Baseline: c74604e7
 | `docs/CHANGELOG.md` | Generated changelog | modified | changelog.py check green | e6dad897 |
 | `docs/PLAN.html` | - | modified | not run | uncommitted |
 | `docs/changelog/entries/2026-12-28-face-google-enroll.md` | Changelog entry + Web skills & Web proof | added | changelog.py check green | e6dad897 |
-| `docs/changelog/looks/face-google-enroll.json` | Reviewed phone/desktop screenshots record | added | web_look.py status complete | uncommitted |
+| `docs/changelog/looks/face-google-enroll.json` | Reviewed phone/desktop screenshots record | added | web_look.py status complete | 35c5a08f |
 | `docs/friend/reconize_help_package/help/en.html` | Friend Help package parity | modified | synced with apps/faces/help/en.html | b3fc62a9 |
 | `docs/friend/reconize_help_package/help/ja.html` | Friend Help package parity | modified | synced with apps/faces/help/ja.html | b3fc62a9 |
 | `docs/friend/reconize_help_package/help/th.html` | Friend Help package parity | modified | synced with apps/faces/help/th.html | b3fc62a9 |
@@ -112,7 +112,9 @@ Baseline: c74604e7
 - Changed QC first pass had 2,002 passes and 2 failures in 176.7 s. The plan check requires the exact decision prefix without a list marker. The web check missed two loaded skills until the current worktree log included their canonical paths. Corrected the decision prefix and verified both skill names in tools/skill_use.py output. Evidence in .local/ai-scratch/wait_for_86lk0rzr.log. The combined run also printed an interpreter shutdown traceback; it reported only those two failing checks.
 
 - Changed QC second pass had 2,003 passes and one failure in 179.0 s. The web skill check passed. The plan check reads committed task files, so it could not see the worktree decision. Commit the corrected decision before running the scoped plan check. Evidence in `.local/ai-scratch/wait_for_gwzrppo7.log`.
-- Saved the updated `Code.gs` and the `enroll` HTML template in the separate Apps Script project. Private script properties and deployment still require verification.
+- Saved the updated `Code.gs` and the `enroll` HTML template in the separate Apps Script project. Verified that the four private script properties persisted after reopening Project Settings. Intake is paused. The deployment and Google account access await action-time confirmation.
+
+- 05:39 +0700: changed QC for `35c5a08f` passed 2,004 checks with zero failures in 173.7 s. The run also printed the earlier discovery-thread shutdown traceback and exited zero. The direct committed plan check passed. Evidence in `.local/ai-scratch/wait_for_bizk6tny.log`.
 
 ## Acceptance
 Public Google /exec renders all four languages in a clean anonymous session and completes a synthetic consented registration. With MICE temporarily unavailable the Google registration queues, then reaches FaceReg once when MICE returns. The current MICE path and Google backup still work. Verify negative tests for missing consent, malformed/oversized input, and private Sheet/Drive. Verify merged PR and deployed version.
