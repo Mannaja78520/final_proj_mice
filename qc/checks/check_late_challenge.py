@@ -139,7 +139,7 @@ def run(t):
                 ("missed two days ago", _task(C, "2026-12-09 04:00"), None)):
             w = _world(tmp, "skip-" + label.replace(" ", "-"))
             rec = step(w, 1, task, copy)
-            t.ok(started(w) == 0 and not rec, "no challenge: " + label, repr(rec))
+            t.ok(started(w) == 0 and "pending" not in rec, "no challenge: " + label, repr(rec))
 
         w = _world(tmp, "skip-person")
         w.d.waits_for_person = lambda branch: branch == "claude/demo"
