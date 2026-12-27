@@ -494,16 +494,40 @@ def _check_round_fits(t, now):
             for task in ("independent1", "independent2"):
                 f.write(json.dumps(dict(codex_rows[1], task=task)) + "\n")
         next_pass = now + dt.timedelta(seconds=1)
-        disp._is_ready = lambda agent, at, quotas=None: True
-        hard_job = {"task": "t2", "tier": "hard"}
+        tasks = root / "handoff" / "tasks"
+        tasks.mkdir(parents=True)
+        for name in ("t2", "t3"):
+            (tasks / (name + ".md")).write_text(
+                "# %s\n\nOwner: \nStatus: doing\nQueue: auto\nTier: hard\n\n## Next\n1. go\n" % name,
+                encoding="utf-8")
+        ready = {"codex"}
+        disp._is_ready = lambda agent, at, quotas=None: agent in ready
+        jobs = disp.state["auto_jobs"]
+        hard_job = {"task": "t2", "agent": "codex", "tier": "hard"}
+        jobs["t2"] = hard_job
+        quotas = {"codex": codex_quota}
         with patch("limitwatch.lease_dispatch.heavy_busy", return_value=False):
-            t.ok(not disp.completion._free("codex", hard_job, next_pass, {"codex": codex_quota}),
-                 "a supported estimate can still hold a follow-up after the short reset")
+            codex_quota.buckets[1].left_percent = 100.0
+            t.eq(disp.completion._start_next("t2", hard_job, "codex", next_pass, quotas, "RESEND"),
+                 [("resend", "t2", "codex", "hard")], "the near-full exception still starts a tracked round")
+            disp._procs.pop("t2", None)
+            jobs["t2"]["pid"] = None
+            codex_quota.buckets[1].left_percent = 89.0
+            ready.clear()
+            t.eq(disp.completion._start_next("t2", jobs["t2"], "codex",
+                 next_pass + dt.timedelta(seconds=1), quotas, "WAKE"), [],
+                 "a prior availability wait can precede a quota wait")
+            ready.add("codex")
+            for seconds in (2, 3):
+                t.eq(disp.completion._start_next("t2", jobs["t2"], "codex",
+                     next_pass + dt.timedelta(seconds=seconds), quotas, "WAKE"), [],
+                     "a supported estimate can still hold a follow-up after the short reset")
+            waits = [e for e in events if e.startswith("WAIT_QUOTA t2:")]
+            t.eq(len(waits), 1, "report the task's forecast wait once, even after an earlier advisory")
+            t.ok(bool(waits) and "week" in waits[0] and "89.0%" in waits[0] and "5h" not in waits[0],
+                 "the wait names the blocking weekly window, not the near-full short window")
         t.ok(any(e.startswith("QUOTA_ESTIMATE_OVERSIZED codex hard:") and "128.2% of 5h/90.9% of week" in e for e in events),
-             "a follow-up exposes the oversized forecast and both windows")
-        codex_quota.buckets[1].left_percent = 100.0
-        t.ok(disp.round_fits("codex", "hard", codex_quota, next_pass + dt.timedelta(seconds=1)),
-             "the near-full exception still works after an oversized forecast")
+             "a successful launch still exposes the oversized forecast and both windows")
         t.eq(sum(e.startswith("QUOTA_ESTIMATE_OVERSIZED codex hard:") for e in events), 1,
              "the same oversized windows produce one advisory across passes")
 
@@ -533,6 +557,15 @@ def _check_round_fits(t, now):
         disp.round_need("gemini", "normal", later + dt.timedelta(seconds=1))
         t.ok(any(e.startswith("QUOTA_ESTIMATE_OVERSIZED gemini normal: 98.0% of 5h") for e in events),
              "a forecast can exceed the full window once it includes the quota floor")
+        ready.add("gemini")
+        disp._is_ready = lambda agent, at, quotas=None: agent in ready
+        jobs["t3"] = dict(hard_job, task="t3")
+        with patch("limitwatch.lease_dispatch.heavy_busy", return_value=False):
+            t.eq(disp.completion._start_next("t3", jobs["t3"], "codex",
+                 later + dt.timedelta(seconds=2), quotas, "WAKE"),
+                 [("wake", "t3", "gemini", "hard")], "a fitting fallback still starts")
+        t.ok(not any(e.startswith("WAIT_QUOTA t3:") for e in events),
+             "a successful fallback emits no quota wait")
 
 
 def run(t):

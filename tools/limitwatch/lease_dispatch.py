@@ -888,10 +888,12 @@ class LeaseDispatcher:
 
     def round_fits(self, agent, tier, quota, now):
         """Can the quota still hold a usual round, after the rounds already started in this pass?"""
-        if quota is None or not tier:
-            return True
-        return share.fits(quota, self.round_need(agent, tier, now), self.registry.min_left_percent, now,
-                          held=self._pass(now)[2].get(agent))
+        return not any(self.round_blockers(agent, tier, quota, now))
+
+    def round_blockers(self, agent, tier, quota, now):
+        if quota is not None and tier:
+            yield from share.blocking_windows(quota, self.round_need(agent, tier, now),
+                                              self.registry.min_left_percent, now, held=self._pass(now)[2].get(agent))
 
     def hold_round(self, agent, tier, now):
         """A round starts: the quota reading is older than it, so count its share by hand."""

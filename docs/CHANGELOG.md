@@ -53,7 +53,7 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *By:* 2026-12-27 18:36 gemini - Stop hook warns about unpushed commits from parent folder
 - AI Watch bases quota estimates on rounds from distinct tasks — `tools`
   - *Problem:* Several rounds of one task could produce an estimate large enough to keep other work queued across quota resets.
-  - *Method:* Estimate from at least three distinct tasks and flag forecasts that exceed a full quota window.
+  - *Method:* Estimate from at least three distinct tasks, flag forecasts that exceed a full quota window, and report which windows block a tracked task when no provider can start it.
   - *By:* 2026-12-27 18:38 codex - AI Watch bases quota estimates on rounds from distinct tasks
 - AIs may push to the friend repos again — `tools`
   - *Problem:* The guard refused (Codex) or asked about (Claude, Gemini) every push to a friend's repo, against the user's standing approval of 2026-12-04.

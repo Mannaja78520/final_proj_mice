@@ -2,21 +2,22 @@
 
 <!-- header lines are written by the program (new / claim / renew / sync); add no other line or field here -->
 Owner: codex
+Late: missed 2026-12-27 20:23: Changed QC passed in 389.7 seconds. Fetched branch matched and the lease was verified. (was left: Changed QC and push to draft PR 757)
 Queue-reason: review_fix
 Priority: urgent
-ETA: unknown
-Left: AI Watch independent review, GitHub checks and merge
-ETA-why: Quick and Full QC passed on 9dd6a2ea. The tracked writer must exit before AI Watch reviews the draft.
+ETA: 2026-12-27 20:27
+Left: Commit and push the verified repair to draft PR 757
+ETA-why: Changed QC passed in 389.7 seconds. Fetched branch matched and the lease was verified.
 Queue: auto
 Tier: architect
 Kind: project
 Conversation: auto-20261227195927
-Lease-until: 2026-12-27 20:44 +0700
+Lease-until: 2026-12-27 21:00 +0700
 Status: doing
 Waiting-for:
-Updated: 2026-12-27 19:59 +0700
+Updated: 2026-12-27 20:24 +0700
 Branch: claude/quota-estimate-1227
-Last commit: eeb1153d
+Last commit: 872c40a8
 Plan: -
 
 ## Goal
@@ -27,8 +28,10 @@ AI Watch must not wait forever: PR 744 sat about 15 h because a usual hard round
 - Acceptance: cause proven from real rows (not guessed); an estimate above a full window can no longer block dispatch silently; regression check fails without the fix; changelog entry; local --changed QC green.
 - Base on origin/main. Do NOT wait for PR 744 (it is the task this bug blocks) and do not edit its branch or worktree.
 - 2026-12-27, current user dispatch: leave this PR draft with `auto-merge`; AI Watch owns independent review and readiness. Keep provider controls, limits, leases and explicit pauses intact.
+- 2026-12-27, independent PR review: a task that waits after an advisory must name the quota windows that actually block it. Acceptance: one task-specific report across repeated waits, no report if a fallback starts, and the original forecast advisory and near-full allowance still work.
 
 ## Doing now
+- Review repair (hard, under the existing architect task): reproduce a near-full admission followed by a tracked wait, identify the blocking bucket using the same rule as admission, and report only when candidate selection ends in a wait. Verify fallback admission and repeated waits. Own `tools/limitwatch/share.py`, `tools/limitwatch/lease_dispatch.py`, `tools/limitwatch/completion.py` and `qc/checks/check_quota_share.py` for this repair.
 - `tools/limitwatch/token_budget.py`: require three distinct tasks and use an upper median round per task. Verify the original and repaired quota estimates in `qc/checks/check_quota_share.py`.
 - `tools/limitwatch/lease_dispatch.py`: report over-capacity estimates once at the shared estimate source used by new arrivals, continuations, reassignments and review. Check the forecast plus quota floor against 100%. Preserve capacity and the near-full exception. Verify ordinary waits, sparse-history admission after reset, and forecast diagnostics across passes in `qc/checks/check_quota_share.py`.
 - `qc/checks/check_auto_dispatch.py`: isolate the per-PC heavy Codex lock from fake jobs and leases so the existing dispatch regression can run from a managed worker. Real lock coverage stays in `qc/checks/check_ai_dispatch.py`.
@@ -40,12 +43,13 @@ Baseline: 7e003e8d
 
 | File | Change | State | Verification | Commit |
 | --- | --- | --- | --- | --- |
-| `docs/CHANGELOG.md` | Rebuild changelog | modified | `changelog.py build` | e8406204 |
-| `docs/changelog/entries/2026-12-27-quota-estimate.md` | Explain AI Watch behavior change | added | Changed QC passed | e8406204 |
-| `handoff/tasks/quota-estimate-1227.md` | Record escalation, QC and draft handoff | modified | Changed QC and `git diff --check` passed | this checkpoint |
+| `docs/CHANGELOG.md` | Rebuild changelog | modified | `changelog.py build`, changed QC green | uncommitted |
+| `docs/changelog/entries/2026-12-27-quota-estimate.md` | Explain the estimator fix and task-specific wait diagnostic | added | Changed QC green | uncommitted |
 | `qc/checks/check_auto_dispatch.py` | Isolate fixture from the machine slot | modified | Changed QC recovered all seven baseline failures | 53033c30 |
-| `qc/checks/check_quota_share.py` | Reproduce sparse-history hold and oversized wait | modified | Four regressions on original code, green with fix | e8406204 |
-| `tools/limitwatch/lease_dispatch.py` | Report oversized forecasts across scheduling paths | modified | Focused QC and independent mutation | e8406204 |
+| `qc/checks/check_quota_share.py` | Reproduce sparse forecast history and the tracked quota wait after an advisory | modified | Original code fails both log assertions, caught 2 of 2 mutations, changed QC green | uncommitted |
+| `tools/limitwatch/completion.py` | Report the tracked task's blocking forecast after candidate selection | modified | Changed QC green and 2 of 2 mutations caught | uncommitted |
+| `tools/limitwatch/lease_dispatch.py` | Report oversized forecasts and expose the actual blockers | modified | Changed QC green | uncommitted |
+| `tools/limitwatch/share.py` | Share the window decision between admission and diagnostics | modified | Changed QC green | uncommitted |
 | `tools/limitwatch/token_budget.py` | Make the quota estimate draw from distinct tasks | modified | Focused QC and independent mutation | 5f63b217 |
 
 ## Facts found
@@ -59,6 +63,11 @@ Baseline: 7e003e8d
 - Skills used: `mice-debugging`, `mice-contract-check`, `mice-verification`, `token-thrift`. Reviewed the hard-work design questions against the existing task requirements and QC pack.
 
 ## Done
+- Review reproduction on `872c40a8` with the new fixture: 92 passed and five failed (5.4 s QC time). The two new log assertions reproduced the finding, while three existing capacity assertions failed because the fixture left a fake Gemini process running. Move the fallback launch after those assertions and simulate the Codex worker exit before resuming its task.
+- Corrected fixture on `872c40a8`: 95 passed, only the two targeted log assertions failed (5.9 s). The real tracked launch succeeds at 100%/100% and emits the advisory. At 100%/89% the real tracked retry waits twice without a quota diagnostic. The fallback still launches. QC's repeated-red reminder fired even though both runs intentionally used the unfixed implementation. Consult Gemini on the smallest admission/diagnostic boundary before the production edit.
+- Gemini confirmed the shared blocker predicate and the need to report independently of the existing `waiting` flag. The first mutation command exited before running QC because `wait_for.py` did not forward the piped spec. Use the explicit spec-file input.
+- Mutation QC with an explicit spec file caught 2 of 2 mutations and finished green after restore (101 s wall time). It catches both lost diagnostics after a prior availability wait and duplicate diagnostics on successive waits. The successful near-full launch still emits its forecast advisory, the actual block names only the weekly bucket, and the fitting fallback launches without a task wait event.
+- Review repair changed QC passed 1,330 assertions, zero failures, in 389.7 s. The runner printed a stderr warning and two notices that no worked-memory record was written. The eight pre-existing web paths showed no content diff and were excluded from staging. Local full QC, hardware and watcher restart were not run. Fetched `origin/main` advanced to `cc67bb6d` (PR #756) and GitHub still reported #757 mergeable before the push.
 - Source lookup and real-row replay. Rules generation check passed. Plan registered in the system STATE block.
 - Regression against original production code (51.9 s): 85 passed and the four new assertions failed as expected. Repeated rounds selected 19,566,987 instead of 7,259,481, the sparse history returned 128.179%/90.859% instead of no estimate, the usable post-reset window stayed blocked, and the oversized wait had no distinct diagnostic.
 - Focused quota regression passed. The sabotage runner independently reverted task sampling and oversized-wait reporting, caught 2 of 2 mutations, restored production files, and passed again (about 65 s wall time).
@@ -78,10 +87,10 @@ Baseline: 7e003e8d
 - Released the writer lease for AI Watch. Local `check_escalate` and `check_handoff_first` passed 254 assertions in 61.6 s on the release checkpoint.
 
 ## Next
-1. On worker exit AI Watch tracks the final handoff checkpoint, waits for GitHub checks, then starts independent review and handles readiness and merge. Keep the task open until GitHub proves delivery. The final checkpoint contains only this handoff file.
+1. Push the verified review repair to draft PR #757 with `auto-merge`. On writer exit AI Watch tracks the final checkpoint, verifies GitHub checks, and owns independent review, readiness and merge. Keep the task open until GitHub proves delivery.
 
 ## Blocked
-- Independent review requires the tracked writer to exit. Review, readiness and merge are pending. No production files changed in this repair.
+- The independent re-review needs the tracked writer to exit after pushing the repair. No implementation blocker.
 
 ## Tried
 - Tried 2026-12-27 18:29:25 codex (hard): Read required elapsed_seconds in the replay of every historical usage row - failed: Older unreported rows have no elapsed_seconds; optional field extraction recovered the replay
@@ -89,6 +98,10 @@ Baseline: 7e003e8d
 - Tried 2026-12-27 18:39:33 claude (hard): a code change - failed: still red: check_quota_share
 - Tried 2026-12-27 19:11:45 claude (architect): a code change - failed: still red: check_quota_share
 - Stronger 2026-12-27 19:31:37 codex (architect): codex works on it now, model gpt-6.2-sol, effort high
+- Tried 2026-12-27 20:06:49 codex (architect): a code change - failed: still red: check_quota_share
+- Tried 2026-12-27 20:07:43 codex (architect): Replay the tracked wait in the existing shared quota fixture - failed: The first fixture also left a fake Gemini process loaded during three existing capacity checks. The isolated replay corrected those and reproduced only the two expected missing-diagnostic failures.
+- Stronger 2026-12-27 20:10:33 gemini (hard): gemini answered as advisor, model gemini-4-neon-high
+- Tried 2026-12-27 20:13:42 codex (architect): a code change - failed: still red: check_quota_share
 
 ## Plan review
 - Round 1, gemini: CHANGES
@@ -113,5 +126,7 @@ Plan decision: Codex - Move the advisory to `round_need` and use `QUOTA_ESTIMATE
 By codex, 2026-12-27 19:59 +0700. Fix each one, or write here why it is wrong.
 
 [tools/limitwatch/lease_dispatch.py:874](E:/final_proj/MICE/mice_system/.staging/quota-estimate-1227/tools/limitwatch/lease_dispatch.py:874) An advisory emitted during a successful near-full launch suppresses the same warning when that forecast later blocks a tracked task, leaving only a generic wait message. Keep the advisory and report the blocking quota window once per task when no candidate fits.
+
+Resolution: reproduced and fixed in `tools/limitwatch/completion.py` using the shared admission predicate in `tools/limitwatch/share.py`. The task-specific event reports only buckets that rejected an otherwise available candidate and only after all candidates have been considered. It has its own persisted once-per-task flag, independent of both the forecast advisory and the generic waiting state. Gemini advised checking prior non-quota waits and collecting quota blocks from every eligible candidate. The test covers a prior availability wait and a fitting fallback. The flag persists across launches to honor once per tracked task. The initial queue path already reports per-candidate amounts and is outside this review repair.
 
 VERDICT: CHANGES

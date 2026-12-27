@@ -885,14 +885,24 @@ class CompletionTracker:
         self.d.event("GIVE_UP %s: %s" % (name, why))
         return [("gave_up", name, job["agent"], job.get("tier"))]
 
-    def _free(self, agent, job, now, quotas):
-        return (self.d._is_ready(agent, now, quotas)
-                and self.d.has_capacity(agent, now, quotas, job.get("task"), job.get("tier"),
-                                        check_round=not job.get("one_shot")))   # a person's order
+    def _free(self, agent, job, now, quotas, quota_blocks=None):
+        tier = job.get("tier")
+        if not (self.d._is_ready(agent, now, quotas)
+                and self.d.has_capacity(agent, now, quotas, job.get("task"), tier, check_round=False)):
+            return False
+        if job.get("one_shot"):   # a person's order
+            return True
+        blockers = self.d.round_blockers(agent, tier, (quotas or {}).get(agent), now)
+        if quota_blocks is None:
+            return not any(blockers)
+        windows = tuple(blockers)
+        if windows:
+            quota_blocks[agent] = windows
+        return not windows
 
-    def _other(self, job, now, quotas, role="", wrote="", exclude=()):
+    def _other(self, job, now, quotas, role="", wrote="", exclude=(), quota_blocks=None):
         for a in self.d.registry.prefer_order(job.get("tier"), exclude=[job["agent"], *exclude]):
-            if self.d.registry.takes(a, role, wrote) and self._free(a, job, now, quotas):
+            if self.d.registry.takes(a, role, wrote) and self._free(a, job, now, quotas, quota_blocks):
                 return a
         return job["agent"]
 
@@ -914,26 +924,37 @@ class CompletionTracker:
         if job.get("one_shot"):
             return OS.end(self, name, job, now, "it would have to start again (%s)" % tag.lower())
         role, wrote = fields.get("Role", ""), fields.get("Written-by", "")
+        quota_blocks = {}
+
+        def free(candidate):
+            return self._free(candidate, job, now, quotas, quota_blocks)
+
         tries = escalate.open_tries(text)
         if tries:
             job["tier"] = escalate.keep_tier(text, job.get("tier") or d.registry.default_tier)
-            if (tag not in ("RESEND", "RETRY") or len(tries) >= escalate.LIMIT) and not escalate.better(
-                    text, agent, job["tier"], d.registry):
+            if (not job.get("untried_only")
+                    and (tag not in ("RESEND", "RETRY") or len(tries) >= escalate.LIMIT)
+                    and not escalate.better(text, agent, job["tier"], d.registry)):
                 agent = next((a for a in d.registry.prefer_order(job["tier"])
                               if escalate.better(text, a, job["tier"], d.registry) and d.registry.takes(a, role, wrote)
-                              and self._free(a, job, now, quotas)), agent)
+                              and free(a)), agent)
         if job.get("untried_only"):
             remaining = self.untried_providers(job, fields)
             if not remaining:
                 return self._give_up(name, job, now)
-            agent = next((candidate for candidate in remaining if self._free(candidate, job, now, quotas)), remaining[0])
-        elif not self._free(agent, job, now, quotas) or (agent != job["agent"] and not d.registry.takes(agent, role, wrote)):
-            agent = self._other(job, now, quotas, role, wrote)
+            agent = next((candidate for candidate in remaining if free(candidate)), remaining[0])
+        elif (agent != job["agent"] and not d.registry.takes(agent, role, wrote)) or not free(agent):
+            agent = self._other(job, now, quotas, role, wrote, quota_blocks=quota_blocks)
         if not path.is_file():                               # closed by somebody else while it waited
             self.budget_done(name, now, ours=False)
             jobs.pop(name, None)
             return []
-        if not self._free(agent, job, now, quotas):
+        if not free(agent):
+            if quota_blocks and not job.get("quota_wait_reported"):
+                detail = ", ".join("%s %s needs %.1f%% plus the quota floor, %.1f%% available" % (a, window, want, left)
+                                   for a, windows in quota_blocks.items() for window, want, left in windows)
+                d.event("WAIT_QUOTA %s: %s; no candidate fits the current quota" % (name, detail))
+                job["quota_wait_reported"] = True
             if not job.get("waiting"):
                 d._requeue_task(path, job["agent"], "wait", now, tier=job.get("tier"))
                 d.event("WAIT %s: no AI is free; it starts by itself after a reset" % name)
@@ -950,7 +971,8 @@ class CompletionTracker:
             jobs.pop(name, None)
             return []
         old = job["agent"]
-        keep = {k: job[k] for k in ("rounds", "strikes", "error", "same_error", "hard_failed", "hard_rescue_used", "review") if k in job}
+        keep = {k: job[k] for k in ("rounds", "strikes", "error", "same_error", "hard_failed", "hard_rescue_used",
+                                  "review", "quota_wait_reported") if k in job}
         keep["writers"] = list(dict.fromkeys((job.get("writers") or []) + [old]))
         proc = d._dispatch_task(path, task, agent, job.get("tier") or d.registry.default_tier, now, jobs, {},
                                 cwd=wt, branch=job.get("branch") or task.branch, note=job.get("note", ""))
