@@ -74,3 +74,11 @@ Baseline: ecbd0bda
 
 ## Blocked
 - nothing
+
+## Handoff 2026-12-27 18:25 (Claude weekly quota about 1%, back 2026-12-29 20:00)
+
+- Running without an AI until about 18:55: `E:/final_proj/MICE/_out/cam-root/catch.py`. It writes `catch_out.txt` (a FAULT line and the switch result under it) and `tog_log.txt` (every run). It opens only the FHD camera and keeps numbers only.
+- Next, first step: read both files. `spin` = 4 low-priority busy loops against none, `hz` = 60 against 240 Hz, `bri` = brightness. A suspect counts only if the bad pictures go and come back with it in several blocks.
+- Then: a much longer Ubuntu run (`E:/camtest/cam.py`, hours, needs the user) to separate Windows from the camera.
+- Needs the user's yes first: any change to drivers, Windows updates, services, Defender or usbipd.
+- Not proven: the cause. No product code changed. PR 747 is a draft with records only; full checks for it not run.
