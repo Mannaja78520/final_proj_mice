@@ -20,7 +20,7 @@ Plan: -
 - Fix the grey bars and verify on the laptop FHD camera only, never a phone camera (user 2026-12-26, project thread).
 
 ## Doing now
-Resumed 2026-12-27 on the same laptop: measured with the real camera, merged origin/main, preparing the PR for merge.
+Finding the source of the bars (branch claude/cam-grey-root-1227). The loss is located (raw camera stream); the trigger is not. A watch that keeps counts only runs until about 14:24.
 
 ## File status
 Baseline: ecbd0bda
@@ -31,6 +31,8 @@ Baseline: ecbd0bda
 | `qc/checks/check_camera_hub.py` | checks for the mending | done | check_camera_hub | e7ccb363 |
 | `docs/changelog/entries/2026-12-26-torn-frames.md` | entry | done | changelog build | e7ccb363 |
 | `docs/CHANGELOG.md` | generated | done | changelog build | e7ccb363 |
+| `docs/changelog/entries/2026-12-27-grey-bars-source.md` | entry | done | changelog build | this branch |
+| `docs/experiments/experiment-records.md` | raw stream against decoded path, all numbers | done | qc --changed | this branch |
 
 ## Facts found
 - The bars are already in the frames from Windows' own Media Foundation capture (no Hub, no ffmpeg): 1080p 96/300 and 122/300, 720p 70/300, 640x480 13/300, 640x360 28/300 (smaller sizes not checked by eye).
@@ -51,7 +53,7 @@ Baseline: ecbd0bda
 - Mender written; 20 s recording: 80 bad pictures of 600 before, 1 after, 14.9 ms per picture (two streams are mended).
 
 ## Next
-1. PR 743: merge, rebuild MiceHub.exe, look at the live view.
+1. Read mon.csv from the watch. If bad lines came back, compare them with input, power, Wi-Fi and quality step, then switch that suspect off and on. If none came back, watch again while the user uses the laptop normally.
 2. If bars come back, record a clip and check the mender inside the Hub.
 3. Separate asks still open: face boxes scattered and lagging on the station, detection size by camera resolution, crowd mode (1280), tracking walking people. Face_Regonize PR 15 is a draft waiting for a real-camera test.
 
