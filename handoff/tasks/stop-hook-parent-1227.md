@@ -1,14 +1,16 @@
 # Stop hook does nothing when the chat opens the folder above the repo
 
 <!-- header lines are written by the program (new / claim / renew / sync); add no other line or field here -->
-Owner:
+Owner: gemini
+Queue-reason: waiting for provider capacity
+Queue: auto
 Tier: normal
 Kind: project
-Conversation:
-Lease-until:
+Conversation: auto-20261227183325
+Lease-until: 2026-12-27 19:18 +0700
 Status: doing
 Waiting-for:
-Updated: 2026-12-27 18:23 +0700
+Updated: 2026-12-27 18:33 +0700
 Branch: claude/stop-hook-parent-1227
 Last commit: -
 Plan: -
