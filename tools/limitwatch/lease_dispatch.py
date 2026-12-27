@@ -108,6 +108,7 @@ class LeaseDispatcher:
         self.late = LateChallenge(self)
         self._quotas = None
         self._round = (None, {}, {})     # one pass: (now, usual round per AI, percent already handed out)
+        self._oversized_rounds = {}
         self._capacity_entries = []
 
     def _default_git(self, *args, cwd=None):
@@ -863,12 +864,22 @@ class LeaseDispatcher:
     def round_need(self, agent, tier, now):
         """{window: percent of quota one usual round takes}; empty when tokens or calibration are unknown."""
         needs = self._pass(now)[1]
-        if (agent, tier) not in needs:          # the files are read once per AI and tier in one pass
+        key = (agent, tier)
+        if key not in needs:                   # the files are read once per AI and tier in one pass
             tokens = TB.round_tokens(TB.read_rows(Path(self.repo_root) / ".local" / "ai_watch" / "token_usage.jsonl"),
                                      agent, tier)
             per = QuotaCalibrator(self.repo_root, now=lambda: now).tokens_per_percent(agent) if tokens else {}
-            needs[(agent, tier)] = {window: tokens / one for window, one in per.items()}
-        return needs[(agent, tier)]
+            need = needs[key] = {window: tokens / one for window, one in per.items()}
+            oversized = {window for window, percent in need.items() if percent + self.registry.min_left_percent > 100}
+            if oversized and oversized != self._oversized_rounds.get(key):
+                amounts = "/".join("%.1f%% of %s" % (p, w) for w, p in sorted(need.items()))
+                self.event("QUOTA_ESTIMATE_OVERSIZED %s %s: %s; forecast plus the quota floor exceeds a full %s window"
+                           % (agent, tier, amounts, "/".join(sorted(oversized))))
+            if oversized:
+                self._oversized_rounds[key] = oversized
+            else:
+                self._oversized_rounds.pop(key, None)
+        return needs[key]
 
     def _pass(self, now):
         if self._round[0] != now:
@@ -1032,15 +1043,9 @@ class LeaseDispatcher:
                 fit = [a for a in free if self.round_fits(a, tier, (quotas or {}).get(a), now)]
                 if not fit:
                     need = {agent: self.round_need(agent, tier, now) for agent in free}
-                    if any(p > 100 for windows in need.values() for p in windows.values()):
-                        event = "WAIT_QUOTA_OVERSIZED"
-                        reason = "an estimate exceeds a full window; reassess the estimate or split the work"
-                    else:
-                        event = "WAIT_QUOTA"
-                        reason = "it waits for a reset"
-                    amounts = ", ".join("%s %s" % (a, "/".join(
-                        "%.1f%% of %s" % (p, w) for w, p in sorted(windows.items()))) for a, windows in need.items())
-                    self.event("%s %s: a usual %s round needs %s; %s" % (event, task.name, tier, amounts, reason))
+                    self.event("WAIT_QUOTA %s: a usual %s round needs %s; no candidate fits the current quota" % (
+                        task.name, tier, ", ".join("%s %s" % (a, "/".join(
+                            "%.1f%% of %s" % (p, w) for w, p in sorted(windows.items()))) for a, windows in need.items())))
                     continue
                 free = fit
                 free = [a for a in free if escalate.better(task.text, a, tier, self.registry)] or free

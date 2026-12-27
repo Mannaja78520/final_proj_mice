@@ -19,6 +19,7 @@ import shutil
 import sys
 import tempfile
 from pathlib import Path
+from unittest.mock import patch
 
 import qc as F
 
@@ -458,10 +459,6 @@ def _check_round_fits(t, now):
         disp.round_need = lambda agent, tier, at: {"5h": 50.0}
         t.eq(disp.auto_dispatch(now), [], "no AI can hold the round: the task waits")
         t.ok(any(s.startswith("WAIT_QUOTA t1:") for s in events), "ordinary wait is reported")
-        disp.round_need = lambda agent, tier, at: {"5h": 128.2}
-        t.eq(disp.auto_dispatch(now), [], "an oversized estimate still requires available capacity")
-        t.ok(any(s.startswith("WAIT_QUOTA_OVERSIZED t1:") and "128.2% of 5h" in s for s in events),
-             "an oversized estimate is reported as a distinct wait")
         disp.round_need = lambda agent, tier, at: {"5h": 50.0} if agent != order[-1] else {"5h": 5.0}
         got = disp.auto_dispatch(now)
         t.eq([(g[1], g[2]) for g in got], [("t1", order[-1])], "the task goes to the AI that can hold the round")
@@ -471,11 +468,13 @@ def _check_round_fits(t, now):
         root = Path(d)
         local = root / ".local" / "ai_watch"
         local.mkdir(parents=True)
-        (local / "token_usage.jsonl").write_text("".join(json.dumps(r) + "\n" for r in rows + codex_rows), encoding="utf-8")
+        usage = local / "token_usage.jsonl"
+        usage.write_text("".join(json.dumps(r) + "\n" for r in rows + codex_rows), encoding="utf-8")
+        events = []
         disp = LeaseDispatcher(
             AgentRegistry(cfg), AgentPinger(AgentRegistry(cfg), ResetClock({}), root, {"limited": {}}, now=lambda: now),
             root, {"limited": {}}, now=lambda: now, popen_fn=lambda argv, **kw: _FakeProc(),
-            git_fn=lambda *a: (0, "", ""))
+            git_fn=lambda *a: (0, "", ""), event_fn=events.append)
         fits = {
             "gemini": {"5h": {"normal": {"tokens_per_percent": 100_000, "n": 5}},
                        "week": {"normal": {"tokens_per_percent": 1_000_000, "n": 5}}},
@@ -490,6 +489,23 @@ def _check_round_fits(t, now):
         t.eq(disp.round_need("codex", "hard", now), {}, "three rounds from one task do not support a tier estimate")
         t.ok(disp.round_fits("codex", "hard", codex_quota, now),
              "repeated hard-task history does not block a usable post-reset window")
+
+        with usage.open("a", encoding="utf-8") as f:
+            for task in ("independent1", "independent2"):
+                f.write(json.dumps(dict(codex_rows[1], task=task)) + "\n")
+        next_pass = now + dt.timedelta(seconds=1)
+        disp._is_ready = lambda agent, at, quotas=None: True
+        hard_job = {"task": "t2", "tier": "hard"}
+        with patch("limitwatch.lease_dispatch.heavy_busy", return_value=False):
+            t.ok(not disp.completion._free("codex", hard_job, next_pass, {"codex": codex_quota}),
+                 "a supported estimate can still hold a follow-up after the short reset")
+        t.ok(any(e.startswith("QUOTA_ESTIMATE_OVERSIZED codex hard:") and "128.2% of 5h/90.9% of week" in e for e in events),
+             "a follow-up exposes the oversized forecast and both windows")
+        codex_quota.buckets[1].left_percent = 100.0
+        t.ok(disp.round_fits("codex", "hard", codex_quota, next_pass + dt.timedelta(seconds=1)),
+             "the near-full exception still works after an oversized forecast")
+        t.eq(sum(e.startswith("QUOTA_ESTIMATE_OVERSIZED codex hard:") for e in events), 1,
+             "the same oversized windows produce one advisory across passes")
 
         def quota(five, week):
             return AgentQuota("gemini", "ok", [QuotaBucket("5h", five, now + dt.timedelta(hours=1)),
@@ -512,6 +528,11 @@ def _check_round_fits(t, now):
         later = now + dt.timedelta(minutes=1)
         t.ok(disp.round_fits("gemini", "normal", quota(30.0, 50.0), later), "the next pass reads the quota again")
         t.ok(not disp.round_fits("gemini", "normal", quota(15.0, 50.0), later), "the next pass still knows the need")
+        fits["gemini"]["5h"]["normal"]["tokens_per_percent"] = 20_408
+        (local / "calibration.json").write_text(json.dumps({"fits_by_kind": fits}), encoding="utf-8")
+        disp.round_need("gemini", "normal", later + dt.timedelta(seconds=1))
+        t.ok(any(e.startswith("QUOTA_ESTIMATE_OVERSIZED gemini normal: 98.0% of 5h") for e in events),
+             "a forecast can exceed the full window once it includes the quota floor")
 
 
 def run(t):
