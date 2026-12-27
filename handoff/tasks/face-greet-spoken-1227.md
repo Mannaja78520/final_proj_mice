@@ -5,12 +5,12 @@ Owner: claude
 ETA: 2026-12-27 18:00-18:50
 Kind: project
 Conversation: 133a4de0
-Lease-until: 2026-12-27 17:45 +0700
+Lease-until: 2026-12-27 18:52 +0700
 Status: doing
 Waiting-for:
-Updated: 2026-12-27 17:21 +0700
+Updated: 2026-12-27 17:22 +0700
 Branch: claude/face-greet-spoken-1227
-Last commit: 78f74c6f
+Last commit: 4be5cb55
 Plan: -
 
 ## Goal
