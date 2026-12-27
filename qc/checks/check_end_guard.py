@@ -50,7 +50,7 @@ def run(t):
         state = Path(tmp) / "stall" / "task"
         t.eq([L.idle_renews(state, h) for h in ("a", "a", "a", "b")], [0, 1, 2, 0], "two renewals with no commit count as 2, a commit resets")
 
-        # Parent folder above the repo (e.g. E:/final_proj/MICE)
+        # Parent folder above the repo (workspace root containing the checkout)
         parent = Path(tmp) / "MICE"
         main_repo = parent / "mice_system"
         main_repo.mkdir(parents=True)
