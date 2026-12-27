@@ -646,6 +646,8 @@ def tried_cmd(argv):
     if local.owner and local.owner != a.agent:
         sys.exit("%s is owned by %s, not %s" % (path.stem, local.owner, a.agent))
     if a.act == "stronger":
+        if not escalate.open_tries(local.text):
+            sys.exit("%s has no open failed try. When QC names one, put the `- Tried` lines back under ## Tried first" % path.stem)
         if not escalate.better(local.text, a.by, "architect", _registry(), own=False):
             sys.exit("%s is not another vendor than the AI that failed. Ask one: python tools/ai_advisor.py --provider <ai> "
                      "--ask \"...\" writes the answer down by itself, also for a stronger model of the same vendor" % a.by)

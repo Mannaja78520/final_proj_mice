@@ -2,16 +2,16 @@
 
 <!-- header lines are written by the program (new / claim / renew / sync); add no other line or field here -->
 Owner: claude:rules
-ETA: 2026-12-27 15:30-17:30
+ETA: 2026-12-27 14:45-15:15
 Tier: hard
 Kind: rules
 Conversation: d3d82823
-Lease-until: 2026-12-27 14:48 +0700
+Lease-until: 2026-12-27 15:00 +0700
 Status: doing
 Waiting-for:
-Updated: 2026-12-27 14:03 +0700
+Updated: 2026-12-27 14:18 +0700
 Branch: claude/escalate-guard-1227
-Last commit: 5bf28573
+Last commit: d605bd3c
 Plan: -
 
 ## Goal
@@ -62,6 +62,8 @@ stronger AI was brought in.
    `qc/checks/check_changelog.py`, `qc/checks/check_stuck.py`: new cases.
 8. `docs/ai_rules/start_here.md`: one clause in Completion and recovery naming the commands, then the built files
    `AI_RULES.md`, `CLAUDE.md`, `AGENTS.md`, `GEMINI.md`; `docs/systems.json`: owners, then the built `docs/systems/`.
+   `tools/shared_rules/checked.txt`: written by `share_rules.py confirm` after the friend rules were read again; checked
+   by `check_share_rules`.
 Checked by: the new check, `--changed` QC, and a trial on a real branch (two failures, red; stronger, green).
 
 ## File status
@@ -84,15 +86,18 @@ Baseline: c8da2760
 | `docs/systems/installer.md` | built header | modified | single checks passed; --changed QC pending | 5bf28573 |
 | `docs/systems/motion-smooth.md` | built header | modified | single checks passed; --changed QC pending | 5bf28573 |
 | `docs/systems/qc.md` | built header | modified | single checks passed; --changed QC pending | 5bf28573 |
+| `docs/systems/studio.md` | - | modified | not run | d605bd3c |
 | `qc/checks/check_ai_completion.py` | same error twice on a red pull request | modified | single checks passed; --changed QC pending | uncommitted |
+| `qc/checks/check_ai_watch_lease.py` | - | modified | not run | uncommitted |
 | `qc/checks/check_changelog.py` | `Fixed before:` line | modified | single checks passed; --changed QC pending | 5bf28573 |
 | `qc/checks/check_escalate.py` | new check | added | single checks passed; --changed QC pending | uncommitted |
-| `tools/ai_advisor.py` | an answer credits only the tries it saw | modified | single checks passed; --changed QC pending | uncommitted |
+| `tools/ai_advisor.py` | an answer credits only the tries it saw | modified | single checks passed; --changed QC pending | d605bd3c |
 | `tools/changelog.py` | `Fixed before:` line | modified | single checks passed; --changed QC pending | 5bf28573 |
 | `tools/escalate.py` | counts failed tries, raises the tier, gates | added | single checks passed; --changed QC pending | uncommitted |
 | `tools/handoff.py` | `fail`, `stronger`, gate in `done` | modified | single checks passed; --changed QC pending | uncommitted |
 | `tools/limitwatch/completion.py` | writes a failed try from a repeated error | modified | single checks passed; --changed QC pending | uncommitted |
 | `tools/limitwatch/lease_dispatch.py` | conversation ids carry seconds | modified | single checks passed; --changed QC pending | uncommitted |
+| `tools/shared_rules/checked.txt` | - | modified | not run | d605bd3c |
 | `tools/stuck.py` | same red check three times is a failed try | modified | single checks passed; --changed QC pending | uncommitted |
 
 ## Facts found
@@ -144,3 +149,21 @@ Round 1, codex, 2026-12-27: CHANGES, 9 findings, all accepted and fixed, each wi
 7. `fail` and then `yield --failed-way` counted one failure twice: the known try is reused.
 8. A worker repairing an open red pull request never recorded its repeated error: it does now.
 9. Plan-status edits looked like a new fix attempt: built plan files do not count as a change.
+
+Round 2, codex, 2026-12-27 14:10: CHANGES. 25 of its own in-memory assertions passed.
+
+Fixed, each with a test:
+
+1. `stronger` worked after the `## Tried` lines were deleted: it now refuses when no try is open.
+2. A renamed task file lost or doubled its tries: all task files of the branch are counted as one list.
+3. A reassigned task had the same conversation id every time: the id now carries the date and time.
+4. A worker that failed after deleting its task file left no try: the file is restored from git first.
+5. The built system-plan page looked like a new fix attempt: it is skipped like the plan page.
+
+Not changed, with the reason:
+
+- Launch and failure in the same second: a worker cannot start a model and fail inside one second, and the
+  watcher uses one clock value for a failure and the relaunch after it, so equal must count as launched after.
+- The time between reading and writing in `write_answered`: milliseconds, the same as every task-file tool.
+- Two real failures with exactly the same words given to `yield`: they cannot be told apart from one failure
+  written twice; `fail` records a second run.

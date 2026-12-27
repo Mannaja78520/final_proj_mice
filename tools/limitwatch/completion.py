@@ -560,7 +560,15 @@ class CompletionTracker:
             if not d.pr_needs_repair(pr):
                 return []
         # Recover the task file if the worker removed it before the PR merged.
-        cwd = Path(job.get("cwd") or d.repo_root)
+        if not self._bring_back(name, job).is_file():
+            d.event("MISSING_TASK %s: no recoverable task or merged proof" % name)
+            return []
+        job.pop("awaiting_merge", None)
+        return self._start_next(name, job, job["agent"], now, quotas, "REPAIR_PR")
+
+    def _bring_back(self, name, job):
+        """The path of the task file; a file that the worker removed is written again from git."""
+        d, cwd = self.d, Path(job.get("cwd") or self.d.repo_root)
         relative = "handoff/tasks/%s.md" % name
         path = cwd / relative
         if not path.is_file():
@@ -570,11 +578,7 @@ class CompletionTracker:
                 rc_head, text, _ = d._default_git("show", deletion.strip() + "^:" + relative, cwd=cwd)
             if rc_head == 0:
                 path.write_bytes(text.encode("utf-8"))
-        if not path.is_file():
-            d.event("MISSING_TASK %s: no recoverable task or merged proof" % name)
-            return []
-        job.pop("awaiting_merge", None)
-        return self._start_next(name, job, job["agent"], now, quotas, "REPAIR_PR")
+        return path
 
     # ---- worked memory --------------------------------------------------------------
     def _task_title(self, cwd, name):
@@ -595,7 +599,7 @@ class CompletionTracker:
             if self.d.has_git and (is_protected_branch(branch) or
                                    self.d._default_git("rev-parse", "--abbrev-ref", "HEAD", cwd=cwd)[1].strip() != branch):
                 return
-            path = cwd / "handoff" / "tasks" / (name + ".md")
+            path = self._bring_back(name, job)
             text = path.read_bytes().decode("utf-8")
             text = escalate.fail(text, job["agent"], "a round of work by the program", why, now, tier=job.get("tier") or "")
             path.write_bytes(text.encode("utf-8"))

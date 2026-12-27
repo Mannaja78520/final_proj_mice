@@ -173,6 +173,16 @@ def branch_cases(t):
         commit(root, {"a": "1"})
         git(root, "merge", "-q", "--no-ff", "-m", "merge", "main2")
         t.eq(E.branch_gap(root), "", "lines that came in from main do not")
+    new = E.TASKS + "new.md"
+    with repo() as root:
+        commit(root, {NAME: two})
+        commit(root, {new: two}, [NAME])
+        t.contains(E.branch_gap(root), ": 2 tries failed", "a renamed task file keeps its tries, counted once")
+        commit(root, {new: E.stronger(two, "codex", "codex found the real cause", NOW)})
+        t.eq(E.branch_gap(root), "", "and a stronger AI clears them under the new name")
+    with repo({E.SELF: "x", NAME: two}) as root:
+        commit(root, {new: two}, [NAME])
+        t.eq(E.branch_gap(root), "", "a rename of a task that main has already is no failed try")
     log = E.ENTRIES + "2026-12-28-t.md"
     t.contains(judge({log: entry("#700 - the bars came back")}), "#700", "a fix that did not hold must be a failed try too")
     t.eq(judge({log: entry("#700 - the bars came back"), NAME: E.fail(TASK, "claude", "#700 cut the frame", "bars", NOW)}), "",
@@ -197,6 +207,8 @@ def tool_cases(t, reg):
             t.ok(E.blocked(path.read_text(encoding="utf-8")), "and the task stays blocked")
             quiet(H.tried_cmd, says + ["--by", "codex"])
             t.eq(E.blocked(path.read_text(encoding="utf-8")), "", "`stronger` clears it")
+            t.contains(quiet(H.tried_cmd, says + ["--by", "nobody"])[1], "no open failed try",
+                       "with the lines gone nobody can clear what the history still says")
             keep = H._capture, H._maybe_start_watcher
             H._capture = H._maybe_start_watcher = lambda *a, **k: None
             try:
@@ -241,7 +253,8 @@ def stuck_cases(t):
         t.eq(count(), 0, "the first red run is no failed try")
         commit(root, {})
         t.eq(S.code_state(root), first, "a commit does not change the code state")
-        put(root, {NAME: TASK + "more\n", "docs/changelog/entries/e.md": "x", "docs/plan_state.js": "x"})
+        put(root, {NAME: TASK + "more\n", "docs/changelog/entries/e.md": "x", "docs/plan_state.js": "x",
+                   "docs/system_integral.html": "x", "docs/system_integral_state.js": "x"})
         red()
         t.eq((S.code_state(root), count()), (first, 0), "a task, plan or changelog line is no new try")
         put(root, {"tools/a.py": "a = 2\n"})

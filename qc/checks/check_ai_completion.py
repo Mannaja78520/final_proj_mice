@@ -435,6 +435,7 @@ def run(t):
         Path(job["log"] + ".err").write_text("Boom: bad config\n")
         w.d._procs.pop("demo")
         job["rc"] = 1
+        w.task.unlink()                                # and it removed its task file: that is written again first
         w.d._cloud_delivery = True
         w.d._open_prs = {job["branch"]: {"mergeable": "CONFLICTING"}}
         w.d.completion.check(NOW + dt.timedelta(minutes=1))

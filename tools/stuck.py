@@ -112,7 +112,8 @@ def code_state(root=None):
         part = small[i:i + 100]
         ids = _git(["hash-object", "--", *part], base)[1].split()
         blobs.update(zip(part, ids if len(ids) == len(part) else ["?"] * len(part)))
-    skip = ("handoff/", "docs/changelog/", "docs/CHANGELOG.md", "docs/PLAN.html", "docs/plan_state.js")
+    skip = ("handoff/", "docs/changelog/", "docs/CHANGELOG.md", "docs/PLAN.html", "docs/plan_state.js",
+            "docs/system_integral.html", "docs/system_integral_state.js")
     kept = sorted((k, v) for k, v in blobs.items() if not k.startswith(skip))
     return hashlib.sha256(repr(kept).encode("utf-8", errors="replace")).hexdigest()[:16]
 

@@ -519,7 +519,7 @@ class LeaseDispatcher:
             return False
         target = candidates[0]
         new_owner = "%s:ai-watch" % target
-        conv = "%s %s" % (self.registry.get(target).get("cli", target), "dispatch")
+        conv = "auto-%s" % now.strftime("%Y%m%d%H%M%S")                    # as every other start: tools/escalate.py reads it
         ok, why = self._claim_and_push(path, new_owner, conv, now, force_release_limited=True, cwd=wt_path, tier=tier)
         if not ok:
             self.event("BACKOFF %s: claim for %s failed (%s)" % (task.name, target, why))

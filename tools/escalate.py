@@ -171,23 +171,22 @@ def branch_gap(root=ROOT, main="origin/main"):
     commits = (_git(root, "rev-list", "--reverse", "--topo-order", "--parents", base + "..HEAD") or "").splitlines()
     if _git(root, "cat-file", "-e", (commits[0].split()[0] + "^" if commits else base) + ":" + SELF) is None:
         return ""
-    seen = {}                  # task file -> its lines, oldest first
+    new = []                   # (task file, line) this branch wrote, oldest first. One branch is one task: a renamed
+                               # task file keeps its tries, and tries that main has already are not new in it
+    old = [x.groups() for x in LINE.finditer(_git(root, "grep", "-h", "-E", r"^- (Tried|Stronger) ", base, "--", TASKS) or "")]
 
     def at(sha, name):
         return lines(_git(root, "show", "%s:%s" % (sha, name)) or "")
 
     def take(name, found, parents=()):
-        if name not in seen:
-            seen[name] = (at(base, name), [])
-        old, new = seen[name]
-        known = Counter(old + new)
+        known = Counter(old + [x for _, x in new])
         for sha in parents:                                # a merge: what main or the other side wrote is not new here
             known |= Counter(at(sha, name))
         for x in found:                                    # the same words twice in one second are still two tries
             if known[x]:
                 known[x] -= 1
             else:
-                new.append(x)
+                new.append((name, x))
 
     for sha, *parents in map(str.split, commits):          # -c: of a merge only the files that differ from every parent
         for name in (_git(root, "diff-tree", "--no-commit-id", "--name-only", "-r", "-c", sha, "--", TASKS) or "").splitlines():
@@ -197,18 +196,16 @@ def branch_gap(root=ROOT, main="origin/main"):
     for name in dirty.splitlines():
         if (root / name).is_file():
             take(name, lines((root / name).read_text(encoding="utf-8", errors="replace")))
-    found = {name: new for name, (_, new) in seen.items()}
-    for name, new in sorted(found.items()):
-        tries = still_open(new)
-        if len(tries) >= LIMIT:
-            return "%s: %d tries failed and nothing stronger took over (last: %s). %s" % (name, len(tries), tries[-1][4][:120], FIX)
+    tries = still_open([x for _, x in new])
+    if len(tries) >= LIMIT:
+        return "%s: %d tries failed and nothing stronger took over (last: %s). %s" % (new[-1][0], len(tries), tries[-1][4][:120], FIX)
     entries = (_git(root, "diff", "--name-only", "--diff-filter=A", base, "--", ENTRIES) or "") + (
         _git(root, "ls-files", "--others", "--exclude-standard", "--", ENTRIES) or "")
     before = set()
     for name in entries.splitlines():
         if (root / name).is_file():
             before |= set(changelog.fixed_before((root / name).read_text(encoding="utf-8", errors="replace"))[0])
-    told = set(re.findall(r"#(\d+)", " ".join(x[4] for new in found.values() for x in new if x[0] == "Tried")))
+    told = set(re.findall(r"#(\d+)", " ".join(x[4] for _, x in new if x[0] == "Tried")))
     missing = sorted(before - told, key=int)
     if missing:                # one count: an earlier fix that did not hold is a failed try of this task too
         return ("the change log says #%s did not hold, but no failed try says so. Write each one down: python tools/handoff.py "
