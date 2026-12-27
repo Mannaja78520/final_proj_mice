@@ -385,7 +385,10 @@ class Speech:
                 return "failed", why
             wav, why = self._make(job["text"], job["voice"] or speaker.get("voice") or "",
                                   job["lang"], rate, **({"clip": job["clip"], "profile": job["profile"]} if job.get("clip") else {}),
-                                  **({"person": job["person"]} if job.get("person") and not self.tts else {}))
+                                  **({"person": job["person"]} if job.get("person") and not self.tts else {}),
+                                  # A greeting is written with ครับ; the helper
+                                  # says it with the ending of the voice it uses.
+                                  **({"agree": True} if job["source"] == "faces" and not self.tts else {}))
             if why:
                 return "failed", why
         # Wait for the room (someone's live sound, a show), then play.
@@ -409,7 +412,7 @@ class Speech:
             return ("done", "") if ok else (self._cancelled(job) or ("failed", why))
         return self._to_board(job, speaker, wav, rate)
 
-    def _make(self, text, voice, lang, rate, clip="", profile="", person=""):
+    def _make(self, text, voice, lang, rate, clip="", profile="", person="", agree=False):
         """Text -> 16-bit WAV bytes, from the voice helper. -> (wav, why)."""
         if self.tts:
             return self.tts(text, voice, lang, rate)
@@ -418,7 +421,8 @@ class Speech:
             return None, "the voice helper has no address - %s" % why
         body = json.dumps({"text": text, "voice": voice, "lang": lang,
                            "format": "wav", "rate": rate, **({"clip": clip, "profile": profile} if clip else {}),
-                           **({"person": person} if person else {})}).encode("utf-8")
+                           **({"person": person} if person else {}),
+                           **({"agree": True} if agree else {})}).encode("utf-8")
         req = urllib.request.Request(base + "/say", data=body,
                                      headers={"Content-Type": "application/json"})
         def fetch():

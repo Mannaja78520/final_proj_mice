@@ -210,6 +210,12 @@ def say_repeats(text):
     return re.sub("(%s) ?ๆ" % "|".join(REPEATED), r"\1\1", text)
 
 
+def say_name(text):
+    """The robot's name with its last s: มายซ์ lost it and was heard right in 8 of
+    48 clips, ไมซ์ส์ in 39 of 48 (docs/experiments/experiment-records.md, 2026-12-27)."""
+    return re.sub("(?:มายซ์|ไมซ์)(?!ส์)", "ไมซ์ส์", text)
+
+
 DIGITS = "ศูนย์ หนึ่ง สอง สาม สี่ ห้า หก เจ็ด แปด เก้า".split()
 
 
@@ -242,7 +248,7 @@ def say_numbers(text):
 
 
 def speak(S, text, speed, steps, seed):
-    text = say_numbers(say_repeats(text))
+    text = say_numbers(say_repeats(say_name(text)))
     torch, model, prompt = S["torch"], S["model"], S["prompt"]
     guess = (model._estimate_target_tokens(text, prompt.ref_text, prompt.ref_audio_tokens.shape[-1])
              / model.audio_tokenizer.config.frame_rate)

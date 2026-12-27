@@ -260,6 +260,8 @@ def _omni_safe(t, brain, svc):
     srv = _load("mice_tts_omni_people", "apps/voice/tts_omni/server.py")
     t.eq(srv.say_repeats("กลับดีๆ นะ ถามพี่ ๆ ใกล้ๆ ได้ คำแปลกๆ"), "กลับดีดี นะ ถามพี่พี่ ใกล้ใกล้ ได้ คำแปลกๆ",
          "the repeat mark is said as the word again; an unknown word is left alone")
+    t.eq(srv.say_name("น้องมายซ์ งานไมซ์ ไมซ์ส์"), "น้องไมซ์ส์ งานไมซ์ส์ ไมซ์ส์",
+         "the robot's name is written so its last s is said, once")
     for text, said in (("ชั้น 1 ค่ะ", "ชั้น หนึ่ง ค่ะ"), ("รหัส Welcome2024 ค่ะ", "รหัส Welcome สองศูนย์สองสี่ ค่ะ"),
                        ("เปิด 8:00 - 17:30 น. ค่ะ", "เปิด แปดนาฬิกา - สิบเจ็ดนาฬิกาสามสิบนาที ค่ะ"),
                        ("ราคา 1,521 บาท", "ราคา หนึ่งพันห้าร้อยยี่สิบเอ็ด บาท"), ("ห้อง 101 กับ 10 คน", "ห้อง หนึ่งร้อยเอ็ด กับ สิบ คน"),
@@ -493,6 +495,11 @@ def _agree(t, brain):
     t.ok(brain.agree_text("ยินดีต้อนรับครับ", "th", "person:" + woman) == "ยินดีต้อนรับค่ะ"
          and brain.agree_text("Hello", "en", "person:" + woman) == "Hello",
          "Try plays a sample in THAT voice's ending; other languages untouched")
+    brain.cfg.setdefault("answer", {})["askWords"] = ["หรอ"]      # the shipped list has it
+    said = brain.agree_text("อ้าว คุณจ้า กลับมาแล้วหรอครับ", "th", "person:" + woman, person="จ้า, จ้า")
+    t.ok(said == "อ้าว คุณจ้า กลับมาแล้วหรอคะ",
+         "a greeting takes the woman's ending and leaves the visitor's name alone", said)
+    brain.cfg["answer"].pop("askWords")
     brain.cfg["tts"]["style"] = "sassy"
     own = (brain.styles()["styles"]["sassy"].get("answer") or {}).get("particle")
     t.ok(own and brain.manner_answer("th")[0] == own,
