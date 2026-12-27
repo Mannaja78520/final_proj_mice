@@ -19,9 +19,11 @@ Deploy enrollment separately from `apps/faces/enroll_backup_script.gs` so existi
    - `SHEET_ID`: private spreadsheet ID (holds the `FaceEnrollQueue` tab)
    - `FOLDER_ID`: private staging Drive folder ID (temporary encrypted-at-rest selfie blobs, trashed immediately on ACK)
    - `SYNC_SECRET`: random 32–128 character secret shared only with the MICE PC
-4. Run `setupEnrollment_()` once in the Apps Script editor (or let first write self-initialize `FaceEnrollQueue`), then **Deploy -> New deployment -> Web app** with **Execute as: Me** and **Who has access: Anyone**.
+4. Choose **Deploy -> New deployment -> Web app**, **Execute as: Me**, and **Who has access: Anyone**. The first write creates the `FaceEnrollQueue` tab automatically.
 5. On the MICE PC, save `{ "on": true, "url": "https://script.google.com/macros/s/<DEPLOYMENT_ID>/exec", "secret": "<SYNC_SECRET>" }` to `.local/faces_enroll_cloud.json` (gitignored; never commit URLs or secrets).
 6. Open `/app/faces/#join` (**Sign up a face**): the primary QR points to the Google web app, while **Local Wi-Fi fallback** retains `/app/faces/enroll.html`.
+
+Google accepts up to 200 pending registrations and 500 new registrations in a rolling 24-hour period. When a nickname is already in use, FaceReg adds a suffix and the Google status page displays the assigned nickname.
 
 ### Rollback
 

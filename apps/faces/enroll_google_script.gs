@@ -59,18 +59,6 @@ function signupStore_(createIfMissing) {
   return { sheet: sheet, folder: folder };
 }
 
-// Run from the editor before deploying (also self-initializes under lock on first write).
-function setupEnrollment_() {
-  var lock = LockService.getScriptLock();
-  lock.waitLock(10000);
-  try {
-    signupStore_(true);
-    SpreadsheetApp.flush();
-  } finally {
-    lock.releaseLock();
-  }
-}
-
 function signupLocked_(work) {
   var lock = LockService.getScriptLock();
   if (!lock.tryLock(8000)) return { status: 'busy' };
@@ -176,14 +164,9 @@ function claimSignup_() {
     return { status: 'claimed', receipt: row[0], request: JSON.parse(row[2]), fileId: row[3], claim: claim };
   });
   if (got.status !== 'claimed') return got;
-  var file;
-  try {
-    file = DriveApp.getFileById(got.fileId);
-    if (file.isTrashed()) file = null;
-  } catch (_) {
-    file = null;
-  }
-  if (!file) {
+  // A failed Drive lookup is retryable. Only a confirmed trashed file is terminal.
+  var file = DriveApp.getFileById(got.fileId);
+  if (file.isTrashed()) {
     dropMissingBlob_(got.receipt, got.claim);
     return { status: 'empty' };
   }

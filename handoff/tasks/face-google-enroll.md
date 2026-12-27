@@ -45,11 +45,11 @@ Baseline: c74604e7
 
 | File | Change | State | Verification | Commit |
 | --- | --- | --- | --- | --- |
-| `apps/faces/README.md` | Primary Google deployment, settings and rollback docs | modified | check_docs green | e876bc49 |
+| `apps/faces/README.md` | Deployment, caps, assigned nicknames and rollback | modified | check_docs green on previous revision | uncommitted |
 | `apps/faces/enroll.html` | Shared Google and local 4-lang UI + non-error queue states | modified | agent-browser 390/1280 + web_look green | e876bc49 |
-| `apps/faces/enroll.py` | Deterministic participant_id & PDPA recovery + full-DB alias check | modified | check_face_enroll + sabotage 3/3 | e876bc49 |
-| `apps/faces/enroll_cloud.py` | Outbound queue worker and private `.local` settings | added | check_face_enroll + sabotage 3/3 | e876bc49 |
-| `apps/faces/enroll_google_script.gs` | Anonymous intake, private Sheet/Drive lease queue | added | Node V8 check_face_enroll + sabotage | e876bc49 |
+| `apps/faces/enroll.py` | Deterministic receipt recovery, PDPA and bounded nickname suffix | modified | check_face_enroll 61/0 | uncommitted |
+| `apps/faces/enroll_cloud.py` | Outbound queue worker resilient to malformed replies, private settings | added | check_face_enroll 61/0 | uncommitted |
+| `apps/faces/enroll_google_script.gs` | Private Sheet/Drive queue retains valid signups on transient Drive failure | added | check_face_enroll 61/0 | uncommitted |
 | `apps/faces/help/en.html` | 4-language guest/operator Help for Google primary & fallback | modified | check_app_help + check_help_drift green | e876bc49 |
 | `apps/faces/help/ja.html` | 4-language guest/operator Help for Google primary & fallback | modified | check_app_help + check_language green | e876bc49 |
 | `apps/faces/help/th.html` | 4-language guest/operator Help for Google primary & fallback | modified | check_app_help + check_help_drift green | e876bc49 |
@@ -72,8 +72,8 @@ Baseline: c74604e7
 | `docs/systems/app-faces.md` | Generated system header with new files | modified | check_systems green | e876bc49 |
 | `docs/systems/qc.md` | Generated QC system header | modified | check_systems green | e876bc49 |
 | `main_python/hub_api_faces.py` | Primary Google link + localUrl fallback on `/api/faces/enroll/link` | modified | check_face_enroll + check_faces_sight_log | e876bc49 |
-| `promt.md` | - | modified | not run | uncommitted |
-| `qc/checks/check_face_enroll.py` | Node V8 Apps Script intake, negative tests, lease/fault recovery | modified | check_face_enroll + sabotage 3/3 | e876bc49 |
+| `promt.md` | Pre-existing local prompt log, excluded from the task commit | modified | not run | uncommitted |
+| `qc/checks/check_face_enroll.py` | Node V8 intake, lock/caps, HTTP, nickname and Drive recovery | modified | check_face_enroll 61/0 | uncommitted |
 
 ## Facts found
 - apps/faces/enroll.html has all four languages and uses file capture, compatible with the Apps Script HTML iframe. Apps Script web apps cannot use a bound script's active Sheet functions at runtime. Open private storage by configured ID.
@@ -88,6 +88,9 @@ Baseline: c74604e7
 ## Done
 - 2026-12-28 04:30 +0700: live board and GitHub fetched. Supplied b9f6534c returned NEWER_HEAD, dcc5dc06 returned CONTINUE for this lease. GitHub showed no PR for the branch. Generated AI rules match their sources.
 - Preserved earlier QC and screenshot evidence. The listed generated-file changes disappeared from the content diff after Git refreshed the index. The only unrelated content edit is `promt.md`, excluded from commits. No staged or untracked files at resume.
+- 04:34 +0700: the first round-2 invocation hit the wait wrapper's 25-second timeout before a verdict. No review round was recorded. Use a seconds-based timeout that covers the advisor's own runtime.
+- Focused QC before the fixes: 53 passed, 8 expected failures in 9.6s. The worker stopped after a truncated HTTP reply, the two collided aliases failed to enrol, and a transient Drive read marked a valid signup as a bad photo. The 200/500 boundary and busy-lock checks passed.
+- Focused QC after the fixes: 61 passed, 0 failed in 9.6s. The worker survives the truncated reply, retains the signup through a Drive read failure, and delivers both nickname collisions with valid suffixed names. Both caps and the busy lock passed. Mutation and changed QC pending.
 
 ## Acceptance
 Public Google /exec renders all four languages in a clean anonymous session and completes a synthetic consented registration. With MICE temporarily unavailable the Google registration queues, then reaches FaceReg once when MICE returns. The current MICE path and Google backup still work. Verify negative tests for missing consent, malformed/oversized input, and private Sheet/Drive. Verify merged PR and deployed version.

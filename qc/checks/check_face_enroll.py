@@ -1,5 +1,6 @@
 """QR face enrollment: PDPA consent, Google offline queue & lease recovery, standalone & Hub routes."""
 import base64
+import http.client
 import json
 import os
 import shutil
@@ -13,6 +14,7 @@ import urllib.parse
 import urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+from unittest.mock import patch
 
 _ROOT = str(Path(__file__).resolve().parents[2])
 if _ROOT not in sys.path:
@@ -257,7 +259,7 @@ const ctx = {
   Date: { now: () => nowMs },
   JSON, Math, Number, String, Array, Object, Error, RegExp,
   PropertiesService: { getScriptProperties: () => ({ getProperty: (k) => props[k] || null }) },
-  LockService: { getScriptLock: () => ({ tryLock: () => true, waitLock: () => {}, releaseLock: () => {} }) },
+  LockService: { getScriptLock: () => ({ tryLock: () => !lockBusy, releaseLock: () => {} }) },
   HtmlService: {
     createHtmlOutputFromFile(name) {
       if (name !== 'enroll') throw new Error('missing html ' + name);
@@ -324,6 +326,10 @@ const ctx = {
     },
     getFileById(id) {
       if (id === 'sheet-1') return { getSharingAccess: () => sheetAccess };
+      if (failDriveRead) {
+        failDriveRead = false;
+        throw new Error('transient Drive error');
+      }
       const f = files[id];
       if (!f) throw new Error('missing file ' + id);
       return f;
@@ -333,6 +339,10 @@ const ctx = {
 
 vm.createContext(ctx);
 vm.runInContext(gsCode, ctx);
+
+let lockBusy = false;
+let failDriveRead = false;
+let truncateReply = false;
 
 const srv = http.createServer((req, res) => {
   let body = '';
@@ -349,6 +359,13 @@ const srv = http.createServer((req, res) => {
           const out = ctx.doGet();
           return reply({ title: out.title, metas: out.metas, len: out.html.length });
         }
+        if (truncateReply) {
+          truncateReply = false;
+          res.writeHead(200, { 'Transfer-Encoding': 'chunked' });
+          res.write('{"status":');
+          res.socket.end();
+          return;
+        }
         const out = ctx.doPost({ postData: { contents: body } });
         return reply(JSON.parse(out.getContent()));
       }
@@ -359,8 +376,17 @@ const srv = http.createServer((req, res) => {
         if (msg.advanceMs) nowMs += msg.advanceMs;
         if (msg.sheetAccess) sheetAccess = msg.sheetAccess;
         if (msg.folderAccess) folderAccess = msg.folderAccess;
-        if (msg.deleteFileId) delete files[msg.deleteFileId];
+        if (msg.trashFileId) files[msg.trashFileId].setTrashed(true);
+        if ('lockBusy' in msg) lockBusy = msg.lockBusy;
+        if (msg.failDriveRead) failDriveRead = true;
+        if (msg.truncateReply) truncateReply = true;
         const tab = sheets.FaceEnrollQueue;
+        if (msg.seed) {
+          tab.rows.splice(1);
+          for (let i = 0; i < msg.seed.count; i += 1) {
+            tab.appendRow(['fixture-' + i, nowMs, '', '', msg.seed.state, '', 0, '']);
+          }
+        }
         return reply({
           rows: tab ? tab.rows.length : 0,
           files: Object.values(files).map((f) => ({ id: f.id, name: f.name, trashed: f.trashed }))
@@ -501,15 +527,33 @@ def _google_queue_and_recovery(t, recon_base):
                  "expired lease recovers existing FaceReg person once, verifies PDPA, ACKs, and trashes Drive photo",
                  (step2, st_after, matching_people, ctrl_after))
 
-            # 5. Colliding alias & FaceReg 422 bad-face rejection transition cleanly so guest can retry
-            r_dup = "r" + "b2" * 16
-            _post_json(g_base + "/rpc/submit", {"payload": {
-                "receipt": r_dup, "alias": "MiceFan", "consent": True, "party_mode": "solo", "photo_b64": valid_jpg,
-            }})
-            t.eq(worker.step(), "delivered", "colliding alias is terminally classified")
-            t.eq(_post_json(g_base + "/rpc/status", {"receipt": r_dup}), {"status": "alias"},
-                 "guest status reports alias collision for retry")
+            # The running worker must consume a second reply after a broken HTTP frame.
+            _post_json(g_base + "/admin/control", {"truncateReply": True})
+            with (patch.object(worker.stop, "is_set", side_effect=[False, False, True]),
+                  patch.object(worker.stop, "wait") as wait):
+                try:
+                    worker.run()
+                except http.client.IncompleteRead:
+                    pass
+                t.eq(wait.call_count, 2, "sync worker stays alive after a truncated Google reply")
 
+            # Common and full-length nicknames still enrol after an offline collision.
+            long_alias = "A" * 40
+            _FakeReconize.people.append({"id": "existing-long", "participant_id": "P-LONG", "first_name": long_alias})
+            for r_dup, alias, final_alias in (
+                ("r" + "b2" * 16, "MiceFan", "MiceFan-2"),
+                ("r" + "f6" * 16, long_alias, "A" * 38 + "-2"),
+            ):
+                _post_json(g_base + "/rpc/submit", {"payload": {
+                    "receipt": r_dup, "alias": alias, "consent": True, "party_mode": "solo", "photo_b64": valid_jpg,
+                }})
+                t.eq(worker.step(), "delivered", "Google signup with a colliding nickname is delivered")
+                t.eq(_post_json(g_base + "/rpc/status", {"receipt": r_dup}),
+                     {"status": "synced", "alias": final_alias}, "guest status shows the valid suffixed nickname")
+                people = [p["first_name"] for p in _FakeReconize.people if p["participant_id"] == "QR-G-" + r_dup[1:]]
+                t.eq(people, [final_alias], "FaceReg has one person with the reported suffixed nickname")
+
+            # A bad-face photo still needs to be retaken.
             r_bad_face = "r" + "c3" * 16
             _post_json(g_base + "/rpc/submit", {"payload": {
                 "receipt": r_bad_face, "alias": "NoFaceGuest", "consent": True, "party_mode": "solo", "photo_b64": valid_jpg,
@@ -519,7 +563,7 @@ def _google_queue_and_recovery(t, recon_base):
             t.eq(_post_json(g_base + "/rpc/status", {"receipt": r_bad_face}), {"status": "photo"},
                  "guest status reports photo issue for retry")
 
-            # 6. Missing Drive blob does not head-of-line block a subsequent valid signup
+            # A confirmed trashed photo does not block the next signup.
             r_missing = "r" + "d4" * 16
             r_after = "r" + "e5" * 16
             _post_json(g_base + "/rpc/submit", {"payload": {
@@ -527,16 +571,36 @@ def _google_queue_and_recovery(t, recon_base):
             }})
             ctrl_m = _post_json(g_base + "/admin/control", {})
             lost_id = next(f["id"] for f in ctrl_m["files"] if f["name"] == r_missing + ".jpg")
-            _post_json(g_base + "/admin/control", {"deleteFileId": lost_id})
+            _post_json(g_base + "/admin/control", {"trashFileId": lost_id})
             _post_json(g_base + "/rpc/submit", {"payload": {
                 "receipt": r_after, "alias": "Next日本", "consent": True, "party_mode": "group", "photo_b64": valid_jpg,
             }})
-            t.eq(worker.step(), "empty", "missing Drive blob is dropped cleanly without wedging")
+            t.eq(worker.step(), "empty", "confirmed trashed Drive photo is dropped without wedging")
             t.eq(_post_json(g_base + "/rpc/status", {"receipt": r_missing}), {"status": "photo"},
                  "dropped blob tells guest to re-upload photo")
-            t.eq(worker.step(), "delivered", "next queued guest behind dropped blob syncs immediately")
+            _post_json(g_base + "/admin/control", {"failDriveRead": True})
+            worker.step()
+            t.eq(_post_json(g_base + "/rpc/status", {"receipt": r_after}), {"status": "queued"},
+                 "temporary Drive read failure keeps the signup queued")
+            _post_json(g_base + "/admin/control", {"advanceMs": 125000})
+            t.eq(worker.step(), "delivered", "the next signup syncs after Drive recovers")
             t.eq(_post_json(g_base + "/rpc/status", {"receipt": r_after}), {"status": "synced", "alias": "Next日本"},
                  "Japanese alias syncs end-to-end after queue recovery")
+
+            cap_receipt = "r" + "17" * 16
+            cap_payload = {"payload": {"receipt": cap_receipt, "alias": "LimitGuest", "consent": True,
+                                       "party_mode": "solo", "photo_b64": valid_jpg}}
+            _post_json(g_base + "/admin/control", {"lockBusy": True})
+            t.eq(_post_json(g_base + "/rpc/submit", cap_payload), {"status": "busy"},
+                 "Apps Script rejects admission when its script lock is busy")
+            _post_json(g_base + "/admin/control", {"lockBusy": False})
+            for state, limit in (("queued", 200), ("synced", 500)):
+                _post_json(g_base + "/admin/control", {"seed": {"state": state, "count": limit - 1}})
+                t.eq(_post_json(g_base + "/rpc/submit", cap_payload), {"status": "queued"},
+                     "%s admission accepts the last available slot" % state)
+                cap_payload["payload"]["receipt"] = "r" + ("28" if state == "queued" else "39") * 16
+                t.eq(_post_json(g_base + "/rpc/submit", cap_payload), {"status": "busy"},
+                     "%s admission rejects when at capacity" % state)
         finally:
             proc.kill()
             proc.wait(timeout=5)

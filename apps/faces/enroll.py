@@ -22,7 +22,8 @@ from urllib.parse import quote, urlencode
 from apps.faces import friend_api
 
 MAX_PHOTO_BYTES = 4 * 1024 * 1024
-ALIAS_RE = re.compile(r"^[\w\-\u0E00-\u0E7F\u3040-\u30FF\u4E00-\u9FFF ]{1,40}$")
+MAX_ALIAS_LENGTH = 40
+ALIAS_RE = re.compile(rf"^[\w\-\u0E00-\u0E7F\u3040-\u30FF\u4E00-\u9FFF ]{{1,{MAX_ALIAS_LENGTH}}}$")
 RECEIPT_RE = re.compile(r"r[a-f0-9]{32}")
 
 
@@ -206,11 +207,12 @@ class FaceEnroller:
         if clean.lower() not in taken:
             return clean
         for n in range(2, 999):
-            cand = "%s-%d" % (clean, n)
+            suffix = "-%d" % n
+            cand = clean[:MAX_ALIAS_LENGTH - len(suffix)].rstrip() + suffix
             if cand.lower() not in taken:
                 return cand
-        suffix = "".join(random.choices(string.ascii_uppercase + string.digits, k=4))
-        return "%s-%s" % (clean, suffix)
+        suffix = "-" + "".join(random.choices(string.ascii_uppercase + string.digits, k=4))
+        return clean[:MAX_ALIAS_LENGTH - len(suffix)].rstrip() + suffix
 
     def check_alias(self, alias):
         clean = unicodedata.normalize("NFC", str(alias or "")).strip()
@@ -280,7 +282,7 @@ class FaceEnroller:
         if result.get("ok"):
             return self._finish_queued({"id": result["person_id"], "first_name": result["alias"]},
                                        newly_created=True, pid=pid, payload=payload)
-        if result.get("duplicate") or result.get("alias_invalid"):
+        if result.get("alias_invalid"):
             return "alias", ""
         if code == 409:
             person, ok = self._find_by_participant_id(pid)
@@ -344,25 +346,30 @@ class FaceEnroller:
             return {"ok": False, "error": photo_err}, 400
 
         alias = unicodedata.normalize("NFC", str(payload.get("alias") or "")).strip()
-        taken, err = self._existing_names(alias)
+        if participant_id and not alias:
+            alias = "Guest-" + participant_id[-8:].upper()
+        # A shorter query can also find suffixed versions of a full-length nickname.
+        query = alias[:MAX_ALIAS_LENGTH - 5].rstrip() if participant_id else alias
+        taken, err = self._existing_names(query)
         if taken is None:
             return {"ok": False, "error": "face server unavailable: %s" % err}, 503
 
-        if participant_id and not alias:
-            alias = self.suggest_alias("Guest-" + participant_id[-8:].upper(), taken)
-        elif alias:
-            if not ALIAS_RE.match(alias):
+        if alias:
+            if not ALIAS_RE.fullmatch(alias):
                 error = {"ok": False, "error": "alias has unsupported characters"}
                 if participant_id:
                     error["alias_invalid"] = True
                 return error, 400
             if alias.lower() in taken:
-                return {
-                    "ok": False,
-                    "duplicate": True,
-                    "suggested": self.suggest_alias(alias, taken),
-                    "error": "alias is already taken",
-                }, 409
+                suggested = self.suggest_alias(alias, taken)
+                if not participant_id:
+                    return {
+                        "ok": False,
+                        "duplicate": True,
+                        "suggested": suggested,
+                        "error": "alias is already taken",
+                    }, 409
+                alias = suggested
         else:
             alias = self._random_alias(taken)
 

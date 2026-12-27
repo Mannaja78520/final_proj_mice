@@ -1,5 +1,6 @@
 """Pull private Google enrollment work from the loopback Faces watcher."""
 
+import http.client
 import json
 import os
 import re
@@ -92,7 +93,7 @@ class CloudEnrollment:
                 result = self._post(url, secret, "finish", receipt=receipt, claim=claim,
                                     state=state, alias=alias)
                 return "delivered" if result.get("status") == "acknowledged" else "retry"
-            except (OSError, ValueError):
+            except (OSError, ValueError, http.client.HTTPException):
                 if attempt == 0 and not self.stop.wait(1):
                     continue
                 raise
@@ -110,7 +111,7 @@ class CloudEnrollment:
         while not self.stop.is_set():
             try:
                 next_status = self.step()
-            except (OSError, ValueError):
+            except Exception:                               # noqa: BLE001
                 next_status = "retry"
             if next_status != status and next_status in ("retry", "busy", "denied"):
                 print("[faces] Google signup sync waiting (%s)" % next_status)
