@@ -14,6 +14,8 @@
     python tools/handoff.py renew <name> --agent A [--minutes N]   extend your lease (every step)
     python tools/handoff.py release <name> --agent A [--done [--way W]]   give it back; --done only after the commit is on origin
     python tools/handoff.py yield <name> --agent A [--reason R] [--failed-way W] [--tier T]   release the lease and queue for another AI; W = what did not work
+    python tools/handoff.py fail <name> --agent A --way W --why Y   a try failed: write it down, raise the Tier (tools/escalate.py)
+    python tools/handoff.py stronger <name> --agent A --by B --how H   another AI looked at it and found H; two failed tries without it block done and QC
     python tools/handoff.py split <task>           long work: plan once, then each part runs in its own session
     python tools/handoff.py board --brief         at most 5 lines: running, red, quota (for session start)
     python tools/handoff.py board [--all]         LIVE status of every repo, PR, CI and lease, read now (run before reporting or taking work)
@@ -189,6 +191,8 @@ def cmd_queue(name, tier=None):
     tier = tier or task.f.get("Tier") or Roles().tier(task)
     if tier not in tiers:
         sys.exit("assess this task first: specify an eligible tier: " + ", ".join(tiers))
+    import escalate
+    tier = escalate.keep_tier(text, tier)
     _need_plan(path.stem, text)
     text = L.set_field(L.set_field(L.set_field(text, "Queue", "auto"), "Tier", tier), "Updated", now())
     # Explicit new work/resume is urgent; automatic handovers retain their priority.
@@ -290,10 +294,32 @@ def cmd_done(name):
     path = task_path(name)
     if not path.is_file():
         sys.exit("no such task: %s" % _shown(path))
+    _refuse_failed(path, path.read_text(encoding="utf-8"))
     path.unlink()
     print("removed", _shown(path), "- commit it with the work that finished it")
 
 
+
+
+def _refuse_failed(path, text):
+    _lease()
+    import escalate
+    why = escalate.blocked(text)
+    if why:
+        sys.exit("not done: %s: %s" % (path.stem, why))
+
+
+def _credit(text, agent, now):
+    """The working AI's own renew or release is the proof that a stronger one took a failed task over."""
+    import escalate
+    if not escalate.open_tries(text):
+        return text
+    return escalate.credit(text, agent, _registry(), now)
+
+
+def _registry():
+    from limitwatch.agents import AgentRegistry
+    return AgentRegistry.load(_live().agents_config_path(ROOT))
 
 
 def _lease():
@@ -517,8 +543,9 @@ def lease_cmd(argv):
     local = L.Task(path.stem, path.read_text(encoding="utf-8"))
     if local.owner and local.owner != a.agent:
         sys.exit("%s is owned by %s, not %s" % (path.stem, local.owner, a.agent))
+    text = _credit(local.text, a.agent, now)
     if a.act == "renew":
-        write(path, L.claim(local.text, a.agent, now, local.f.get("Conversation", ""), a.minutes))
+        write(path, L.claim(text, a.agent, now, local.f.get("Conversation", ""), a.minutes))
         _note_holder(path, a.agent)
         # renew happens every step, so the header and file table stay fresh without a second command
         if (ROOT / ".git").exists():
@@ -532,7 +559,9 @@ def lease_cmd(argv):
             print("STALL: no new commit across two renewals. Write what you tried in the task file, then: handoff.py yield %s --agent %s "
                   "--failed-way \"<what was tried>\" --reason \"<why it failed>\"" % (path.stem, a.agent))
     else:
-        write(path, L.release(local.text, now, a.done))
+        if a.done:
+            _refuse_failed(path, text)
+        write(path, L.release(text, now, a.done))
         _note_holder(path, a.agent, end=True)
         print("%s released%s" % (path.stem, " (done)" if a.done else ""))
         if a.done:
@@ -572,18 +601,70 @@ def yield_cmd(argv):
             text = L.set_field(text, "Branch", _own_branch(path.stem, text))
         except SystemExit as exc:            # giving the work back must always succeed; say what blocks the next AI
             _stderr("AI Watch cannot start it yet: %s" % exc)
+    import escalate
+    told = escalate.told(local.text, a.agent, a.failed_way)
     if a.tier:
-        text = L.set_field(text, "Tier", a.tier)
+        text = L.set_field(text, "Tier", escalate.keep_tier(local.text, a.tier))
+    if a.failed_way.strip() and not told:
+        text = escalate.fail(text, a.agent, a.failed_way, reason, now_t, tier=escalate.tier_of(local.text))
     write(path, text)
     _note_holder(path, a.agent, end=True)
     _maybe_start_watcher()
     print("%s yielded by %s and queued (%s)" % (path.stem, a.agent, reason))
-    if a.failed_way.strip():
+    if told:
+        print("this failed try is written down already")
+    elif a.failed_way.strip():
         _capture(path, local.text, a.agent, "failed", a.failed_way.strip(), reason)
     else:
         _stderr("nothing written to the worked memory. If a way failed (not a quota or limit), next time add "
                 "--failed-way \"<what was tried>\"")
     _warn_plan(text)
+
+
+def tried_cmd(argv):
+    """fail | stronger: one line under `## Tried`; fail also raises the Tier (tools/escalate.py)."""
+    import argparse
+    L = _lease()
+    import escalate
+    ap = argparse.ArgumentParser(prog="handoff.py")
+    ap.add_argument("act", choices=["fail", "stronger"])
+    ap.add_argument("name")
+    ap.add_argument("--agent", default=os.environ.get("MICE_AGENT", ""))
+    ap.add_argument("--way", default="", help="what was tried")
+    ap.add_argument("--why", default="", help="why it did not work, with the real error")
+    ap.add_argument("--by", default="", help="the AI of another vendor that looked at it")
+    ap.add_argument("--how", default="", help="what it found")
+    a = ap.parse_args(argv)
+    path = task_path(a.name)
+    if not path.is_file():
+        sys.exit("task not found: %s" % _shown(path))
+    if not a.agent or (a.act == "fail" and not (a.way.strip() and a.why.strip())) or (
+            a.act == "stronger" and not (a.by.strip() and a.how.strip())):
+        sys.exit("needs --agent (or MICE_AGENT) and %s" % ("--way and --why" if a.act == "fail" else "--by and --how"))
+    now_t = datetime.datetime.now().astimezone()
+    local = L.Task(path.stem, path.read_text(encoding="utf-8"))
+    if local.owner and local.owner != a.agent:
+        sys.exit("%s is owned by %s, not %s" % (path.stem, local.owner, a.agent))
+    if a.act == "stronger":
+        if not escalate.open_tries(local.text):
+            sys.exit("%s has no open failed try. When QC names one, put the `- Tried` lines back under ## Tried first" % path.stem)
+        if not escalate.better(local.text, a.by, "architect", _registry(), own=False):
+            sys.exit("%s is not another vendor than the AI that failed. Ask one: python tools/ai_advisor.py --provider <ai> "
+                     "--ask \"...\" writes the answer down by itself, also for a stronger model of the same vendor" % a.by)
+        try:
+            write(path, escalate.stronger(local.text, a.by, a.how, now_t, "hard"))
+        except ValueError as exc:
+            sys.exit(str(exc))
+        print("%s: written down, a stronger AI has it" % path.stem)
+        return
+    text = escalate.fail(local.text, a.agent, a.way, a.why, now_t)
+    write(path, text)
+    _capture(path, local.text, a.agent, "failed", a.way.strip(), a.why.strip())
+    count = len(escalate.open_tries(text))
+    print("%s: %d failed, Tier is now %s" % (path.stem, count, escalate.tier_of(text)))
+    if count >= escalate.LIMIT:
+        print("STOP trying the same way: give it to another AI (handoff.py yield %s --agent %s) or ask one (tools/ai_advisor.py). "
+              "Until then done and QC say no." % (path.stem, a.agent))
 
 
 def send_cmd(argv, popen_fn=None, git_fn=None, quota_reader=None):
@@ -663,7 +744,9 @@ def _send(a, popen_fn, git_fn, quota_reader):
     dispatcher._cloud_delivery = finder._cloud_delivery
     dispatcher._merged_branches = finder._merged_branches
     dispatcher._open_prs = finder._open_prs
+    import escalate
     tier = a.tier or dispatcher.task_tier(task)
+    tier = escalate.keep_tier(task.text, tier) if tier else tier
     if task.f.get("Queue") == "paused":
         sys.exit("task is explicitly paused; queue it after user resumes")
     if not tier:
@@ -679,6 +762,7 @@ def _send(a, popen_fn, git_fn, quota_reader):
         candidates = [aid]
     else:
         candidates = registry.prefer_order(tier, exclude=[owner_id] if held and owner_id else ())
+        candidates = escalate.order(task.text, candidates, tier, registry)
 
     chosen = None
     for aid in candidates:
@@ -758,7 +842,7 @@ def _send(a, popen_fn, git_fn, quota_reader):
         print("argv:", " ".join(shlex.quote(x) for x in argv_out))
         return
 
-    ok, why = dispatcher._claim_and_push(path, chosen, "send-%s" % now.strftime("%Y%m%d%H%M"), now,
+    ok, why = dispatcher._claim_and_push(path, chosen, escalate.start_id("send", now), now,
                                           cwd=work, tier=tier, authoritative=task)
     if not ok:
         sys.exit("not sent: %s" % why)
@@ -884,6 +968,8 @@ def main(argv):
         return split_cmd(argv[1:])
     if argv[0] == "yield":
         return yield_cmd(argv[1:])
+    if argv[0] in ("fail", "stronger"):
+        return tried_cmd(argv)
     if argv[0] in ("check", "claim"):
         import start_note
         print(start_note.note(ROOT), file=sys.stderr)
