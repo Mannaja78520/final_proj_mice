@@ -5,15 +5,15 @@ Owner: gemini
 ETA: 2026-12-27 19:40
 Left: Codex plan review round 2, push, PR creation with auto-merge, CI and merge
 ETA-why: All 4 round-1 review findings fixed and committed; waiting for round-2 plan review and GitHub CI
-Queue-reason: waiting for provider capacity
+Queue-reason: wake
 Queue: auto
 Tier: normal
 Kind: project
-Conversation: auto-20261227185525
-Lease-until: 2026-12-27 19:51 +0700
+Conversation: auto-20261227194926
+Lease-until: 2026-12-27 20:34 +0700
 Status: doing
 Waiting-for:
-Updated: 2026-12-27 19:24 +0700
+Updated: 2026-12-27 19:49 +0700
 Branch: claude/greet-kha-lines-1227
 Last commit: 3931257b
 Plan: -
