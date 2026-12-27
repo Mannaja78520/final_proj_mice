@@ -1,23 +1,23 @@
 # Dispatch waits forever: a hard round is estimated above a full 5h window
 
 <!-- header lines are written by the program (new / claim / renew / sync); add no other line or field here -->
-Owner: codex
+Owner:
 Late: missed 2026-12-27 20:23: Changed QC passed in 389.7 seconds. Fetched branch matched and the lease was verified. (was left: Changed QC and push to draft PR 757)
 Queue-reason: review_fix
 Priority: urgent
-ETA: 2026-12-27 20:27
-Left: Commit and push the verified repair to draft PR 757
-ETA-why: Changed QC passed in 389.7 seconds. Fetched branch matched and the lease was verified.
+ETA: unknown
+Left: AI Watch independent re-review, GitHub checks and merge
+ETA-why: The tracked writer must exit before re-review. CI has started and reviewer capacity varies.
 Queue: auto
 Tier: architect
 Kind: project
 Conversation: auto-20261227195927
-Lease-until: 2026-12-27 21:00 +0700
+Lease-until:
 Status: doing
 Waiting-for:
-Updated: 2026-12-27 20:24 +0700
+Updated: 2026-12-27 20:26 +0700
 Branch: claude/quota-estimate-1227
-Last commit: 872c40a8
+Last commit: e536070f
 Plan: -
 
 ## Goal
@@ -43,13 +43,14 @@ Baseline: 7e003e8d
 
 | File | Change | State | Verification | Commit |
 | --- | --- | --- | --- | --- |
-| `docs/CHANGELOG.md` | Rebuild changelog | modified | `changelog.py build`, changed QC green | uncommitted |
-| `docs/changelog/entries/2026-12-27-quota-estimate.md` | Explain the estimator fix and task-specific wait diagnostic | added | Changed QC green | uncommitted |
+| `docs/CHANGELOG.md` | Rebuild changelog | modified | `changelog.py build`, changed QC green | e536070f |
+| `docs/changelog/entries/2026-12-27-quota-estimate.md` | Explain the estimator fix and task-specific wait diagnostic | added | Changed QC green | e536070f |
+| `handoff/tasks/quota-estimate-1227.md` | Record review resolution, verification and lease release | modified | `git diff --check` passed | this checkpoint |
 | `qc/checks/check_auto_dispatch.py` | Isolate fixture from the machine slot | modified | Changed QC recovered all seven baseline failures | 53033c30 |
-| `qc/checks/check_quota_share.py` | Reproduce sparse forecast history and the tracked quota wait after an advisory | modified | Original code fails both log assertions, caught 2 of 2 mutations, changed QC green | uncommitted |
-| `tools/limitwatch/completion.py` | Report the tracked task's blocking forecast after candidate selection | modified | Changed QC green and 2 of 2 mutations caught | uncommitted |
-| `tools/limitwatch/lease_dispatch.py` | Report oversized forecasts and expose the actual blockers | modified | Changed QC green | uncommitted |
-| `tools/limitwatch/share.py` | Share the window decision between admission and diagnostics | modified | Changed QC green | uncommitted |
+| `qc/checks/check_quota_share.py` | Reproduce sparse forecast history and the tracked quota wait after an advisory | modified | Original code fails both log assertions, caught 2 of 2 mutations, changed QC green | e536070f |
+| `tools/limitwatch/completion.py` | Report the tracked task's blocking forecast after candidate selection | modified | Changed QC green and 2 of 2 mutations caught | e536070f |
+| `tools/limitwatch/lease_dispatch.py` | Report oversized forecasts and expose the actual blockers | modified | Changed QC green | e536070f |
+| `tools/limitwatch/share.py` | Share the window decision between admission and diagnostics | modified | Changed QC green | e536070f |
 | `tools/limitwatch/token_budget.py` | Make the quota estimate draw from distinct tasks | modified | Focused QC and independent mutation | 5f63b217 |
 
 ## Facts found
@@ -68,6 +69,7 @@ Baseline: 7e003e8d
 - Gemini confirmed the shared blocker predicate and the need to report independently of the existing `waiting` flag. The first mutation command exited before running QC because `wait_for.py` did not forward the piped spec. Use the explicit spec-file input.
 - Mutation QC with an explicit spec file caught 2 of 2 mutations and finished green after restore (101 s wall time). It catches both lost diagnostics after a prior availability wait and duplicate diagnostics on successive waits. The successful near-full launch still emits its forecast advisory, the actual block names only the weekly bucket, and the fitting fallback launches without a task wait event.
 - Review repair changed QC passed 1,330 assertions, zero failures, in 389.7 s. The runner printed a stderr warning and two notices that no worked-memory record was written. The eight pre-existing web paths showed no content diff and were excluded from staging. Local full QC, hardware and watcher restart were not run. Fetched `origin/main` advanced to `cc67bb6d` (PR #756) and GitHub still reported #757 mergeable before the push.
+- Pushed review repair `e536070f` to PR #757. GitHub confirmed the head, draft state, `auto-merge` label, mergeability and started CI. AI Watch was ON and had the live Codex review-fix worker in `auto_jobs`. This checkpoint updates handoff only and releases the writer without marking the task done.
 - Source lookup and real-row replay. Rules generation check passed. Plan registered in the system STATE block.
 - Regression against original production code (51.9 s): 85 passed and the four new assertions failed as expected. Repeated rounds selected 19,566,987 instead of 7,259,481, the sparse history returned 128.179%/90.859% instead of no estimate, the usable post-reset window stayed blocked, and the oversized wait had no distinct diagnostic.
 - Focused quota regression passed. The sabotage runner independently reverted task sampling and oversized-wait reporting, caught 2 of 2 mutations, restored production files, and passed again (about 65 s wall time).
@@ -87,10 +89,10 @@ Baseline: 7e003e8d
 - Released the writer lease for AI Watch. Local `check_escalate` and `check_handoff_first` passed 254 assertions in 61.6 s on the release checkpoint.
 
 ## Next
-1. Push the verified review repair to draft PR #757 with `auto-merge`. On writer exit AI Watch tracks the final checkpoint, verifies GitHub checks, and owns independent review, readiness and merge. Keep the task open until GitHub proves delivery.
+1. On writer exit, AI Watch tracks the final checkpoint, verifies GitHub checks, and owns independent review, readiness and merge for draft PR #757 with `auto-merge`. Repair any failures against that exact tree. Keep the task open until GitHub proves delivery.
 
 ## Blocked
-- The independent re-review needs the tracked writer to exit after pushing the repair. No implementation blocker.
+- Independent re-review needs the tracked writer to exit. GitHub Quick and Full QC and merge are pending on the final checkpoint.
 
 ## Tried
 - Tried 2026-12-27 18:29:25 codex (hard): Read required elapsed_seconds in the replay of every historical usage row - failed: Older unreported rows have no elapsed_seconds; optional field extraction recovered the replay
