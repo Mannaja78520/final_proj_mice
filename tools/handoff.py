@@ -3,7 +3,7 @@
     python tools/handoff.py list                 open tasks, owner, last update
     python tools/handoff.py new <name> "<title>" make handoff/tasks/<name>.md from the template
     python tools/handoff.py take <name> <agent>  write your agent id as Owner, stamp Updated
-    python tools/handoff.py eta <name> "<YYYY-MM-DD HH:MM-HH:MM | unknown>" [--why "<why late>"]   expected finish, shown on the board
+    python tools/handoff.py eta <name> "<YYYY-MM-DD HH:MM[-HH:MM] | unknown>" --left "<what is left>" --why "<why it is left>"   finish time on the board; a missed one is challenged by another AI
     python tools/handoff.py sync <name>          program writes the header fields and File status rows from git
     python tools/handoff.py done <name>          delete the file (do it in the merging PR)
     python tools/handoff.py tidy [--close <name>... --left "..."]   list merged tasks with an open file; archive and remove them
@@ -147,8 +147,36 @@ def cmd_take(name, agent):
     print("%s owned by %s" % (_shown(path), agent))
 
 
-def cmd_eta(name, when, why=""):
-    """Write the expected finish time. Moving one that has already passed needs the reason, and keeps it."""
+ETA_RANGE_MINUTES = 30          # "far too wide" was two hours (user 2026-12-27)
+
+
+def _show_challenge(name, text):
+    """Print what another AI said about the missed finish time (tools/limitwatch/late_challenge.py)."""
+    try:
+        from limitwatch.late_challenge import answer_for
+        from limitwatch.worktrees import main_worktree
+        header = fields(text)
+        answer = answer_for(main_worktree(ROOT), name, header.get("ETA", "").strip(), header.get("Late", ""))
+        if answer:
+            print("CHALLENGE from %s about the missed time %s. Follow it, or write in the task file why it is wrong:\n%s"
+                  % (answer["agent"], answer["eta"], answer["text"]))
+    except Exception as e:                                                       # noqa: BLE001 - advice never blocks
+        _stderr("challenge not read: %s" % e)
+
+
+def eta_command(argv):
+    import argparse
+    ap = argparse.ArgumentParser(prog="handoff.py eta")
+    ap.add_argument("name")
+    ap.add_argument("when")
+    ap.add_argument("--left", default="", help="what is still left to do")
+    ap.add_argument("--why", default="", help="why that is left; after a missed time also why it was missed")
+    a = ap.parse_args(argv)
+    return cmd_eta(a.name, a.when, a.why, a.left)
+
+
+def cmd_eta(name, when, why="", left=""):
+    """Write what is left, why, and the expected finish time. A passed time keeps its reason in `Late:`."""
     path = task_path(name)
     if not path.is_file():
         sys.exit("no such task: %s" % _shown(path))
@@ -156,21 +184,33 @@ def cmd_eta(name, when, why=""):
     sys.path.append(str(pathlib.Path(__file__).resolve().parent.parent / "main_python"))
     import ai_status
     text = path.read_text(encoding="utf-8")
-    old = fields(text).get("ETA", "").strip()
+    old, was_left = (fields(text).get(key, "").strip() for key in ("ETA", "Left"))
+    when = " ".join(when.split())
     due = ai_status.eta_end(when)
     if when != "unknown" and not due:
         sys.exit('refused: write "YYYY-MM-DD HH:MM", "YYYY-MM-DD HH:MM-HH:MM" or unknown')
     was_due = ai_status.eta_end(old)
     moment = datetime.datetime.now().astimezone().timestamp()
-    why = " ".join(why.split())
+    why, left = " ".join(why.split()), " ".join(left.split())
+    if due:
+        if len(left) < 10 or len(why) < 10:
+            sys.exit("refused: a finish time also says what is left and why: --left \"<what is left>\" --why \"<why it is left>\"")
+        if due - ai_status.eta_times(when)[0] > ETA_RANGE_MINUTES * 60:
+            sys.exit("refused: the range is wider than %d minutes; give one time, or unknown" % ETA_RANGE_MINUTES)
+        if due <= moment:
+            sys.exit("refused: %s has already passed" % when)
     if was_due and moment > was_due:
         if not why:
             sys.exit("refused: the ETA %s has passed; add --why \"<why it is not finished>\"" % old)
-        reasons = [r for r in (fields(text).get("Late", "").strip(), "missed %s: %s" % (old, why)) if r]
+        reasons = [r for r in (fields(text).get("Late", "").strip(), "missed %s: %s%s" % (
+            old, why, " (was left: %s)" % was_left if was_left else "")) if r]
         text = L.set_field(text, "Late", " / ".join(reasons))
-    text = L.set_field(L.set_field(text, "ETA", when), "Updated", now())
+    for field, value in (("ETA-why", why), ("Left", left), ("ETA", when), ("Updated", now())):
+        if value or field in fields(text):
+            text = L.set_field(text, field, value)
     write(path, text)
     print("%s ETA %s" % (_shown(path), when))
+    _show_challenge(name, text)
 
 
 def cmd_queue(name, tier=None):
@@ -496,6 +536,7 @@ def lease_cmd(argv):
         print(code, "-", why)
         if code in ("CONTINUE", "CLAIM"):
             _show_tried(task.text)
+            _show_challenge(path.stem, task.text)
         sys.exit(0 if code in ("CONTINUE", "CLAIM") else 3)
     if a.act == "claim":
         code, why = task.verdict(a.agent, now, a.seen, _branch_head(task.branch), done)
@@ -554,6 +595,7 @@ def lease_cmd(argv):
             except ValueError as e:
                 print("file table not synced:", e)
         print("%s renewed until %s" % (path.stem, task_lease(path)))
+        _show_challenge(path.stem, text)
         head = _git("rev-parse", "HEAD").stdout.strip()
         if head and L.idle_renews(ROOT / ".local" / "stall" / path.stem, head) >= 2:
             print("STALL: no new commit across two renewals. Write what you tried in the task file, then: handoff.py yield %s --agent %s "
@@ -976,8 +1018,8 @@ def main(argv):
     if argv[0] in ("check", "claim", "renew", "release"):
         return lease_cmd(argv)
     act, rest = argv[0], argv[1:]
-    if act == "eta" and len(rest) in (2, 4) and (len(rest) == 2 or rest[2] == "--why"):
-        return cmd_eta(rest[0], rest[1], rest[3] if len(rest) == 4 else "")
+    if act == "eta":
+        return eta_command(rest)
     if act == "list" and not rest:
         cmd_list()
     elif act == "new":

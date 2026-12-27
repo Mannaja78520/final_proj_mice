@@ -31,6 +31,7 @@ from .completion import CompletionTracker  # noqa: E402
 from .direct_gate import PASS_ENV, heavy_busy, one_at_a_time, pass_for  # noqa: E402
 from .failover import FailoverPolicy  # noqa: E402
 from .jobs import NO_WINDOW, pid_alive, session_running  # noqa: E402
+from .late_challenge import LateChallenge  # noqa: E402
 from .pinger import _resolve_exe  # noqa: E402
 from .roles import Roles  # noqa: E402
 from .worktrees import branch_known, ensure_worktree, is_git_repo, is_protected_branch, main_worktree  # noqa: E402
@@ -104,6 +105,7 @@ class LeaseDispatcher:
         self.state.setdefault("reassigned", {})
         self.state.setdefault("status_asked", {})
         self.completion = CompletionTracker(self)
+        self.late = LateChallenge(self)
         self._quotas = None
         self._round = (None, {}, {})     # one pass: (now, usual round per AI, percent already handed out)
         self._capacity_entries = []
@@ -831,6 +833,7 @@ class LeaseDispatcher:
             review = job.get("review") or {}
             if review.get("pid") and review.get("agent") == agent and self.completion.procs.alive(review, self._procs.get(name + "-review")):
                 active[name + "-review"] = "normal"
+        active.update(("@late/" + name, "normal") for name in self.late.running_on(agent))
         for name, task, copy in self._capacity_entries:
             if name == exclude or name in active or self.registry.resolve(task.owner) != agent:
                 continue
@@ -954,12 +957,19 @@ class LeaseDispatcher:
         # Explicit label removal can mean a pause; do not automatically re-add it.
         return pr.get("mergeable") == "CONFLICTING" or HL.ci_state(commit)[0] == "RED" or (bool(pr.get("isDraft")) and not is_draft_only(pr.get("headRefName")))
 
+    def _late(self, act, *args):
+        try:
+            act(*args)
+        except (OSError, ValueError, KeyError) as e:          # a challenge is extra: it never stops the dispatch
+            self.event("LATE_CHALLENGE_ERROR %s" % e)
+
     def auto_dispatch(self, now=None):
         if not self.registry.auto_dispatch:
             return []
         now = now or self.now()
         quotas = self.quota_reader.read_all(now) if self.quota_reader else None
         self._quotas = quotas
+        self._late(self.late.reap, now)          # also when GitHub is away and this round starts nothing
         entries = self.discover_tasks(now, do_fetch=True)
         self._capacity_entries = entries
         if self._unsure_reason:
@@ -1042,4 +1052,5 @@ class LeaseDispatcher:
             if self._dispatch_task(path, task, target, tier, now, jobs, counts, cwd=wt_path, branch=branch, note=note):
                 actions.append(("auto_dispatch", task.name, target, tier))
                 self.event("AUTO_DISPATCH %s -> %s (%s)" % (task.name, target, tier))
+        self._late(self.late.step, entries, now, quotas)
         return actions

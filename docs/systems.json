@@ -709,6 +709,7 @@
         "check_ai_roles",
         "check_review_brief",
         "check_review_gate",
+        "check_late_challenge",
         "check_run_usage",
         "check_token_budget",
         "check_quota_share",

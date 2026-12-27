@@ -161,13 +161,13 @@ class ReviewGate:
                                     rc=popen.poll() if popen is not None and hasattr(popen, "poll") else None)
         return self._begin(name, job, mark, now, quotas)
 
-    def _reviewer(self, name, job, now, quotas):
+    def _reviewer(self, name, job, now, quotas, exclude="review"):
         reg, r = self.d.registry, job["review"]
         wrote = list(dict.fromkeys((job.get("writers") or []) + [job["agent"]]))
         free = [a for a in reg.prefer_order("hard")
                 if "review" in (reg.get(a) or {}) and a not in r.get("failed", [])
                 and reg.takes(a, "reviewer")
-                and self.d._is_ready(a, now, quotas) and self.d.has_capacity(a, now, quotas, name + "-review", "normal")]
+                and self.d._is_ready(a, now, quotas) and self.d.has_capacity(a, now, quotas, exclude and name + "-" + exclude, "normal")]
         # one that wrote nothing, then one that wrote only before a hand-over, then a fresh chat of the writer's own
         def rank(a):
             own = reg.same_vendor(a, job["agent"])

@@ -162,7 +162,7 @@ def _check_heavy_slot(t):
     sys.path.insert(0, str(F.CODE / "tools"))
     from types import SimpleNamespace as NS
     from limitwatch import lease_dispatch as LD
-    stub = NS(state={"auto_jobs": {"a": {"agent": "codex", "tier": "hard"}}}, _procs={}, _capacity_entries=[],
+    stub = NS(state={"auto_jobs": {"a": {"agent": "codex", "tier": "hard"}}}, _procs={}, _capacity_entries=[], late=NS(running_on=lambda agent: []),
               completion=NS(incoming_jobs=dict, procs=NS(alive=lambda job, proc: True)),
               registry=NS(quota_parallel=lambda *a: 3, tier_weight=lambda tier: 1, max_parallel=lambda agent: 3))
     cls = next(v for v in vars(LD).values() if isinstance(v, type) and "has_capacity" in vars(v))
@@ -183,7 +183,7 @@ def _check_heavy_slot(t):
                   DG.heavy_busy("claude", "hard", Path(tmp) / "mice_heavy")],
                  [True, False, False], "heavy_busy sees only a held heavy Codex slot")
         # has_capacity checks heavy_busy even when auto_jobs/active is empty.
-        empty_stub = NS(state={"auto_jobs": {}}, _procs={}, _capacity_entries=[],
+        empty_stub = NS(state={"auto_jobs": {}}, _procs={}, _capacity_entries=[], late=NS(running_on=lambda agent: []),
                         completion=NS(incoming_jobs=dict, procs=NS(alive=lambda job, proc: False)),
                         registry=NS(quota_parallel=lambda *a: 3, tier_weight=lambda tier: 1, max_parallel=lambda agent: 3))
         orig_busy = LD.heavy_busy

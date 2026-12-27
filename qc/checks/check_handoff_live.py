@@ -330,6 +330,20 @@ def _merged_task_not_working(t, L, HL, now):
     t.ok(d["working"][0].startswith("slow ") and " LATE | why: an older reason" in d["working"][0], "board: late work first, with why", str(d["working"]))
     t.ok(any(p.startswith("LATE task slow") for p in d["problems"]), "board: an old reason does not hide a time that passed again", str(d["problems"]))
 
+    with tempfile.TemporaryDirectory(prefix="qc_late_line_") as tmp:      # an answer about an older time is not this miss
+        saved = Path(tmp) / ".local" / "ai_watch" / "challenges" / "slow.json"
+        saved.parent.mkdir(parents=True)
+        for eta, want in (("2026-01-01 10:00", False), (passed, True)):
+            saved.write_text(json.dumps({"answer": {"eta": eta, "agent": "codex", "text": "too slow", "at": passed}}), encoding="utf-8")
+            data = board(dict(copies, slow=[{"text": slow, "source": "claude/live", "branch": "claude/live"}]), [])
+            line = next(p for p in HL.digest(dict(data, root=tmp))["problems"] if p.startswith("LATE task slow"))
+            t.ok(("challenged it" in line) == want, "board LATE line with an answer about %s" % eta, line)
+        ahead = (now + datetime.timedelta(hours=1)).astimezone().strftime("%Y-%m-%d %H:%M %z")
+        moved = slow.replace("ETA: " + passed, "ETA: " + ahead).replace("Late: an older reason", "Late: missed %s: a slow test" % passed)
+        data = board(dict(copies, slow=[{"text": moved, "source": "claude/live", "branch": "claude/live"}]), [])
+        row = next(r for r in HL.digest(dict(data, root=tmp))["working"] if r.startswith("slow "))
+        t.ok("codex challenged it: handoff.py check slow --agent" in row, "board still shows the answer after a new time", row)
+
     later = now + datetime.timedelta(hours=3)      # lease ended long ago: a merged task is not a STALE lease alarm
     d = HL.digest(board(copies, [("codex/done", merged_at)], at=later))
     t.ok(not any("STALE lease, task done" in p for p in d["problems"]), "merged-PR task is not flagged STALE after its lease ends", str(d["problems"]))
