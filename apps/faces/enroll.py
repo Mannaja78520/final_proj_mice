@@ -16,11 +16,13 @@ import time
 import urllib.error
 import urllib.request
 from pathlib import Path
+from urllib.parse import quote, urlencode
 
 from apps.faces import friend_api
 
 MAX_PHOTO_BYTES = 4 * 1024 * 1024
 ALIAS_RE = re.compile(r"^[\w\-\u0E00-\u0E7F\u3040-\u30FF\u4E00-\u9FFF ]{1,40}$")
+RECEIPT_RE = re.compile(r"r[a-f0-9]{32}")
 
 
 class EnrollConfig:
@@ -243,7 +245,64 @@ class FaceEnroller:
             return None, "photo exceeds max size (%d bytes)" % self.config.max_photo_bytes
         return data, ""
 
+    def enroll_queued(self, receipt, payload):
+        """Resume a cloud receipt across lost FaceReg replies and watcher restarts."""
+        if not isinstance(receipt, str) or not RECEIPT_RE.fullmatch(receipt):
+            return "photo", ""
+        if not self.config.enabled:
+            return "retry", ""
+        if not isinstance(payload, dict) or payload.get("consent") is not True:
+            return "consent", ""
+        pid = "QR-G-" + receipt[1:]
+        query = urlencode({"q": pid, "page": 1})
+        got, code = self._req_json("GET", "/api/people?" + query)
+        items = got.get("items") if isinstance(got, dict) else None
+        if code != 200 or not isinstance(items, list):
+            return "retry", ""
+        person = next((item for item in items if isinstance(item, dict)
+                       and item.get("participant_id") == pid), None)
+        if person is not None:
+            return self._finish_queued(person)
+        result, code = self._enroll(payload, participant_id=pid)
+        if result.get("ok"):
+            return self._finish_queued({"id": result["person_id"], "first_name": result["alias"]},
+                                       newly_created=True)
+        if result.get("duplicate") or result.get("alias_invalid"):
+            return "alias", ""
+        if code in (400, 413, 415, 422):
+            return "photo", ""
+        # FaceReg can report a participant-ID conflict after another worker's
+        # create. A later claim searches for that exact ID before creating again.
+        return "retry", ""
+
+    def _finish_queued(self, person, *, newly_created=False):
+        person_id = person.get("id")
+        alias = person.get("first_name")
+        if not person_id or not isinstance(alias, str) or not ALIAS_RE.fullmatch(alias):
+            return "retry", ""
+        if not newly_created:
+            status, code = self._req_json("GET", "/api/pdpa/status/" + quote(str(person_id), safe=""))
+            if code != 200 or not isinstance(status, dict):
+                return "retry", ""
+            if status.get("status") == "consented":
+                return "synced", alias
+            if status.get("status") == "declined":
+                return "consent", ""
+            if status.get("status") != "pending":
+                return "retry", ""
+        recorded, code = self._record_consent(person_id)
+        if code == 200 and isinstance(recorded, dict) and recorded.get("recorded") == 1:
+            return "synced", alias
+        return "retry", ""
+
+    def _record_consent(self, person_id):
+        return self._req_json("POST", "/api/pdpa/record",
+                              {"person_ids": [person_id], "choice": "consented", "source": "kiosk"})
+
     def enroll(self, payload):
+        return self._enroll(payload)
+
+    def _enroll(self, payload, *, participant_id=""):
         if not self.config.enabled:
             return {"ok": False, "error": "QR enrollment is disabled"}, 403
         if not isinstance(payload, dict):
@@ -256,14 +315,19 @@ class FaceEnroller:
         if photo_err:
             return {"ok": False, "error": photo_err}, 400
 
+        alias = str(payload.get("alias") or "").strip()
+        if participant_id and not alias:
+            alias = "Guest-" + participant_id[-8:].upper()
         taken, err = self._existing_names()
         if taken is None:
             return {"ok": False, "error": "face server unavailable: %s" % err}, 503
 
-        alias = str(payload.get("alias") or "").strip()
         if alias:
             if not ALIAS_RE.match(alias):
-                return {"ok": False, "error": "alias has unsupported characters"}, 400
+                error = {"ok": False, "error": "alias has unsupported characters"}
+                if participant_id:
+                    error["alias_invalid"] = True
+                return error, 400
             if alias.lower() in taken:
                 return {
                     "ok": False,
@@ -280,10 +344,12 @@ class FaceEnroller:
         except (TypeError, ValueError):
             group_size = 1
 
-        next_got, next_code = self._req_json("GET", "/api/people/next-id")
-        pid = str((next_got or {}).get("next_id") or "").strip() if next_code == 200 else ""
+        pid = participant_id
         if not pid:
-            pid = "QR%d" % (int(time.time() * 1000) % 10000000)
+            next_got, next_code = self._req_json("GET", "/api/people/next-id")
+            pid = str((next_got or {}).get("next_id") or "").strip() if next_code == 200 else ""
+            if not pid:
+                pid = "QR%d" % (int(time.time() * 1000) % 10000000)
 
         tags = "qr,%s" % party_mode
         body, ctype = friend_api.multipart(
@@ -311,13 +377,11 @@ class FaceEnroller:
             return {"ok": False, "error": "could not reach face server: %s" % e}, 503
 
         person_id = str(person.get("id") or "")
+        if participant_id:
+            return {"ok": bool(person_id), "person_id": person_id, "alias": alias}, 200
         consent_ok = False
         if person_id:
-            _, pdpa_code = self._req_json(
-                "POST",
-                "/api/pdpa/record",
-                {"person_ids": [person_id], "choice": "consented", "source": "kiosk"},
-            )
+            _, pdpa_code = self._record_consent(person_id)
             consent_ok = pdpa_code == 200
 
         backed_up = self.backup.send_async({

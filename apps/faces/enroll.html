@@ -134,6 +134,7 @@ input[type="text"],select{
 
     <button type="submit" id="submitBtn" class="btn primary">ลงทะเบียนและเริ่มเล่นเลย</button>
     <div id="resultBox" class="status" role="status" aria-live="polite"></div>
+    <button type="button" id="statusBtn" class="btn" hidden></button>
   </form>
 </main>
 
@@ -247,6 +248,61 @@ input[type="text"],select{
     }
   };
 
+  var CLOUD_TEXT = {
+    th: {
+      sub: 'ถ่ายหรือเลือกรูป ตั้งชื่อเล่น และให้ความยินยอม ไม่ต้องเข้าสู่ระบบ Google',
+      consent: 'ข้าพเจ้ายินยอมให้ระบบเก็บรูปใบหน้าในพื้นที่จัดเก็บส่วนตัวบน Google และส่งให้ FaceReg เพื่อระบุตัวตนในกิจกรรม Photobooth เกม และระบบเสียงของงานนี้ (PDPA)',
+      submit: 'ส่งคำขอลงทะเบียน',
+      queued: 'ได้รับคำขอแล้ว รอระบบ FaceReg ลงทะเบียนเสร็จจึงจะเริ่มเล่นได้',
+      check: 'ตรวจสถานะการลงทะเบียน',
+      photo: 'ใช้รูป JPEG ที่เห็นใบหน้าชัดเจนหนึ่งคน แล้วลองอีกครั้ง',
+      alias: 'ชื่อนี้ใช้ไม่ได้หรือมีคนใช้แล้ว กรุณาเลือกชื่ออื่น',
+      consentIssue: 'ยืนยันความยินยอมไม่ได้ กรุณาติดต่อเจ้าหน้าที่',
+      busy: 'ระบบยังรับคำขอไม่ได้ กรุณาลองอีกครั้ง',
+      pendingCheck: 'ยังตรวจสถานะไม่ได้ กรุณาลองอีกครั้ง',
+      photoRead: 'เปิดรูปนี้ไม่ได้ กรุณาเลือกรูปอื่น'
+    },
+    en: {
+      sub: 'Take or choose a photo, pick a nickname, and give consent. No Google sign-in needed.',
+      consent: 'I consent to my face photo being held in private Google storage and sent to FaceReg for identity matching in this event’s Photobooth, games, and voice features (PDPA).',
+      submit: 'Send registration',
+      queued: 'Request received. You can start playing once FaceReg finishes registering you.',
+      check: 'Check registration status',
+      photo: 'Choose a JPEG photo with one clear face and try again.',
+      alias: 'This nickname is invalid or taken. Please choose another.',
+      consentIssue: 'Consent could not be confirmed. Please ask event staff.',
+      busy: 'Registration is busy. Please try sending again.',
+      pendingCheck: 'Status is temporarily unavailable. Please check again.',
+      photoRead: 'Could not open this photo. Choose another one.'
+    },
+    zh: {
+      sub: '拍摄或选择照片，设置昵称并同意条款。无需登录 Google。',
+      consent: '本人同意将人脸照片保存在 Google 私人存储中，并发送至 FaceReg，用于本活动的拍照亭、游戏与语音功能进行身份识别（PDPA）。',
+      submit: '提交注册',
+      queued: '已收到申请。FaceReg 完成注册后即可开始参与活动。',
+      check: '查看注册状态',
+      photo: '请选择一张包含一张清晰人脸的 JPEG 照片，然后重试。',
+      alias: '此昵称无效或已被使用，请选择其他昵称。',
+      consentIssue: '无法确认同意，请联系活动工作人员。',
+      busy: '注册系统繁忙，请重试。',
+      pendingCheck: '暂时无法查询状态，请稍后重试。',
+      photoRead: '无法打开这张照片，请选择其他照片。'
+    },
+    ja: {
+      sub: '写真を撮影または選択し、ニックネームを入力して同意してください。Google ログインは不要です。',
+      consent: '顔写真を Google の非公開ストレージに保存し、イベントのフォトブース、ゲーム、音声機能で本人を識別するために FaceReg に送信することに同意します（PDPA）。',
+      submit: '登録を送信',
+      queued: '登録を受け付けました。FaceReg で登録が完了すると参加できます。',
+      check: '登録状況を確認',
+      photo: '顔が1人分はっきり写った JPEG 写真を選び、もう一度お試しください。',
+      alias: 'このニックネームは使えないか、既に使用されています。別の名前を選んでください。',
+      consentIssue: '同意を確認できませんでした。イベントスタッフにお問い合わせください。',
+      busy: '登録が混み合っています。もう一度お試しください。',
+      pendingCheck: '一時的に状況を確認できません。もう一度お試しください。',
+      photoRead: 'この写真を開けません。別の写真を選んでください。'
+    }
+  };
+  var googleRunner = window.google && window.google.script && window.google.script.run;
   // Dual-mode API base: Hub (/api/faces/enroll) vs standalone watcher (:8769 /enroll).
   var isHub = window.location.pathname.indexOf('/app/faces/') === 0
     || window.location.pathname.indexOf('/faces/') === 0;
@@ -255,9 +311,15 @@ input[type="text"],select{
   var partyMode = 'solo';
   var photoDataUrl = '';
   var checkTimer = null;
+  var statusTimer = null;
+  var cloudReceipt = '';
+  var cloudResult = null;
+  var cloudSending = false;
+  var photoReady = 0;
+  var RECEIPT_KEY = 'mice-face-enroll-receipt';
 
   var $ = function(id){ return document.getElementById(id); };
-  function t(k){ return (TEXT[lang] || TEXT.th)[k] || k; }
+  function t(k){ return (googleRunner && CLOUD_TEXT[lang][k]) || TEXT[lang][k] || CLOUD_TEXT[lang][k] || k; }
 
   function applyLang(next){
     lang = TEXT[next] ? next : 'th';
@@ -274,7 +336,9 @@ input[type="text"],select{
     $('soloBtn').textContent = t('solo');
     $('groupBtn').textContent = t('group');
     $('tConsent').textContent = t('consent');
-    $('submitBtn').textContent = t('submit');
+    $('submitBtn').textContent = t(cloudSending ? 'sending' : 'submit');
+    $('statusBtn').textContent = t('check');
+    if (cloudResult) renderCloudResult(cloudResult);
     var btns = document.querySelectorAll('.langs button');
     for (var i = 0; i < btns.length; i++){
       btns[i].setAttribute('aria-pressed', btns[i].getAttribute('data-lang') === lang ? 'true' : 'false');
@@ -283,8 +347,10 @@ input[type="text"],select{
 
   function resizeImage(file, cb){
     var reader = new FileReader();
+    reader.onerror = function(){ cb(''); };
     reader.onload = function(){
       var img = new Image();
+      img.onerror = function(){ cb(''); };
       img.onload = function(){
         var maxSide = 960;
         var w = img.width, h = img.height;
@@ -303,6 +369,7 @@ input[type="text"],select{
   }
 
   function checkAliasNow(){
+    if (googleRunner) return;
     var val = $('aliasInput').value.trim();
     var hint = $('aliasHint');
     if (!val){ hint.textContent = ''; hint.className = 'hint'; return; }
@@ -331,6 +398,81 @@ input[type="text"],select{
     box.className = 'status show ' + (ok ? 'ok' : 'err');
   }
 
+  function cloudCall(method, arg){
+    return new Promise(function(resolve, reject){
+      googleRunner.withSuccessHandler(resolve).withFailureHandler(reject)[method](arg);
+    });
+  }
+
+  function newReceipt(){
+    return 'r' + Array.from(crypto.getRandomValues(new Uint8Array(16)), function(n){
+      return n.toString(16).padStart(2, '0');
+    }).join('');
+  }
+
+  function rememberReceipt(receipt){
+    cloudReceipt = receipt;
+    try {
+      if (receipt) sessionStorage.setItem(RECEIPT_KEY, receipt);
+      else sessionStorage.removeItem(RECEIPT_KEY);
+    } catch (_) { /* The page still works with storage blocked. */ }
+  }
+
+  function renderCloudResult(result){
+    var state = result.status;
+    var queued = state === 'queued' || state === 'pendingCheck';
+    var finished = state === 'synced';
+    var closed = queued || finished;
+    ['pickPhotoBtn', 'aliasInput', 'randBtn', 'soloBtn', 'groupBtn', 'consentBox'].forEach(function(id){
+      $(id).disabled = closed || cloudSending;
+    });
+    $('submitBtn').disabled = closed || cloudSending;
+    $('statusBtn').hidden = !queued;
+    if (finished) showResult(true, t('done') + result.alias + t('doneSub'));
+    else showResult(false, t(state));
+    if (state === 'queued') $('resultBox').className = 'status show';
+  }
+
+  function readCloudResult(result, fromStatus){
+    clearTimeout(statusTimer);
+    if (fromStatus && result.status === 'busy') result = {status: 'pendingCheck'};
+    if (result.status === 'missing') result = {status: 'busy'};
+    if (result.status === 'invalid') result = {status: 'busy'};
+    if (result.status === 'consent') result = {status: 'consentIssue'};
+    cloudResult = result;
+    renderCloudResult(result);
+    if (result.status === 'queued') statusTimer = setTimeout(readCloudStatus, 15000);
+    if (['synced', 'alias', 'photo', 'consentIssue'].indexOf(result.status) !== -1) rememberReceipt('');
+  }
+
+  function readCloudStatus(){
+    if (!cloudReceipt) return;
+    clearTimeout(statusTimer);
+    $('statusBtn').disabled = true;
+    cloudCall('signupStatus', cloudReceipt)
+      .then(function(result){ readCloudResult(result, true); })
+      .catch(function(){ readCloudResult({status: 'pendingCheck'}, true); })
+      .finally(function(){ $('statusBtn').disabled = false; });
+  }
+
+  function submitToCloud(payload){
+    try {
+      if (!cloudReceipt) rememberReceipt(newReceipt());
+    } catch (_) {
+      showResult(false, t('offline'));
+      return;
+    }
+    payload.receipt = cloudReceipt;
+    cloudSending = true;
+    cloudResult = {status: 'sending'};
+    renderCloudResult(cloudResult);
+    $('submitBtn').textContent = t('sending');
+    cloudCall('submitSignup', payload)
+      .then(function(result){ cloudSending = false; readCloudResult(result, false); })
+      .catch(function(){ cloudSending = false; readCloudResult({status: 'busy'}, false); })
+      .finally(function(){ $('submitBtn').textContent = t('submit'); });
+  }
+
   var lbtns = document.querySelectorAll('.langs button');
   for (var i = 0; i < lbtns.length; i++){
     lbtns[i].addEventListener('click', function(){ applyLang(this.getAttribute('data-lang')); });
@@ -340,7 +482,16 @@ input[type="text"],select{
   $('photoInput').addEventListener('change', function(){
     var f = this.files && this.files[0];
     if (!f) return;
+    var selection = ++photoReady;
+    photoDataUrl = '';
+    $('previewImg').style.display = 'none';
     resizeImage(f, function(url){
+      if (selection !== photoReady) return;
+      if (!url){
+        $('photoHint').textContent = t('photoRead');
+        $('photoHint').className = 'hint err';
+        return;
+      }
       photoDataUrl = url;
       var img = $('previewImg');
       img.src = url;
@@ -379,19 +530,24 @@ input[type="text"],select{
     e.preventDefault();
     if (!photoDataUrl){ showResult(false, t('needPhoto')); return; }
     if (!$('consentBox').checked){ showResult(false, t('needConsent')); return; }
+    var payload = {
+      alias: $('aliasInput').value.trim(),
+      consent: true,
+      party_mode: partyMode,
+      group_size: partyMode === 'group' ? 2 : 1,
+      photo_b64: photoDataUrl
+    };
+    if (googleRunner){
+      if (!$('submitBtn').disabled) submitToCloud(payload);
+      return;
+    }
     var btn = $('submitBtn');
     btn.disabled = true;
     btn.textContent = t('sending');
     fetch(apiBase, {
       method: 'POST',
       headers: {'Content-Type': 'application/json'},
-      body: JSON.stringify({
-        alias: $('aliasInput').value.trim(),
-        consent: true,
-        party_mode: partyMode,
-        group_size: partyMode === 'group' ? 2 : 1,
-        photo_b64: photoDataUrl
-      })
+      body: JSON.stringify(payload)
     })
     .then(function(r){ return r.json().then(function(d){ return {status: r.status, data: d}; }); })
     .then(function(res){
@@ -411,7 +567,15 @@ input[type="text"],select{
     });
   });
 
+  $('statusBtn').addEventListener('click', readCloudStatus);
   applyLang('th');
+  if (googleRunner){
+    try { cloudReceipt = sessionStorage.getItem(RECEIPT_KEY) || ''; } catch (_) {}
+    if (cloudReceipt){
+      readCloudResult({status: 'pendingCheck'}, true);
+      readCloudStatus();
+    }
+  }
 })();
 </script>
 </body>

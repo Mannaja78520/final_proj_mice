@@ -1565,6 +1565,9 @@ def main(argv=None):
     # and a few timed out - a venue of phones and TVs all opening the page.
     ThreadingHTTPServer.request_queue_size = 256
     httpd = ThreadingHTTPServer((host, port), Handler)
+    from apps.faces.enroll_cloud import CloudEnrollment
+    cloud_enrollment = CloudEnrollment(state.enroller)
+    threading.Thread(target=cloud_enrollment.run, name="face-enroll-cloud", daemon=True).start()
     try:
         peers.announce("faces", port, caps=["faces"], name="Faces",
                        alone=not bool(camera_share.hub_peer(skip_port=port)))
@@ -1580,6 +1583,7 @@ def main(argv=None):
     except KeyboardInterrupt:
         print("\n[faces] stopped")
     finally:
+        cloud_enrollment.stop.set()
         for lk in list(state.lookers):
             lk.retire()
             getattr(lk.frames, "rest", lambda: None)()
