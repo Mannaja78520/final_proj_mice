@@ -10,6 +10,8 @@ THE PROMISES, from docs/system_integral.html and the user's own words:
 * Whether the rig is free is decided by the hub in the same step as the
   greeting (whenBusy on the request). Reading the queue first and then
   posting lets two greetings both see a free rig.
+* The words may hold several greetings, one per line (user 2026-12-27: many
+  ways to say it); one is picked, never the same line twice running.
 * Only a sighting with a real camera greets. Their history rows carry no
   camera at all, so they are counted and nothing else.
 
@@ -107,8 +109,26 @@ def run(t):
     g, said = R.decide(ev("Ann", "P1", camera="", has=False), rules, mem(), now)
     t.ok(g is None and "counted" in said,
          "a sighting with no camera (their history) is counted and not greeted", said)
-    g, _ = R.decide(ev("Ann", "P1", camera="back"), rules, mem(), now)
+    g, _ = R.decide(ev("Ann", "P1", camera="back"), rules, mem(), now, lambda lines: lines[0])
     t.ok(g and "ขอบคุณ" in g["text"], "an exit camera says goodbye words", g)
+
+    # ---- several greetings for one kind of person -----------------------
+    many = json.loads(json.dumps(rules))
+    many["wording"]["entry"]["known"] = "Hi {title}{name}\n\n  Good day {title}{name}\r\nWelcome"
+    asked = []
+    g, _ = R.decide(ev("Ann", "P1"), many, mem(), now, lambda lines: asked.append(lines) or lines[-1])
+    t.ok(len(asked[0]) == 3 and g["text"] == "Welcome", "one line is one greeting, empty lines are skipped", asked)
+    t.ok("person" not in g, "and a line with no name in it carries no person", g)
+    many["wording"]["entry"]["known"] = " \n "
+    g, said = R.decide(ev("Ann", "P1"), many, mem(), now)
+    t.ok(g is None and "no known words" in said, "only empty lines means there are no words", said)
+    many["wording"]["entry"]["unknown"] = "Hello\nHello {name}"
+    t.ok("stranger" in R.check(many), "a name in ANY line for a stranger is refused", R.check(many))
+    pick = R.Greeter()._choose
+    got = [pick(["a", "b", "c"]) for _ in range(60)]
+    t.ok(all(a != b for a, b in zip(got, got[1:])) and set(got) == {"a", "b", "c"},
+         "every line gets its turn and none is said twice running", got)
+    t.eq([pick(["a"]), pick(["a"])], ["a", "a"], "a single line is simply said again")
 
     # ---- cooldown per person, across cameras ---------------------------
     m = mem()

@@ -37,7 +37,7 @@
          padding-top:var(--sp-4);border-top:1px solid var(--line)}
 button{padding:var(--sp-2) var(--sp-4)}
 button.secondary{background:var(--btn);color:var(--txt)}
-input,select{background:var(--card)}
+input,select,textarea{background:var(--card)}
 /* Their Badge: a soft pill in the state colour, with the words inside. */
 .statline.ok,.statline.warn,.statline.err{display:inline-block;font-weight:500;
   border-radius:var(--r-pill);padding:var(--sp-1) var(--sp-3)}
@@ -56,6 +56,8 @@ p.warn{color:var(--warn)}
 .shot .none{display:flex;height:100%;align-items:center;justify-content:center}
 .visitor .tabbed{display:none}
 #rWords>p.mini{margin-top:var(--sp-3);font-weight:600;color:var(--txt)}
+.says{flex:1 1 100%;min-width:0}
+.says textarea{display:block;width:100%;max-width:40rem;margin-top:var(--sp-1);resize:vertical;font:inherit}
 #rCams>.row,#rMiles>.row,#rPeople>.row{padding:var(--sp-2) 0;
   border-bottom:1px solid var(--line)}
 </style>
@@ -177,6 +179,7 @@ p.warn{color:var(--warn)}
     </div>
     <p class="mini">In the words, <b>{title}</b> becomes the polite word and <b>{name}</b> the
       person's name. Somebody it does not know has no name, so only {title} works there.</p>
+    <p class="mini">One greeting per line. One is picked each time, never the same line twice in a row.</p>
     <div id="rWords"></div>
     <h3>Cameras</h3>
     <div id="rCams"></div>
@@ -449,6 +452,12 @@ function textBox(value, set, size){
   i.addEventListener("input", () => set(i.value));
   return i;
 }
+// The greetings for one kind of person, one per line.
+function linesBox(kind, value, set){
+  const box = el("textarea", {value: value || "", rows: Math.max(2, (value || "").split("\n").length)});
+  box.addEventListener("input", () => set(box.value));
+  return el("div", {className: "row"}, [el("label", {className: "says", text: KIND_WORDS[kind]}, [box])]);
+}
 function moveAndRobot(obj){
   return [el("label", {text: "Move "}, [pick(lists.moves, obj.move, v => obj.move = v, "none")]),
           el("label", {text: " on "}, [pick(lists.robots, obj.module, v => obj.module = v, "no robot")])];
@@ -515,8 +524,7 @@ function drawRules(camsSeen){
     const w = R.wording[when] = R.wording[when] || {};
     words.appendChild(el("p", {className: "mini", text: WHEN_WORDS[when]}));
     for (const kind in KIND_WORDS)
-      words.appendChild(el("div", {className: "row"}, [el("label", {text: KIND_WORDS[kind] + " "},
-          [textBox(w[kind], v => w[kind] = v)])]));
+      words.appendChild(linesBox(kind, w[kind], v => w[kind] = v));
   }
 
   // Cameras: the ones set up, plus any the face app has reported - one click.
@@ -541,9 +549,9 @@ function drawRules(camsSeen){
     const more = el("details", {}, [el("summary", {className: "mini",
         text: "Its own words (empty uses the words above)"})]);
     for (const kind in KIND_WORDS)
-      more.appendChild(el("div", {className: "row"}, [el("label", {text: KIND_WORDS[kind] + " "},
-          [textBox(own[kind], v => { ensure().wording = c.wording = Object.assign(c.wording || {}, {[kind]: v});
-                                     if (!v) delete c.wording[kind]; })])]));
+      more.appendChild(linesBox(kind, own[kind], v => {
+        ensure().wording = c.wording = Object.assign(c.wording || {}, {[kind]: v});
+        if (!v.trim()) delete c.wording[kind]; }));
     row.appendChild(more);
     cams.appendChild(row);
   });

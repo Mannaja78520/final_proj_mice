@@ -45,7 +45,7 @@ RATE_RE = re.compile(r"^[+-]\d{1,3}%$")
 PITCH_RE = re.compile(r"^[+-]\d{1,3}Hz$")
 
 
-def one_particle(text, keep, particles=None, ask_words=None):
+def one_particle(text, keep, particles=None, ask_words=None, tell_words=None):
     """One voice, one polite particle.
 
     The robot is one character, and the saved answers all end in ครับ. The
@@ -72,7 +72,11 @@ def one_particle(text, keep, particles=None, ask_words=None):
     if keep == "ค่ะ" and ask_words:
         # A woman says คะ after นะ / ไหม / อะไร, not ค่ะ (PC test 2026-11-04 found
         # "นะค่ะ", "ไหมค่ะ"). The words are DATA: answer.askWords in voice.json.
-        out = re.sub("(%s)ค่ะ" % "|".join(re.escape(w) for w in ask_words), r"\1คะ", out)
+        # answer.tellWords end like one of them but are statements (ชนะค่ะ, ไม่มีอะไรค่ะ);
+        # each starts further left, so the search meets it first.
+        tell = tuple(tell_words or ())
+        out = re.sub("(%s)ค่ะ" % "|".join(re.escape(w) for w in tell + tuple(ask_words)),
+                     lambda m: m.group(0) if m.group(1) in tell else m.group(1) + "คะ", out)
     return out
 
 
@@ -1030,7 +1034,8 @@ class Speaker:
         w = dict(w, pronoun=by.get(g) or w.get("pronoun"))
 
         def fix(part):
-            part = one_particle(part, w.get("particle") or "", self.particles(), self.ask_words())
+            part = one_particle(part, w.get("particle") or "", self.particles(),
+                                self.ask_words(), self.tell_words())
             return one_pronoun(part, w.get("pronoun") or "", self.pronouns())
         names = "|".join(re.escape(n) for n in str(person).split(", ") if n)
         if not names:
@@ -1045,7 +1050,7 @@ class Speaker:
         if lang != "th" or not ((sty.get("answer") or {}).get("saved") or self.gender_words("th")):
             return text
         keep, me, _w = self.manner_answer("th")
-        text = one_particle(text, keep, self.particles(), self.ask_words())
+        text = one_particle(text, keep, self.particles(), self.ask_words(), self.tell_words())
         return one_pronoun(text, me, self.pronouns())
 
     def style_steps(self, rate, pitch, sty):

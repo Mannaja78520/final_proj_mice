@@ -294,6 +294,20 @@ def _manner_fixes(t, brain, svc):
     t.ok("นะ" in words and "ไหม" in words, "ask words come from voice.json", words)
     t.eq(svc.one_particle("อากาศร้อนนะครับ มีอะไรให้ช่วยไหมครับ", "ค่ะ", svc.DEF_PARTICLES, words),
          "อากาศร้อนนะคะ มีอะไรให้ช่วยไหมคะ", "woman: คะ after นะ / ไหม, not ค่ะ")
+    tell = brain.tell_words()
+    for said, want in (("หรือยังครับ", "หรือยังคะ"), ("ได้มั้ยครับ", "ได้มั้ยคะ"), ("เชิญสิครับ", "เชิญสิคะ"),
+                       ("ลืมอะไรหรือเปล่าครับ", "ลืมอะไรหรือเปล่าคะ"), ("เปล่าครับ", "เปล่าค่ะ"),
+                       ("คุณชนะครับ", "คุณชนะค่ะ"), ("ไม่มีอะไรครับ", "ไม่มีอะไรค่ะ"), ("ยังครับ", "ยังค่ะ")):
+        t.eq(svc.one_particle(said, "ค่ะ", svc.DEF_PARTICLES, words, tell), want,
+             "คะ after a question, ค่ะ after a statement: %s" % want)
+    # Every shipped greeting, said by a woman (user 2026-12-27: "กลับมาแล้วหรอคะ", not ค่ะ).
+    wording = json.loads((F.CODE / "apps" / "faces" / "rules.json").read_text(encoding="utf-8"))["wording"]
+    lines = [x for d in wording.values() for v in d.values() for x in v.splitlines()]
+    out = " ".join(svc.one_particle(x, "ค่ะ", svc.DEF_PARTICLES, words, tell) for x in lines) + " "
+    ends = {w for w in out.split() if w.endswith(("ค่ะ", "คะ"))}
+    t.eq({w for w in ends if w.endswith("ค่ะ")}, {"สวัสดีค่ะ", "ไว้เจอกันใหม่ค่ะ"},
+         "in the greetings only plain statements end in ค่ะ; every question and นะ ends in คะ")
+    t.ok(sum(w.endswith("หรอคะ") for w in ends) >= 4, "and several of them ask หรอคะ", ends)
     t.eq(svc.one_particle("สอบถามที่จุดประชาสัมพันธ์ครับค่ะ", "ค่ะ", svc.DEF_PARTICLES, words),
          "สอบถามที่จุดประชาสัมพันธ์ค่ะ", "two particles in a row become one ending")
     t.eq(svc.one_particle("คะแนนดีครับ", "ค่ะ", svc.DEF_PARTICLES, words), "คะแนนดีค่ะ",
