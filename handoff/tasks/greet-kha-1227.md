@@ -1,16 +1,16 @@
 # Camera greetings: right question ending and several lines
 
 <!-- header lines are written by the program (new / claim / renew / sync); add no other line or field here -->
-Owner:
+Owner: gemini
 Queue-reason: waiting for provider capacity
 Queue: auto
 Tier: normal
 Kind: project
-Conversation:
-Lease-until:
+Conversation: auto-20261227185525
+Lease-until: 2026-12-27 19:40 +0700
 Status: doing
 Waiting-for:
-Updated: 2026-12-27 18:27 +0700
+Updated: 2026-12-27 18:55 +0700
 Branch: claude/greet-kha-lines-1227
 Last commit: 08ba37cf
 Plan: -
