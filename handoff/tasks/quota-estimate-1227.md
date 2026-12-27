@@ -1,9 +1,9 @@
 # Dispatch waits forever: a hard round is estimated above a full 5h window
 
 <!-- header lines are written by the program (new / claim / renew / sync); add no other line or field here -->
-Owner: codex
+Owner: gemini
 Late: missed 2026-12-27 20:23: Changed QC passed in 389.7 seconds. Fetched branch matched and the lease was verified. (was left: Changed QC and push to draft PR 757)
-Queue-reason: handoff
+Queue-reason: wake
 Priority: urgent
 ETA: unknown
 Left: Reviewer wait regression, mutation and changed QC, then AI Watch review and GitHub merge
@@ -11,11 +11,11 @@ ETA-why: The second independent review found a silent reviewer quota wait. Revie
 Queue: auto
 Tier: architect
 Kind: project
-Conversation: auto-20261227203720
-Lease-until: 2026-12-27 21:26 +0700
+Conversation: auto-20261227214025
+Lease-until: 2026-12-27 22:25 +0700
 Status: doing
 Waiting-for:
-Updated: 2026-12-27 20:43 +0700
+Updated: 2026-12-27 21:40 +0700
 Branch: claude/quota-estimate-1227
 Last commit: 24a44fd0
 Plan: -
