@@ -950,11 +950,7 @@ class CompletionTracker:
             jobs.pop(name, None)
             return []
         if not free(agent):
-            if quota_blocks and not job.get("quota_wait_reported"):
-                detail = ", ".join("%s %s needs %.1f%% plus the quota floor, %.1f%% available" % (a, window, want, left)
-                                   for a, windows in quota_blocks.items() for window, want, left in windows)
-                d.event("WAIT_QUOTA %s: %s; no candidate fits the current quota" % (name, detail))
-                job["quota_wait_reported"] = True
+            d.report_quota_wait(name, job, quota_blocks, "candidate")
             if not job.get("waiting"):
                 d._requeue_task(path, job["agent"], "wait", now, tier=job.get("tier"))
                 d.event("WAIT %s: no AI is free; it starts by itself after a reset" % name)

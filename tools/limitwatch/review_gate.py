@@ -162,23 +162,32 @@ class ReviewGate:
         return self._begin(name, job, mark, now, quotas)
 
     def _reviewer(self, name, job, now, quotas, exclude="review"):
-        reg, r = self.d.registry, job["review"]
+        d, r = self.d, job["review"]
+        reg = d.registry
         wrote = list(dict.fromkeys((job.get("writers") or []) + [job["agent"]]))
-        free = [a for a in reg.prefer_order("hard")
-                if "review" in (reg.get(a) or {}) and a not in r.get("failed", [])
-                and reg.takes(a, "reviewer")
-                and self.d._is_ready(a, now, quotas) and self.d.has_capacity(a, now, quotas, exclude and name + "-" + exclude, "normal")]
+        free, quota_blocks = [], {}
+        for a in reg.prefer_order("hard"):
+            if ("review" not in (reg.get(a) or {}) or a in r.get("failed", []) or not reg.takes(a, "reviewer")
+                    or not d._is_ready(a, now, quotas)
+                    or not d.has_capacity(a, now, quotas, exclude and name + "-" + exclude, "normal", check_round=False)):
+                continue
+            windows = tuple(d.round_blockers(a, "normal", (quotas or {}).get(a), now))
+            if windows:
+                quota_blocks[a] = windows
+            else:
+                free.append(a)
         # one that wrote nothing, then one that wrote only before a hand-over, then a fresh chat of the writer's own
         def rank(a):
             own = reg.same_vendor(a, job["agent"])
             strong = self.strongest.index(a) if own and a in self.strongest else len(self.strongest)
             return own, any(reg.same_vendor(a, w) for w in wrote), strong
-        return min(free, key=rank, default=None)
+        return min(free, key=rank, default=None), quota_blocks
 
     def _begin(self, name, job, mark, now, quotas):
         d, r = self.d, job["review"]
-        agent = self._reviewer(name, job, now, quotas)
+        agent, quota_blocks = self._reviewer(name, job, now, quotas)
         if not agent:
+            d.report_quota_wait(name, r, quota_blocks, "reviewer")
             if r.get("nobody") != mark:
                 r["nobody"] = mark
                 d.event("NO_INDEPENDENT_REVIEW %s: no AI is free to read the change of %s; its PR waits as a draft"

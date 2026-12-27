@@ -895,6 +895,14 @@ class LeaseDispatcher:
             yield from share.blocking_windows(quota, self.round_need(agent, tier, now),
                                               self.registry.min_left_percent, now, held=self._pass(now)[2].get(agent))
 
+    def report_quota_wait(self, name, state, quota_blocks, candidate):
+        if not quota_blocks or state.get("quota_wait_reported"):
+            return
+        detail = ", ".join("%s %s needs %.1f%% plus the quota floor, %.1f%% available" % (agent, window, want, left)
+                           for agent, windows in quota_blocks.items() for window, want, left in windows)
+        self.event("WAIT_QUOTA %s: %s; no %s fits the current quota" % (name, detail, candidate))
+        state["quota_wait_reported"] = True
+
     def hold_round(self, agent, tier, now):
         """A round starts: the quota reading is older than it, so count its share by hand."""
         if not tier:

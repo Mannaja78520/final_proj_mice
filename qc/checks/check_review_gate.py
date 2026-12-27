@@ -50,14 +50,15 @@ def _world(tmp, name, says, tier="hard", role=""):
     return w, C
 
 
-def _step(w, C, minute):
-    got = w.d.check_auto_jobs(C.NOW + dt.timedelta(minutes=minute))
+def _step(w, C, minute, quotas=None):
+    got = w.d.check_auto_jobs(C.NOW + dt.timedelta(minutes=minute), quotas)
     return got
 
 
 def run(t):
     import check_ai_completion as C
     from limitwatch.planner import parse_plan
+    from limitwatch.quota import AgentQuota, QuotaBucket
     from limitwatch.review_gate import verdict, with_findings
 
     def pr(self, mod, draft):
@@ -183,6 +184,33 @@ def run(t):
         got = _step(w, C, 1)
         t.ok(got == [] and any(e.startswith("NO_INDEPENDENT_REVIEW") for e in w.events)
              and w.gh == [["pr", "ready", "7", "--undo"]], "nobody is free: the PR waits as a draft", repr((got, w.gh, w.events[-2:])))
+
+        quota = AgentQuota("codex", "ok", [QuotaBucket("5h", 100.0, C.NOW + dt.timedelta(hours=5)),
+                                          QuotaBucket("week", 89.0, C.NOW + dt.timedelta(days=2))],
+                           observed_at=C.NOW)
+        quotas = {"codex": quota}
+        for name, enabled in (("review-quota", ()), ("review-fallback", ("codex", "gemini"))):
+            w, _ = _world(tmp, name, "VERDICT: APPROVE")
+            w.pr(C, draft=True)
+            w.reg.control_dir = Path(tmp) / (name + "-switches")
+            for agent in w.reg.agents:
+                w.reg.set_enabled(agent, agent in enabled)
+            w.d.round_need = lambda agent, tier, now: {"5h": 128.2, "week": 98.0} if agent == "codex" else {}
+            got = _step(w, C, 1, quotas)
+            t.ok(not any(e.startswith("WAIT_QUOTA demo:") for e in w.events),
+                 name + " has no quota wait when reviewers are disabled or a fallback starts")
+            if enabled:
+                t.eq(got, [("review", "demo", "gemini", "hard")], "the fitting fallback starts independent review")
+                w.wait()
+                continue
+            t.eq(got, [], "disabled reviewers leave the draft waiting")
+            w.reg.set_enabled("codex", True)
+            for minute in (2, 3):
+                t.eq(_step(w, C, minute, quotas), [], "the weekly forecast blocks independent review")
+            waits = [e for e in w.events if e.startswith("WAIT_QUOTA demo:")]
+            t.eq(len(waits), 1, "report the review quota wait once after an earlier availability wait")
+            t.ok(bool(waits) and "codex week needs 98.0%" in waits[0] and "89.0% available" in waits[0]
+                 and "5h" not in waits[0], "the draft wait names only the reviewer's blocking window", repr(waits))
 
         # work that needs no review goes on as before
         for name, tier, role in (("normal", "normal", ""), ("report", "hard", "explorer")):

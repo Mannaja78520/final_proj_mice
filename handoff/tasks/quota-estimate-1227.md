@@ -6,18 +6,18 @@ Late: missed 2026-12-27 20:23: Changed QC passed in 389.7 seconds. Fetched branc
 Queue-reason: handoff
 Priority: urgent
 ETA: unknown
-Left: AI Watch independent re-review, GitHub checks and merge
-ETA-why: The tracked writer must exit before re-review. CI has started and reviewer capacity varies.
+Left: Reviewer wait regression, mutation and changed QC, then AI Watch review and GitHub merge
+ETA-why: The second independent review found a silent reviewer quota wait. Review capacity and CI timing are unknown.
 Queue: auto
 Tier: architect
 Kind: project
 Conversation: auto-20261227203720
-Lease-until: 2026-12-27 21:22 +0700
+Lease-until: 2026-12-27 21:26 +0700
 Status: doing
 Waiting-for:
-Updated: 2026-12-27 20:37 +0700
+Updated: 2026-12-27 20:43 +0700
 Branch: claude/quota-estimate-1227
-Last commit: e536070f
+Last commit: 24a44fd0
 Plan: -
 
 ## Goal
@@ -29,8 +29,10 @@ AI Watch must not wait forever: PR 744 sat about 15 h because a usual hard round
 - Base on origin/main. Do NOT wait for PR 744 (it is the task this bug blocks) and do not edit its branch or worktree.
 - 2026-12-27, current user dispatch: leave this PR draft with `auto-merge`; AI Watch owns independent review and readiness. Keep provider controls, limits, leases and explicit pauses intact.
 - 2026-12-27, independent PR review: a task that waits after an advisory must name the quota windows that actually block it. Acceptance: one task-specific report across repeated waits, no report if a fallback starts, and the original forecast advisory and near-full allowance still work.
+- 2026-12-27, second independent PR review: apply the same wait reporting to review selection. A reviewer must pass role, availability and slot checks before its forecast can explain a wait. Preserve ranking and draft protection.
 
 ## Doing now
+- Reproduce the missing review diagnostic through the tracked draft in `qc/checks/check_review_gate.py`. Use `tools/limitwatch/review_gate.py` to collect the shared admission blockers and report only after selection finds no reviewer. Share formatting and task-level deduplication with `tools/limitwatch/completion.py` and `tools/limitwatch/lease_dispatch.py`. Update the existing changelog entry.
 - Review repair (hard, under the existing architect task): reproduce a near-full admission followed by a tracked wait, identify the blocking bucket using the same rule as admission, and report only when candidate selection ends in a wait. Verify fallback admission and repeated waits. Own `tools/limitwatch/share.py`, `tools/limitwatch/lease_dispatch.py`, `tools/limitwatch/completion.py` and `qc/checks/check_quota_share.py` for this repair.
 - `tools/limitwatch/token_budget.py`: require three distinct tasks and use an upper median round per task. Verify the original and repaired quota estimates in `qc/checks/check_quota_share.py`.
 - `tools/limitwatch/lease_dispatch.py`: report over-capacity estimates once at the shared estimate source used by new arrivals, continuations, reassignments and review. Check the forecast plus quota floor against 100%. Preserve capacity and the near-full exception. Verify ordinary waits, sparse-history admission after reset, and forecast diagnostics across passes in `qc/checks/check_quota_share.py`.
@@ -43,13 +45,15 @@ Baseline: 7e003e8d
 
 | File | Change | State | Verification | Commit |
 | --- | --- | --- | --- | --- |
-| `docs/CHANGELOG.md` | Rebuild changelog | modified | `changelog.py build`, changed QC green | e536070f |
-| `docs/changelog/entries/2026-12-27-quota-estimate.md` | Explain the estimator fix and task-specific wait diagnostic | added | Changed QC green | e536070f |
-| `handoff/tasks/quota-estimate-1227.md` | Record review resolution, verification and lease release | modified | `git diff --check` passed | this checkpoint |
+| `docs/CHANGELOG.md` | Rebuild changelog with review wait detail | pending | not run | uncommitted |
+| `docs/changelog/entries/2026-12-27-quota-estimate.md` | Include independent review waits in task-specific reporting | pending | not run | uncommitted |
+| `handoff/tasks/quota-estimate-1227.md` | Record the second review's proof and checkpoint | modified | not run | this checkpoint |
 | `qc/checks/check_auto_dispatch.py` | Isolate fixture from the machine slot | modified | Changed QC recovered all seven baseline failures | 53033c30 |
 | `qc/checks/check_quota_share.py` | Reproduce sparse forecast history and the tracked quota wait after an advisory | modified | Original code fails both log assertions, caught 2 of 2 mutations, changed QC green | e536070f |
-| `tools/limitwatch/completion.py` | Report the tracked task's blocking forecast after candidate selection | modified | Changed QC green and 2 of 2 mutations caught | e536070f |
-| `tools/limitwatch/lease_dispatch.py` | Report oversized forecasts and expose the actual blockers | modified | Changed QC green | e536070f |
+| `qc/checks/check_review_gate.py` | Cover quota wait after ordinary wait, repeated wait and fitting fallback | pending | not run | uncommitted |
+| `tools/limitwatch/completion.py` | Keep the tracked writer wait using shared reporting | pending | not run | uncommitted |
+| `tools/limitwatch/lease_dispatch.py` | Share task wait report format and deduplication | pending | not run | uncommitted |
+| `tools/limitwatch/review_gate.py` | Report blocking windows only when no eligible reviewer fits | pending | not run | uncommitted |
 | `tools/limitwatch/share.py` | Share the window decision between admission and diagnostics | modified | Changed QC green | e536070f |
 | `tools/limitwatch/token_budget.py` | Make the quota estimate draw from distinct tasks | modified | Focused QC and independent mutation | 5f63b217 |
 
@@ -64,6 +68,7 @@ Baseline: 7e003e8d
 - Skills used: `mice-debugging`, `mice-contract-check`, `mice-verification`, `token-thrift`. Reviewed the hard-work design questions against the existing task requirements and QC pack.
 
 ## Done
+- Second review reproduced on `24a44fd0`: 33 passed and the two new diagnostic assertions failed in 95.2 s. No quota wait appeared when providers were disabled or a fallback started, and the real tracked draft stayed waiting with the weekly forecast blocker. GitHub full QC on `24a44fd0` passed (run `52116844007`) before this repair.
 - Review reproduction on `872c40a8` with the new fixture: 92 passed and five failed (5.4 s QC time). The two new log assertions reproduced the finding, while three existing capacity assertions failed because the fixture left a fake Gemini process running. Move the fallback launch after those assertions and simulate the Codex worker exit before resuming its task.
 - Corrected fixture on `872c40a8`: 95 passed, only the two targeted log assertions failed (5.9 s). The real tracked launch succeeds at 100%/100% and emits the advisory. At 100%/89% the real tracked retry waits twice without a quota diagnostic. The fallback still launches. QC's repeated-red reminder fired even though both runs intentionally used the unfixed implementation. Consult Gemini on the smallest admission/diagnostic boundary before the production edit.
 - Gemini confirmed the shared blocker predicate and the need to report independently of the existing `waiting` flag. The first mutation command exited before running QC because `wait_for.py` did not forward the piped spec. Use the explicit spec-file input.
@@ -89,10 +94,10 @@ Baseline: 7e003e8d
 - Released the writer lease for AI Watch. Local `check_escalate` and `check_handoff_first` passed 254 assertions in 61.6 s on the release checkpoint.
 
 ## Next
-1. On writer exit, AI Watch tracks the final checkpoint, verifies GitHub checks, and owns independent review, readiness and merge for draft PR #757 with `auto-merge`. Repair any failures against that exact tree. Keep the task open until GitHub proves delivery.
+1. Prove the review regression on `24a44fd0`, fix it, run mutation and affected QC, then push the draft checkpoint. On writer exit, AI Watch owns review, readiness and merge for PR #757. Keep the task open until GitHub proves delivery.
 
 ## Blocked
-- Independent re-review needs the tracked writer to exit. GitHub Quick and Full QC and merge are pending on the final checkpoint.
+- No external blocker to the review repair. The next independent review requires the tracked writer to exit.
 
 ## Tried
 - Tried 2026-12-27 18:29:25 codex (hard): Read required elapsed_seconds in the replay of every historical usage row - failed: Older unreported rows have no elapsed_seconds; optional field extraction recovered the replay
