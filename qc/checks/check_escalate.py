@@ -135,6 +135,12 @@ def text_cases(t, reg):
              "inside one minute the second decides: %s" % conversation)
     t.ok(E.told(one, "claude", "way  0") and not E.told(one, "claude", "way") and not E.told(TASK, "claude", ""),
          "one failure told twice is found, another way is not")
+    far = dt.timezone(dt.timedelta(hours=-9 if NOW.utcoffset() > dt.timedelta(0) else 9))
+    for minutes, was in ((30, False), (-30, True)):        # the watcher's clock may be in another zone than the lines
+        conversation = E.start_id("auto", (NOW + dt.timedelta(minutes=minutes)).astimezone(far))
+        zone = E.credit(held(tried(1, "gemini", tier="normal"), "gemini", conversation), "gemini", reg, NOW)
+        t.eq(bool(E.open_tries(zone)), was or reg.resolve_tier("gemini", "hard") == reg.resolve_tier("gemini", "normal"),
+             "a start %d minutes from the failure is told right from another time zone" % minutes)
     late = held(tried(1, "gemini", tier="hard"), "gemini", "auto-20261227143000")
     t.eq(bool(E.open_tries(E.credit(late, "gemini", reg, NOW))),
          reg.resolve_tier("gemini", "hard") == reg.resolve_tier("gemini", "architect"),
@@ -183,6 +189,10 @@ def branch_cases(t):
     with repo({E.SELF: "x", NAME: two}) as root:
         commit(root, {new: two}, [NAME])
         t.eq(E.branch_gap(root), "", "a rename of a task that main has already is no failed try")
+        for setting in ("grep.lineNumber", "grep.column"):
+            git(root, "config", setting, "true")
+        git(root, "config", "color.ui", "always")
+        t.eq(E.branch_gap(root), "", "also with a person's own git grep settings")
     log = E.ENTRIES + "2026-12-28-t.md"
     t.contains(judge({log: entry("#700 - the bars came back")}), "#700", "a fix that did not hold must be a failed try too")
     t.eq(judge({log: entry("#700 - the bars came back"), NAME: E.fail(TASK, "claude", "#700 cut the frame", "bars", NOW)}), "",
@@ -231,6 +241,18 @@ def tool_cases(t, reg):
         path.write_text(tried(2), encoding="utf-8")
         t.ok(not A.write_answered(path, asked[:1], "codex", reg, ["node", "-m", "x"], NOW),
              "an answer does not clear a try that failed while it was written")
+        real = E.stronger
+
+        def slow(*args):                                   # a third try is written between the read and the write
+            path.write_text(tried(3), encoding="utf-8")
+            return real(*args)
+        E.stronger = slow
+        try:
+            t.ok(not A.write_answered(path, asked, "codex", reg, ["node", "-m", "x"], NOW)
+                 and len(E.open_tries(path.read_text(encoding="utf-8"))) == 3, "a try written at that very moment is not lost")
+        finally:
+            E.stronger = real
+        path.write_text(tried(2), encoding="utf-8")
         t.ok(A.write_answered(path, asked, "codex", reg, ["node", "-m", "x"], NOW), "an answer of another vendor counts")
         t.eq(E.blocked(path.read_text(encoding="utf-8")), "", "and clears the task")
 

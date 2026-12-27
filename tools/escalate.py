@@ -121,6 +121,11 @@ def order(text, agents, tier, registry):
     return sorted(agents, key=lambda ai: not better(text, ai, tier, registry))
 
 
+def start_id(how, now):
+    """The conversation id of a job the program starts. In local time, as the Tried lines: credit() compares the two."""
+    return "%s-%s" % (how, now.astimezone().strftime("%Y%m%d%H%M%S"))
+
+
 def credit(text, ai, registry, now):
     """The text with a Stronger line when the AI that holds the lease and works now is a stronger one. Called by its
     own `renew` / `release`: a process that only started may leave as "busy" before any model ran."""
@@ -173,7 +178,7 @@ def branch_gap(root=ROOT, main="origin/main"):
         return ""
     new = []                   # (task file, line) this branch wrote, oldest first. One branch is one task: a renamed
                                # task file keeps its tries, and tries that main has already are not new in it
-    old = [x.groups() for x in LINE.finditer(_git(root, "grep", "-h", "-E", r"^- (Tried|Stronger) ", base, "--", TASKS) or "")]
+    old = [x.groups() for x in LINE.finditer(_git(root, "grep", "--no-line-number", "--no-column", "--no-color", "-h", "-E", r"^- (Tried|Stronger) ", base, "--", TASKS) or "")]
 
     def at(sha, name):
         return lines(_git(root, "show", "%s:%s" % (sha, name)) or "")

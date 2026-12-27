@@ -2,16 +2,16 @@
 
 <!-- header lines are written by the program (new / claim / renew / sync); add no other line or field here -->
 Owner: claude:rules
-ETA: 2026-12-27 14:45-15:15
+ETA: 2026-12-27 15:00-15:15
 Tier: hard
 Kind: rules
 Conversation: d3d82823
-Lease-until: 2026-12-27 15:00 +0700
+Lease-until: 2026-12-27 15:11 +0700
 Status: doing
 Waiting-for:
-Updated: 2026-12-27 14:18 +0700
+Updated: 2026-12-27 14:29 +0700
 Branch: claude/escalate-guard-1227
-Last commit: d605bd3c
+Last commit: 292ab3f5
 Plan: -
 
 ## Goal
@@ -72,33 +72,33 @@ Baseline: c8da2760
 
 | File | Change | State | Verification | Commit |
 | --- | --- | --- | --- | --- |
-| `.github/workflows/ci.yml` | runs check_escalate in quick-qc | modified | single checks passed; --changed QC pending | 5bf28573 |
-| `AGENTS.md` | built from docs/ai_rules | modified | single checks passed; --changed QC pending | 5bf28573 |
-| `AI_RULES.md` | built from docs/ai_rules | modified | single checks passed; --changed QC pending | 5bf28573 |
-| `CLAUDE.md` | built from docs/ai_rules | modified | single checks passed; --changed QC pending | 5bf28573 |
-| `GEMINI.md` | built from docs/ai_rules | modified | single checks passed; --changed QC pending | 5bf28573 |
-| `docs/CHANGELOG.md` | built | modified | single checks passed; --changed QC pending | 5bf28573 |
-| `docs/ai_rules/start_here.md` | names the `fail` command and the two-try gate | modified | single checks passed; --changed QC pending | 5bf28573 |
-| `docs/changelog/entries/2026-12-27-escalate-guard.md` | change log entry | added | single checks passed; --changed QC pending | 5bf28573 |
-| `docs/systems.json` | owns the two new files | modified | single checks passed; --changed QC pending | 5bf28573 |
-| `docs/systems/agents.md` | built header | modified | single checks passed; --changed QC pending | 5bf28573 |
-| `docs/systems/ai-watch.md` | built header | modified | single checks passed; --changed QC pending | 5bf28573 |
-| `docs/systems/installer.md` | built header | modified | single checks passed; --changed QC pending | 5bf28573 |
-| `docs/systems/motion-smooth.md` | built header | modified | single checks passed; --changed QC pending | 5bf28573 |
-| `docs/systems/qc.md` | built header | modified | single checks passed; --changed QC pending | 5bf28573 |
-| `docs/systems/studio.md` | - | modified | not run | d605bd3c |
-| `qc/checks/check_ai_completion.py` | same error twice on a red pull request | modified | single checks passed; --changed QC pending | uncommitted |
-| `qc/checks/check_ai_watch_lease.py` | - | modified | not run | uncommitted |
-| `qc/checks/check_changelog.py` | `Fixed before:` line | modified | single checks passed; --changed QC pending | 5bf28573 |
-| `qc/checks/check_escalate.py` | new check | added | single checks passed; --changed QC pending | uncommitted |
-| `tools/ai_advisor.py` | an answer credits only the tries it saw | modified | single checks passed; --changed QC pending | d605bd3c |
-| `tools/changelog.py` | `Fixed before:` line | modified | single checks passed; --changed QC pending | 5bf28573 |
-| `tools/escalate.py` | counts failed tries, raises the tier, gates | added | single checks passed; --changed QC pending | uncommitted |
-| `tools/handoff.py` | `fail`, `stronger`, gate in `done` | modified | single checks passed; --changed QC pending | uncommitted |
-| `tools/limitwatch/completion.py` | writes a failed try from a repeated error | modified | single checks passed; --changed QC pending | uncommitted |
-| `tools/limitwatch/lease_dispatch.py` | conversation ids carry seconds | modified | single checks passed; --changed QC pending | uncommitted |
-| `tools/shared_rules/checked.txt` | - | modified | not run | d605bd3c |
-| `tools/stuck.py` | same red check three times is a failed try | modified | single checks passed; --changed QC pending | uncommitted |
+| `.github/workflows/ci.yml` | runs check_escalate in quick-qc | modified | single checks passed; full --changed in the PR | 5bf28573 |
+| `AGENTS.md` | built from docs/ai_rules | modified | single checks passed; full --changed in the PR | 5bf28573 |
+| `AI_RULES.md` | built from docs/ai_rules | modified | single checks passed; full --changed in the PR | 5bf28573 |
+| `CLAUDE.md` | built from docs/ai_rules | modified | single checks passed; full --changed in the PR | 5bf28573 |
+| `GEMINI.md` | built from docs/ai_rules | modified | single checks passed; full --changed in the PR | 5bf28573 |
+| `docs/CHANGELOG.md` | built | modified | single checks passed; full --changed in the PR | 5bf28573 |
+| `docs/ai_rules/start_here.md` | names the `fail` command and the two-try gate | modified | single checks passed; full --changed in the PR | 5bf28573 |
+| `docs/changelog/entries/2026-12-27-escalate-guard.md` | change log entry | added | single checks passed; full --changed in the PR | 5bf28573 |
+| `docs/systems.json` | owns the two new files | modified | single checks passed; full --changed in the PR | 5bf28573 |
+| `docs/systems/agents.md` | built header | modified | single checks passed; full --changed in the PR | 5bf28573 |
+| `docs/systems/ai-watch.md` | built header | modified | single checks passed; full --changed in the PR | 5bf28573 |
+| `docs/systems/installer.md` | built header | modified | single checks passed; full --changed in the PR | 5bf28573 |
+| `docs/systems/motion-smooth.md` | built header | modified | single checks passed; full --changed in the PR | 5bf28573 |
+| `docs/systems/qc.md` | built header | modified | single checks passed; full --changed in the PR | 5bf28573 |
+| `docs/systems/studio.md` | follows this change | modified | single checks passed; full --changed in the PR | d605bd3c |
+| `qc/checks/check_ai_completion.py` | same error twice on a red pull request | modified | single checks passed; full --changed in the PR | uncommitted |
+| `qc/checks/check_ai_watch_lease.py` | follows this change | modified | single checks passed; full --changed in the PR | 292ab3f5 |
+| `qc/checks/check_changelog.py` | `Fixed before:` line | modified | single checks passed; full --changed in the PR | 5bf28573 |
+| `qc/checks/check_escalate.py` | new check | added | single checks passed; full --changed in the PR | uncommitted |
+| `tools/ai_advisor.py` | an answer credits only the tries it saw | modified | single checks passed; full --changed in the PR | uncommitted |
+| `tools/changelog.py` | `Fixed before:` line | modified | single checks passed; full --changed in the PR | 5bf28573 |
+| `tools/escalate.py` | counts failed tries, raises the tier, gates | added | single checks passed; full --changed in the PR | uncommitted |
+| `tools/handoff.py` | `fail`, `stronger`, gate in `done` | modified | single checks passed; full --changed in the PR | uncommitted |
+| `tools/limitwatch/completion.py` | writes a failed try from a repeated error | modified | single checks passed; full --changed in the PR | uncommitted |
+| `tools/limitwatch/lease_dispatch.py` | conversation ids carry seconds | modified | single checks passed; full --changed in the PR | uncommitted |
+| `tools/shared_rules/checked.txt` | follows this change | modified | single checks passed; full --changed in the PR | d605bd3c |
+| `tools/stuck.py` | same red check three times is a failed try | modified | single checks passed; full --changed in the PR | 292ab3f5 |
 
 ## Facts found
 - `tools/limitwatch/completion.py` `tried()`: writes a failed round before the checkpoint; the watcher never stops on it.
@@ -115,55 +115,33 @@ Baseline: c8da2760
 - nothing
 
 ## Plan review
-- Round 1, codex: CHANGES
-  - `quick-qc` uses an explicit check list. Add `check_escalate` to `.github/workflows/ci.yml:28` and verify both GitHub jobs reject two open tries.
-  - `yield` can leave a task paused, and Codex `hard` and `architect` resolve to the same model and effort. Record `Stronger` after a qualifying launch or advisor response, and test paused queues, failed launches, and identical model settings.
-  - `handoff.py:189` and `:666` let `queue` and `send` override the task tier before provider selection. Apply the tier floor there and in the retry path before checking capacity or launching.
-  - `handoff.py:289` unlinks the task file directly. Guard `done` too and test deletion with two uncommitted `Tried` lines, which branch history cannot recover.
-  - `stuck.py:82` hashes the task Markdown and all other working-tree changes. A lease renewal alone can look like a new fix attempt. Test a task-only edit and narrow the fingerprint.
-  - `completion.py:589` already records managed failures through `worked.py`. Reuse that path for `Tried` so confirmed loops reach the branch gate, and test that provider outages stay out of the count.
-  - Add the four generated rule files listed in `docs/ai_rules/manifest.json` and the affected generated system headers to the plan. QC checks them for drift.
-- Answer (claude:rules): all 7 points accepted and written into ## Doing now.
-- Round 2, codex: CHANGES
-  - `stuck` emits one alert per check until a green run. Writing one `Tried` per alert leaves a repeatedly failing check below the two-try gate. Separate failure counting from advice and test three distinct code states. [stuck.py](E:/final_proj/MICE/mice_system/.staging/escalate-guard-1227/tools/stuck.py:127)  
-  - `SAME_ERROR` escalates without calling `note()`, so recording failures only in `note()` misses the existing repeated-error trigger. [completion.py](E:/final_proj/MICE/mice_system/.staging/escalate-guard-1227/tools/limitwatch/completion.py:760)  
-  - The Codex wrapper can start successfully and return `BUSY_CODE` before starting the model. Require evidence that the model started before writing `Stronger`, and test this exit. [codex_dispatch.py](E:/final_proj/MICE/mice_system/.staging/escalate-guard-1227/tools/codex_dispatch.py:119)  
-  - Raising the tier leaves provider selection owner-first. Filter candidates for a qualifying upgrade before dispatch so the same configuration cannot take another round while a stronger option is free. [lease_dispatch.py](E:/final_proj/MICE/mice_system/.staging/escalate-guard-1227/tools/limitwatch/lease_dispatch.py:1004)  
-  - The advisor accepts any question and treats exit zero plus nonempty output as success. Tie escalation credit to the recorded failure and verify the advisor’s model and effort. [ai_advisor.py](E:/final_proj/MICE/mice_system/.staging/escalate-guard-1227/tools/ai_advisor.py:120)  
-  - Two `Fixed before` PRs can block merge while `open_tries()` sees zero, so advisor recovery never triggers. Use one count for dispatch, recovery, and CI, and test a changelog-only repeat.  
-  - The running-loop path checkpoints before calling `note()`. Record `Tried` before the checkpoint so the pushed branch carries the failure even if the next worker cannot start. [completion.py](E:/final_proj/MICE/mice_system/.staging/escalate-guard-1227/tools/limitwatch/completion.py:669)  
-- Answer (claude:rules): all 7 points of round 2 accepted and written into ## Doing now.
+- Two rounds by codex, 2026-12-27: 7 and 7 points, all accepted and written into ## Doing now (full text: commit 292ab3f5).
 
 Plan decision: claude:rules - build it with all 14 points in: Stronger is written only when the new worker itself runs, and there is one count, the Tried lines
 
 ## Code review
 
-Round 1, codex, 2026-12-27: CHANGES, 9 findings, all accepted and fixed, each with a test:
-
-1. A failure in the launch minute was credited to the worker that failed: times now carry seconds.
-2. `stronger` believed any text: it now needs `--by <AI>` of another vendor.
-3. An advisor answer credited tries it never saw: it credits only the tries that were in its question.
-4. Two equal tries in one minute became one in CI: lines are counted, not made unique.
-5. Tries written in a merge commit were skipped: merge commits are read, without what a parent had.
-6. `yield --tier` could lower a raised tier: it keeps the higher one.
-7. `fail` and then `yield --failed-way` counted one failure twice: the known try is reused.
-8. A worker repairing an open red pull request never recorded its repeated error: it does now.
-9. Plan-status edits looked like a new fix attempt: built plan files do not count as a change.
+Round 1, codex, 2026-12-27: CHANGES, 9 findings, all accepted and fixed, each with a test: times carry seconds;
+`stronger` needs `--by <AI>` of another vendor; an advisor credits only the tries it saw; equal lines are counted; merge
+commits are read; `yield --tier` never lowers; one failure told twice counts once; a worker on a red pull request is
+counted; edits of the built plan files are no new try.
 
 Round 2, codex, 2026-12-27 14:10: CHANGES. 25 of its own in-memory assertions passed.
 
-Fixed, each with a test:
-
-1. `stronger` worked after the `## Tried` lines were deleted: it now refuses when no try is open.
-2. A renamed task file lost or doubled its tries: all task files of the branch are counted as one list.
-3. A reassigned task had the same conversation id every time: the id now carries the date and time.
-4. A worker that failed after deleting its task file left no try: the file is restored from git first.
-5. The built system-plan page looked like a new fix attempt: it is skipped like the plan page.
+Fixed, each with a test: `stronger` needs an open try; all task files of the branch are one list; a reassigned task gets
+a new conversation id; a removed task file is restored before the try is written; the built system-plan page is skipped.
 
 Not changed, with the reason:
 
 - Launch and failure in the same second: a worker cannot start a model and fail inside one second, and the
   watcher uses one clock value for a failure and the relaunch after it, so equal must count as launched after.
-- The time between reading and writing in `write_answered`: milliseconds, the same as every task-file tool.
 - Two real failures with exactly the same words given to `yield`: they cannot be told apart from one failure
   written twice; `fail` records a second run.
+
+Round 3, codex, 2026-12-27 14:25: CHANGES, 4 points, all fixed, each with a test:
+
+1. A git setting that numbers grep lines hid the tries main has already: the call sets its own options.
+2. Start ids were written in the watcher's UTC, the Tried lines in local time, so in Bangkok a stronger worker looked
+   7 hours older and got no credit: `start_id()` writes both the same way.
+3. A worker that removed its task file before a pull request existed hid its repeated error: it is counted there too.
+4. A try written while an advisor answer was saved could be lost: the file is compared again just before the write.
