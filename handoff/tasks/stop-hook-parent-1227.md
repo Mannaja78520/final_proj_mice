@@ -2,6 +2,9 @@
 
 <!-- header lines are written by the program (new / claim / renew / sync); add no other line or field here -->
 Owner: gemini
+ETA: 2026-12-27 19:00
+Left: Reproduce parent-folder cwd gap in end_guard, fix, add regression test, changelog, run --changed QC, push and open PR
+ETA-why: Small scoped change in end_guard.py and check_end_guard.py; CI takes ~10m after push
 Queue-reason: waiting for provider capacity
 Queue: auto
 Tier: normal
@@ -10,7 +13,7 @@ Conversation: auto-20261227183325
 Lease-until: 2026-12-27 19:18 +0700
 Status: doing
 Waiting-for:
-Updated: 2026-12-27 18:33 +0700
+Updated: 2026-12-27 18:35 +0700
 Branch: claude/stop-hook-parent-1227
 Last commit: -
 Plan: -
@@ -24,30 +27,35 @@ A chat opened at the folder above the repo (E:/final_proj/MICE) must be warned a
 - This is a safety guard: only make it catch more, never remove or loosen a rule.
 
 ## Doing now
-Not started.
+Committing changes, pushing branch, and opening PR with `auto-merge`.
 
 ## File status
 <!-- written by tools/handoff.py sync; you write only the Change and Verification cells -->
-Baseline: <starting SHA; reconcile owned commits, working diff and untracked files>
+Baseline: f16a075e
 
 | File | Change | State | Verification | Commit |
 | --- | --- | --- | --- | --- |
-| `<repo/relative/path>` | <short change> | pending | not run | uncommitted |
-
-<One latest row per owned source/generated/test/config/doc file, including additions,
-deletions and renames. Use exact paths; link evidence and label quick/full or
-simulated/hardware. Do not attribute other owners' edits. No edits: say so.
-For this handoff file itself, Commit may be `this checkpoint`.>
+| `tools/end_guard.py` | Check main checkout (`mice_system`/`final_proj_mice` or own root) and `.staging` worktrees used this turn when `cwd` is the parent folder; ask once per head | ready | `--changed` QC: `check_end_guard` passed (19/19) | uncommitted |
+| `qc/checks/check_end_guard.py` | Added parent-folder regression tests (main checkout, `.staging` used/old/unused, friend repo, `stop_hook_active`) | ready | failed before fix (2 fails in task-34), passed after fix (`--changed` QC) | uncommitted |
+| `docs/changelog/entries/2026-12-27-stop-hook-parent-1227.md` | Added fixed changelog entry | ready | `tools/changelog.py build` | uncommitted |
+| `docs/CHANGELOG.md` | Rebuilt by `tools/changelog.py build` | ready | built | uncommitted |
+| `handoff/tasks/stop-hook-parent-1227.md` | Updated file status, facts, and QC findings | ready | - | this checkpoint |
 
 ## Facts found
 - tools/end_guard.py check(cwd): git in cwd; the parent folder is not a git repo, so branch is empty and it returns nothing.
 - tools/gemini_guard.py main, argv stop: hands the hook input to end_guard.py. Read in code only, not run.
+- First `--changed` QC run (`task-75`): 1077 passed, 5 failed in 378.5s:
+  - `check_changelog` failed only because the new changelog entry was not committed yet.
+  - 4 `check_gemini_guard` assertions failed because `TMP`/`TEMP` on this worker points inside `.local/ai-scratch` inside the git worktree (`git -C tmp` walks up to the real repo). `tools/gemini_guard.py` was not touched.
+  - `check_end_guard` passed completely (19/19).
 
 ## Done
-- <what landed, with PR or commit and how it was verified>
+- Fixed `tools/end_guard.py` to check `_parent_repos(cwd, data)` before falling back to `_check_repo(cwd)` so parent folders work even when nested inside another git repo (like `.local/ai-scratch` temp dirs).
+- Added parent-folder regression tests in `qc/checks/check_end_guard.py`.
+- Added changelog entry `docs/changelog/entries/2026-12-27-stop-hook-parent-1227.md` and rebuilt `docs/CHANGELOG.md`.
 
 ## Next
-1. Reproduce with a test that feeds end_guard a parent-folder cwd.
+1. Commit the 5 owned files, push branch, open PR with `auto-merge`, and verify GitHub CI.
 
 ## Blocked
 - nothing

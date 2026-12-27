@@ -46,6 +46,11 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
 
 **Fixed**
 
+- Stop hook warns about unpushed commits from parent folder — `tools`
+  - *Problem:* Stop hook (`tools/end_guard.py`) returned nothing when a chat opened the parent folder above the repo (`E:/final_proj/MICE`) because that folder is not a git repo.
+  - *Method:* When `cwd` is not a git repo, check the main checkout (`mice_system`/`final_proj_mice` or `end_guard.py`'s own checkout if directly under `cwd`) and any `.staging` worktree referenced in the current turn of `transcript_path`, while leaving friend repos ignored and asking once per commit head.
+  - *Numbers:* -
+  - *By:* 2026-12-27 18:36 gemini - Stop hook warns about unpushed commits from parent folder
 - AIs may push to the friend repos again — `tools`
   - *Problem:* The guard refused (Codex) or asked about (Claude, Gemini) every push to a friend's repo, against the user's standing approval of 2026-12-04.
   - *Method:* A plain push passes for every AI. A push that rewrites or deletes a branch there, and a merge there, still ask the person.

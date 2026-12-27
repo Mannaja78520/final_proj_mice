@@ -49,5 +49,56 @@ def run(t):
         t.eq(load("ai_advisor").child_env({"A": "1"}), {"A": "1", "MICE_ADVISOR": "1"}, "the advisor marks its child process")
         state = Path(tmp) / "stall" / "task"
         t.eq([L.idle_renews(state, h) for h in ("a", "a", "a", "b")], [0, 1, 2, 0], "two renewals with no commit count as 2, a commit resets")
+
+        # Parent folder above the repo (e.g. E:/final_proj/MICE)
+        parent = Path(tmp) / "MICE"
+        main_repo = parent / "mice_system"
+        main_repo.mkdir(parents=True)
+        def pgit(where, *a):
+            return subprocess.run(["git", "-C", str(where), "-c", "user.name=t", "-c", "user.email=t@t", *a],
+                                  capture_output=True, check=True, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+        pgit(main_repo, "init", "-q", "-b", "main")
+        pgit(main_repo, "commit", "-qm", "base", "--allow-empty")
+        pgit(main_repo, "update-ref", "refs/remotes/origin/main", "HEAD")
+
+        # Friend repo inside parent folder with unpushed commits must stay ignored
+        friend = parent / "Face_Regonize"
+        friend.mkdir()
+        pgit(friend, "init", "-q", "-b", "main")
+        pgit(friend, "commit", "-qm", "base", "--allow-empty")
+        pgit(friend, "checkout", "-qb", "friend-feat")
+        pgit(friend, "commit", "-qm", "friend work", "--allow-empty")
+        t.eq(G.check(parent, {}), "", "main on origin and friend repo are left alone")
+
+        # Unpushed commit in main checkout is caught from parent cwd, once per head
+        pgit(main_repo, "checkout", "-qb", "parent-task")
+        pgit(main_repo, "commit", "-qm", "parent work", "--allow-empty")
+        t.eq(G.check(parent, {"stop_hook_active": True}), "", "parent cwd respects stop_hook_active")
+        t.contains(G.check(parent, {}), "only on this PC", "parent cwd catches unpushed commit in main checkout")
+        t.eq(G.check(parent, {}), "", "parent cwd asks once per head")
+
+        # Put main checkout back on main, test .staging worktrees via transcript_path
+        pgit(main_repo, "checkout", "-q", "main")
+        wt_old = main_repo / ".staging" / "wt-old"
+        wt_used = main_repo / ".staging" / "wt-used"
+        wt_other = main_repo / ".staging" / "wt-other"
+        for wt, br in ((wt_old, "old-br"), (wt_used, "used-br"), (wt_other, "other-br")):
+            wt.parent.mkdir(parents=True, exist_ok=True)
+            pgit(main_repo, "worktree", "add", "-q", "-b", br, str(wt), "main")
+            pgit(wt, "commit", "-qm", br + " work", "--allow-empty")
+        log = Path(tmp) / "transcript.jsonl"
+        rows = [
+            {"type": "user", "message": {"content": "old turn"}},
+            {"type": "assistant", "message": {"content": r"edited mice_system\.staging\wt-old\a.py"}},
+            {"type": "user", "message": {"content": "new turn"}},
+            {"type": "user", "message": {"content": [{"type": "tool_result", "content": "ok"}]}},
+            {"type": "assistant", "message": {"content": r"edited mice_system\.staging\wt-used\b.py"}},
+        ]
+        log.write_text("\n".join(json.dumps(r) for r in rows), encoding="utf-8")
+        got = G.check(parent, {"transcript_path": str(log)})
+        t.contains(got, "used-br", "parent cwd catches .staging worktree used this turn")
+        t.ok("wt-old" not in got and "old-br" not in got, "earlier turn worktree is ignored", got)
+        t.ok("wt-other" not in got and "other-br" not in got, "unused worktree is ignored", got)
+        t.eq(G.check(parent, {"transcript_path": str(log)}), "", "parent cwd asks once per worktree head")
     settings = json.loads((F.CODE / ".claude" / "settings.json").read_text(encoding="utf-8"))
     t.ok("end_guard.py" in json.dumps(settings.get("hooks", {}).get("Stop", [])), "the repo settings run the guard at Stop")
