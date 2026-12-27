@@ -1029,12 +1029,18 @@ class LeaseDispatcher:
                                "it waits, or send the brief to Claude Duet by hand" % (task.name, task.f.get("Written-by")))
                 continue
             if "One-shot" not in task.f:             # a one-shot is a person's order for that AI
-                need = {agent: self.round_need(agent, tier, now) for agent in free}
                 fit = [a for a in free if self.round_fits(a, tier, (quotas or {}).get(a), now)]
                 if not fit:
-                    self.event("WAIT_QUOTA %s: a usual %s round needs %s; it waits for a reset" % (
-                        task.name, tier, ", ".join("%s %s" % (a, "/".join(
-                            "%.1f%% of %s" % (p, w) for w, p in sorted(need[a].items()))) for a in free)))
+                    need = {agent: self.round_need(agent, tier, now) for agent in free}
+                    if any(p > 100 for windows in need.values() for p in windows.values()):
+                        event = "WAIT_QUOTA_OVERSIZED"
+                        reason = "an estimate exceeds a full window; reassess the estimate or split the work"
+                    else:
+                        event = "WAIT_QUOTA"
+                        reason = "it waits for a reset"
+                    amounts = ", ".join("%s %s" % (a, "/".join(
+                        "%.1f%% of %s" % (p, w) for w, p in sorted(windows.items()))) for a, windows in need.items())
+                    self.event("%s %s: a usual %s round needs %s; %s" % (event, task.name, tier, amounts, reason))
                     continue
                 free = fit
                 free = [a for a in free if escalate.better(task.text, a, tier, self.registry)] or free

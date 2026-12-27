@@ -46,6 +46,10 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
 
 **Fixed**
 
+- AI Watch bases quota estimates on rounds from distinct tasks — `tools`
+  - *Problem:* Several rounds of one task could produce an estimate large enough to keep other work queued across quota resets.
+  - *Method:* Estimate from at least three distinct tasks and flag waits when an estimate exceeds a full quota window.
+  - *By:* 2026-12-27 18:38 codex - AI Watch bases quota estimates on rounds from distinct tasks
 - AIs may push to the friend repos again — `tools`
   - *Problem:* The guard refused (Codex) or asked about (Claude, Gemini) every push to a friend's repo, against the user's standing approval of 2026-12-04.
   - *Method:* A plain push passes for every AI. A push that rewrites or deletes a branch there, and a merge there, still ask the person.

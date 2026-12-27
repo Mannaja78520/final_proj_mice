@@ -415,6 +415,16 @@ def _check_round_fits(t, now):
     t.eq(TB.round_tokens(rows, "gemini", "normal"), 2_000_000, "a usual round comes from recorded tokens")
     t.eq(TB.round_tokens(rows[:2], "gemini", "normal"), None, "too little history gives no estimate")
     t.eq(TB.round_tokens(rows, "codex", "normal"), None, "another AI's history is not used")
+    codex_rows = [
+        {"task": "repeated", "agent": "codex", "tier": "hard", "usage": {
+            **usage(new + cached), "source": "codex_rollout", "cached_input_tokens": cached, "output_tokens": out}}
+        for new, cached, out in ((55_078, 1_043_724, 5_722), (164_835, 19_356_018, 46_134), (123_381, 7_113_508, 22_592))
+    ]
+    diverse_rows = codex_rows + codex_rows[:2] + [
+        dict(codex_rows[0], task=task) for task in ("independent1", "independent2")
+    ]
+    t.eq(TB.round_tokens(diverse_rows, "codex", "hard"), 7_259_481,
+         "repeated rounds contribute one typical round for their task")
 
     low = AgentQuota("gemini", "ok", [QuotaBucket("5h", 30.0, now + dt.timedelta(hours=2))], observed_at=now)
     t.ok(not share.fits(low, {"5h": 40.0}, 3.0, now), "a round bigger than what is left does not fit")
@@ -440,12 +450,18 @@ def _check_round_fits(t, now):
             def read_all(self, _at=None):
                 return qmap
 
+        events = []
         disp = LeaseDispatcher(
             reg, AgentPinger(reg, ResetClock({}), root, state, now=lambda: now), root, state, now=lambda: now,
-            quota_reader=FakeQR(), popen_fn=lambda argv, **kw: _FakeProc(),
+            quota_reader=FakeQR(), popen_fn=lambda argv, **kw: _FakeProc(), event_fn=events.append,
             git_fn=lambda *a: (1, "", "") if a[:2] == ("merge-base", "--is-ancestor") else (0, "", ""))
         disp.round_need = lambda agent, tier, at: {"5h": 50.0}
         t.eq(disp.auto_dispatch(now), [], "no AI can hold the round: the task waits")
+        t.ok(any(s.startswith("WAIT_QUOTA t1:") for s in events), "ordinary wait is reported")
+        disp.round_need = lambda agent, tier, at: {"5h": 128.2}
+        t.eq(disp.auto_dispatch(now), [], "an oversized estimate still requires available capacity")
+        t.ok(any(s.startswith("WAIT_QUOTA_OVERSIZED t1:") and "128.2% of 5h" in s for s in events),
+             "an oversized estimate is reported as a distinct wait")
         disp.round_need = lambda agent, tier, at: {"5h": 50.0} if agent != order[-1] else {"5h": 5.0}
         got = disp.auto_dispatch(now)
         t.eq([(g[1], g[2]) for g in got], [("t1", order[-1])], "the task goes to the AI that can hold the round")
@@ -455,17 +471,25 @@ def _check_round_fits(t, now):
         root = Path(d)
         local = root / ".local" / "ai_watch"
         local.mkdir(parents=True)
-        (local / "token_usage.jsonl").write_text("".join(json.dumps(r) + "\n" for r in rows), encoding="utf-8")
+        (local / "token_usage.jsonl").write_text("".join(json.dumps(r) + "\n" for r in rows + codex_rows), encoding="utf-8")
         disp = LeaseDispatcher(
             AgentRegistry(cfg), AgentPinger(AgentRegistry(cfg), ResetClock({}), root, {"limited": {}}, now=lambda: now),
             root, {"limited": {}}, now=lambda: now, popen_fn=lambda argv, **kw: _FakeProc(),
             git_fn=lambda *a: (0, "", ""))
-        (local / "calibration.json").write_text(json.dumps({"fits_by_kind": {"gemini": {
-            "5h": {"normal": {"tokens_per_percent": 100_000, "n": 5}},          # the round is 20% of 5h
-            "week": {"normal": {"tokens_per_percent": 1_000_000, "n": 5}}}}}),  # and 2% of a week
-            encoding="utf-8")
+        fits = {
+            "gemini": {"5h": {"normal": {"tokens_per_percent": 100_000, "n": 5}},
+                       "week": {"normal": {"tokens_per_percent": 1_000_000, "n": 5}}},
+            "codex": {"5h": {"normal": {"tokens_per_percent": 152_654, "n": 94}},
+                      "week": {"normal": {"tokens_per_percent": 215_355, "n": 14}}},
+        }
+        (local / "calibration.json").write_text(json.dumps({"fits_by_kind": fits}), encoding="utf-8")
         t.eq(disp.round_need("gemini", "normal", now), {"5h": 20.0, "week": 2.0},
              "the need comes from recorded tokens and calibration")
+        codex_quota = AgentQuota("codex", "ok", [QuotaBucket("5h", 100.0, now + dt.timedelta(hours=5)),
+                                                 QuotaBucket("week", 89.0, now + dt.timedelta(days=2))], observed_at=now)
+        t.eq(disp.round_need("codex", "hard", now), {}, "three rounds from one task do not support a tier estimate")
+        t.ok(disp.round_fits("codex", "hard", codex_quota, now),
+             "repeated hard-task history does not block a usable post-reset window")
 
         def quota(five, week):
             return AgentQuota("gemini", "ok", [QuotaBucket("5h", five, now + dt.timedelta(hours=1)),

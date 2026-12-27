@@ -8,15 +8,15 @@ ETA: unknown
 Left: Verify observed quota, choose fix, run regression and QC, then hand draft to AI Watch
 ETA-why: Scheduling fallback needs review; no comparable CI and independent-review timing yet
 Queue: auto
-Tier: hard
+Tier: architect
 Kind: project
 Conversation: send-20261227182534
-Lease-until: 2026-12-27 19:17 +0700
+Lease-until: 2026-12-27 19:25 +0700
 Status: doing
 Waiting-for:
-Updated: 2026-12-27 18:33 +0700
+Updated: 2026-12-27 18:40 +0700
 Branch: claude/quota-estimate-1227
-Last commit: 841f826c
+Last commit: ef7d0803
 Plan: -
 
 ## Goal
@@ -29,20 +29,19 @@ AI Watch must not wait forever: PR 744 sat about 15 h because a usual hard round
 - 2026-12-27, current user dispatch: leave this PR draft with `auto-merge`; AI Watch owns independent review and readiness. Keep provider controls, limits, leases and explicit pauses intact.
 
 ## Doing now
-Add an isolated replay regression before changing production. Require three distinct tasks with reported round usage, use one representative round per task, and distinguish an oversized estimate from an ordinary quota wait. Prove both failures on the original code, run changed QC, then open the draft PR.
+The fix and focused regression are complete. Run changed QC and prepare the draft for AI Watch review.
 
 ## File status
 <!-- written by tools/handoff.py sync; you write only the Change and Verification cells -->
-Baseline: `bd34f704` (fetched origin/main); task branch started at `73b66a33`, matching origin. No other worktree changes.
+Baseline: bd34f704
 
 | File | Change | State | Verification | Commit |
 | --- | --- | --- | --- | --- |
-| `handoff/tasks/quota-estimate-1227.md` | Plan and replay evidence | done | Live lease and remote compared | this checkpoint |
-| `tools/limitwatch/token_budget.py` | Make the quota estimate draw from distinct tasks | pending | not run | uncommitted |
-| `tools/limitwatch/lease_dispatch.py` | Explain oversized quota waits | pending | not run | uncommitted |
-| `qc/checks/check_quota_share.py` | Reproduce sparse-history hold and oversized wait | pending | not run | uncommitted |
-| `docs/changelog/entries/2026-12-27-quota-estimate.md` | Explain AI Watch behavior change | pending | not run | uncommitted |
-| `docs/CHANGELOG.md` | Rebuild changelog | pending | not run | uncommitted |
+| `docs/CHANGELOG.md` | Rebuild changelog | modified | `changelog.py build` | uncommitted |
+| `docs/changelog/entries/2026-12-27-quota-estimate.md` | Explain AI Watch behavior change | added | Changed QC rerun after staging | uncommitted |
+| `qc/checks/check_quota_share.py` | Reproduce sparse-history hold and oversized wait | modified | Four regressions on original code, green with fix | uncommitted |
+| `tools/limitwatch/lease_dispatch.py` | Explain oversized quota waits | modified | Focused QC and independent mutation | uncommitted |
+| `tools/limitwatch/token_budget.py` | Make the quota estimate draw from distinct tasks | modified | Focused QC and independent mutation | uncommitted |
 
 ## Facts found
 - AI Watch log 2026-12-27 17:34-18:20: WAIT_QUOTA quota-early-reset needs codex 73.7-128.2% of 5h.
@@ -56,9 +55,12 @@ Baseline: `bd34f704` (fetched origin/main); task branch started at `73b66a33`, m
 
 ## Done
 - Source lookup and real-row replay. Rules generation check passed. Plan registered in the system STATE block.
+- Regression against original production code (51.9 s): 85 passed and the four new assertions failed as expected. Repeated rounds selected 19,566,987 instead of 7,259,481, the sparse history returned 128.179%/90.859% instead of no estimate, the usable post-reset window stayed blocked, and the oversized wait had no distinct diagnostic.
+- Focused quota regression passed. The sabotage runner independently reverted task sampling and oversized-wait reporting, caught 2 of 2 mutations, restored production files, and passed again (about 65 s wall time).
+- First changed QC ran 273.8 s and reported 1,020 passes and 17 failures across auto dispatch, changelog, CLI isolation, owner proof and token-budget checks. The changelog entry was untracked. The managed worker sets `TEMP`, `TMP` and `TMPDIR` inside the worktree, and the fake CLI tried to read the active task lease. Stage the entry and use the standard OS temp folder for fixture isolation on the next run. Compare anything still failing with the baseline.
 
 ## Next
-1. Write regressions for the historical replay and oversized wait, then run on original code.
+1. Run changed QC, push the verified branch, and open a draft with `auto-merge`. The tracked AI Watch process starts review on worker exit.
 
 ## Blocked
 - nothing
@@ -66,3 +68,4 @@ Baseline: `bd34f704` (fetched origin/main); task branch started at `73b66a33`, m
 ## Tried
 - Tried 2026-12-27 18:29:25 codex (hard): Read required elapsed_seconds in the replay of every historical usage row - failed: Older unreported rows have no elapsed_seconds; optional field extraction recovered the replay
 - Stronger 2026-12-27 18:32:32 gemini (hard): gemini answered as advisor, model gemini-4-neon-high
+- Tried 2026-12-27 18:39:33 claude (hard): a code change - failed: still red: check_quota_share
