@@ -14,9 +14,9 @@ Conversation: send-20261227182534
 Lease-until: 2026-12-27 19:50 +0700
 Status: doing
 Waiting-for:
-Updated: 2026-12-27 19:05 +0700
+Updated: 2026-12-27 19:18 +0700
 Branch: claude/quota-estimate-1227
-Last commit: 53033c30
+Last commit: e8406204
 Plan: -
 
 ## Goal
@@ -40,11 +40,11 @@ Baseline: bd34f704
 
 | File | Change | State | Verification | Commit |
 | --- | --- | --- | --- | --- |
-| `docs/CHANGELOG.md` | Rebuild changelog | modified | `changelog.py build` | 5f63b217 |
-| `docs/changelog/entries/2026-12-27-quota-estimate.md` | Explain AI Watch behavior change | added | Changed QC rerun after staging | 5f63b217 |
+| `docs/CHANGELOG.md` | Rebuild changelog | modified | `changelog.py build` | e8406204 |
+| `docs/changelog/entries/2026-12-27-quota-estimate.md` | Explain AI Watch behavior change | added | Changed QC passed | e8406204 |
 | `qc/checks/check_auto_dispatch.py` | Isolate fixture from the machine slot | modified | Changed QC recovered all seven baseline failures | 53033c30 |
-| `qc/checks/check_quota_share.py` | Reproduce sparse-history hold and oversized wait | modified | Four regressions on original code, green with fix | 5f63b217 |
-| `tools/limitwatch/lease_dispatch.py` | Explain oversized quota waits | modified | Focused QC and independent mutation | 5f63b217 |
+| `qc/checks/check_quota_share.py` | Reproduce sparse-history hold and oversized wait | modified | Four regressions on original code, green with fix | e8406204 |
+| `tools/limitwatch/lease_dispatch.py` | Report oversized forecasts across scheduling paths | modified | Focused QC and independent mutation | e8406204 |
 | `tools/limitwatch/token_budget.py` | Make the quota estimate draw from distinct tasks | modified | Focused QC and independent mutation | 5f63b217 |
 
 ## Facts found
@@ -66,6 +66,9 @@ Baseline: bd34f704
 - Fetched main `bd34f704` reproduced the same seven auto-dispatch failures (34 passed, 57.9 s) in an isolated worktree. Live `heavy_busy` returned true for Codex hard and false for simple. The dispatch fixture fakes processes and leases but had still been reading this managed worker's real per-PC lock. Stub only that external slot in the fixture. `check_ai_dispatch` exercises real locking with its own lock directory and tests the busy result at the dispatcher boundary.
 - With the slot isolated, changed QC ran 258.9 s with 1,090 passes and two failures. Auto dispatch recovered. The plan gate now recognizes the file coverage and requires a recorded independent plan review. The worked-memory assertion observed a change in the real shared store. Check evidence for concurrent writers before rerunning.
 - The shared worked-memory store changed at 18:56:14 +0700 during QC, with a success recorded for the concurrently tracked `stop-hook-parent-1227` task. Neither test nor production files on this branch write that record. Rerun with the normal lock and external fixture temp folder.
+- Recorded both Gemini plan reviews and the final decision. Scoped plan gate passed on `e8406204`. The updated focused check caught 2 of 2 mutations in about 66 s and finished green after restore. It tests a supported oversized forecast on a tracked follow-up, reports it once across passes, and keeps the near-full allowance. It also reports a forecast of 98% when the 3% floor takes it over 100%.
+- Final changed QC with temporary fixtures outside Git passed: 1,095 assertions, zero failures, 281.1 s. Existing invalid-escape warnings in unrelated browser checks did not fail the run. Full QC runs in GitHub.
+- `origin/main` advanced to `7e003e8d` (PR 755, Stop-hook fix). The merge simulation conflicts only in the generated `docs/CHANGELOG.md`. Merge main and rebuild the changelog from both entries. Recheck the integrated tree.
 
 ## Next
 1. Run changed QC, push the verified branch, and open a draft with `auto-merge`. The tracked AI Watch process starts review on worker exit.
@@ -77,6 +80,7 @@ Baseline: bd34f704
 - Tried 2026-12-27 18:29:25 codex (hard): Read required elapsed_seconds in the replay of every historical usage row - failed: Older unreported rows have no elapsed_seconds; optional field extraction recovered the replay
 - Stronger 2026-12-27 18:32:32 gemini (hard): gemini answered as advisor, model gemini-4-neon-high
 - Tried 2026-12-27 18:39:33 claude (hard): a code change - failed: still red: check_quota_share
+- Tried 2026-12-27 19:11:45 claude (architect): a code change - failed: still red: check_quota_share
 
 ## Plan review
 - Round 1, gemini: CHANGES
