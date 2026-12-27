@@ -4737,3 +4737,17 @@ Facts: 10 statements true at the end of the summarised part (finished items, ope
 - Verdict: steps, speed, commas and guidance hardly change how flat the voice is; the reference clip does. Whether flatness is what the owner heard is NOT proven until the owner listens.
 - Not run: listening by a person, a room speaker, the new references through the app, the other eight condition sets through speech to text.
 - Files: `.local/voice_samples/natural2-1227/` with make.py and judge.py (not in git).
+
+### Follow-up the same day: the wording was the problem, not only the clip
+
+- Owner's ear, 2026-12-27 14:12: sample B (teen_mod_3) good, sample 0 (current clip) also good, "but the words are still not that natural", naming the formal welcome line. So the flat clip was NOT the main cause.
+- Setup: voice B, helper functions, Thai whisper medium reads each file back. Match = letters in common, 1.0 is identical. One judge, no person.
+- Welcome and other lines, 10 lines x 2 seeds, 20 steps, speed 1.0: 20 of 20 made in 1 try, match 0.93-1.0. Pitch spread: formal welcome 2.77/2.89; spoken welcomes 2.53/2.16, 2.77/2.54, 3.53/2.63; "back again" 3.19/3.33; cannot-answer old 3.29/3.09, new 3.51/3.71. Pitch spread does not separate old from new wording.
+- Whisper heard one extra polite word at the end of 3 of those 20 files.
+- Repeat sign: "กลับดีๆ" heard as "กลับดี" 4 of 4; written out "ดีดี" heard in full 2 of 2. Fixed in the helper (say_repeats).
+- Digits: "Welcome2024" heard wrong 5 of 5 (12 steps, speed 1.2); number written in Thai words heard right 4 of 4, and 3 of 3 through the fixed helper. "8:00 - 17:30" and "1,521" right 2 of 2 each. Fixed in the helper (say_numbers).
+- All 30 real saved lines (23 answers, cannot-answer, 6 face greetings) at the app's 12 steps and speed 1.2: 27 of 30 in 1 try, the rest 2-3 tries, no faults left; match 0.91-1.0 except the WiFi line 0.77 (the digits above).
+- Weak spots left: the robot's name is heard as ไมซ์, ไมค์, ไม้ or Mays, both when written MICE and ไมซ์ (8 takes each), so the text stays MICE. "มีค่ะ น้ำดื่ม" was slurred in 3 of 3 and was reworded. The lift line heard "พี่เจ้าหน้าที่" wrong with the app's own seed, right with 4 other seeds.
+- Real helper over HTTP with the new clip, 7 lines: 0.37-1.12 s each on the laptop graphics card.
+- Not run: a person judging the 30 lines, a room speaker, the whole voice app with a microphone.
+- Files: `.local/voice_samples/wording-1227/` (not in git).

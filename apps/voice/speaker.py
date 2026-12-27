@@ -534,7 +534,8 @@ class Speaker:
                     return None, "it speaks only its own saved voice"
                 tempo = self.tempo_of(rate)
                 steps = tcfg.get("omniSteps") or (sjob.get("tune") or {}).get("steps")
-                ident_o = "%s:%s|steps=%s|tempo=%.2f" % (pid, who["id"], steps, tempo)
+                ident_o = "%s:%s|steps=%s|tempo=%.2f%s" % (pid, who["id"], steps, tempo,
+                                                           self.clip_stamp(sjob.get("start") or {}))
                 path = self._cache_path(ident_o, text, rate="", pitch="")
                 # A line made before plays at once, with the helper still closed.
                 if not (self._cached(path, ident_o) or _recent(path)):
@@ -918,6 +919,15 @@ class Speaker:
     def helper_folder(start):
         """.local folder of a helper, from its script's folder (apps/voice/tts_omni)."""
         return Path(str(start.get("script") or "tts_spark")).parent.name or "tts_spark"
+
+    def clip_stamp(self, start):
+        """Which reference clip the helper copies, for the cache name: a new
+        clip is a new voice, so an old line is never played in the old one."""
+        try:
+            s = (self._m().CODE / ".local" / self.helper_folder(start) / "reference.wav").stat()
+        except OSError:
+            return ""
+        return "|clip=%d-%d" % (s.st_size, s.st_mtime_ns)
 
     def feeling_up(self):
         """Are the manner's preferred feeling services up? Starts them if not
