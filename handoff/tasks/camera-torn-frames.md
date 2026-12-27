@@ -2,13 +2,13 @@
 
 <!-- header lines are written by the program (new / claim / renew / sync); add no other line or field here -->
 Owner: claude
-ETA: 2026-12-27 16:00-18:30
+ETA: 2026-12-27 18:30-21:00
 Kind: project
 Conversation:
 Lease-until: 2026-12-27 02:48 +0700
 Status: doing
 Waiting-for:
-Updated: 2026-12-27 13:13 +0700
+Updated: 2026-12-27 17:21 +0700
 Branch: claude/cam-grey-frames-1226
 Last commit: -
 Plan: -
@@ -60,7 +60,7 @@ Baseline: ecbd0bda
 - Linux test for the user: E:/camtest/cam.py (`sudo python3 cam.py`, 20 minutes, 1080p and 640x480 in turn, first minute saved as video). It counts missing markers, driver error flags and skipped picture numbers. Checked against a pretend camera only, not yet on the real one. Results come in E:/camtest/camtest-*/result.json, or in the Ubuntu home if the drive is read-only.
 - After the user is back in Windows and allows the camera: measure Windows with the same sizes at once, then compare. A clean Linux run alone proves little, because the fault comes in periods.
 - Ubuntu result (15:54-16:14, 20 one-minute blocks): 0 bad of 23901, 0 USB errors. Points to Windows, not proof (Windows had 50 clean minutes too, and there was a restart between). The same blocks in Windows after the 16:49 boot: abw.py in the scratch folder, abw.csv.
-- Windows after the restart (16:54-17:14): 297 bad of 23900, from about 16:58 to 17:11. A restart does not clear it. Next: live.py logs the PC state beside the stream; when the fault is there, switch suspects (screen refresh, Wi-Fi, vendor services, power settings) and see it go and come back.
+- Windows after the restart (16:54-17:14): 297 bad of 23900, from about 16:58 to 17:11. A restart does not clear it. The clean Ubuntu run is weak evidence (Windows was also clean for 50 minutes that day); a longer Ubuntu run is needed to separate Windows from the camera. Running: catch.py, which switches a suspect as soon as the fault is there. Next: live.py logs the PC state beside the stream; when the fault is there, switch suspects (screen refresh, Wi-Fi, vendor services, power settings) and see it go and come back.
 
 ## Done
 - Mender written; 20 s recording: 80 bad pictures of 600 before, 1 after, 14.9 ms per picture (two streams are mended).
