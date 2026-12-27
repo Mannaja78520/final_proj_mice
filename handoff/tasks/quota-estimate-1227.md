@@ -5,18 +5,18 @@ Owner: codex
 Queue-reason: repair_pr
 Priority: urgent
 ETA: unknown
-Left: Independent review, GitHub checks and merge
-ETA-why: AI Watch reviews after this tracked writer exits; review and merge timing is unknown
+Left: GitHub checks, AI Watch independent review and merge
+ETA-why: Quick QC quarantined two failed tries until another vendor responded; rerun on the escalation checkpoint, then AI Watch reviews after this tracked worker exits
 Queue: auto
 Tier: architect
 Kind: project
 Conversation: auto-20261227192757
-Lease-until: 2026-12-27 20:12 +0700
+Lease-until: 2026-12-27 20:26 +0700
 Status: doing
 Waiting-for:
-Updated: 2026-12-27 19:27 +0700
+Updated: 2026-12-27 19:41 +0700
 Branch: claude/quota-estimate-1227
-Last commit: e8406204
+Last commit: eeb1153d
 Plan: -
 
 ## Goal
@@ -36,12 +36,13 @@ AI Watch must not wait forever: PR 744 sat about 15 h because a usual hard round
 
 ## File status
 <!-- written by tools/handoff.py sync; you write only the Change and Verification cells -->
-Baseline: bd34f704
+Baseline: 7e003e8d
 
 | File | Change | State | Verification | Commit |
 | --- | --- | --- | --- | --- |
 | `docs/CHANGELOG.md` | Rebuild changelog | modified | `changelog.py build` | e8406204 |
 | `docs/changelog/entries/2026-12-27-quota-estimate.md` | Explain AI Watch behavior change | added | Changed QC passed | e8406204 |
+| `handoff/tasks/quota-estimate-1227.md` | Record escalation, QC and draft handoff | modified | Changed QC and `git diff --check` passed | this checkpoint |
 | `qc/checks/check_auto_dispatch.py` | Isolate fixture from the machine slot | modified | Changed QC recovered all seven baseline failures | 53033c30 |
 | `qc/checks/check_quota_share.py` | Reproduce sparse-history hold and oversized wait | modified | Four regressions on original code, green with fix | e8406204 |
 | `tools/limitwatch/lease_dispatch.py` | Report oversized forecasts across scheduling paths | modified | Focused QC and independent mutation | e8406204 |
@@ -70,18 +71,21 @@ Baseline: bd34f704
 - Final changed QC with temporary fixtures outside Git passed: 1,095 assertions, zero failures, 281.1 s. Existing invalid-escape warnings in unrelated browser checks did not fail the run. Full QC runs in GitHub.
 - `origin/main` advanced to `7e003e8d` (PR 755, Stop-hook fix). Rebuilt the only conflicting file, `docs/CHANGELOG.md`, from both entries and recorded the merge as `2e17db98`. `git diff --check` and the plan gate passed on the integrated tree. Rerun changed QC there before push.
 - Integrated changed QC passed: 1,095 assertions, zero failures, 275.8 s. The live AI Watch record still tracks this Codex hard worker for `claude/quota-estimate-1227`. Its ended-worker path hands the draft to independent review and continues through GitHub checks and merge.
+- Opened PR #757 as a draft with `auto-merge`. GitHub quick QC on `eeb1153d` reported 614 passes and one failure in 18.6 s (`check_escalate`): two later Claude attempts had no committed stronger takeover. The current managed Codex repair recorded its takeover at 19:31:37 +0700. The Gemini advisor independently confirmed the original acceptance and the required escalation record; the read-only advisor command completed in 85.9 s. This advice precedes the separate AI Watch PR review.
+- GitHub full QC on `eeb1153d` failed for the same reason. Shard Linux (8) reported 3,060 passes and one failure in 148.8 s. After the escalation record, local changed QC passed 1,095 assertions with zero failures in 361.1 s, including `check_escalate`. The run printed existing browser-check escape warnings. Local full QC, hardware, and a daemon restart were not run.
 
 ## Next
-1. Open the verified branch as draft with `auto-merge`. On worker exit AI Watch starts independent review after the required GitHub checks, then handles readiness and merge. Keep the task open until GitHub proves delivery.
+1. Push the verified escalation checkpoint and verify GitHub runs on the new head. On worker exit AI Watch starts independent review after the required GitHub checks, then handles readiness and merge. Keep the task open until GitHub proves delivery.
 
 ## Blocked
-- nothing
+- GitHub quick and full QC were red on `eeb1153d`. The escalation checkpoint passed locally and needs fresh CI. No production files changed in this repair.
 
 ## Tried
 - Tried 2026-12-27 18:29:25 codex (hard): Read required elapsed_seconds in the replay of every historical usage row - failed: Older unreported rows have no elapsed_seconds; optional field extraction recovered the replay
 - Stronger 2026-12-27 18:32:32 gemini (hard): gemini answered as advisor, model gemini-4-neon-high
 - Tried 2026-12-27 18:39:33 claude (hard): a code change - failed: still red: check_quota_share
 - Tried 2026-12-27 19:11:45 claude (architect): a code change - failed: still red: check_quota_share
+- Stronger 2026-12-27 19:31:37 codex (architect): codex works on it now, model gpt-6.2-sol, effort high
 
 ## Plan review
 - Round 1, gemini: CHANGES
