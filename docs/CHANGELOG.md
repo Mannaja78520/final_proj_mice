@@ -17,6 +17,11 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Method:* changed one thing at a time (steps, speed, commas, guidance, reference clip) on the same four lines and measured how much the pitch moves. Records only; the voice on the robot is not changed yet.
   - *Numbers:* pitch spread 2.1-2.4 semitones whatever the settings, 2.6-2.9 with a livelier synthetic reference clip; see docs/experiments/experiment-records.md (2026-12-27). Not proven by ear yet.
   - *By:* 2026-12-27 13:26 claude - Measured why the default Thai voice sounds flat
+- Several natural camera greetings with คะ for questions — `faces`
+  - *Problem:* Camera greetings used only one line per case and turned question endings like หรอค่ะ into statements instead of คะ.
+  - *Method:* Allowed one greeting per line in `apps/faces/rules.json` / `apps/faces/rules.py` (picked randomly, never the same line twice in a row), replaced single-line inputs with auto-sizing multi-line textareas in `apps/faces/index.html` (`ResizeObserver` fits wrapped lines on narrow screens), added `answer.tellWords` alongside `answer.askWords` in `config/voice.json` for `apps/voice/speaker.py` `one_particle`, and updated 4-language labels and Help pages.
+  - *Numbers:* Audio check (OmniVoice voice B, Thai Whisper read-back): trial 1 49/51 exact endings; replacement trial 2 33/36 exact endings; pitch check 40 clips (`คะ` -1.2 to +3.7 st vs `ค่ะ` -5.3 to -10.0 st in 18/20). See `docs/experiments/experiment-records.md`. Web skills: webapp-design, impeccable, agent-browser, break-ui, fix-layout-shift Web proof: /app/faces/ (tab 'What the rig says') and /app/faces/help/{en,ja,th,zh}.html, 390 and 1280 px, console errors 0, clicked tab #4; scrollW == innerW, CLS 0, clipped textareas 0 (normal and worst-case long Thai/email lines).
+  - *By:* 2026-12-27 19:00 claude - Several natural camera greetings with คะ for questions → 2026-12-27 19:00 gemini - fixed wrapped textarea clipping on 390px, web look, worst-case check, experiment record, changelog and PR
 - The other repos get the new finish time rule too — `tools`
   - *Problem:* The short rules for the friend repos and Prasan still asked for a clock range and no reason, against the new rule of the main repo.
   - *Method:* Both texts now ask for what is left, why, and one tight time (30 minutes at most).

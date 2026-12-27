@@ -455,7 +455,19 @@ function textBox(value, set, size){
 // The greetings for one kind of person, one per line.
 function linesBox(kind, value, set){
   const box = el("textarea", {value: value || "", rows: Math.max(2, (value || "").split("\n").length)});
-  box.addEventListener("input", () => set(box.value));
+  // Grow to fit wrapped lines on narrow screens (and when the tab becomes visible).
+  const fit = () => {
+    if (!box.offsetParent) return;
+    box.style.height = "auto";
+    box.style.height = (box.scrollHeight + 4) + "px";
+  };
+  let lastW = 0;
+  if (window.ResizeObserver) {
+    new ResizeObserver(() => {
+      if (box.clientWidth && box.clientWidth !== lastW) { lastW = box.clientWidth; fit(); }
+    }).observe(box);
+  }
+  box.addEventListener("input", () => { set(box.value); fit(); });
   return el("div", {className: "row"}, [el("label", {className: "says", text: KIND_WORDS[kind]}, [box])]);
 }
 function moveAndRobot(obj){

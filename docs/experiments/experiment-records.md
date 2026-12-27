@@ -4806,3 +4806,36 @@ Facts: 10 statements true at the end of the summarised part (finished items, ope
 - iGPU for both steps, size 320: passes the accuracy tolerance and is the fastest under load. Saved as this PC's verdict and checked by starting the engine without forcing: both steps on GPU.0. Deleting `.local/face/face_openvino.json` goes back to CUDA.
 - Size 384 is the best trade-off for walking people (about 28 to 20 % missing, stray boxes about 4 to 6 %) but stays opt-in. A verdict holds for one size only: at 384 the engine started on CUDA.
 - Not measured: a real camera with the new code, eight real cameras, the NUC, `auto` at 384.
+
+## 2026-12-27 Camera greetings: คะ vs ค่ะ endings (claude, recorded by gemini)
+
+### Setup
+- Voice B (OmniVoice), clips generated locally and read back by Thai Whisper.
+- Raw data on this PC only: `.local/voice_samples/wording-1227/real/kha/` (`lines_heard.json`, `lines2_heard.json`, `lines.json`, `p0..p3_{q,s}_{1..5}.wav`).
+
+### Trial 1: initial greeting lines (`lines_heard.json`)
+- 17 lines x 3 seeds = 51 clips: 49/51 exact particle endings as asked.
+- Miss 1 (`entry-known-1_2`): said `อ้าว คุณแมน มาแล้วหรอคะ สวัสดีค่ะ`, heard `อ้าว คุณแมนมาแล้วเหรอคะ` (last words lost; want `['คะ', 'ค่ะ']`, got `['คะ']`, match 0.81).
+- Miss 2 (`exit-known-1_0`): said `อ้าว คุณแมน จะกลับแล้วหรอคะ ไว้เจอกันใหม่นะคะ`, heard `คุณแมนจะกลับแล้ว เราค่าไว้เจอกันใหม่นะคะ` (want `['คะ', 'คะ']`, got `['คะ']`, match 0.86).
+
+### Trial 2: replacement wordings (`lines2_heard.json`)
+6 wordings x 3 names (`แมน`, `ฟ้า`, `กิตติ`) x 2 seeds = 36 clips: 33/36 exact particle endings as asked.
+
+| ID | Wording pattern | Exact endings | Misses |
+| --- | --- | --- | --- |
+| `w1` | `อ้าว คุณ… มาแล้วหรอคะ ยินดีต้อนรับนะคะ` | 5/6 | `w1_1_0` heard `ยินดีต้อนรับนะฮะ` |
+| `w2` | `คุณ… มาแล้วหรอคะ ดีใจจังเลยค่ะ` | 6/6 | none |
+| `w3` | `อ้าว คุณ… มาแล้วหรอคะ` | 6/6 | none |
+| `g1` | `จะกลับแล้วหรอคะ คุณ… ไว้เจอกันใหม่นะคะ` | 4/6 | `g1_0_0`, `g1_2_1` heard `จะกลับแล้วหรอกค่ะ` |
+| `g2` | `เดินทางกลับดีๆ นะคะ คุณ…` | 6/6 | none |
+| `g3` | `กลับบ้านดีๆ นะคะ คุณ…` | 6/6 | none |
+
+### Pitch check (40 clips, `p0..p3_{q,s}_{1..5}.wav`)
+- 4 lines x 5 seeds x 2 endings, last third of the last syllable against the line median:
+  - `คะ`: -1.2 to +3.7 semitones (6 readings near +15 are pitch-tracker errors).
+  - `ค่ะ`: -5.3 to -10.0 semitones in 18 of 20 clips; the other 2 were -0.5 and -1.2.
+- The later whole-line pitch run cut phrases wrongly in places and is not used here.
+
+### Verdict
+- Shipped `apps/faces/rules.json` uses the clean wordings; `config/voice.json` `answer.askWords` / `tellWords` drive `apps/voice/speaker.py` `one_particle` (`ค่ะ` -> `คะ` for questions and `นะ`).
+- Not run: human listening test, room speaker.
