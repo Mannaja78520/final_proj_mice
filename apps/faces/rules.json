@@ -22,17 +22,17 @@
   "_people": "Titles for particular people, by their participant id: {\"P001\": {\"title\": \"อาจารย์\"}}.",
   "wording": {
     "entry": {
-      "known": "สวัสดีครับ {title}{name}",
-      "already": "อ้าว {title}{name} กลับมาแล้วหรอครับ",
-      "unknown": "สวัสดีครับ เรายังไม่เคยเจอกันเลย ลงทะเบียนก่อนนะครับ จะได้จำชื่อกันได้"
+      "known": "สวัสดีครับ {title}{name}\nอ้าว {title}{name} มาแล้วหรอครับ\nสวัสดีครับ {title}{name} วันนี้เป็นยังไงบ้างครับ\nสวัสดีครับ {title}{name} ดีใจที่ได้เจอนะครับ",
+      "already": "อ้าว {title}{name} กลับมาแล้วหรอครับ\n{title}{name} เจอกันอีกแล้วนะครับ\nกลับมาอีกแล้วหรอครับ {title}{name} คิดถึงกันใช่ไหมครับ\nอ้าว {title}{name} ลืมอะไรหรือเปล่าครับ",
+      "unknown": "สวัสดีครับ เรายังไม่เคยเจอกันเลย ลงทะเบียนก่อนนะครับ จะได้จำชื่อกันได้\nสวัสดีครับ เพิ่งมาครั้งแรกหรอครับ ลงทะเบียนไว้ได้เลยนะครับ\nสวัสดีครับ ยังไม่รู้จักชื่อเลย ลงทะเบียนก่อนไหมครับ จะได้เรียกถูก"
     },
     "exit": {
-      "known": "ขอบคุณที่แวะมานะครับ {title}{name}",
-      "already": "ขอบคุณที่แวะมานะครับ {title}{name}",
-      "unknown": "ขอบคุณที่แวะมานะครับ ไว้เจอกันใหม่ครับ"
+      "known": "ขอบคุณที่แวะมานะครับ {title}{name}\nจะไปแล้วหรอครับ {title}{name} ไว้แวะมาอีกนะครับ\nเดินทางกลับดีๆ นะครับ {title}{name}",
+      "already": "ขอบคุณที่แวะมานะครับ {title}{name}\nจะไปแล้วหรอครับ {title}{name} ไว้แวะมาอีกนะครับ\nเดินทางกลับดีๆ นะครับ {title}{name}",
+      "unknown": "ขอบคุณที่แวะมานะครับ ไว้เจอกันใหม่ครับ\nกลับแล้วหรอครับ เดินทางดีๆ นะครับ"
     }
   },
-  "_wording": "known: first hello today. already: greeted earlier today. unknown: the face app did not recognise them, so {name} is never filled in. {title} and {name} are the only blanks.",
+  "_wording": "known: first hello today. already: greeted earlier today. unknown: the face app did not recognise them, so {name} is never filled in. {title} and {name} are the only blanks. Each may hold several greetings, one per line: one is picked each time, never the same line twice running.",
   "cameras": {},
   "_cameras": "Each camera of the face app, by its id: {\"door-1\": {\"role\": \"entry\", \"wording\": {\"known\": \"...\"}, \"move\": \"wave\", \"module\": \"nong\", \"to\": \"\"}}. role is entry (hello), exit (goodbye) or watch (count only).",
   "milestones": [

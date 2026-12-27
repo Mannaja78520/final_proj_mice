@@ -116,7 +116,7 @@ Face recognition app.
 
 - [app-gacha](app-gacha.md)
 
-## Checks that test it (47)
+## Checks that test it (48)
 
 - `check_ai_jobs`
 - `check_alone_apps`
@@ -163,6 +163,7 @@ Face recognition app.
 - `check_share_rules`
 - `check_split_app`
 - `check_voice_google`
+- `check_voice_intents`
 - `check_voice_view`
 - `check_web_look`
 

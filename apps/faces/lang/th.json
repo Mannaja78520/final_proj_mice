@@ -81,6 +81,7 @@
   "only counts": "นับอย่างเดียว",
   "the usual one": "ตัวตามปกติ",
   "(new: not set up yet)": "(ใหม่: ยังไม่ได้ตั้งค่า)",
+  "One greeting per line. One is picked each time, never the same line twice in a row.": "ใส่คำทักบรรทัดละหนึ่งแบบ ระบบเลือกให้ครั้งละหนึ่งแบบ และไม่ใช้บรรทัดเดิมซ้ำติดกัน",
   "Its own words (empty uses the words above)": "คำเฉพาะของกล้องนี้ (เว้นว่าง = ใช้คำด้านบน)",
   "today so far:": "วันนี้นับได้:",
   "somebody seen today…": "คนที่เห็นวันนี้…",
