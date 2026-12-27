@@ -1,18 +1,19 @@
 # Deploy four-language FaceReg enrollment to Google
 
 Owner: gemini
-Queue-reason: explicit queue
+Last commit: fccbf536
+Queue-reason: escalate
 Priority: urgent
-Updated: 2026-12-28 01:01 +0700
+Updated: 2026-12-28 01:11 +0700
 Queue: auto
-Conversation: auto-20261228010156
-Lease-until: 2026-12-28 01:46 +0700
+Conversation: auto-20261228011104
+Lease-until: 2026-12-28 01:56 +0700
 Status: doing
 Waiting-for:
 Branch: claude/face-google-enroll
 Plan: FACE-GOOGLE
 Kind: project
-Tier: hard
+Tier: architect
 
 ## Goal
 Make the Google Apps Script web app the primary FaceReg enrollment page and retain the existing MICE enrollment as a fallback.
