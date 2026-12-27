@@ -4,6 +4,7 @@ import json
 import os
 import re
 import threading
+import time
 import urllib.request
 from pathlib import Path
 
@@ -13,22 +14,37 @@ from apps.faces.enroll import RECEIPT_RE
 _URL = re.compile(r"https://script\.google\.com/macros/s/[A-Za-z0-9_-]+/exec")
 _CLAIM = re.compile(r"l[a-f0-9]{32}")
 _RESPONSE_LIMIT = 2 * 1024 * 1024
-POLL_SECS = 15
+ACTIVE_POLL_SECS = 5
+POLL_SECS = 10
+ACTIVE_WINDOW_SECS = 120
 
 
-def cloud_settings():
-    """The operator's URL and sync secret never enter the public app settings."""
+def _settings_path(root=None):
     cfg = os.environ.get("MICE_FACES_CONFIG")
-    path = (Path(cfg).parent / "faces_enroll_cloud.local.json" if cfg else
-            Path(__file__).resolve().parents[2] / ".local" / "faces_enroll_cloud.json")
+    if cfg:
+        return Path(cfg).parent / "faces_enroll_cloud.local.json"
+    base = Path(root) if root else Path(__file__).resolve().parents[2]
+    return base / ".local" / "faces_enroll_cloud.json"
+
+
+def cloud_settings(root=None):
+    """The operator's URL and sync secret never enter the public app settings."""
     try:
-        data = json.loads(path.read_text(encoding="utf-8"))
-        url, secret = data["url"], data["secret"]
+        data = json.loads(_settings_path(root).read_text(encoding="utf-8"))
+        if not isinstance(data, dict) or data.get("on") is False:
+            return "", ""
+        url = str(data.get("url") or "").strip()
+        secret = data.get("secret")
         if _URL.fullmatch(url) and isinstance(secret, str) and 32 <= len(secret) <= 128:
             return url, secret
-    except (OSError, ValueError, TypeError, KeyError):
+    except (OSError, ValueError, TypeError):
         pass
     return "", ""
+
+
+def public_enroll_url(root=None):
+    """Primary Google web app link when configured, without exposing the secret."""
+    return cloud_settings(root)[0]
 
 
 class CloudEnrollment:
@@ -38,6 +54,7 @@ class CloudEnrollment:
         self.enroller = enroller
         self.settings = settings
         self.stop = threading.Event()
+        self._active_until = 0.0
 
     @staticmethod
     def _post(url, secret, action, **fields):
@@ -62,6 +79,7 @@ class CloudEnrollment:
         got = self._post(url, secret, "claim")
         if got.get("status") != "claimed":
             return got.get("status") or "retry"
+        self._active_until = time.monotonic() + ACTIVE_WINDOW_SECS
         receipt, claim = got.get("receipt"), got.get("claim")
         if not (isinstance(receipt, str) and RECEIPT_RE.fullmatch(receipt)
                 and isinstance(claim, str) and _CLAIM.fullmatch(claim)):
@@ -69,9 +87,23 @@ class CloudEnrollment:
         state, alias = enroller.enroll_queued(receipt, got.get("request"))
         if state == "retry":
             return state
-        result = self._post(url, secret, "finish", receipt=receipt, claim=claim,
-                            state=state, alias=alias)
-        return "delivered" if result.get("status") == "acknowledged" else "retry"
+        for attempt in range(2):
+            try:
+                result = self._post(url, secret, "finish", receipt=receipt, claim=claim,
+                                    state=state, alias=alias)
+                return "delivered" if result.get("status") == "acknowledged" else "retry"
+            except (OSError, ValueError):
+                if attempt == 0 and not self.stop.wait(1):
+                    continue
+                raise
+        return "retry"
+
+    def _wait_seconds(self, status):
+        if status == "delivered":
+            return 1
+        if time.monotonic() < self._active_until:
+            return ACTIVE_POLL_SECS
+        return POLL_SECS
 
     def run(self):
         status = None
@@ -83,4 +115,4 @@ class CloudEnrollment:
             if next_status != status and next_status in ("retry", "busy", "denied"):
                 print("[faces] Google signup sync waiting (%s)" % next_status)
             status = next_status
-            self.stop.wait(1 if status == "delivered" else POLL_SECS)
+            self.stop.wait(self._wait_seconds(status))

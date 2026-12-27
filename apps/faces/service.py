@@ -1313,6 +1313,12 @@ class Handler(BaseHTTPRequestHandler):
             self.end_headers()
             self.wfile.write(raw)
             return
+        if path == "/enroll/link":
+            from apps.faces.enroll_cloud import public_enroll_url
+            local_url = "http://127.0.0.1:%d/enroll" % self.server.server_port
+            google_url = public_enroll_url()
+            return self._json({"ok": True, "google": bool(google_url),
+                               "url": google_url or local_url, "localUrl": local_url})
         if path == "/enroll/check":
             from urllib.parse import parse_qs
             q = parse_qs(urlparse(self.path).query)
@@ -1321,7 +1327,7 @@ class Handler(BaseHTTPRequestHandler):
             return self._json(got, code)
         return self._json({"ok": False, "error": "no such address: %s" % path,
                            "try": ["/health", "/state", "/presence", "/present", "/zones", "/players",
-                                   "/rules", "/enroll", "/enroll/check"]}, 404)
+                                   "/rules", "/enroll", "/enroll/link", "/enroll/check"]}, 404)
 
     def do_OPTIONS(self):                                    # noqa: N802
         """The browser asks first before a listed game may POST /plays. Every

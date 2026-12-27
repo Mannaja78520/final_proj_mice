@@ -1,0 +1,14 @@
+---
+date: 2026-12-28
+kind: new
+prs: -
+area: faces
+title: Primary four-language Google FaceReg enrollment with offline queue and local fallback
+---
+Problem: Local MICE QR face check-in required guests to join the venue Wi-Fi and could not accept registrations while the MICE PC was offline.
+Method: Added a separate Google Apps Script public intake and private Sheet/Drive lease queue (`apps/faces/enroll_google_script.gs`), outbound loopback sync worker (`apps/faces/enroll_cloud.py` in both Hub and standalone watcher modes), deterministic `QR-G-<receipt>` participant ID and PDPA-verified FaceReg recovery (`apps/faces/enroll.py`), shared four-language (`th`/`en`/`zh`/`ja`) Google and local check-in UI (`apps/faces/enroll.html`), primary Google QR with collapsible `Local Wi-Fi fallback` (`main_python/hub_api_faces.py`, `apps/faces/index.html`, `apps/faces/lang/*.json`), four-language Help and deployment docs, and Node V8 fault-injection QC (`qc/checks/check_face_enroll.py`).
+Web skills: webapp-design, impeccable, agent-browser, break-ui, fix-layout-shift
+Web proof: /app/faces/enroll.html, /app/faces/ (tab 'Sign up a face' + Local Wi-Fi fallback), and /help.html#faces, 390 and 1280 px, console errors 0, clicked TH/EN/中文/日本語 tabs, submit validation, 40-char worst-case alias, tab #5, and Local Wi-Fi fallback; overflow false, CLS <= 0.056.
+Late plan: Codex added FACE-GOOGLE to docs/system_integral.html during planning, and AI Watch auto-saved both plan and draft files together in WIP commit bea93e6c when Codex hit its 5h quota limit.
+By: 2026-12-28 01:33 codex - initial Google queue, sync worker, FaceReg participant recovery, and enroll UI draft
+By: 2026-12-28 04:08 gemini - hardened queue auth and missing-blob recovery, wired Hub/standalone primary QR and local fallback, updated 4-language Help, added Node V8 fault-injection QC, and completed web look

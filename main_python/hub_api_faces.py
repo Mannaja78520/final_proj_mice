@@ -140,6 +140,18 @@ def watcher_up(timeout=0.8):
         return False
 
 
+def _cloud_enroll_url():
+    root = Path(sys.executable).parent.parent if getattr(sys, "frozen", False) else _hub.HERE.parent
+    apps_parent = str(_hub.asset("apps", "faces").parents[1])
+    if apps_parent not in sys.path:
+        sys.path.append(apps_parent)
+    try:
+        from apps.faces.enroll_cloud import public_enroll_url
+        return public_enroll_url(root)
+    except Exception:                                        # noqa: BLE001
+        return ""
+
+
 _started = {}
 
 
@@ -218,8 +230,11 @@ class FacesRoutes:
             return self.send_json(got, code)
         if path == "/api/faces/enroll/link":
             ip = _hub.lan_ip()
-            return self.send_json({"ok": True, "lan": not ip.startswith("127."),
-                                   "url": "http://%s:%d/app/faces/enroll.html" % (ip, _hub.PORT)})
+            lan = not ip.startswith("127.")
+            local_url = "http://%s:%d/app/faces/enroll.html" % (ip, _hub.PORT)
+            google_url = _cloud_enroll_url()
+            return self.send_json({"ok": True, "google": bool(google_url), "lan": lan,
+                                   "url": google_url or local_url, "localUrl": local_url})
         if path == "/api/faces/backup":
             if method != "POST":
                 got, code = ask("GET", what="/backup")

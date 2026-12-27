@@ -1,17 +1,37 @@
 # MICE Faces (Reconize Watcher & QR Enrollment)
 
-Watches Face_Regonize (:8000) via WebSocket/history/look, exposes loopback API (:8769), and provides self-service QR face enrollment with PDPA consent.
+Watches Face_Regonize (:8000) via WebSocket/history/look, exposes loopback API (:8769), and provides four-language (`th`/`en`/`zh`/`ja`) self-service QR face enrollment with PDPA consent—via a public Google Apps Script web app as primary and local MICE enrollment as fallback.
 
 ## Run Modes (Standalone / Hub)
 
-- **Standalone:** `http://127.0.0.1:8769` (`/present`, `/state`, `/presence`, `/rules`, `/enroll`, `/enroll/check`)
-- **Via Hub:** `http://127.0.0.1:8642/app/faces/` (`/api/faces/present`, `/api/faces/state`, `/api/faces/rules`, `/api/faces/enroll`)
+- **Standalone:** `http://127.0.0.1:8769` (`/present`, `/state`, `/presence`, `/rules`, `/enroll`, `/enroll/link`, `/enroll/check`)
+- **Via Hub:** `http://127.0.0.1:8642/app/faces/` (`/api/faces/present`, `/api/faces/state`, `/api/faces/rules`, `/api/faces/enroll`, `/api/faces/enroll/link`)
+
+Both Hub-started and standalone watchers run `CloudEnrollment` (`apps/faces/enroll_cloud.py`) on loopback, pulling queued Google sign-ups outbound without exposing any local port to the internet.
+
+## Primary Google Apps Script Enrollment (Setup & Rollback)
+
+Deploy enrollment separately from `apps/faces/enroll_backup_script.gs` so existing Sheet/Drive backup stays untouched:
+
+1. Create a standalone Google Apps Script project (or separate attached project), add `Code.gs` from `apps/faces/enroll_google_script.gs`, and add an HTML file named `enroll.html` (Apps Script name `enroll`) from `apps/faces/enroll.html`.
+2. Create a **private** Google Sheet and a **private** Google Drive staging folder (`Restricted` — never `Anyone with the link`).
+3. In Apps Script **Project Settings -> Script Properties**, set:
+   - `SHEET_ID`: private spreadsheet ID (holds the `FaceEnrollQueue` tab)
+   - `FOLDER_ID`: private staging Drive folder ID (temporary encrypted-at-rest selfie blobs, trashed immediately on ACK)
+   - `SYNC_SECRET`: random 32–128 character secret shared only with the MICE PC
+4. Run `setupEnrollment_()` once in the Apps Script editor (or let first write self-initialize `FaceEnrollQueue`), then **Deploy -> New deployment -> Web app** with **Execute as: Me** and **Who has access: Anyone**.
+5. On the MICE PC, save `{ "on": true, "url": "https://script.google.com/macros/s/<DEPLOYMENT_ID>/exec", "secret": "<SYNC_SECRET>" }` to `.local/faces_enroll_cloud.json` (gitignored; never commit URLs or secrets).
+6. Open `/app/faces/#join` (**Sign up a face**): the primary QR points to the Google web app, while **Local Wi-Fi fallback** retains `/app/faces/enroll.html`.
+
+### Rollback
+
+Set `"on": false` in `.local/faces_enroll_cloud.json` (or remove the file). `GET /api/faces/enroll/link` and `GET /enroll/link` immediately revert the primary QR to the local MICE Wi-Fi enrollment page (`/app/faces/enroll.html` / `/enroll`), while `enroll_backup_script.gs` (**Copy to Google Sheet and Drive**) continues unchanged.
 
 ## Connected Apps & Integration
 
 | App | Direction | What is shared |
 | --- | --- | --- |
-| `Face_Regonize` (:8000) | Upstream | Identity matching, `/api/look`, `/api/people`, `/api/pdpa/record` |
+| `Face_Regonize` (:8000) | Upstream | Identity matching, `/api/look`, `/api/people`, `/api/pdpa/record`, `/api/pdpa/status/{id}` |
 | `apps/voice` | Downstream | Reads `/present` & `/state` to greet and address the speaker by alias |
 | `apps/gacha` & `apps/all-jao` | Downstream | Resolves `@face` via Hub `/api/faces/present` for player/prize attribution |
 | `Kittifirst/APOE` | Downstream | Dual-mode (`auto`/`hub`/`direct`) reads `/present` (alias/id only) |
@@ -20,5 +40,5 @@ Watches Face_Regonize (:8000) via WebSocket/history/look, exposes loopback API (
 
 ## Reuse & Modding
 
-- Configuration lives in `config/` (`config/partners.json`, `config/faces.json` if present) rather than hardcoded URLs.
+- Configuration lives in `config/` (`config/partners.json`, `config/faces.json`) and machine-private `.local/` files rather than hardcoded URLs.
 - See [apps/README.md](../README.md) for the full MICE ecosystem map.

@@ -4,7 +4,15 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Face Check-in — MICE</title>
-<link rel="stylesheet" href="/mice.css" onerror="this.remove()">
+<script>
+if (!(window.google && window.google.script) &&
+    (location.pathname.indexOf('/app/faces/') === 0 || location.pathname.indexOf('/faces/') === 0)) {
+  var _mcss = document.createElement('link');
+  _mcss.rel = 'stylesheet';
+  _mcss.href = '/mice.css';
+  document.head.appendChild(_mcss);
+}
+</script>
 <style>
 :root{
   --en-bg:var(--bg,#0f172a);
@@ -26,10 +34,10 @@ body{
 }
 .wrap{max-width:520px;margin:0 auto}
 .head{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:16px;flex-wrap:wrap}
-.head h1{margin:0;font-size:20px;font-weight:700}
-.langs{display:flex;gap:4px}
+.head h1{margin:0;font-size:20px;font-weight:700;min-width:0;overflow-wrap:anywhere}
+.langs{display:flex;gap:4px;flex-shrink:0}
 .langs button{
-  min-height:36px;padding:4px 10px;border-radius:8px;
+  min-height:36px;padding:4px 10px;border-radius:8px;flex-shrink:0;
   border:1px solid var(--en-line);background:transparent;color:var(--en-txt);cursor:pointer;font-size:13px
 }
 .langs button[aria-pressed="true"]{background:var(--en-acc);border-color:var(--en-acc);color:#fff}
@@ -43,39 +51,44 @@ body{
 .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 input[type="text"],select{
   width:100%;min-height:44px;padding:10px 12px;border-radius:8px;
-  border:1px solid var(--en-line);background:var(--en-bg);color:var(--en-txt);font-size:15px
+  border:1px solid var(--en-line);background:var(--en-bg);color:var(--en-txt);font-size:16px
 }
-.row input[type="text"]{flex:1 1 180px}
+input[aria-invalid="true"]{border-color:var(--en-err);outline-color:var(--en-err)}
+.row input[type="text"]{flex:1 1 180px;min-width:0}
 .btn{
   min-height:44px;padding:10px 16px;border-radius:8px;border:1px solid var(--en-line);
-  background:transparent;color:var(--en-txt);font-size:15px;font-weight:600;cursor:pointer
+  background:transparent;color:var(--en-txt);font-size:15px;font-weight:600;cursor:pointer;flex-shrink:0
 }
-.btn.primary{background:var(--en-acc);border-color:var(--en-acc);color:#fff;width:100%}
+.btn.primary{background:var(--en-acc);border-color:var(--en-acc);color:#fff;width:100%;flex-shrink:1}
 .btn:disabled{opacity:.55;cursor:not-allowed}
+.btn:focus-visible,input:focus-visible,.langs button:focus-visible{outline:2px solid var(--en-acc);outline-offset:2px}
 .preview-box{
   border:1px dashed var(--en-line);border-radius:12px;padding:12px;
   text-align:center;min-height:220px;display:flex;flex-direction:column;
   align-items:center;justify-content:center;gap:10px;background:var(--en-bg)
 }
 .preview-box img{max-width:100%;max-height:260px;border-radius:8px;object-fit:cover;display:none}
-.hint{font-size:13px;min-height:20px;color:var(--en-mut)}
+.hint{font-size:13px;min-height:20px;color:var(--en-mut);overflow-wrap:anywhere}
+#aliasHint:empty{display:none}
 .hint.ok{color:var(--en-ok)}
 .hint.warn{color:var(--en-warn)}
 .hint.err{color:var(--en-err)}
 .consent{
   display:flex;gap:10px;align-items:flex-start;padding:12px;border-radius:8px;
-  border:1px solid var(--en-line);background:var(--en-bg);font-size:13px
+  border:1px solid var(--en-line);background:var(--en-bg);font-size:13px;overflow-wrap:anywhere
 }
-.consent input{width:22px;height:22px;flex:0 0 auto;margin-top:2px}
+.consent input{width:22px;height:22px;flex:0 0 auto;margin-top:2px;accent-color:var(--en-acc)}
 .status{
   padding:12px;border-radius:8px;border:1px solid var(--en-line);
-  font-size:14px;display:none
+  font-size:14px;display:none;overflow-wrap:anywhere
 }
 .status.show{display:block}
+.status.info{border-color:var(--en-acc);color:var(--en-txt)}
+.status.warn{border-color:var(--en-warn);color:var(--en-warn)}
 .status.ok{border-color:var(--en-ok);color:var(--en-ok)}
 .status.err{border-color:var(--en-err);color:var(--en-err)}
 .party{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-.party button{min-height:44px}
+.party button{min-height:44px;white-space:normal;overflow-wrap:anywhere}
 .party button[aria-pressed="true"]{background:var(--en-acc);border-color:var(--en-acc);color:#fff}
 @media (pointer:coarse){
   .btn,input[type="text"],.langs button{min-height:44px}
@@ -113,7 +126,7 @@ input[type="text"],select{
     <div class="field">
       <label for="aliasInput" id="tAliasLbl">2. ชื่อเล่น / นามแฝง (ไม่ต้องใช้ชื่อจริง)</label>
       <div class="row">
-        <input id="aliasInput" type="text" maxlength="40" autocomplete="off" placeholder="เว้นว่างเพื่อให้ระบบสุ่มชื่อได้">
+        <input id="aliasInput" name="alias" type="text" maxlength="40" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="done" aria-invalid="false" placeholder="เว้นว่างเพื่อให้ระบบสุ่มชื่อได้">
         <button type="button" id="randBtn" class="btn">สุ่มชื่อ</button>
       </div>
       <div id="aliasHint" class="hint" aria-live="polite"></div>
@@ -123,12 +136,12 @@ input[type="text"],select{
       <label id="tPartyLbl">3. รูปแบบการเล่น</label>
       <div class="party" role="group">
         <button type="button" id="soloBtn" class="btn" aria-pressed="true">มาเดี่ยว</button>
-        <button type="button" id="groupBtn" class="btn" aria-pressed="false">มากลุ่ม (ลงทะเบียนตัวแทน 1 คน)</button>
+        <button type="button" id="groupBtn" class="btn" aria-pressed="false">มากลุ่ม (1 คน)</button>
       </div>
     </div>
 
     <label class="consent" for="consentBox">
-      <input id="consentBox" type="checkbox">
+      <input id="consentBox" name="consent" type="checkbox" aria-invalid="false">
       <span id="tConsent">ข้าพเจ้ายินยอมให้ระบบเก็บภาพใบหน้าและข้อมูลชีวมิติชั่วคราวเพื่อใช้ปลดล็อกและระบุตัวตนในกิจกรรม Photobooth, เกม และระบบเสียงภายในงานนี้ (ตาม พ.ร.บ. คุ้มครองข้อมูลส่วนบุคคล PDPA)</span>
     </label>
 
@@ -158,7 +171,7 @@ input[type="text"],select{
       dup: 'ชื่อนี้มีคนใช้แล้ว แนะนำ: ',
       partyLbl: '3. รูปแบบการเล่น',
       solo: 'มาเดี่ยว',
-      group: 'มากลุ่ม (ตัวแทน 1 คน)',
+      group: 'มากลุ่ม (1 คน)',
       consent: 'ข้าพเจ้ายินยอมให้ระบบเก็บภาพใบหน้าเพื่อใช้ระบุตัวตนและปลดล็อกกิจกรรม Photobooth, เกม และระบบเสียงในงานนี้ (PDPA)',
       submit: 'ลงทะเบียนและเริ่มเล่นเลย',
       sending: 'กำลังส่งข้อมูลเข้าสู่ระบบ...',
@@ -315,11 +328,14 @@ input[type="text"],select{
   var cloudReceipt = '';
   var cloudResult = null;
   var cloudSending = false;
+  var pollCount = 0;
   var photoReady = 0;
   var RECEIPT_KEY = 'mice-face-enroll-receipt';
+  var MAX_DATA_URL_CHARS = 1300000;
 
   var $ = function(id){ return document.getElementById(id); };
   function t(k){ return (googleRunner && CLOUD_TEXT[lang][k]) || TEXT[lang][k] || CLOUD_TEXT[lang][k] || k; }
+  function cleanAlias(s){ return s.normalize ? s.normalize('NFC').trim() : s.trim(); }
 
   function applyLang(next){
     lang = TEXT[next] ? next : 'th';
@@ -361,7 +377,13 @@ input[type="text"],select{
         var c = document.createElement('canvas');
         c.width = w; c.height = h;
         c.getContext('2d').drawImage(img, 0, 0, w, h);
-        cb(c.toDataURL('image/jpeg', 0.88));
+        var qualities = [0.88, 0.72, 0.55];
+        var out = '';
+        for (var q = 0; q < qualities.length; q++){
+          out = c.toDataURL('image/jpeg', qualities[q]);
+          if (out.length <= MAX_DATA_URL_CHARS) break;
+        }
+        cb(out.length <= MAX_DATA_URL_CHARS ? out : '');
       };
       img.src = reader.result;
     };
@@ -370,7 +392,7 @@ input[type="text"],select{
 
   function checkAliasNow(){
     if (googleRunner) return;
-    var val = $('aliasInput').value.trim();
+    var val = cleanAlias($('aliasInput').value);
     var hint = $('aliasHint');
     if (!val){ hint.textContent = ''; hint.className = 'hint'; return; }
     hint.textContent = t('checking');
@@ -392,10 +414,10 @@ input[type="text"],select{
       .catch(function(){ hint.textContent = ''; });
   }
 
-  function showResult(ok, msg){
+  function showResult(tone, msg){
     var box = $('resultBox');
     box.textContent = msg;
-    box.className = 'status show ' + (ok ? 'ok' : 'err');
+    box.className = 'status show ' + (tone === true ? 'ok' : tone === false ? 'err' : tone);
   }
 
   function cloudCall(method, arg){
@@ -428,20 +450,30 @@ input[type="text"],select{
     });
     $('submitBtn').disabled = closed || cloudSending;
     $('statusBtn').hidden = !queued;
-    if (finished) showResult(true, t('done') + result.alias + t('doneSub'));
-    else showResult(false, t(state));
-    if (state === 'queued') $('resultBox').className = 'status show';
+    $('aliasInput').setAttribute('aria-invalid', state === 'alias' ? 'true' : 'false');
+    if (finished) showResult('ok', t('done') + result.alias + t('doneSub'));
+    else if (state === 'queued' || state === 'sending') showResult('info', t(state));
+    else if (state === 'pendingCheck') showResult('warn', t(state));
+    else showResult('err', t(state));
+  }
+
+  function nextPollDelay(){
+    var steps = [4000, 6000, 10000, 15000];
+    var idx = Math.min(pollCount, steps.length - 1);
+    pollCount += 1;
+    return steps[idx];
   }
 
   function readCloudResult(result, fromStatus){
     clearTimeout(statusTimer);
+    if (!result || typeof result.status !== 'string') result = {status: fromStatus ? 'pendingCheck' : 'busy'};
     if (fromStatus && result.status === 'busy') result = {status: 'pendingCheck'};
     if (result.status === 'missing') result = {status: 'busy'};
     if (result.status === 'invalid') result = {status: 'busy'};
     if (result.status === 'consent') result = {status: 'consentIssue'};
     cloudResult = result;
     renderCloudResult(result);
-    if (result.status === 'queued') statusTimer = setTimeout(readCloudStatus, 15000);
+    if (result.status === 'queued') statusTimer = setTimeout(readCloudStatus, nextPollDelay());
     if (['synced', 'alias', 'photo', 'consentIssue'].indexOf(result.status) !== -1) rememberReceipt('');
   }
 
@@ -459,9 +491,10 @@ input[type="text"],select{
     try {
       if (!cloudReceipt) rememberReceipt(newReceipt());
     } catch (_) {
-      showResult(false, t('offline'));
+      showResult('err', t('offline'));
       return;
     }
+    pollCount = 0;
     payload.receipt = cloudReceipt;
     cloudSending = true;
     cloudResult = {status: 'sending'};
@@ -503,8 +536,12 @@ input[type="text"],select{
   });
 
   $('aliasInput').addEventListener('input', function(){
+    $('aliasInput').setAttribute('aria-invalid', 'false');
     clearTimeout(checkTimer);
     checkTimer = setTimeout(checkAliasNow, 320);
+  });
+  $('consentBox').addEventListener('change', function(){
+    if (this.checked) this.setAttribute('aria-invalid', 'false');
   });
 
   $('randBtn').addEventListener('click', function(){
@@ -528,10 +565,20 @@ input[type="text"],select{
 
   $('enrollForm').addEventListener('submit', function(e){
     e.preventDefault();
-    if (!photoDataUrl){ showResult(false, t('needPhoto')); return; }
-    if (!$('consentBox').checked){ showResult(false, t('needConsent')); return; }
+    if (!photoDataUrl){
+      showResult('err', t('needPhoto'));
+      $('pickPhotoBtn').focus();
+      return;
+    }
+    if (!$('consentBox').checked){
+      $('consentBox').setAttribute('aria-invalid', 'true');
+      showResult('err', t('needConsent'));
+      $('consentBox').focus();
+      return;
+    }
+    $('consentBox').setAttribute('aria-invalid', 'false');
     var payload = {
-      alias: $('aliasInput').value.trim(),
+      alias: cleanAlias($('aliasInput').value),
       consent: true,
       party_mode: partyMode,
       group_size: partyMode === 'group' ? 2 : 1,
@@ -544,6 +591,7 @@ input[type="text"],select{
     var btn = $('submitBtn');
     btn.disabled = true;
     btn.textContent = t('sending');
+    showResult('info', t('sending'));
     fetch(apiBase, {
       method: 'POST',
       headers: {'Content-Type': 'application/json'},
@@ -552,15 +600,17 @@ input[type="text"],select{
     .then(function(r){ return r.json().then(function(d){ return {status: r.status, data: d}; }); })
     .then(function(res){
       if (res.data && res.data.ok){
-        showResult(true, t('done') + res.data.alias + t('doneSub'));
+        $('aliasInput').setAttribute('aria-invalid', 'false');
+        showResult('ok', t('done') + res.data.alias + t('doneSub'));
       } else if (res.data && res.data.duplicate && res.data.suggested){
+        $('aliasInput').setAttribute('aria-invalid', 'true');
         $('aliasInput').value = res.data.suggested;
-        showResult(false, t('dup') + res.data.suggested);
+        showResult('err', t('dup') + res.data.suggested);
       } else {
-        showResult(false, (res.data && res.data.error) || t('offline'));
+        showResult('err', (res.data && res.data.error) || t('offline'));
       }
     })
-    .catch(function(){ showResult(false, t('offline')); })
+    .catch(function(){ showResult('err', t('offline')); })
     .finally(function(){
       btn.disabled = false;
       btn.textContent = t('submit');
@@ -568,7 +618,12 @@ input[type="text"],select{
   });
 
   $('statusBtn').addEventListener('click', readCloudStatus);
-  applyLang('th');
+  var initialLang = 'th';
+  try {
+    var ql = (new URLSearchParams(window.location.search).get('lang') || '').toLowerCase();
+    if (TEXT[ql]) initialLang = ql;
+  } catch (_) {}
+  applyLang(initialLang);
   if (googleRunner){
     try { cloudReceipt = sessionStorage.getItem(RECEIPT_KEY) || ''; } catch (_) {}
     if (cloudReceipt){

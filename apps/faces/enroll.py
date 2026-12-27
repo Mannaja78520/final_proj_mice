@@ -13,6 +13,7 @@ import re
 import string
 import threading
 import time
+import unicodedata
 import urllib.error
 import urllib.request
 from pathlib import Path
@@ -176,25 +177,32 @@ class FaceEnroller:
         except Exception as e:                               # noqa: BLE001
             return {"detail": str(e)}, 503
 
-    def _existing_names(self):
-        got, code = self._req_json("GET", "/api/people?page=1&page_size=500")
+    def _existing_names(self, query=""):
+        params = {"page": 1, "page_size": 500}
+        got, code = self._req_json("GET", "/api/people?" + urlencode(params))
         if code != 200:
             return None, got.get("detail") or ("HTTP %s" % code)
-        items = got.get("items") if isinstance(got, dict) else got
-        if not isinstance(items, list):
-            items = []
+        items = list((got.get("items") if isinstance(got, dict) else got) or [])
+        clean_q = unicodedata.normalize("NFC", str(query or "")).strip()
+        total = got.get("total") if isinstance(got, dict) else None
+        if clean_q and isinstance(total, int) and total > len(items):
+            q_got, q_code = self._req_json("GET", "/api/people?" + urlencode({"q": clean_q, "page": 1, "page_size": 500}))
+            if q_code == 200:
+                extra = q_got.get("items") if isinstance(q_got, dict) else q_got
+                if isinstance(extra, list):
+                    items.extend(extra)
         names = set()
         for row in items:
             if not isinstance(row, dict):
                 continue
             for k in ("first_name", "participant_id", "call_as"):
-                v = str(row.get(k) or "").strip().lower()
+                v = unicodedata.normalize("NFC", str(row.get(k) or "")).strip().lower()
                 if v:
                     names.add(v)
         return names, ""
 
     def suggest_alias(self, base, taken):
-        clean = (base or "").strip() or self.config.alias_prefix
+        clean = unicodedata.normalize("NFC", str(base or "")).strip() or self.config.alias_prefix
         if clean.lower() not in taken:
             return clean
         for n in range(2, 999):
@@ -205,12 +213,12 @@ class FaceEnroller:
         return "%s-%s" % (clean, suffix)
 
     def check_alias(self, alias):
-        clean = (alias or "").strip()
+        clean = unicodedata.normalize("NFC", str(alias or "")).strip()
         if not clean:
             return {"ok": True, "available": True, "alias": "", "suggested": self._random_alias(set())}, 200
         if not ALIAS_RE.match(clean):
             return {"ok": False, "available": False, "error": "alias has unsupported characters"}, 400
-        taken, err = self._existing_names()
+        taken, err = self._existing_names(clean)
         if taken is None:
             return {"ok": False, "available": False, "error": "face server unavailable: %s" % err}, 503
         avail = clean.lower() not in taken
@@ -245,6 +253,15 @@ class FaceEnroller:
             return None, "photo exceeds max size (%d bytes)" % self.config.max_photo_bytes
         return data, ""
 
+    def _find_by_participant_id(self, pid):
+        got, code = self._req_json("GET", "/api/people?" + urlencode({"q": pid, "page": 1, "page_size": 100}))
+        items = got.get("items") if isinstance(got, dict) else None
+        if code != 200 or not isinstance(items, list):
+            return None, False
+        person = next((item for item in items if isinstance(item, dict)
+                       and item.get("participant_id") == pid), None)
+        return person, True
+
     def enroll_queued(self, receipt, payload):
         """Resume a cloud receipt across lost FaceReg replies and watcher restarts."""
         if not isinstance(receipt, str) or not RECEIPT_RE.fullmatch(receipt):
@@ -254,31 +271,30 @@ class FaceEnroller:
         if not isinstance(payload, dict) or payload.get("consent") is not True:
             return "consent", ""
         pid = "QR-G-" + receipt[1:]
-        query = urlencode({"q": pid, "page": 1})
-        got, code = self._req_json("GET", "/api/people?" + query)
-        items = got.get("items") if isinstance(got, dict) else None
-        if code != 200 or not isinstance(items, list):
+        person, ok = self._find_by_participant_id(pid)
+        if not ok:
             return "retry", ""
-        person = next((item for item in items if isinstance(item, dict)
-                       and item.get("participant_id") == pid), None)
         if person is not None:
-            return self._finish_queued(person)
+            return self._finish_queued(person, pid=pid, payload=payload)
         result, code = self._enroll(payload, participant_id=pid)
         if result.get("ok"):
             return self._finish_queued({"id": result["person_id"], "first_name": result["alias"]},
-                                       newly_created=True)
+                                       newly_created=True, pid=pid, payload=payload)
         if result.get("duplicate") or result.get("alias_invalid"):
             return "alias", ""
+        if code == 409:
+            person, ok = self._find_by_participant_id(pid)
+            if ok and person is not None:
+                return self._finish_queued(person, pid=pid, payload=payload)
+            return "retry", ""
         if code in (400, 413, 415, 422):
             return "photo", ""
-        # FaceReg can report a participant-ID conflict after another worker's
-        # create. A later claim searches for that exact ID before creating again.
         return "retry", ""
 
-    def _finish_queued(self, person, *, newly_created=False):
+    def _finish_queued(self, person, *, newly_created=False, pid="", payload=None):
         person_id = person.get("id")
-        alias = person.get("first_name")
-        if not person_id or not isinstance(alias, str) or not ALIAS_RE.fullmatch(alias):
+        alias = unicodedata.normalize("NFC", str(person.get("first_name") or "")).strip()
+        if not person_id or not ALIAS_RE.fullmatch(alias):
             return "retry", ""
         if not newly_created:
             status, code = self._req_json("GET", "/api/pdpa/status/" + quote(str(person_id), safe=""))
@@ -292,6 +308,18 @@ class FaceEnroller:
                 return "retry", ""
         recorded, code = self._record_consent(person_id)
         if code == 200 and isinstance(recorded, dict) and recorded.get("recorded") == 1:
+            if isinstance(payload, dict):
+                party_mode = "group" if str(payload.get("party_mode") or "").lower() == "group" else "solo"
+                self.backup.send_async({
+                    "timestamp": time.strftime("%Y-%m-%dT%H:%M:%S%z"),
+                    "participant_id": person.get("participant_id") or pid,
+                    "person_id": str(person_id),
+                    "alias": alias,
+                    "consent": "consented",
+                    "party_mode": party_mode,
+                    "group_size": 2 if party_mode == "group" else 1,
+                    "photo_b64": str(payload.get("photo_b64") or ""),
+                })
             return "synced", alias
         return "retry", ""
 
@@ -315,14 +343,14 @@ class FaceEnroller:
         if photo_err:
             return {"ok": False, "error": photo_err}, 400
 
-        alias = str(payload.get("alias") or "").strip()
-        if participant_id and not alias:
-            alias = "Guest-" + participant_id[-8:].upper()
-        taken, err = self._existing_names()
+        alias = unicodedata.normalize("NFC", str(payload.get("alias") or "")).strip()
+        taken, err = self._existing_names(alias)
         if taken is None:
             return {"ok": False, "error": "face server unavailable: %s" % err}, 503
 
-        if alias:
+        if participant_id and not alias:
+            alias = self.suggest_alias("Guest-" + participant_id[-8:].upper(), taken)
+        elif alias:
             if not ALIAS_RE.match(alias):
                 error = {"ok": False, "error": "alias has unsupported characters"}
                 if participant_id:

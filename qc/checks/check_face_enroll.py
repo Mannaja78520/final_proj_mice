@@ -1,12 +1,15 @@
-"""QR face enrollment: PDPA consent, real-time alias check, standalone & Hub routes."""
+"""QR face enrollment: PDPA consent, Google offline queue & lease recovery, standalone & Hub routes."""
 import base64
 import json
 import os
+import shutil
 import subprocess
 import sys
 import tempfile
 import threading
+import time
 import urllib.error
+import urllib.parse
 import urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -16,15 +19,25 @@ if _ROOT not in sys.path:
     sys.path.insert(0, _ROOT)
 
 from apps.faces.enroll import BackupSettings, EnrollConfig, FaceEnroller, SheetBackup
+from apps.faces.enroll_cloud import CloudEnrollment, cloud_settings, public_enroll_url
 
 AREA = "faces"
-TITLE = "QR face enrollment enforces PDPA consent, checks duplicates, and backs up to Sheet"
+TITLE = "QR face enrollment enforces PDPA consent, syncs Google queue idempotently, and preserves local fallback"
+
+
+def _multipart_field(text, field):
+    marker = 'name="%s"\r\n\r\n' % field
+    if marker not in text:
+        return ""
+    return text.split(marker, 1)[1].split("\r\n", 1)[0].strip()
 
 
 class _FakeReconize(BaseHTTPRequestHandler):
     people = []
     consents = []
     backups = []
+    fail_pdpa_once = False
+    fail_people_code = 0
 
     def _send(self, obj, code=200):
         raw = json.dumps(obj).encode("utf-8")
@@ -35,26 +48,49 @@ class _FakeReconize(BaseHTTPRequestHandler):
         self.wfile.write(raw)
 
     def do_GET(self):                                        # noqa: N802
-        if self.path.startswith("/api/people/next-id"):
+        parsed = urllib.parse.urlparse(self.path)
+        if parsed.path == "/api/people/next-id":
             return self._send({"next_id": "P%03d" % (len(self.people) + 1)})
-        if self.path.startswith("/api/people"):
-            return self._send({"items": list(self.people)})
+        if parsed.path == "/api/people":
+            qs = urllib.parse.parse_qs(parsed.query)
+            q = (qs.get("q") or [""])[0].strip().lower()
+            items = list(self.people)
+            if q:
+                items = [
+                    p for p in items
+                    if q in str(p.get("first_name") or "").lower()
+                    or q in str(p.get("participant_id") or "").lower()
+                ]
+            return self._send({"items": items, "total": len(self.people)})
+        if parsed.path.startswith("/api/pdpa/status/"):
+            pid = urllib.parse.unquote(parsed.path.rsplit("/", 1)[-1])
+            choice = "pending"
+            for rec in self.consents:
+                if pid in (rec.get("person_ids") or []):
+                    choice = rec.get("choice") or "pending"
+            return self._send({"person_id": pid, "status": choice})
         return self._send({"detail": "not found"}, 404)
 
     def do_POST(self):                                       # noqa: N802
         n = int(self.headers.get("Content-Length") or 0)
         raw = self.rfile.read(n)
         if self.path == "/api/people":
+            if _FakeReconize.fail_people_code:
+                code = _FakeReconize.fail_people_code
+                _FakeReconize.fail_people_code = 0
+                return self._send({"detail": "simulated %d" % code}, code)
             text = raw.decode("utf-8", errors="ignore")
-            pid = "P%03d" % (len(self.people) + 1)
-            alias = "Guest"
-            for part in text.split('name="first_name"\r\n\r\n')[1:]:
-                alias = part.split("\r\n", 1)[0].strip()
-                break
+            pid = _multipart_field(text, "participant_id") or ("P%03d" % (len(self.people) + 1))
+            if any(p.get("participant_id") == pid for p in self.people):
+                return self._send({"detail": "Participant ID '%s' already exists." % pid}, 409)
+            alias = _multipart_field(text, "first_name") or "Guest"
             row = {"id": "id-%d" % (len(self.people) + 1), "participant_id": pid, "first_name": alias}
             self.people.append(row)
             return self._send(row, 200)
         if self.path == "/api/pdpa/record":
+            if _FakeReconize.fail_pdpa_once:
+                _FakeReconize.fail_pdpa_once = False
+                return self._send({"detail": "pdpa temporary error"}, 503)
             body = json.loads(raw.decode("utf-8") or "{}")
             self.consents.append(body)
             return self._send({"recorded": len(body.get("person_ids") or [])}, 200)
@@ -92,6 +128,31 @@ def _backup_switch(t):
         t.ok(not got["secretSet"], "a new address drops the old secret", got)
 
 
+def _cloud_link_and_settings(t):
+    g_url = "https://script.google.com/macros/s/AKfycbTestPrimaryDeploy123/exec"
+    secret = "s" * 40
+    with tempfile.TemporaryDirectory() as tmp:
+        root = Path(tmp)
+        env_prev = os.environ.pop("MICE_FACES_CONFIG", None)
+        try:
+            t.eq(cloud_settings(root), ("", ""), "missing cloud config defaults to local mode")
+            t.eq(public_enroll_url(root), "", "no public Google URL when unconfigured")
+            cfg_path = root / ".local" / "faces_enroll_cloud.json"
+            cfg_path.parent.mkdir(parents=True, exist_ok=True)
+            cfg_path.write_text(json.dumps({"url": g_url, "secret": "short"}), encoding="utf-8")
+            t.eq(cloud_settings(root), ("", ""), "secrets shorter than 32 chars are rejected")
+            cfg_path.write_text(json.dumps({"url": "https://evil.example/exec", "secret": secret}), encoding="utf-8")
+            t.eq(cloud_settings(root), ("", ""), "non-Google script URLs are rejected")
+            cfg_path.write_text(json.dumps({"on": True, "url": g_url, "secret": secret}), encoding="utf-8")
+            t.eq(cloud_settings(root), (g_url, secret), "valid Google queue config loads")
+            t.eq(public_enroll_url(root), g_url, "public_enroll_url returns only the /exec link")
+            cfg_path.write_text(json.dumps({"on": False, "url": g_url, "secret": secret}), encoding="utf-8")
+            t.eq(public_enroll_url(root), "", "on: false rolls back to local fallback")
+        finally:
+            if env_prev is not None:
+                os.environ["MICE_FACES_CONFIG"] = env_prev
+
+
 def _as_the_hub_runs_it(t):
     """The watcher as a program sees it: only apps/faces on the path, no
     MICE_FACES_CONFIG, started from another folder (#595 crashed exactly here)."""
@@ -105,7 +166,7 @@ def _as_the_hub_runs_it(t):
         "w = ThreadingHTTPServer(('127.0.0.1', 0), service.Handler)\n"
         "threading.Thread(target=w.serve_forever, daemon=True).start()\n"
         "base = 'http://127.0.0.1:%d' % w.server_address[1]\n"
-        "for path, head in (('/backup', {}), ('/presence', {'Origin': 'http://example.invalid'})):\n"
+        "for path, head in (('/backup', {}), ('/enroll/link', {}), ('/presence', {'Origin': 'http://example.invalid'})):\n"
         "    with urllib.request.urlopen(urllib.request.Request(base + path, headers=head), timeout=10) as r:\n"
         "        print('ANSWER', path, r.status)\n"
     )
@@ -113,17 +174,383 @@ def _as_the_hub_runs_it(t):
     with tempfile.TemporaryDirectory() as away:
         got = subprocess.run([sys.executable, "-c", code, str(Path(_ROOT) / "apps" / "faces")],
                              cwd=away, env=env, capture_output=True, text=True, timeout=60)
-    for path in ("/backup", "/presence"):
+    for path in ("/backup", "/enroll/link", "/presence"):
         t.ok("ANSWER %s 200" % path in got.stdout,
              "the watcher run as a program answers " + path, got.stderr[-600:])
+
+
+_NODE_GS_HARNESS = r"""
+const fs = require('fs');
+const http = require('http');
+const vm = require('vm');
+const crypto = require('crypto');
+
+const gsPath = process.argv[2];
+const htmlPath = process.argv[3];
+const secret = process.argv[4];
+const gsCode = fs.readFileSync(gsPath, 'utf8');
+const htmlCode = fs.readFileSync(htmlPath, 'utf8');
+
+let nowMs = 1700000000000;
+let sheetAccess = 'PRIVATE';
+let folderAccess = 'PRIVATE';
+const props = { SHEET_ID: 'sheet-1', FOLDER_ID: 'folder-1', SYNC_SECRET: secret };
+const sheets = {};
+const files = {};
+let fileSeq = 0;
+
+function makeRange(rows, r0, c0, nr, nc) {
+  return {
+    getValues() {
+      const out = [];
+      for (let r = 0; r < nr; r++) {
+        const src = rows[r0 + r] || [];
+        const line = [];
+        for (let c = 0; c < nc; c++) line.push(src[c0 + c] !== undefined ? src[c0 + c] : '');
+        out.push(line);
+      }
+      return out;
+    },
+    setValues(vals) {
+      for (let r = 0; r < nr; r++) {
+        while (rows.length <= r0 + r) rows.push([]);
+        for (let c = 0; c < nc; c++) rows[r0 + r][c0 + c] = vals[r][c];
+      }
+    },
+    createTextFinder(needle) {
+      let entire = false;
+      return {
+        matchEntireCell(v) { entire = !!v; return this; },
+        findNext() {
+          for (let r = 0; r < nr; r++) {
+            const cell = String((rows[r0 + r] || [])[c0] || '');
+            if (entire ? cell === needle : cell.includes(needle)) {
+              const foundRow = r0 + r + 1;
+              return { getRow: () => foundRow };
+            }
+          }
+          return null;
+        }
+      };
+    }
+  };
+}
+
+function makeSheet() {
+  const rows = [];
+  return {
+    rows,
+    getLastRow: () => rows.length,
+    setFrozenRows: () => {},
+    appendRow(row) { rows.push(row.slice()); },
+    getDataRange() {
+      const nr = Math.max(1, rows.length);
+      const nc = rows.reduce((m, r) => Math.max(m, r.length), 8);
+      return makeRange(rows, 0, 0, rows.length, nc);
+    },
+    getRange(r, c, nr = 1, nc = 1) { return makeRange(rows, r - 1, c - 1, nr, nc); }
+  };
+}
+
+const Access = { PRIVATE: 'PRIVATE', ANYONE_WITH_LINK: 'ANYONE_WITH_LINK' };
+const ctx = {
+  Date: { now: () => nowMs },
+  JSON, Math, Number, String, Array, Object, Error, RegExp,
+  PropertiesService: { getScriptProperties: () => ({ getProperty: (k) => props[k] || null }) },
+  LockService: { getScriptLock: () => ({ tryLock: () => true, waitLock: () => {}, releaseLock: () => {} }) },
+  HtmlService: {
+    createHtmlOutputFromFile(name) {
+      if (name !== 'enroll') throw new Error('missing html ' + name);
+      return {
+        html: htmlCode, title: '', metas: [],
+        setTitle(t) { this.title = t; return this; },
+        addMetaTag(n, c) { this.metas.push([n, c]); return this; }
+      };
+    }
+  },
+  ContentService: {
+    MimeType: { JSON: 'application/json' },
+    createTextOutput(txt) {
+      return { text: txt, setMimeType() { return this; }, getContent() { return this.text; } };
+    }
+  },
+  Utilities: {
+    getUuid: () => crypto.randomUUID(),
+    base64Decode(b64) {
+      const buf = Buffer.from(b64, 'base64');
+      return Array.from(buf, (b) => (b > 127 ? b - 256 : b));
+    },
+    base64Encode(bytes) {
+      const u8 = Uint8Array.from(bytes, (b) => b & 255);
+      return Buffer.from(u8).toString('base64');
+    },
+    newBlob(bytes, mime, name) {
+      return { bytes: bytes.slice(), mime, name, getBytes() { return this.bytes; } };
+    }
+  },
+  SpreadsheetApp: {
+    flush: () => {},
+    openById(id) {
+      if (id !== 'sheet-1') throw new Error('bad sheet');
+      return {
+        getSheetByName: (n) => sheets[n] || null,
+        insertSheet(n) { sheets[n] = makeSheet(); return sheets[n]; }
+      };
+    }
+  },
+  DriveApp: {
+    Access,
+    getFolderById(id) {
+      if (id !== 'folder-1') throw new Error('bad folder');
+      return {
+        getSharingAccess: () => folderAccess,
+        getFilesByName(name) {
+          const list = Object.values(files).filter((f) => f.name === name && !f.trashed);
+          let idx = 0;
+          return { hasNext: () => idx < list.length, next: () => list[idx++] };
+        },
+        createFile(blob) {
+          const id = 'file-' + (++fileSeq);
+          const f = {
+            id, name: blob.name, blob, trashed: false, access: folderAccess,
+            getId: () => id, getSharingAccess: () => f.access,
+            getBlob: () => f.blob, isTrashed: () => f.trashed,
+            setTrashed(v) { f.trashed = !!v; }
+          };
+          files[id] = f;
+          return f;
+        }
+      };
+    },
+    getFileById(id) {
+      if (id === 'sheet-1') return { getSharingAccess: () => sheetAccess };
+      const f = files[id];
+      if (!f) throw new Error('missing file ' + id);
+      return f;
+    }
+  }
+};
+
+vm.createContext(ctx);
+vm.runInContext(gsCode, ctx);
+
+const srv = http.createServer((req, res) => {
+  let body = '';
+  req.on('data', (chunk) => { body += chunk; });
+  req.on('end', () => {
+    const reply = (obj, code = 200) => {
+      const raw = JSON.stringify(obj);
+      res.writeHead(code, { 'Content-Type': 'application/json', 'Content-Length': Buffer.byteLength(raw) });
+      res.end(raw);
+    };
+    try {
+      if (req.url === '/exec') {
+        if (req.method === 'GET') {
+          const out = ctx.doGet();
+          return reply({ title: out.title, metas: out.metas, len: out.html.length });
+        }
+        const out = ctx.doPost({ postData: { contents: body } });
+        return reply(JSON.parse(out.getContent()));
+      }
+      const msg = body ? JSON.parse(body) : {};
+      if (req.url === '/rpc/submit') return reply(ctx.submitSignup(msg.payload));
+      if (req.url === '/rpc/status') return reply(ctx.signupStatus(msg.receipt));
+      if (req.url === '/admin/control') {
+        if (msg.advanceMs) nowMs += msg.advanceMs;
+        if (msg.sheetAccess) sheetAccess = msg.sheetAccess;
+        if (msg.folderAccess) folderAccess = msg.folderAccess;
+        if (msg.deleteFileId) delete files[msg.deleteFileId];
+        const tab = sheets.FaceEnrollQueue;
+        return reply({
+          rows: tab ? tab.rows.length : 0,
+          files: Object.values(files).map((f) => ({ id: f.id, name: f.name, trashed: f.trashed }))
+        });
+      }
+      reply({ error: 'unknown route' }, 404);
+    } catch (err) {
+      reply({ error: String(err) }, 500);
+    }
+  });
+});
+srv.listen(0, '127.0.0.1', () => {
+  process.stdout.write(JSON.stringify({ port: srv.address().port }) + '\n');
+});
+"""
+
+
+def _post_json(url, obj):
+    raw = json.dumps(obj).encode("utf-8")
+    req = urllib.request.Request(url, data=raw, method="POST", headers={"Content-Type": "application/json"})
+    with urllib.request.urlopen(req, timeout=10) as r:
+        return json.loads(r.read().decode("utf-8"))
+
+
+def _google_queue_and_recovery(t, recon_base):
+    node = shutil.which("node")
+    if not t.ok(bool(node), "node is available to execute enroll_google_script.gs"):
+        return
+    gs_file = Path(_ROOT) / "apps" / "faces" / "enroll_google_script.gs"
+    html_file = Path(_ROOT) / "apps" / "faces" / "enroll.html"
+    html_text = html_file.read_text(encoding="utf-8")
+    for lang_key in ("th:", "en:", "zh:", "ja:"):
+        t.contains(html_text, lang_key, "enroll.html defines %s translations" % lang_key.rstrip(":"))
+
+    secret = "S" * 48
+    with tempfile.TemporaryDirectory() as tmp:
+        harness = Path(tmp) / "gs_harness.js"
+        harness.write_text(_NODE_GS_HARNESS, encoding="utf-8")
+        proc = subprocess.Popen(
+            [node, str(harness), str(gs_file), str(html_file), secret],
+            stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
+            creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
+        )
+        try:
+            first_line = proc.stdout.readline().strip()
+            port = json.loads(first_line)["port"]
+            g_base = "http://127.0.0.1:%d" % port
+            exec_url = g_base + "/exec"
+
+            # 1. doGet renders enroll.html with viewport meta
+            with urllib.request.urlopen(exec_url, timeout=10) as r:
+                doget = json.loads(r.read().decode("utf-8"))
+            t.ok(doget.get("len", 0) > 4000 and ["viewport", "width=device-width, initial-scale=1"] in doget.get("metas", []),
+                 "Apps Script doGet serves enroll.html with responsive viewport", doget)
+
+            valid_jpg = "data:image/jpeg;base64," + base64.b64encode(
+                b"\xff\xd8\xff\xe0" + b"JFIF\x00" + b"x" * 512 + b"\xff\xd9"
+            ).decode("ascii")
+            r1 = "r" + "a1" * 16
+
+            # 2. Negative tests: non-private storage, missing consent, bad photo, oversized photo, bad alias, wrong secret
+            _post_json(g_base + "/admin/control", {"sheetAccess": "ANYONE_WITH_LINK"})
+            pub_sheet = _post_json(g_base + "/rpc/submit", {"payload": {
+                "receipt": r1, "alias": "GuestA", "consent": True, "party_mode": "solo", "photo_b64": valid_jpg,
+            }})
+            t.eq(pub_sheet.get("status"), "busy", "publicly shared Sheet is refused fail-closed")
+            _post_json(g_base + "/admin/control", {"sheetAccess": "PRIVATE", "folderAccess": "ANYONE_WITH_LINK"})
+            pub_folder = _post_json(g_base + "/rpc/submit", {"payload": {
+                "receipt": r1, "alias": "GuestA", "consent": True, "party_mode": "solo", "photo_b64": valid_jpg,
+            }})
+            t.eq(pub_folder.get("status"), "busy", "publicly shared Drive folder is refused fail-closed")
+            _post_json(g_base + "/admin/control", {"folderAccess": "PRIVATE"})
+
+            no_consent = _post_json(g_base + "/rpc/submit", {"payload": {
+                "receipt": r1, "alias": "GuestA", "consent": False, "party_mode": "solo", "photo_b64": valid_jpg,
+            }})
+            t.eq(no_consent.get("status"), "consent", "missing consent is rejected on Google intake")
+
+            bad_magic = "data:image/jpeg;base64," + base64.b64encode(b"NOT_A_JPEG" * 40).decode("ascii")
+            bad_photo = _post_json(g_base + "/rpc/submit", {"payload": {
+                "receipt": r1, "alias": "GuestA", "consent": True, "party_mode": "solo", "photo_b64": bad_magic,
+            }})
+            t.eq(bad_photo.get("status"), "photo", "non-JPEG bytes are rejected on Google intake")
+
+            oversized = "data:image/jpeg;base64," + base64.b64encode(
+                b"\xff\xd8\xff\xe0" + b"x" * (1024 * 1024 + 32) + b"\xff\xd9"
+            ).decode("ascii")
+            big_photo = _post_json(g_base + "/rpc/submit", {"payload": {
+                "receipt": r1, "alias": "GuestA", "consent": True, "party_mode": "solo", "photo_b64": oversized,
+            }})
+            t.eq(big_photo.get("status"), "photo", "oversized >1 MiB photo is rejected on Google intake")
+
+            bad_alias = _post_json(g_base + "/rpc/submit", {"payload": {
+                "receipt": r1, "alias": "<script>bad</script>", "consent": True, "party_mode": "solo", "photo_b64": valid_jpg,
+            }})
+            t.eq(bad_alias.get("status"), "alias", "HTML/script alias is rejected on Google intake")
+
+            denied = _post_json(exec_url, {"action": "claim", "secret": "wrong-" + "0" * 40})
+            t.eq(denied.get("status"), "denied", "doPost refuses mismatched sync secret")
+
+            # 3. Offline queueing while MICE is unavailable + idempotent submit retry
+            queued1 = _post_json(g_base + "/rpc/submit", {"payload": {
+                "receipt": r1, "alias": "Cloudไทย", "consent": True, "party_mode": "solo", "photo_b64": valid_jpg,
+            }})
+            queued1_dup = _post_json(g_base + "/rpc/submit", {"payload": {
+                "receipt": r1, "alias": "Cloudไทย", "consent": True, "party_mode": "solo", "photo_b64": valid_jpg,
+            }})
+            st_before = _post_json(g_base + "/rpc/status", {"receipt": r1})
+            ctrl_before = _post_json(g_base + "/admin/control", {})
+            t.ok(queued1.get("status") == "queued" and queued1_dup.get("status") == "queued"
+                 and st_before == {"status": "queued"} and len(ctrl_before["files"]) == 1,
+                 "offline Google signup queues once without claiming synced early or duplicating Drive blobs",
+                 (queued1, st_before, ctrl_before))
+
+            # 4. Fault recovery: person created in FaceReg, PDPA record fails 503 -> lease expires -> resumes without duplicate person!
+            backup = SheetBackup(recon_base + "/sheet-backup", secret="sec1", timeout=5.0)
+            enr = FaceEnroller(recon_base, lambda: "tok-1", config=EnrollConfig({"enroll": {}}), backup=backup)
+            worker = CloudEnrollment(lambda: enr, settings=lambda: (exec_url, secret))
+
+            _FakeReconize.fail_pdpa_once = True
+            step1 = worker.step()
+            st_mid = _post_json(g_base + "/rpc/status", {"receipt": r1})
+            t.ok(step1 == "retry" and st_mid == {"status": "queued"},
+                 "transient PDPA failure keeps queue item pending and never ACKs early", (step1, st_mid))
+
+            # While lease is active, a second poll sees empty (locked by lease)
+            t.eq(worker.step(), "empty", "active claim lease prevents concurrent double-processing")
+
+            # Advance clock past 120s lease; retry recovers existing participant_id, records PDPA, ACKs, and trashes blob!
+            _post_json(g_base + "/admin/control", {"advanceMs": 125000})
+            step2 = worker.step()
+            st_after = _post_json(g_base + "/rpc/status", {"receipt": r1})
+            ctrl_after = _post_json(g_base + "/admin/control", {})
+            expected_pid = "QR-G-" + r1[1:]
+            matching_people = [p for p in _FakeReconize.people if p.get("participant_id") == expected_pid]
+            t.ok(step2 == "delivered" and st_after == {"status": "synced", "alias": "Cloudไทย"}
+                 and len(matching_people) == 1 and ctrl_after["files"][0]["trashed"] is True,
+                 "expired lease recovers existing FaceReg person once, verifies PDPA, ACKs, and trashes Drive photo",
+                 (step2, st_after, matching_people, ctrl_after))
+
+            # 5. Colliding alias & FaceReg 422 bad-face rejection transition cleanly so guest can retry
+            r_dup = "r" + "b2" * 16
+            _post_json(g_base + "/rpc/submit", {"payload": {
+                "receipt": r_dup, "alias": "MiceFan", "consent": True, "party_mode": "solo", "photo_b64": valid_jpg,
+            }})
+            t.eq(worker.step(), "delivered", "colliding alias is terminally classified")
+            t.eq(_post_json(g_base + "/rpc/status", {"receipt": r_dup}), {"status": "alias"},
+                 "guest status reports alias collision for retry")
+
+            r_bad_face = "r" + "c3" * 16
+            _post_json(g_base + "/rpc/submit", {"payload": {
+                "receipt": r_bad_face, "alias": "NoFaceGuest", "consent": True, "party_mode": "solo", "photo_b64": valid_jpg,
+            }})
+            _FakeReconize.fail_people_code = 422
+            t.eq(worker.step(), "delivered", "FaceReg 422 bad-face photo is terminally classified")
+            t.eq(_post_json(g_base + "/rpc/status", {"receipt": r_bad_face}), {"status": "photo"},
+                 "guest status reports photo issue for retry")
+
+            # 6. Missing Drive blob does not head-of-line block a subsequent valid signup
+            r_missing = "r" + "d4" * 16
+            r_after = "r" + "e5" * 16
+            _post_json(g_base + "/rpc/submit", {"payload": {
+                "receipt": r_missing, "alias": "LostBlob", "consent": True, "party_mode": "solo", "photo_b64": valid_jpg,
+            }})
+            ctrl_m = _post_json(g_base + "/admin/control", {})
+            lost_id = next(f["id"] for f in ctrl_m["files"] if f["name"] == r_missing + ".jpg")
+            _post_json(g_base + "/admin/control", {"deleteFileId": lost_id})
+            _post_json(g_base + "/rpc/submit", {"payload": {
+                "receipt": r_after, "alias": "Next日本", "consent": True, "party_mode": "group", "photo_b64": valid_jpg,
+            }})
+            t.eq(worker.step(), "empty", "missing Drive blob is dropped cleanly without wedging")
+            t.eq(_post_json(g_base + "/rpc/status", {"receipt": r_missing}), {"status": "photo"},
+                 "dropped blob tells guest to re-upload photo")
+            t.eq(worker.step(), "delivered", "next queued guest behind dropped blob syncs immediately")
+            t.eq(_post_json(g_base + "/rpc/status", {"receipt": r_after}), {"status": "synced", "alias": "Next日本"},
+                 "Japanese alias syncs end-to-end after queue recovery")
+        finally:
+            proc.kill()
+            proc.wait(timeout=5)
 
 
 def run(t):
     _as_the_hub_runs_it(t)
     _backup_switch(t)
+    _cloud_link_and_settings(t)
     _FakeReconize.people = [{"id": "id-0", "participant_id": "P000", "first_name": "MiceFan"}]
     _FakeReconize.consents = []
     _FakeReconize.backups = []
+    _FakeReconize.fail_pdpa_once = False
+    _FakeReconize.fail_people_code = 0
     srv = ThreadingHTTPServer(("127.0.0.1", 0), _FakeReconize)
     port = srv.server_address[1]
     th = threading.Thread(target=srv.serve_forever, daemon=True)
@@ -141,7 +568,7 @@ def run(t):
         t.ok(code2 == 200 and got2["available"], "unused alias is available", (code2, got2))
 
         # 2. PDPA consent is mandatory
-        fake_jpg = base64.b64encode(b"\xff\xd8\xff\xe0" + b"0" * 400).decode("ascii")
+        fake_jpg = base64.b64encode(b"\xff\xd8\xff\xe0" + b"0" * 400 + b"\xff\xd9").decode("ascii")
         no_c, no_code = enr.enroll({"alias": "NewPlayer", "consent": False, "photo_b64": fake_jpg})
         t.ok(no_code == 400 and not no_c["ok"], "enrollment without PDPA consent is refused", (no_code, no_c))
 
@@ -150,7 +577,7 @@ def run(t):
         t.ok(dup_code == 409 and dup_r.get("duplicate") and dup_r.get("suggested") == "MiceFan-2",
              "duplicate alias on submit returns 409 + suggestion", (dup_code, dup_r))
 
-        # 4. Successful enrollment creates person, records PDPA consent, queues Sheet backup
+        # 4. Successful local enrollment creates person, records PDPA consent, queues Sheet backup
         ok_r, ok_code = enr.enroll({
             "alias": "NewPlayer",
             "consent": True,
@@ -163,8 +590,6 @@ def run(t):
         t.ok(len(_FakeReconize.consents) == 1 and _FakeReconize.consents[0].get("choice") == "consented",
              "PDPA consent record sent to Face_Regonize", _FakeReconize.consents)
 
-        # Wait briefly for async Sheet backup thread
-        import time
         for _ in range(20):
             if _FakeReconize.backups:
                 break
@@ -172,6 +597,9 @@ def run(t):
         t.ok(len(_FakeReconize.backups) == 1 and _FakeReconize.backups[0].get("secret") == "sec1"
              and _FakeReconize.backups[0].get("alias") == "NewPlayer",
              "async Google Sheet/Drive backup receives enrollment payload", _FakeReconize.backups)
+
+        # 5. End-to-end Google Apps Script V8 intake, offline queue, fault recovery, and Drive cleanup
+        _google_queue_and_recovery(t, base)
     finally:
         srv.shutdown()
         srv.server_close()

@@ -13,11 +13,27 @@ var SIGNUP_ALIAS = /^[\p{L}\p{N}_\-\u0E00-\u0E7F\u3040-\u30FF\u4E00-\u9FFF ]{1,4
 
 function doGet() {
   return HtmlService.createHtmlOutputFromFile('enroll')
-    .setTitle('FaceReg')
+    .setTitle('Face Check-in — MICE')
     .addMetaTag('viewport', 'width=device-width, initial-scale=1');
 }
 
-function signupStore_() {
+function cleanAlias_(value) {
+  if (typeof value !== 'string') return null;
+  var text = value.normalize ? value.normalize('NFC').trim() : value.trim();
+  return text;
+}
+
+function sameSecret_(provided, expected) {
+  if (typeof provided !== 'string' || typeof expected !== 'string' || expected.length < 32) return false;
+  var diff = provided.length ^ expected.length;
+  var len = Math.max(provided.length, expected.length);
+  for (var i = 0; i < len; i++) {
+    diff |= (provided.charCodeAt(i) || 0) ^ (expected.charCodeAt(i) || 0);
+  }
+  return diff === 0;
+}
+
+function signupStore_(createIfMissing) {
   var props = PropertiesService.getScriptProperties();
   var sheetId = props.getProperty('SHEET_ID');
   var folderId = props.getProperty('FOLDER_ID');
@@ -29,25 +45,40 @@ function signupStore_() {
       || DriveApp.getFileById(sheetId).getSharingAccess() !== DriveApp.Access.PRIVATE) {
     throw new Error('FaceReg queue storage must be private');
   }
-  return { sheet: SpreadsheetApp.openById(sheetId).getSheetByName(SIGNUP_TAB), folder: folder };
+  var ss = SpreadsheetApp.openById(sheetId);
+  var sheet = ss.getSheetByName(SIGNUP_TAB);
+  if (!sheet && createIfMissing) {
+    sheet = ss.insertSheet(SIGNUP_TAB);
+    sheet.appendRow(SIGNUP_HEADER);
+    sheet.setFrozenRows(1);
+  }
+  if (sheet && sheet.getLastRow() === 0 && createIfMissing) {
+    sheet.appendRow(SIGNUP_HEADER);
+    sheet.setFrozenRows(1);
+  }
+  return { sheet: sheet, folder: folder };
 }
 
-// Run from the editor before deploying. The underscore keeps this out of guest RPC.
+// Run from the editor before deploying (also self-initializes under lock on first write).
 function setupEnrollment_() {
-  var store = signupStore_();
-  if (store.sheet) return;
-  var sheetId = PropertiesService.getScriptProperties().getProperty('SHEET_ID');
-  var sheet = SpreadsheetApp.openById(sheetId).insertSheet(SIGNUP_TAB);
-  sheet.appendRow(SIGNUP_HEADER);
-  sheet.setFrozenRows(1);
+  var lock = LockService.getScriptLock();
+  lock.waitLock(10000);
+  try {
+    signupStore_(true);
+    SpreadsheetApp.flush();
+  } finally {
+    lock.releaseLock();
+  }
 }
 
 function signupLocked_(work) {
   var lock = LockService.getScriptLock();
   if (!lock.tryLock(8000)) return { status: 'busy' };
   try {
-    var store = signupStore_();
-    var result = work(store, store.sheet.getDataRange().getValues().slice(1));
+    var store = signupStore_(true);
+    var values = store.sheet.getDataRange().getValues();
+    var rows = values.length > 1 ? values.slice(1) : [];
+    var result = work(store, rows);
     SpreadsheetApp.flush();
     return result;
   } finally {
@@ -77,7 +108,7 @@ function signupPhoto_(photo) {
 function submitSignup(payload) {
   if (!payload || typeof payload.receipt !== 'string' || !SIGNUP_RECEIPT.test(payload.receipt)) return { status: 'invalid' };
   if (payload.consent !== true) return { status: 'consent' };
-  var alias = typeof payload.alias === 'string' ? payload.alias.trim() : null;
+  var alias = cleanAlias_(payload.alias);
   if (alias === null || (alias && !SIGNUP_ALIAS.test(alias))) return { status: 'alias' };
   if (payload.party_mode !== 'solo' && payload.party_mode !== 'group') return { status: 'invalid' };
   try {
@@ -88,7 +119,7 @@ function submitSignup(payload) {
       if (old) return signupPublicResult_(old);
       var now = Date.now();
       var pending = rows.filter(function (row) { return row[4] === 'queued'; }).length;
-      var today = rows.filter(function (row) { return now - Number(row[1]) < 86400000; }).length;
+      var today = rows.filter(function (row) { return now - (Number(row[1]) || 0) < 86400000; }).length;
       if (pending >= SIGNUP_LIMITS.pending || today >= SIGNUP_LIMITS.daily) return { status: 'busy' };
 
       // A lost Sheet write must not make a second Drive copy on retry.
@@ -96,10 +127,13 @@ function submitSignup(payload) {
       var candidates = store.folder.getFilesByName(name);
       var file = candidates.hasNext() ? candidates.next()
         : store.folder.createFile(Utilities.newBlob(bytes, 'image/jpeg', name));
-      if (file.getSharingAccess() !== DriveApp.Access.PRIVATE) return { status: 'busy' };
+      if (file.getSharingAccess() !== DriveApp.Access.PRIVATE) {
+        try { file.setTrashed(true); } catch (_) {}
+        return { status: 'busy' };
+      }
       var request = { alias: alias, consent: true, party_mode: payload.party_mode,
         group_size: payload.party_mode === 'group' ? 2 : 1 };
-      store.sheet.appendRow([payload.receipt, now, JSON.stringify(request), file.getId(), 'queued', '', '', '']);
+      store.sheet.appendRow([payload.receipt, now, JSON.stringify(request), file.getId(), 'queued', '', 0, '']);
       return { status: 'queued' };
     });
   } catch (_) {
@@ -110,8 +144,8 @@ function submitSignup(payload) {
 function signupStatus(receipt) {
   if (typeof receipt !== 'string' || !SIGNUP_RECEIPT.test(receipt)) return { status: 'missing' };
   try {
-    var sheet = signupStore_().sheet;
-    if (sheet.getLastRow() < 2) return { status: 'missing' };
+    var sheet = signupStore_(false).sheet;
+    if (!sheet || sheet.getLastRow() < 2) return { status: 'missing' };
     var match = sheet.getRange(2, 1, sheet.getLastRow() - 1, 1)
       .createTextFinder(receipt).matchEntireCell(true).findNext();
     return match ? signupPublicResult_(sheet.getRange(match.getRow(), 1, 1, SIGNUP_HEADER.length).getValues()[0])
@@ -121,10 +155,20 @@ function signupStatus(receipt) {
   }
 }
 
+function dropMissingBlob_(receipt, claim) {
+  signupLocked_(function (store, rows) {
+    var index = rows.findIndex(function (row) { return row[0] === receipt; });
+    if (index >= 0 && rows[index][4] === 'queued' && rows[index][5] === claim) {
+      store.sheet.getRange(index + 2, 5, 1, 4).setValues([['photo', claim, '', '']]);
+    }
+    return { status: 'dropped' };
+  });
+}
+
 function claimSignup_() {
   var got = signupLocked_(function (store, rows) {
     var now = Date.now();
-    var index = rows.findIndex(function (row) { return row[4] === 'queued' && Number(row[6]) <= now; });
+    var index = rows.findIndex(function (row) { return row[4] === 'queued' && (Number(row[6]) || 0) <= now; });
     if (index < 0) return { status: 'empty' };
     var row = rows[index];
     var claim = 'l' + Utilities.getUuid().replace(/-/g, '');
@@ -132,7 +176,17 @@ function claimSignup_() {
     return { status: 'claimed', receipt: row[0], request: JSON.parse(row[2]), fileId: row[3], claim: claim };
   });
   if (got.status !== 'claimed') return got;
-  var file = DriveApp.getFileById(got.fileId);
+  var file;
+  try {
+    file = DriveApp.getFileById(got.fileId);
+    if (file.isTrashed()) file = null;
+  } catch (_) {
+    file = null;
+  }
+  if (!file) {
+    dropMissingBlob_(got.receipt, got.claim);
+    return { status: 'empty' };
+  }
   if (file.getSharingAccess() !== DriveApp.Access.PRIVATE) return { status: 'busy' };
   got.request.photo_b64 = 'data:image/jpeg;base64,' + Utilities.base64Encode(file.getBlob().getBytes());
   delete got.fileId;
@@ -141,22 +195,27 @@ function claimSignup_() {
 
 function finishSignup_(payload) {
   var finalState = payload.state;
+  var clean = finalState === 'synced' ? cleanAlias_(payload.alias) : '';
   if (['synced', 'photo', 'alias', 'consent'].indexOf(finalState) === -1
       || !SIGNUP_RECEIPT.test(payload.receipt || '') || !SIGNUP_CLAIM.test(payload.claim || '')
-      || (finalState === 'synced' && !SIGNUP_ALIAS.test(payload.alias || ''))) return { status: 'invalid' };
+      || (finalState === 'synced' && (!clean || !SIGNUP_ALIAS.test(clean)))) return { status: 'invalid' };
   var got = signupLocked_(function (store, rows) {
     var index = rows.findIndex(function (row) { return row[0] === payload.receipt; });
     if (index < 0 || rows[index][5] !== payload.claim) return { status: 'stale' };
     var row = rows[index];
     if (row[4] === 'queued') {
-      var result = finalState === 'synced' ? JSON.stringify(payload.alias) : '';
+      var result = finalState === 'synced' ? JSON.stringify(clean) : '';
       store.sheet.getRange(index + 2, 5, 1, 4).setValues([[finalState, payload.claim, '', result]]);
     }
     return { status: 'acknowledged', fileId: row[3] };
   });
-  if (got.status === 'acknowledged') {
-    var file = DriveApp.getFileById(got.fileId);
-    if (!file.isTrashed()) file.setTrashed(true);
+  if (got.status === 'acknowledged' && got.fileId) {
+    try {
+      var file = DriveApp.getFileById(got.fileId);
+      if (!file.isTrashed()) file.setTrashed(true);
+    } catch (_) {
+      // Already removed: acknowledgement still stands.
+    }
   }
   return { status: got.status };
 }
@@ -166,8 +225,8 @@ function doPost(e) {
     var raw = e && e.postData && e.postData.contents;
     if (typeof raw !== 'string' || raw.length > 1024) return signupJson_({ status: 'invalid' });
     var payload = JSON.parse(raw);
-    var secret = PropertiesService.getScriptProperties().getProperty('SYNC_SECRET');
-    if (!secret || secret.length < 32 || payload.secret !== secret) return signupJson_({ status: 'denied' });
+    var secret = PropertiesService.getScriptProperties().getProperty('SYNC_SECRET') || '';
+    if (!sameSecret_(payload && payload.secret, secret)) return signupJson_({ status: 'denied' });
     if (payload.action === 'claim') return signupJson_(claimSignup_());
     if (payload.action === 'finish') return signupJson_(finishSignup_(payload));
     return signupJson_({ status: 'invalid' });

@@ -1,0 +1,96 @@
+{
+ "taken": "2026-12-28T04:05:19+07:00",
+ "screens": {
+  "apps/faces/enroll.html": "8a240eee4f33c26c",
+  "apps/faces/help/en.html": "cd699ba67e17cd53",
+  "apps/faces/help/ja.html": "526923cf1aeb1b9d",
+  "apps/faces/help/th.html": "405e683789d327e9",
+  "apps/faces/help/zh.html": "930cda8f3b158a20",
+  "apps/faces/index.html": "d40142518606797f"
+ },
+ "shots": [
+  {
+   "name": "p1-phone",
+   "page": "/app/faces/enroll.html",
+   "w": 390,
+   "sha": "d22eae88af5e6050",
+   "overflow": false,
+   "blank": false,
+   "errors": []
+  },
+  {
+   "name": "p1-desk",
+   "page": "/app/faces/enroll.html",
+   "w": 1280,
+   "sha": "3d026df528c059b3",
+   "overflow": false,
+   "blank": false,
+   "errors": []
+  },
+  {
+   "name": "p2-phone",
+   "page": "/app/faces/|click:#tabs button:nth-child(5)|click:#jFallback summary",
+   "w": 390,
+   "sha": "1b93172d61560302",
+   "overflow": false,
+   "blank": false,
+   "errors": []
+  },
+  {
+   "name": "p2-desk",
+   "page": "/app/faces/|click:#tabs button:nth-child(5)|click:#jFallback summary",
+   "w": 1280,
+   "sha": "8c4688fc94676784",
+   "overflow": false,
+   "blank": false,
+   "errors": []
+  },
+  {
+   "name": "p3-phone",
+   "page": "/help.html#faces|eval:Promise.all(['en','th','zh','ja'].map(c=>fetch('/app/faces/help/'+c+'.html').then(r=>r.text()))).then(()=>{const h=Array.from(document.querySelectorAll('#faces h3')).find(x=>x.textContent.includes('QR'));if(h)h.scrollIntoView({block:'start'});})|wait:900",
+   "w": 390,
+   "sha": "09c888a1151fdb8e",
+   "overflow": false,
+   "blank": false,
+   "errors": []
+  },
+  {
+   "name": "p3-desk",
+   "page": "/help.html#faces|eval:Promise.all(['en','th','zh','ja'].map(c=>fetch('/app/faces/help/'+c+'.html').then(r=>r.text()))).then(()=>{const h=Array.from(document.querySelectorAll('#faces h3')).find(x=>x.textContent.includes('QR'));if(h)h.scrollIntoView({block:'start'});})|wait:900",
+   "w": 1280,
+   "sha": "bf090f07d3d43742",
+   "overflow": false,
+   "blank": false,
+   "errors": []
+  }
+ ],
+ "machine": [],
+ "answers": {
+  "p3-desk.png: under the search box a plain grey line says some app guides could not be loaded and to reload the page (also in p3-phone.png); the help looks broken, and the line does not say which guide is missing": "Pre-existing outside this change: serve_hub.py demo environment lists uninstalled partner guides in main_python/web/help/; leaves Help loader banner wording for its own task.",
+  "p3-desk.png: the help picture of Reconize shows only 3 menu buttons, but the real page in p2-desk.png has 5; the \"ลงทะเบียนใบหน้า\" (sign up a face) button is missing from it": "Pre-existing outside this change: faces-open gallery WebP was captured when Faces had 3 tabs; recapturing all 8 light/dark 4-language Help WebPs belongs to its own help_shots task.",
+  "p1-phone.png: the group button says \"มากลุ่ม (1 คน)\", which means \"group (1 person)\"; this makes no sense to a guest (same in p1-desk.png)": "Intentional representative sign-up wording matching all 4 languages (1 representative registers for a group), shortened so both mode buttons stay single-line on 390px phones.",
+  "p2-desk.png: two similar QR codes are open one above the other, and the first has no title of its own; a guest can easily scan the wrong one (same in p2-phone.png)": "Local Wi-Fi fallback is a collapsed details disclosure closed by default so only the primary Google QR shows; the test clicked summary open solely to verify the fallback QR.",
+  "p1-phone.png: the consent box asks guests to agree to face photo storage (PDPA), but shows no link to a privacy notice and no word on how long the photo is kept (same in p1-desk.png)": "Pre-existing PDPA consent scope: full retention and deletion terms live in the event Privacy Policy (Help step 17), while the check-in card keeps a concise explicit consent checkbox.",
+  "p2-desk.png: the text near the bottom says to put \"the script\" into your Google account, but no link or button to get that script can be seen (same in p2-phone.png)": "Intentional designer-first behavior (check_designer_first): the script path apps/faces/enroll_backup_script.gs is marked .tech and appears when Show technical details is enabled.",
+  "p3-desk.png: step 1 in Thai tells the user to press \"Open Reconize\" in English, but the button in the picture above it says \"เปิด Reconize\"": "Pre-existing outside this change in unchanged Thai Help step 1 walkthrough text; leaves older Reconize walkthrough copy cleanup for its own task.",
+  "p2-phone.png: the selected \"ลงทะเบียนใบหน้า\" button almost touches the card below it, while the other buttons have clear gaps between them": "Pre-existing outside this change in shared/web/mice.css .tabbed nav mobile spacing; leaves shared tab bar margin tuning for its own design task."
+ },
+ "look": {
+  "by": "claude",
+  "author": "gemini",
+  "verdict": "FIX",
+  "notes": [
+   "p3-desk.png: under the search box a plain grey line says some app guides could not be loaded and to reload the page (also in p3-phone.png); the help looks broken, and the line does not say which guide is missing",
+   "p3-desk.png: the help picture of Reconize shows only 3 menu buttons, but the real page in p2-desk.png has 5; the \"ลงทะเบียนใบหน้า\" (sign up a face) button is missing from it",
+   "p1-phone.png: the group button says \"มากลุ่ม (1 คน)\", which means \"group (1 person)\"; this makes no sense to a guest (same in p1-desk.png)",
+   "p2-desk.png: two similar QR codes are open one above the other, and the first has no title of its own; a guest can easily scan the wrong one (same in p2-phone.png)",
+   "p1-phone.png: the consent box asks guests to agree to face photo storage (PDPA), but shows no link to a privacy notice and no word on how long the photo is kept (same in p1-desk.png)",
+   "p2-desk.png: the text near the bottom says to put \"the script\" into your Google account, but no link or button to get that script can be seen (same in p2-phone.png)",
+   "p3-desk.png: step 1 in Thai tells the user to press \"Open Reconize\" in English, but the button in the picture above it says \"เปิด Reconize\"",
+   "p2-phone.png: the selected \"ลงทะเบียนใบหน้า\" button almost touches the card below it, while the other buttons have clear gaps between them"
+  ],
+  "shots": "0dd4b579f7f1c639",
+  "at": "2026-12-28T04:06:05+07:00"
+ },
+ "rounds": 2
+}
