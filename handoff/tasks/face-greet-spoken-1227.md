@@ -28,7 +28,8 @@ Cross-app reason: the greeting words are in the faces app and say ครับ, 
 1. `apps/faces/rules.json`: the greeting lines become everyday speech, same meaning, same blanks. Checked by check_faces_rules and check_faces_greet.
 2. `main_python/hub_speak.py`: a job whose source is the face watcher asks the voice helper for `agree`. Checked by check_speak (what the helper is asked).
 3. `apps/voice/service.py`, `apps/voice/speaker.py`: `agree` works when no language is given (the watcher gives none), and leaves the name in `person` alone. Checked by check_voice_people.
-4. `docs/experiments/experiment-records.md`: how the name MICE is heard with clip B, several spellings and seeds; `config/voice_say.json` changes only when one spelling is clearly better.
+4. `docs/experiments/experiment-records.md`: how the name MICE is heard with clip B, several spellings and seeds. Result: ไมซ์ส์ is clearly better (39 of 48 against 8 of 48).
+5. `apps/voice/tts_omni/server.py`: the OmniVoice helper writes the name as ไมซ์ส์ before speaking. `config/voice_say.json` stays: the other feeling voice says มายซ์ well and was not tried with the new spelling. `apps/voice/speaker.py`: the cache name changes, so a line saved with the old name is not replayed.
 - Checks: `qc/checks/check_speak.py`, `qc/checks/check_voice_people.py`.
 - Risk: the TV caption shows the written line (ครับ) while a female voice says ค่ะ.
 
