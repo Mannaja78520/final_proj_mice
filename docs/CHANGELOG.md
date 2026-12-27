@@ -41,6 +41,13 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Numbers:* 66 of the 91 fixes logged since 2026-12-15 have another fix in the same area within 2 days, so a fix now says `Fixed before: no` or names the earlier pull requests.
   - *By:* 2026-12-27 13:49 claude - Two failed fixes now force a stronger AI before the work can land
 
+**Fixed**
+
+- AIs may push to the friend repos again — `tools`
+  - *Problem:* The guard refused (Codex) or asked about (Claude, Gemini) every push to a friend's repo, against the user's standing approval of 2026-12-04.
+  - *Method:* A plain push passes for every AI. A push that rewrites or deletes a branch there, and a merge there, still ask the person.
+  - *By:* 2026-12-27 18:07 claude - AIs may push to the friend repos again
+
 ## 2026-12-26
 
 **New**
