@@ -8,9 +8,9 @@ Conversation: 133a4de0
 Lease-until: 2026-12-27 15:04 +0700
 Status: doing
 Waiting-for:
-Updated: 2026-12-27 15:01 +0700
+Updated: 2026-12-27 15:11 +0700
 Branch: claude/voice-natural-1227
-Last commit: 44d00639
+Last commit: ccec2c53
 Plan: -
 
 ## Goal
@@ -23,7 +23,13 @@ The owner said the default voice test file is not natural (2026-12-27). Find why
 - Open: which of the welcome lines 1-3 the owner likes best (files sent 2026-12-27).
 
 ## Doing now
-Wording, repeat sign, digits and clip stamp done; PR 746 on the way to merge.
+Plan, extended after the owner's answer on 2026-12-27 (the file list was completed late, when the merge check asked for it):
+- `apps/voice/qa_data.json`, `config/voice.json`, `config/voice_intents.json`, `apps/voice/answerer.py`: saved Thai lines become everyday speech, same facts. Checked by check_voice_answers, check_voice_fast and reading the made speech back with Thai speech to text.
+- `apps/voice/tts_omni/server.py`: say the repeat sign and digits right, because the model skips or misreads them. Checked by check_voice_people and speech to text.
+- `apps/voice/speaker.py`: a new reference clip gets its own cache name, so old-voice lines are not replayed. Checked by check_voice_people.
+- `qc/checks/check_voice_answers.py`, `qc/checks/check_voice_fast.py`, `qc/checks/check_voice_people.py`: follow the new texts and cover the new helper code.
+- Risk: a fact changes while rewording; each answer was compared with the old one.
+- The face greetings (`apps/faces/rules.json`) are another app, so they go in their own PR.
 
 ## File status
 <!-- written by tools/handoff.py sync; you write only the Change and Verification cells -->
@@ -31,20 +37,45 @@ Baseline: c8da2760
 
 | File | Change | State | Verification | Commit |
 | --- | --- | --- | --- | --- |
-| `apps/faces/rules.json` | - | modified | not run | uncommitted |
-| `apps/voice/answerer.py` | - | modified | not run | uncommitted |
-| `apps/voice/qa_data.json` | - | modified | not run | uncommitted |
-| `apps/voice/speaker.py` | - | modified | not run | uncommitted |
-| `apps/voice/tts_omni/server.py` | - | modified | not run | uncommitted |
-| `config/voice.json` | - | modified | not run | uncommitted |
-| `config/voice_intents.json` | - | modified | not run | uncommitted |
+| `.github/workflows/ci.yml` | - | modified | not run | uncommitted |
+| `AGENTS.md` | - | modified | not run | uncommitted |
+| `AI_RULES.md` | - | modified | not run | uncommitted |
+| `CLAUDE.md` | - | modified | not run | uncommitted |
+| `GEMINI.md` | - | modified | not run | uncommitted |
+| `apps/voice/answerer.py` | - | modified | not run | ccec2c53 |
+| `apps/voice/qa_data.json` | - | modified | not run | ccec2c53 |
+| `apps/voice/speaker.py` | - | modified | not run | ccec2c53 |
+| `apps/voice/tts_omni/server.py` | - | modified | not run | ccec2c53 |
+| `config/voice.json` | - | modified | not run | ccec2c53 |
+| `config/voice_intents.json` | - | modified | not run | ccec2c53 |
 | `docs/CHANGELOG.md` | - | modified | not run | uncommitted |
+| `docs/ai_rules/start_here.md` | - | modified | not run | uncommitted |
+| `docs/changelog/entries/2026-12-27-escalate-guard.md` | - | added | not run | uncommitted |
 | `docs/changelog/entries/2026-12-27-voice-natural-record.md` | - | added | not run | 0c96d06a |
 | `docs/changelog/entries/2026-12-27-voice-spoken-wording.md` | - | added | not run | uncommitted |
-| `docs/experiments/experiment-records.md` | - | modified | not run | uncommitted |
-| `qc/checks/check_voice_answers.py` | - | modified | not run | uncommitted |
-| `qc/checks/check_voice_fast.py` | - | modified | not run | uncommitted |
-| `qc/checks/check_voice_people.py` | - | modified | not run | uncommitted |
+| `docs/experiments/experiment-records.md` | - | modified | not run | ccec2c53 |
+| `docs/systems.json` | - | modified | not run | uncommitted |
+| `docs/systems/agents.md` | - | modified | not run | uncommitted |
+| `docs/systems/ai-watch.md` | - | modified | not run | uncommitted |
+| `docs/systems/installer.md` | - | modified | not run | uncommitted |
+| `docs/systems/motion-smooth.md` | - | modified | not run | uncommitted |
+| `docs/systems/qc.md` | - | modified | not run | uncommitted |
+| `docs/systems/studio.md` | - | modified | not run | uncommitted |
+| `qc/checks/check_ai_completion.py` | - | modified | not run | uncommitted |
+| `qc/checks/check_ai_watch_lease.py` | - | modified | not run | uncommitted |
+| `qc/checks/check_changelog.py` | - | modified | not run | uncommitted |
+| `qc/checks/check_escalate.py` | - | added | not run | uncommitted |
+| `qc/checks/check_voice_answers.py` | - | modified | not run | ccec2c53 |
+| `qc/checks/check_voice_fast.py` | - | modified | not run | ccec2c53 |
+| `qc/checks/check_voice_people.py` | - | modified | not run | ccec2c53 |
+| `tools/ai_advisor.py` | - | modified | not run | uncommitted |
+| `tools/changelog.py` | - | modified | not run | uncommitted |
+| `tools/escalate.py` | - | added | not run | uncommitted |
+| `tools/handoff.py` | - | modified | not run | uncommitted |
+| `tools/limitwatch/completion.py` | - | modified | not run | uncommitted |
+| `tools/limitwatch/lease_dispatch.py` | - | modified | not run | uncommitted |
+| `tools/shared_rules/checked.txt` | - | modified | not run | uncommitted |
+| `tools/stuck.py` | - | modified | not run | uncommitted |
 
 <One latest row per owned source/generated/test/config/doc file, including additions,
 deletions and renames. Use exact paths; link evidence and label quick/full or

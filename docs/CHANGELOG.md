@@ -9,7 +9,7 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
 
 - The robot answers in everyday spoken Thai — `voice`
   - *Problem:* the voice was fine but the saved Thai answers read like an announcement, and OmniVoice dropped the repeat sign ๆ and read digits wrong (Welcome2024).
-  - *Method:* 22 saved answers, the cannot-answer line and the face greetings rewritten as everyday speech (same facts); known ๆ words are written out and digits are said as Thai words; a new reference clip no longer replays lines cached in the old voice.
+  - *Method:* 22 saved answers, the cannot-answer line and the poem apology rewritten as everyday speech (same facts); known ๆ words are written out and digits are said as Thai words; a new reference clip no longer replays lines cached in the old voice.
   - *Numbers:* ดีๆ heard in full 0 of 4 before, 2 of 2 after; 2024 right 0 of 5 before, 3 of 3 after; 30 real lines read back by Thai whisper, see docs/experiments/experiment-records.md (2026-12-27).
   - *By:* 2026-12-27 14:23 claude - The robot answers in everyday spoken Thai
 - Measured why the default Thai voice sounds flat — `voice`
@@ -17,6 +17,11 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Method:* changed one thing at a time (steps, speed, commas, guidance, reference clip) on the same four lines and measured how much the pitch moves. Records only; the voice on the robot is not changed yet.
   - *Numbers:* pitch spread 2.1-2.4 semitones whatever the settings, 2.6-2.9 with a livelier synthetic reference clip; see docs/experiments/experiment-records.md (2026-12-27). Not proven by ear yet.
   - *By:* 2026-12-27 13:26 claude - Measured why the default Thai voice sounds flat
+- Two failed fixes now force a stronger AI before the work can land — `ai`
+  - *Problem:* The rule "after a failed fix use more effort or a stronger AI" existed since 2026-12-21, but only work started by AI Watch followed it. A chat could try the same way again and again, and nothing counted.
+  - *Method:* tools/escalate.py writes each failed try into the task file (by hand, from red QC on new code, and from AI Watch), raises the Tier for the next start, and gives the work to a stronger or other AI first. After two failed tries QC and `handoff.py done` stay red until such an AI answered.
+  - *Numbers:* 66 of the 91 fixes logged since 2026-12-15 have another fix in the same area within 2 days, so a fix now says `Fixed before: no` or names the earlier pull requests.
+  - *By:* 2026-12-27 13:49 claude - Two failed fixes now force a stronger AI before the work can land
 
 ## 2026-12-26
 

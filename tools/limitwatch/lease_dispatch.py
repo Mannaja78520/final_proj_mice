@@ -21,6 +21,7 @@ from pathlib import Path
 TOOLS_DIR = Path(__file__).resolve().parent.parent
 if str(TOOLS_DIR) not in sys.path:
     sys.path.insert(0, str(TOOLS_DIR))
+import escalate  # noqa: E402
 import handoff_lease as L  # noqa: E402
 import plan_gate  # noqa: E402
 from . import one_shot, owner_proof, share  # noqa: E402
@@ -395,7 +396,7 @@ class LeaseDispatcher:
                 return self._refuse(cwd, path, "already delivered")
             updated = L.claim(current.text, new_owner, now, conversation, self.registry.lease_minutes)
             if tier in self.registry.tiers:
-                updated = L.set_field(updated, "Tier", tier)
+                updated = L.set_field(updated, "Tier", escalate.keep_tier(updated, tier))
             if current.f.get("Kind", "project") == "project" and tier in self.registry.tiers:
                 updated = L.set_field(L.set_field(updated, "Kind", "project"), "Queue", "auto")
             path.write_bytes(updated.encode("utf-8"))
@@ -506,6 +507,7 @@ class LeaseDispatcher:
             return False
         # The process is gone. The same AI knows the task best, so it goes first when it is free.
         order = ([owner_agent] if back else []) + self.registry.fallback_candidates(exclude=[owner_agent])
+        order = escalate.order(task.text, order, tier, self.registry)      # after a failed try a stronger one goes first
         candidates = [c for c in order
                       if self._is_ready(c, now, self._quotas) and self.has_capacity(c, now, self._quotas, task.name, tier)
                       and self.registry.takes(c, task.f.get("Role"), task.f.get("Written-by"))]
@@ -517,7 +519,7 @@ class LeaseDispatcher:
             return False
         target = candidates[0]
         new_owner = "%s:ai-watch" % target
-        conv = "%s %s" % (self.registry.get(target).get("cli", target), "dispatch")
+        conv = escalate.start_id("auto", now)
         ok, why = self._claim_and_push(path, new_owner, conv, now, force_release_limited=True, cwd=wt_path, tier=tier)
         if not ok:
             self.event("BACKOFF %s: claim for %s failed (%s)" % (task.name, target, why))
@@ -633,16 +635,13 @@ class LeaseDispatcher:
             owner_agent = self.registry.resolve(task.owner)
             role, wrote = task.f.get("Role"), task.f.get("Written-by")
             tier = self.task_tier(task)
-            if (owner_agent and self.registry.takes(owner_agent, role, wrote) and self._is_ready(owner_agent, now, quotas)
-                    and self.has_capacity(owner_agent, now, quotas, task.name, tier)):
-                target = owner_agent
-            else:
-                cands = [c for c in self.registry.fallback_candidates(exclude=[owner_agent] if owner_agent else ())
-                         if self._is_ready(c, now, quotas) and self.has_capacity(c, now, quotas, task.name, tier)
-                         and self.registry.takes(c, role, wrote)]
-                if not cands:
-                    continue
-                target = cands[0]
+            order = ([owner_agent] if owner_agent else []) + self.registry.fallback_candidates(
+                exclude=[owner_agent] if owner_agent else ())
+            target = next((c for c in escalate.order(task.text, order, tier, self.registry)
+                           if self.registry.takes(c, role, wrote) and self._is_ready(c, now, quotas)
+                           and self.has_capacity(c, now, quotas, task.name, tier)), None)
+            if not target:
+                continue
             board_line = L.board([task], now, verify=self.is_done).splitlines()[-1]
             rel = "handoff/tasks/%s.md" % task.name
             prompt = self.task_prompt("fresh_resume", task, task=task.name, task_file=rel,
@@ -651,7 +650,7 @@ class LeaseDispatcher:
             )
             spec = self.registry.get(target) or {}
             section = "fresh_dispatch" if "fresh_dispatch" in spec else "dispatch"
-            claimed, why = self._claim_and_push(path, target, "resume-%s" % now.strftime("%Y%m%d%H%M"), now, cwd=wt_path, tier=tier)
+            claimed, why = self._claim_and_push(path, target, escalate.start_id("resume", now), now, cwd=wt_path, tier=tier)
             if not claimed:
                 self.event("RESUME_REFUSED %s: %s" % (task.name, why))
                 continue
@@ -691,6 +690,7 @@ class LeaseDispatcher:
 
     def task_tier(self, task):
         tier = (task.f.get("Tier") or "").strip().lower() or self.roles.tier(task)
+        tier = escalate.keep_tier(task.text, tier) if tier else tier
         return tier if tier in self.registry.tiers else None
 
     def _is_ready(self, agent_id, now, quotas=None):
@@ -723,7 +723,7 @@ class LeaseDispatcher:
             text = L.release(text, now, done=False)
         text = L.set_field(L.set_field(text, "Queue", queue), "Queue-reason", reason)
         if tier in self.registry.tiers:
-            text = L.set_field(text, "Tier", tier)
+            text = L.set_field(text, "Tier", escalate.keep_tier(text, tier))
         path.write_bytes(text.encode("utf-8"))
         return True
 
@@ -731,7 +731,7 @@ class LeaseDispatcher:
         job_cwd = Path(cwd) if cwd else self.repo_root
         if not tier or task.f.get("Queue") == "paused" or not self.registry.enabled(target):
             return None
-        ok, why = self._claim_and_push(path, target, "auto-%s" % now.strftime("%Y%m%d%H%M"), now,
+        ok, why = self._claim_and_push(path, target, escalate.start_id("auto", now), now,
                                        cwd=job_cwd, tier=tier, authoritative=task)
         if not ok:
             self.event("AUTO_SKIP %s -> %s: %s" % (task.name, target, why))
@@ -1027,6 +1027,7 @@ class LeaseDispatcher:
                             "%.1f%% of %s" % (p, w) for w, p in sorted(need[a].items()))) for a in free)))
                     continue
                 free = fit
+                free = [a for a in free if escalate.better(task.text, a, tier, self.registry)] or free
             wt_path, path, branch = self._resolve_task_target(task, copy, create=True)
             if not path:
                 continue

@@ -18,6 +18,7 @@ import hashlib
 import json
 from pathlib import Path
 
+import escalate
 import handoff_lease as L
 
 from . import one_shot as OS
@@ -559,7 +560,15 @@ class CompletionTracker:
             if not d.pr_needs_repair(pr):
                 return []
         # Recover the task file if the worker removed it before the PR merged.
-        cwd = Path(job.get("cwd") or d.repo_root)
+        if not self._bring_back(name, job).is_file():
+            d.event("MISSING_TASK %s: no recoverable task or merged proof" % name)
+            return []
+        job.pop("awaiting_merge", None)
+        return self._start_next(name, job, job["agent"], now, quotas, "REPAIR_PR")
+
+    def _bring_back(self, name, job):
+        """The path of the task file; a file that the worker removed is written again from git."""
+        d, cwd = self.d, Path(job.get("cwd") or self.d.repo_root)
         relative = "handoff/tasks/%s.md" % name
         path = cwd / relative
         if not path.is_file():
@@ -569,11 +578,7 @@ class CompletionTracker:
                 rc_head, text, _ = d._default_git("show", deletion.strip() + "^:" + relative, cwd=cwd)
             if rc_head == 0:
                 path.write_bytes(text.encode("utf-8"))
-        if not path.is_file():
-            d.event("MISSING_TASK %s: no recoverable task or merged proof" % name)
-            return []
-        job.pop("awaiting_merge", None)
-        return self._start_next(name, job, job["agent"], now, quotas, "REPAIR_PR")
+        return path
 
     # ---- worked memory --------------------------------------------------------------
     def _task_title(self, cwd, name):
@@ -585,6 +590,21 @@ class CompletionTracker:
             _, gone, _ = self.d._default_git("log", "-1", "--diff-filter=D", "--format=%H", "--", rel, cwd=cwd)
             text = self.d._default_git("show", "%s^:%s" % (gone.strip(), rel), cwd=cwd)[1] if gone.strip() else ""
         return next((ln[2:].strip() for ln in text.splitlines() if ln.startswith("# ")), "")
+
+    def tried(self, name, job, why, now):
+        """Write a failed round into the task file (tools/escalate.py), so that the next start is a stronger one and
+        two of them block done and QC. An outage, a limit, a stall and a busy PC are no failed try."""
+        try:
+            cwd, branch = Path(job.get("cwd") or self.d.repo_root), job.get("branch", "")
+            if self.d.has_git and (is_protected_branch(branch) or
+                                   self.d._default_git("rev-parse", "--abbrev-ref", "HEAD", cwd=cwd)[1].strip() != branch):
+                return
+            path = self._bring_back(name, job)
+            text = path.read_bytes().decode("utf-8")
+            text = escalate.fail(text, job["agent"], "a round of work by the program", why, now, tier=job.get("tier") or "")
+            path.write_bytes(text.encode("utf-8"))
+        except Exception as e:                               # noqa: BLE001 - a missing file never stops the watcher
+            self.d.event("TRIED_ERROR %s: not written: %r" % (name, e))
 
     def note(self, name, job, outcome, why, now):
         """Write what this approach came to into tools/worked.py. Call it before the token count is reset.
@@ -668,6 +688,7 @@ class CompletionTracker:
             return []
         if why:
             d.event("LOOP %s: %s stopped: %s" % (name, agent, why))
+            self.tried(name, job, why, now)                 # before the checkpoint, so the pushed branch carries it
             self.save_wip(job)
             self.note(name, job, "failed", why, now)
             if step == "change":
@@ -686,6 +707,28 @@ class CompletionTracker:
             spent = TB.total(TB.read_rows(self.usage_path), self.budget, job["task"], rec.get("since", ""))
             rec.update(moved_at=spent["units"], unpriced=False)
 
+    def _how_it_ended(self, job, rc):
+        """(worked, output, kind) of a round that is over."""
+        # New documented findings and acceptance evidence count, not only code.
+        worked = self.work_signature(job) != job.get("start_work")
+        log, err = _tail(job.get("log")), _tail("%s.err" % job.get("log"))
+        output = err + "\n" + (log if rc not in (0, None) else log[-1200:])
+        return worked, output, self.d.failover.classify(job["agent"], rc, output)
+
+    def _same_error(self, name, job, rc, worked, kind, now):
+        """Count the rounds that end with one and the same error; True, and a failed try, when that is too often."""
+        if kind == "limit":
+            return False
+        lines = [ln.strip() for ln in _tail("%s.err" % job.get("log")).splitlines() if ln.strip()]
+        error = lines[-1][-300:] if (rc not in (0, None) or (rc is None and not worked)) and lines else ""
+        job["same_error"] = int(job.get("same_error") or 0) + 1 if error and error == job.get("error") else 1
+        job["error"] = error
+        if not error or job["same_error"] < self.max_same_error or kind == "transient":
+            return False
+        self.d.event("SAME_ERROR %s: %s failed the same way %d times" % (name, job["agent"], job["same_error"]))
+        self.tried(name, job, "%d times the same error: %s" % (job["same_error"], error), now)
+        return True
+
     def _check_ended(self, name, job, rc, now, quotas):
         d, agent = self.d, job["agent"]
         d._procs.pop(name, None)
@@ -702,6 +745,9 @@ class CompletionTracker:
             if path.is_file() and L.Task(name, path.read_text(encoding="utf-8")).f.get("Queue") == "paused":
                 jobs.pop(name, None)
                 return []
+            if d.pr_needs_repair(dict(d._open_prs[branch], isDraft=False)):     # it was sent to repair this pull request
+                worked, _, kind = self._how_it_ended(job, rc)
+                self._same_error(name, job, rc, worked and path.is_file(), kind, now)   # removing its task file is no work
             job.update(awaiting_merge=True, pid=None)
             return self._follow_merge(name, job, now, quotas)
         if not path.is_file():
@@ -712,6 +758,8 @@ class CompletionTracker:
                 d.event("AUTO_DONE %s (%s): merged branch verified" % (name, agent))
                 return []
             d.event("MISSING_TASK %s: task removed without merged proof; attempting recovery" % name)
+            kind = self._how_it_ended(job, rc)[2]       # a removed file is no way around the count, and no progress
+            self._same_error(name, job, rc, False, kind, now)
             job.update(awaiting_merge=True, pid=None)
             return self._follow_merge(name, job, now, quotas)
         task = L.Task(name, path.read_text(encoding="utf-8"))
@@ -735,15 +783,7 @@ class CompletionTracker:
             jobs.pop(name, None)
             d.event("BLOCKED %s: needs a person (see its ## Blocked)" % name)
             return [("blocked", name, agent, job.get("tier"))]
-        # New documented findings and acceptance evidence count, not only code.
-        worked = self.work_signature(job) != job.get("start_work")
-        log, err = _tail(job.get("log")), _tail("%s.err" % job.get("log"))
-        output = err
-        if rc not in (0, None):
-            output += "\n" + log
-        else:
-            output += "\n" + log[-1200:]
-        kind = d.failover.classify(agent, rc, output)
+        worked, output, kind = self._how_it_ended(job, rc)
         res = d.failover.record_outcome(agent, name, rc, output, now, tier=job.get("tier"),
                                         is_available_fn=lambda a, t: self._free(a, job, t, quotas))
         if job.get("one_shot"):
@@ -753,13 +793,8 @@ class CompletionTracker:
             d.event("LIMIT_HIT %s: %s" % (name, agent))
             self.save_wip(job)
             return self._start_next(name, job, res.get("next_agent") or agent, now, quotas, "FAILOVER")
-        lines = [ln.strip() for ln in err.splitlines() if ln.strip()]
-        error = lines[-1][-300:] if (rc not in (0, None) or (rc is None and not worked)) and lines else ""
-        job["same_error"] = int(job.get("same_error") or 0) + 1 if error and error == job.get("error") else 1
-        job["error"] = error
-        repeated = bool(error and job["same_error"] >= self.max_same_error and kind != "transient")
+        repeated = self._same_error(name, job, rc, worked, kind, now)
         if repeated:
-            d.event("SAME_ERROR %s: %s failed the same way %d times" % (name, agent, job["same_error"]))
             res, worked = None, False
         elif kind != "transient":
             step, spent = self.budget_step(name, job, now, running=False)
@@ -767,6 +802,7 @@ class CompletionTracker:
                 return self.fold(name, job, now, spent)
             if step == "change":
                 d.event("LOOP %s: %s: over its token limit and nothing changed: %s" % (name, agent, spent))
+                self.tried(name, job, "over its token limit and nothing changed: " + spent, now)
                 self.note(name, job, "failed", "over its token limit and nothing changed: " + spent, now)
                 self.new_budget(name, now)
                 worked, repeated = False, True
@@ -844,7 +880,7 @@ class CompletionTracker:
                 text = L.release(text, now, done=False)
             text = L.set_field(L.set_field(text, "Queue", ""), "Queue-reason", why)
             if job.get("tier") in self.d.registry.tiers:
-                text = L.set_field(text, "Tier", job["tier"])
+                text = L.set_field(text, "Tier", escalate.keep_tier(text, job["tier"]))
             path.write_bytes(text.encode("utf-8"))
         self.d.event("GIVE_UP %s: %s" % (name, why))
         return [("gave_up", name, job["agent"], job.get("tier"))]
@@ -869,7 +905,8 @@ class CompletionTracker:
         jobs = d.state["auto_jobs"]
         wt = Path(job.get("cwd") or d.repo_root)
         path = wt / "handoff" / "tasks" / (name + ".md")
-        fields = L.Task(name, path.read_text(encoding="utf-8")).f if path.is_file() else {}
+        text = path.read_text(encoding="utf-8") if path.is_file() else ""
+        fields = L.fields(text)
         if fields.get("Queue") == "paused":
             jobs.pop(name, None)
             d.event("PAUSED %s: explicit user pause" % name)
@@ -877,6 +914,14 @@ class CompletionTracker:
         if job.get("one_shot"):
             return OS.end(self, name, job, now, "it would have to start again (%s)" % tag.lower())
         role, wrote = fields.get("Role", ""), fields.get("Written-by", "")
+        tries = escalate.open_tries(text)
+        if tries:
+            job["tier"] = escalate.keep_tier(text, job.get("tier") or d.registry.default_tier)
+            if (tag not in ("RESEND", "RETRY") or len(tries) >= escalate.LIMIT) and not escalate.better(
+                    text, agent, job["tier"], d.registry):
+                agent = next((a for a in d.registry.prefer_order(job["tier"])
+                              if escalate.better(text, a, job["tier"], d.registry) and d.registry.takes(a, role, wrote)
+                              and self._free(a, job, now, quotas)), agent)
         if job.get("untried_only"):
             remaining = self.untried_providers(job, fields)
             if not remaining:

@@ -427,6 +427,42 @@ def run(t):
              "the same error twice: another AI takes it", repr(w.events[-4:]))
         w.stop_all()
 
+        # the same before there is a pull request, with the task file removed; also when the watcher restarted (no exit code)
+        for label, code in (("goneerr", 1), ("goneunread", None)):
+            w = World(tmp, label)
+            w.start("ack")
+            w.wait()
+            job = w.jobs["demo"]
+            job["error"], job["same_error"] = "Boom: bad config", 1
+            Path(job["log"] + ".err").write_text("Boom: bad config\n")
+            w.d._procs.pop("demo")
+            job["rc"] = code
+            w.task.unlink()
+            w.d._cloud_delivery = True
+            w.d._open_prs = {}
+            w.d.completion.check(NOW + dt.timedelta(minutes=1))
+            t.ok(any("SAME_ERROR" in e for e in w.events) and "- Tried " in w.task.read_text(encoding="utf-8")
+                 and w.jobs["demo"]["agent"] != "claude", "removing the task file hides no repeated error (%s)" % label, repr(w.events[-4:]))
+            w.stop_all()
+
+        # the same, but the job was sent to repair its open pull request
+        for label, code in (("repairerr", 1), ("repairunread", None)):
+            w = World(tmp, label)
+            w.start("ack")
+            w.wait()
+            job = w.jobs["demo"]
+            job["error"], job["same_error"] = "Boom: bad config", 1
+            Path(job["log"] + ".err").write_text("Boom: bad config\n")
+            w.d._procs.pop("demo")
+            job["rc"] = code
+            w.task.unlink()                                # and it removed its task file: that is written again first
+            w.d._cloud_delivery = True
+            w.d._open_prs = {job["branch"]: {"mergeable": "CONFLICTING"}}
+            w.d.completion.check(NOW + dt.timedelta(minutes=1))
+            t.ok(any("SAME_ERROR" in e for e in w.events) and w.jobs["demo"]["agent"] != "claude",
+                 "the same error twice on a red pull request: another AI repairs it (%s)" % label, repr(w.events[-4:]))
+            w.stop_all()
+
     with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as tmp:
         # 9. a long task: planned once, one branch + task file per part, parts that depend wait
         import handoff_fields as HF
