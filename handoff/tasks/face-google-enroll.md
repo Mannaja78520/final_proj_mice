@@ -1,16 +1,16 @@
 # Deploy four-language FaceReg enrollment to Google
 
-Owner:
+Owner: codex
 ETA: unknown
 Left: Independent escalation review, draft PR checks and merge, public Google authorization, and synthetic offline-to-online verification
 ETA-why: Both GitHub gates require review by another provider. Gemini is limited until 08:32 +0700 and Google permission confirmation is pending.
 Last commit: 35c5a08f
-Queue-reason: Draft #758 is blocked on independent escalation review. Other providers are limited; resume with the next eligible provider and keep Google deployment pending the requested action-time approval.
+Queue-reason: repair_pr
 Priority: urgent
-Updated: 2026-12-28 05:49 +0700
+Updated: 2026-12-28 05:52 +0700
 Queue: auto
-Conversation: auto-20261228042641
-Lease-until:
+Conversation: auto-20261228055208
+Lease-until: 2026-12-28 06:37 +0700
 Status: doing
 Waiting-for:
 Branch: claude/face-google-enroll
