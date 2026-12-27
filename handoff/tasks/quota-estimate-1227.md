@@ -1,20 +1,20 @@
 # Dispatch waits forever: a hard round is estimated above a full 5h window
 
 <!-- header lines are written by the program (new / claim / renew / sync); add no other line or field here -->
-Owner: codex
+Owner:
 Queue-reason: explicit queue
 Priority: urgent
 ETA: unknown
-Left: Verify observed quota, choose fix, run regression and QC, then hand draft to AI Watch
-ETA-why: Scheduling fallback needs review; no comparable CI and independent-review timing yet
+Left: Independent review, GitHub checks and merge
+ETA-why: AI Watch reviews after this tracked writer exits; review and merge timing is unknown
 Queue: auto
 Tier: architect
 Kind: project
 Conversation: send-20261227182534
-Lease-until: 2026-12-27 19:50 +0700
+Lease-until:
 Status: doing
 Waiting-for:
-Updated: 2026-12-27 19:18 +0700
+Updated: 2026-12-27 19:26 +0700
 Branch: claude/quota-estimate-1227
 Last commit: e8406204
 Plan: -
@@ -68,10 +68,11 @@ Baseline: bd34f704
 - The shared worked-memory store changed at 18:56:14 +0700 during QC, with a success recorded for the concurrently tracked `stop-hook-parent-1227` task. Neither test nor production files on this branch write that record. Rerun with the normal lock and external fixture temp folder.
 - Recorded both Gemini plan reviews and the final decision. Scoped plan gate passed on `e8406204`. The updated focused check caught 2 of 2 mutations in about 66 s and finished green after restore. It tests a supported oversized forecast on a tracked follow-up, reports it once across passes, and keeps the near-full allowance. It also reports a forecast of 98% when the 3% floor takes it over 100%.
 - Final changed QC with temporary fixtures outside Git passed: 1,095 assertions, zero failures, 281.1 s. Existing invalid-escape warnings in unrelated browser checks did not fail the run. Full QC runs in GitHub.
-- `origin/main` advanced to `7e003e8d` (PR 755, Stop-hook fix). The merge simulation conflicts only in the generated `docs/CHANGELOG.md`. Merge main and rebuild the changelog from both entries. Recheck the integrated tree.
+- `origin/main` advanced to `7e003e8d` (PR 755, Stop-hook fix). Rebuilt the only conflicting file, `docs/CHANGELOG.md`, from both entries and recorded the merge as `2e17db98`. `git diff --check` and the plan gate passed on the integrated tree. Rerun changed QC there before push.
+- Integrated changed QC passed: 1,095 assertions, zero failures, 275.8 s. The live AI Watch record still tracks this Codex hard worker for `claude/quota-estimate-1227`. Its ended-worker path hands the draft to independent review and continues through GitHub checks and merge.
 
 ## Next
-1. Run changed QC, push the verified branch, and open a draft with `auto-merge`. The tracked AI Watch process starts review on worker exit.
+1. Open the verified branch as draft with `auto-merge`. On worker exit AI Watch starts independent review after the required GitHub checks, then handles readiness and merge. Keep the task open until GitHub proves delivery.
 
 ## Blocked
 - nothing
