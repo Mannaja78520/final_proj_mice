@@ -31,27 +31,34 @@ stronger AI was brought in.
   that is already running. The AI must write the line; the merge check asks for it.
 
 ## Doing now
-1. `tools/escalate.py` (new): the `## Tried` section of a task file. `- Tried <time> <ai>: <way> - failed: <why>` and
-   `- Stronger <time> <ai>: <who and how>`. `fail()` adds a Tried line and raises Tier: first failure one step, from the
-   second at least hard, never lower, top is architect. `stronger()` adds the other line. `open_tries()` counts Tried
-   lines since the last Stronger line. `keep_tier()` gives the higher of two tiers when the task has Tried lines.
-   `branch_gap()` reads the task files over the branch history (as tools/plan_gate.py does, so a task file deleted in the
-   merging PR still counts, and a removed line still counts), only lines this branch added.
+1. `tools/escalate.py` (new): the `## Tried` section of a task file.
+   `- Tried <time> <ai> (<tier>): <way> - failed: <why>` and `- Stronger <time> <ai> (<tier>): <who and how>`.
+   `fail()` adds a Tried line and raises Tier: first failure one step, from the second at least hard, never lower, top is
+   architect. `open_tries()` counts Tried lines since the last Stronger line. `keep_tier()` gives the higher of two tiers
+   when the task has open tries. `launched()` writes the Stronger line after a real start, only when the AI is of another
+   vendor than the one that failed, or its (model, effort) differs from that of the failed tier and the tier is higher.
+   `branch_gap()` reads the task files over the branch history (as tools/plan_gate.py) and the working tree: a deleted
+   task file or a removed line still counts; only lines this branch added.
 2. `tools/handoff.py`: `fail <task> --agent --way --why`, `stronger <task> --agent --how`; `yield --failed-way` does the
-   same raise and, because the task goes back to the queue with that tier, writes the Stronger line only when the tier
-   really is higher than before or another AI must take it; `release --done` refuses while two tries are open.
-3. `tools/limitwatch/lease_dispatch.py`, `tools/limitwatch/completion.py`: where a job writes its own tier back into the
-   task, `keep_tier()` so an old job cannot lower a raised tier, and the next round of a running job uses the raised one.
+   same raise and never writes Stronger; `queue` and `send` use `keep_tier()` before a provider is picked; `release --done`
+   and `done` refuse while two tries are open.
+3. `tools/limitwatch/lease_dispatch.py`: `keep_tier()` before the claim and the model pick, `launched()` after the start.
+   `tools/limitwatch/completion.py`: the retry path raises `job["tier"]` before it looks for capacity, a job that writes
+   its tier back cannot lower it, and `note()` adds a Tried line for the outcome it already calls "failed" (loops, over
+   the token limit); outages, limits and stalls stay out.
 4. `tools/stuck.py`: a check that failed twice after code changes adds one Tried line to the task of this branch (once per
-   run, never in CI, not for paperwork checks such as changelog, systems, plan). The advice names the commands.
+   run, never in CI, not for paperwork checks such as changelog, systems, plan). `code_state()` counts file contents only,
+   without `handoff/`, so a lease renewal or a commit is no new try. The advice names the commands.
 5. `tools/ai_advisor.py`: a real answer from a hard-tier advisor writes the Stronger line in the task of `--cwd`'s branch
    when it has open tries. `--raw` (plan and split) does not count.
 6. `tools/changelog.py`: an entry of kind fixed from 2026-12-28 needs `Fixed before: no` or
    `Fixed before: #<PR>, #<PR> - <what still went wrong>`. `new --kind fixed` prints the last fixes in that area so the
    writer sees them. Each PR named counts as one failed try of this branch in `branch_gap()`.
-7. `qc/checks/check_escalate.py` (new): throwaway repositories for each case, then this branch itself. Two open tries
-   fail quick-qc and full-qc, so it binds every AI. `qc/checks/check_changelog.py`, `qc/checks/check_stuck.py`: new cases.
-8. `docs/ai_rules/start_here.md`: one clause in Completion and recovery naming the commands; `docs/systems.json`: owners.
+7. `qc/checks/check_escalate.py` (new), then this branch itself; two open tries are red. Added to the list of quick-qc in
+   `.github/workflows/ci.yml`; full-qc runs every check. Cases: paused queue, failed start, same model and effort, `done`
+   with two uncommitted lines, task-only edit, outage. `qc/checks/check_changelog.py`, `qc/checks/check_stuck.py`: new cases.
+8. `docs/ai_rules/start_here.md`: one clause in Completion and recovery naming the commands, then the built files
+   `AI_RULES.md`, `CLAUDE.md`, `AGENTS.md`, `GEMINI.md`; `docs/systems.json`: owners, then the built `docs/systems/`.
 Checked by: the new check, `--changed` QC, and a trial on a real branch (two failures, red; stronger, green).
 
 ## File status
@@ -78,3 +85,14 @@ For this handoff file itself, Commit may be `this checkpoint`.>
 
 ## Blocked
 - <what it waits on: robot, user account, a person, a decision; or "nothing">
+
+## Plan review
+- Round 1, codex: CHANGES
+  - `quick-qc` uses an explicit check list. Add `check_escalate` to `.github/workflows/ci.yml:28` and verify both GitHub jobs reject two open tries.
+  - `yield` can leave a task paused, and Codex `hard` and `architect` resolve to the same model and effort. Record `Stronger` after a qualifying launch or advisor response, and test paused queues, failed launches, and identical model settings.
+  - `handoff.py:189` and `:666` let `queue` and `send` override the task tier before provider selection. Apply the tier floor there and in the retry path before checking capacity or launching.
+  - `handoff.py:289` unlinks the task file directly. Guard `done` too and test deletion with two uncommitted `Tried` lines, which branch history cannot recover.
+  - `stuck.py:82` hashes the task Markdown and all other working-tree changes. A lease renewal alone can look like a new fix attempt. Test a task-only edit and narrow the fingerprint.
+  - `completion.py:589` already records managed failures through `worked.py`. Reuse that path for `Tried` so confirmed loops reach the branch gate, and test that provider outages stay out of the count.
+  - Add the four generated rule files listed in `docs/ai_rules/manifest.json` and the affected generated system headers to the plan. QC checks them for drift.
+- Answer (claude:rules): all 7 points accepted and written into ## Doing now.
