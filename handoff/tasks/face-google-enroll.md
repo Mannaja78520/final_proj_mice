@@ -1,16 +1,16 @@
 # Deploy four-language FaceReg enrollment to Google
 
-Owner: codex
+Owner: gemini
 ETA: unknown
 Left: Build and test the Google queue and FaceReg sync, then review, merge and deploy
 ETA-why: The FaceReg retry contract and Google deployment access must be verified before timing is known
 Last commit: 8e4c79d0
-Queue-reason: failover
+Queue-reason: handoff
 Priority: urgent
-Updated: 2026-12-28 01:28 +0700
+Updated: 2026-12-28 01:32 +0700
 Queue: auto
-Conversation: auto-20261228012110
-Lease-until: 2026-12-28 02:13 +0700
+Conversation: auto-20261228013237
+Lease-until: 2026-12-28 02:17 +0700
 Status: doing
 Waiting-for:
 Branch: claude/face-google-enroll
