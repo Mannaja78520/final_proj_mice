@@ -2,15 +2,15 @@
 
 Owner: codex
 ETA: unknown
-Left: Refresh the independent visual review, run changed QC, open the draft, and verify GitHub gates and live enrollment
+Left: Complete changed QC, open the draft, and verify GitHub gates and live enrollment
 ETA-why: AI Watch review capacity and authenticated Google deployment time are unknown
-Last commit: e6dad897
+Last commit: b3fc62a9
 Queue-reason: wake
 Priority: urgent
-Updated: 2026-12-28 05:02 +0700
+Updated: 2026-12-28 05:24 +0700
 Queue: auto
 Conversation: auto-20261228042641
-Lease-until: 2026-12-28 05:47 +0700
+Lease-until: 2026-12-28 06:09 +0700
 Status: doing
 Waiting-for:
 Branch: claude/face-google-enroll
@@ -50,23 +50,25 @@ Baseline: c74604e7
 | `apps/faces/enroll.py` | Deterministic participant_id & PDPA recovery + full-DB alias check | modified | check_face_enroll + sabotage 3/3 | 5e9c18c9 |
 | `apps/faces/enroll_cloud.py` | Outbound queue worker and private `.local` settings | added | check_face_enroll + sabotage 3/3 | 6a0940d7 |
 | `apps/faces/enroll_google_script.gs` | Anonymous intake, private Sheet/Drive lease queue | added | Node V8 check_face_enroll + sabotage | 5e9c18c9 |
-| `apps/faces/help/en.html` | 4-language guest/operator Help for Google primary & fallback | modified | check_app_help + check_help_drift green | uncommitted |
-| `apps/faces/help/ja.html` | 4-language guest/operator Help for Google primary & fallback | modified | check_app_help + check_language green | uncommitted |
-| `apps/faces/help/th.html` | 4-language guest/operator Help for Google primary & fallback | modified | check_app_help + check_help_drift green | uncommitted |
-| `apps/faces/help/zh.html` | 4-language guest/operator Help for Google primary & fallback | modified | check_app_help + check_language green | uncommitted |
+| `apps/faces/help/en.html` | 4-language guest/operator Help for Google primary & fallback | modified | check_app_help + check_help_drift green | b3fc62a9 |
+| `apps/faces/help/ja.html` | 4-language guest/operator Help for Google primary & fallback | modified | check_app_help + check_language green | b3fc62a9 |
+| `apps/faces/help/th.html` | 4-language guest/operator Help for Google primary & fallback | modified | check_app_help + check_help_drift green | b3fc62a9 |
+| `apps/faces/help/zh.html` | 4-language guest/operator Help for Google primary & fallback | modified | check_app_help + check_language green | b3fc62a9 |
 | `apps/faces/index.html` | Primary Google QR and collapsible Local Wi-Fi fallback | modified | agent-browser 390/1280 + web_look green | e876bc49 |
 | `apps/faces/lang/en.json` | English strings for Google primary QR and local fallback | modified | check_language + check_designer_first | e876bc49 |
 | `apps/faces/lang/ja.json` | Japanese strings for Google primary QR and local fallback | modified | check_language green | e876bc49 |
-| `apps/faces/lang/th.json` | Thai strings for Google primary QR and local fallback | modified | check_language + web_look green | e6dad897 |
+| `apps/faces/lang/th.json` | Thai strings for Google primary QR and local fallback | modified | check_language + web_look green | e876bc49 |
 | `apps/faces/lang/zh.json` | Chinese strings for Google primary QR and local fallback | modified | check_language green | e876bc49 |
 | `apps/faces/service.py` | Start CloudEnrollment in both modes + `/enroll/link` | modified | check_face_enroll subprocess green | e876bc49 |
-| `docs/CHANGELOG.md` | Generated changelog | modified | changelog.py check green | uncommitted |
-| `docs/changelog/entries/2026-12-28-face-google-enroll.md` | Changelog entry + Web skills & Web proof | added | changelog.py check green | uncommitted |
+| `docs/CHANGELOG.md` | Generated changelog | modified | changelog.py check green | e6dad897 |
+| `docs/PLAN.html` | - | modified | not run | uncommitted |
+| `docs/changelog/entries/2026-12-28-face-google-enroll.md` | Changelog entry + Web skills & Web proof | added | changelog.py check green | e6dad897 |
 | `docs/changelog/looks/face-google-enroll.json` | Reviewed phone/desktop screenshots record | added | web_look.py status complete | uncommitted |
-| `docs/friend/reconize_help_package/help/en.html` | Friend Help package parity | modified | synced with apps/faces/help/en.html | uncommitted |
-| `docs/friend/reconize_help_package/help/ja.html` | Friend Help package parity | modified | synced with apps/faces/help/ja.html | uncommitted |
-| `docs/friend/reconize_help_package/help/th.html` | Friend Help package parity | modified | synced with apps/faces/help/th.html | uncommitted |
-| `docs/friend/reconize_help_package/help/zh.html` | Friend Help package parity | modified | synced with apps/faces/help/zh.html | uncommitted |
+| `docs/friend/reconize_help_package/help/en.html` | Friend Help package parity | modified | synced with apps/faces/help/en.html | b3fc62a9 |
+| `docs/friend/reconize_help_package/help/ja.html` | Friend Help package parity | modified | synced with apps/faces/help/ja.html | b3fc62a9 |
+| `docs/friend/reconize_help_package/help/th.html` | Friend Help package parity | modified | synced with apps/faces/help/th.html | b3fc62a9 |
+| `docs/friend/reconize_help_package/help/zh.html` | Friend Help package parity | modified | synced with apps/faces/help/zh.html | b3fc62a9 |
+| `docs/plan_state.js` | - | modified | not run | uncommitted |
 | `docs/system_integral.html` | FACE-GOOGLE plan entry | modified | plan.py doing | e876bc49 |
 | `docs/system_integral_state.js` | Generated plan state entry | modified | plan.py doing | e876bc49 |
 | `docs/systems/app-faces.md` | Generated system header with new files | modified | check_systems green | e876bc49 |
@@ -103,7 +105,14 @@ Baseline: c74604e7
 - The follow-up visual review repeated the ambiguous Thai group label. Restored the representative wording in both the initial HTML and Thai translation. Named the private spreadsheet and queue tab in every language, matched the Japanese fallback link label and indented the ordered rollback steps. The venue supplies Wi-Fi details outside the form; no SSID is available in the Hub configuration. Evidence: `.local/ai-scratch/wait_for_qynj182m.log`.
 
 - Latest visual proof captured all 12 guest, QR, and Help views without overflow or console errors. The independent review still found the rollback watcher reference unclear and the steps too close to the card edge. Named MICE Hub and its standalone alternative, improved indentation, and kept Wi-Fi together in the Chinese step. Retained the guest register button so an attempted submission identifies the missing photo or consent, and kept the two QR panels in a single scan order. Private evidence: `.local/ai-scratch/wait_for_62zw4frp.log` and `.local/ai-scratch/wait_for_w76yb9p3.log`.
-- Created a separate Google Apps Script project (MICE FaceReg Public Check-in), private Sheet (MICE FaceReg Check-in Queue), and dedicated Drive folder (MICE FaceReg Check-in Photos). Confirmed the files appeared and the Sheet showed Private to only me. The original backup deployment was inspected only. Queue code, private settings, Drive sharing verification, and anonymous deployment remain pending.
+- Created a separate Google Apps Script project (MICE FaceReg Public Check-in), private Sheet (MICE FaceReg Check-in Queue), and dedicated Drive folder (MICE FaceReg Check-in Photos). Confirmed the files appeared and the Sheet showed Private to only me and the Drive folder showed Restricted. The original backup deployment was inspected only. Saved the queue code in Code.gs. The HTML template, private settings and anonymous deployment remain pending.
+
+- Final visual spot check captured 12 views without horizontal overflow or console errors. The independent reviewer checked the same 12 shots. Recorded answers on the Help gutter and wrapping, QR order, header checkbox, and backup paragraph. Evidence in .local/ai-scratch/wait_for_qrsjapt_.log and .local/ai-scratch/wait_for_qwce24m5.log; changed QC pending.
+
+- Changed QC first pass had 2,002 passes and 2 failures in 176.7 s. The plan check requires the exact decision prefix without a list marker. The web check missed two loaded skills until the current worktree log included their canonical paths. Corrected the decision prefix and verified both skill names in tools/skill_use.py output. Evidence in .local/ai-scratch/wait_for_86lk0rzr.log. The combined run also printed an interpreter shutdown traceback; it reported only those two failing checks.
+
+- Changed QC second pass had 2,003 passes and one failure in 179.0 s. The web skill check passed. The plan check reads committed task files, so it could not see the worktree decision. Commit the corrected decision before running the scoped plan check. Evidence in `.local/ai-scratch/wait_for_gwzrppo7.log`.
+- Saved the updated `Code.gs` and the `enroll` HTML template in the separate Apps Script project. Private script properties and deployment still require verification.
 
 ## Acceptance
 Public Google /exec renders all four languages in a clean anonymous session and completes a synthetic consented registration. With MICE temporarily unavailable the Google registration queues, then reaches FaceReg once when MICE returns. The current MICE path and Google backup still work. Verify negative tests for missing consent, malformed/oversized input, and private Sheet/Drive. Verify merged PR and deployed version.
@@ -118,7 +127,7 @@ Public Google /exec renders all four languages in a clean anonymous session and 
 - Tried 2026-12-28 04:43:02 codex (architect): a code change - failed: still red: check_face_enroll
 
 ## Plan review
-- Plan decision: codex - Address the four round 2 gaps. Pause admission and drain before disabling sync. Commit terminal state before Drive cleanup and retry uncleared file references. Paginate the actual FaceReg people envelope for cloud nickname checks. Re-read consent immediately after a failed acknowledgement so the existing optional backup can be dispatched once in that attempt. The existing backup deployment accepts POST only and cannot deduplicate across a process interruption, so its delivery remains best effort.
+Plan decision: codex - Address the four round 2 gaps. Pause admission and drain before disabling sync. Commit terminal state before Drive cleanup and retry uncleared file references. Paginate the actual FaceReg people envelope for cloud nickname checks. Re-read consent immediately after a failed acknowledgement so the existing optional backup can be dispatched once in that attempt. The existing backup deployment accepts POST only and cannot deduplicate across a process interruption, so its delivery remains best effort.
 - Round 1 response (Codex, 2026-12-28): pursue findings 1, 2, 4, 5, and 6 in the updated plan. Finding 3 resolved using the content diff. Keep the original PR review separate from this plan review.
 - Round 1, claude: CHANGES
   - 1. **The sync worker can die for good.** `CloudEnrollment.run` (`apps/faces/enroll_cloud.py:113`) catches only `OSError` and `ValueError`. A cut chunked reply raises `http.client.IncompleteRead`, which is neither. `service.py:1576` never restarts the thread, so guests stay "queued". Catch `Exception` per loop and add a test that `run()` survives; tests call only `step()`.

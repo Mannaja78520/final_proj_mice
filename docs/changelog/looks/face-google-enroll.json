@@ -1,11 +1,11 @@
 {
- "taken": "2026-12-28T04:05:19+07:00",
+ "taken": "2026-12-28T05:17:13+07:00",
  "screens": {
-  "apps/faces/enroll.html": "8a240eee4f33c26c",
-  "apps/faces/help/en.html": "cd699ba67e17cd53",
-  "apps/faces/help/ja.html": "526923cf1aeb1b9d",
-  "apps/faces/help/th.html": "405e683789d327e9",
-  "apps/faces/help/zh.html": "930cda8f3b158a20",
+  "apps/faces/enroll.html": "08786daaf4c70247",
+  "apps/faces/help/en.html": "006e70ffbfee1f5f",
+  "apps/faces/help/ja.html": "f20401bb73284738",
+  "apps/faces/help/th.html": "b83043b5da76db89",
+  "apps/faces/help/zh.html": "03c3abc05fc30244",
   "apps/faces/index.html": "d40142518606797f"
  },
  "shots": [
@@ -13,7 +13,7 @@
    "name": "p1-phone",
    "page": "/app/faces/enroll.html",
    "w": 390,
-   "sha": "d22eae88af5e6050",
+   "sha": "c34484d0d115ee28",
    "overflow": false,
    "blank": false,
    "errors": []
@@ -22,7 +22,7 @@
    "name": "p1-desk",
    "page": "/app/faces/enroll.html",
    "w": 1280,
-   "sha": "3d026df528c059b3",
+   "sha": "d4a28d9ddec58ce7",
    "overflow": false,
    "blank": false,
    "errors": []
@@ -31,7 +31,7 @@
    "name": "p2-phone",
    "page": "/app/faces/|click:#tabs button:nth-child(5)|click:#jFallback summary",
    "w": 390,
-   "sha": "1b93172d61560302",
+   "sha": "84f8983b5281401d",
    "overflow": false,
    "blank": false,
    "errors": []
@@ -40,25 +40,79 @@
    "name": "p2-desk",
    "page": "/app/faces/|click:#tabs button:nth-child(5)|click:#jFallback summary",
    "w": 1280,
-   "sha": "8c4688fc94676784",
+   "sha": "ec02d7956c9886bd",
    "overflow": false,
    "blank": false,
    "errors": []
   },
   {
    "name": "p3-phone",
-   "page": "/help.html#faces|eval:Promise.all(['en','th','zh','ja'].map(c=>fetch('/app/faces/help/'+c+'.html').then(r=>r.text()))).then(()=>{const h=Array.from(document.querySelectorAll('#faces h3')).find(x=>x.textContent.includes('QR'));if(h)h.scrollIntoView({block:'start'});})|wait:900",
+   "page": "/help.html?proof=th#faces|eval:document.querySelectorAll('#faces ol').forEach(p=>{if(p.textContent.includes('INTAKE_PAUSED'))p.scrollIntoView({block:'center'})})",
    "w": 390,
-   "sha": "09c888a1151fdb8e",
+   "sha": "8ea8cefb5d7c9a53",
    "overflow": false,
    "blank": false,
    "errors": []
   },
   {
    "name": "p3-desk",
-   "page": "/help.html#faces|eval:Promise.all(['en','th','zh','ja'].map(c=>fetch('/app/faces/help/'+c+'.html').then(r=>r.text()))).then(()=>{const h=Array.from(document.querySelectorAll('#faces h3')).find(x=>x.textContent.includes('QR'));if(h)h.scrollIntoView({block:'start'});})|wait:900",
+   "page": "/help.html?proof=th#faces|eval:document.querySelectorAll('#faces ol').forEach(p=>{if(p.textContent.includes('INTAKE_PAUSED'))p.scrollIntoView({block:'center'})})",
    "w": 1280,
-   "sha": "bf090f07d3d43742",
+   "sha": "1764c69147180f8b",
+   "overflow": false,
+   "blank": false,
+   "errors": []
+  },
+  {
+   "name": "p4-phone",
+   "page": "/help.html?proof=en#faces|eval:document.querySelectorAll('#faces ol').forEach(p=>{if(p.textContent.includes('INTAKE_PAUSED'))p.scrollIntoView({block:'center'})})",
+   "w": 390,
+   "sha": "528e138c93e01085",
+   "overflow": false,
+   "blank": false,
+   "errors": []
+  },
+  {
+   "name": "p4-desk",
+   "page": "/help.html?proof=en#faces|eval:document.querySelectorAll('#faces ol').forEach(p=>{if(p.textContent.includes('INTAKE_PAUSED'))p.scrollIntoView({block:'center'})})",
+   "w": 1280,
+   "sha": "0b1deb1924c995f8",
+   "overflow": false,
+   "blank": false,
+   "errors": []
+  },
+  {
+   "name": "p5-phone",
+   "page": "/help.html?proof=zh#faces|eval:document.querySelectorAll('#faces ol').forEach(p=>{if(p.textContent.includes('INTAKE_PAUSED'))p.scrollIntoView({block:'center'})})",
+   "w": 390,
+   "sha": "f6c4c154b871afcb",
+   "overflow": false,
+   "blank": false,
+   "errors": []
+  },
+  {
+   "name": "p5-desk",
+   "page": "/help.html?proof=zh#faces|eval:document.querySelectorAll('#faces ol').forEach(p=>{if(p.textContent.includes('INTAKE_PAUSED'))p.scrollIntoView({block:'center'})})",
+   "w": 1280,
+   "sha": "4e2e1c7f91151545",
+   "overflow": false,
+   "blank": false,
+   "errors": []
+  },
+  {
+   "name": "p6-phone",
+   "page": "/help.html?proof=ja#faces|eval:document.querySelectorAll('#faces ol').forEach(p=>{if(p.textContent.includes('INTAKE_PAUSED'))p.scrollIntoView({block:'center'})})",
+   "w": 390,
+   "sha": "60bae011c2c216c7",
+   "overflow": false,
+   "blank": false,
+   "errors": []
+  },
+  {
+   "name": "p6-desk",
+   "page": "/help.html?proof=ja#faces|eval:document.querySelectorAll('#faces ol').forEach(p=>{if(p.textContent.includes('INTAKE_PAUSED'))p.scrollIntoView({block:'center'})})",
+   "w": 1280,
+   "sha": "bd0e5b5348ec6900",
    "overflow": false,
    "blank": false,
    "errors": []
@@ -73,24 +127,26 @@
   "p1-phone.png: the consent box asks guests to agree to face photo storage (PDPA), but shows no link to a privacy notice and no word on how long the photo is kept (same in p1-desk.png)": "Pre-existing PDPA consent scope: full retention and deletion terms live in the event Privacy Policy (Help step 17), while the check-in card keeps a concise explicit consent checkbox.",
   "p2-desk.png: the text near the bottom says to put \"the script\" into your Google account, but no link or button to get that script can be seen (same in p2-phone.png)": "Intentional designer-first behavior (check_designer_first): the script path apps/faces/enroll_backup_script.gs is marked .tech and appears when Show technical details is enabled.",
   "p3-desk.png: step 1 in Thai tells the user to press \"Open Reconize\" in English, but the button in the picture above it says \"เปิด Reconize\"": "Pre-existing outside this change in unchanged Thai Help step 1 walkthrough text; leaves older Reconize walkthrough copy cleanup for its own task.",
-  "p2-phone.png: the selected \"ลงทะเบียนใบหน้า\" button almost touches the card below it, while the other buttons have clear gaps between them": "Pre-existing outside this change in shared/web/mice.css .tabbed nav mobile spacing; leaves shared tab bar margin tuning for its own design task."
+  "p2-phone.png: the selected \"ลงทะเบียนใบหน้า\" button almost touches the card below it, while the other buttons have clear gaps between them": "Pre-existing outside this change in shared/web/mice.css .tabbed nav mobile spacing; leaves shared tab bar margin tuning for its own design task.",
+  "p4-phone.png: The rollback step numbers sit almost against the Help card’s left border. The same tight indent is visible in the other Help screenshots.": "The step text aligns with the paragraph and each numbered marker shows inside the card in the reviewed English layout. The shared Help renderer controls the gutter.",
+  "p2-desk.png: Both QR codes are stacked at the far left, leaving most of the right side of the signup panel empty.": "The primary QR and collapsible local fallback stay in one reading order across widths. The right side remains clear while the fallback expands.",
+  "p2-phone.png: The technical-details checkbox in the header is tiny beside the language picker.": "The technical-details checkbox is the existing Hub control and its adjacent text label provides a click target. The enrollment form and fallback have their own controls.",
+  "p4-desk.png: The Google backup paragraph starts directly under step 3, making it easy to read it as part of the rollback.": "The backup instructions start in a separate paragraph after the numbered list and identify the existing backup deployment by its distinct script name.",
+  "p6-phone.png: In rollback step 3, “Wi-Fi” breaks across two lines.": "The Japanese step wraps at the standard Wi-Fi hyphen on this viewport. Both parts are visible and the local network instruction stays readable."
  },
  "look": {
-  "by": "claude",
-  "author": "gemini",
+  "by": "codex",
+  "author": "codex",
   "verdict": "FIX",
   "notes": [
-   "p3-desk.png: under the search box a plain grey line says some app guides could not be loaded and to reload the page (also in p3-phone.png); the help looks broken, and the line does not say which guide is missing",
-   "p3-desk.png: the help picture of Reconize shows only 3 menu buttons, but the real page in p2-desk.png has 5; the \"ลงทะเบียนใบหน้า\" (sign up a face) button is missing from it",
-   "p1-phone.png: the group button says \"มากลุ่ม (1 คน)\", which means \"group (1 person)\"; this makes no sense to a guest (same in p1-desk.png)",
-   "p2-desk.png: two similar QR codes are open one above the other, and the first has no title of its own; a guest can easily scan the wrong one (same in p2-phone.png)",
-   "p1-phone.png: the consent box asks guests to agree to face photo storage (PDPA), but shows no link to a privacy notice and no word on how long the photo is kept (same in p1-desk.png)",
-   "p2-desk.png: the text near the bottom says to put \"the script\" into your Google account, but no link or button to get that script can be seen (same in p2-phone.png)",
-   "p3-desk.png: step 1 in Thai tells the user to press \"Open Reconize\" in English, but the button in the picture above it says \"เปิด Reconize\"",
-   "p2-phone.png: the selected \"ลงทะเบียนใบหน้า\" button almost touches the card below it, while the other buttons have clear gaps between them"
+   "p4-phone.png: The rollback step numbers sit almost against the Help card’s left border. The same tight indent is visible in the other Help screenshots.",
+   "p2-desk.png: Both QR codes are stacked at the far left, leaving most of the right side of the signup panel empty.",
+   "p2-phone.png: The technical-details checkbox in the header is tiny beside the language picker.",
+   "p4-desk.png: The Google backup paragraph starts directly under step 3, making it easy to read it as part of the rollback.",
+   "p6-phone.png: In rollback step 3, “Wi-Fi” breaks across two lines."
   ],
-  "shots": "0dd4b579f7f1c639",
-  "at": "2026-12-28T04:06:05+07:00"
+  "shots": "c615feef046a42af",
+  "at": "2026-12-28T05:18:28+07:00"
  },
- "rounds": 2
+ "rounds": 6
 }
