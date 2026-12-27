@@ -115,7 +115,10 @@ Baseline: c8da2760
 - nothing
 
 ## Plan review
-- Two rounds by codex, 2026-12-27: 7 and 7 points, all accepted and written into ## Doing now (full text: commit 292ab3f5).
+- Round 1, codex: CHANGES
+  - 7 points, all accepted and written into ## Doing now (full text of both rounds: commit 292ab3f5).
+- Round 2, codex: CHANGES
+  - 7 points, all accepted and written into ## Doing now.
 
 Plan decision: claude:rules - build it with all 14 points in: Stronger is written only when the new worker itself runs, and there is one count, the Tried lines
 
@@ -138,13 +141,9 @@ Not changed, with the reason:
 - Two real failures with exactly the same words given to `yield`: they cannot be told apart from one failure
   written twice; `fail` records a second run.
 
-Round 3, codex, 2026-12-27 14:25: CHANGES, 4 points, all fixed, each with a test:
-
-1. A git setting that numbers grep lines hid the tries main has already: the call sets its own options.
-2. Start ids were written in the watcher's UTC, the Tried lines in local time, so in Bangkok a stronger worker looked
-   7 hours older and got no credit: `start_id()` writes both the same way.
-3. A worker that removed its task file before a pull request existed hid its repeated error: it is counted there too.
-4. A try written while an advisor answer was saved could be lost: the file is compared again just before the write.
+Round 3, codex, 2026-12-27 14:25: CHANGES, 4 points, all fixed, each with a test: git settings that number grep lines;
+start ids in UTC against Tried lines in local time (in Bangkok a stronger worker got no credit); a removed task file
+before a pull request; a try written while an advisor answer was saved.
 
 Round 4, codex, 14:32: CHANGES. Fixed with tests: a removed task file is no progress when the exit code is unread; an advisor
 answer starts again from the newer file (a renewed lease no longer loses it); a closed task is no crash. Argued: the gap
