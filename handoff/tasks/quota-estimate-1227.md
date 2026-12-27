@@ -29,7 +29,10 @@ AI Watch must not wait forever: PR 744 sat about 15 h because a usual hard round
 - 2026-12-27, current user dispatch: leave this PR draft with `auto-merge`; AI Watch owns independent review and readiness. Keep provider controls, limits, leases and explicit pauses intact.
 
 ## Doing now
-The fix and focused regression are complete. Run changed QC and prepare the draft for AI Watch review.
+- `tools/limitwatch/token_budget.py`: require three distinct tasks and use an upper median round per task. Verify the original and repaired quota estimates in `qc/checks/check_quota_share.py`.
+- `tools/limitwatch/lease_dispatch.py`: flag oversized waits, preserving dispatch gates. Verify ordinary and oversized wait events and post-reset admission in `qc/checks/check_quota_share.py`.
+- `qc/checks/check_auto_dispatch.py`: isolate the per-PC heavy Codex lock from fake jobs and leases so the existing dispatch regression can run from a managed worker. Real lock coverage stays in `qc/checks/check_ai_dispatch.py`.
+- `docs/changelog/entries/2026-12-27-quota-estimate.md` and `docs/CHANGELOG.md`: record the fix and regenerate the changelog. Run changed QC before pushing the draft.
 
 ## File status
 <!-- written by tools/handoff.py sync; you write only the Change and Verification cells -->
@@ -58,6 +61,8 @@ Baseline: bd34f704
 - Regression against original production code (51.9 s): 85 passed and the four new assertions failed as expected. Repeated rounds selected 19,566,987 instead of 7,259,481, the sparse history returned 128.179%/90.859% instead of no estimate, the usable post-reset window stayed blocked, and the oversized wait had no distinct diagnostic.
 - Focused quota regression passed. The sabotage runner independently reverted task sampling and oversized-wait reporting, caught 2 of 2 mutations, restored production files, and passed again (about 65 s wall time).
 - First changed QC ran 273.8 s and reported 1,020 passes and 17 failures across auto dispatch, changelog, CLI isolation, owner proof and token-budget checks. The changelog entry was untracked. The managed worker sets `TEMP`, `TMP` and `TMPDIR` inside the worktree, and the fake CLI tried to read the active task lease. Stage the entry and use the standard OS temp folder for fixture isolation on the next run. Compare anything still failing with the baseline.
+- With the changelog staged and temporary folders outside Git, changed QC ran 268.3 s with 1,084 passes and eight failures. CLI isolation, owner proof, token budget and changelog recovered. Seven auto-dispatch assertions and the plan check remained. The plan check requires full code paths in Doing now, now restored above. Compare the dispatch assertions on fetched main.
+- Fetched main `bd34f704` reproduced the same seven auto-dispatch failures (34 passed, 57.9 s) in an isolated worktree. Live `heavy_busy` returned true for Codex hard and false for simple. The dispatch fixture fakes processes and leases but had still been reading this managed worker's real per-PC lock. Stub only that external slot in the fixture. `check_ai_dispatch` exercises real locking with its own lock directory and tests the busy result at the dispatcher boundary.
 
 ## Next
 1. Run changed QC, push the verified branch, and open a draft with `auto-merge`. The tracked AI Watch process starts review on worker exit.
