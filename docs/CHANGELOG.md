@@ -20,6 +20,10 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
 - Recorded the live try of the new greetings through the Hub — `voice`
   - *Numbers:* 4 of 4 lines read back right; a new line takes 0.48-1.12 s, a repeated one 0.03-0.04 s (docs/experiments/experiment-records.md, 2026-12-27).
   - *By:* 2026-12-27 17:45 claude - Recorded the live try of the new greetings through the Hub
+- The other repos get the new finish time rule too — `tools`
+  - *Problem:* The short rules for the friend repos and Prasan still asked for a clock range and no reason, against the new rule of the main repo.
+  - *Method:* Both texts now ask for what is left, why, and one tight time (30 minutes at most).
+  - *By:* 2026-12-27 17:40 claude - The other repos get the new finish time rule too
 - Camera greetings in everyday Thai with the right ending, and the name MICE said clearly — `faces`
   - *Problem:* the camera greetings sounded like an announcement and said ครับ in a female voice, and the robot's own name lost its last s and sounded like ไม้.
   - *Method:* greetings rewritten as everyday speech; the voice app now fits ครับ / ค่ะ to the speaking voice for camera lines only and never changes a visitor's name; OmniVoice gets the name spelled ไมซ์ส์.
