@@ -35,28 +35,31 @@ stronger AI was brought in.
    `- Tried <time> <ai> (<tier>): <way> - failed: <why>` and `- Stronger <time> <ai> (<tier>): <who and how>`.
    `fail()` adds a Tried line and raises Tier: first failure one step, from the second at least hard, never lower, top is
    architect. `open_tries()` counts Tried lines since the last Stronger line. `keep_tier()` gives the higher of two tiers
-   when the task has open tries. `launched()` writes the Stronger line after a real start, only when the AI is of another
-   vendor than the one that failed, or its (model, effort) differs from that of the failed tier and the tier is higher.
+   when the task has open tries. `credit()` writes the Stronger line, and only when the new worker itself runs (it renews
+   or releases its lease): another vendor than the one that failed, or the same vendor in a job the program started with a
+   higher tier and another (model, effort). Starting a process is no evidence: the wrapper can leave as "busy" first.
+   `order()` puts the AIs that would count as stronger first and drops nobody.
    `branch_gap()` reads the task files over the branch history (as tools/plan_gate.py) and the working tree: a deleted
-   task file or a removed line still counts; only lines this branch added.
+   task file or a removed line still counts; only lines this branch added. One count only: the Tried lines.
 2. `tools/handoff.py`: `fail <task> --agent --way --why`, `stronger <task> --agent --how`; `yield --failed-way` does the
-   same raise and never writes Stronger; `queue` and `send` use `keep_tier()` before a provider is picked; `release --done`
-   and `done` refuse while two tries are open.
-3. `tools/limitwatch/lease_dispatch.py`: `keep_tier()` before the claim and the model pick, `launched()` after the start.
+   same raise and never writes Stronger; `queue` and `send` use `keep_tier()` and `order()` before a provider is picked;
+   `renew` and `release` call `credit()`; `release --done` and `done` refuse while two tries are open.
+3. `tools/limitwatch/lease_dispatch.py`: `keep_tier()` in `task_tier()` and before the claim, `order()` where it picks.
    `tools/limitwatch/completion.py`: the retry path raises `job["tier"]` before it looks for capacity, a job that writes
-   its tier back cannot lower it, and `note()` adds a Tried line for the outcome it already calls "failed" (loops, over
-   the token limit); outages, limits and stalls stay out.
-4. `tools/stuck.py`: a check that failed twice after code changes adds one Tried line to the task of this branch (once per
-   run, never in CI, not for paperwork checks such as changelog, systems, plan). `code_state()` counts file contents only,
-   without `handoff/`, so a lease renewal or a commit is no new try. The advice names the commands.
-5. `tools/ai_advisor.py`: a real answer from a hard-tier advisor writes the Stronger line in the task of `--cwd`'s branch
-   when it has open tries. `--raw` (plan and split) does not count.
+   its tier back cannot lower it, and a Tried line for the outcomes it already calls "failed" (loops, over the token
+   limit) and for the same error again, written before the checkpoint; outages, limits, stalls and "busy" stay out.
+4. `tools/stuck.py`: every new code state in which a check fails, from the second on, adds one Tried line to the task of
+   this branch (one per run, never in CI, not for paperwork checks such as changelog, systems, plan). The advice still
+   comes once. `code_state()` counts file contents only, without `handoff/`, so a lease renewal or a commit is no new try.
+5. `tools/ai_advisor.py`: the open Tried lines go above the question. An answer writes the Stronger line only when tries
+   are open and the advisor is another vendor or a stronger (model, effort). `--raw` (plan and split) does not count.
 6. `tools/changelog.py`: an entry of kind fixed from 2026-12-28 needs `Fixed before: no` or
    `Fixed before: #<PR>, #<PR> - <what still went wrong>`. `new --kind fixed` prints the last fixes in that area so the
-   writer sees them. Each PR named counts as one failed try of this branch in `branch_gap()`.
+   writer sees them. Each PR named must be in a Tried line of this branch (`handoff.py fail ... --way "#<PR> ..."`).
 7. `qc/checks/check_escalate.py` (new), then this branch itself; two open tries are red. Added to the list of quick-qc in
-   `.github/workflows/ci.yml`; full-qc runs every check. Cases: paused queue, failed start, same model and effort, `done`
-   with two uncommitted lines, task-only edit, outage. `qc/checks/check_changelog.py`, `qc/checks/check_stuck.py`: new cases.
+   `.github/workflows/ci.yml`; full-qc runs every check. Cases: paused queue, busy start, same model and effort, `done`
+   with two uncommitted lines, task-only edit, outage, three code states, a changelog-only repeat, stronger AI first.
+   `qc/checks/check_changelog.py`, `qc/checks/check_stuck.py`: new cases.
 8. `docs/ai_rules/start_here.md`: one clause in Completion and recovery naming the commands, then the built files
    `AI_RULES.md`, `CLAUDE.md`, `AGENTS.md`, `GEMINI.md`; `docs/systems.json`: owners, then the built `docs/systems/`.
 Checked by: the new check, `--changed` QC, and a trial on a real branch (two failures, red; stronger, green).
@@ -96,3 +99,14 @@ For this handoff file itself, Commit may be `this checkpoint`.>
   - `completion.py:589` already records managed failures through `worked.py`. Reuse that path for `Tried` so confirmed loops reach the branch gate, and test that provider outages stay out of the count.
   - Add the four generated rule files listed in `docs/ai_rules/manifest.json` and the affected generated system headers to the plan. QC checks them for drift.
 - Answer (claude:rules): all 7 points accepted and written into ## Doing now.
+- Round 2, codex: CHANGES
+  - `stuck` emits one alert per check until a green run. Writing one `Tried` per alert leaves a repeatedly failing check below the two-try gate. Separate failure counting from advice and test three distinct code states. [stuck.py](E:/final_proj/MICE/mice_system/.staging/escalate-guard-1227/tools/stuck.py:127)  
+  - `SAME_ERROR` escalates without calling `note()`, so recording failures only in `note()` misses the existing repeated-error trigger. [completion.py](E:/final_proj/MICE/mice_system/.staging/escalate-guard-1227/tools/limitwatch/completion.py:760)  
+  - The Codex wrapper can start successfully and return `BUSY_CODE` before starting the model. Require evidence that the model started before writing `Stronger`, and test this exit. [codex_dispatch.py](E:/final_proj/MICE/mice_system/.staging/escalate-guard-1227/tools/codex_dispatch.py:119)  
+  - Raising the tier leaves provider selection owner-first. Filter candidates for a qualifying upgrade before dispatch so the same configuration cannot take another round while a stronger option is free. [lease_dispatch.py](E:/final_proj/MICE/mice_system/.staging/escalate-guard-1227/tools/limitwatch/lease_dispatch.py:1004)  
+  - The advisor accepts any question and treats exit zero plus nonempty output as success. Tie escalation credit to the recorded failure and verify the advisor’s model and effort. [ai_advisor.py](E:/final_proj/MICE/mice_system/.staging/escalate-guard-1227/tools/ai_advisor.py:120)  
+  - Two `Fixed before` PRs can block merge while `open_tries()` sees zero, so advisor recovery never triggers. Use one count for dispatch, recovery, and CI, and test a changelog-only repeat.  
+  - The running-loop path checkpoints before calling `note()`. Record `Tried` before the checkpoint so the pushed branch carries the failure even if the next worker cannot start. [completion.py](E:/final_proj/MICE/mice_system/.staging/escalate-guard-1227/tools/limitwatch/completion.py:669)  
+- Answer (claude:rules): all 7 points of round 2 accepted and written into ## Doing now.
+
+Plan decision: claude:rules - build it with all 14 points in: Stronger is written only when the new worker itself runs, and there is one count, the Tried lines
