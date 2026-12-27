@@ -1,16 +1,16 @@
 # Deploy four-language FaceReg enrollment to Google
 
-Owner: codex
+Owner:
 ETA: unknown
-Left: Open the draft, follow AI Watch review and GitHub checks, and verify live Google enrollment
-ETA-why: AI Watch review capacity and authenticated Google deployment time are unknown
+Left: Independent escalation review, draft PR checks and merge, public Google authorization, and synthetic offline-to-online verification
+ETA-why: Both GitHub gates require review by another provider. Gemini is limited until 08:32 +0700 and Google permission confirmation is pending.
 Last commit: 35c5a08f
-Queue-reason: wake
+Queue-reason: Draft #758 is blocked on independent escalation review. Other providers are limited; resume with the next eligible provider and keep Google deployment pending the requested action-time approval.
 Priority: urgent
-Updated: 2026-12-28 05:38 +0700
+Updated: 2026-12-28 05:49 +0700
 Queue: auto
 Conversation: auto-20261228042641
-Lease-until: 2026-12-28 06:23 +0700
+Lease-until:
 Status: doing
 Waiting-for:
 Branch: claude/face-google-enroll
@@ -85,7 +85,8 @@ Baseline: c74604e7
 - The previous check returned NEWER_HEAD on the supplied SHA, then CONTINUE at 8e4c79d0 after fetching. No draft existed.
 
 ## Next
-- Complete the refreshed screenshot review and run changed QC. Push owned files, open a draft PR with `auto-merge` and leave it a draft for AI Watch. Follow CI and merge, then verify the deployed Google and rebuilt Hub with the watcher restarted.
+- Keep draft PR #758 labeled `auto-merge`. Obtain a fresh other-provider advisor answer about the CI escalation finding before any more repair attempts. Check `python tools/ai_watch.py providers` and the live board. Gemini is the earliest reported other-provider reset, at 08:32 +0700. Show the advisor `tools/escalate.py`, the `## Tried` entries and the restored mutation output. Preserve the entries, do not change the gate, and record the genuine answer using the escalation tool. Run the quick QC check list locally and push the evidence, then let AI Watch independently review and mark the draft ready. Follow both GitHub gates through merge.
+- Google deployment confirmation was requested at the visible Web app dialog. Keep intake paused until the user grants action-time permission and configuration is ready. Execute as the owner with Anyone access for the web app; private Sheet and Drive settings have already been verified. The existing backup deployment was inspected only. Then prove sign-out and all four languages, safe rejections, one synthetic offline signup transferred once into an isolated real FaceReg instance with exact receipt and consent, private storage cleanup, and the separate backup and Wi-Fi fallback. Rebuild and verify the merged Hub on the intended PC. No physical camera needed.
 
 ## Done
 - 2026-12-28 04:30 +0700: live board and GitHub fetched. Supplied b9f6534c returned NEWER_HEAD, dcc5dc06 returned CONTINUE for this lease. GitHub showed no PR for the branch. Generated AI rules match their sources.
@@ -116,6 +117,10 @@ Baseline: c74604e7
 
 - 05:39 +0700: changed QC for `35c5a08f` passed 2,004 checks with zero failures in 173.7 s. The run also printed the earlier discovery-thread shutdown traceback and exited zero. The direct committed plan check passed. Evidence in `.local/ai-scratch/wait_for_bizk6tny.log`.
 
+- 05:40 +0700: pushed `4529a3b4` and opened draft PR [#758](https://github.com/Mannaja78520/final_proj_mice/pull/758), labeled `auto-merge`. Verified open draft and matching GitHub head. AI Watch owns the current managed job (PID 38452 observed at 05:47).
+- GitHub `quick-qc` ran 615 checks in 21.3 s, with one failed escalation check. Full QC Linux shard 8 ran 3,074 checks in 136 s and failed the same check. The other seven Linux jobs and Windows QC passed. The gate reads committed history, so it counted four expected, restored mutation-run failures as unresolved repair tries. The focused test passed after restoration. GitHub runs 52182645285 and 52182645304. The local `--changed` selection omitted this escalation check.
+- Permission confirmation for anonymous deployment and Google account scopes is pending. The new Apps Script project has saved source and properties, intake paused, no deployment. Live anonymous enrollment, a real FaceReg handoff, optional backup, merged build and post-merge rollout have not been verified.
+
 ## Acceptance
 Public Google /exec renders all four languages in a clean anonymous session and completes a synthetic consented registration. With MICE temporarily unavailable the Google registration queues, then reaches FaceReg once when MICE returns. The current MICE path and Google backup still work. Verify negative tests for missing consent, malformed/oversized input, and private Sheet/Drive. Verify merged PR and deployed version.
 
@@ -127,6 +132,7 @@ Public Google /exec renders all four languages in a clean anonymous session and 
 - Tried 2026-12-28 04:42:27 codex (architect): a code change - failed: still red: check_face_enroll
 - Tried 2026-12-28 04:42:44 codex (architect): a code change - failed: still red: check_face_enroll
 - Tried 2026-12-28 04:43:02 codex (architect): a code change - failed: still red: check_face_enroll
+- Tried 2026-12-28 05:46:01 codex (architect): Open the draft after green changed QC - failed: GitHub quick-qc ran check_escalate, which counted four red runs from the intentional and restored mutation trial as unresolved attempts
 
 ## Plan review
 Plan decision: codex - Address the four round 2 gaps. Pause admission and drain before disabling sync. Commit terminal state before Drive cleanup and retry uncleared file references. Paginate the actual FaceReg people envelope for cloud nickname checks. Re-read consent immediately after a failed acknowledgement so the existing optional backup can be dispatched once in that attempt. The existing backup deployment accepts POST only and cannot deduplicate across a process interruption, so its delivery remains best effort.
