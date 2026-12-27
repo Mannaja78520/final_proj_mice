@@ -54,6 +54,9 @@ Baseline: ecbd0bda
 - Fast motion (idea of the user, 2026-12-27): 640x480, 14:30-14:33, 97 bad of 2508. Motion = mean grey difference between the two frames before. Still (under 0.5): 61/1777 = 3.4%. Moving (1.0 and up): 32/571 = 5.6%. Bars come on a still scene too, so motion is not needed; a planned test with strong motion is still to do.
 - The camera sends video over an isochronous USB endpoint (0x81, up to 3 x 980 bytes each 125 us). That kind of transfer has no retry, so one damaged packet is lost for good. That fits 0.3-2.5 KB per tear, but does not say what damages it.
 - Lower contrast (8 against 32) and sharpness (0 against 3): 0/580 against 0/696, and 0/408 against 2/408. No conclusion, the fault was weak then.
+- 2026-12-27 14:39-14:45 guided test: waving 5.8% bad, still 6.8%, phone far 5.8%, phone near 3.1%. Motion and the phone are not the trigger. Screen test (tog.py) was invalid, do it again.
+- The Windows USB and camera driver files were replaced 2026-12-09 06:37; oldest record of bars is 2026-12-24. Driver is a suspect (idea of the user), not proven. Test that decides: same camera under Linux from a USB stick. Do not remove a Windows update without the user.
+- The camera stays closed until the user has recorded a clip in the Windows Camera app and says so. Then run clip.py on it, and compare both paths with the same measure.
 
 ## Done
 - Mender written; 20 s recording: 80 bad pictures of 600 before, 1 after, 14.9 ms per picture (two streams are mended).
