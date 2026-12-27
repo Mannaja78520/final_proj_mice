@@ -63,9 +63,14 @@ For this handoff file itself, Commit may be `this checkpoint`.>
 - 12 conditions x 12 files made, measured; 48 read back by speech to text.
 
 ## Next
-1. Merge PR 746, then pull main on the laptop so the Hub uses the new helper code.
-2. Laptop only (not in git), done 2026-12-27: clip B in `.local/tts_omni/`, new texts in `config/voice_profiles/current` and `default`; the old files are in `.local/voice_backup_1227/`.
-3. Found, not done: face greetings go to `/say` without `agree`, so a female voice says ครับ there.
+Paused 2026-12-27 15:50 because the owner restarts the laptop into Ubuntu.
+1. PR 746 has auto-merge: GitHub full QC decides. If it is green and does not merge: `gh workflow run auto-merge.yml`.
+2. After the merge pull main on the laptop (`git pull --ff-only`, only if safe) so the Hub uses the new helper code, then ask one question through the Hub.
+3. Own small PR for the face greetings: the new wording is `apps/faces/rules.json` in commit ccec2c53. Face greetings also go to `/say` without `agree`, so a female voice says ครับ there.
+4. Laptop only (not in git), done: clip B in `.local/tts_omni/`, new texts in `config/voice_profiles/current` and `default`; old files in `.local/voice_backup_1227/`.
+5. Open for the owner: which welcome line (1 to 3).
+
+Local QC after merging main: no whole `--changed` run was green. Different checks ran out of memory each time (MemoryError, OpenBLAS); each failed check passed when run again apart from that run. What used the memory is not proven.
 
 ## Blocked
 - Nothing.
