@@ -309,6 +309,10 @@ def _manner_fixes(t, brain, svc):
     t.eq({w for w in ends if w.endswith("ค่ะ")}, {"สวัสดีค่ะ", "ไว้เจอกันใหม่ค่ะ"},
          "in the greetings only plain statements end in ค่ะ; every question and นะ ends in คะ")
     t.ok(sum(w.endswith("หรอคะ") for w in ends) >= 4, "and several of them ask หรอคะ", ends)
+    woman = next(k for k, p in brain.people()["people"].items() if p["gender"] == "female")
+    t.eq(brain.agree_text("กลับมาอีกแล้วหรอครับ คุณไหม คิดถึงกันใช่ไหมครับ", "th", "person:" + woman, person="ไหม"),
+         "กลับมาอีกแล้วหรอคะ คุณไหม คิดถึงกันใช่ไหมคะ",
+         "a guest named ไหม does not turn ใช่ไหมครับ into ใช่ไหมค่ะ")
     t.eq(svc.one_particle("สอบถามที่จุดประชาสัมพันธ์ครับค่ะ", "ค่ะ", svc.DEF_PARTICLES, words),
          "สอบถามที่จุดประชาสัมพันธ์ค่ะ", "two particles in a row become one ending")
     t.eq(svc.one_particle("คะแนนดีครับ", "ค่ะ", svc.DEF_PARTICLES, words), "คะแนนดีค่ะ",

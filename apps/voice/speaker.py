@@ -1040,7 +1040,22 @@ class Speaker:
         names = "|".join(re.escape(n) for n in str(person).split(", ") if n)
         if not names:
             return fix(text)
-        return "".join(p if i % 2 else fix(p) for i, p in enumerate(re.split("(%s)" % names, text)))
+        parts = re.split("(%s)" % names, text)
+        out = []
+        keep, asks, tells = w.get("particle") or "", self.ask_words(), self.tell_words()
+        for i, p in enumerate(parts):
+            if i % 2:
+                out.append(p)
+                continue
+            q = fix(p)
+            # If a guest name splits right before ครับ (e.g. name "ไหม" inside "ใช่ไหมครับ"),
+            # still check the question word just before the particle.
+            if i and keep == "ค่ะ" and q.startswith("ค่ะ"):
+                before = "".join(out[-2:])
+                if any(before.endswith(aw) for aw in asks) and not any(before.endswith(tw) for tw in tells):
+                    q = "คะ" + q[len("ค่ะ"):]
+            out.append(q)
+        return "".join(out)
 
     def manner_saved(self, text, lang):
         """A saved Thai answer in the manner's own ending and self-word, ONLY

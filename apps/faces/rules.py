@@ -258,11 +258,15 @@ class Greeter:
         self.error = why
         picked = []
         with self.lock:
+            prev_line = self.last_line
             greeting, said = decide(
                 event, rules, self.memory, now,
                 lambda lines: picked.append(self._choose(lines, remember=False)) or picked[-1],
             )
             if greeting:
+                if picked:
+                    # Reserve while this call is in flight so a concurrent guest picks a different line.
+                    self.last_line = picked[0]
                 key = str(event.get("id") or event.get("who") or "")
                 known = bool(event.get("known") and event.get("who"))
                 slot = ("people", key) if known else ("cameras", str(event.get("camera")))
@@ -275,16 +279,17 @@ class Greeter:
         state, why = self.post(greeting)
         with self.lock:
             if state == "queued":
-                if picked:
-                    self.last_line = picked[0]
                 if known:
                     self.memory["today"][key] = datetime.fromtimestamp(now).date().isoformat()
-            elif self.memory[slot[0]].get(slot[1]) == now:
-                # Not said (rig busy, hub down): they may be greeted next time.
-                if before is None:
-                    self.memory[slot[0]].pop(slot[1], None)
-                else:
-                    self.memory[slot[0]][slot[1]] = before
+            else:
+                if picked and self.last_line == picked[0]:
+                    self.last_line = prev_line
+                if self.memory[slot[0]].get(slot[1]) == now:
+                    # Not said (rig busy, hub down): they may be greeted next time.
+                    if before is None:
+                        self.memory[slot[0]].pop(slot[1], None)
+                    else:
+                        self.memory[slot[0]][slot[1]] = before
         return self._log(event, "said" if state == "queued" else state,
                          why or said, greeting.get("text"))
 

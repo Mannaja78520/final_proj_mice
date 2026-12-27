@@ -2,9 +2,9 @@
 
 <!-- header lines are written by the program (new / claim / renew / sync); add no other line or field here -->
 Owner: gemini
-ETA: 2026-12-27 19:25
-Left: web look, experiment record, changelog, changed QC, PR auto-merge and merge
-ETA-why: Code/texts/Help/tests already committed in 6faa5bfb; remaining work is verification, record, changelog and PR merge
+ETA: 2026-12-27 19:40
+Left: Codex plan review round 2, push, PR creation with auto-merge, CI and merge
+ETA-why: All 4 round-1 review findings fixed and committed; waiting for round-2 plan review and GitHub CI
 Queue-reason: waiting for provider capacity
 Queue: auto
 Tier: normal
@@ -13,9 +13,9 @@ Conversation: auto-20261227185525
 Lease-until: 2026-12-27 19:51 +0700
 Status: doing
 Waiting-for:
-Updated: 2026-12-27 19:20 +0700
+Updated: 2026-12-27 19:24 +0700
 Branch: claude/greet-kha-lines-1227
-Last commit: 93882d4c
+Last commit: 3931257b
 Plan: -
 
 ## Goal
@@ -53,7 +53,7 @@ Baseline: 08ba37cf
 | `apps/faces/help/ja.html` | - | modified | not run | 6faa5bfb |
 | `apps/faces/help/th.html` | - | modified | not run | 6faa5bfb |
 | `apps/faces/help/zh.html` | - | modified | not run | 6faa5bfb |
-| `apps/faces/index.html` | - | modified | not run | uncommitted |
+| `apps/faces/index.html` | - | modified | not run | 3931257b |
 | `apps/faces/lang/en.json` | - | modified | not run | 6faa5bfb |
 | `apps/faces/lang/ja.json` | - | modified | not run | 6faa5bfb |
 | `apps/faces/lang/th.json` | - | modified | not run | 6faa5bfb |
@@ -61,11 +61,11 @@ Baseline: 08ba37cf
 | `apps/faces/rules.json` | - | modified | not run | 6faa5bfb |
 | `apps/faces/rules.py` | - | modified | not run | uncommitted |
 | `apps/voice/answerer.py` | - | modified | not run | 6faa5bfb |
-| `apps/voice/speaker.py` | - | modified | not run | 6faa5bfb |
-| `config/voice.json` | - | modified | not run | uncommitted |
+| `apps/voice/speaker.py` | - | modified | not run | uncommitted |
+| `config/voice.json` | - | modified | not run | 3931257b |
 | `docs/CHANGELOG.md` | - | modified | not run | d55dd48b |
 | `docs/changelog/entries/2026-12-27-greet-kha-1227.md` | - | added | not run | 93882d4c |
-| `docs/changelog/looks/greet-kha-lines-1227.json` | - | added | not run | uncommitted |
+| `docs/changelog/looks/greet-kha-lines-1227.json` | - | added | not run | 3931257b |
 | `docs/experiments/experiment-records.md` | - | modified | not run | d55dd48b |
 | `docs/friend/reconize_help_package/help/en.html` | - | modified | not run | d55dd48b |
 | `docs/friend/reconize_help_package/help/ja.html` | - | modified | not run | d55dd48b |
@@ -89,12 +89,14 @@ For this handoff file itself, Commit may be `this checkpoint`.>
 - Raw data on this PC only: `.local/voice_samples/wording-1227/real/kha/` (`lines_heard.json`, `lines2_heard.json`, `lines.json`).
 
 ## Done
-- `check_faces_greet` (35 ok, 0 failed) and `check_voice_intents` (71 ok, 0 failed): QC PASS 106/106 (82.4s).
+- `check_faces_greet` (38 ok, 0 failed, incl. busy-skip and concurrent-arrival regressions), `check_voice_intents` (74 ok, 0 failed, incl. `มีอยู่บ้างค่ะ`, `วันนี้เป็นยังไงบ้างคะ`, guest named `ไหม`), `check_voice_people` (70 ok, 0 failed): QC PASS 182/182 (39.8s).
+- `check_changelog` (16/0), `check_app_help` (195/0), `check_translate` (18/0), `check_web_look` (65/0), `check_web_skills` (17/0), `check_systems` (20/0).
 - `web_look.py shoot` captured 10 screenshots (5 changed HTML files verified loaded, 0 machine errors).
-- `web_look.py review --author gemini` (Codex) returned 7 findings (4 proxy Help image-base findings + 3 pre-existing outside this change); all 7 answered in `docs/changelog/looks/greet-kha-lines-1227.json`.
+- `web_look.py review --author gemini` (Codex) round 1 + round 2: same 7 findings (4 proxy Help image-base findings + 3 pre-existing outside this change); all 7 answered in `docs/changelog/looks/greet-kha-lines-1227.json`.
 - `agent-browser` verified `/app/faces/` tab #4 at 1280px and 390px (normal and worst-case long Thai/email lines): `scrollW == innerW`, `cls: 0`, `clipped: 0`, 0 errors.
+- Codex `plan_gate.py review`: round 1 (4 findings) and round 2 (2 findings) all fixed and covered by tests.
 - Recorded raw audio trial numbers in `docs/experiments/experiment-records.md`.
-- Added changelog entry `docs/changelog/entries/2026-12-27-greet-kha-1227.md` and rebuilt `docs/CHANGELOG.md` (`changelog ok`).
+- Added changelog entry `docs/changelog/entries/2026-12-27-greet-kha-1227.md` (`Late plan:` noted) and rebuilt `docs/CHANGELOG.md` (`changelog ok`).
 - PR 753 (earlier docs) merged 2026-12-27.
 
 ## Next
@@ -111,3 +113,6 @@ For this handoff file itself, Commit may be `this checkpoint`.>
   - The watcher saves live settings into the same `rules.json` this release changes. Before fast-forwarding, compare the live file with the old defaults and preserve the greeting switch, camera roles, and custom wording. `apps/faces/service.py:1008`
   - The shared Voice rule changes the statement `มีอยู่บ้างครับ` to `มีอยู่บ้างคะ` because `บ้าง` is treated as a question marker. Add a statement regression and assert the exact output of each shipped greeting. `config/voice.json:125`, `apps/voice/speaker.py:78`, `qc/checks/check_voice_intents.py:303`
   - A busy skip still advances `last_line`. With two choices, the rig can queue A, skip B, then queue A again. Add a queued → skipped → queued regression. `apps/faces/rules.py:247–279`
+- Round 2, codex: CHANGES
+  - A guest named `ไหม` can hear `คิดถึงกันใช่ไหมค่ะ` in the shipped return greeting. `agree_text` splits at every occurrence of the name, so the question marker gets separated from `ครับ`. Add an exact-output test through `agree_text` with the guest name filled in. [speaker.py](/E:/final_proj/MICE/mice_system/.staging/greet-kha-1227/apps/voice/speaker.py:1036)
+  - Two guests arriving together in queue mode can get the same greeting. Both threads can choose before either hub response updates `last_line`. Add a test that holds the first response while a second guest arrives, and coordinate selection across pending requests. [rules.py](/E:/final_proj/MICE/mice_system/.staging/greet-kha-1227/apps/faces/rules.py:259)

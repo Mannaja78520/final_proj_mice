@@ -142,6 +142,23 @@ def run(t):
         gr.consider(ev("Bob", "P2"), now + 1)
         gr.consider(ev("Cid", "P3"), now + 2)
         t.ok(sent[0] != sent[2], "a skipped busy greeting does not let the next queued greeting repeat", sent)
+        # Concurrent arrivals while the first post is in flight get different lines.
+        held, release, both = threading.Event(), threading.Event(), []
+        def hold_post(g):
+            both.append(g["text"])
+            if len(both) == 1:
+                held.set()
+                release.wait(5)
+            return "queued", "test"
+        gc = R.Greeter(rules_path=rp, post=hold_post)
+        t1 = threading.Thread(target=lambda: gc.consider(ev("Ann", "P1"), now))
+        t1.start()
+        t.ok(held.wait(5), "first concurrent greeting reached post")
+        gc.consider(ev("Bob", "P2"), now + 1)
+        release.set()
+        t1.join(5)
+        t.ok(len(both) == 2 and both[0] != both[1],
+             "two guests arriving together in queue mode get different lines", both)
 
     # ---- cooldown per person, across cameras ---------------------------
     m = mem()
