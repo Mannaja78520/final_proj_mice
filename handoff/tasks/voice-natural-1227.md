@@ -1,14 +1,14 @@
 # Find why the nong voice sounds unnatural and give samples
 
 <!-- header lines are written by the program (new / claim / renew / sync); add no other line or field here -->
-Owner:
-ETA: 2026-12-27 13:45-14:30
+Owner: claude
+ETA: 2026-12-27 14:40-15:30
 Kind: project
-Conversation:
-Lease-until:
+Conversation: 133a4de0
+Lease-until: 2026-12-27 15:04 +0700
 Status: doing
 Waiting-for:
-Updated: 2026-12-27 13:26 +0700
+Updated: 2026-12-27 14:19 +0700
 Branch: claude/voice-natural-1227
 Last commit: c8da2760
 Plan: -
