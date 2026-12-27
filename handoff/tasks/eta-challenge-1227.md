@@ -98,8 +98,18 @@ Baseline: 1dc0cabf
   - the moment between start and saving the process id: every AI Watch job has it, it is milliseconds, the challenger only
     reads, and the next pass waits 20 minutes before a second try.
 
+- Code review 2, codex on 3a30aef2: CHANGES, nine points (two repeat what was argued above: own queue, start moment).
+- `--changed` QC on 3a30aef2: 2558 passed, 1 failed: this plan needs a second review round (`plan_gate.py review`).
+
 ## Next
-1. Related checks, code review by another vendor, `--changed` QC, PR, merge, then the real round.
+Paused 2026-12-27 15:35, the laptop restarts into Ubuntu. Nothing of review 2 is in the code yet. No PR yet.
+1. `late_challenge.py`: read the task file again after the brief is built, right before the start; skip a ready open PR
+   (`d._open_prs`, not `pr_needs_repair`); own handle and log name `@late/<task>` (`demo@late` is a valid task name).
+2. `watcher.py` `has_active_work()`: a running challenge counts, so it is ended before AI Watch stops itself.
+3. `answer_for()`: once the current time passed, only an answer about exactly that time.
+4. `review_gate.py` `_reviewer()`: the challenge must not exclude `<task>-review` from the capacity count.
+5. `check_handoff_live.py`: test the rendered LATE line with a stale answer; a test for each point above, switched off once.
+6. `python tools/plan_gate.py review eta-challenge-1227`, `--changed` QC, PR, merge, then the real round.
 
 ## Blocked
 - nothing
