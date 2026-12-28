@@ -35,9 +35,8 @@ Ship an editable small English research notice on the Photobooth APOE Start scre
 ## File status
 | File | Change | State | Verification | Commit |
 | --- | --- | --- | --- | --- |
-| handoff/tasks/photobooth-apoe-start-attention.md | Managed task record | pending | not run | uncommitted |
-| docs/system_integral.html | Plan state | pending | not run | uncommitted |
-| docs/system_integral_state.js | Generated plan state | pending | not run | uncommitted |
+| handoff/tasks/photobooth-apoe-start-attention.md | Managed task record + merged evidence | done | APOE PR #34 merged on `main` (`72a127e`) | this checkpoint |
+| Kittifirst/Photobooth-APOE (34 files, PR #34) | Start screen notice backend, migration 0027, shared UI, 4K zoom parity, PUT preserve, Admin Test clearance, tests, CODE_MAP, CHANGELOG, 4-lang Help | done | GitHub `quick-qc` GREEN + squash-merged to `main`; local ruff, mypy, lint-imports (18/18), 299 unit + 9 notice integration tests, tsc, eslint, vitest, build, real-browser Chrome fake-camera E2E + 5 screenshots | `72a127e` (branch head `aebd5b8`) |
 
 ## Facts found
 - Actual target is the Kittifirst/Photobooth-APOE repo. The main checkout has unrelated edits. Fetched origin/main was fabf51e. No open APOE PRs at discovery.
@@ -45,7 +44,7 @@ Ship an editable small English research notice on the Photobooth APOE Start scre
 - MICE photobooth-apoe-guest-1203 concerns Hub integration and is separate.
 
 ## Next
-Start managed work from fresh remote refs and enumerate owned paths for the APOE implementation. Reconcile with merged APOE PR and report what was tested.
+Done. Merged in [Kittifirst/Photobooth-APOE#34](https://github.com/Kittifirst/Photobooth-APOE/pull/34) (`main` @ `72a127e`). Downstream task `main-app-loading-recovery` is now unblocked.
 
 ## Blocked
 Nothing discovered at intake. ETA unknown until existing profile and CI paths are checked.
