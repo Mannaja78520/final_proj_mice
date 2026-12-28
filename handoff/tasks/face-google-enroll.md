@@ -5,12 +5,12 @@ ETA: unknown
 Left: Eligible advisor, independent draft review, green CI and merge, Google authorization, and offline-to-FaceReg verification
 ETA-why: GitHub gates require an eligible escalation answer. First reported other-provider reset is Gemini at 08:33 +0700. Google deployment approval remains pending.
 Last commit: bc3da19b
-Queue-reason: repair_pr
+Queue-reason: resend
 Priority: urgent
-Updated: 2026-12-28 08:01 +0700
+Updated: 2026-12-28 08:19 +0700
 Queue: auto
-Conversation: auto-20261228080135
-Lease-until: 2026-12-28 08:46 +0700
+Conversation: auto-20261228081948
+Lease-until: 2026-12-28 09:04 +0700
 Status: doing
 Waiting-for:
 Branch: claude/face-google-enroll
@@ -27,7 +27,7 @@ Make the Google Apps Script web app the primary FaceReg enrollment page and reta
 - The public page may accept registrations. Keep Sheet and Drive records private, require explicit consent, limit/validate submissions and keep service secrets server-side. Keep actual FaceReg enrollment as the end-to-end acceptance criterion. Google must accept while MICE is offline and sync idempotently when it returns. Never expose the local service directly or claim synced before FaceReg acknowledges.
 
 ## Doing now
-- 2026-12-28 07:36 +0700, codex / auto-20261228072951: reconciled branch, lease, CI and prior mutation evidence using MICE verification and grilling. Architect tier remains appropriate because the queue receipt, watcher, Hub QR and fallback share one contract. Preserve the earlier reviews and use the escalation gate's advisor path before further repairs.
+- 2026-12-28 08:07 +0700, codex / auto-20261228080135: reconciled live CI, branch, lease and prior mutation evidence using MICE verification and grilling. Architect tier still fits the shared queue, watcher, Hub QR and fallback contract. Hold this worker through the reported 08:33 +0700 Gemini reset to avoid another claim and unchanged CI run. Verify capacity before requesting advice through the existing gate.
 - PR acceptance requires a genuine escalation answer, independent AI Watch review, and green GitHub gates. Rollout acceptance requires explicit Google authorization and one isolated, synthetic offline signup that reaches real FaceReg once with consent, then a merged Hub build and verified fallback. The public intake stays paused until approval.
 
 ## File status
@@ -64,7 +64,7 @@ Baseline: c74604e7
 | `docs/system_integral_state.js` | Generated plan state for the same handoff | modified | plan.py handoff and changed QC passed | 2ca6c660 |
 | `docs/systems/app-faces.md` | Generated system header with new files | modified | check_systems green | e876bc49 |
 | `docs/systems/qc.md` | Generated QC system header | modified | check_systems green | e876bc49 |
-| `handoff/tasks/face-google-enroll.md` | Record CI at `bc3da19b` and advisor capacity dependency | modified | changed QC 2,004/2,004; GitHub failure logs verified | this checkpoint |
+| `handoff/tasks/face-google-enroll.md` | Record CI at `c5a50a0c` and advisor capacity dependency | modified | GitHub failure logs verified | uncommitted |
 | `main_python/hub_api_faces.py` | Primary Google link + localUrl fallback on `/api/faces/enroll/link` | modified | check_face_enroll + check_faces_sight_log | e876bc49 |
 | `promt.md` | Pre-existing local edit, excluded from checkpoint | modified | not run | uncommitted |
 | `qc/checks/check_face_enroll.py` | Node V8 Apps Script intake, negative tests, lease/fault recovery | modified | check_face_enroll + sabotage 3/3 | 5e9c18c9 |
@@ -83,6 +83,7 @@ Baseline: c74604e7
 - Google deployment confirmation was requested at the visible Web app dialog. Keep intake paused until the user grants action-time permission and configuration is ready. Execute as the owner with Anyone access for the web app; private Sheet and Drive settings have already been verified. The existing backup deployment was inspected only. Then prove sign-out and all four languages, safe rejections, one synthetic offline signup transferred once into an isolated real FaceReg instance with exact receipt and consent, private storage cleanup, and the separate backup and Wi-Fi fallback. Rebuild and verify the merged Hub on the intended PC. No physical camera needed.
 
 ## Done
+- 08:07 +0700: required check returned `NEWER_HEAD`; fetched main and branch, then `CONTINUE` at `c5a50a0c`. AI Watch PID 680 owns this process. Quick QC ran 614 passed / 1 failed in 20.0 s (52199329461). Full Linux 8 ran 3,073 passed / 1 failed in 122.7 s (52199329458). Both failed only `check_escalate`. The seven other Linux shards and Windows passed. Confirmed the saved mutation run caught 5/5 and restored cleanly. Draft #758 still carries `auto-merge`. No product edits or rollout actions.
 - 07:59 +0700: fetched both branches. Requested lease check returned `NEWER_HEAD`, then `CONTINUE` at `bc3da19b`. AI Watch owned this process. Quick QC ran 614 passed / 1 failed in 23.1 s (52197669489). Full Linux 8 ran 3,073 passed / 1 failed in 148.0 s (52197669472). Seven other Linux shards and Windows passed. Both failures were the existing five open escalation records. Changed QC passed 2,004/2,004 in 178.6 s with the known discovery shutdown traceback (exit 0, `.local/ai-scratch/wait_for_gweg3zp2.log`). All switches are on. Gemini 5h and both Claude weekly quotas are 0%. No product edits or rollout actions.
 - Changed QC passed 2,004/2,004 in 182.1 s. The discovery thread again printed `cannot schedule new futures after interpreter shutdown`; the suite exited zero. Evidence: `.local/ai-scratch/wait_for_zf6qg624.log`. The CI-only escalation gate remains red.
 - 07:35 +0700 on `d14bfda4`: GitHub quick QC ran 614 passed / 1 failed in 21.3 s (52195477748). Full QC Linux 8 ran 3,073 passed / 1 failed in 117.9 s (52195478252); the failure in both was the same five open escalation records. No new handoff length failure. Draft and label verified; GitHub returned no reviews. Claude and Claude AGY also have 0% weekly quota. No source changes or deployment actions in this pass.
