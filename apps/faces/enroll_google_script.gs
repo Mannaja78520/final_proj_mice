@@ -6,7 +6,8 @@
 var SIGNUP_TAB = 'FaceEnrollQueue';
 var SIGNUP_HEADER = ['Receipt', 'Received', 'Request', 'Drive file', 'State', 'Claim', 'Until', 'Result'];
 var SIGNUP_MAX_BYTES = 1024 * 1024;
-var SIGNUP_LIMITS = { pending: 200, daily: 500, leaseMs: 120000 };
+var SIGNUP_LIMITS = { pending: 200, daily: 500, leaseMs: 120000, stagingMs: 600000, photoSide: 960 };
+var SIGNUP_FILE_FIELDS = 'ownedByMe,driveId,shared,trashed,parents,mimeType,sha256Checksum';
 var SIGNUP_RECEIPT = /^r[a-f0-9]{32}$/;
 var SIGNUP_CLAIM = /^l[a-f0-9]{32}$/;
 var SIGNUP_ALIAS = /^[\p{L}\p{N}_\-\u0E00-\u0E7F\u3040-\u30FF\u4E00-\u9FFF ]{1,40}$/u;
@@ -33,6 +34,29 @@ function sameSecret_(provided, expected) {
   return diff === 0;
 }
 
+function driveRead_(id, path, allowMissing) {
+  var reply = UrlFetchApp.fetch('https://www.googleapis.com/drive/v3/files/' + encodeURIComponent(id) + path, {
+    headers: { Authorization: 'Bearer ' + ScriptApp.getOAuthToken() }, muteHttpExceptions: true
+  });
+  var code = reply.getResponseCode();
+  if (code === 404 && allowMissing) return null;
+  if (code !== 200) throw new Error('FaceReg Drive lookup failed (' + code + ')');
+  return JSON.parse(reply.getContentText());
+}
+
+function driveInfo_(id, allowMissing) {
+  return driveRead_(id, '?fields=' + SIGNUP_FILE_FIELDS, allowMissing);
+}
+
+function requirePrivateDrive_(id, info) {
+  if (!info.ownedByMe || info.driveId || info.shared !== false) throw new Error('FaceReg storage needs one owner');
+  var acl = driveRead_(id, '/permissions?fields=nextPageToken,permissions(type,role)');
+  var list = acl.permissions;
+  if (acl.nextPageToken || !list || list.length !== 1 || list[0].type !== 'user' || list[0].role !== 'owner') {
+    throw new Error('FaceReg storage needs one owner');
+  }
+}
+
 function signupStore_(createIfMissing) {
   var props = PropertiesService.getScriptProperties();
   var sheetId = props.getProperty('SHEET_ID');
@@ -40,11 +64,12 @@ function signupStore_(createIfMissing) {
   if (!sheetId || !folderId || (props.getProperty('SYNC_SECRET') || '').length < 32) {
     throw new Error('FaceReg queue is not configured');
   }
-  var folder = DriveApp.getFolderById(folderId);
-  if (folder.getSharingAccess() !== DriveApp.Access.PRIVATE
-      || DriveApp.getFileById(sheetId).getSharingAccess() !== DriveApp.Access.PRIVATE) {
-    throw new Error('FaceReg queue storage must be private');
-  }
+  var folder = driveInfo_(folderId);
+  var book = driveInfo_(sheetId);
+  if (folder.trashed || folder.mimeType !== 'application/vnd.google-apps.folder'
+      || book.trashed || book.mimeType !== 'application/vnd.google-apps.spreadsheet') throw new Error('Invalid FaceReg storage');
+  requirePrivateDrive_(folderId, folder);
+  requirePrivateDrive_(sheetId, book);
   var ss = SpreadsheetApp.openById(sheetId);
   var sheet = ss.getSheetByName(SIGNUP_TAB);
   if (!sheet && createIfMissing) {
@@ -56,7 +81,7 @@ function signupStore_(createIfMissing) {
     sheet.appendRow(SIGNUP_HEADER);
     sheet.setFrozenRows(1);
   }
-  return { sheet: sheet, folder: folder };
+  return { sheet: sheet, folderId: folderId };
 }
 
 function signupLocked_(work) {
@@ -76,8 +101,58 @@ function signupLocked_(work) {
 
 function signupPublicResult_(row) {
   if (row[4] === 'synced') return { status: 'synced', alias: JSON.parse(row[7]) };
-  if (row[4] === 'queued') return { status: 'queued' };
+  if (row[4] === 'staging') return { status: 'pendingCheck' };
   return { status: row[4] };
+}
+
+// Walk JPEG segments and scan boundaries before Drive accepts any photo.
+// FaceReg still decodes the pixels and checks the face when it comes online.
+function jpegStructure_(bytes) {
+  var size = bytes.length;
+  var at = 2;
+  var components = 0;
+  var quant = false, huffman = false, scanned = false;
+  function byte(i) { return bytes[i] & 255; }
+  function word(i) { return byte(i) * 256 + byte(i + 1); }
+  if (word(0) !== 0xffd8) return false;
+  while (at < size) {
+    if (byte(at++) !== 255) return false;
+    while (at < size && byte(at) === 255) at++;
+    var marker = byte(at++);
+    if (marker === 0xd9) return scanned && at === size;
+    if (at + 2 > size) return false;
+    var length = word(at);
+    var end = at + length;
+    if (length < 2 || end > size) return false;
+    if (marker === 0xc0 || marker === 0xc2) {
+      if (components || length < 8 || byte(at + 2) !== 8) return false;
+      var h = word(at + 3), w = word(at + 5);
+      components = byte(at + 7);
+      if (w < 1 || h < 1 || Math.max(w, h) > SIGNUP_LIMITS.photoSide
+          || (components !== 1 && components !== 3) || length !== 8 + 3 * components) return false;
+    } else if (marker === 0xdb && length >= 67) {
+      quant = true;
+    } else if (marker === 0xc4 && length >= 20) {
+      huffman = true;
+    } else if (marker === 0xda) {
+      var count = byte(at + 2);
+      if (!quant || !huffman || count < 1 || count > components || length !== 6 + 2 * count) return false;
+      var dataStart = end;
+      // Skip byte stuffing and restart markers until the next real marker.
+      while (end < size) {
+        if (byte(end) !== 255) { end++; continue; }
+        var next = byte(end + 1);
+        if (end + 1 >= size || (next !== 0 && (next < 0xd0 || next > 0xd7))) break;
+        end += 2;
+      }
+      if (end === dataStart) return false;
+      scanned = true;
+    } else if (!((marker >= 0xe0 && marker <= 0xef) || marker === 0xfe || (marker === 0xdd && length === 4))) {
+      return false;
+    }
+    at = end;
+  }
+  return false;
 }
 
 function signupPhoto_(photo) {
@@ -87,10 +162,37 @@ function signupPhoto_(photo) {
   var raw = photo.slice(prefix.length);
   if (raw.length % 4 !== 0 || !/^[A-Za-z0-9+/]+={0,2}$/.test(raw)) return null;
   var bytes = Utilities.base64Decode(raw);
-  if (bytes.length < 256 || bytes.length > SIGNUP_MAX_BYTES
-      || (bytes[0] & 255) !== 255 || (bytes[1] & 255) !== 216 || (bytes[2] & 255) !== 255
-      || (bytes[bytes.length - 2] & 255) !== 255 || (bytes[bytes.length - 1] & 255) !== 217) return null;
-  return bytes;
+  return bytes.length >= 256 && bytes.length <= SIGNUP_MAX_BYTES && jpegStructure_(bytes) ? bytes : null;
+}
+
+function photoDigest_(bytes) {
+  return Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, bytes).map(function (b) {
+    return (b & 255).toString(16).padStart(2, '0');
+  }).join('');
+}
+
+function stagedInfo_(store, id) {
+  if (!id) return null;
+  var info = driveInfo_(id, true);
+  // This ID was allocated by this owner for this private My Drive folder.
+  // Other Drive failures throw, leaving the receipt intact for a retry.
+  if (!info || info.trashed) return null;
+  if (!info.ownedByMe || info.driveId || !info.parents || info.parents.length !== 1
+      || info.parents[0] !== store.folderId || info.mimeType !== 'image/jpeg') throw new Error('Unexpected FaceReg file');
+  return info;
+}
+
+function stagedPhoto_(store, id, digest) {
+  var info = stagedInfo_(store, id);
+  if (!info) return null;
+  requirePrivateDrive_(id, info);
+  if (digest && info.sha256Checksum !== digest) throw new Error('FaceReg photo has changed');
+  return info;
+}
+
+function queueStaged_(store, index) {
+  store.sheet.getRange(index + 2, 5, 1, 3).setValues([['queued', '', 0]]);
+  return { status: 'queued' };
 }
 
 function submitSignup(payload) {
@@ -102,30 +204,41 @@ function submitSignup(payload) {
   try {
     var bytes = signupPhoto_(payload.photo_b64);
     if (!bytes) return { status: 'photo' };
+    var request = { alias: alias, consent: true, party_mode: payload.party_mode,
+      group_size: payload.party_mode === 'group' ? 2 : 1, photoDigest: photoDigest_(bytes) };
+    var encoded = JSON.stringify(request);
     return signupLocked_(function (store, rows) {
-      var old = rows.find(function (row) { return row[0] === payload.receipt; });
-      if (old) return signupPublicResult_(old);
-      if (PropertiesService.getScriptProperties().getProperty('INTAKE_PAUSED') === 'true') {
-        return { status: 'busy' };
-      }
+      var paused = PropertiesService.getScriptProperties().getProperty('INTAKE_PAUSED') === 'true';
+      var index = rows.findIndex(function (row) { return row[0] === payload.receipt; });
+      var old = rows[index];
       var now = Date.now();
-      var pending = rows.filter(function (row) { return row[4] === 'queued'; }).length;
-      var today = rows.filter(function (row) { return now - (Number(row[1]) || 0) < 86400000; }).length;
-      if (pending >= SIGNUP_LIMITS.pending || today >= SIGNUP_LIMITS.daily) return { status: 'busy' };
-
-      // A lost Sheet write must not make a second Drive copy on retry.
-      var name = payload.receipt + '.jpg';
-      var candidates = store.folder.getFilesByName(name);
-      var file = candidates.hasNext() ? candidates.next()
-        : store.folder.createFile(Utilities.newBlob(bytes, 'image/jpeg', name));
-      if (file.getSharingAccess() !== DriveApp.Access.PRIVATE) {
-        try { file.setTrashed(true); } catch (_) {}
-        return { status: 'busy' };
+      var id;
+      if (old) {
+        if (['staging', 'queued'].indexOf(old[4]) !== -1 && JSON.parse(old[2]).photoDigest && old[2] !== encoded) {
+          return { status: 'pendingCheck' };
+        }
+        if (old[4] !== 'staging') return signupPublicResult_(old);
+        id = old[3];
+        if (stagedPhoto_(store, id, request.photoDigest)) return queueStaged_(store, index);
+        if (paused) return signupPublicResult_(old);
+      } else {
+        if (paused) return { status: 'busy' };
+        var pending = rows.filter(function (row) { return row[4] === 'queued' || row[4] === 'staging'; }).length;
+        var today = rows.filter(function (row) { return now - (Number(row[1]) || 0) < 86400000; }).length;
+        if (pending >= SIGNUP_LIMITS.pending || today >= SIGNUP_LIMITS.daily) return { status: 'busy' };
+        id = Drive.Files.generateIds({ count: 1, space: 'drive' }).ids[0];
+        if (!id) throw new Error('No FaceReg staging ID');
+        index = rows.length;
+        store.sheet.appendRow([payload.receipt, now, encoded, id, 'staging', '', now + SIGNUP_LIMITS.stagingMs, '']);
       }
-      var request = { alias: alias, consent: true, party_mode: payload.party_mode,
-        group_size: payload.party_mode === 'group' ? 2 : 1 };
-      store.sheet.appendRow([payload.receipt, now, JSON.stringify(request), file.getId(), 'queued', '', 0, '']);
-      return { status: 'queued' };
+      // Make the reservation and the recovery deadline durable before upload.
+      store.sheet.getRange(index + 2, 7, 1, 1).setValues([[now + SIGNUP_LIMITS.stagingMs]]);
+      SpreadsheetApp.flush();
+      var name = payload.receipt + '.jpg';
+      Drive.Files.create({ id: id, name: name, parents: [store.folderId], mimeType: 'image/jpeg' },
+        Utilities.newBlob(bytes, 'image/jpeg', name), { fields: 'id' });
+      if (!stagedPhoto_(store, id, request.photoDigest)) return { status: 'busy' };
+      return queueStaged_(store, index);
     });
   } catch (_) {
     return { status: 'busy' };
@@ -158,8 +271,7 @@ function dropMissingBlob_(receipt, claim) {
 
 function purgeSignupPhoto_(store, row, index) {
   try {
-    var file = DriveApp.getFileById(row[3]);
-    if (!file.isTrashed()) file.setTrashed(true);
+    if (stagedInfo_(store, row[3])) DriveApp.getFileById(row[3]).setTrashed(true);
     store.sheet.getRange(index + 2, 4, 1, 1).setValues([['']]);
   } catch (_) {
     // Keep the reference and give other terminal photos a chance on the next poll.
@@ -170,8 +282,26 @@ function purgeSignupPhoto_(store, row, index) {
 function claimSignup_() {
   var got = signupLocked_(function (store, rows) {
     var now = Date.now();
+    var staged = rows.findIndex(function (row) { return row[4] === 'staging' && Number(row[6]) <= now; });
+    if (staged >= 0) {
+      var reservation = rows[staged];
+      try {
+        if (stagedPhoto_(store, reservation[3], JSON.parse(reservation[2]).photoDigest)) {
+          queueStaged_(store, staged);
+          reservation[4] = 'queued';
+          reservation[6] = 0;
+        } else {
+          store.sheet.getRange(staged + 2, 4, 1, 5).setValues([['', 'photo', '', 0, '']]);
+          reservation[3] = '';
+          reservation[4] = 'photo';
+        }
+      } catch (_) {
+        // A temporary Drive failure must not block other receipts from draining.
+        store.sheet.getRange(staged + 2, 7, 1, 1).setValues([[now + SIGNUP_LIMITS.leaseMs]]);
+      }
+    }
     var cleanup = rows.findIndex(function (row) {
-      return row[3] && row[4] !== 'queued' && (Number(row[6]) || 0) <= now;
+      return row[3] && row[4] !== 'queued' && row[4] !== 'staging' && (Number(row[6]) || 0) <= now;
     });
     if (cleanup >= 0) purgeSignupPhoto_(store, rows[cleanup], cleanup);
     var index = rows.findIndex(function (row) { return row[4] === 'queued' && (Number(row[6]) || 0) <= now; });
@@ -179,18 +309,21 @@ function claimSignup_() {
     var row = rows[index];
     var claim = 'l' + Utilities.getUuid().replace(/-/g, '');
     store.sheet.getRange(index + 2, 6, 1, 2).setValues([[claim, now + SIGNUP_LIMITS.leaseMs]]);
-    return { status: 'claimed', receipt: row[0], request: JSON.parse(row[2]), fileId: row[3], claim: claim };
+    return { status: 'claimed', receipt: row[0], request: JSON.parse(row[2]), fileId: row[3],
+      folderId: store.folderId, claim: claim };
   });
   if (got.status !== 'claimed') return got;
-  // A failed Drive lookup is retryable. Only a confirmed trashed file is terminal.
-  var file = DriveApp.getFileById(got.fileId);
-  if (file.isTrashed()) {
+  var digest = got.request.photoDigest;
+  if (!stagedPhoto_(got, got.fileId, digest)) {
     dropMissingBlob_(got.receipt, got.claim);
     return { status: 'empty' };
   }
-  if (file.getSharingAccess() !== DriveApp.Access.PRIVATE) return { status: 'busy' };
-  got.request.photo_b64 = 'data:image/jpeg;base64,' + Utilities.base64Encode(file.getBlob().getBytes());
+  var bytes = DriveApp.getFileById(got.fileId).getBlob().getBytes();
+  if (digest && photoDigest_(bytes) !== digest) return { status: 'busy' };
+  got.request.photo_b64 = 'data:image/jpeg;base64,' + Utilities.base64Encode(bytes);
+  delete got.request.photoDigest;
   delete got.fileId;
+  delete got.folderId;
   return got;
 }
 

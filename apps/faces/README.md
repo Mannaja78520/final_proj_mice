@@ -14,7 +14,7 @@ Both Hub-started and standalone watchers run `CloudEnrollment` (`apps/faces/enro
 Deploy enrollment separately from `apps/faces/enroll_backup_script.gs` so existing Sheet/Drive backup stays untouched:
 
 1. Create a standalone Google Apps Script project (or separate attached project), add `Code.gs` from `apps/faces/enroll_google_script.gs`, and add an HTML file named `enroll.html` (Apps Script name `enroll`) from `apps/faces/enroll.html`.
-2. Create a **private** Google Sheet and a **private** Google Drive staging folder (`Restricted` — never `Anyone with the link`).
+2. In the Apps Script editor, add the **Drive API** service (v3) under **Services**. For a standard Google Cloud project, enable the Drive API there too. Create a Google Sheet and a staging folder in the deployment owner's **My Drive**. Check **Share** on each item and its parent folders. Use **Restricted** access with the deployment owner as the only person listed. Keep both items and the staged photos owner-only. The app checks Drive permissions and stops accepting or sending registrations if access is shared.
 3. In Apps Script **Project Settings -> Script Properties**, set:
    - `SHEET_ID`: private spreadsheet ID (holds the `FaceEnrollQueue` tab)
    - `FOLDER_ID`: private staging Drive folder ID. The watcher moves staged photos to Drive Trash when a signup reaches a final state and retries cleanup if Drive is temporarily unavailable.
@@ -23,15 +23,15 @@ Deploy enrollment separately from `apps/faces/enroll_backup_script.gs` so existi
 5. On the MICE PC, save `{ "on": true, "url": "https://script.google.com/macros/s/<DEPLOYMENT_ID>/exec", "secret": "<SYNC_SECRET>" }` to `.local/faces_enroll_cloud.json` (gitignored; never commit URLs or secrets).
 6. Open `/app/faces/#join` (**Sign up a face**): the primary QR points to the Google web app, while **Local Wi-Fi fallback** retains `/app/faces/enroll.html`.
 
-Google accepts up to 200 pending registrations and 500 new registrations in a rolling 24-hour period. When a nickname is already in use, FaceReg adds a suffix and the Google status page displays the assigned nickname.
+Google accepts up to 200 pending registrations and 500 new registrations in a rolling 24-hour period. The queue saves each receipt and verifies the uploaded photo before reporting that the request was received. If a write is interrupted, retry with the same photo and details or check the existing receipt. If the photo is gone when the watcher checks Drive, the guest can upload a new one. FaceReg decodes the image and checks for one face. When a nickname is already in use, FaceReg adds a suffix and the Google status page displays the assigned nickname.
 
 The existing optional Google Sheet and Drive copy is best effort. If the watcher stops between recording consent and sending the copy, the FaceReg entry and the Google receipt still survive.
 
 ### Rollback
 
 1. Set the enrollment Apps Script property `INTAKE_PAUSED` to `true`. Shared Google links stop taking new signups, and guests can still check existing receipts. Point new guests to **Local Wi-Fi fallback** during the drain.
-2. Keep the watcher running until the private `FaceEnrollQueue` tab has no `queued` rows and its `Drive file` column is empty. A remaining file reference means cleanup is still pending.
-3. Set `"on": false` in `.local/faces_enroll_cloud.json` (or remove the file). The primary QR reverts to local MICE Wi-Fi enrollment (`/app/faces/enroll.html` or standalone `/enroll`). The optional **Copy to Google Sheet and Drive** deployment is separate.
+2. Keep the watcher running until the private `FaceEnrollQueue` tab has no `queued` or `staging` rows and its `Drive file` column is empty. The watcher checks an interrupted upload after its ten-minute reservation expires. A remaining file reference means staging or cleanup is still pending.
+3. Set `"on": false` in `.local/faces_enroll_cloud.json` (or remove the file). The MICE Hub primary QR reverts to venue Wi-Fi enrollment at `/app/faces/enroll.html`. Standalone `/enroll` is for the MICE PC itself. The optional **Copy to Google Sheet and Drive** deployment is separate.
 
 ## Connected Apps & Integration
 

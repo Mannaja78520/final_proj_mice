@@ -223,6 +223,10 @@ function makeRange(rows, r0, c0, nr, nc) {
       return out;
     },
     setValues(vals) {
+      if (failQueueWrite && c0 === 4 && vals[0][0] === 'queued') {
+        failQueueWrite = false;
+        throw new Error('queue promotion did not commit');
+      }
       for (let r = 0; r < nr; r++) {
         while (rows.length <= r0 + r) rows.push([]);
         for (let c = 0; c < nc; c++) rows[r0 + r][c0 + c] = vals[r][c];
@@ -263,7 +267,8 @@ function makeSheet() {
   };
 }
 
-const Access = { PRIVATE: 'PRIVATE', ANYONE_WITH_LINK: 'ANYONE_WITH_LINK' };
+const owner = { type: 'user', role: 'owner' };
+const digest = (bytes) => crypto.createHash('sha256').update(Buffer.from(bytes)).digest('hex');
 const ctx = {
   Date: { now: () => nowMs },
   JSON, Math, Number, String, Array, Object, Error, RegExp,
@@ -286,7 +291,12 @@ const ctx = {
     }
   },
   Utilities: {
+    DigestAlgorithm: { SHA_256: 'SHA_256' },
     getUuid: () => crypto.randomUUID(),
+    computeDigest(algorithm, bytes) {
+      if (algorithm !== 'SHA_256') throw new Error('unexpected digest');
+      return Array.from(Buffer.from(digest(bytes), 'hex'));
+    },
     base64Decode(b64) {
       const buf = Buffer.from(b64, 'base64');
       return Array.from(buf, (b) => (b > 127 ? b - 256 : b));
@@ -300,7 +310,13 @@ const ctx = {
     }
   },
   SpreadsheetApp: {
-    flush: () => {},
+    flush() {
+      if (failReservationFlush) {
+        failReservationFlush = false;
+        sheets.FaceEnrollQueue.rows.pop();
+        throw new Error('reservation did not commit');
+      }
+    },
     openById(id) {
       if (id !== 'sheet-1') throw new Error('bad sheet');
       return {
@@ -309,42 +325,67 @@ const ctx = {
       };
     }
   },
-  DriveApp: {
-    Access,
-    getFolderById(id) {
-      if (id !== 'folder-1') throw new Error('bad folder');
-      return {
-        getSharingAccess: () => folderAccess,
-        getFilesByName(name) {
-          const list = Object.values(files).filter((f) => f.name === name && !f.trashed);
-          let idx = 0;
-          return { hasNext: () => idx < list.length, next: () => list[idx++] };
-        },
-        createFile(blob) {
-          const id = 'file-' + (++fileSeq);
-          const f = {
-            id, name: blob.name, blob, trashed: false, access: folderAccess,
-            getId: () => id, getSharingAccess: () => f.access,
-            getBlob: () => f.blob, isTrashed: () => f.trashed,
-            setTrashed(v) {
-              if (failTrash) {
-                failTrash = false;
-                throw new Error('transient Drive trash error');
-              }
-              f.trashed = !!v;
-            }
-          };
-          files[id] = f;
-          return f;
+  ScriptApp: { getOAuthToken: () => 'fixture-oauth' },
+  UrlFetchApp: {
+    fetch(url, options) {
+      const route = new URL(url);
+      if (route.origin !== 'https://www.googleapis.com' || !options.muteHttpExceptions
+          || options.headers.Authorization !== 'Bearer fixture-oauth') throw new Error('bad Drive request');
+      const [, drive, version, resource, id, action] = route.pathname.split('/');
+      if (drive !== 'drive' || version !== 'v3' || resource !== 'files') throw new Error('bad Drive route');
+      const reply = (code, value) => ({ getResponseCode: () => code, getContentText: () => JSON.stringify(value) });
+      const file = files[id];
+      const folder = id === 'folder-1';
+      const book = id === 'sheet-1';
+      if (file && failDriveRead) {
+        failDriveRead = false;
+        return reply(503, {});
+      }
+      if (!file && !folder && !book) return reply(404, { error: { errors: [{ reason: 'notFound' }] } });
+      const access = file ? file.access : folder ? folderAccess : sheetAccess;
+      if (action === 'permissions') {
+        const extra = {
+          ANYONE_WITH_LINK: { type: 'anyone', role: 'reader' },
+          COMMENTER: { type: 'user', role: 'commenter' },
+          GROUP: { type: 'group', role: 'writer' }
+        }[access];
+        return reply(200, { permissions: extra ? [owner, extra] : [owner] });
+      }
+      return reply(200, { ownedByMe: true, shared: access === 'ANYONE_WITH_LINK',
+        mimeType: file ? 'image/jpeg' : 'application/vnd.google-apps.' + (folder ? 'folder' : 'spreadsheet'),
+        trashed: file ? file.trashed : false, parents: file ? file.parents : [],
+        sha256Checksum: file ? digest(file.blob.bytes) : undefined });
+    }
+  },
+  Drive: { Files: {
+    generateIds: () => ({ ids: ['file-' + (++fileSeq)] }),
+    create(meta, blob) {
+      const { id, name, parents } = meta;
+      if (files[id]) throw new Error('duplicate file ID');
+      if (failCreateBeforeCommit) {
+        failCreateBeforeCommit = false;
+        throw new Error('upload did not commit');
+      }
+      const f = { id, name, parents, blob, trashed: false, access: createdFileAccess,
+        getBlob: () => f.blob,
+        setTrashed(v) {
+          if (failTrash) {
+            failTrash = false;
+            throw new Error('transient Drive trash error');
+          }
+          f.trashed = !!v;
         }
       };
-    },
-    getFileById(id) {
-      if (id === 'sheet-1') return { getSharingAccess: () => sheetAccess };
-      if (failDriveRead) {
-        failDriveRead = false;
-        throw new Error('transient Drive error');
+      files[id] = f;
+      if (failCreateReply) {
+        failCreateReply = false;
+        throw new Error('upload committed but reply was lost');
       }
+      return { id };
+    },
+  } },
+  DriveApp: {
+    getFileById(id) {
       const f = files[id];
       if (!f) throw new Error('missing file ' + id);
       return f;
@@ -359,6 +400,11 @@ let lockBusy = false;
 let failDriveRead = false;
 let failTrash = false;
 let truncateReply = false;
+let failReservationFlush = false;
+let failCreateBeforeCommit = false;
+let failCreateReply = false;
+let failQueueWrite = false;
+let createdFileAccess = 'PRIVATE';
 
 const srv = http.createServer((req, res) => {
   let body = '';
@@ -393,6 +439,13 @@ const srv = http.createServer((req, res) => {
         if (msg.sheetAccess) sheetAccess = msg.sheetAccess;
         if (msg.folderAccess) folderAccess = msg.folderAccess;
         if (msg.trashFileId) files[msg.trashFileId].setTrashed(true);
+        if (msg.deleteFileId) delete files[msg.deleteFileId];
+        if (msg.fileAccess) files[msg.fileAccess.id].access = msg.fileAccess.access;
+        if (msg.createdFileAccess) createdFileAccess = msg.createdFileAccess;
+        if (msg.failReservationFlush) failReservationFlush = true;
+        if (msg.failCreateBeforeCommit) failCreateBeforeCommit = true;
+        if (msg.failCreateReply) failCreateReply = true;
+        if (msg.failQueueWrite) failQueueWrite = true;
         if ('lockBusy' in msg) lockBusy = msg.lockBusy;
         if (msg.failDriveRead) failDriveRead = true;
         if (msg.failTrash) failTrash = true;
@@ -407,7 +460,8 @@ const srv = http.createServer((req, res) => {
         }
         return reply({
           rows: tab ? tab.rows.length : 0,
-          pendingCleanup: tab ? tab.rows.slice(1).filter((r) => r[3] && r[4] !== 'queued').length : 0,
+          receipts: tab ? tab.rows.slice(1).map((r) => ({ id: r[0], fileId: r[3], state: r[4] })) : [],
+          pendingCleanup: tab ? tab.rows.slice(1).filter((r) => r[3] && !['queued', 'staging'].includes(r[4])).length : 0,
           files: Object.values(files).map((f) => ({ id: f.id, name: f.name, trashed: f.trashed }))
         });
       }
@@ -428,6 +482,23 @@ def _post_json(url, obj):
     req = urllib.request.Request(url, data=raw, method="POST", headers={"Content-Type": "application/json"})
     with urllib.request.urlopen(req, timeout=10) as r:
         return json.loads(r.read().decode("utf-8"))
+
+
+# 64×64 JPEG made from a synthetic grayscale gradient. No camera or image dependency in CI.
+_TEST_JPEG = base64.b64decode(
+    "/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkSEw8UHRofHh0aHBwgJC4nICIs"
+    "IxwcKDcpLDAxNDQ0Hyc5PTgyPC4zNDL/wAALCABAAEABAREA/8QAGAABAQEBAQAAAAAAAAAAAAAABgcIAAX/xAAt"
+    "EAACAgECAwYGAwEAAAAAAAABBAAxERITAgMFBgcIFCEnFTJBdYSzMza0w//aAAgBAQAAPwCHJiogTFRAmKiBMVEC"
+    "YqIExUQJiogTFTEKYqIExUQJiogTFRCmKiBMVECYqeh1HqXwTs91Lq2zveRU5rO1q069HAeLTnBxnGM4MximKiBM"
+    "VECYqIExUQJiogTFRAmKndrx7edpftTX6uKZCTFRAmKiBMVECYqIExUQJiogTFQ/3wj2g65+P/o5czCmKiBMVECY"
+    "qIExUQpiogTFRAmKg/vy6l5Duu5y2zufEG+Stq1Y28E83VjHr/FjHp82fpg5xTFRAmKiBMVECYqIExUQJiogTFSf"
+    "+IMe3nTvuvL/AFc2QJMVECYqIExUQJiogTFRAmKiBMVI/wCI8f1X8v8A4yQpiogTFRAmKiFMVECYqIExUQJipDvE"
+    "T1Ld7Q9C6Ts48spxs7ur5t3j06cY9MbOc59dX0x6/wD/2Q=="
+)
+
+
+def _jpeg_url(data):
+    return "data:image/jpeg;base64," + base64.b64encode(data).decode("ascii")
 
 
 def _google_queue_and_recovery(t, recon_base):
@@ -461,9 +532,7 @@ def _google_queue_and_recovery(t, recon_base):
             t.ok(doget.get("len", 0) > 4000 and ["viewport", "width=device-width, initial-scale=1"] in doget.get("metas", []),
                  "Apps Script doGet serves enroll.html with responsive viewport", doget)
 
-            valid_jpg = "data:image/jpeg;base64," + base64.b64encode(
-                b"\xff\xd8\xff\xe0" + b"JFIF\x00" + b"x" * 512 + b"\xff\xd9"
-            ).decode("ascii")
+            valid_jpg = _jpeg_url(_TEST_JPEG)
             r1 = "r" + "a1" * 16
 
             # 2. Negative tests: non-private storage, missing consent, bad photo, oversized photo, bad alias, wrong secret
@@ -479,6 +548,14 @@ def _google_queue_and_recovery(t, recon_base):
             t.eq(pub_folder.get("status"), "busy", "publicly shared Drive folder is refused fail-closed")
             _post_json(g_base + "/admin/control", {"folderAccess": "PRIVATE"})
 
+            request = {"receipt": r1, "alias": "GuestA", "consent": True,
+                       "party_mode": "solo", "photo_b64": valid_jpg}
+            for field, collaborator in (("sheetAccess", "COMMENTER"), ("folderAccess", "GROUP")):
+                _post_json(g_base + "/admin/control", {field: collaborator})
+                t.eq(_post_json(g_base + "/rpc/submit", {"payload": request}), {"status": "busy"},
+                     "%s rejects explicit collaborators even when link sharing is private" % field)
+                _post_json(g_base + "/admin/control", {field: "PRIVATE"})
+
             no_consent = _post_json(g_base + "/rpc/submit", {"payload": {
                 "receipt": r1, "alias": "GuestA", "consent": False, "party_mode": "solo", "photo_b64": valid_jpg,
             }})
@@ -489,6 +566,11 @@ def _google_queue_and_recovery(t, recon_base):
                 "receipt": r1, "alias": "GuestA", "consent": True, "party_mode": "solo", "photo_b64": bad_magic,
             }})
             t.eq(bad_photo.get("status"), "photo", "non-JPEG bytes are rejected on Google intake")
+
+            corrupt_jpg = _jpeg_url(b"\xff\xd8\xff\xe0JFIF\x00" + b"x" * 512 + b"\xff\xd9")
+            t.eq(_post_json(g_base + "/rpc/submit", {"payload": {**request, "photo_b64": corrupt_jpg}}),
+                 {"status": "photo"}, "a malformed JPEG with valid start and end markers is rejected offline")
+            t.eq(_post_json(g_base + "/admin/control", {})["files"], [], "rejected photos never reach Drive")
 
             oversized = "data:image/jpeg;base64," + base64.b64encode(
                 b"\xff\xd8\xff\xe0" + b"x" * (1024 * 1024 + 32) + b"\xff\xd9"
@@ -651,6 +733,81 @@ def _google_queue_and_recovery(t, recon_base):
                 time.sleep(0.02)
             t.eq([b["alias"] for b in copies], ["CallOnly-2"],
                  "a committed consent with a dropped reply dispatches the legacy backup once")
+
+            def submit(receipt, **changes):
+                return _post_json(g_base + "/rpc/submit", {"payload": {**request, "receipt": receipt, **changes}})
+
+            def status(receipt):
+                return _post_json(g_base + "/rpc/status", {"receipt": receipt})
+
+            def control(**changes):
+                return _post_json(g_base + "/admin/control", changes)
+
+            def row(receipt):
+                return next((item for item in control()["receipts"] if item["id"] == receipt), {})
+
+            interrupted = "r" + "51" * 16
+            control(failReservationFlush=True)
+            t.eq(submit(interrupted), {"status": "busy"}, "failed reservation flush refuses the upload")
+            t.ok(not row(interrupted) and all(f["name"] != interrupted + ".jpg" for f in control()["files"]),
+                 "no receipt and no orphaned selfie after the failed reservation")
+
+            control(failQueueWrite=True)
+            t.eq(submit(interrupted), {"status": "busy"}, "an interrupted promotion does not report queued")
+            staged = row(interrupted)
+            t.ok(staged.get("state") == "staging" and any(f["id"] == staged.get("fileId") for f in control()["files"]),
+                 "interrupted promotion leaves a receipt and its staged file ID")
+            replacement = _jpeg_url(_TEST_JPEG[:2] + b"\xff\xfe\x00\x05new" + _TEST_JPEG[2:])
+            t.eq(submit(interrupted, photo_b64=replacement), {"status": "pendingCheck"},
+                 "a replaced photo cannot reuse an interrupted receipt")
+            t.eq(submit(interrupted, alias="ChangedDetails"), {"status": "pendingCheck"},
+                 "a replacement request cannot reuse the same receipt either")
+            t.ok(submit(interrupted) == {"status": "queued"} and row(interrupted)["fileId"] == staged.get("fileId")
+                 and sum(f["name"] == interrupted + ".jpg" for f in control()["files"]) == 1,
+                 "the exact retry promotes the original file without a second upload")
+            t.eq(worker.step(), "delivered", "reconciled receipt reaches FaceReg")
+
+            lost_reply = "r" + "52" * 16
+            control(failCreateReply=True)
+            t.eq(submit(lost_reply), {"status": "busy"}, "lost Drive create reply leaves upload unresolved")
+            t.eq(status(lost_reply), {"status": "pendingCheck"}, "public status hides an unfinished reservation")
+            control(pauseIntake=True, advanceMs=601000)
+            t.eq(worker.step(), "delivered", "watcher recovers a committed upload after timeout during rollback")
+            t.ok(status(lost_reply)["status"] == "synced" and not row(lost_reply).get("fileId"),
+                 "recovered upload syncs and clears its storage reference")
+
+            abandoned = "r" + "53" * 16
+            control(pauseIntake=False, failCreateBeforeCommit=True)
+            t.eq(submit(abandoned), {"status": "busy"}, "uncommitted upload leaves a timed reservation")
+            t.eq(worker.step(), "empty", "watcher respects the staging deadline")
+            t.eq(status(abandoned), {"status": "pendingCheck"}, "the guest can still retry the original receipt")
+            control(pauseIntake=True, advanceMs=601000)
+            t.eq(worker.step(), "empty", "watcher drains an abandoned upload during rollback")
+            t.ok(status(abandoned) == {"status": "photo"} and not row(abandoned).get("fileId"),
+                 "confirmed absent staging file lets the guest re-upload")
+
+            deleted = "r" + "54" * 16
+            control(pauseIntake=False)
+            t.eq(submit(deleted), {"status": "queued"}, "deletion test starts from a queued photo")
+            control(pauseIntake=True, deleteFileId=row(deleted).get("fileId"))
+            t.eq(worker.step(), "empty", "a permanently deleted queued photo does not block rollback")
+            t.ok(status(deleted) == {"status": "photo"} and not row(deleted).get("fileId"),
+                 "Drive 404 closes the receipt with a re-upload result and clears its file ID")
+
+            shared = "r" + "55" * 16
+            control(pauseIntake=False, createdFileAccess="COMMENTER")
+            t.eq(submit(shared), {"status": "busy"}, "a staged photo with an explicit collaborator cannot queue")
+            file_id = row(shared).get("fileId")
+            control(fileAccess={"id": file_id, "access": "PRIVATE"}, createdFileAccess="PRIVATE")
+            t.eq(submit(shared), {"status": "queued"}, "restoring owner-only access allows the exact upload to queue")
+            control(fileAccess={"id": file_id, "access": "GROUP"})
+            t.eq(worker.step(), "busy", "a photo shared later cannot be read by the sync worker")
+            control(fileAccess={"id": file_id, "access": "PRIVATE"}, advanceMs=125000, failTrash=True)
+            t.eq(worker.step(), "delivered", "the same lease recovers after owner-only access is restored")
+            control(deleteFileId=file_id, advanceMs=125000)
+            t.eq(worker.step(), "empty", "a terminal receipt with a permanently deleted photo drains")
+            t.ok(control()["pendingCleanup"] == 0 and not row(shared).get("fileId"),
+                 "permanent deletion during cleanup clears the file reference")
 
             cap_receipt = "r" + "17" * 16
             cap_payload = {"payload": {"receipt": cap_receipt, "alias": "LimitGuest", "consent": True,

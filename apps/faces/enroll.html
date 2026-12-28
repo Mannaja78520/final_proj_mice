@@ -329,7 +329,8 @@ input[aria-invalid="true"]{border-color:var(--en-err);outline-color:var(--en-err
   var cloudResult = null;
   var cloudSending = false;
   var pollCount = 0;
-  var photoReady = 0;
+  var photoSelection = 0;
+  var photoState = 'noPhoto';
   var RECEIPT_KEY = 'mice-face-enroll-receipt';
   var MAX_DATA_URL_CHARS = 1300000;
 
@@ -337,14 +338,20 @@ input[aria-invalid="true"]{border-color:var(--en-err);outline-color:var(--en-err
   function t(k){ return (googleRunner && CLOUD_TEXT[lang][k]) || TEXT[lang][k] || CLOUD_TEXT[lang][k] || k; }
   function cleanAlias(s){ return s.normalize ? s.normalize('NFC').trim() : s.trim(); }
 
+  function renderPhoto(){
+    $('pickPhotoBtn').textContent = t(photoDataUrl ? 'retakePhoto' : 'pickPhoto');
+    $('photoHint').textContent = t(photoState);
+    $('photoHint').className = photoState === 'photoReady' ? 'hint ok'
+      : photoState === 'photoRead' ? 'hint err' : 'hint';
+  }
+
   function applyLang(next){
     lang = TEXT[next] ? next : 'th';
     document.documentElement.lang = lang;
     $('tTitle').textContent = t('title');
     $('tSub').textContent = t('sub');
     $('tPhotoLbl').textContent = t('photoLbl');
-    $('pickPhotoBtn').textContent = photoDataUrl ? t('retakePhoto') : t('pickPhoto');
-    if (!photoDataUrl) $('photoHint').textContent = t('noPhoto');
+    renderPhoto();
     $('tAliasLbl').textContent = t('aliasLbl');
     $('aliasInput').placeholder = t('aliasPh');
     $('randBtn').textContent = t('randBtn');
@@ -515,23 +522,21 @@ input[aria-invalid="true"]{border-color:var(--en-err);outline-color:var(--en-err
   $('photoInput').addEventListener('change', function(){
     var f = this.files && this.files[0];
     if (!f) return;
-    var selection = ++photoReady;
+    var selection = ++photoSelection;
     photoDataUrl = '';
+    photoState = 'noPhoto';
     $('previewImg').style.display = 'none';
+    renderPhoto();
     resizeImage(f, function(url){
-      if (selection !== photoReady) return;
-      if (!url){
-        $('photoHint').textContent = t('photoRead');
-        $('photoHint').className = 'hint err';
-        return;
-      }
+      if (selection !== photoSelection) return;
       photoDataUrl = url;
-      var img = $('previewImg');
-      img.src = url;
-      img.style.display = 'block';
-      $('pickPhotoBtn').textContent = t('retakePhoto');
-      $('photoHint').textContent = t('photoReady');
-      $('photoHint').className = 'hint ok';
+      photoState = url ? 'photoReady' : 'photoRead';
+      if (url){
+        var img = $('previewImg');
+        img.src = url;
+        img.style.display = 'block';
+      }
+      renderPhoto();
     });
   });
 
