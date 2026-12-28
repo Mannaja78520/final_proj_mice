@@ -4,10 +4,10 @@ Owner: codex
 ETA: 2026-12-28 10:24
 Left: Commit reviewed browser evidence, rerun changed QC and push the draft
 ETA-why: The web gate checks committed screen digests; the first run took 175.2 seconds
-Last commit: f46de38d
+Last commit: 76663392
 Queue-reason: review_fix
 Priority: urgent
-Updated: 2026-12-28 10:17 +0700
+Updated: 2026-12-28 10:20 +0700
 Queue: auto
 Conversation: auto-20261228094924
 Lease-until: 2026-12-28 10:54 +0700
@@ -28,8 +28,7 @@ Make the Google Apps Script web app the primary FaceReg enrollment page and reta
 - The public page may accept registrations. Keep Sheet and Drive records private, require explicit consent, limit/validate submissions and keep service secrets server-side. Keep actual FaceReg enrollment as the end-to-end acceptance criterion. Google must accept while MICE is offline and sync idempotently when it returns. Never expose the local service directly or claim synced before FaceReg acknowledges.
 
 ## Doing now
-- 2026-12-28 09:55 +0700, codex / auto-20261228094924: fetched origin/main and branch, checked CONTINUE at f46de38d. Base and worktree code unchanged from 33457570. Keep unrelated working changes out of the checkpoint.
-- Architect review repair. User/reviewer require all four findings addressed in draft #758. Keep existing privacy gates and Drive recovery window. Skip Drive when the watcher has no due work. Reconcile exact FaceReg person and consent before allowing a missing-photo retry. Have Google check staging without the watcher and retain the receipt on replacement. Require bounded server-side JPEG decode with no external image transfer.
+- 2026-12-28 09:55 +0700, codex / auto-20261228094924: fetched branch and main, checked CONTINUE at f46de38d. Architect review repair covers all four findings, privacy gates, Drive window and bounded local JPEG decoding. Existing unrelated working changes stay out of the checkpoint.
 - Verify in V8 the empty-day budget, FaceReg once after deletion and consent failure, staging recovery with no watcher, and corrupt JPEG with intact markers. Check four languages in a real browser, run changed QC, push draft for AI Watch. Prior six repairs and browser/QC evidence preserved in 4eb3b174. Gemini advisor requested on decoding. Live rollout remains paused.
 - 2026-12-28 10:03 +0700: corrected two preliminary regression fixture expectations (first run 54 passed, 2 failed in 9.0 s, `wait_for_u04xy4a2.log`). Current scoped QC passed 114/114 in 9.3 s (`wait_for_w0w2plzw.log`). Gemini hard advisor proposed bounded entropy decoding and confirmed a pinned pure-JS decoder as an option (`wait_for_nhv46jct.log`).
 - 2026-12-28 10:08 +0700: Edge reached the localized retry under the same receipt after a real reload on 390/1280 px, using the V8 queue and no watcher. Four languages, 12 visual captures, zero overflow or console errors. Chinese Help CLS remained 0.192 at 390 px (`wait_for_y5fu_epd.log`).
@@ -41,16 +40,16 @@ Baseline: c74604e7
 
 | File | Change | State | Verification | Commit |
 | --- | --- | --- | --- | --- |
-| `apps/faces/README.md` | Document decoder setup, guest retry and consent recovery | modified | Reviewed setup and retry instructions | uncommitted |
-| `apps/faces/enroll.html` | Four-language same-receipt retry and limited automatic status checks | modified | Edge 390/1280 px and V8 queue | uncommitted |
-| `apps/faces/enroll.py` | Reconcile FaceReg participant and consent before allowing photo retry | modified | V8 queue 114/114, one participant and consent | uncommitted |
+| `apps/faces/README.md` | Document decoder setup, guest retry and consent recovery | modified | Reviewed setup and retry instructions | 76663392 |
+| `apps/faces/enroll.html` | Four-language same-receipt retry and limited automatic status checks | modified | Edge 390/1280 px and V8 queue | 76663392 |
+| `apps/faces/enroll.py` | Reconcile FaceReg participant and consent before allowing photo retry | modified | V8 queue 114/114, one participant and consent | 76663392 |
 | `apps/faces/enroll_cloud.py` | Outbound queue worker and private `.local` settings | added | check_face_enroll + sabotage 3/3 | 6a0940d7 |
-| `apps/faces/enroll_google_script.gs` | Skip idle Drive calls, reconcile staging and strictly decode JPEG | added | V8 queue 114/114 and baseline comparison | uncommitted |
-| `apps/faces/enroll_jpeg_decoder.gs` | Bundle jpeg-js 0.4.4 for bounded in-process decoding | added | V8 accepts valid JPEG and rejects corrupt scans | uncommitted |
-| `apps/faces/help/en.html` | Document decoder setup and interrupted-upload retry | modified | Edge 390/1280 px and Help parity | uncommitted |
-| `apps/faces/help/ja.html` | Document decoder setup and interrupted-upload retry | modified | Edge 390/1280 px and Help parity | uncommitted |
-| `apps/faces/help/th.html` | Document decoder setup and interrupted-upload retry | modified | Edge 390/1280 px and Help parity | uncommitted |
-| `apps/faces/help/zh.html` | Document decoder setup and interrupted-upload retry | modified | Edge 390/1280 px and Help parity | uncommitted |
+| `apps/faces/enroll_google_script.gs` | Skip idle Drive calls, reconcile staging and strictly decode JPEG | added | V8 queue 114/114 and baseline comparison | 76663392 |
+| `apps/faces/enroll_jpeg_decoder.gs` | Bundle jpeg-js 0.4.4 for bounded in-process decoding | added | V8 accepts valid JPEG and rejects corrupt scans | 76663392 |
+| `apps/faces/help/en.html` | Document decoder setup and interrupted-upload retry | modified | Edge 390/1280 px and Help parity | 76663392 |
+| `apps/faces/help/ja.html` | Document decoder setup and interrupted-upload retry | modified | Edge 390/1280 px and Help parity | 76663392 |
+| `apps/faces/help/th.html` | Document decoder setup and interrupted-upload retry | modified | Edge 390/1280 px and Help parity | 76663392 |
+| `apps/faces/help/zh.html` | Document decoder setup and interrupted-upload retry | modified | Edge 390/1280 px and Help parity | 76663392 |
 | `apps/faces/index.html` | Primary Google QR and collapsible Local Wi-Fi fallback | modified | agent-browser 390/1280 + web_look green | e876bc49 |
 | `apps/faces/lang/en.json` | English strings for Google primary QR and local fallback | modified | check_language + check_designer_first | e876bc49 |
 | `apps/faces/lang/ja.json` | Japanese strings for Google primary QR and local fallback | modified | check_language green | e876bc49 |
@@ -58,22 +57,22 @@ Baseline: c74604e7
 | `apps/faces/lang/zh.json` | Chinese strings for Google primary QR and local fallback | modified | check_language green | e876bc49 |
 | `apps/faces/service.py` | Start CloudEnrollment in both modes + `/enroll/link` | modified | check_face_enroll subprocess green | e876bc49 |
 | `docs/BRIDGE.md` | Local ownership log, excluded from PR | modified | coordination only | uncommitted |
-| `docs/CHANGELOG.md` | Generated changelog | modified | changelog.py check passed | uncommitted |
+| `docs/CHANGELOG.md` | Generated changelog | modified | changelog.py check passed | 76663392 |
 | `docs/PLAN.html` | Pre-existing local edit, excluded from checkpoint | modified | not run | uncommitted |
-| `docs/changelog/entries/2026-12-28-face-google-enroll.md` | Record four review fixes and guest browser proof | added | changelog.py check passed | uncommitted |
-| `docs/changelog/looks/face-google-enroll.json` | Refreshed phone and desktop proof and visual review responses | added | 12 views, baseline list issues answered, web_look complete | uncommitted |
-| `docs/friend/reconize_help_package/help/en.html` | Document decoder setup and interrupted-upload retry | modified | Edge 390/1280 px and Help parity | uncommitted |
-| `docs/friend/reconize_help_package/help/ja.html` | Document decoder setup and interrupted-upload retry | modified | Edge 390/1280 px and Help parity | uncommitted |
-| `docs/friend/reconize_help_package/help/th.html` | Document decoder setup and interrupted-upload retry | modified | Edge 390/1280 px and Help parity | uncommitted |
-| `docs/friend/reconize_help_package/help/zh.html` | Document decoder setup and interrupted-upload retry | modified | Edge 390/1280 px and Help parity | uncommitted |
+| `docs/changelog/entries/2026-12-28-face-google-enroll.md` | Record four review fixes and guest browser proof | added | changelog.py check passed | 76663392 |
+| `docs/changelog/looks/face-google-enroll.json` | Refreshed phone and desktop proof and visual review responses | added | 12 views, baseline list issues answered, web_look complete | 76663392 |
+| `docs/friend/reconize_help_package/help/en.html` | Document decoder setup and interrupted-upload retry | modified | Edge 390/1280 px and Help parity | 76663392 |
+| `docs/friend/reconize_help_package/help/ja.html` | Document decoder setup and interrupted-upload retry | modified | Edge 390/1280 px and Help parity | 76663392 |
+| `docs/friend/reconize_help_package/help/th.html` | Document decoder setup and interrupted-upload retry | modified | Edge 390/1280 px and Help parity | 76663392 |
+| `docs/friend/reconize_help_package/help/zh.html` | Document decoder setup and interrupted-upload retry | modified | Edge 390/1280 px and Help parity | 76663392 |
 | `docs/plan_state.js` | Pre-existing local edit, excluded from checkpoint | modified | not run | uncommitted |
-| `docs/system_integral.html` | Plan handoff for draft re-review, CI and deployment pause | modified | plan.py handoff passed | uncommitted |
-| `docs/system_integral_state.js` | Generated plan state for the review handoff | modified | plan.py handoff passed | uncommitted |
-| `docs/systems/app-faces.md` | Register the decoder under the existing Faces ownership | modified | Generated systems header diff | uncommitted |
+| `docs/system_integral.html` | Plan handoff for draft re-review, CI and deployment pause | modified | plan.py handoff passed | 76663392 |
+| `docs/system_integral_state.js` | Generated plan state for the review handoff | modified | plan.py handoff passed | 76663392 |
+| `docs/systems/app-faces.md` | Register the decoder under the existing Faces ownership | modified | Generated systems header diff | 76663392 |
 | `docs/systems/qc.md` | Generated QC system header | modified | check_systems green | e876bc49 |
 | `main_python/hub_api_faces.py` | Primary Google link + localUrl fallback on `/api/faces/enroll/link` | modified | check_face_enroll + check_faces_sight_log | e876bc49 |
 | `promt.md` | Pre-existing local edit, excluded from checkpoint | modified | not run | uncommitted |
-| `qc/checks/check_face_enroll.py` | Exercise idle budget, lost photo and consent, offline recovery and corrupt JPEGs | modified | V8 queue 114/114 in 9.3 s | uncommitted |
+| `qc/checks/check_face_enroll.py` | Exercise idle budget, lost photo and consent, offline recovery and corrupt JPEGs | modified | V8 queue 114/114 in 9.3 s | 76663392 |
 
 ## Facts found
 - GitHub full QC at `ee92edd6` failed only the task length gate in Linux shard 8 (3,073 passed, one failed). Consolidated the history from that commit here to fit under 150 lines; its original evidence remains in Git.
@@ -83,7 +82,7 @@ Baseline: c74604e7
 - apps/faces/service.py:1133 and :1419 cover both Hub-started and standalone watcher. main_python/hub_api_faces.py:219 owns the QR link. Existing backup template is POST-only, and the private configured backup URL exists. The backup deployment was inspected only.
 - Gemini advisor, configured high advisor route, completed 2026-12-28 01:27 +0700 in 67.6s. Private evidence: .local/ai-scratch/wait_for_96q7ei60.log. Adopted expiring claims, strict secret and consent checks, bounded intake, public-safe errors, and retry classification. Keep affirmative consent evidence in the queue if the FaceReg mirror call fails, and retry it without acking or deleting the person. A private rotating code adds no barrier once included in the shared public link. The queue uses cryptographically random receipts and hard admission limits.
 - 2026-12-28 10:11 +0700: browser reviewer found existing rollback list alignment and Thai backup wording. Verified they occur in unchanged material from f46de38d and recorded all responses; web_look is complete (review log `wait_for_0rvrfoz2.log`).
-- 2026-12-28 10:15 +0700: changed QC 2,046 passed, one failed in 175.2 s (`wait_for_97m7uqyn.log`). The web gate compares the committed screen digest to the new proof on disk; commit both and rerun. The run also logged LAN discovery shutdown noise.
+- 2026-12-28 10:20 +0700: changed QC first run 2,046 passed, one failed in 175.2 s (`wait_for_97m7uqyn.log`), plus LAN discovery shutdown noise. The web gate read old HEAD digests with new proof on disk. Committed matching screens and review at 76663392; the focused gate passed 65/65 in 13.1 s. Gemini confirmed the recovery with a fresh changed QC and no unstaged product or review edits (`wait_for_qwvsnn0s.log`); its first request was denied filesystem access and yielded no answer (`wait_for_dc2_0soc.log`).
 
 ## Next
 - Keep draft PR #758 labeled `auto-merge`. Check GitHub quick and full QC on the four-fix checkpoint. AI Watch independently reviews and marks it ready after the managed writer exits, then verifies the merge.
@@ -113,6 +112,7 @@ Public Google /exec renders all four languages in a clean anonymous session and 
 - Stronger 2026-12-28 09:27:04 gemini (hard): gemini answered as advisor, model gemini-4-neon-high
 - Tried 2026-12-28 10:03:21 codex (architect): Run the first V8 review regression suite - failed: Two fixture assertions used the old photo payload and a singular consent field; corrected and reran 114/114 in 9.3 s
 - Tried 2026-12-28 10:18:30 codex (architect): Run changed QC before committing the reviewed screen changes - failed: check_web_look uses HEAD screen digests and compared them with the newer proof on disk; 2046 passed, one failed
+- Stronger 2026-12-28 10:20:07 gemini (hard): gemini answered as advisor, model gemini-4-neon-high
 
 ## Plan review
 Plan decision: codex - Address the four round 2 gaps. Pause admission and drain before disabling sync. Commit terminal state before Drive cleanup and retry uncleared file references. Paginate the actual FaceReg people envelope for cloud nickname checks. Re-read consent immediately after a failed acknowledgement so the existing optional backup can be dispatched once in that attempt. The existing backup deployment accepts POST only and cannot deduplicate across a process interruption, so its delivery remains best effort.
