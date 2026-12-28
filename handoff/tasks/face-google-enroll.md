@@ -1,16 +1,16 @@
 # Deploy four-language FaceReg enrollment to Google
 
-Owner:
+Owner: codex
 ETA: unknown
 Left: Latest quick/full CI, independent draft review and merge, Google authorization, and offline-to-FaceReg verification
 ETA-why: AI Watch reviews after this managed writer exits. Google authorization remains pending.
 Last commit: d43a7ebf
 Queue-reason: resend
 Priority: urgent
-Updated: 2026-12-28 08:41 +0700
+Updated: 2026-12-28 08:46 +0700
 Queue: auto
 Conversation: auto-20261228081948
-Lease-until:
+Lease-until: 2026-12-28 09:31 +0700
 Status: doing
 Waiting-for:
 Branch: claude/face-google-enroll
