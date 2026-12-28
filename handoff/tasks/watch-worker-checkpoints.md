@@ -7,10 +7,10 @@ ETA-why: Schema trace complete; advisor review, implementation, matched trials, 
 Last commit: f7afa779
 Queue-reason: wake
 Priority: urgent
-Updated: 2026-12-28 14:16 +0700
+Updated: 2026-12-28 15:16 +0700
 Queue: auto
-Conversation: auto-20261228141621
-Lease-until: 2026-12-28 15:01 +0700
+Conversation: auto-20261228151651
+Lease-until: 2026-12-28 16:01 +0700
 Status: doing
 Waiting-for:
 Branch: claude/watch-worker-checkpoints
@@ -85,3 +85,7 @@ Prove safe observable activity for three CLI formats, detection of repeated read
   - Redacting `_same_error()` misses the quota path. `record_outcome()` copies raw worker output into persisted availability state. Keep the raw text in memory for reset parsing and persist a fixed reason. [failover.py](/E:/final_proj/MICE/wt_claude-watch-worker-checkpoints/tools/limitwatch/failover.py:85)
   - Use the same token collector in both trial arms. The current Gemini wrapper writes usage only after the child exits, so a killed baseline round can have no recorded usage and invalidate the savings comparison. [gemini_dispatch.py](/E:/final_proj/MICE/wt_claude-watch-worker-checkpoints/tools/gemini_dispatch.py:153)
 Plan decision: gemini - Adopt all 6 Round 2 Codex safeguards (post-claim worktree brief and launch offsets in handoff.py send, pre-release lease check and pre-launch dirty snapshot in save_wip, started_at-bound Gemini sidecars unlinked pre-launch, fixed "usage limit" reason in failover.py, and shared step-usage collector in both trial arms).
+
+## Latest delivery order
+- 2026-12-28, user chat: Gemini and Codex matched before/after measurements first. Do not merge or update the running watcher until Claude's matched real trial passes too. Do not add auto-merge or mark ready before the evidence for all three is recorded.
+- 2026-12-28, measured in provider transcript: Gemini retry starting at 14:18 made 65 reads, covering 46 distinct paths, 35 previously read, with no new code checkpoint. Usage was 185411 input, 13733 output, and 1876897 cache-read tokens. Resume with Codex from f86d70b5 via managed dispatch when capacity allows. Start by reviewing the 1096-line unfinished activity.py for a smaller correct implementation and by locating the missing integration; preserve the checkpoint and skip rediscovery already in this task.
