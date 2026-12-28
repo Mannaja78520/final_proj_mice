@@ -77,6 +77,10 @@ def _safe_url(value):
     return text if SAFE_URL_RE.fullmatch(text) else ""
 
 
+def _publication_choice(payload):
+    return "consented" if str(payload.get("publish_consent") or "").strip().lower() == "consented" else "declined"
+
+
 def _parse_form_config(raw):
     d = raw if isinstance(raw, dict) else {}
     out = dict(FORM_DEFAULTS)
@@ -404,27 +408,34 @@ class FaceEnroller:
         if not person_id or not ALIAS_RE.fullmatch(alias):
             return "retry", ""
         status_url = "/api/pdpa/status/" + quote(str(person_id), safe="")
+        publish_consent = _publication_choice(payload)
+        repairing_consent = False
         if not newly_created:
             status, code = self._req_json("GET", status_url)
             if code != 200 or not isinstance(status, dict):
                 return "retry", ""
-            if status.get("status") == "consented":
-                return "synced", alias
-            if status.get("status") == "declined":
-                return "consent", ""
-            if status.get("status") != "pending":
+            latest = status.get("status")
+            if latest in ("consented", "declined"):
+                # Older enrollments wrote kiosk consent even when publication was declined.
+                # Once a refusal has been recorded, keep any subsequent decision.
+                repairing_consent = (
+                    publish_consent == "declined" and latest == "consented"
+                    and status.get("source") == "kiosk"
+                    and not any(record.get("choice") == "declined" for record in status.get("history", []))
+                )
+                if not repairing_consent:
+                    return "synced", alias
+            elif latest != "pending":
                 return "retry", ""
-        recorded, code = self._record_consent(person_id)
+        recorded, code = self._record_consent(person_id, publish_consent)
         if code != 200 or not isinstance(recorded, dict) or recorded.get("recorded") != 1:
             # The POST may have committed before the response was lost.
             status, code = self._req_json("GET", status_url)
-            if code != 200 or not isinstance(status, dict) or status.get("status") != "consented":
+            if code != 200 or not isinstance(status, dict) or status.get("status") != publish_consent:
                 return "retry", ""
-        if payload.get("photo_missing") is True:
+        if repairing_consent or payload.get("photo_missing") is True:
             return "synced", alias
         real_name = unicodedata.normalize("NFC", str(payload.get("real_name") or "")).strip()
-        pub_raw = str(payload.get("publish_consent") or "").strip().lower()
-        publish_consent = pub_raw if pub_raw in ("consented", "declined") else "declined"
         self.backup.send_async({
             "timestamp": time.strftime("%Y-%m-%dT%H:%M:%S%z"),
             "participant_id": person.get("participant_id") or pid,
@@ -437,7 +448,7 @@ class FaceEnroller:
         })
         return "synced", alias
 
-    def _record_consent(self, person_id, choice="consented"):
+    def _record_consent(self, person_id, choice):
         return self._req_json("POST", "/api/pdpa/record",
                               {"person_ids": [person_id], "choice": choice, "source": "kiosk"})
 
@@ -454,8 +465,7 @@ class FaceEnroller:
         if self.config.require_consent and not consent:
             return {"ok": False, "error": "PDPA consent is required before enrollment"}, 400
 
-        pub_raw = str(payload.get("publish_consent") or "").strip().lower()
-        publish_consent = pub_raw if pub_raw in ("consented", "declined") else "declined"
+        publish_consent = _publication_choice(payload)
 
         real_name = unicodedata.normalize("NFC", str(payload.get("real_name") or "")).strip()
         if not participant_id and form.get("realNameShow", True) and form.get("realNameRequired", False) and not real_name:
@@ -533,7 +543,7 @@ class FaceEnroller:
             return {"ok": bool(person_id), "person_id": person_id, "alias": alias}, 200
         consent_ok = False
         if person_id:
-            _, pdpa_code = self._record_consent(person_id, "consented" if consent else "declined")
+            _, pdpa_code = self._record_consent(person_id, publish_consent)
             consent_ok = pdpa_code == 200
 
         backed_up = self.backup.send_async({
