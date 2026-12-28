@@ -5,10 +5,10 @@ Late: missed 2026-12-28 10:24: Shard 7 failed check_plan_first on enroll_jpeg_de
 ETA: 2026-12-28 10:45-10:55
 Left: Revert 4 accidental WIP log files, name enroll_jpeg_decoder.gs in plan, pass local changed QC and GitHub Full QC on draft PR #758; live Google deploy paused for user dialog
 ETA-why: Shard 7 failed check_plan_first on enroll_jpeg_decoder.gs; measured local changed QC is 175s and GitHub Full QC is 169s
-Last commit: 35fd743d
+Last commit: 52e3a2a2
 Queue-reason: handoff
 Priority: urgent
-Updated: 2026-12-28 10:32 +0700
+Updated: 2026-12-28 10:37 +0700
 Queue: auto
 Conversation: auto-20261228102148
 Lease-until: 2026-12-28 11:17 +0700
@@ -57,22 +57,18 @@ Baseline: c74604e7
 | `apps/faces/lang/th.json` | Thai strings for Google primary QR and local fallback | modified | check_language + web_look green | e876bc49 |
 | `apps/faces/lang/zh.json` | Chinese strings for Google primary QR and local fallback | modified | check_language green | e876bc49 |
 | `apps/faces/service.py` | Start CloudEnrollment in both modes + `/enroll/link` | modified | check_face_enroll subprocess green | e876bc49 |
-| `docs/BRIDGE.md` | Local ownership log, excluded from PR | modified | coordination only | 615c1129 |
-| `docs/CHANGELOG.md` | Generated changelog | modified | changelog.py check passed | 76663392 |
-| `docs/PLAN.html` | Pre-existing local edit, excluded from checkpoint | modified | not run | uncommitted |
-| `docs/changelog/entries/2026-12-28-face-google-enroll.md` | Record four review fixes and guest browser proof | added | changelog.py check passed | 76663392 |
+| `docs/CHANGELOG.md` | Generated changelog | modified | changelog.py check passed | 52e3a2a2 |
+| `docs/changelog/entries/2026-12-28-face-google-enroll.md` | Record four review fixes and guest browser proof | added | changelog.py check passed | 52e3a2a2 |
 | `docs/changelog/looks/face-google-enroll.json` | Refreshed phone and desktop proof and visual review responses | added | 12 views, baseline list issues answered, web_look complete | 76663392 |
 | `docs/friend/reconize_help_package/help/en.html` | Document decoder setup and interrupted-upload retry | modified | Edge 390/1280 px and Help parity | 76663392 |
 | `docs/friend/reconize_help_package/help/ja.html` | Document decoder setup and interrupted-upload retry | modified | Edge 390/1280 px and Help parity | 76663392 |
 | `docs/friend/reconize_help_package/help/th.html` | Document decoder setup and interrupted-upload retry | modified | Edge 390/1280 px and Help parity | 76663392 |
 | `docs/friend/reconize_help_package/help/zh.html` | Document decoder setup and interrupted-upload retry | modified | Edge 390/1280 px and Help parity | 76663392 |
-| `docs/plan_state.js` | Pre-existing local edit, excluded from checkpoint | modified | not run | uncommitted |
 | `docs/system_integral.html` | Plan handoff for draft re-review, CI and deployment pause | modified | plan.py handoff passed | 76663392 |
 | `docs/system_integral_state.js` | Generated plan state for the review handoff | modified | plan.py handoff passed | 76663392 |
 | `docs/systems/app-faces.md` | Register the decoder under the existing Faces ownership | modified | Generated systems header diff | 76663392 |
 | `docs/systems/qc.md` | Generated QC system header | modified | check_systems green | e876bc49 |
 | `main_python/hub_api_faces.py` | Primary Google link + localUrl fallback on `/api/faces/enroll/link` | modified | check_face_enroll + check_faces_sight_log | e876bc49 |
-| `promt.md` | Pre-existing local edit, excluded from checkpoint | modified | not run | 615c1129 |
 | `qc/checks/check_face_enroll.py` | Exercise idle budget, lost photo and consent, offline recovery and corrupt JPEGs | modified | V8 queue 114/114 in 9.3 s | 76663392 |
 
 ## Facts found
