@@ -1,16 +1,16 @@
 # Deploy four-language FaceReg enrollment to Google
 
-Owner: codex
+Owner: gemini
 ETA: 2026-12-28 10:24
 Left: Commit reviewed browser evidence, rerun changed QC and push the draft
 ETA-why: The web gate checks committed screen digests; the first run took 175.2 seconds
 Last commit: 76663392
-Queue-reason: review_fix
+Queue-reason: handoff
 Priority: urgent
-Updated: 2026-12-28 10:20 +0700
+Updated: 2026-12-28 10:21 +0700
 Queue: auto
-Conversation: auto-20261228094924
-Lease-until: 2026-12-28 10:54 +0700
+Conversation: auto-20261228102148
+Lease-until: 2026-12-28 11:06 +0700
 Status: doing
 Waiting-for:
 Branch: claude/face-google-enroll
