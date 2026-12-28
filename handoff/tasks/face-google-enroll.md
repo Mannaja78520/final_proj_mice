@@ -8,10 +8,10 @@ ETA-why: Post-5430a418 changed QC passed 2,116/2,116; building isolated candidat
 Last commit: d1254ebb
 Queue-reason: wake
 Priority: urgent
-Updated: 2026-12-28 20:48 +0700
+Updated: 2026-12-28 21:18 +0700
 Queue: auto
-Conversation: auto-20261228204853
-Lease-until: 2026-12-28 21:33 +0700
+Conversation: auto-20261228211853
+Lease-until: 2026-12-28 22:03 +0700
 Status: doing
 Waiting-for:
 Branch: claude/face-google-enroll
