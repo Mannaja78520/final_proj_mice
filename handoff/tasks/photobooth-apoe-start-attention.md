@@ -1,7 +1,7 @@
 # Photobooth APOE editable Start screen attention
 
 <!-- header lines are written by the program (new / claim / renew / sync); add no other line or field here -->
-Owner: gemini
+Owner:
 ETA: 2026-12-28 20:15
 Left: Inspect Codex diff, fix 3 plan-review items, run pytest/vitest/browser check, update docs/Help, open & merge APOE PR
 ETA-why: Taking over from Codex after limit hit; ~19 files already drafted in pbapoe-attention
@@ -11,10 +11,10 @@ Queue: auto
 Tier: normal
 Kind: project
 Conversation: auto-20261228201729
-Lease-until: 2026-12-28 21:02 +0700
-Status: doing
+Lease-until:
+Status: done
 Waiting-for:
-Updated: 2026-12-28 20:17 +0700
+Updated: 2026-12-28 20:20 +0700
 Branch: claude/photobooth-apoe-start-attention
 Last commit: b8c9cf7b
 Plan: photobooth-apoe-start-attention
