@@ -1,16 +1,16 @@
 # Deploy four-language FaceReg enrollment to Google
 
-Owner: codex
+Owner:
 ETA: unknown
-Left: Other-provider escalation answer, independent draft review and CI, Google authorization, then live deployment proof
-ETA-why: Gemini 5h quota at 0% and reported reset 08:33 +0700; Google authorization remains pending
-Last commit: d14bfda4
-Queue-reason: repair_pr
+Left: Eligible advisor, independent draft review, green CI and merge, Google authorization, and offline-to-FaceReg verification
+ETA-why: GitHub gates require an eligible escalation answer. First reported other-provider reset is Gemini at 08:33 +0700. Google deployment approval remains pending.
+Last commit: bc3da19b
+Queue-reason: Waiting for another provider to examine the five open escalation records. Gemini reported reset 08:33 +0700. Keep PR #758 draft and Google intake paused.
 Priority: urgent
-Updated: 2026-12-28 07:48 +0700
+Updated: 2026-12-28 08:01 +0700
 Queue: auto
 Conversation: auto-20261228074802
-Lease-until: 2026-12-28 08:33 +0700
+Lease-until:
 Status: doing
 Waiting-for:
 Branch: claude/face-google-enroll
@@ -64,7 +64,7 @@ Baseline: c74604e7
 | `docs/system_integral_state.js` | Generated plan state for the same handoff | modified | plan.py handoff and changed QC passed | 2ca6c660 |
 | `docs/systems/app-faces.md` | Generated system header with new files | modified | check_systems green | e876bc49 |
 | `docs/systems/qc.md` | Generated QC system header | modified | check_systems green | e876bc49 |
-| `handoff/tasks/face-google-enroll.md` | Refresh lease, CI evidence and next review step | modified | changed QC 2,004/2,004; GitHub failure logs and restored mutation evidence checked | this checkpoint |
+| `handoff/tasks/face-google-enroll.md` | Record CI at `bc3da19b` and advisor capacity dependency | modified | changed QC 2,004/2,004; GitHub failure logs verified | this checkpoint |
 | `main_python/hub_api_faces.py` | Primary Google link + localUrl fallback on `/api/faces/enroll/link` | modified | check_face_enroll + check_faces_sight_log | e876bc49 |
 | `promt.md` | Pre-existing local edit, excluded from checkpoint | modified | not run | uncommitted |
 | `qc/checks/check_face_enroll.py` | Node V8 Apps Script intake, negative tests, lease/fault recovery | modified | check_face_enroll + sabotage 3/3 | 5e9c18c9 |
@@ -83,6 +83,7 @@ Baseline: c74604e7
 - Google deployment confirmation was requested at the visible Web app dialog. Keep intake paused until the user grants action-time permission and configuration is ready. Execute as the owner with Anyone access for the web app; private Sheet and Drive settings have already been verified. The existing backup deployment was inspected only. Then prove sign-out and all four languages, safe rejections, one synthetic offline signup transferred once into an isolated real FaceReg instance with exact receipt and consent, private storage cleanup, and the separate backup and Wi-Fi fallback. Rebuild and verify the merged Hub on the intended PC. No physical camera needed.
 
 ## Done
+- 07:59 +0700: fetched both branches. Requested lease check returned `NEWER_HEAD`, then `CONTINUE` at `bc3da19b`. AI Watch owned this process. Quick QC ran 614 passed / 1 failed in 23.1 s (52197669489). Full Linux 8 ran 3,073 passed / 1 failed in 148.0 s (52197669472). Seven other Linux shards and Windows passed. Both failures were the existing five open escalation records. Changed QC passed 2,004/2,004 in 178.6 s with the known discovery shutdown traceback (exit 0, `.local/ai-scratch/wait_for_gweg3zp2.log`). All switches are on. Gemini 5h and both Claude weekly quotas are 0%. No product edits or rollout actions.
 - Changed QC passed 2,004/2,004 in 182.1 s. The discovery thread again printed `cannot schedule new futures after interpreter shutdown`; the suite exited zero. Evidence: `.local/ai-scratch/wait_for_zf6qg624.log`. The CI-only escalation gate remains red.
 - 07:35 +0700 on `d14bfda4`: GitHub quick QC ran 614 passed / 1 failed in 21.3 s (52195477748). Full QC Linux 8 ran 3,073 passed / 1 failed in 117.9 s (52195478252); the failure in both was the same five open escalation records. No new handoff length failure. Draft and label verified; GitHub returned no reviews. Claude and Claude AGY also have 0% weekly quota. No source changes or deployment actions in this pass.
 - Resume 2026-12-28 06:19 +0700: reread Doing now/Next; assistant ensure again failed scheduled-task PermissionDenied; check and fetch again failed FETCH_HEAD Permission denied. Existing edits preserved. No implementation or tests run; WIP commit remains impossible under this session filesystem policy. Recovery requires a session permitted to write the shared worktree Git directory, not a code repair.
