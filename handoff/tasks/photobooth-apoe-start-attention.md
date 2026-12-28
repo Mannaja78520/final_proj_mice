@@ -1,17 +1,20 @@
 # Photobooth APOE editable Start screen attention
 
 <!-- header lines are written by the program (new / claim / renew / sync); add no other line or field here -->
-Owner: codex
+Owner: gemini
+ETA: 2026-12-28 20:15
+Left: Inspect Codex diff, fix 3 plan-review items, run pytest/vitest/browser check, update docs/Help, open & merge APOE PR
+ETA-why: Taking over from Codex after limit hit; ~19 files already drafted in pbapoe-attention
 Queue-reason: waiting for provider capacity
 Priority: urgent
 Queue: auto
 Tier: normal
 Kind: project
-Conversation: 01a2bc9b-7367-79a1-a8f5-985f6c12d1ff
-Lease-until: 2026-12-28 20:19 +0700
+Conversation: f25335ce-fd2b-4103-baf7-3c2007cdae82
+Lease-until: 2026-12-28 20:29 +0700
 Status: doing
 Waiting-for:
-Updated: 2026-12-28 19:34 +0700
+Updated: 2026-12-28 19:44 +0700
 Branch: claude/photobooth-apoe-start-attention
 Last commit: b8c9cf7b
 Plan: photobooth-apoe-start-attention
@@ -52,3 +55,10 @@ Nothing discovered at intake. ETA unknown until existing profile and CI paths ar
 - Persistence: event_profiles domain/repository/schemas, one additive Alembic migration, shared core notice model, booth domain/schemas/service and container, regenerated OpenAPI and frontend schema. Tests cover existing profile migration and cross-event/cross-screen persistence.
 - UI: shared StartScreen component/CSS, EventPreview component/CSS and ProfileEditorPage, BoothStartPage and shared API types. Existing preview size controls drive optional per-size overrides. Normalize drag coordinates to travel space within canvas. Resize text with a slider, retain keyboard access through separate position controls. Live booth resolves its display size and shares the same fallback as preview. Use screen logical CSS pixels and document the match. No change to camera or tracking.
 - Delivery: update CODE_MAP, CHANGELOG and help/{en,th,zh,ja}.html. Verify existing API/browser contracts, stable layout, drag and resize after reload, and merged GitHub result.
+
+## Plan review
+- Round 1, codex: CHANGES
+  - Reviewed the pushed task and APOE baseline `fabf51e`. The local file reader was unavailable.
+  - The preview lays out a 2160 px portrait preset at full logical width, while the live booth lays it out at about 600 px and zooms it. Share the sizing calculation and test that the same saved notice lands in the same place at 4K. [Preview](https://github.com/Kittifirst/Photobooth-APOE/blob/fabf51e/frontend/src/features/admin/components/EventPreview.tsx#L75-L110) · [Booth zoom](https://github.com/Kittifirst/Photobooth-APOE/blob/fabf51e/frontend/src/features/booth/boothZoom.ts#L8-L22)
+  - Profile PUT replaces settings. Defaulting an omitted notice on update would erase saved text and layouts when an older client saves another field. Preserve the notice on omission and test that update. [Update route](https://github.com/Kittifirst/Photobooth-APOE/blob/fabf51e/backend/src/photobooth/modules/event_profiles/api.py#L93-L101) · [Repository](https://github.com/Kittifirst/Photobooth-APOE/blob/fabf51e/backend/src/photobooth/modules/event_profiles/repository.py#L417-L444)
+  - Admin Test booth already overlays TEST and Exit test in the upper right. Include that caller and verify the default notice stays readable and Exit test stays usable. [Overlay CSS](https://github.com/Kittifirst/Photobooth-APOE/blob/fabf51e/frontend/src/features/admin/pages/BoothTestPage.module.css#L62-L72)
