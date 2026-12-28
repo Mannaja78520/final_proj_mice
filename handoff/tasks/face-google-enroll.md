@@ -1,16 +1,16 @@
 # Deploy four-language FaceReg enrollment to Google
 
-Owner:
+Owner: codex
 ETA: unknown
 Left: Other-provider escalation answer, independent draft review and CI, Google authorization, then live deployment proof
 ETA-why: Gemini 5h quota at 0% and reported reset 08:33 +0700; Google authorization remains pending
 Last commit: d14bfda4
-Queue-reason: Waiting for a genuine other-provider escalation answer. Gemini reports a 5h quota reset at 08:33 ICT. Keep PR #758 draft with auto-merge; Google deployment still requires authorization.
+Queue-reason: repair_pr
 Priority: urgent
-Updated: 2026-12-28 07:45 +0700
+Updated: 2026-12-28 07:48 +0700
 Queue: auto
-Conversation: auto-20261228072951
-Lease-until:
+Conversation: auto-20261228074802
+Lease-until: 2026-12-28 08:33 +0700
 Status: doing
 Waiting-for:
 Branch: claude/face-google-enroll
