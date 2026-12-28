@@ -1,17 +1,17 @@
 # Deploy four-language FaceReg enrollment to Google
 
-Owner: codex
+Owner: gemini
 Late: missed 2026-12-28 10:24: Shard 7 failed check_plan_first on enroll_jpeg_decoder.gs; measured local changed QC is 175s and GitHub Full QC is 169s (was left: Commit reviewed browser evidence, rerun changed QC and push the draft) / missed 2026-12-28 12:55: Public Apps Script Version 4 already exists; review capacity and exact installed revision need verification (was left: Add Admin sheet config, real name, PDF rules link, 2-part PDPA, cool unique aliases, remove solo/group, verify browser + QC)
 ETA: unknown
 Left: Changed QC and candidate build, then draft review and merge and installed Hub verification
 ETA-why: Publication consent repair passed the isolated real FaceReg test; review capacity and live deployment verification remain open
 Last commit: a63dbca9
-Queue-reason: waiting for provider capacity
+Queue-reason: wake
 Priority: urgent
-Updated: 2026-12-28 19:24 +0700
+Updated: 2026-12-28 20:21 +0700
 Queue: auto
-Conversation: auto-20261228185816
-Lease-until: 2026-12-28 19:47 +0700
+Conversation: auto-20261228202124
+Lease-until: 2026-12-28 21:06 +0700
 Status: doing
 Waiting-for:
 Branch: claude/face-google-enroll
