@@ -5,7 +5,7 @@ Late: missed 2026-12-28 10:24: Shard 7 failed check_plan_first on enroll_jpeg_de
 ETA: 2026-12-28 10:53-11:03
 Left: Verify local changed QC (185s) after early-403 Winsock 10053 fix in service.py, push and verify GitHub Full QC (169s) on draft PR #758
 ETA-why: Reproduced and fixed Winsock 10053 RST in service.py early 403 (OFF 5/10 fail vs ON 20/20 pass); running changed QC (185s) then GitHub CI (169s)
-Last commit: 83757883
+Last commit: 1cdbd100
 Queue-reason: handoff
 Priority: urgent
 Updated: 2026-12-28 10:48 +0700
@@ -56,9 +56,9 @@ Baseline: c74604e7
 | `apps/faces/lang/ja.json` | Japanese strings for Google primary QR and local fallback | modified | check_language green | e876bc49 |
 | `apps/faces/lang/th.json` | Thai strings for Google primary QR and local fallback | modified | check_language + web_look green | e876bc49 |
 | `apps/faces/lang/zh.json` | Chinese strings for Google primary QR and local fallback | modified | check_language green | e876bc49 |
-| `apps/faces/service.py` | Start CloudEnrollment in both modes + `/enroll/link` | modified | check_face_enroll subprocess green | uncommitted |
-| `docs/CHANGELOG.md` | Generated changelog | modified | changelog.py check passed | 52e3a2a2 |
-| `docs/changelog/entries/2026-12-28-face-google-enroll.md` | Record four review fixes and guest browser proof | added | changelog.py check passed | uncommitted |
+| `apps/faces/service.py` | Start CloudEnrollment in both modes + `/enroll/link` | modified | check_face_enroll subprocess green | 1cdbd100 |
+| `docs/CHANGELOG.md` | Generated changelog | modified | changelog.py check passed | 1cdbd100 |
+| `docs/changelog/entries/2026-12-28-face-google-enroll.md` | Record four review fixes and guest browser proof | added | changelog.py check passed | 1cdbd100 |
 | `docs/changelog/looks/face-google-enroll.json` | Refreshed phone and desktop proof and visual review responses | added | 12 views, baseline list issues answered, web_look complete | 76663392 |
 | `docs/friend/reconize_help_package/help/en.html` | Document decoder setup and interrupted-upload retry | modified | Edge 390/1280 px and Help parity | 76663392 |
 | `docs/friend/reconize_help_package/help/ja.html` | Document decoder setup and interrupted-upload retry | modified | Edge 390/1280 px and Help parity | 76663392 |
