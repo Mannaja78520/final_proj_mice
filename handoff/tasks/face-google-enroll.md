@@ -2,16 +2,16 @@
 
 Owner: gemini
 Late: missed 2026-12-28 10:24: Shard 7 failed check_plan_first on enroll_jpeg_decoder.gs; measured local changed QC is 175s and GitHub Full QC is 169s (was left: Commit reviewed browser evidence, rerun changed QC and push the draft)
-ETA: 2026-12-28 10:53-11:03
-Left: Verify local changed QC (185s) after early-403 Winsock 10053 fix in service.py, push and verify GitHub Full QC (169s) on draft PR #758
-ETA-why: Reproduced and fixed Winsock 10053 RST in service.py early 403 (OFF 5/10 fail vs ON 20/20 pass); running changed QC (185s) then GitHub CI (169s)
-Last commit: 1cdbd100
+ETA: unknown
+Left: AI Watch independent review and auto-merge of draft PR #758; live Google Web app deployment and offline-to-online FaceReg rollout proof await user deployment permission
+ETA-why: Following Codex ETA challenge: local changed QC passed 2,047/2,047 in 184.5s; review, merge and user-gated Google deployment timing are unknown
+Last commit: 0e0cd201
 Queue-reason: handoff
 Priority: urgent
-Updated: 2026-12-28 10:48 +0700
+Updated: 2026-12-28 10:55 +0700
 Queue: auto
 Conversation: auto-20261228102148
-Lease-until: 2026-12-28 11:33 +0700
+Lease-until: 2026-12-28 11:40 +0700
 Status: doing
 Waiting-for:
 Branch: claude/face-google-enroll
@@ -33,7 +33,7 @@ Make the Google Apps Script web app the primary FaceReg enrollment page and reta
 - 2026-12-28 10:03 +0700: corrected two preliminary regression fixture expectations (first run 54 passed, 2 failed in 9.0 s, `wait_for_u04xy4a2.log`). Current scoped QC passed 114/114 in 9.3 s (`wait_for_w0w2plzw.log`). Gemini hard advisor proposed bounded entropy decoding and confirmed a pinned pure-JS decoder as an option (`wait_for_nhv46jct.log`).
 - 2026-12-28 10:08 +0700: Edge reached the localized retry under the same receipt after a real reload on 390/1280 px, using the V8 queue and no watcher. Four languages, 12 visual captures, zero overflow or console errors. Chinese Help CLS remained 0.192 at 390 px (`wait_for_y5fu_epd.log`).
 - 2026-12-28 10:09 +0700: isolated baseline reproduced 34,560 idle URL Fetch calls, a queued broken JPEG, an empty claim after deletion and a receipt stuck pending after expiry. Current sources gave zero idle Drive reads, photo rejection, a recoverable missing-photo claim and same-receipt replacement (`wait_for__6055i93.log`). Corrected baseline harness gaps for the former REST ACL path and public pending state (`wait_for_h59e7atm.log`, `wait_for_b2okpq7w.log`).
-- 2026-12-28 10:34 +0700, gemini / auto-20261228102148: extend plan to name `apps/faces/enroll_jpeg_decoder.gs` (bundled jpeg-js 0.4.4 bounded in-process JPEG decoder called by `apps/faces/enroll_google_script.gs` to reject corrupt scans before Drive staging, checked by `qc/checks/check_face_enroll.py`), drain small unread bodies on early `403` in `apps/faces/service.py` so Winsock sends FIN instead of RST (`check_faces_count` `WinError 10053`: OFF 5/10 and 2/10 failed vs ON 20/20 passed), restore `docs/BRIDGE.md`, `docs/PLAN.html`, `docs/plan_state.js` and `promt.md` from accidental WIP commit `615c1129` back to `origin/main`, verify local changed QC and GitHub Full QC on draft PR #758.
+- 2026-12-28 10:34 +0700, gemini / auto-20261228102148: extended plan to name `apps/faces/enroll_jpeg_decoder.gs` (bundled jpeg-js 0.4.4 bounded in-process JPEG decoder called by `apps/faces/enroll_google_script.gs` to reject corrupt scans before Drive staging, checked by `qc/checks/check_face_enroll.py`), restored `docs/BRIDGE.md`, `docs/PLAN.html`, `docs/plan_state.js` and `promt.md` from accidental WIP commit `615c1129` to `origin/main`, and drained small unread POST bodies on early `403` in `apps/faces/service.py` after changed QC run 1 hit Winsock RST `WinError 10053` in `check_faces_count` (2,044/2,045 in 185.5 s; toggle OFF 5/10 & 2/10 failed vs ON 20/20 passed). Verified `plan_gate.py` ok, `check_plan_first`/`check_handoff_first`/`check_handoff_fields`/`check_systems` 311/311 in 96.7 s, and `run_qc.py --changed --quiet` 2,047/2,047 in 184.5 s. Followed Codex ETA challenge (`ETA: unknown` for review/merge/user-gated deploy).
 
 ## File status
 <!-- written by tools/handoff.py sync; you write only the Change and Verification cells -->
@@ -56,7 +56,7 @@ Baseline: c74604e7
 | `apps/faces/lang/ja.json` | Japanese strings for Google primary QR and local fallback | modified | check_language green | e876bc49 |
 | `apps/faces/lang/th.json` | Thai strings for Google primary QR and local fallback | modified | check_language + web_look green | e876bc49 |
 | `apps/faces/lang/zh.json` | Chinese strings for Google primary QR and local fallback | modified | check_language green | e876bc49 |
-| `apps/faces/service.py` | Start CloudEnrollment in both modes + `/enroll/link` | modified | check_face_enroll subprocess green | 1cdbd100 |
+| `apps/faces/service.py` | Start CloudEnrollment in both modes, `/enroll/link`, and early-403 POST drain | modified | check_face_enroll + check_faces_count 20/20 + changed QC 2047/2047 | 1cdbd100 |
 | `docs/CHANGELOG.md` | Generated changelog | modified | changelog.py check passed | 1cdbd100 |
 | `docs/changelog/entries/2026-12-28-face-google-enroll.md` | Record four review fixes and guest browser proof | added | changelog.py check passed | 1cdbd100 |
 | `docs/changelog/looks/face-google-enroll.json` | Refreshed phone and desktop proof and visual review responses | added | 12 views, baseline list issues answered, web_look complete | 76663392 |
