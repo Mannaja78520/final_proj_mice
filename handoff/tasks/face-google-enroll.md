@@ -8,10 +8,10 @@ ETA-why: Following Codex ETA challenge: local changed QC passed 2,047/2,047 in 1
 Last commit: 0e0cd201
 Queue-reason: handoff
 Priority: urgent
-Updated: 2026-12-28 10:55 +0700
+Updated: 2026-12-28 12:22 +0700
 Queue: auto
-Conversation: auto-20261228102148
-Lease-until: 2026-12-28 11:40 +0700
+Conversation: f2e7e3dc-f577-441e-a4e1-b03cc7135adb
+Lease-until: 2026-12-28 13:07 +0700
 Status: doing
 Waiting-for:
 Branch: claude/face-google-enroll
