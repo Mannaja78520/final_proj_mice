@@ -8,12 +8,12 @@ ETA-why: Scoped UI + Apps Script + Python + 4-lang Help + V8/browser/changed QC 
 Last commit: 7f538701
 Queue-reason: review disagreement
 Priority: urgent
-Updated: 2026-12-28 12:36 +0700
+Updated: 2026-12-28 12:45 +0700
 Queue:
 Conversation: f2e7e3dc-f577-441e-a4e1-b03cc7135adb
 Lease-until:
 Status: doing
-Waiting-for: person
+Waiting-for:
 Branch: claude/face-google-enroll
 Plan: FACE-GOOGLE
 Kind: project
@@ -31,7 +31,7 @@ Make the Google Apps Script web app the primary FaceReg enrollment page and reta
 
 ## Doing now
 - 2026-12-28 09:55–10:34 +0700 (codex + gemini): fixed all four architect review findings (zero idle Drive polls, missing-photo consent reconcile, offline staging retry, bundled jpeg-js 0.4.4 decoder), drained early-403 POST bodies in `service.py`, passed `run_qc.py --changed --quiet` 2,047/2,047.
-- 2026-12-28 12:23–12:44 +0700, gemini / f2e7e3dc: implemented user's 4 form/admin upgrades (removed solo/group, added real name -> `last_name` + Sheet, `FaceEnrollConfig` Sheet tab + `/enroll/config`, footer note + safe PDF link, 2-part consent/PDPA, cool unique EN/lang random aliases + `FaceEnrollTaken` sync + Google `checkAlias`) and fixed all 6 Codex review findings. Extended plan coverage to `apps/faces/enroll_backup_script.gs` (appends Real Name col 9 and Publish Consent col 10 while preserving existing 8 columns, verified by review and backup tests) and `config/faces.json` (adds default `enroll.form` admin settings for local fallback, verified by `check_face_enroll` 123/123). Verified Edge 390/1280 px 4-lang QA (overflow false, CLS 0) and `web_look.py` complete.
+- 2026-12-28 12:23–13:01 +0700, gemini / f2e7e3dc: implemented user's 4 form/admin upgrades (removed solo/group, added real name -> `last_name` + Sheet, `FaceEnrollConfig` Sheet tab + `/enroll/config`, footer note + safe PDF link, 2-part consent/PDPA, cool unique EN/lang random aliases + `FaceEnrollTaken` sync + Google `checkAlias`), fixed all 6 Codex review findings, and regenerated `main_python/api_index.json` + `docs/HUB_API.md` via `tools/api_index.py` (checked by `check_api_index`). Extended plan coverage to `apps/faces/enroll_backup_script.gs`, `config/faces.json`, `main_python/api_index.json`, and `docs/HUB_API.md`. User authorized live Google deployment (`deploy เลย`).
 
 ## File status
 <!-- written by tools/handoff.py sync; you write only the Change and Verification cells -->
@@ -58,6 +58,7 @@ Baseline: c74604e7
 | `apps/faces/service.py` | Add `/enroll/config`, `/enroll/random`, early-403 POST drain | modified | check_face_enroll 123/123 | f33ce292 |
 | `config/faces.json` | Add default `enroll.form` admin settings | modified | check_face_enroll 123/123 | f33ce292 |
 | `docs/CHANGELOG.md` | Generated changelog | modified | changelog.py check passed | f33ce292 |
+| `docs/HUB_API.md` | Regenerated Hub API index with `/api/faces/enroll/config` and `/random` | modified | check_api_index | this checkpoint |
 | `docs/changelog/entries/2026-12-28-face-google-enroll.md` | Record Admin config, real name, 2-part PDPA, cool aliases and browser proof | added | changelog.py + check_web_skills passed | f33ce292 |
 | `docs/changelog/looks/face-google-enroll.json` | Refreshed 12 phone/desktop captures and answered round-2 visual review | added | web_look complete | f33ce292 |
 | `docs/friend/reconize_help_package/help/en.html` | Mirror 4-language Help updates | modified | Help parity | f33ce292 |
@@ -68,6 +69,7 @@ Baseline: c74604e7
 | `docs/system_integral_state.js` | Generated plan state for the review handoff | modified | plan.py handoff passed | 76663392 |
 | `docs/systems/app-faces.md` | Register the decoder under the existing Faces ownership | modified | Generated systems header diff | 76663392 |
 | `docs/systems/qc.md` | Generated QC system header | modified | check_systems green | e876bc49 |
+| `main_python/api_index.json` | Regenerated Hub API index with `/api/faces/enroll/config` and `/random` | modified | check_api_index | this checkpoint |
 | `main_python/hub_api_faces.py` | Add `/api/faces/enroll/config` and `/api/faces/enroll/random` | modified | check_face_enroll + check_faces_sight_log | f33ce292 |
 | `qc/checks/check_face_enroll.py` | Test Admin config, XSS URL filter, real name, 2-part PDPA, cool aliases, syncAliases | modified | check_face_enroll 123/123 | f33ce292 |
 
