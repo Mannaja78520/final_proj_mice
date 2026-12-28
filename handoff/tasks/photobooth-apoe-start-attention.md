@@ -10,11 +10,11 @@ Priority: urgent
 Queue: auto
 Tier: normal
 Kind: project
-Conversation: f25335ce-fd2b-4103-baf7-3c2007cdae82
-Lease-until: 2026-12-28 20:29 +0700
+Conversation: auto-20261228201729
+Lease-until: 2026-12-28 21:02 +0700
 Status: doing
 Waiting-for:
-Updated: 2026-12-28 19:44 +0700
+Updated: 2026-12-28 20:17 +0700
 Branch: claude/photobooth-apoe-start-attention
 Last commit: b8c9cf7b
 Plan: photobooth-apoe-start-attention
