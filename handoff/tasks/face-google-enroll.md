@@ -116,6 +116,8 @@ Public Google /exec renders all four languages in a clean anonymous session and 
 
 ## Plan review
 Plan decision: codex - All round 1 & 2 plan findings resolved and preserved in git history (`ee92edd6`, `76663392`).
+- Round 1, claude: CHANGES (all 6 findings addressed and preserved in git history `ee92edd6`)
+- Round 2, codex: CHANGES (all 4 gaps addressed and preserved in git history `76663392`)
 
 ## Review findings
 By codex, 2026-12-28 12:36 +0700. Fix each one, or write here why it is wrong.
