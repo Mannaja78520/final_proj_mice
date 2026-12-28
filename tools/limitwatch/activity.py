@@ -9,6 +9,7 @@ post-claim worktree checkpoint briefs so retries start from prior evidence and c
 """
 import datetime as dt
 import hashlib
+import math
 import json
 import os
 import re
@@ -20,7 +21,7 @@ NO_WINDOW = getattr(subprocess, "CREATE_NO_WINDOW", 0)
 
 PHASES = ("starting", "thinking", "read", "search", "edit", "test", "command", "wait", "responding", "done", "error")
 ACTIVE_KINDS = ("", "read", "search", "edit", "test", "command", "wait")
-FORMATS = ("unknown", "agy_stream", "agy_transcript", "claude_stream", "codex_rollout", "codex_json")
+FORMATS = ("unknown", "agy_stream", "claude_stream", "codex_rollout", "codex_json")
 COUNT_KEYS = ("turns", "reads", "unique_files", "repeat_reads", "searches", "edits", "commands", "tests", "errors")
 
 DEFAULT_JUDGE = {
@@ -43,11 +44,10 @@ USER_PATH_RE = re.compile(
     re.I,
 )
 
-_TEST_CMD_RE = re.compile(
-    r"\b(?:run_qc\.py|sabotage\.py|full_test\.py|deploy_qc\.py|wait_for\.py|"
-    r"pytest|unittest|pio\s+run|platformio\s+run|pyinstaller|npm\s+test|cargo\s+test|go\s+test)\b",
-    re.I,
-)
+_CMD_TOKEN_RE = re.compile(r'''"([^"]*)"|'([^']*)'|([^\s"';|&]+)''')
+_PYTHON_TESTS = {"run_qc.py", "sabotage.py", "full_test.py", "deploy_qc.py", "pytest", "unittest", "pyinstaller"}
+_SHELL_TESTS = {("pio", "run"), ("platformio", "run"), ("npm", "test"), ("cargo", "test"), ("go", "test")}
+_JS_COMMAND_RE = re.compile(r'\btools\.exec_command\s*\(\s*\{\s*cmd\s*:\s*("(?:\\.|[^"\\])*")')
 _EDIT_CMD_RE = re.compile(r"\b(?:apply_patch|Set-Content|Add-Content|Out-File)\b", re.I)
 _SEARCH_CMD_RE = re.compile(
     r"\b(?:rg|grep|Select-String|Get-ChildItem|findstr|systems\.py\s+(?:find|which)|"
@@ -55,9 +55,8 @@ _SEARCH_CMD_RE = re.compile(
     re.I,
 )
 _READ_CMD_RE = re.compile(
-    r"(?:^\s*(?:Get-Content|gc|cat|type|head|tail)\s+(?P<p1>[^\s;|>&]+)|"
-    r"\bgit\s+show\s+[^\s:]+:(?P<p2>[^\s;|>&]+)|"
-    r"\.read_text\()",
+    r'''^\s*(?:(?:Get-Content|gc|cat|type|head|tail)\s+(?:-(?:Literal)?Path\s+)?|'''
+    r'''git\s+show\s+[^\s:]+:)("[^"]+"|'[^']+'|[^\s;|>&]+)''',
     re.I,
 )
 
@@ -107,14 +106,16 @@ def sanitize_telemetry(raw, now=None):
         elapsed = (ref_now - started).total_seconds()
     try:
         elapsed_val = round(max(0.0, float(elapsed or 0.0)), 3)
-    except (TypeError, ValueError):
+        if not math.isfinite(elapsed_val):
+            elapsed_val = 0.0
+    except (TypeError, ValueError, OverflowError):
         elapsed_val = 0.0
     src_counts = data.get("counts") if isinstance(data.get("counts"), dict) else {}
     counts = {}
     for key in COUNT_KEYS:
         try:
             counts[key] = max(0, int(src_counts.get(key) or 0))
-        except (TypeError, ValueError):
+        except (TypeError, ValueError, OverflowError):
             counts[key] = 0
     return {
         "format": fmt if fmt in FORMATS else "unknown",
@@ -146,6 +147,12 @@ def _norm_target(target):
 
 def classify_command(cmd_text):
     """Classify a shell command in memory only; never persist `cmd_text` or extracted target."""
+    if isinstance(cmd_text, list):
+        argv = [str(arg) for arg in cmd_text]
+        executable = argv[0].lower().replace("\\", "/").rsplit("/", 1)[-1].removesuffix(".exe") if argv else ""
+        if executable in ("powershell", "pwsh", "cmd") and len(argv) >= 3:
+            return classify_command(argv[-1])
+        return classify_command(" ".join(argv))
     s = str(cmd_text or "").strip()
     if not s:
         return "command", ""
@@ -158,17 +165,38 @@ def classify_command(cmd_text):
                 s = str(obj.get("cmd") or obj.get("command") or obj.get("CommandLine") or s)
         except ValueError:
             pass
-    if _TEST_CMD_RE.search(s):
+    tokens = [next(part for part in match.groups() if part is not None) for match in _CMD_TOKEN_RE.finditer(s)]
+    if _is_test_invocation(tokens):
         return "test", ""
     if _EDIT_CMD_RE.search(s):
         return "edit", ""
-    has_chain = any(tok in s for tok in (";", "&&", "||", "|"))
     m = _READ_CMD_RE.search(s)
-    if m and not has_chain:
-        return "read", (m.group("p1") or m.group("p2") or "")
-    if _SEARCH_CMD_RE.search(s) and not has_chain:
+    if m:
+        return "read", m.group(1)
+    if _SEARCH_CMD_RE.match(s):
         return "search", ""
     return "command", ""
+
+
+def _is_test_invocation(tokens):
+    words = [word.replace("\\", "/").rsplit("/", 1)[-1].lower().removesuffix(".exe") for word in tokens]
+    if not words:
+        return False
+    command, *args = words
+    if command in ("python", "python3", "py"):
+        if not args:
+            return False
+        module = next((i for i, word in enumerate(args) if not word.startswith("-")), len(args))
+        if module == len(args):
+            return False
+        if args[module] == "wait_for.py" and "--" in args:
+            return _is_test_invocation(tokens[2 + args.index("--"):])
+        return args[module] in _PYTHON_TESTS
+    if command in ("pwsh", "powershell"):
+        for flag in ("-command", "-c"):
+            if flag in args:
+                return classify_command(" ".join(tokens[2 + args.index(flag):]))[0] == "test"
+    return command in ("pytest", "pyinstaller") or tuple(words[:2]) in _SHELL_TESTS
 
 
 def _overlap_repeat(intervals, start, end):
@@ -181,10 +209,12 @@ def _overlap_repeat(intervals, start, end):
     e = max(s, int(end if end is not None else s + 800))
     span = max(1, e - s + 1)
     covered = 0
-    for a, b in intervals:
-        lo, hi = max(s, a), min(e, b)
+    next_line = s
+    for a, b in sorted(intervals):
+        lo, hi = max(next_line, a), min(e, b)
         if hi >= lo:
             covered += hi - lo + 1
+            next_line = hi + 1
     return covered * 2 >= span
 
 
@@ -291,8 +321,6 @@ class ActivityTracker:
         if isinstance(ev, str) and isinstance(row.get(ev), dict):
             return self._feed_agy_stream(ev, row[ev], ts)
         rtype = row.get("type")
-        if rtype in ("USER_INPUT", "SYSTEM_MESSAGE", "PLANNER_RESPONSE", "GENERIC"):
-            return self._feed_agy_transcript(row, ts)
         if rtype in ("system", "assistant", "user", "tool_progress", "result", "rate_limit_event") and "payload" not in row:
             return self._feed_claude_stream(row, ts)
         if rtype in ("session_meta", "turn_context", "response_item", "event_msg", "token_usage_record", "compacted"):
@@ -370,44 +398,6 @@ class ActivityTracker:
             ckind, ctarget = classify_command(params.get("CommandLine", ""))
             return ckind, ctarget, None, None
         return "command", "", None, None
-
-    def _feed_agy_transcript(self, row, ts=None):
-        raw_ts = row.get("created_at") or ts
-        if self._before_attempt(raw_ts):
-            return True
-        self.fmt = "agy_transcript"
-        when = self._now(raw_ts)
-        if self.started_at is None:
-            self.started_at = when
-        self.last_event_at = when
-        rtype = row.get("type")
-        idx = row.get("step_index")
-        if rtype == "PLANNER_RESPONSE":
-            if ("agyt_turn", idx) not in self._seen:
-                self._seen.add(("agyt_turn", idx))
-                self.counts["turns"] += 1
-            tcalls = row.get("tool_calls") if isinstance(row.get("tool_calls"), list) else []
-            if not tcalls:
-                self.phase = "responding" if row.get("content") else "thinking"
-            for i, tc in enumerate(tcalls):
-                if not isinstance(tc, dict):
-                    continue
-                if ("agyt_tc", idx, i) in self._seen:
-                    continue
-                self._seen.add(("agyt_tc", idx, i))
-                tname = str(tc.get("name") or (tc.get("function") or {}).get("name") or "")
-                args = tc.get("args") or tc.get("arguments") or tc.get("input") or {}
-                if isinstance(args, str):
-                    try:
-                        args = json.loads(args)
-                    except ValueError:
-                        args = {}
-                if not isinstance(args, dict):
-                    args = {}
-                tkind, target, s_line, e_line = self._classify_agy_tool(tname, args)
-                self._record_kind(tkind, target, s_line, e_line)
-                self.phase = tkind
-        return True
 
     def _feed_claude_stream(self, row, ts=None):
         raw_ts = row.get("timestamp") or row.get("written_at") or ts
@@ -544,7 +534,9 @@ class ActivityTracker:
                     name = str(pl.get("name") or "")
                     raw_in = pl.get("input") if "input" in pl else pl.get("arguments")
                     tkind, target = self._classify_codex_call(name, raw_in)
-                    self._record_kind(tkind, target)
+                    # The native completion item accounts for shell commands and file changes.
+                    if name in ("read_file", "view_file"):
+                        self._record_kind(tkind, target)
                     self._start_active("cx:%s" % cid, tkind, when)
                     self.phase = tkind
             elif pt in ("custom_tool_call_output", "function_call_output"):
@@ -565,13 +557,12 @@ class ActivityTracker:
                     self._seen.add(("cx_item", iid))
                     self.counts["edits"] += 1
                     self.phase = self._active_summary()[0] or "edit"
-                elif ik == "CommandExecution":
+                elif ik == "CommandExecution" and ("cx_item", iid) not in self._seen:
+                    self._seen.add(("cx_item", iid))
                     if it.get("exit_code") not in (None, 0):
                         self.counts["errors"] += 1
                     self._end_active("cx:%s" % iid)
-                    if ("cx_call", iid) not in self._seen and ("cx_item", iid) not in self._seen:
-                        self._seen.add(("cx_item", iid))
-                        self._record_codex_cmd_item(it)
+                    self._record_codex_cmd_item(it)
                 elif ik == "AgentMessage":
                     if ("cx_msg_turn", iid) not in self._seen and not any(k[0] == "cx_turn" for k in self._seen):
                         self._seen.add(("cx_msg_turn", iid))
@@ -613,7 +604,21 @@ class ActivityTracker:
             return "wait", ""
         if name == "apply_patch" or "*** Begin Patch" in str(raw_in or ""):
             return "edit", ""
-        if name in ("exec", "shell", "local_shell", "container.exec"):
+        if name in ("read_file", "view_file") and isinstance(raw_in, dict):
+            return "read", raw_in.get("file_path") or raw_in.get("path") or ""
+        if name == "exec" and isinstance(raw_in, str) and "tools.exec_command" in raw_in:
+            first = ("command", "")
+            for cmd in _JS_COMMAND_RE.findall(raw_in):
+                try:
+                    kind, target = classify_command(json.loads(cmd))
+                except ValueError:
+                    continue
+                if kind == "test":
+                    return kind, target
+                if first[0] == "command":
+                    first = kind, target
+            return first
+        if name in ("exec", "exec_command", "shell_command", "shell", "local_shell", "container.exec"):
             return classify_command(raw_in)
         return "command", ""
 
@@ -727,19 +732,13 @@ def drop_cached_job(job):
         _LIVE_CACHE.pop(k, None)
 
 
-def sidecar_matches_attempt(sidecar_path, data, since):
+def sidecar_matches_attempt(data, since):
     """Reject a Gemini `.activity.json` / `.usage.json` written by an earlier attempt."""
     start_ts = parse_ts(since)
     if not start_ts:
         return True
     stamped = parse_ts((data or {}).get("started_at")) if isinstance(data, dict) else None
-    if stamped is not None:
-        return stamped >= start_ts - dt.timedelta(seconds=2)
-    try:
-        mtime = Path(sidecar_path).stat().st_mtime
-    except OSError:
-        return False
-    return mtime >= start_ts.timestamp() - 2.0
+    return stamped == start_ts
 
 
 def observe_job(job, now=None, sessions_dir=None):
@@ -759,7 +758,7 @@ def observe_job(job, now=None, sessions_dir=None):
                 raw = json.loads(act_file.read_text(encoding="utf-8", errors="replace"))
             except (OSError, ValueError):
                 raw = None
-            if isinstance(raw, dict) and sidecar_matches_attempt(act_file, raw, started):
+            if isinstance(raw, dict) and sidecar_matches_attempt(raw, started):
                 return sanitize_telemetry(raw, now=now_dt)
         return _scan_stream_file((task, str(started), str(log_path)), log_path, log_off, "agy_stream", started, now_dt)
 
@@ -791,9 +790,6 @@ def judge_read_loop(job, telemetry, cfg=None):
     """Reason string when worker is stuck in a read-only loop with no work progress, else ''."""
     s = judge_settings(cfg)
     counts = (telemetry or {}).get("counts") or {}
-    edits_delta = int(counts.get("edits") or 0) - int(job.get("edits_at_work") or 0)
-    if edits_delta > 0:
-        return ""
     reads_delta = int(counts.get("reads") or 0) - int(job.get("reads_at_work") or 0)
     repeats_delta = int(counts.get("repeat_reads") or 0) - int(job.get("repeats_at_work") or 0)
     if reads_delta >= s["max_reads_without_progress"]:
@@ -863,33 +859,20 @@ def _git(cwd, *args):
         return 1, "", str(exc)
 
 
-def file_sha1(path):
-    try:
-        return hashlib.sha1(Path(path).read_bytes()).hexdigest()
-    except OSError:
-        return None
-
-
 def capture_pre_dirty(cwd):
     """Snapshot dirty/staged paths before launching a worker so `save_wip` never publishes others' edits."""
     root = Path(cwd) if cwd else None
     if not root or not (root / ".git").exists():
-        return {}
-    rc_idx, staged_out, _ = _git(root, "diff", "--cached", "--name-only")
-    staged = set(staged_out.splitlines()) if rc_idx == 0 else set()
-    rc_st, status_out, _ = _git(root, "status", "--porcelain", "-uall")
-    out = {}
-    for line in status_out.splitlines() if rc_st == 0 else []:
-        rel = line[3:].strip().strip('"')
-        if " -> " in rel:
-            rel = rel.split(" -> ", 1)[1].strip().strip('"')
-        if not rel or rel.startswith(".local/"):
-            continue
-        out[rel] = {"disk": file_sha1(root / rel), "staged": rel in staged or line[:1] not in (" ", "?")}
-    for rel in staged:
-        if rel and not rel.startswith(".local/") and rel not in out:
-            out[rel] = {"disk": file_sha1(root / rel), "staged": True}
-    return out
+        return []
+    changed = set()
+    for args in (("diff", "--no-renames", "--name-only", "-z"),
+                 ("diff", "--cached", "--no-renames", "--name-only", "-z"),
+                 ("ls-files", "--others", "--exclude-standard", "-z")):
+        rc, output, _ = _git(root, *args)
+        if rc:
+            raise OSError("could not capture pre-launch Git changes")
+        changed.update(filter(None, output.split("\0")))
+    return sorted(changed)
 
 
 def capture_pre_launch(cwd, log_path, now=None):
@@ -939,12 +922,6 @@ class CheckpointStore:
         except (OSError, ValueError):
             return None
 
-    def clear(self, task_name):
-        try:
-            self.path_for(task_name).unlink(missing_ok=True)
-        except OSError:
-            pass
-
     @staticmethod
     def _branch_files(cwd, base_ref="origin/main"):
         rc, out, _ = _git(cwd, "diff", "--name-only", "%s...HEAD" % base_ref)
@@ -976,6 +953,8 @@ class CheckpointStore:
                     rc_o, out_o, _ = _git(cwd, "rev-parse", "--short=12", "origin/" + branch)
                     pushed_sha = out_o.strip() if rc_o == 0 else ""
                     ckpt_state = "local_only"
+            if wip_info and wip_info.get("state") == "local_only":
+                ckpt_state = "local_only"
         prev = self.load(task_name) or {}
         act = sanitize_telemetry(job.get("activity") or observe_job(job, now=now), now=now)
         rec = {
@@ -996,101 +975,35 @@ class CheckpointStore:
         return rec
 
     def prepare_worktree_brief(self, task_name, task_path, job_cwd, branch="", max_chars=3000):
-        """Validate saved checkpoint against `job_cwd` post-claim, write `.local/ai_watch/briefs/<task>.md` in `job_cwd`."""
+        """Build the retry brief against the checked out branch after claiming it."""
         import handoff_brief as HB
 
         wt = Path(job_cwd)
-        base_brief = HB.build_task_brief(wt, task_path, max_chars=max(1600, max_chars - 750))
-        ckpt = self.load(task_name)
-        has_git = (wt / ".git").exists()
-        cur_branch = branch
-        head_sha = ""
-        on_origin = False
-        changed_since = []
-        live_files = []
-        if has_git:
-            rc_b, out_b, _ = _git(wt, "rev-parse", "--abbrev-ref", "HEAD")
-            if rc_b == 0 and out_b.strip():
-                cur_branch = out_b.strip()
-            rc_h, out_h, _ = _git(wt, "rev-parse", "--short=12", "HEAD")
-            head_sha = out_h.strip() if rc_h == 0 else ""
-            if head_sha and cur_branch:
-                on_origin = _git(wt, "merge-base", "--is-ancestor", "HEAD", "origin/" + cur_branch)[0] == 0
-            live_files = self._branch_files(wt)
-            if ckpt and ckpt.get("branch") == cur_branch:
-                ref_sha = ckpt.get("local_sha") or ckpt.get("pushed_sha")
-                if ref_sha and head_sha and not head_sha.startswith(ref_sha[:8]):
-                    rc_d, out_d, _ = _git(wt, "diff", "--name-only", "%s..HEAD" % ref_sha)
-                    if rc_d == 0:
-                        changed_since = [
-                            ln.strip() for ln in out_d.splitlines()
-                            if ln.strip() and not ln.startswith(("handoff/tasks/", ".local/"))
-                        ][:15]
-                    else:
-                        changed_since = list(live_files[:15])
-            elif ckpt and ckpt.get("branch") and cur_branch and ckpt.get("branch") != cur_branch:
-                ckpt = None  # branch changed: invalidate old checkpoint record
-
-        extra = []
-        if head_sha or ckpt:
-            extra.append("\n## Checkpoint state")
-            if head_sha:
-                extra.append("- Branch `%s` HEAD `%s` (%s)" % (
-                    cur_branch or "-", head_sha, "pushed on origin" if on_origin else "local_only on this worktree"))
-            if live_files:
-                shown = ", ".join("`%s`" % f for f in live_files[:10])
-                if len(live_files) > 10:
-                    shown += " (+%d)" % (len(live_files) - 10)
-                extra.append("- Branch changed files vs `origin/main`: " + shown)
-            if ckpt:
-                c = ((ckpt.get("activity") or {}).get("counts") or {})
-                extra.append(
-                    "- Prior attempt %d (`%s`, `%s`) stopped (`%s`): turns=%d reads=%d repeats=%d edits=%d tests=%d"
-                    % (
-                        int(ckpt.get("attempt") or 1),
-                        ckpt.get("last_agent") or "?",
-                        ckpt.get("last_tier") or "?",
-                        ckpt.get("stop_reason") or "stopped",
-                        int(c.get("turns") or 0),
-                        int(c.get("reads") or 0),
-                        int(c.get("repeat_reads") or 0),
-                        int(c.get("edits") or 0),
-                        int(c.get("tests") or 0),
-                    )
-                )
-            if changed_since:
-                extra.append("- Files modified since prior checkpoint (re-verify these): " +
-                             ", ".join("`%s`" % f for f in changed_since[:8]))
-            else:
-                extra.append("- Unchanged files summarized in `Facts found` and `File status` above are current: "
-                             "do NOT re-read them; execute a concrete different next step.")
-
-        full_text = (base_brief + "\n" + "\n".join(extra)).strip()
-        if len(full_text) > max_chars:
-            full_text = full_text[: max_chars - 15].rstrip() + "\n...(truncated)"
-        brief_rel = HB.write_brief_file(wt, task_name, full_text)
-
-        note = "Read compact brief `%s` right after `handoff.py check`." % brief_rel
-        if ckpt:
-            c = ((ckpt.get("activity") or {}).get("counts") or {})
-            sha_tag = "%s (%s)" % (head_sha or ckpt.get("pushed_sha") or "HEAD",
-                                   "pushed" if on_origin else (ckpt.get("checkpoint_state") or "local"))
-            recheck = (", re-checking only modified " + ", ".join(changed_since[:4])) if changed_since else ""
-            note = (
-                "CHECKPOINT RESUME (attempt %d, head %s, prev %s stopped: %s after %d reads/%d repeats/%d edits): "
-                "read `%s` right after `handoff.py check`; treat `Facts found`, `File status`, and git diff at HEAD as "
-                "authoritative%s; do NOT re-read unchanged covered files or repeat the prior sweep—take a concrete "
-                "different next action."
-                % (
-                    int(ckpt.get("attempt") or 1) + 1,
-                    sha_tag,
-                    ckpt.get("last_agent") or "worker",
-                    ckpt.get("stop_reason") or "stopped",
-                    int(c.get("reads") or 0),
-                    int(c.get("repeat_reads") or 0),
-                    int(c.get("edits") or 0),
-                    brief_rel,
-                    recheck,
-                )
-            )
+        current = _git(wt, "branch", "--show-current")[1].strip()
+        head = _git(wt, "rev-parse", "--short=12", "HEAD")[1].strip()
+        checkpoint = self.load(task_name) or {}
+        ref = checkpoint.get("local_sha") or checkpoint.get("pushed_sha")
+        valid = bool(ref and head and current and current == branch == checkpoint.get("branch")
+                     and _git(wt, "merge-base", "--is-ancestor", ref, "HEAD")[0] == 0)
+        extra = ["## Checkpoint state"]
+        if current and head:
+            extra.append("- Branch `%s` at `%s`." % (current, head))
+        if valid:
+            counts = sanitize_telemetry(checkpoint.get("activity"))["counts"]
+            extra.append("- %s stopped (%s) after %d reads (%d repeated), %d edits and %d tests." % (
+                checkpoint.get("last_agent") or "Worker", checkpoint.get("stop_reason") or "exit",
+                counts["reads"], counts["repeat_reads"], counts["edits"], counts["tests"]))
+            if checkpoint.get("pushed_sha"):
+                extra.append("- Published checkpoint `%s`." % checkpoint["pushed_sha"])
+            if checkpoint.get("checkpoint_state") == "local_only":
+                extra.append("- Local-only work remains. Check the worktree for unpublished edits.")
+            rc, output, _ = _git(wt, "diff", "--name-only", "-z", ref, "HEAD", "--", ".", ":!handoff/tasks/")
+            if rc == 0 and output:
+                paths = [redact_text(path, 80) for path in output.split("\0") if path]
+                extra.append("- Recheck files changed since that attempt: " + ", ".join(paths[:5]))
+            extra.append("- Reuse retained findings for unchanged files and take a different next action.")
+        state = "\n".join(extra) + "\n\n" if len(extra) > 1 else ""
+        brief = HB.build_task_brief(wt, task_path, max_chars=max_chars - len(state))
+        brief_rel = HB.write_brief_file(wt, task_name, state + brief)
+        note = "Read `%s` after the lease check." % brief_rel
         return brief_rel, note

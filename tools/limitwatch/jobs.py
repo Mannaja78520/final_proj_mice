@@ -296,7 +296,7 @@ def parse_token_usage(provider, log_path=None, rollout_path=None, text=None, sin
                     sidecar_obj = json.loads(sidecar_raw)
                 except ValueError:
                     sidecar_obj = None
-                if sidecar_matches_attempt(sidecar, sidecar_obj, since):
+                if sidecar_matches_attempt(sidecar_obj, since):
                     raw = sidecar_raw
                 else:
                     raw = ""

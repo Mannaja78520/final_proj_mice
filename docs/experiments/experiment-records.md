@@ -4840,3 +4840,30 @@ Facts: 10 statements true at the end of the summarised part (finished items, ope
 ### Verdict
 - Shipped `apps/faces/rules.json` uses the clean wordings; `config/voice.json` `answer.askWords` / `tellWords` drive `apps/voice/speaker.py` `one_particle` (`ค่ะ` -> `คะ` for questions and `นะ`).
 - Not run: human listening test, room speaker.
+
+
+## 2026-12-28 AI worker checkpoint replay and matched CLI trials
+
+The FaceReg incident recorded 222 Gemini reads across 90 unique paths in three attempts and no commits. One retry had 65 reads across 46 paths, 35 of which had appeared in earlier attempts. The disposable Git replay feeds 65 reads across 46 paths into the watcher. It checks that the stopped attempt leaves its owned work on origin before the next launch, and that the retry receives counts and prior findings. The 19 repeated reads in the replay are repeats within the same attempt.
+
+### Matched Codex trial at 18:03–18:05 Bangkok time
+
+Two fresh, read-only Codex CLI sessions used `gpt-6-luna` at low effort on the same Windows PC. Both investigated the same five files from `d2d49df5` and had 120 seconds per session. The second arm received five verified settings and the path to check for the unresolved stall question. Both returned the same six correct values (`55`, `12`, `20`, `45`, `8`, and `false`, in question order). Both token totals came from the same native rollout collector.
+
+| Metric | Without retained findings | With retained findings |
+| --- | ---: | ---: |
+| Elapsed seconds | 94.95 | 21.39 |
+| Total input tokens | 188785 | 43371 |
+| Cached input tokens | 171566 | 31585 |
+| Uncached input tokens | 17219 | 11786 |
+| Output tokens | 1027 | 146 |
+| Read events | 3 | 0 |
+| Repeated read events within the attempt | 0 | 0 |
+| Search events | 3 | 1 |
+| Error events | 2 | 0 |
+
+Total input fell 77.0%, uncached input 31.6%, and elapsed time 77.5% in this one matched pair. The CLI trial measures use of retained findings. The Git replay covers automatic checkpoint publication and retry launch. This single pair does not estimate savings for other jobs or providers.
+
+Local metrics are in `.local/ai-scratch/watch-checkpoint-trial/codex-baseline.json` and `.local/ai-scratch/watch-checkpoint-trial/codex-checkpoint.json`. The fixed input files are `config/ai_agents.json`, `tools/limitwatch/activity.py`, `tools/limitwatch/completion.py`, `tools/limitwatch/lease_dispatch.py`, and `tools/limitwatch/jobs.py` at the source SHA above.
+
+Pending at 18:01 +0700: Gemini weekly quota was 2% (below the 3% floor) and Claude weekly quota was 0%. Their matched CLI trials still need to run, with Gemini recorded before Claude.

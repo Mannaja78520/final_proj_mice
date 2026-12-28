@@ -13,6 +13,7 @@ import tempfile
 import threading
 import time
 from pathlib import Path
+from unittest.mock import patch
 
 import qc as F
 
@@ -108,6 +109,12 @@ class World:
 
 
 def run(t):
+    # Real processes and Git, but a disposable queue must not consume the live machine's heavy slot.
+    with patch("limitwatch.lease_dispatch.heavy_busy", return_value=False):
+        _run(t)
+
+
+def _run(t):
     from limitwatch.quota import AgentQuota, QuotaBucket
 
     with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as tmp:

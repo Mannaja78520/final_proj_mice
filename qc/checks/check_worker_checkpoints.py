@@ -1,0 +1,169 @@
+"""Replay worker stops and resumes against a disposable Git origin."""
+
+import datetime as dt
+import json
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from unittest.mock import patch
+
+from check_ai_completion import NOW, World, _git
+from handoff_lease import set_field
+
+AREA = "tools"
+TITLE = "Worker checkpoints retain owned work and carry safe evidence into the next attempt"
+SLOW = False
+
+
+def _reads(job, count, unique):
+    from limitwatch.activity import ActivityTracker
+
+    tracker = ActivityTracker(fmt="agy_stream", started_at=job["started_at"])
+    for index in range(count):
+        tracker.feed_obj({"event": "step_update", "step_update": {
+            "step_type": "tool", "step_index": index, "state": "DONE", "tool_name": "read_file",
+            "tool_info": {"parameters": {"Path": "synthetic/private-%d.py" % (index % unique)}},
+        }})
+    return tracker.to_public_dict()
+
+
+def _provider_replay(t, folder):
+    from limitwatch.activity import ActivityTracker, classify_command, in_test_grace, judge_read_loop, observe_job
+    from limitwatch.jobs import parse_token_usage
+
+    marker = "sensitive-synthetic-marker"
+    claude = ActivityTracker("claude_stream", NOW)
+    claude.feed_obj({"type": "assistant", "message": {"id": "assistant-1", "content": [
+        {"type": "thinking", "thinking": marker},
+        {"type": "tool_use", "id": "one", "name": "Read", "input": {"file_path": marker}},
+        {"type": "tool_use", "id": "two", "name": "Read", "input": {"file_path": marker}},
+        {"type": "tool_use", "id": "qc", "name": "Bash", "input": {"command": "python qc/run_qc.py"}},
+    ]}}, ts=NOW)
+    claude.feed_obj({"type": "tool_progress", "tool_use_id": "qc"}, ts=NOW + dt.timedelta(minutes=15))
+    active = claude.to_public_dict()
+    t.ok(active["active_kind"] == "test" and active["counts"]["repeat_reads"] == 1
+         and marker not in json.dumps(active), "Claude tools expose counts without reasoning or read paths")
+    t.ok(in_test_grace(active, NOW + dt.timedelta(minutes=19), 20)
+         and not in_test_grace(active, NOW + dt.timedelta(minutes=21), 20), "tool progress cannot extend test grace")
+    t.ok(judge_read_loop({}, active, {"max_reads_without_progress": 2}),
+         "read-loop detection still applies during a correlated test")
+    claude.feed_obj({"type": "user", "message": {"content": [{"type": "tool_result", "tool_use_id": "qc"}]}}, ts=NOW)
+    t.ok(claude.to_public_dict()["active_kind"] != "test", "Claude result ends the matching test")
+
+    codex = ActivityTracker("codex_rollout", NOW)
+    codex.feed_obj({"type": "response_item", "payload": {"type": "custom_tool_call", "name": "exec", "call_id": "a",
+                   "input": 'text(await tools.exec_command({cmd:"python tools/wait_for.py -- python qc/run_qc.py"}))'}}, ts=NOW)
+    t.ok(codex.to_public_dict()["active_kind"] == "test", "Codex identifies the QC command inside exec")
+    for call_id, kind, command in (("b", "function_call", "wait"), ("a", "custom_tool_call_output", "")):
+        codex.feed_obj({"type": "response_item", "payload": {"type": kind, "name": command, "call_id": call_id}}, ts=NOW)
+    item = {"type": "CommandExecution", "id": "item-a", "command": "Get-Content " + marker, "exit_code": 0}
+    for _ in range(2):
+        codex.feed_obj({"type": "event_msg", "payload": {"type": "item_completed", "item": item}}, ts=NOW)
+    public = codex.to_public_dict()
+    t.ok(public["active_kind"] != "test" and public["counts"]["reads"] == 1 and marker not in json.dumps(public),
+         "unrelated waits earn no grace and repeated completion events count once")
+    t.ok(classify_command("Get-Content qc/run_qc.py")[0] == "read"
+         and classify_command("python tools/wait_for.py --pr 42")[0] == "command",
+         "reading test code and waiting for a PR are not test runs")
+
+    log = Path(folder) / "launch.log"
+    log.write_text("")
+    job = {"task": "startup", "agent": "gemini", "started_at": NOW.isoformat(), "log": str(log)}
+    stale = (NOW - dt.timedelta(microseconds=1)).isoformat()
+    Path(str(log) + ".activity.json").write_text(json.dumps({"started_at": stale, "counts": {"reads": 65}}))
+    Path(str(log) + ".usage.json").write_text(json.dumps({"started_at": stale, "usage": {"input_tokens": 123}}))
+    t.ok(observe_job(job, now=NOW)["counts"]["reads"] == 0
+         and parse_token_usage("gemini", log_path=log, since=NOW)["status"] == "unreported",
+         "an older Gemini attempt cannot supply the new attempt's activity or usage")
+
+
+def run(t):
+    with TemporaryDirectory(ignore_cleanup_errors=True) as tmp:
+        _provider_replay(t, tmp)
+        w = World(tmp, "checkpoint")
+        w.d.now = lambda: NOW
+        w.task.write_text(w.task.read_text() + "\n## File status\n"
+                          "| File | Change | State | Verification | Commit |\n"
+                          "| --- | --- | --- | --- | --- |\n"
+                          "| half.py | Implement fix | pending | not run | uncommitted |\n"
+                          "| other.py | Investigate overlap | pending | not run | uncommitted |\n"
+                          "\n## Facts found\nThe previous sweep already traced the launch boundary.\n")
+        _git(w.repo, "commit", "-qam", "describe owned work")
+        _git(w.repo, "push", "-q")
+        (w.repo / "other.py").write_text("other = 1\n")
+        _git(w.repo, "add", "other.py")
+        first = w.start("mute", "gemini")
+        try:
+            job = w.jobs["demo"]
+            w.mode.write_text("mute")
+            old_cwd = job["cwd"]
+            (w.repo / "half.py").write_text("fix = 1\n")
+            w.d.check_auto_jobs(NOW + dt.timedelta(minutes=1))
+            # Synthetic replay with the incident's 65 reads and 46 unique paths.
+            activity = _reads(job, 65, 46)
+            Path(job["log"] + ".activity.json").write_text(json.dumps(activity))
+            fired = w.d.check_auto_jobs(NOW + dt.timedelta(minutes=2))
+            record = w.d.completion.checkpoints.load("demo") or {}
+            brief_path = Path(old_cwd) / ".local/ai_watch/briefs/demo.md"
+            brief = brief_path.read_text(encoding="utf-8")
+            t.ok(first.poll() is not None and fired and record.get("stop_reason") == "READ_LOOP",
+                 "FaceReg replay stops a read-heavy worker before the silence deadline", repr(fired))
+            t.ok(record.get("checkpoint_state") == "pushed" and "fix = 1" in
+                 _git(w.repo, "show", "origin/claude/demo:half.py"), "owned edits reach origin before retry")
+            t.ok("other.py" in _git(w.repo, "diff", "--cached", "--name-only") and "other.py" not in
+                 _git(w.repo, "ls-tree", "--name-only", "origin/claude/demo"), "pre-launch staged edits stay local")
+            t.ok("65" in brief and "19" in brief and "previous sweep already traced" in brief
+                 and "synthetic/private-" not in brief and "synthetic/private-" not in json.dumps(record),
+                 "retry receives retained findings and counts only")
+            t.ok(w.jobs.get("demo", {}).get("conversation") != job["conversation"],
+                 "retry is tracked as a fresh attempt")
+        finally:
+            w.stop_all()
+
+        original_task = w.task.read_bytes()
+        published_head = _git(w.repo, "rev-parse", "origin/claude/demo")
+        try:
+            w.task.write_text(set_field(original_task.decode("utf-8"), "Conversation", "newer-attempt"),
+                              encoding="utf-8")
+            (w.repo / "half.py").write_text("fix = 2\n")
+            t.ok(w.d.completion.save_wip(job) is None
+                 and _git(w.repo, "rev-parse", "origin/claude/demo") == published_head
+                 and "fix = 2" in (w.repo / "half.py").read_text(),
+                 "an old worker cannot publish after the conversation changes")
+        finally:
+            w.task.write_bytes(original_task)
+
+        w = World(tmp, "silent-checkpoint")
+        w.d.now = lambda: NOW
+        first = w.start("mute", "gemini")
+        try:
+            w.d.check_auto_jobs(NOW + dt.timedelta(minutes=9))
+            record = w.d.completion.checkpoints.load("demo") or {}
+            t.ok(first.poll() is not None and record.get("stop_reason") == "STALL" and record.get("pushed_sha"),
+                 "silent startup saves its origin checkpoint before retry")
+        finally:
+            w.stop_all()
+
+        w = World(tmp, "rejected-checkpoint")
+        w.d.now = lambda: NOW
+        w.start("mute", "gemini")
+        try:
+            job = w.jobs["demo"]
+            published_head = _git(w.repo, "rev-parse", "origin/claude/demo").strip()
+            w.task.write_bytes(w.task.read_bytes() + b"\nUnpublished worker findings.\n")
+            git = w.d._default_git
+
+            def reject_push(cmd, *args, **kwargs):
+                if cmd == "push":
+                    return 1, "", "remote rejected push"
+                return git(cmd, *args, **kwargs)
+
+            with patch.object(w.d, "_default_git", side_effect=reject_push):
+                w.d.completion.checkpoint(job, NOW, "EXIT")
+            record = w.d.completion.checkpoints.load("demo") or {}
+            t.ok(record.get("checkpoint_state") == "local_only"
+                 and str(record.get("pushed_sha", "")).startswith(published_head[:12])
+                 and _git(w.repo, "rev-parse", "HEAD").strip() != published_head
+                 and _git(w.repo, "rev-parse", "origin/claude/demo").strip() == published_head,
+                 "a rejected push preserves the local commit and keeps the last published SHA")
+        finally:
+            w.stop_all()

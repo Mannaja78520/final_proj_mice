@@ -7,13 +7,14 @@ import memory as M
 import systems as S
 
 SECTIONS = (
-    "Requirements and decisions",
-    "Goal",
-    "Doing now",
     "Next",
     "Blocked",
     "Facts found",
+    "Tried before",
+    "Requirements and decisions",
+    "Goal",
     "File status",
+    "Doing now",
 )
 
 
@@ -108,9 +109,10 @@ def worked_advice(root, text):
 
 def _clip_section(sec, val, budget=450):
     """Sanitize secrets and clip section text; keep the newest bullets of Facts found so resume evidence survives."""
-    from limitwatch.activity import redact_text
+    from limitwatch.activity import SECRET_RE, USER_PATH_RE, redact_text
 
-    cleaned = [redact_text(ln, max_len=360) if M.SECRET.search(ln) else ln for ln in val.splitlines()]
+    cleaned = [redact_text(ln, max_len=360) if any(p.search(ln) for p in (M.SECRET, SECRET_RE, USER_PATH_RE)) else ln
+               for ln in val.splitlines()]
     if sec == "File status":
         return "\n".join(cleaned[:10])
     joined = "\n".join(cleaned).strip()
@@ -151,17 +153,12 @@ def build_task_brief(root, task_path, max_chars=2400):
     if meta:
         lines.append("Meta: " + " | ".join(meta))
 
-    # Before the sections: a normal task file fills max_chars, and what comes last is cut off.
-    tried = worked_advice(root, text)
-    if tried:
-        lines.append("\n## Tried before\n" + tried)
-
     facts_budget = max(450, min(1100, max_chars // 3))
     for sec in SECTIONS:
-        val = secs.get(sec, "").strip()
+        val = worked_advice(root, text) if sec == "Tried before" else secs.get(sec, "").strip()
         if not val or val in ("-", "_none_", "(none)"):
             continue
-        budget = facts_budget if sec == "Facts found" else 450
+        budget = {"Facts found": facts_budget, "Tried before": 240}.get(sec, 450)
         val = _clip_section(sec, val, budget=budget)
         lines.append("\n## %s\n%s" % (sec, val))
 

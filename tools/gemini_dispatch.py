@@ -256,7 +256,7 @@ def main():
     model, effort = resolve_model_effort(tier=a.tier, model=a.model, effort=a.effort, agent=a.agent)
     # no --log: the caller already captures this process (the watcher's own job log)
     out, err, usage_path, activity_path = None, None, None, None
-    started_at = dt.datetime.now(dt.timezone.utc).isoformat()
+    started_at = os.environ.get("MICE_AI_ATTEMPT_STARTED_AT") or dt.datetime.now(dt.timezone.utc).isoformat()
     if a.log:
         Path(a.log).parent.mkdir(parents=True, exist_ok=True)
         usage_path = Path(a.log + ".usage.json")

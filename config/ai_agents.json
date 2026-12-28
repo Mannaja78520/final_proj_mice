@@ -558,9 +558,8 @@
   }
  },
  "completion": {
-  "_why": "User 2026-12-11: the watcher follows a dispatched task until it is done. No commit, file, log or CPU change for stall_minutes = stop and resend; under handoff_left_percent of quota = save WIP and hand over.",
+  "_why": "User 2026-12-11 and 2026-12-28: follow dispatched work through delivery. Save owned edits before a stalled or quota-limited attempt hands over. Track activity separately from work progress.",
   "stall_minutes": 10,
-  "progress_cpu_seconds": 20,
   "max_no_progress": 3,
   "max_rounds": 20,
   "handoff_margin_minutes": 8,
