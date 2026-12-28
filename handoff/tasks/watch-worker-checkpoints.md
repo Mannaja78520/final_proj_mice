@@ -1,19 +1,19 @@
 # Track AI worker activity and resume from compact checkpoints
 
-Owner: codex
+Owner:
 Late: missed 2026-12-28 14:40-15:10: Previous worker left an unwired checkpoint module; Claude weekly quota is exhausted (was left: Codex advisor challenge, 3-provider safe activity + read-loop/test classifier + evidence-led resume, FaceReg replay + low-budget live trials, QC + draft PR)
 ETA: unknown
-Left: Finish changed-file QC, push the checkpoint, then run Gemini and Claude trials, draft, review and merge
-ETA-why: A real lease reached the CLI test through its temporary directory and both providers remain below the weekly quota floor
-Last commit: fbed7be8
-Queue-reason: wake
+Left: Run matched Gemini then Claude trials, draft review, CI, merge and watcher verification
+ETA-why: Gemini is below the 3% weekly floor and Claude weekly quota is exhausted
+Last commit: 4d347b0d
+Queue-reason: waiting for Gemini trial capacity
 Priority: urgent
-Updated: 2026-12-28 18:39 +0700
+Updated: 2026-12-28 18:56 +0700
 Queue: auto
 Conversation: auto-20261228173157
-Lease-until: 2026-12-28 19:24 +0700
-Status: doing
-Waiting-for:
+Lease-until:
+Status: blocked
+Waiting-for: Gemini weekly quota at or above the 3% floor for the ordered trials
 Branch: claude/watch-worker-checkpoints
 Plan: A53-3
 Kind: project
@@ -29,7 +29,7 @@ Make AI Watch show what Gemini, Codex and Claude workers are doing and prevent r
 - Treat shared task evidence and the verified branch/checkpoint SHA as authoritative, including when provider changes. Profile current provider resume behavior before choosing native same-session resume versus a fresh bounded prompt. Make retries consume previous findings and require a different next action. Do not introduce an unbounded resume loop.
 
 ## Doing now
-The stop, checkpoint, and post-claim brief path passed the replay and mutation check, following the Codex advisor's replay-first recommendation. The ownership and push-rejection checks and the matched Codex pair are recorded. Changed-file QC is running against `fbed7be8`. Keep the work in one PR because stop ownership, checkpoint validity, and launch accounting share the same attempt identity.
+The stop, checkpoint, and post-claim brief path passed the replay and mutation check, following the Codex advisor's replay-first recommendation. The ownership and push-rejection checks and the matched Codex pair are recorded. Changed-file QC passed on `4d347b0d`. Keep the work in one PR because stop ownership, checkpoint validity, and launch accounting share the same attempt identity.
 
 1. Add `tools/limitwatch/activity.py` (under `ai-watch` in `docs/systems.json` / `docs/systems/ai-watch.md`):
    - `ActivityTracker`: parses live events across `agy` stream-json, `claude` stream-json, and `codex` rollout JSONL / `codex exec --json`. Hashes read targets in memory only (never persisted) to count `reads`, `unique_files`, and `repeat_reads`. Strictly allowlists fixed phase/kind enums, timestamps/elapsed seconds, and integer counts in `<log>.activity.json`, `state.json` `activity`, and `status` (zero prompts, reasoning, raw args, paths, hashes, or raw parser errors). Provides `redact_text()` (`memory.SECRET` + outside-repo user paths) for repeated stderr / handoff excerpts.
@@ -46,32 +46,35 @@ Baseline: c74604e7
 
 | File | Change | State | Verification | Commit |
 | --- | --- | --- | --- | --- |
-| `config/ai_agents.json` | Add read-loop and test-grace thresholds under completion | modified | not run | fbed7be8 |
+| `config/ai_agents.json` | Add read-loop and test-grace thresholds under completion | modified | changed-file QC | fbed7be8 |
 | `docs/CHANGELOG.md` | Regenerate the changelog | modified | changelog build | fbed7be8 |
-| `docs/PLAN.html` | Register A53-3 in STATE | modified | plan.py add | uncommitted |
+| `docs/PLAN.html` | Register A53-3 in STATE | modified | plan.py add and changed-file QC; runtime banner is local | uncommitted |
 | `docs/changelog/entries/2026-12-28-watch-worker-checkpoints.md` | Record the worker checkpoint fix | added | changelog build | fbed7be8 |
-| `docs/experiments/experiment-records.md` | Record the replay and matched live Codex metrics | modified | both Codex answers accepted | fbed7be8 |
-| `docs/plan_state.js` | Publish A53-3 in the plan mirror | modified | plan.py add | uncommitted |
-| `docs/systems.json` | Add `check_worker_checkpoints` to `ai-watch` checks | modified | not run | f86d70b5 |
+| `docs/experiments/experiment-records.md` | Record the replay and matched live Codex metrics | modified | both Codex arms answered all six fields correctly | fbed7be8 |
+| `docs/plan_state.js` | Publish A53-3 in the plan mirror | modified | plan.py add and changed-file QC; runtime banner is local | uncommitted |
+| `docs/systems.json` | Add `check_worker_checkpoints` to `ai-watch` checks | modified | systems build and changed-file QC | f86d70b5 |
 | `docs/systems/agents.md` | Regenerate the agents system header | modified | systems build | fbed7be8 |
 | `docs/systems/ai-watch.md` | Regenerate the AI Watch system header | modified | systems build | fbed7be8 |
 | `docs/systems/qc.md` | Register the worker checkpoint check in the generated index | modified | systems build | fbed7be8 |
 | `qc/checks/check_ai_completion.py` | Isolate live heavy-slot capacity from disposable fixtures | modified | scoped QC | fbed7be8 |
-| `qc/checks/check_ai_dispatch.py` | Isolate the fake CLI from the parent worktree's live lease | modified | not run | uncommitted |
-| `qc/checks/check_token_budget.py` | Test progress from worktrees beneath `.local` | modified | not run | fbed7be8 |
+| `qc/checks/check_ai_dispatch.py` | Isolate the fake CLI from the parent worktree's live lease | modified | 50 focused assertions and changed-file QC | 4d347b0d |
+| `qc/checks/check_token_budget.py` | Test progress from worktrees beneath `.local` | modified | changed-file QC | fbed7be8 |
 | `qc/checks/check_worker_checkpoints.py` | Replay provider activity and checkpoint publication | added | scoped QC and caught mutation | fbed7be8 |
 | `tools/ai_watch.py` | Show safe managed-worker activity in status | modified | scoped QC | fbed7be8 |
-| `tools/gemini_dispatch.py` | Stamped allowlisted `<log>.activity.json` and step `<log>.usage.json` | modified | not run | fbed7be8 |
+| `tools/gemini_dispatch.py` | Stamped allowlisted `<log>.activity.json` and step `<log>.usage.json` | modified | activity replay and changed-file QC; native trial pending | fbed7be8 |
 | `tools/handoff.py` | Prepare the managed launch from its claimed checkout | modified | scoped QC | fbed7be8 |
-| `tools/handoff_brief.py` | Tail-prioritize `Facts found` and redact secret lines | modified | not run | fbed7be8 |
-| `tools/limitwatch/activity.py` | Allowlisted 3-CLI activity, timeout judge, checkpoint store | added | not run | fbed7be8 |
+| `tools/handoff_brief.py` | Tail-prioritize `Facts found` and redact secret lines | modified | bounded brief replay and changed-file QC | fbed7be8 |
+| `tools/limitwatch/activity.py` | Allowlisted 3-CLI activity, timeout judge, checkpoint store | added | three CLI log format replays and changed-file QC | fbed7be8 |
 | `tools/limitwatch/completion.py` | Save a stopped attempt before retry or transfer | modified | scoped QC and caught mutation | fbed7be8 |
-| `tools/limitwatch/failover.py` | Fixed `"usage limit"` persisted reason; raw text kept in memory only | modified | not run | f86d70b5 |
-| `tools/limitwatch/jobs.py` | Attempt-bound Gemini sidecar check and Codex byte-offset rollout lookup | modified | not run | fbed7be8 |
+| `tools/limitwatch/failover.py` | Fixed `"usage limit"` persisted reason; raw text kept in memory only | modified | changed-file QC | f86d70b5 |
+| `tools/limitwatch/jobs.py` | Attempt-bound Gemini sidecar check and Codex byte-offset rollout lookup | modified | activity replay and changed-file QC | fbed7be8 |
 | `tools/limitwatch/lease_dispatch.py` | Bind a fresh launch to its exact lease and compact brief | modified | scoped QC | fbed7be8 |
-| `tools/limitwatch/one_shot.py` | Save the one-shot lease release and owned work together | modified | not run | fbed7be8 |
+| `tools/limitwatch/one_shot.py` | Save the one-shot lease release and owned work together | modified | idle-improve check and changed-file QC | fbed7be8 |
 
 ## Facts found
+- 2026-12-28 18:54 +0700: Both provider switches are ON. The board's native Gemini reading was fresh from `agy usage`, displayed as 3% weekly with `[LOW <3%]`, and resets 2026-12-31 01:35 +0700. `Quota.format_summary()` rounds the display but uses the unrounded value to flag low. Claude `/usage` reported 0% weekly, resetting 2026-12-29 20:00 +0700. Neither native trial was started. This is a quota blocker and no pause was requested.
+- 2026-12-28 18:53 +0700: Changed-file QC passed 2,583 assertions with zero failures in 503.7 seconds on `4d347b0d`. The plan gate, fake CLI, lease enforcement, adopted checkpoint path, and `.local` worktree progress regression are green. Output: `.local/ai-scratch/wait_for_y0w046zj.log`, `qc/last_run.log`. Git fetch verified `origin/main` at `c74604e7` and the remote task branch at `d2d49df5`; the task check returned CONTINUE on this session's lease.
+- 2026-12-28 18:45 +0700: Committed the plan amendment alone as `09e61bd0`. `python tools/plan_gate.py` returned `plan: ok`. The isolated fake CLI fixture is `4d347b0d`. Started changed-file QC on that head.
 - 2026-12-28 18:44 +0700: The read-only Codex advisor confirmed that the plan gate accepts an appended task-file commit. `05b7e5fa` carried a reviewed plan before the branch grew, and its review and decision remain intact. The advisor approved the amendment by inspection. The automatic failed-try record stayed open because this advisor was not stronger than the current architect worker. Log: `.local/ai-scratch/wait_for_boqt0m1s.log`. Verify the committed plan with the actual gate.
 - 2026-12-28 18:41 +0700: The targeted CLI, direct gate, and plan rerun passed 163 assertions and failed 1 in 34.5s. The CLI fixture passed 50 assertions after initializing its own Git directory. The plan still reported `the plan does not name tools/limitwatch/one_shot.py` after a worktree-only edit. `tools/plan_gate.py:165–172` reads task text from commits, and `git show HEAD:handoff/tasks/watch-worker-checkpoints.md` confirms the new plan step is still absent there. Commit the extended plan and verify committed coverage before another QC attempt. Log: `.local/ai-scratch/wait_for_yoatqesz.log`. An earlier command used `check_plan_gate` and was refused before executing any checks. The actual check is `check_plan_first`.
 - 2026-12-28 18:38 +0700: The second changed-file run passed 2536 assertions and failed 3 in 507.8s. Token-budget now passes all 38 assertions, and the idle and loop fixes also passed. In `check_ai_dispatch` the write-mode fake CLI reported the live task's lease and exited before producing its fake `.args` file. The fixture directory is beneath `.local/ai-scratch`, so Git discovered the outer worktree. Initialize a disposable Git boundary for this fixture and keep the real ownership guard in place. The plan gate also required `one_shot.py` to be named explicitly. Log: `.local/ai-scratch/wait_for_4ohx8sex.log`.
@@ -95,8 +98,8 @@ Baseline: c74604e7
 Prove safe observable activity for three CLI formats, detection of repeated reads without treating them as progress, checkpoint preservation on quiet/stalled/limited workers, and evidence-led restart on both same and different providers. Demonstrate reduced repeated reads and actual measured tokens in a matched comparison, report each provider independently, verify QC, review, merge, and deployed watcher.
 
 ## Next
-1. Verify the one-shot and loop-reason fixes, isolate the token-budget fixture failure, and rerun changed-file QC. Push the verified source and trial evidence.
-2. Gemini was below the 3% floor at 2% weekly (reset 2026-12-31 01:35 +0700) and Claude was at 0% weekly (reset 2026-12-29 20:00 +0700). Refresh provider controls and live quota before dispatch. Run `.local/ai-scratch/watch_checkpoint_trial.py` for Gemini and record its matched evidence, then run Claude. After all three measurements are recorded, open the labeled draft and let AI Watch review and ready it. AI Watch can mark an approved draft ready even without the label, so defer opening the draft until the trial gate clears. Follow CI and merge, then verify the running watcher.
+1. Refresh the board, verify the current branch and task lease, and check provider controls before resuming. After Gemini clears the 3% weekly floor, run `python .local/ai-scratch/watch_checkpoint_trial.py gemini` from this worktree and record both arms. Then run `python .local/ai-scratch/watch_checkpoint_trial.py claude` when its native weekly quota permits. The same harness and fixed snapshot produced the recorded Codex results.
+2. After all three measurements are recorded, open the draft with `auto-merge` and leave it a draft for AI Watch's independent review and readiness decision. AI Watch can mark an approved draft ready even without the label, so defer opening it until the trial requirement clears. Follow CI and merge, then verify the running watcher.
 
 ## Plan review
 - Round 1, codex: CHANGES
