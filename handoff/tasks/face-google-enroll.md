@@ -1,16 +1,16 @@
 # Deploy four-language FaceReg enrollment to Google
 
-Owner:
+Owner: codex
 ETA:
 Left: AI Watch review, GitHub QC and merge, then authorized live rollout
 ETA-why: Local acceptance passed; independent review and deployment authorization are pending
 Last commit: 33457570
 Queue-reason: review_fix
 Priority: urgent
-Updated: 2026-12-28 09:34 +0700
+Updated: 2026-12-28 09:49 +0700
 Queue: auto
-Conversation: auto-20261228090214
-Lease-until:
+Conversation: auto-20261228094924
+Lease-until: 2026-12-28 10:34 +0700
 Status: doing
 Waiting-for:
 Branch: claude/face-google-enroll
@@ -126,24 +126,14 @@ Plan decision: codex - Address the four round 2 gaps. Pause admission and drain 
   - (a fresh chat of the writer's own AI: no other one was free)
 
 ## Review findings
-By codex, 2026-12-28 09:02 +0700. Fix each one, or write here why it is wrong.
+By codex, 2026-12-28 09:49 +0700. Fix each one, or write here why it is wrong.
 
-apps/faces/enroll_google_script.gs:44, Drive’s `PRIVATE` setting still permits explicitly shared access, so a shared Sheet or staging folder can pass the privacy check. Verify that the storage and staged photos have no unauthorized collaborators. Fixed: require My Drive ownership, `shared === false`, and a sole owner permission on the Sheet, folder and staged photos, and check the staging parent. Regression checks cover explicitly shared Sheet/folder and sharing before or after queueing.
+apps/faces/enroll_google_script.gs:91, Every empty watcher poll makes four Drive API requests. At the configured 10-second polling interval, idle polling alone can exhaust the consumer Apps Script daily URL Fetch quota and stop intake and sync. Reduce polling traffic and test the daily request budget.
 
-apps/faces/enroll_google_script.gs:90, A malformed JPEG with valid start and end markers is accepted and stored while FaceReg is offline. Validate image structure before queueing and test with both a real JPEG and a corrupt image. Fixed: validate the frame, table and scan markers, segment bounds and scan termination before staging. Node accepts a 64×64 JPEG and rejects marker-only data and a JPEG with a corrupt segment length.
+apps/faces/enroll_google_script.gs:317, If FaceReg creates the person but consent recording fails, losing the staged photo before retry marks the receipt as needing a new photo. The next upload creates a second participant. Reconcile the existing FaceReg participant and consent before requesting a replacement photo.
 
-apps/faces/enroll_google_script.gs:119, A failed Sheet write after Drive creation can leave an untracked selfie, and a retry with a replacement photo can reuse the old one. Persist the receipt and payload identity before staging the photo, and reconcile interrupted writes. Fixed: reserve a generated Drive ID, request and photo digest in `staging` and flush before upload. Retry exact payloads and reconcile expired rows. Fault checks cover failed flush, commit with lost reply, failed promotion, changed retry, exact retry, and drain while paused.
+apps/faces/enroll.html:452, Reloading after an interrupted upload disables resubmission while the receipt is staging. With MICE offline, checking status cannot advance it and the guest is stuck. Let Google reconcile the reservation and offer a safe retry using the same receipt.
 
-apps/faces/enroll_google_script.gs:186, A permanently deleted photo leaves its receipt queued forever and prevents rollback from draining. Keep transient failures retryable and move confirmed missing photos to the re-upload state. Fixed: a missing or trashed owner-created ID lets the worker set `photo` or clear a terminal reference; other Drive errors leave the reference retryable. Fault checks cover transient 503 and deletion during staging, queueing or terminal cleanup.
-
-apps/faces/help/en.html:205, The four-language Help offers standalone `/enroll` as a Wi-Fi fallback, but the standalone watcher only listens on loopback. Direct phones to the Hub fallback and describe standalone enrollment as available on the host PC. Fixed: all four app and packaged Help copies point phone guests to the Hub QR and identify standalone `/enroll` as host-only.
-
-apps/faces/enroll.html:347, Switching languages leaves the photo-ready message in the previous language or clears a photo-read error. Store the photo state and render its message in the selected language. Fixed: a single renderer derives the localized ready or error hint from photo state, and a selection counter discards stale reads.
+apps/faces/enroll_google_script.gs:133, JPEGs with corrupt table contents or invalid scan data can pass the marker checks and be stored as queued while FaceReg is offline. Require a bounded JPEG decode before staging and add a regression check for a corrupt JPEG with valid markers.
 
 VERDICT: CHANGES
-
-- Scoped V8 QC passed 101/101 in 11.0 s. Evidence: `.local/ai-scratch/wait_for_w_nfobmn.log`.
-- Browser proof and Gemini visual review passed at 390 and 1280 px for all four languages, including valid/invalid photo selection, Help fallback and twelve views with no console errors or horizontal overflow. Chinese phone Help CLS 0.192 matched the prior baseline. Evidence: `.local/ai-scratch/wait_for_bex79z8h.log`.
-- Mutation runs caught ACL and JPEG regressions before `OSError 22`, and caught those plus the preupload flush regression before the detached run hit 190 s. Evidence: `.local/ai-scratch/wait_for_udgzvraj.log` and `wait_for_1833qnbr.log`. Gemini agreed to restore exact bytes, test only the remaining two with a longer wait, and run active QC afterwards; `wait_for_pupj56xn.log`.
-- Final detached mutation run caught replacement uploads and undrained 404 receipts, then restored to green. Combined evidence caught five of five regressions. Final two and restore: `.local/ai-scratch/wait_for_g5xaktvx.log`.
-- Changed QC passed 2,034/2,034 in 180.7 s with exit 0. The existing Hub discovery worker emitted an interpreter-shutdown traceback during cleanup. Evidence: `.local/ai-scratch/wait_for_9ex25xmi.log`.
