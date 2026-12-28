@@ -7,10 +7,10 @@ ETA-why: Schema trace complete; advisor review, implementation, matched trials, 
 Last commit: f7afa779
 Queue-reason: wake
 Priority: urgent
-Updated: 2026-12-28 15:16 +0700
+Updated: 2026-12-28 15:38 +0700
 Queue: auto
-Conversation: auto-20261228151651
-Lease-until: 2026-12-28 16:01 +0700
+Conversation: auto-20261228153804
+Lease-until: 2026-12-28 16:23 +0700
 Status: doing
 Waiting-for:
 Branch: claude/watch-worker-checkpoints
