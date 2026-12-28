@@ -1,0 +1,48 @@
+# Photobooth APOE editable Start screen attention
+
+<!-- header lines are written by the program (new / claim / renew / sync); add no other line or field here -->
+Owner: codex
+Queue-reason: waiting for provider capacity
+Priority: urgent
+Queue: auto
+Tier: normal
+Kind: project
+Conversation: 01a2bc9b-7367-79a1-a8f5-985f6c12d1ff
+Lease-until: 2026-12-28 20:18 +0700
+Status: doing
+Waiting-for:
+Updated: 2026-12-28 19:33 +0700
+Branch: claude/photobooth-apoe-start-attention
+Last commit: -
+Plan: photobooth-apoe-start-attention
+
+## Goal
+Ship an editable small English research notice on the Photobooth APOE Start screen.
+
+## Requirements and decisions
+- User chat, 2026-12-28: implement Attention first. Put a small red notice in the upper right before Start. Admin can edit the words, change text color, resize, and drag the notice anywhere on the preview. Support different TV/display sizes and different events. Defer logo and other screens.
+- Suggested editable default: "Research Data Notice" followed by "We collect data for research when you use this photo booth." Use simple text and preserve line breaks. This feature displays a notice only.
+- Use per-event settings with a default layout and display-size overrides. Use an existing screen-size selector and preview where possible, and document how layouts match a guest display. Keep a keyboard-accessible way to set position and size.
+
+## Doing now
+1. Managed worker: implement in Kittifirst/Photobooth-APOE, using a new task branch/worktree from fetched origin/main. Preserve the dirty production checkout. Read the split repo rules/code map and matching UI skills. Confirm same-file ownership, then record exact files before modifying them. If the change meets the split repo review threshold, get another AI to challenge the plan before editing.
+2. Reuse event profile settings and the shared StartScreen renderer. Trace admin editor, validation, saving, booth menu response, display-size selection, and live preview/guest rendering. Make older profiles and unmatched screen sizes pick a predictable default. Use bounded coordinates and wrap text in narrow layouts.
+3. Check default, save/reload, profile isolation, two TV layouts, mobile/desktop, drag, resize, color and navigation in browser with fake camera and isolated data. Run split repo CI-equivalent checks, add native changelog and four-language Help, run applicable MICE QC for any MICE changes, open APOE PR and label auto-merge. Verify merged HEAD and record evidence in the managed task.
+
+## File status
+| File | Change | State | Verification | Commit |
+| --- | --- | --- | --- | --- |
+| handoff/tasks/photobooth-apoe-start-attention.md | Managed task record | pending | not run | uncommitted |
+| docs/system_integral.html | Plan state | pending | not run | uncommitted |
+| docs/system_integral_state.js | Generated plan state | pending | not run | uncommitted |
+
+## Facts found
+- Actual target is the Kittifirst/Photobooth-APOE repo. The main checkout has unrelated edits. Fetched origin/main was fabf51e. No open APOE PRs at discovery.
+- frontend/src/shared/eventUi/StartScreen.tsx is shared between Admin preview and booth. frontend/src/features/booth/BoothStartPage.tsx reads start_screen from the participant menu. Existing Admin EventPreview supports portrait and landscape dimensions.
+- MICE photobooth-apoe-guest-1203 concerns Hub integration and is separate.
+
+## Next
+Start managed work from fresh remote refs and enumerate owned paths for the APOE implementation. Reconcile with merged APOE PR and report what was tested.
+
+## Blocked
+Nothing discovered at intake. ETA unknown until existing profile and CI paths are checked.
