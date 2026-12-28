@@ -8460,9 +8460,3 @@ Continue from where you left off.
 </relay>
 </project_claude_message>
 
-
-### 2026-12-28 04:13
-You did not write this plan and must argue against it. Read the task file handoff/tasks/face-google-enroll.md and the files it names, with your file reading tools only: run no command, edit nothing. Look for: a wrong assumption (check it in the code), a missed file or caller, work of others or data that could be lost, a missing test, a simpler way. If earlier rounds are answered in ## Plan review, weigh the answers and do not repeat them. At most 8 lines, only what you are over 80% sure of. End with one last line, exactly VERDICT: APPROVE or VERDICT: CHANGES
-
-### 2026-12-28 04:36
-You did not write this plan and must argue against it. Read the task file handoff/tasks/face-google-enroll.md and the files it names, with your file reading tools only: run no command, edit nothing. Look for: a wrong assumption (check it in the code), a missed file or caller, work of others or data that could be lost, a missing test, a simpler way. If earlier rounds are answered in ## Plan review, weigh the answers and do not repeat them. At most 8 lines, only what you are over 80% sure of. End with one last line, exactly VERDICT: APPROVE or VERDICT: CHANGES

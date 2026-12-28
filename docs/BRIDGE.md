@@ -1430,29 +1430,3 @@ Tree: E:\final_proj\mice\wt_claude-mice-ids-1210
 Files/resources: shared/web/mice.css -> shared/web/MICE.css; firmware/tools/gen_tables.py; firmware/generated/; main_python/main.py; docs/systems.json; docs/systems/shared-web.md; docs/systems/fw-core.md; docs/systems/hub.md; docs/changelog/entries/2026-12-12-mice-css-file.md; docs/CHANGELOG.md; docs/system_integral.html; docs/system_integral_state.js; handoff/tasks/mice-ids-1210.md; reports/ and qc/last_run.log
 Evidence: Live board and task checkpoint; no overlapping live file claim in the current checkout.
 Next: Rename the shared CSS source, update hub and firmware readers, regenerate the firmware header, run scoped QC and sabotage proof.
-
-### 2026-12-28 09:08:16 +0700 — codex:auto-20261228090214
-Event: CLAIM
-Task: face-google-enroll | codex / auto-20261228090214
-Files: apps/faces/enroll_google_script.gs, enroll.html, README.md, faces Help and packaged Help (4 each), qc/checks/check_face_enroll.py, existing task and face-google-enroll changelog and visual proof
-Scope: six independent review findings on draft PR #758
-
-### 2026-12-28 09:14:53 +0700 — codex:auto-20261228090214
-Event: CLAIM
-Task: face-google-enroll | codex / auto-20261228090214
-Resource: scoped QC and isolated no-camera browser fixture
-Independent review regression proof
-
-### 2026-12-28 09:24:04 +0700 — codex:auto-20261228090214
-Event: CLAIM
-face-google-enroll plan and generated state: docs/system_integral.html, docs/system_integral_state.js
-
-### 2026-12-28 09:34:26 +0700 — codex:auto-20261228090214
-Event: RELEASE
-face-google-enroll review files, plan and QC driver released; product 33457570, changed QC 2034/2034, draft PR #758 to AI Watch
-
-### 2026-12-28 09:54:58 +07:00 — codex:auto-20261228094924
-Event: CLAIM
-Task: face-google-enroll
-Files: Google enrollment script and guest page, FaceEnroller, faces README and translated app/packaged Help, enrollment QC, task, existing changelog and visual proof.
-Scope: four review findings on draft PR #758.

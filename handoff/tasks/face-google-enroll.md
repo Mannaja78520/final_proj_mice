@@ -1,16 +1,17 @@
 # Deploy four-language FaceReg enrollment to Google
 
 Owner: gemini
-ETA: 2026-12-28 10:24
-Left: Commit reviewed browser evidence, rerun changed QC and push the draft
-ETA-why: The web gate checks committed screen digests; the first run took 175.2 seconds
-Last commit: 76663392
+Late: missed 2026-12-28 10:24: Shard 7 failed check_plan_first on enroll_jpeg_decoder.gs; measured local changed QC is 175s and GitHub Full QC is 169s (was left: Commit reviewed browser evidence, rerun changed QC and push the draft)
+ETA: 2026-12-28 10:45-10:55
+Left: Revert 4 accidental WIP log files, name enroll_jpeg_decoder.gs in plan, pass local changed QC and GitHub Full QC on draft PR #758; live Google deploy paused for user dialog
+ETA-why: Shard 7 failed check_plan_first on enroll_jpeg_decoder.gs; measured local changed QC is 175s and GitHub Full QC is 169s
+Last commit: 35fd743d
 Queue-reason: handoff
 Priority: urgent
-Updated: 2026-12-28 10:21 +0700
+Updated: 2026-12-28 10:32 +0700
 Queue: auto
 Conversation: auto-20261228102148
-Lease-until: 2026-12-28 11:06 +0700
+Lease-until: 2026-12-28 11:17 +0700
 Status: doing
 Waiting-for:
 Branch: claude/face-google-enroll
@@ -28,11 +29,11 @@ Make the Google Apps Script web app the primary FaceReg enrollment page and reta
 - The public page may accept registrations. Keep Sheet and Drive records private, require explicit consent, limit/validate submissions and keep service secrets server-side. Keep actual FaceReg enrollment as the end-to-end acceptance criterion. Google must accept while MICE is offline and sync idempotently when it returns. Never expose the local service directly or claim synced before FaceReg acknowledges.
 
 ## Doing now
-- 2026-12-28 09:55 +0700, codex / auto-20261228094924: fetched branch and main, checked CONTINUE at f46de38d. Architect review repair covers all four findings, privacy gates, Drive window and bounded local JPEG decoding. Existing unrelated working changes stay out of the checkpoint.
-- Verify in V8 the empty-day budget, FaceReg once after deletion and consent failure, staging recovery with no watcher, and corrupt JPEG with intact markers. Check four languages in a real browser, run changed QC, push draft for AI Watch. Prior six repairs and browser/QC evidence preserved in 4eb3b174. Gemini advisor requested on decoding. Live rollout remains paused.
+- 2026-12-28 09:55 +0700, codex / auto-20261228094924: fetched branch and main, checked CONTINUE at f46de38d. Architect review repair covers all four findings, privacy gates, Drive window and bounded local JPEG decoding (`apps/faces/enroll_jpeg_decoder.gs`, `apps/faces/enroll_google_script.gs`, `apps/faces/enroll.py`, `apps/faces/enroll.html`, `apps/faces/README.md`, `apps/faces/help/`, `docs/friend/reconize_help_package/help/`, `qc/checks/check_face_enroll.py`). Verify in V8 empty-day budget, FaceReg once after deletion and consent failure, staging recovery with no watcher, and corrupt JPEG with intact markers; check four languages in Edge, run changed QC, push draft for AI Watch. Prior six repairs preserved in 4eb3b174. Live rollout remains paused.
 - 2026-12-28 10:03 +0700: corrected two preliminary regression fixture expectations (first run 54 passed, 2 failed in 9.0 s, `wait_for_u04xy4a2.log`). Current scoped QC passed 114/114 in 9.3 s (`wait_for_w0w2plzw.log`). Gemini hard advisor proposed bounded entropy decoding and confirmed a pinned pure-JS decoder as an option (`wait_for_nhv46jct.log`).
 - 2026-12-28 10:08 +0700: Edge reached the localized retry under the same receipt after a real reload on 390/1280 px, using the V8 queue and no watcher. Four languages, 12 visual captures, zero overflow or console errors. Chinese Help CLS remained 0.192 at 390 px (`wait_for_y5fu_epd.log`).
 - 2026-12-28 10:09 +0700: isolated baseline reproduced 34,560 idle URL Fetch calls, a queued broken JPEG, an empty claim after deletion and a receipt stuck pending after expiry. Current sources gave zero idle Drive reads, photo rejection, a recoverable missing-photo claim and same-receipt replacement (`wait_for__6055i93.log`). Corrected baseline harness gaps for the former REST ACL path and public pending state (`wait_for_h59e7atm.log`, `wait_for_b2okpq7w.log`).
+- 2026-12-28 10:34 +0700, gemini / auto-20261228102148: extend plan to name `apps/faces/enroll_jpeg_decoder.gs` (bundled jpeg-js 0.4.4 bounded in-process JPEG decoder called by `apps/faces/enroll_google_script.gs` to reject corrupt scans before Drive staging, checked by `qc/checks/check_face_enroll.py`), restore `docs/BRIDGE.md`, `docs/PLAN.html`, `docs/plan_state.js` and `promt.md` from accidental WIP commit `615c1129` back to `origin/main`, verify local changed QC and GitHub Full QC on draft PR #758.
 
 ## File status
 <!-- written by tools/handoff.py sync; you write only the Change and Verification cells -->
@@ -56,7 +57,7 @@ Baseline: c74604e7
 | `apps/faces/lang/th.json` | Thai strings for Google primary QR and local fallback | modified | check_language + web_look green | e876bc49 |
 | `apps/faces/lang/zh.json` | Chinese strings for Google primary QR and local fallback | modified | check_language green | e876bc49 |
 | `apps/faces/service.py` | Start CloudEnrollment in both modes + `/enroll/link` | modified | check_face_enroll subprocess green | e876bc49 |
-| `docs/BRIDGE.md` | Local ownership log, excluded from PR | modified | coordination only | uncommitted |
+| `docs/BRIDGE.md` | Local ownership log, excluded from PR | modified | coordination only | 615c1129 |
 | `docs/CHANGELOG.md` | Generated changelog | modified | changelog.py check passed | 76663392 |
 | `docs/PLAN.html` | Pre-existing local edit, excluded from checkpoint | modified | not run | uncommitted |
 | `docs/changelog/entries/2026-12-28-face-google-enroll.md` | Record four review fixes and guest browser proof | added | changelog.py check passed | 76663392 |
@@ -71,7 +72,7 @@ Baseline: c74604e7
 | `docs/systems/app-faces.md` | Register the decoder under the existing Faces ownership | modified | Generated systems header diff | 76663392 |
 | `docs/systems/qc.md` | Generated QC system header | modified | check_systems green | e876bc49 |
 | `main_python/hub_api_faces.py` | Primary Google link + localUrl fallback on `/api/faces/enroll/link` | modified | check_face_enroll + check_faces_sight_log | e876bc49 |
-| `promt.md` | Pre-existing local edit, excluded from checkpoint | modified | not run | uncommitted |
+| `promt.md` | Pre-existing local edit, excluded from checkpoint | modified | not run | 615c1129 |
 | `qc/checks/check_face_enroll.py` | Exercise idle budget, lost photo and consent, offline recovery and corrupt JPEGs | modified | V8 queue 114/114 in 9.3 s | 76663392 |
 
 ## Facts found
