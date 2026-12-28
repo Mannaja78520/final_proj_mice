@@ -6,6 +6,7 @@
 var SIGNUP_TAB = 'FaceEnrollQueue';
 var SIGNUP_CONFIG_TAB = 'FaceEnrollConfig';
 var SIGNUP_TAKEN_TAB = 'FaceEnrollTaken';
+var DUPLICATE_ALERT_TAB = 'FaceDuplicateAlerts';
 var SIGNUP_HEADER = ['Receipt', 'Received', 'Request', 'Drive file', 'State', 'Claim', 'Until', 'Result'];
 var SIGNUP_MAX_BYTES = 1024 * 1024;
 var SIGNUP_LIMITS = { pending: 200, daily: 500, leaseMs: 120000, stagingMs: 600000, photoSide: 960 };
@@ -650,6 +651,49 @@ function finishSignup_(payload) {
   });
 }
 
+function appendDuplicateAlerts_(payload) {
+  var alerts = payload.alerts;
+  if (!Array.isArray(alerts) || !alerts.length || alerts.length > 20 || !alerts.every(function (alert) {
+    return alert && typeof alert.id === 'string' && /^[a-f0-9]{32}$/.test(alert.id) &&
+      typeof alert.created_at === 'string' &&
+      /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{6})?\+00:00$/.test(alert.created_at);
+  })) return { status: 'invalid' };
+
+  var lock = LockService.getScriptLock();
+  if (!lock.tryLock(8000)) return { status: 'busy' };
+  try {
+    var store = signupStore_();
+    requirePrivateStore_(store);
+    var tab = store.book.getSheetByName(DUPLICATE_ALERT_TAB) || store.book.insertSheet(DUPLICATE_ALERT_TAB);
+    if (tab.getLastRow() === 0) {
+      tab.appendRow(['Alert ID', 'Enrolled at (UTC)', 'Event']);
+      tab.setFrozenRows(1);
+    }
+    var count = tab.getLastRow() - 1;
+    var existing = new Set(count ? tab.getRange(2, 1, count, 1).getValues().map(function (row) {
+      return String(row[0]);
+    }) : []);
+    var rows = [];
+    alerts.forEach(function (alert) {
+      if (!existing.has(alert.id)) {
+        rows.push([alert.id, alert.created_at, 'Possible duplicate enrollment']);
+        existing.add(alert.id);
+      }
+    });
+    if (rows.length) {
+      var last = tab.getLastRow();
+      if (last + rows.length > tab.getMaxRows()) {
+        tab.insertRowsAfter(tab.getMaxRows(), last + rows.length - tab.getMaxRows());
+      }
+      tab.getRange(last + 1, 1, rows.length, 3).setNumberFormat('@').setValues(rows);
+    }
+    SpreadsheetApp.flush();
+    return { status: 'saved', ids: alerts.map(function (alert) { return alert.id; }) };
+  } finally {
+    lock.releaseLock();
+  }
+}
+
 function doPost(e) {
   try {
     var raw = e && e.postData && e.postData.contents;
@@ -658,6 +702,7 @@ function doPost(e) {
     var secret = PropertiesService.getScriptProperties().getProperty('SYNC_SECRET') || '';
     if (!sameSecret_(payload && payload.secret, secret)) return signupJson_({ status: 'denied' });
     if (payload.action === 'syncAliases') return signupJson_(syncAliases_(payload));
+    if (payload.action === 'duplicateAlerts' && raw.length <= 4096) return signupJson_(appendDuplicateAlerts_(payload));
     if (raw.length > 1024) return signupJson_({ status: 'invalid' });
     if (payload.action === 'claim') return signupJson_(claimSignup_());
     if (payload.action === 'finish') return signupJson_(finishSignup_(payload));

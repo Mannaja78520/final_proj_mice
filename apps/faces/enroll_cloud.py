@@ -14,6 +14,9 @@ from apps.faces.enroll import RECEIPT_RE
 
 _URL = re.compile(r"https://script\.google\.com/macros/s/[A-Za-z0-9_-]+/exec")
 _CLAIM = re.compile(r"l[a-f0-9]{32}")
+_DUPLICATE_ID = re.compile(r"[a-f0-9]{32}")
+_UTC_TIMESTAMP = re.compile(r"[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(?:\.[0-9]{6})?\+00:00")
+_DUPLICATE_OUTBOX = "/api/duplicates/sheet-alerts"
 _RESPONSE_LIMIT = 2 * 1024 * 1024
 ACTIVE_POLL_SECS = 5
 POLL_SECS = 10
@@ -58,6 +61,7 @@ class CloudEnrollment:
         self._active_until = 0.0
         self._alias_sync_at = 0.0
         self._alias_digest = None
+        self._duplicate_sync_at = 0.0
 
     def sync_taken_aliases(self, url, secret, enroller, force=False):
         now = time.monotonic()
@@ -89,6 +93,32 @@ class CloudEnrollment:
             raise ValueError("invalid queue response")
         return answer
 
+    def sync_duplicate_alerts(self, url, secret, enroller):
+        """Forward only opaque event IDs and UTC dates to the private Sheet."""
+        now = time.monotonic()
+        if now < self._duplicate_sync_at:
+            return
+        self._duplicate_sync_at = now + POLL_SECS
+        rows, code = enroller._req_json("GET", _DUPLICATE_OUTBOX, timeout=3.0)
+        if code != 200 or not isinstance(rows, list):
+            return
+        alerts = {}
+        for row in rows[:20]:
+            if not isinstance(row, dict):
+                continue
+            alert_id, created_at = row.get("id"), row.get("created_at")
+            if (isinstance(alert_id, str) and _DUPLICATE_ID.fullmatch(alert_id)
+                    and isinstance(created_at, str) and _UTC_TIMESTAMP.fullmatch(created_at)):
+                alerts[alert_id] = {"id": alert_id, "created_at": created_at}
+        if not alerts:
+            return
+        result = self._post(url, secret, "duplicateAlerts", alerts=list(alerts.values()))
+        delivered = result.get("ids")
+        if result.get("status") == "saved" and isinstance(delivered, list):
+            confirmed = [item for item in alerts if item in delivered]
+            if confirmed:
+                enroller._req_json("POST", _DUPLICATE_OUTBOX + "/delivered", {"ids": confirmed}, timeout=3.0)
+
     def step(self):
         url, secret = self.settings()
         if not url:
@@ -96,6 +126,10 @@ class CloudEnrollment:
         enroller = self.enroller()
         if not enroller.config.enabled:
             return "disabled"
+        try:
+            self.sync_duplicate_alerts(url, secret, enroller)
+        except (OSError, ValueError, http.client.HTTPException):
+            pass
         try:
             self.sync_taken_aliases(url, secret, enroller)
         except (OSError, ValueError, http.client.HTTPException):

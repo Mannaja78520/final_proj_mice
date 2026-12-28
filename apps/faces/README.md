@@ -29,6 +29,8 @@ Google accepts up to 200 pending registrations and 500 new registrations in a ro
 
 The existing optional Google Sheet and Drive copy is best effort. If the watcher stops between recording consent and sending the copy, the FaceReg entry and the Google receipt still survive.
 
+With an updated FaceReg backend and Apps Script deployment, possible duplicate enrollments from Google and the Wi-Fi form appear in **Reports → Duplicate review** for FaceReg admins. The watcher retries pending alerts and records one row per alert in **FaceDuplicateAlerts** in the private enrollment Sheet. Each row has an alert ID, UTC time and event type. Verify the guest in person before merging names in FaceReg.
+
 ### Rollback
 
 1. Set the enrollment Apps Script property `INTAKE_PAUSED` to `true`. Shared Google links stop taking new signups, and guests can still check existing receipts. Point new guests to **Local Wi-Fi fallback** during the drain.

@@ -14,6 +14,7 @@ import urllib.parse
 import urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+from types import SimpleNamespace
 from unittest.mock import patch
 
 _ROOT = str(Path(__file__).resolve().parents[2])
@@ -226,6 +227,7 @@ function driveMetadata(id) {
 
 function makeRange(rows, r0, c0, nr, nc) {
   return {
+    setNumberFormat() { return this; },
     getValues() {
       const out = [];
       for (let r = 0; r < nr; r++) {
@@ -512,6 +514,7 @@ const srv = http.createServer((req, res) => {
           driveFetchCalls,
           driveServiceReads,
           rows: tab ? tab.rows.length : 0,
+          duplicateAlerts: sheets.FaceDuplicateAlerts ? sheets.FaceDuplicateAlerts.rows.slice(1) : [],
           receipts: tab ? tab.rows.slice(1).map((r) => ({ id: r[0], fileId: r[3], state: r[4] })) : [],
           pendingCleanup: tab ? tab.rows.slice(1).filter((r) => r[3] && !['queued', 'staging'].includes(r[4])).length : 0,
           files: Object.values(files).map((f) => ({ id: f.id, name: f.name, trashed: f.trashed }))
@@ -553,6 +556,51 @@ def _jpeg_url(data):
     return "data:image/jpeg;base64," + base64.b64encode(data).decode("ascii")
 
 
+def _duplicate_alert_delivery(t, exec_url, control_url, secret):
+    alert_id = "01" * 16
+    created_at = "2026-12-28T07:30:00.123456+00:00"
+    alert = {"id": alert_id, "created_at": created_at}
+    request = {"action": "duplicateAlerts", "alerts": [alert]}
+    t.eq(_post_json(exec_url, {**request, "secret": "wrong"}), {"status": "denied"},
+         "public duplicate-alert request is denied")
+    _post_json(control_url, {"sheetAccess": "ANYONE_WITH_LINK"})
+    t.eq(_post_json(exec_url, {**request, "secret": secret}), {"status": "busy"},
+         "shared sheet rejects the duplicate alert")
+    _post_json(control_url, {"sheetAccess": "PRIVATE"})
+    t.eq(_post_json(exec_url, {**request, "secret": secret, "alerts": [{"id": "=1+1", "created_at": created_at}]}),
+         {"status": "invalid"}, "duplicate alert rejects unsafe cell inputs")
+
+    acknowledgements = []
+
+    def face_request(method, path, body=None, timeout=3):
+        if method == "GET" and path == "/api/duplicates/sheet-alerts":
+            return ([{**alert, "photo": "private", "alias": "private"}] if not acknowledgements else []), 200
+        if method == "POST" and path == "/api/duplicates/sheet-alerts/delivered":
+            acknowledgements.extend(body["ids"])
+            return {"ok": True}, 200
+        return {}, 404
+
+    enroller = SimpleNamespace(_req_json=face_request)
+    worker = CloudEnrollment(lambda: enroller)
+    post = worker._post
+
+    def lost_reply(*args, **kwargs):
+        post(*args, **kwargs)
+        raise OSError("test: lost response after Sheet write")
+
+    with patch.object(worker, "_post", side_effect=lost_reply):
+        try:
+            worker.sync_duplicate_alerts(exec_url, secret, enroller)
+        except OSError:
+            pass
+    t.eq(acknowledgements, [], "lost Sheet response leaves FaceReg alert pending")
+    worker._duplicate_sync_at = 0
+    worker.sync_duplicate_alerts(exec_url, secret, enroller)
+    t.eq(acknowledgements, [alert_id], "retry acknowledges the exact saved ID")
+    t.eq(_post_json(control_url, {})["duplicateAlerts"], [[alert_id, created_at, "Possible duplicate enrollment"]],
+         "retry writes one private alert row with only ID, UTC time and type")
+
+
 def _google_queue_and_recovery(t, recon_base):
     node = shutil.which("node")
     if not t.ok(bool(node), "node is available to execute enroll_google_script.gs"):
@@ -577,6 +625,7 @@ def _google_queue_and_recovery(t, recon_base):
             port = json.loads(first_line)["port"]
             g_base = "http://127.0.0.1:%d" % port
             exec_url = g_base + "/exec"
+            _duplicate_alert_delivery(t, exec_url, g_base + "/admin/control", secret)
 
             # 1. doGet renders enroll.html with viewport meta (and no solo/group party mode)
             with urllib.request.urlopen(exec_url, timeout=10) as r:
