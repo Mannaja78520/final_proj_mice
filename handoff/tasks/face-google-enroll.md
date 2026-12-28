@@ -1,16 +1,16 @@
 # Deploy four-language FaceReg enrollment to Google
 
-Owner:
+Owner: codex
 ETA: unknown
 Left: Latest quick/full CI, independent draft review and merge, Google authorization, and offline-to-FaceReg verification
 ETA-why: AI Watch reviews after this managed writer exits. Google authorization remains pending.
 Last commit: d43a7ebf
-Queue-reason: resend
+Queue-reason: review_fix
 Priority: urgent
-Updated: 2026-12-28 08:48 +0700
+Updated: 2026-12-28 09:02 +0700
 Queue: auto
-Conversation: auto-20261228081948
-Lease-until:
+Conversation: auto-20261228090214
+Lease-until: 2026-12-28 09:47 +0700
 Status: doing
 Waiting-for:
 Branch: claude/face-google-enroll
@@ -148,3 +148,20 @@ Plan decision: codex - Address the four round 2 gaps. Pause admission and drain 
   - A failed Drive trash operation leaves a selfie in staging. `enroll_google_script.gs:189–203` records the terminal state, swallows the cleanup error, and acknowledges the receipt. Add retryable cleanup and test a failed `setTrashed` call.
   - The “full-DB” alias check misses `call_as` values on later pages. `enroll.py:181–203` relies on FaceReg’s `q`, which excludes `call_as`, and the QC fake returns unpaginated results. Test a collision beyond page one with production-shaped pagination.
   - (a fresh chat of the writer's own AI: no other one was free)
+
+## Review findings
+By codex, 2026-12-28 09:02 +0700. Fix each one, or write here why it is wrong.
+
+apps/faces/enroll_google_script.gs:44, Drive’s `PRIVATE` setting still permits explicitly shared access, so a shared Sheet or staging folder can pass the privacy check. Verify that the storage and staged photos have no unauthorized collaborators.
+
+apps/faces/enroll_google_script.gs:90, A malformed JPEG with valid start and end markers is accepted and stored while FaceReg is offline. Validate image structure before queueing and test with both a real JPEG and a corrupt image.
+
+apps/faces/enroll_google_script.gs:119, A failed Sheet write after Drive creation can leave an untracked selfie, and a retry with a replacement photo can reuse the old one. Persist the receipt and payload identity before staging the photo, and reconcile interrupted writes.
+
+apps/faces/enroll_google_script.gs:186, A permanently deleted photo leaves its receipt queued forever and prevents rollback from draining. Keep transient failures retryable and move confirmed missing photos to the re-upload state.
+
+apps/faces/help/en.html:205, The four-language Help offers standalone `/enroll` as a Wi-Fi fallback, but the standalone watcher only listens on loopback. Direct phones to the Hub fallback and describe standalone enrollment as available on the host PC.
+
+apps/faces/enroll.html:347, Switching languages leaves the photo-ready message in the previous language or clears a photo-read error. Store the photo state and render its message in the selected language.
+
+VERDICT: CHANGES
