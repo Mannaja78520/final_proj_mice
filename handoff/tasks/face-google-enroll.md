@@ -31,7 +31,7 @@ Make the Google Apps Script web app the primary FaceReg enrollment page and reta
 
 ## Doing now
 - 2026-12-28 09:55–10:34 +0700 (codex + gemini): fixed all four architect review findings (zero idle Drive polls, missing-photo consent reconcile, offline staging retry, bundled jpeg-js 0.4.4 decoder), drained early-403 POST bodies in `service.py`, passed `run_qc.py --changed --quiet` 2,047/2,047.
-- 2026-12-28 12:23–12:40 +0700, gemini / f2e7e3dc: implemented user's 4 form/admin upgrades (removed solo/group, added real name -> `last_name` + Sheet, `FaceEnrollConfig` Sheet tab + `/enroll/config`, footer note + safe PDF link, 2-part consent/PDPA, cool unique EN/lang random aliases + `FaceEnrollTaken` sync + Google `checkAlias`). `check_face_enroll` passed 123/123 in 5.6s; Edge 390/1280 px 4-lang + worst-case QA passed (overflow false, CLS 0). Running `web_look.py` and changed QC.
+- 2026-12-28 12:23–12:44 +0700, gemini / f2e7e3dc: implemented user's 4 form/admin upgrades (removed solo/group, added real name -> `last_name` + Sheet, `FaceEnrollConfig` Sheet tab + `/enroll/config`, footer note + safe PDF link, 2-part consent/PDPA, cool unique EN/lang random aliases + `FaceEnrollTaken` sync + Google `checkAlias`) and fixed all 6 Codex review findings. Extended plan coverage to `apps/faces/enroll_backup_script.gs` (appends Real Name col 9 and Publish Consent col 10 while preserving existing 8 columns, verified by review and backup tests) and `config/faces.json` (adds default `enroll.form` admin settings for local fallback, verified by `check_face_enroll` 123/123). Verified Edge 390/1280 px 4-lang QA (overflow false, CLS 0) and `web_look.py` complete.
 
 ## File status
 <!-- written by tools/handoff.py sync; you write only the Change and Verification cells -->
@@ -39,37 +39,37 @@ Baseline: c74604e7
 
 | File | Change | State | Verification | Commit |
 | --- | --- | --- | --- | --- |
-| `apps/faces/README.md` | Document decoder setup, guest retry and consent recovery | modified | Reviewed setup and retry instructions | uncommitted |
-| `apps/faces/enroll.html` | Four-language same-receipt retry and limited automatic status checks | modified | Edge 390/1280 px and V8 queue | uncommitted |
-| `apps/faces/enroll.py` | Reconcile FaceReg participant and consent before allowing photo retry | modified | V8 queue 114/114, one participant and consent | uncommitted |
-| `apps/faces/enroll_backup_script.gs` | - | modified | not run | uncommitted |
-| `apps/faces/enroll_cloud.py` | Outbound queue worker and private `.local` settings | added | check_face_enroll + sabotage 3/3 | uncommitted |
-| `apps/faces/enroll_google_script.gs` | Skip idle Drive calls, reconcile staging and strictly decode JPEG | added | V8 queue 114/114 and baseline comparison | uncommitted |
+| `apps/faces/README.md` | Document `FaceEnrollConfig`, `FaceEnrollTaken`, real name, 2-part PDPA, cool aliases | modified | Reviewed setup and retry instructions | f33ce292 |
+| `apps/faces/enroll.html` | Remove solo/group, add real name, 2-part PDPA, cool EN/lang aliases, footer + PDF link | modified | Edge 390/1280 px 4-lang QA + web_look complete | f33ce292 |
+| `apps/faces/enroll.py` | Optional real name (`last_name`), 2-part PDPA, cool unique aliases, legacy Wi-Fi compat | modified | check_face_enroll 123/123 | f33ce292 |
+| `apps/faces/enroll_backup_script.gs` | Append Real Name (col 9) and Publish Consent (col 10) preserving legacy columns | modified | Reviewed column migration | f33ce292 |
+| `apps/faces/enroll_cloud.py` | Throttled startup/periodic `FaceEnrollTaken` alias mirror sync | modified | check_face_enroll 123/123 | f33ce292 |
+| `apps/faces/enroll_google_script.gs` | `FaceEnrollConfig`, `FaceEnrollTaken`, real name, 2-part PDPA, cool unique aliases, atomic sync | added | check_face_enroll 123/123 | f33ce292 |
 | `apps/faces/enroll_jpeg_decoder.gs` | Bundle jpeg-js 0.4.4 for bounded in-process decoding | added | V8 accepts valid JPEG and rejects corrupt scans | 76663392 |
-| `apps/faces/help/en.html` | Document decoder setup and interrupted-upload retry | modified | Edge 390/1280 px and Help parity | uncommitted |
-| `apps/faces/help/ja.html` | Document decoder setup and interrupted-upload retry | modified | Edge 390/1280 px and Help parity | uncommitted |
-| `apps/faces/help/th.html` | Document decoder setup and interrupted-upload retry | modified | Edge 390/1280 px and Help parity | uncommitted |
-| `apps/faces/help/zh.html` | Document decoder setup and interrupted-upload retry | modified | Edge 390/1280 px and Help parity | uncommitted |
+| `apps/faces/help/en.html` | Document Admin Sheet config, real name, 2-part PDPA and cool aliases | modified | Edge 390/1280 px and Help parity | f33ce292 |
+| `apps/faces/help/ja.html` | Document Admin Sheet config, real name, 2-part PDPA and cool aliases | modified | Edge 390/1280 px and Help parity | f33ce292 |
+| `apps/faces/help/th.html` | Document Admin Sheet config, real name, 2-part PDPA and cool aliases | modified | Edge 390/1280 px and Help parity | f33ce292 |
+| `apps/faces/help/zh.html` | Document Admin Sheet config, real name, 2-part PDPA and cool aliases | modified | Edge 390/1280 px and Help parity | f33ce292 |
 | `apps/faces/index.html` | Primary Google QR and collapsible Local Wi-Fi fallback | modified | agent-browser 390/1280 + web_look green | e876bc49 |
 | `apps/faces/lang/en.json` | English strings for Google primary QR and local fallback | modified | check_language + check_designer_first | e876bc49 |
 | `apps/faces/lang/ja.json` | Japanese strings for Google primary QR and local fallback | modified | check_language green | e876bc49 |
 | `apps/faces/lang/th.json` | Thai strings for Google primary QR and local fallback | modified | check_language + web_look green | e876bc49 |
 | `apps/faces/lang/zh.json` | Chinese strings for Google primary QR and local fallback | modified | check_language green | e876bc49 |
-| `apps/faces/service.py` | Start CloudEnrollment in both modes, `/enroll/link`, and early-403 POST drain | modified | check_face_enroll + check_faces_count 20/20 + changed QC 2047/2047 | uncommitted |
-| `config/faces.json` | - | modified | not run | uncommitted |
-| `docs/CHANGELOG.md` | Generated changelog | modified | changelog.py check passed | uncommitted |
-| `docs/changelog/entries/2026-12-28-face-google-enroll.md` | Record four review fixes and guest browser proof | added | changelog.py check passed | uncommitted |
-| `docs/changelog/looks/face-google-enroll.json` | Refreshed phone and desktop proof and visual review responses | added | 12 views, baseline list issues answered, web_look complete | uncommitted |
-| `docs/friend/reconize_help_package/help/en.html` | Document decoder setup and interrupted-upload retry | modified | Edge 390/1280 px and Help parity | uncommitted |
-| `docs/friend/reconize_help_package/help/ja.html` | Document decoder setup and interrupted-upload retry | modified | Edge 390/1280 px and Help parity | uncommitted |
-| `docs/friend/reconize_help_package/help/th.html` | Document decoder setup and interrupted-upload retry | modified | Edge 390/1280 px and Help parity | uncommitted |
-| `docs/friend/reconize_help_package/help/zh.html` | Document decoder setup and interrupted-upload retry | modified | Edge 390/1280 px and Help parity | uncommitted |
+| `apps/faces/service.py` | Add `/enroll/config`, `/enroll/random`, early-403 POST drain | modified | check_face_enroll 123/123 | f33ce292 |
+| `config/faces.json` | Add default `enroll.form` admin settings | modified | check_face_enroll 123/123 | f33ce292 |
+| `docs/CHANGELOG.md` | Generated changelog | modified | changelog.py check passed | f33ce292 |
+| `docs/changelog/entries/2026-12-28-face-google-enroll.md` | Record Admin config, real name, 2-part PDPA, cool aliases and browser proof | added | changelog.py + check_web_skills passed | f33ce292 |
+| `docs/changelog/looks/face-google-enroll.json` | Refreshed 12 phone/desktop captures and answered round-2 visual review | added | web_look complete | f33ce292 |
+| `docs/friend/reconize_help_package/help/en.html` | Mirror 4-language Help updates | modified | Help parity | f33ce292 |
+| `docs/friend/reconize_help_package/help/ja.html` | Mirror 4-language Help updates | modified | Help parity | f33ce292 |
+| `docs/friend/reconize_help_package/help/th.html` | Mirror 4-language Help updates | modified | Help parity | f33ce292 |
+| `docs/friend/reconize_help_package/help/zh.html` | Mirror 4-language Help updates | modified | Help parity | f33ce292 |
 | `docs/system_integral.html` | Plan handoff for draft re-review, CI and deployment pause | modified | plan.py handoff passed | 76663392 |
 | `docs/system_integral_state.js` | Generated plan state for the review handoff | modified | plan.py handoff passed | 76663392 |
 | `docs/systems/app-faces.md` | Register the decoder under the existing Faces ownership | modified | Generated systems header diff | 76663392 |
 | `docs/systems/qc.md` | Generated QC system header | modified | check_systems green | e876bc49 |
-| `main_python/hub_api_faces.py` | Primary Google link + localUrl fallback on `/api/faces/enroll/link` | modified | check_face_enroll + check_faces_sight_log | uncommitted |
-| `qc/checks/check_face_enroll.py` | Exercise idle budget, lost photo and consent, offline recovery and corrupt JPEGs | modified | V8 queue 114/114 in 9.3 s | uncommitted |
+| `main_python/hub_api_faces.py` | Add `/api/faces/enroll/config` and `/api/faces/enroll/random` | modified | check_face_enroll + check_faces_sight_log | f33ce292 |
+| `qc/checks/check_face_enroll.py` | Test Admin config, XSS URL filter, real name, 2-part PDPA, cool aliases, syncAliases | modified | check_face_enroll 123/123 | f33ce292 |
 
 ## Facts found
 - GitHub full QC at `ee92edd6` failed only the task length gate in Linux shard 8 (3,073 passed, one failed). Consolidated the history from that commit here to fit under 150 lines; its original evidence remains in Git.
