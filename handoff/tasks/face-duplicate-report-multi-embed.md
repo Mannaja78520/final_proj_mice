@@ -1,22 +1,22 @@
 # Admin duplicate-face report, Sheet alert, and FaceReg multi-embedding
 
-Owner:
+Owner: gemini
 ETA: unknown
 Left: Independently review both PRs, clear the stacked prerequisite, and verify both merged heads
 ETA-why: Both drafts await independent review and MICE #759 stacks on draft PR #758
-Queue-reason: explicit queue
+Queue-reason: wake
 Priority: urgent
-Conversation: auto-20261228140325
-Lease-until:
+Conversation: auto-20261228192438
+Lease-until: 2026-12-28 20:09 +0700
 Status: doing
 Waiting-for:
-Updated: 2026-12-28 14:46 +0700
+Updated: 2026-12-28 19:24 +0700
 Branch: claude/face-duplicate-report-multi-embed
 Last commit: 9e9f3875
 Plan: FACE-DUPLICATE
 PR: https://github.com/Mannaja78520/final_proj_mice/pull/759
 Kind: project
-Tier: architect
+Tier: hard
 Queue: auto
 
 ## Goal
