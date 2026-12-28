@@ -4,13 +4,13 @@ Owner: codex
 ETA: unknown
 Left: Eligible advisor, independent draft review, green CI and merge, Google authorization, and offline-to-FaceReg verification
 ETA-why: GitHub gates require an eligible escalation answer. First reported other-provider reset is Gemini at 08:33 +0700. Google deployment approval remains pending.
-Last commit: bc3da19b
+Last commit: 1c6ccc5f
 Queue-reason: resend
 Priority: urgent
-Updated: 2026-12-28 08:19 +0700
+Updated: 2026-12-28 08:25 +0700
 Queue: auto
 Conversation: auto-20261228081948
-Lease-until: 2026-12-28 09:04 +0700
+Lease-until: 2026-12-28 09:10 +0700
 Status: doing
 Waiting-for:
 Branch: claude/face-google-enroll
@@ -27,7 +27,7 @@ Make the Google Apps Script web app the primary FaceReg enrollment page and reta
 - The public page may accept registrations. Keep Sheet and Drive records private, require explicit consent, limit/validate submissions and keep service secrets server-side. Keep actual FaceReg enrollment as the end-to-end acceptance criterion. Google must accept while MICE is offline and sync idempotently when it returns. Never expose the local service directly or claim synced before FaceReg acknowledges.
 
 ## Doing now
-- 2026-12-28 08:07 +0700, codex / auto-20261228080135: reconciled live CI, branch, lease and prior mutation evidence using MICE verification and grilling. Architect tier still fits the shared queue, watcher, Hub QR and fallback contract. Hold this worker through the reported 08:33 +0700 Gemini reset to avoid another claim and unchanged CI run. Verify capacity before requesting advice through the existing gate.
+- 2026-12-28 08:25 +0700, codex / auto-20261228081948: reconciled the exact draft head and independent-review gate. Architect tier fits the Google, Hub and FaceReg contract. Use the MICE verification and grilling skills with the recorded decisions. Preserve the restored mutation proof and wait for fresh Gemini capacity before asking about the five escalation records. Only this task file is in scope for this checkpoint.
 - PR acceptance requires a genuine escalation answer, independent AI Watch review, and green GitHub gates. Rollout acceptance requires explicit Google authorization and one isolated, synthetic offline signup that reaches real FaceReg once with consent, then a merged Hub build and verified fallback. The public intake stays paused until approval.
 
 ## File status
@@ -64,7 +64,7 @@ Baseline: c74604e7
 | `docs/system_integral_state.js` | Generated plan state for the same handoff | modified | plan.py handoff and changed QC passed | 2ca6c660 |
 | `docs/systems/app-faces.md` | Generated system header with new files | modified | check_systems green | e876bc49 |
 | `docs/systems/qc.md` | Generated QC system header | modified | check_systems green | e876bc49 |
-| `handoff/tasks/face-google-enroll.md` | Record CI at `c5a50a0c` and advisor capacity dependency | modified | GitHub failure logs verified | uncommitted |
+| `handoff/tasks/face-google-enroll.md` | Reconcile latest CI, capacity and delivery gates | modified | `--changed` 2,004/2,004; prior red CI logs verified | this checkpoint |
 | `main_python/hub_api_faces.py` | Primary Google link + localUrl fallback on `/api/faces/enroll/link` | modified | check_face_enroll + check_faces_sight_log | e876bc49 |
 | `promt.md` | Pre-existing local edit, excluded from checkpoint | modified | not run | uncommitted |
 | `qc/checks/check_face_enroll.py` | Node V8 Apps Script intake, negative tests, lease/fault recovery | modified | check_face_enroll + sabotage 3/3 | 5e9c18c9 |
@@ -74,7 +74,7 @@ Baseline: c74604e7
 - `tools/escalate.py:166` reads committed attempts, so modifying the working copy or removing the task cannot resolve the gate. The restored output (`.local/ai-scratch/wait_for_nqmd6tb4.log`) caught all five mutations and ended green. `tools/ai_advisor.py` can record a genuine other-provider answer after it sees the open attempts.
 - apps/faces/enroll.html has all four languages and uses file capture, compatible with the Apps Script HTML iframe. Apps Script web apps cannot use a bound script's active Sheet functions at runtime. Open private storage by configured ID.
 - Friend FaceReg backend app/api/people.py:67,155 and models/models.py:29 accept, search and uniquely enforce participant_id. app/api/pdpa.py:35,107 allows recording and exact per-person consent verification. No friend source change required.
-- apps/faces/service.py:1133 and :1419 cover both Hub-started and standalone watcher. main_python/hub_api_faces.py:219 owns the QR link. Existing backup template is POST-only, and the private configured backup URL exists. No Google changes made.
+- apps/faces/service.py:1133 and :1419 cover both Hub-started and standalone watcher. main_python/hub_api_faces.py:219 owns the QR link. Existing backup template is POST-only, and the private configured backup URL exists. The backup deployment was inspected only.
 - Gemini advisor, configured high advisor route, completed 2026-12-28 01:27 +0700 in 67.6s. Private evidence: .local/ai-scratch/wait_for_96q7ei60.log. Adopted expiring claims, strict secret and consent checks, bounded intake, public-safe errors, and retry classification. Keep affirmative consent evidence in the queue if the FaceReg mirror call fails, and retry it without acking or deleting the person. A private rotating code adds no barrier once included in the shared public link. The queue uses cryptographically random receipts and hard admission limits.
 - The previous check returned NEWER_HEAD on the supplied SHA, then CONTINUE at 8e4c79d0 after fetching. No draft existed.
 
@@ -83,12 +83,12 @@ Baseline: c74604e7
 - Google deployment confirmation was requested at the visible Web app dialog. Keep intake paused until the user grants action-time permission and configuration is ready. Execute as the owner with Anyone access for the web app; private Sheet and Drive settings have already been verified. The existing backup deployment was inspected only. Then prove sign-out and all four languages, safe rejections, one synthetic offline signup transferred once into an isolated real FaceReg instance with exact receipt and consent, private storage cleanup, and the separate backup and Wi-Fi fallback. Rebuild and verify the merged Hub on the intended PC. No physical camera needed.
 
 ## Done
-- 08:07 +0700: required check returned `NEWER_HEAD`; fetched main and branch, then `CONTINUE` at `c5a50a0c`. AI Watch PID 680 owns this process. Quick QC ran 614 passed / 1 failed in 20.0 s (52199329461). Full Linux 8 ran 3,073 passed / 1 failed in 122.7 s (52199329458). Both failed only `check_escalate`. The seven other Linux shards and Windows passed. Confirmed the saved mutation run caught 5/5 and restored cleanly. Draft #758 still carries `auto-merge`. No product edits or rollout actions.
+- 08:25 +0700: requested check returned `NEWER_HEAD`, then `CONTINUE` at fetched `1c6ccc5f`. Quick QC had 614 passed / 1 failed in 15.8 s (52201584272); full Linux 8 had 3,073 passed / 1 failed in 124.5 s (52201584285). Both show the same five open escalation records. Windows and Linux 1–7 passed. AI Watch PID 680 tracked this worker. Rules match and PC assistant keep-running is on. PR #758 remains a draft with `auto-merge` and no reviews. Only `docs/PLAN.html`, `docs/plan_state.js` and `promt.md` have unrelated content changes. The 08:21 board showed Gemini at 0% 5h until 08:33 +0700 and both Claude routes at 0% weekly.
+- 08:07 +0700: `NEWER_HEAD`, then `CONTINUE` at `c5a50a0c`. Quick QC had 614 passed / 1 failed in 20.0 s (52199329461); full Linux 8 had 3,073 passed / 1 failed in 122.7 s (52199329458). Both failed only `check_escalate`. Linux 1–7 and Windows passed. Rechecked the restored 5/5 mutation proof. No rollout actions.
 - 07:59 +0700: fetched both branches. Requested lease check returned `NEWER_HEAD`, then `CONTINUE` at `bc3da19b`. AI Watch owned this process. Quick QC ran 614 passed / 1 failed in 23.1 s (52197669489). Full Linux 8 ran 3,073 passed / 1 failed in 148.0 s (52197669472). Seven other Linux shards and Windows passed. Both failures were the existing five open escalation records. Changed QC passed 2,004/2,004 in 178.6 s with the known discovery shutdown traceback (exit 0, `.local/ai-scratch/wait_for_gweg3zp2.log`). All switches are on. Gemini 5h and both Claude weekly quotas are 0%. No product edits or rollout actions.
-- Changed QC passed 2,004/2,004 in 182.1 s. The discovery thread again printed `cannot schedule new futures after interpreter shutdown`; the suite exited zero. Evidence: `.local/ai-scratch/wait_for_zf6qg624.log`. The CI-only escalation gate remains red.
+- Changed QC passed 2,004/2,004 in 176.6 s on this checkpoint and 182.1 s on the prior run. Both exited zero with the existing discovery-thread shutdown traceback. Evidence: `.local/ai-scratch/wait_for_ma_6vud1.log`, `.local/ai-scratch/wait_for_zf6qg624.log`. The CI-only escalation gate remains red.
 - 07:35 +0700 on `d14bfda4`: GitHub quick QC ran 614 passed / 1 failed in 21.3 s (52195477748). Full QC Linux 8 ran 3,073 passed / 1 failed in 117.9 s (52195478252); the failure in both was the same five open escalation records. No new handoff length failure. Draft and label verified; GitHub returned no reviews. Claude and Claude AGY also have 0% weekly quota. No source changes or deployment actions in this pass.
-- Resume 2026-12-28 06:19 +0700: reread Doing now/Next; assistant ensure again failed scheduled-task PermissionDenied; check and fetch again failed FETCH_HEAD Permission denied. Existing edits preserved. No implementation or tests run; WIP commit remains impossible under this session filesystem policy. Recovery requires a session permitted to write the shared worktree Git directory, not a code repair.
-- 2026-12-28 06:16 +0700: ran requested pc_assistant_ensure (failed Windows scheduled-task PermissionDenied); read HANDOFF, task and CLAUDE; ran board, providers, memory, check, and requested take (owner updated locally). No source changes, tests, deployment, friend-folder edits or training-process actions. Claude week 0% until Dec 29 20:00 +0700; Gemini reported limited until Dec 28 08:32 +0700; Codex quota snapshot stale.
+- Resumes at 06:16/06:19 +0700: Task Scheduler and `FETCH_HEAD` permission failures prevented a checkpoint. The local owner was updated, earlier edits preserved, and no implementation, tests or external actions ran. Access recovered at 07:32 as recorded above.
 - 06:04 +0700: handoff length check passed 181/181 in 5.7 s; changed QC passed 2,004/2,004 in 175.4 s and printed the existing discovery-thread shutdown traceback. Both exited zero. The 06:06 handoff/plan rerun passed 259/259 in 37.5 s. Evidence: `.local/ai-scratch/wait_for_os7mjvmk.log`, `wait_for_fvnia8xs.log`, and `wait_for_lax75zfr.log`. No live listener was found on this PC at 8000, 8642 or 8769 during the read-only check. Verify process origins on the intended PC before rollout.
 - 05:59 +0700: requested SHA produced `NEWER_HEAD`; fetched `0417b5be` and got `CONTINUE` for the same lease. Rules match and draft #758 retains `auto-merge`. `quick-qc` ran 614 pass / 1 fail in 22.5 s (run 52184177855). Full QC Windows and Linux 1–7 passed; Linux 8 ran 3,072 pass / 2 fail in 140.8 s (run 52184177854): escalation plus the 153-line handoff. The earlier restored run caught all 5 mutations (`wait_for_nqmd6tb4.log`). AI Watch PID 680 and the open managed goal were observed. Gemini, Claude, and Claude AGY were quota-limited. Google remains paused and live checks remain unrun.
 - 2026-12-28 04:30 +0700: live board and GitHub fetched. Supplied b9f6534c returned NEWER_HEAD, dcc5dc06 returned CONTINUE for this lease. GitHub showed no PR for the branch. Generated AI rules match their sources.
