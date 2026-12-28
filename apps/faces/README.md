@@ -13,7 +13,7 @@ Both Hub-started and standalone watchers run `CloudEnrollment` (`apps/faces/enro
 
 Deploy enrollment separately from `apps/faces/enroll_backup_script.gs` so existing Sheet/Drive backup stays untouched:
 
-1. Create a standalone Google Apps Script project (or separate attached project), add `Code.gs` from `apps/faces/enroll_google_script.gs`, and add an HTML file named `enroll.html` (Apps Script name `enroll`) from `apps/faces/enroll.html`.
+1. Create a separate Google Apps Script project. Add `Code.gs` from `apps/faces/enroll_google_script.gs`, `JpegDecoder.gs` from `apps/faces/enroll_jpeg_decoder.gs`, and the HTML file `enroll` from `apps/faces/enroll.html`.
 2. In the Apps Script editor, add the **Drive API** service (v3) under **Services**. For a standard Google Cloud project, enable the Drive API there too. Create a Google Sheet and a staging folder in the deployment owner's **My Drive**. Check **Share** on each item and its parent folders. Use **Restricted** access with the deployment owner as the only person listed. Keep both items and the staged photos owner-only. The app checks Drive permissions and stops accepting or sending registrations if access is shared.
 3. In Apps Script **Project Settings -> Script Properties**, set:
    - `SHEET_ID`: private spreadsheet ID (holds the `FaceEnrollQueue` tab)
@@ -23,7 +23,7 @@ Deploy enrollment separately from `apps/faces/enroll_backup_script.gs` so existi
 5. On the MICE PC, save `{ "on": true, "url": "https://script.google.com/macros/s/<DEPLOYMENT_ID>/exec", "secret": "<SYNC_SECRET>" }` to `.local/faces_enroll_cloud.json` (gitignored; never commit URLs or secrets).
 6. Open `/app/faces/#join` (**Sign up a face**): the primary QR points to the Google web app, while **Local Wi-Fi fallback** retains `/app/faces/enroll.html`.
 
-Google accepts up to 200 pending registrations and 500 new registrations in a rolling 24-hour period. The queue saves each receipt and verifies the uploaded photo before reporting that the request was received. If a write is interrupted, retry with the same photo and details or check the existing receipt. If the photo is gone when the watcher checks Drive, the guest can upload a new one. FaceReg decodes the image and checks for one face. When a nickname is already in use, FaceReg adds a suffix and the Google status page displays the assigned nickname.
+Google accepts up to 200 pending registrations and 500 new registrations in a rolling 24-hour period. The app decodes the JPEG before staging it. After an interrupted upload, **Check registration status** can recover a photo that reached Drive even if MICE is offline. If the reservation expires after ten minutes and Drive confirms the photo is missing, the guest can submit it again in the same browser tab under the same receipt. If a queued photo later goes missing, the watcher checks whether FaceReg already created the participant and reconciles consent before allowing a replacement. FaceReg checks for one face, assigns a suffix when the nickname is already in use, and returns the assigned nickname to the status page.
 
 The existing optional Google Sheet and Drive copy is best effort. If the watcher stops between recording consent and sending the copy, the FaceReg entry and the Google receipt still survive.
 

@@ -21,7 +21,7 @@ if _ROOT not in sys.path:
     sys.path.insert(0, _ROOT)
 
 from apps.faces.enroll import BackupSettings, EnrollConfig, FaceEnroller, SheetBackup
-from apps.faces.enroll_cloud import CloudEnrollment, cloud_settings, public_enroll_url
+from apps.faces.enroll_cloud import POLL_SECS, CloudEnrollment, cloud_settings, public_enroll_url
 
 AREA = "faces"
 TITLE = "QR face enrollment enforces PDPA consent, syncs Google queue idempotently, and preserves local fallback"
@@ -209,6 +209,20 @@ const props = { SHEET_ID: 'sheet-1', FOLDER_ID: 'folder-1', SYNC_SECRET: secret 
 const sheets = {};
 const files = {};
 let fileSeq = 0;
+let driveFetchCalls = 0;
+let driveServiceReads = 0;
+
+function driveMetadata(id) {
+  const file = files[id];
+  const folder = id === 'folder-1';
+  const book = id === 'sheet-1';
+  if (!file && !folder && !book) return null;
+  const access = file ? file.access : folder ? folderAccess : sheetAccess;
+  return { ownedByMe: true, shared: access === 'ANYONE_WITH_LINK',
+    mimeType: file ? 'image/jpeg' : 'application/vnd.google-apps.' + (folder ? 'folder' : 'spreadsheet'),
+    trashed: file ? file.trashed : false, parents: file ? file.parents : [],
+    sha256Checksum: file ? digest(file.blob.bytes) : undefined };
+}
 
 function makeRange(rows, r0, c0, nr, nc) {
   return {
@@ -328,36 +342,41 @@ const ctx = {
   ScriptApp: { getOAuthToken: () => 'fixture-oauth' },
   UrlFetchApp: {
     fetch(url, options) {
+      driveFetchCalls++;
       const route = new URL(url);
       if (route.origin !== 'https://www.googleapis.com' || !options.muteHttpExceptions
           || options.headers.Authorization !== 'Bearer fixture-oauth') throw new Error('bad Drive request');
       const [, drive, version, resource, id, action] = route.pathname.split('/');
-      if (drive !== 'drive' || version !== 'v3' || resource !== 'files') throw new Error('bad Drive route');
+      if (drive !== 'drive' || version !== 'v3' || resource !== 'files' || action) throw new Error('bad Drive route');
       const reply = (code, value) => ({ getResponseCode: () => code, getContentText: () => JSON.stringify(value) });
-      const file = files[id];
-      const folder = id === 'folder-1';
-      const book = id === 'sheet-1';
-      if (file && failDriveRead) {
+      if (files[id] && failDriveRead) {
         failDriveRead = false;
         return reply(503, {});
       }
-      if (!file && !folder && !book) return reply(404, { error: { errors: [{ reason: 'notFound' }] } });
-      const access = file ? file.access : folder ? folderAccess : sheetAccess;
-      if (action === 'permissions') {
+      const info = driveMetadata(id);
+      return info ? reply(200, info) : reply(404, {});
+    }
+  },
+  Drive: {
+    Permissions: {
+      list(id) {
+        driveServiceReads++;
+        const access = files[id] ? files[id].access : id === 'folder-1' ? folderAccess : sheetAccess;
         const extra = {
           ANYONE_WITH_LINK: { type: 'anyone', role: 'reader' },
           COMMENTER: { type: 'user', role: 'commenter' },
           GROUP: { type: 'group', role: 'writer' }
         }[access];
-        return reply(200, { permissions: extra ? [owner, extra] : [owner] });
+        return { permissions: extra ? [owner, extra] : [owner] };
       }
-      return reply(200, { ownedByMe: true, shared: access === 'ANYONE_WITH_LINK',
-        mimeType: file ? 'image/jpeg' : 'application/vnd.google-apps.' + (folder ? 'folder' : 'spreadsheet'),
-        trashed: file ? file.trashed : false, parents: file ? file.parents : [],
-        sha256Checksum: file ? digest(file.blob.bytes) : undefined });
-    }
-  },
-  Drive: { Files: {
+    },
+    Files: {
+    get(id) {
+      driveServiceReads++;
+      const info = driveMetadata(id);
+      if (!info) throw new Error('missing Drive metadata');
+      return info;
+    },
     generateIds: () => ({ ids: ['file-' + (++fileSeq)] }),
     create(meta, blob) {
       const { id, name, parents } = meta;
@@ -394,6 +413,7 @@ const ctx = {
 };
 
 vm.createContext(ctx);
+vm.runInContext(fs.readFileSync(require('path').join(require('path').dirname(gsPath), 'enroll_jpeg_decoder.gs'), 'utf8'), ctx);
 vm.runInContext(gsCode, ctx);
 
 let lockBusy = false;
@@ -434,6 +454,18 @@ const srv = http.createServer((req, res) => {
       const msg = body ? JSON.parse(body) : {};
       if (req.url === '/rpc/submit') return reply(ctx.submitSignup(msg.payload));
       if (req.url === '/rpc/status') return reply(ctx.signupStatus(msg.receipt));
+      if (req.url === '/admin/idle-day') {
+        const counts = [driveFetchCalls, driveServiceReads];
+        const start = nowMs;
+        const request = { postData: { contents: JSON.stringify({ secret, action: 'claim' }) } };
+        let empty = 0;
+        for (let i = 0; i < msg.polls; i++) {
+          if (JSON.parse(ctx.doPost(request).getContent()).status === 'empty') empty++;
+          nowMs += msg.intervalMs;
+        }
+        nowMs = start;
+        return reply({ empty, urlFetch: driveFetchCalls - counts[0], drive: driveServiceReads - counts[1] });
+      }
       if (req.url === '/admin/control') {
         if (msg.advanceMs) nowMs += msg.advanceMs;
         if (msg.sheetAccess) sheetAccess = msg.sheetAccess;
@@ -459,6 +491,8 @@ const srv = http.createServer((req, res) => {
           }
         }
         return reply({
+          driveFetchCalls,
+          driveServiceReads,
           rows: tab ? tab.rows.length : 0,
           receipts: tab ? tab.rows.slice(1).map((r) => ({ id: r[0], fileId: r[3], state: r[4] })) : [],
           pendingCleanup: tab ? tab.rows.slice(1).filter((r) => r[3] && !['queued', 'staging'].includes(r[4])).length : 0,
@@ -569,8 +603,21 @@ def _google_queue_and_recovery(t, recon_base):
 
             corrupt_jpg = _jpeg_url(b"\xff\xd8\xff\xe0JFIF\x00" + b"x" * 512 + b"\xff\xd9")
             t.eq(_post_json(g_base + "/rpc/submit", {"payload": {**request, "photo_b64": corrupt_jpg}}),
-                 {"status": "photo"}, "a malformed JPEG with valid start and end markers is rejected offline")
+                 {"status": "photo", "input": True}, "a malformed JPEG with valid start and end markers is rejected offline")
             t.eq(_post_json(g_base + "/admin/control", {})["files"], [], "rejected photos never reach Drive")
+
+            dqt = _TEST_JPEG.index(b"\xff\xdb")
+            zero_quant = bytearray(_TEST_JPEG)
+            zero_quant[dqt + 5] = 0
+            sos = _TEST_JPEG.index(b"\xff\xda")
+            scan = sos + 2 + int.from_bytes(_TEST_JPEG[sos + 2:sos + 4], "big")
+            for invalid, label in (
+                (zero_quant, "zero quantization coefficient"),
+                (_TEST_JPEG[:scan + 1] + b"\xff\xd9", "incomplete entropy scan with valid JPEG markers"),
+            ):
+                got = _post_json(g_base + "/rpc/submit", {"payload": {**request, "photo_b64": _jpeg_url(invalid)}})
+                t.eq(got.get("status"), "photo", "Google rejects " + label)
+            t.eq(_post_json(g_base + "/admin/control", {})["files"], [], "corrupt JPEGs never reach Drive")
 
             oversized = "data:image/jpeg;base64," + base64.b64encode(
                 b"\xff\xd8\xff\xe0" + b"x" * (1024 * 1024 + 32) + b"\xff\xd9"
@@ -628,6 +675,34 @@ def _google_queue_and_recovery(t, recon_base):
                  "expired lease recovers existing FaceReg person once, verifies PDPA, ACKs, and trashes Drive photo",
                  (step2, st_after, matching_people, ctrl_after))
 
+            count_before = _post_json(g_base + "/admin/control", {})
+            unknown = _post_json(g_base + "/rpc/status", {"receipt": "r" + "09" * 16})
+            count_after = _post_json(g_base + "/admin/control", {})
+            t.eq(unknown, {"status": "missing"}, "unknown guest status returns missing")
+            t.eq(count_after["driveServiceReads"], count_before["driveServiceReads"],
+                 "unknown guest receipt does not consume Drive quota")
+            polls = 86400 // POLL_SECS
+            idle = _post_json(g_base + "/admin/idle-day", {"polls": polls, "intervalMs": POLL_SECS * 1000})
+            t.eq(idle, {"empty": polls, "urlFetch": 0, "drive": 0},
+                 "a full day of idle watcher polls uses zero Drive or URL Fetch calls")
+
+            lost_after_person = "r" + "56" * 16
+            _post_json(g_base + "/rpc/submit", {"payload": {**request, "receipt": lost_after_person,
+                                                          "alias": "RecoverConsent"}})
+            _FakeReconize.fail_pdpa_once = True
+            t.eq(worker.step(), "retry", "consent write can fail after creating the FaceReg person")
+            lost_file = _post_json(g_base + "/admin/control", {})["receipts"][-1]["fileId"]
+            _post_json(g_base + "/admin/control", {"deleteFileId": lost_file, "advanceMs": 125000})
+            t.eq(worker.step(), "delivered", "existing FaceReg person gets consent even after the photo is lost")
+            recovered = [p for p in _FakeReconize.people if p["participant_id"] == "QR-G-" + lost_after_person[1:]]
+            t.eq(len(recovered), 1, "lost photo recovery leaves exactly one FaceReg participant")
+            consent_count = sum(recovered[0]["id"] in item["person_ids"] and item["choice"] == "consented"
+                                for item in _FakeReconize.consents) if recovered else 0
+            t.eq(consent_count,
+                 1, "the recovered person has one consent record")
+            t.eq(_post_json(g_base + "/rpc/status", {"receipt": lost_after_person}),
+                 {"status": "synced", "alias": "RecoverConsent"}, "guest receives synced instead of a replacement request")
+
             # The running worker must consume a second reply after a broken HTTP frame.
             _post_json(g_base + "/admin/control", {"truncateReply": True})
             with (patch.object(worker.stop, "is_set", side_effect=[False, False, True]),
@@ -676,9 +751,9 @@ def _google_queue_and_recovery(t, recon_base):
             _post_json(g_base + "/rpc/submit", {"payload": {
                 "receipt": r_after, "alias": "Next日本", "consent": True, "party_mode": "group", "photo_b64": valid_jpg,
             }})
-            t.eq(worker.step(), "empty", "confirmed trashed Drive photo is dropped without wedging")
-            t.eq(_post_json(g_base + "/rpc/status", {"receipt": r_missing}), {"status": "photo"},
-                 "dropped blob tells guest to re-upload photo")
+            t.eq(worker.step(), "delivered", "confirmed trashed Drive photo is reconciled with FaceReg")
+            t.eq(_post_json(g_base + "/rpc/status", {"receipt": r_missing}), {"status": "retryUpload"},
+                 "missing photo with no FaceReg participant asks for replacement on the same receipt")
             _post_json(g_base + "/admin/control", {"failDriveRead": True})
             worker.step()
             t.eq(_post_json(g_base + "/rpc/status", {"receipt": r_after}), {"status": "queued"},
@@ -770,7 +845,7 @@ def _google_queue_and_recovery(t, recon_base):
             lost_reply = "r" + "52" * 16
             control(failCreateReply=True)
             t.eq(submit(lost_reply), {"status": "busy"}, "lost Drive create reply leaves upload unresolved")
-            t.eq(status(lost_reply), {"status": "pendingCheck"}, "public status hides an unfinished reservation")
+            t.eq(status(lost_reply), {"status": "queued"}, "public status promotes the existing photo with MICE offline")
             control(pauseIntake=True, advanceMs=601000)
             t.eq(worker.step(), "delivered", "watcher recovers a committed upload after timeout during rollback")
             t.ok(status(lost_reply)["status"] == "synced" and not row(lost_reply).get("fileId"),
@@ -781,17 +856,21 @@ def _google_queue_and_recovery(t, recon_base):
             t.eq(submit(abandoned), {"status": "busy"}, "uncommitted upload leaves a timed reservation")
             t.eq(worker.step(), "empty", "watcher respects the staging deadline")
             t.eq(status(abandoned), {"status": "pendingCheck"}, "the guest can still retry the original receipt")
-            control(pauseIntake=True, advanceMs=601000)
-            t.eq(worker.step(), "empty", "watcher drains an abandoned upload during rollback")
-            t.ok(status(abandoned) == {"status": "photo"} and not row(abandoned).get("fileId"),
-                 "confirmed absent staging file lets the guest re-upload")
+            control(advanceMs=601000)
+            t.ok(status(abandoned) == {"status": "retryUpload"} and not row(abandoned).get("fileId"),
+                 "public status unlocks the same receipt after the absent upload expires with MICE offline")
+            t.eq(submit(abandoned, photo_b64=replacement), {"status": "queued"},
+                 "replacement photo queues against the original receipt without the watcher")
+            t.eq(sum(item["id"] == abandoned for item in control()["receipts"]), 1,
+                 "reloading and replacing never inserts a duplicate receipt")
+            t.eq(worker.step(), "delivered", "the restarted watcher delivers the replacement exactly once")
 
             deleted = "r" + "54" * 16
             control(pauseIntake=False)
             t.eq(submit(deleted), {"status": "queued"}, "deletion test starts from a queued photo")
             control(pauseIntake=True, deleteFileId=row(deleted).get("fileId"))
-            t.eq(worker.step(), "empty", "a permanently deleted queued photo does not block rollback")
-            t.ok(status(deleted) == {"status": "photo"} and not row(deleted).get("fileId"),
+            t.eq(worker.step(), "delivered", "a permanently deleted queued photo does not block rollback")
+            t.ok(status(deleted) == {"status": "retryUpload"} and not row(deleted).get("fileId"),
                  "Drive 404 closes the receipt with a re-upload result and clears its file ID")
 
             shared = "r" + "55" * 16

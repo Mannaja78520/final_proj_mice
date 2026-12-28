@@ -1,11 +1,11 @@
 {
- "taken": "2026-12-28T09:20:09+07:00",
+ "taken": "2026-12-28T10:06:45+07:00",
  "screens": {
-  "apps/faces/enroll.html": "dbbbab90fc704595",
-  "apps/faces/help/en.html": "716b410295d60b4d",
-  "apps/faces/help/ja.html": "3cfd8d60283bb4bb",
-  "apps/faces/help/th.html": "17deb12f1b568987",
-  "apps/faces/help/zh.html": "4ec85ec6a7c8af96",
+  "apps/faces/enroll.html": "0018df5c41d75914",
+  "apps/faces/help/en.html": "7447ba64ab254df2",
+  "apps/faces/help/ja.html": "2904d0b7abf90b7a",
+  "apps/faces/help/th.html": "7f6fc4b00dffd6ee",
+  "apps/faces/help/zh.html": "c443d5157de0f807",
   "apps/faces/index.html": "d40142518606797f"
  },
  "shots": [
@@ -31,7 +31,7 @@
    "name": "p2-phone",
    "page": "/app/faces/|click:#tabs button:nth-child(5)|click:#jFallback summary",
    "w": 390,
-   "sha": "6cc4bb2f8735e0ec",
+   "sha": "313e14b3d41cd689",
    "overflow": false,
    "blank": false,
    "errors": []
@@ -40,7 +40,7 @@
    "name": "p2-desk",
    "page": "/app/faces/|click:#tabs button:nth-child(5)|click:#jFallback summary",
    "w": 1280,
-   "sha": "033c0a2508827623",
+   "sha": "f3a3dcf234678412",
    "overflow": false,
    "blank": false,
    "errors": []
@@ -49,7 +49,7 @@
    "name": "p3-phone",
    "page": "/help.html?proof=th#faces|eval:document.querySelectorAll('#faces p').forEach(p=>{if(p.textContent.includes('Drive API v3'))p.scrollIntoView({block:'center'})})",
    "w": 390,
-   "sha": "139dd5764f74d0df",
+   "sha": "5724987e6b777c70",
    "overflow": false,
    "blank": false,
    "errors": []
@@ -58,7 +58,7 @@
    "name": "p3-desk",
    "page": "/help.html?proof=th#faces|eval:document.querySelectorAll('#faces p').forEach(p=>{if(p.textContent.includes('Drive API v3'))p.scrollIntoView({block:'center'})})",
    "w": 1280,
-   "sha": "870ef103e1243f81",
+   "sha": "96f550f64754c701",
    "overflow": false,
    "blank": false,
    "errors": []
@@ -67,7 +67,7 @@
    "name": "p4-phone",
    "page": "/help.html?proof=en#faces|eval:document.querySelectorAll('#faces p').forEach(p=>{if(p.textContent.includes('Drive API v3'))p.scrollIntoView({block:'center'})})",
    "w": 390,
-   "sha": "12c551442b54fb05",
+   "sha": "c55f784415e5a274",
    "overflow": false,
    "blank": false,
    "errors": []
@@ -76,7 +76,7 @@
    "name": "p4-desk",
    "page": "/help.html?proof=en#faces|eval:document.querySelectorAll('#faces p').forEach(p=>{if(p.textContent.includes('Drive API v3'))p.scrollIntoView({block:'center'})})",
    "w": 1280,
-   "sha": "b2ca21eadc1e1ed1",
+   "sha": "120fe5e320247069",
    "overflow": false,
    "blank": false,
    "errors": []
@@ -85,7 +85,7 @@
    "name": "p5-phone",
    "page": "/help.html?proof=zh#faces|eval:document.querySelectorAll('#faces p').forEach(p=>{if(p.textContent.includes('Drive API v3'))p.scrollIntoView({block:'center'})})",
    "w": 390,
-   "sha": "5b709a8f4d09845d",
+   "sha": "f3f886a38d4813b4",
    "overflow": false,
    "blank": false,
    "errors": []
@@ -94,7 +94,7 @@
    "name": "p5-desk",
    "page": "/help.html?proof=zh#faces|eval:document.querySelectorAll('#faces p').forEach(p=>{if(p.textContent.includes('Drive API v3'))p.scrollIntoView({block:'center'})})",
    "w": 1280,
-   "sha": "cad16de38bc42f28",
+   "sha": "b9dc49e29a6e09e8",
    "overflow": false,
    "blank": false,
    "errors": []
@@ -103,7 +103,7 @@
    "name": "p6-phone",
    "page": "/help.html?proof=ja#faces|eval:document.querySelectorAll('#faces p').forEach(p=>{if(p.textContent.includes('Drive API v3'))p.scrollIntoView({block:'center'})})",
    "w": 390,
-   "sha": "f46dc257e71a30ab",
+   "sha": "720ba88c017ba9f3",
    "overflow": false,
    "blank": false,
    "errors": []
@@ -112,7 +112,7 @@
    "name": "p6-desk",
    "page": "/help.html?proof=ja#faces|eval:document.querySelectorAll('#faces p').forEach(p=>{if(p.textContent.includes('Drive API v3'))p.scrollIntoView({block:'center'})})",
    "w": 1280,
-   "sha": "b7e46f646721734c",
+   "sha": "c3ce39d4d5544875",
    "overflow": false,
    "blank": false,
    "errors": []
@@ -132,15 +132,32 @@
   "p2-desk.png: Both QR codes are stacked at the far left, leaving most of the right side of the signup panel empty.": "The primary QR and collapsible local fallback stay in one reading order across widths. The right side remains clear while the fallback expands.",
   "p2-phone.png: The technical-details checkbox in the header is tiny beside the language picker.": "The technical-details checkbox is the existing Hub control and its adjacent text label provides a click target. The enrollment form and fallback have their own controls.",
   "p4-desk.png: The Google backup paragraph starts directly under step 3, making it easy to read it as part of the rollback.": "The backup instructions start in a separate paragraph after the numbered list and identify the existing backup deployment by its distinct script name.",
-  "p6-phone.png: In rollback step 3, “Wi-Fi” breaks across two lines.": "The Japanese step wraps at the standard Wi-Fi hyphen on this viewport. Both parts are visible and the local network instruction stays readable."
+  "p6-phone.png: In rollback step 3, “Wi-Fi” breaks across two lines.": "The Japanese step wraps at the standard Wi-Fi hyphen on this viewport. Both parts are visible and the local network instruction stays readable.",
+  "p3-phone.png: The numbered list markers (`1.`, `2.`) at the bottom left overlap the card's left border line instead of lining up inside the card padding.": "Confirmed in the unchanged rollback list from f46de38d. Hub Help strips its inline padding. The setup and retry edits do not affect the list style; fixing the shared Help renderer or list presentation is separate.",
+  "p4-phone.png: The numbered list markers (`1.`, `2.`) at the bottom left overlap the card's left border line instead of lining up inside the card padding.": "Confirmed in the unchanged rollback list from f46de38d. Hub Help strips its inline padding. The setup and retry edits do not affect the list style; fixing the shared Help renderer or list presentation is separate.",
+  "p5-phone.png: The numbered list markers (`1.`, `2.`, `3.`) at the bottom left overlap the card's left border line instead of lining up inside the card padding.": "Confirmed in the unchanged rollback list from f46de38d. Hub Help strips its inline padding. The setup and retry edits do not affect the list style; fixing the shared Help renderer or list presentation is separate.",
+  "p6-phone.png: The numbered list markers (`1.`, `2.`) at the bottom left overlap the card's left border line instead of lining up inside the card padding.": "Confirmed in the unchanged rollback list from f46de38d. Hub Help strips its inline padding. The setup and retry edits do not affect the list style; fixing the shared Help renderer or list presentation is separate.",
+  "p3-desk.png: The numbered list markers (`1.`, `2.`, `3.`) sit flush against the card's left border outside the inner text margin, and the paragraph below step 3 mixes the English word \"deploy\" into Thai text.": "Confirmed in the unchanged rollback list from f46de38d. Hub Help strips its inline padding. The setup and retry edits do not affect the list style; fixing the shared Help renderer or list presentation is separate. The Thai backup paragraph also already used 'deploy' and is outside these enrollment changes.",
+  "p4-desk.png: The numbered list markers (`1.`, `2.`, `3.`) sit flush against the card's left border outside the inner text margin (also visible in the card above).": "Confirmed in the unchanged rollback list from f46de38d. Hub Help strips its inline padding. The setup and retry edits do not affect the list style; fixing the shared Help renderer or list presentation is separate.",
+  "p5-desk.png: The numbered list markers (`1.`, `2.`, `3.`) sit flush against the card's left border outside the inner text margin (also visible in the card above).": "Confirmed in the unchanged rollback list from f46de38d. Hub Help strips its inline padding. The setup and retry edits do not affect the list style; fixing the shared Help renderer or list presentation is separate.",
+  "p6-desk.png: The numbered list markers (`1.`, `2.`, `3.`) sit flush against the card's left border outside the inner text margin (also visible in the card above).": "Confirmed in the unchanged rollback list from f46de38d. Hub Help strips its inline padding. The setup and retry edits do not affect the list style; fixing the shared Help renderer or list presentation is separate."
  },
  "look": {
   "by": "gemini",
   "author": "codex",
-  "verdict": "GOOD",
-  "notes": [],
-  "shots": "6e1749f7370115d1",
-  "at": "2026-12-28T09:22:01+07:00"
+  "verdict": "FIX",
+  "notes": [
+   "p3-phone.png: The numbered list markers (`1.`, `2.`) at the bottom left overlap the card's left border line instead of lining up inside the card padding.",
+   "p4-phone.png: The numbered list markers (`1.`, `2.`) at the bottom left overlap the card's left border line instead of lining up inside the card padding.",
+   "p5-phone.png: The numbered list markers (`1.`, `2.`, `3.`) at the bottom left overlap the card's left border line instead of lining up inside the card padding.",
+   "p6-phone.png: The numbered list markers (`1.`, `2.`) at the bottom left overlap the card's left border line instead of lining up inside the card padding.",
+   "p3-desk.png: The numbered list markers (`1.`, `2.`, `3.`) sit flush against the card's left border outside the inner text margin, and the paragraph below step 3 mixes the English word \"deploy\" into Thai text.",
+   "p4-desk.png: The numbered list markers (`1.`, `2.`, `3.`) sit flush against the card's left border outside the inner text margin (also visible in the card above).",
+   "p5-desk.png: The numbered list markers (`1.`, `2.`, `3.`) sit flush against the card's left border outside the inner text margin (also visible in the card above).",
+   "p6-desk.png: The numbered list markers (`1.`, `2.`, `3.`) sit flush against the card's left border outside the inner text margin (also visible in the card above)."
+  ],
+  "shots": "b27b0bc81b19b144",
+  "at": "2026-12-28T10:09:58+07:00"
  },
- "rounds": 7
+ "rounds": 8
 }

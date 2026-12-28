@@ -34,63 +34,67 @@ function sameSecret_(provided, expected) {
   return diff === 0;
 }
 
-function driveRead_(id, path, allowMissing) {
-  var reply = UrlFetchApp.fetch('https://www.googleapis.com/drive/v3/files/' + encodeURIComponent(id) + path, {
+function driveInfo_(id, allowMissing) {
+  if (!allowMissing) return Drive.Files.get(id, { fields: SIGNUP_FILE_FIELDS });
+  // The HTTP response distinguishes a confirmed 404 from a retryable failure.
+  var url = 'https://www.googleapis.com/drive/v3/files/' + encodeURIComponent(id);
+  var reply = UrlFetchApp.fetch(url + '?fields=' + SIGNUP_FILE_FIELDS, {
     headers: { Authorization: 'Bearer ' + ScriptApp.getOAuthToken() }, muteHttpExceptions: true
   });
   var code = reply.getResponseCode();
-  if (code === 404 && allowMissing) return null;
+  if (code === 404) return null;
   if (code !== 200) throw new Error('FaceReg Drive lookup failed (' + code + ')');
   return JSON.parse(reply.getContentText());
 }
 
-function driveInfo_(id, allowMissing) {
-  return driveRead_(id, '?fields=' + SIGNUP_FILE_FIELDS, allowMissing);
-}
-
 function requirePrivateDrive_(id, info) {
   if (!info.ownedByMe || info.driveId || info.shared !== false) throw new Error('FaceReg storage needs one owner');
-  var acl = driveRead_(id, '/permissions?fields=nextPageToken,permissions(type,role)');
+  var acl = Drive.Permissions.list(id, { fields: 'nextPageToken,permissions(type,role)' });
   var list = acl.permissions;
   if (acl.nextPageToken || !list || list.length !== 1 || list[0].type !== 'user' || list[0].role !== 'owner') {
     throw new Error('FaceReg storage needs one owner');
   }
 }
 
-function signupStore_(createIfMissing) {
+function signupStore_() {
   var props = PropertiesService.getScriptProperties();
   var sheetId = props.getProperty('SHEET_ID');
   var folderId = props.getProperty('FOLDER_ID');
   if (!sheetId || !folderId || (props.getProperty('SYNC_SECRET') || '').length < 32) {
     throw new Error('FaceReg queue is not configured');
   }
-  var folder = driveInfo_(folderId);
-  var book = driveInfo_(sheetId);
-  if (folder.trashed || folder.mimeType !== 'application/vnd.google-apps.folder'
-      || book.trashed || book.mimeType !== 'application/vnd.google-apps.spreadsheet') throw new Error('Invalid FaceReg storage');
-  requirePrivateDrive_(folderId, folder);
-  requirePrivateDrive_(sheetId, book);
   var ss = SpreadsheetApp.openById(sheetId);
-  var sheet = ss.getSheetByName(SIGNUP_TAB);
-  if (!sheet && createIfMissing) {
-    sheet = ss.insertSheet(SIGNUP_TAB);
-    sheet.appendRow(SIGNUP_HEADER);
-    sheet.setFrozenRows(1);
-  }
-  if (sheet && sheet.getLastRow() === 0 && createIfMissing) {
-    sheet.appendRow(SIGNUP_HEADER);
-    sheet.setFrozenRows(1);
-  }
-  return { sheet: sheet, folderId: folderId };
+  return { sheet: ss.getSheetByName(SIGNUP_TAB), folderId: folderId, sheetId: sheetId, book: ss };
 }
 
-function signupLocked_(work) {
+function requirePrivateStore_(store) {
+  var folder = driveInfo_(store.folderId);
+  var book = driveInfo_(store.sheetId);
+  if (folder.trashed || folder.mimeType !== 'application/vnd.google-apps.folder'
+      || book.trashed || book.mimeType !== 'application/vnd.google-apps.spreadsheet') throw new Error('Invalid FaceReg storage');
+  requirePrivateDrive_(store.folderId, folder);
+  requirePrivateDrive_(store.sheetId, book);
+}
+
+function signupLocked_(work, queueOnly) {
   var lock = LockService.getScriptLock();
   if (!lock.tryLock(8000)) return { status: 'busy' };
   try {
-    var store = signupStore_(true);
-    var values = store.sheet.getDataRange().getValues();
-    var rows = values.length > 1 ? values.slice(1) : [];
+    var store = signupStore_();
+    var rows = store.sheet ? store.sheet.getDataRange().getValues().slice(1) : [];
+    if (queueOnly) {
+      var now = Date.now();
+      // A no-op poll reads the Sheet only and makes no Drive or UrlFetch calls.
+      if (!rows.some(function (row) {
+        return (row[4] === 'queued' || row[4] === 'staging' || row[3]) && (Number(row[6]) || 0) <= now;
+      })) return { status: 'empty' };
+    }
+    requirePrivateStore_(store);
+    if (!store.sheet) store.sheet = store.book.insertSheet(SIGNUP_TAB);
+    if (store.sheet.getLastRow() === 0) {
+      store.sheet.appendRow(SIGNUP_HEADER);
+      store.sheet.setFrozenRows(1);
+    }
     var result = work(store, rows);
     SpreadsheetApp.flush();
     return result;
@@ -105,13 +109,12 @@ function signupPublicResult_(row) {
   return { status: row[4] };
 }
 
-// Walk JPEG segments and scan boundaries before Drive accepts any photo.
-// FaceReg still decodes the pixels and checks the face when it comes online.
+// Bound the work handed to the decoder and reject malformed table definitions.
 function jpegStructure_(bytes) {
   var size = bytes.length;
   var at = 2;
   var components = 0;
-  var quant = false, huffman = false, scanned = false;
+  var quant = false, huffman = false, scans = 0;
   function byte(i) { return bytes[i] & 255; }
   function word(i) { return byte(i) * 256 + byte(i + 1); }
   if (word(0) !== 0xffd8) return false;
@@ -119,7 +122,7 @@ function jpegStructure_(bytes) {
     if (byte(at++) !== 255) return false;
     while (at < size && byte(at) === 255) at++;
     var marker = byte(at++);
-    if (marker === 0xd9) return scanned && at === size;
+    if (marker === 0xd9) return scans > 0 && at === size;
     if (at + 2 > size) return false;
     var length = word(at);
     var end = at + length;
@@ -130,13 +133,43 @@ function jpegStructure_(bytes) {
       components = byte(at + 7);
       if (w < 1 || h < 1 || Math.max(w, h) > SIGNUP_LIMITS.photoSide
           || (components !== 1 && components !== 3) || length !== 8 + 3 * components) return false;
+      var blocks = 0;
+      for (var component = at + 8; component < end; component += 3) {
+        var sampling = byte(component + 1);
+        var horizontal = sampling >> 4, vertical = sampling & 15;
+        if (horizontal < 1 || horizontal > 4 || vertical < 1 || vertical > 4
+            || byte(component + 2) > 3) return false;
+        blocks += horizontal * vertical;
+      }
+      if (blocks > 10) return false;
     } else if (marker === 0xdb && length >= 67) {
+      // The browser sends 8-bit tables. Zero quantization values are invalid.
+      for (var table = at + 2; table < end; table += 65) {
+        if (table + 65 > end || byte(table) > 3) return false;
+        for (var entry = table + 1; entry < table + 65; entry++) {
+          if (!byte(entry)) return false;
+        }
+      }
       quant = true;
     } else if (marker === 0xc4 && length >= 20) {
+      for (var codeTable = at + 2; codeTable < end;) {
+        if (codeTable + 17 > end || (byte(codeTable) >> 4) > 1 || (byte(codeTable) & 15) > 3) return false;
+        var countCodes = 0, remaining = 1;
+        for (var bits = 1; bits <= 16; bits++) {
+          var countAtLength = byte(codeTable + bits);
+          remaining = remaining * 2 - countAtLength;
+          if (remaining < 1) return false;
+          countCodes += countAtLength;
+        }
+        codeTable += 17 + countCodes;
+        if (countCodes < 1 || countCodes > 256 || codeTable > end) return false;
+      }
       huffman = true;
     } else if (marker === 0xda) {
       var count = byte(at + 2);
-      if (!quant || !huffman || count < 1 || count > components || length !== 6 + 2 * count) return false;
+      if (++scans > 32 || !quant || !huffman || count < 1 || count > components
+          || length !== 6 + 2 * count || byte(end - 3) > byte(end - 2) || byte(end - 2) > 63
+          || (byte(end - 1) >> 4) > 13 || (byte(end - 1) & 15) > 13) return false;
       var dataStart = end;
       // Skip byte stuffing and restart markers until the next real marker.
       while (end < size) {
@@ -146,7 +179,6 @@ function jpegStructure_(bytes) {
         end += 2;
       }
       if (end === dataStart) return false;
-      scanned = true;
     } else if (!((marker >= 0xe0 && marker <= 0xef) || marker === 0xfe || (marker === 0xdd && length === 4))) {
       return false;
     }
@@ -162,7 +194,15 @@ function signupPhoto_(photo) {
   var raw = photo.slice(prefix.length);
   if (raw.length % 4 !== 0 || !/^[A-Za-z0-9+/]+={0,2}$/.test(raw)) return null;
   var bytes = Utilities.base64Decode(raw);
-  return bytes.length >= 256 && bytes.length <= SIGNUP_MAX_BYTES && jpegStructure_(bytes) ? bytes : null;
+  if (bytes.length < 256 || bytes.length > SIGNUP_MAX_BYTES || !jpegStructure_(bytes)) return null;
+  if (typeof decodeSignupJpeg_ !== 'function') throw new Error('FaceReg JPEG decoder is missing');
+  try {
+    decodeSignupJpeg_(bytes, { useTArray: true, formatAsRGBA: false, tolerantDecoding: false,
+      maxResolutionInMP: 1, maxMemoryUsageInMB: 16 });
+    return bytes;
+  } catch (_) {
+    return null;
+  }
 }
 
 function photoDigest_(bytes) {
@@ -195,6 +235,14 @@ function queueStaged_(store, index) {
   return { status: 'queued' };
 }
 
+function reconcileStaged_(store, row, index, now) {
+  if (stagedPhoto_(store, row[3], JSON.parse(row[2]).photoDigest)) return queueStaged_(store, index);
+  if (Number(row[6]) > now) return { status: 'pendingCheck' };
+  // Only reuse the receipt after Drive confirms that the old upload is gone.
+  store.sheet.getRange(index + 2, 4, 1, 5).setValues([['', 'retryUpload', '', 0, '']]);
+  return { status: 'retryUpload' };
+}
+
 function submitSignup(payload) {
   if (!payload || typeof payload.receipt !== 'string' || !SIGNUP_RECEIPT.test(payload.receipt)) return { status: 'invalid' };
   if (payload.consent !== true) return { status: 'consent' };
@@ -203,7 +251,7 @@ function submitSignup(payload) {
   if (payload.party_mode !== 'solo' && payload.party_mode !== 'group') return { status: 'invalid' };
   try {
     var bytes = signupPhoto_(payload.photo_b64);
-    if (!bytes) return { status: 'photo' };
+    if (!bytes) return { status: 'photo', input: true };
     var request = { alias: alias, consent: true, party_mode: payload.party_mode,
       group_size: payload.party_mode === 'group' ? 2 : 1, photoDigest: photoDigest_(bytes) };
     var encoded = JSON.stringify(request);
@@ -213,7 +261,7 @@ function submitSignup(payload) {
       var old = rows[index];
       var now = Date.now();
       var id;
-      if (old) {
+      if (old && old[4] !== 'retryUpload') {
         if (['staging', 'queued'].indexOf(old[4]) !== -1 && JSON.parse(old[2]).photoDigest && old[2] !== encoded) {
           return { status: 'pendingCheck' };
         }
@@ -223,13 +271,20 @@ function submitSignup(payload) {
         if (paused) return signupPublicResult_(old);
       } else {
         if (paused) return { status: 'busy' };
+        if (old && old[3]) return signupPublicResult_(old);
         var pending = rows.filter(function (row) { return row[4] === 'queued' || row[4] === 'staging'; }).length;
         var today = rows.filter(function (row) { return now - (Number(row[1]) || 0) < 86400000; }).length;
-        if (pending >= SIGNUP_LIMITS.pending || today >= SIGNUP_LIMITS.daily) return { status: 'busy' };
+        if (pending >= SIGNUP_LIMITS.pending || ((!old || now - Number(old[1]) >= 86400000) &&
+            today >= SIGNUP_LIMITS.daily)) return { status: 'busy' };
         id = Drive.Files.generateIds({ count: 1, space: 'drive' }).ids[0];
         if (!id) throw new Error('No FaceReg staging ID');
-        index = rows.length;
-        store.sheet.appendRow([payload.receipt, now, encoded, id, 'staging', '', now + SIGNUP_LIMITS.stagingMs, '']);
+        var reservation = [payload.receipt, now, encoded, id, 'staging', '', now + SIGNUP_LIMITS.stagingMs, ''];
+        if (old) {
+          store.sheet.getRange(index + 2, 1, 1, SIGNUP_HEADER.length).setValues([reservation]);
+        } else {
+          index = rows.length;
+          store.sheet.appendRow(reservation);
+        }
       }
       // Make the reservation and the recovery deadline durable before upload.
       store.sheet.getRange(index + 2, 7, 1, 1).setValues([[now + SIGNUP_LIMITS.stagingMs]]);
@@ -248,25 +303,27 @@ function submitSignup(payload) {
 function signupStatus(receipt) {
   if (typeof receipt !== 'string' || !SIGNUP_RECEIPT.test(receipt)) return { status: 'missing' };
   try {
-    var sheet = signupStore_(false).sheet;
+    var store = signupStore_();
+    var sheet = store.sheet;
     if (!sheet || sheet.getLastRow() < 2) return { status: 'missing' };
     var match = sheet.getRange(2, 1, sheet.getLastRow() - 1, 1)
       .createTextFinder(receipt).matchEntireCell(true).findNext();
-    return match ? signupPublicResult_(sheet.getRange(match.getRow(), 1, 1, SIGNUP_HEADER.length).getValues()[0])
-      : { status: 'missing' };
+    if (!match) return { status: 'missing' };
+    var row = sheet.getRange(match.getRow(), 1, 1, SIGNUP_HEADER.length).getValues()[0];
+    if (row[4] !== 'staging') {
+      requirePrivateStore_(store);
+      return signupPublicResult_(row);
+    }
+    return signupLocked_(function (lockedStore, rows) {
+      var index = rows.findIndex(function (item) { return item[0] === receipt; });
+      if (index < 0) return { status: 'missing' };
+      var current = rows[index];
+      return current[4] === 'staging' ? reconcileStaged_(lockedStore, current, index, Date.now())
+        : signupPublicResult_(current);
+    });
   } catch (_) {
     return { status: 'busy' };
   }
-}
-
-function dropMissingBlob_(receipt, claim) {
-  signupLocked_(function (store, rows) {
-    var index = rows.findIndex(function (row) { return row[0] === receipt; });
-    if (index >= 0 && rows[index][4] === 'queued' && rows[index][5] === claim) {
-      store.sheet.getRange(index + 2, 4, 1, 5).setValues([['', 'photo', claim, '', '']]);
-    }
-    return { status: 'dropped' };
-  });
 }
 
 function purgeSignupPhoto_(store, row, index) {
@@ -286,15 +343,9 @@ function claimSignup_() {
     if (staged >= 0) {
       var reservation = rows[staged];
       try {
-        if (stagedPhoto_(store, reservation[3], JSON.parse(reservation[2]).photoDigest)) {
-          queueStaged_(store, staged);
-          reservation[4] = 'queued';
-          reservation[6] = 0;
-        } else {
-          store.sheet.getRange(staged + 2, 4, 1, 5).setValues([['', 'photo', '', 0, '']]);
-          reservation[3] = '';
-          reservation[4] = 'photo';
-        }
+        reservation[4] = reconcileStaged_(store, reservation, staged, now).status;
+        reservation[6] = 0;
+        if (reservation[4] === 'retryUpload') reservation[3] = '';
       } catch (_) {
         // A temporary Drive failure must not block other receipts from draining.
         store.sheet.getRange(staged + 2, 7, 1, 1).setValues([[now + SIGNUP_LIMITS.leaseMs]]);
@@ -311,16 +362,17 @@ function claimSignup_() {
     store.sheet.getRange(index + 2, 6, 1, 2).setValues([[claim, now + SIGNUP_LIMITS.leaseMs]]);
     return { status: 'claimed', receipt: row[0], request: JSON.parse(row[2]), fileId: row[3],
       folderId: store.folderId, claim: claim };
-  });
+  }, true);
   if (got.status !== 'claimed') return got;
   var digest = got.request.photoDigest;
-  if (!stagedPhoto_(got, got.fileId, digest)) {
-    dropMissingBlob_(got.receipt, got.claim);
-    return { status: 'empty' };
+  if (stagedPhoto_(got, got.fileId, digest)) {
+    var bytes = DriveApp.getFileById(got.fileId).getBlob().getBytes();
+    if (digest && photoDigest_(bytes) !== digest) return { status: 'busy' };
+    got.request.photo_b64 = 'data:image/jpeg;base64,' + Utilities.base64Encode(bytes);
+  } else {
+    // FaceReg may already have created the person before this file disappeared.
+    got.request.photo_missing = true;
   }
-  var bytes = DriveApp.getFileById(got.fileId).getBlob().getBytes();
-  if (digest && photoDigest_(bytes) !== digest) return { status: 'busy' };
-  got.request.photo_b64 = 'data:image/jpeg;base64,' + Utilities.base64Encode(bytes);
   delete got.request.photoDigest;
   delete got.fileId;
   delete got.folderId;
@@ -330,7 +382,7 @@ function claimSignup_() {
 function finishSignup_(payload) {
   var finalState = payload.state;
   var clean = finalState === 'synced' ? cleanAlias_(payload.alias) : '';
-  if (['synced', 'photo', 'alias', 'consent'].indexOf(finalState) === -1
+  if (['synced', 'photo', 'retryUpload', 'alias', 'consent'].indexOf(finalState) === -1
       || !SIGNUP_RECEIPT.test(payload.receipt || '') || !SIGNUP_CLAIM.test(payload.claim || '')
       || (finalState === 'synced' && (!clean || !SIGNUP_ALIAS.test(clean)))) return { status: 'invalid' };
   return signupLocked_(function (store, rows) {

@@ -289,6 +289,8 @@ class FaceEnroller:
             return "retry", ""
         if person is not None:
             return self._finish_queued(person, pid=pid, payload=payload)
+        if payload.get("photo_missing") is True:
+            return "retryUpload", ""
         result, code = self._enroll(payload, participant_id=pid)
         if result.get("ok"):
             return self._finish_queued({"id": result["person_id"], "first_name": result["alias"]},
@@ -326,6 +328,8 @@ class FaceEnroller:
             status, code = self._req_json("GET", status_url)
             if code != 200 or not isinstance(status, dict) or status.get("status") != "consented":
                 return "retry", ""
+        if payload.get("photo_missing") is True:
+            return "synced", alias
         party_mode = "group" if payload.get("party_mode") == "group" else "solo"
         self.backup.send_async({
             "timestamp": time.strftime("%Y-%m-%dT%H:%M:%S%z"),

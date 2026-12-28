@@ -273,6 +273,7 @@ input[aria-invalid="true"]{border-color:var(--en-err);outline-color:var(--en-err
       consentIssue: 'ยืนยันความยินยอมไม่ได้ กรุณาติดต่อเจ้าหน้าที่',
       busy: 'ระบบยังรับคำขอไม่ได้ กรุณาลองอีกครั้ง',
       pendingCheck: 'ยังตรวจสถานะไม่ได้ กรุณาลองอีกครั้ง',
+      retryUpload: 'อัปโหลดรูปไม่สำเร็จ เลือกรูปแล้วส่งอีกครั้งได้เลย',
       photoRead: 'เปิดรูปนี้ไม่ได้ กรุณาเลือกรูปอื่น'
     },
     en: {
@@ -286,6 +287,7 @@ input[aria-invalid="true"]{border-color:var(--en-err);outline-color:var(--en-err
       consentIssue: 'Consent could not be confirmed. Please ask event staff.',
       busy: 'Registration is busy. Please try sending again.',
       pendingCheck: 'Status is temporarily unavailable. Please check again.',
+      retryUpload: 'The photo upload did not finish. Choose a photo and send it again.',
       photoRead: 'Could not open this photo. Choose another one.'
     },
     zh: {
@@ -299,6 +301,7 @@ input[aria-invalid="true"]{border-color:var(--en-err);outline-color:var(--en-err
       consentIssue: '无法确认同意，请联系活动工作人员。',
       busy: '注册系统繁忙，请重试。',
       pendingCheck: '暂时无法查询状态，请稍后重试。',
+      retryUpload: '照片未能上传完成。请选择照片并重新提交。',
       photoRead: '无法打开这张照片，请选择其他照片。'
     },
     ja: {
@@ -312,6 +315,7 @@ input[aria-invalid="true"]{border-color:var(--en-err);outline-color:var(--en-err
       consentIssue: '同意を確認できませんでした。イベントスタッフにお問い合わせください。',
       busy: '登録が混み合っています。もう一度お試しください。',
       pendingCheck: '一時的に状況を確認できません。もう一度お試しください。',
+      retryUpload: '写真のアップロードが完了しませんでした。写真を選んでもう一度送信してください。',
       photoRead: 'この写真を開けません。別の写真を選んでください。'
     }
   };
@@ -466,9 +470,7 @@ input[aria-invalid="true"]{border-color:var(--en-err);outline-color:var(--en-err
 
   function nextPollDelay(){
     var steps = [4000, 6000, 10000, 15000];
-    var idx = Math.min(pollCount, steps.length - 1);
-    pollCount += 1;
-    return steps[idx];
+    return steps[pollCount++];
   }
 
   function readCloudResult(result, fromStatus){
@@ -480,8 +482,13 @@ input[aria-invalid="true"]{border-color:var(--en-err);outline-color:var(--en-err
     if (result.status === 'consent') result = {status: 'consentIssue'};
     cloudResult = result;
     renderCloudResult(result);
-    if (result.status === 'queued') statusTimer = setTimeout(readCloudStatus, nextPollDelay());
-    if (['synced', 'alias', 'photo', 'consentIssue'].indexOf(result.status) !== -1) rememberReceipt('');
+    if (result.status === 'queued') {
+      var delay = nextPollDelay();
+      if (delay && !document.hidden) statusTimer = setTimeout(function(){
+        if (!document.hidden) readCloudStatus();
+      }, delay);
+    }
+    if (!result.input && ['synced', 'alias', 'photo', 'consentIssue'].indexOf(result.status) !== -1) rememberReceipt('');
   }
 
   function readCloudStatus(){
