@@ -4,8 +4,8 @@ Watches Face_Regonize (:8000) via WebSocket/history/look, exposes loopback API (
 
 ## Run Modes (Standalone / Hub)
 
-- **Standalone:** `http://127.0.0.1:8769` (`/present`, `/state`, `/presence`, `/rules`, `/enroll`, `/enroll/link`, `/enroll/check`)
-- **Via Hub:** `http://127.0.0.1:8642/app/faces/` (`/api/faces/present`, `/api/faces/state`, `/api/faces/rules`, `/api/faces/enroll`, `/api/faces/enroll/link`)
+- **Standalone:** `http://127.0.0.1:8769` (`/present`, `/state`, `/presence`, `/rules`, `/enroll`, `/enroll/link`, `/enroll/config`, `/enroll/random`, `/enroll/check`)
+- **Via Hub:** `http://127.0.0.1:8642/app/faces/` (`/api/faces/present`, `/api/faces/state`, `/api/faces/rules`, `/api/faces/enroll`, `/api/faces/enroll/link`, `/api/faces/enroll/config`, `/api/faces/enroll/random`, `/api/faces/enroll/check`)
 
 Both Hub-started and standalone watchers run `CloudEnrollment` (`apps/faces/enroll_cloud.py`) on loopback, pulling queued Google sign-ups outbound without exposing any local port to the internet.
 
@@ -20,6 +20,8 @@ Deploy enrollment separately from `apps/faces/enroll_backup_script.gs` so existi
    - `FOLDER_ID`: private staging Drive folder ID. The watcher moves staged photos to Drive Trash when a signup reaches a final state and retries cleanup if Drive is temporarily unavailable.
    - `SYNC_SECRET`: random 32–128 character secret shared only with the MICE PC
 4. Choose **Deploy -> New deployment -> Web app**, **Execute as: Me**, and **Who has access: Anyone**. The first write creates the `FaceEnrollQueue` tab automatically.
+   - Optional admin customization without editing HTML: add a `FaceEnrollConfig` tab (`Key` in column A, `Value` in column B) with any of `realNameShow`, `realNameRequired`, `aliasShow`, `aliasRequired`, `randomStyle` (`en` default or `lang`), `eventConsentShow`, `eventConsentRequired`, `eventConsentLabel`, `publishConsentShow`, `publishConsentRequired`, `publishConsentLabel`, `footerNote`, `rulesUrl` (`https://` PDF link hosted outside the private photo folder), and `rulesLinkText`.
+   - Real name (optional by default) is stored in FaceReg `last_name` and the Sheet while public screens use only the alias (`first_name`). PDPA publication consent (`consented` / `declined`) is recorded separately and declining publication never blocks check-in. The watcher syncs existing aliases to `FaceEnrollTaken` so Google checks duplicates and generates cool unique random aliases even offline.
 5. On the MICE PC, save `{ "on": true, "url": "https://script.google.com/macros/s/<DEPLOYMENT_ID>/exec", "secret": "<SYNC_SECRET>" }` to `.local/faces_enroll_cloud.json` (gitignored; never commit URLs or secrets).
 6. Open `/app/faces/#join` (**Sign up a face**): the primary QR points to the Google web app, while **Local Wi-Fi fallback** retains `/app/faces/enroll.html`.
 

@@ -296,6 +296,15 @@ class FacesRoutes:
                     return self.send_bytes(r.read(), "image/jpeg")
             except OSError:
                 return self.send_err("that picture is not there", 404)
+        if path == "/api/faces/enroll/config":
+            got, code = ask("GET", what="/enroll/config", timeout=10)
+            return self.send_json(got, code)
+        if path == "/api/faces/enroll/random":
+            from urllib.parse import urlencode
+            style = (q.get("style") or [""])[0]
+            lang = (q.get("lang") or ["th"])[0]
+            got, code = ask("GET", what="/enroll/random?" + urlencode({"style": style, "lang": lang}), timeout=10)
+            return self.send_json(got, code)
         if path == "/api/faces/enroll/check":
             from urllib.parse import urlencode
             alias = (q.get("alias") or [""])[0]

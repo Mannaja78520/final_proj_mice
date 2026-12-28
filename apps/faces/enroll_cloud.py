@@ -56,6 +56,25 @@ class CloudEnrollment:
         self.settings = settings
         self.stop = threading.Event()
         self._active_until = 0.0
+        self._alias_sync_at = 0.0
+        self._alias_digest = None
+
+    def sync_taken_aliases(self, url, secret, enroller, force=False):
+        now = time.monotonic()
+        if not force and now < self._alias_sync_at:
+            return False
+        names, err = enroller.taken_aliases()
+        if names is None or err:
+            return False
+        self._alias_sync_at = now + 300
+        digest = tuple(names[:5000])
+        if digest == self._alias_digest:
+            return False
+        result = self._post(url, secret, "syncAliases", aliases=list(digest))
+        if result.get("status") == "synced":
+            self._alias_digest = digest
+            return True
+        return False
 
     @staticmethod
     def _post(url, secret, action, **fields):
@@ -77,6 +96,10 @@ class CloudEnrollment:
         enroller = self.enroller()
         if not enroller.config.enabled:
             return "disabled"
+        try:
+            self.sync_taken_aliases(url, secret, enroller)
+        except (OSError, ValueError, http.client.HTTPException):
+            pass
         got = self._post(url, secret, "claim")
         if got.get("status") != "claimed":
             return got.get("status") or "retry"
@@ -92,7 +115,13 @@ class CloudEnrollment:
             try:
                 result = self._post(url, secret, "finish", receipt=receipt, claim=claim,
                                     state=state, alias=alias)
-                return "delivered" if result.get("status") == "acknowledged" else "retry"
+                if result.get("status") == "acknowledged":
+                    try:
+                        self.sync_taken_aliases(url, secret, enroller, force=True)
+                    except (OSError, ValueError, http.client.HTTPException):
+                        pass
+                    return "delivered"
+                return "retry"
             except (OSError, ValueError, http.client.HTTPException):
                 if attempt == 0 and not self.stop.wait(1):
                     continue

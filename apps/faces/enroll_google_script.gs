@@ -4,6 +4,8 @@
  */
 
 var SIGNUP_TAB = 'FaceEnrollQueue';
+var SIGNUP_CONFIG_TAB = 'FaceEnrollConfig';
+var SIGNUP_TAKEN_TAB = 'FaceEnrollTaken';
 var SIGNUP_HEADER = ['Receipt', 'Received', 'Request', 'Drive file', 'State', 'Claim', 'Until', 'Result'];
 var SIGNUP_MAX_BYTES = 1024 * 1024;
 var SIGNUP_LIMITS = { pending: 200, daily: 500, leaseMs: 120000, stagingMs: 600000, photoSide: 960 };
@@ -11,6 +13,50 @@ var SIGNUP_FILE_FIELDS = 'ownedByMe,driveId,shared,trashed,parents,mimeType,sha2
 var SIGNUP_RECEIPT = /^r[a-f0-9]{32}$/;
 var SIGNUP_CLAIM = /^l[a-f0-9]{32}$/;
 var SIGNUP_ALIAS = /^[\p{L}\p{N}_\-\u0E00-\u0E7F\u3040-\u30FF\u4E00-\u9FFF ]{1,40}$/u;
+var SIGNUP_REAL_NAME = /^[\p{L}\p{N}\.\-\u0E00-\u0E7F\u3040-\u30FF\u4E00-\u9FFF ]{1,80}$/u;
+var SIGNUP_SAFE_URL = /^https?:\/\/\S+$/i;
+
+var SIGNUP_FORM_DEFAULTS = {
+  realNameShow: true,
+  realNameRequired: false,
+  aliasShow: true,
+  aliasRequired: true,
+  randomStyle: 'en',
+  eventConsentShow: true,
+  eventConsentRequired: true,
+  eventConsentLabel: '',
+  publishConsentShow: true,
+  publishConsentRequired: true,
+  publishConsentLabel: '',
+  footerNote: '',
+  rulesUrl: '',
+  rulesLinkText: ''
+};
+
+var COOL_ALIAS_WORDS = {
+  en: [
+    ['Neon', 'Cyber', 'Star', 'Luna', 'Nova', 'Pixel', 'Solar', 'Astro',
+     'Hyper', 'Turbo', 'Cosmo', 'Frost', 'Blaze', 'Echo', 'Orbit', 'Prism',
+     'Spark', 'Swift', 'Aero', 'Zen', 'Vibe', 'Pulse', 'Volt', 'Cloud'],
+    ['Fox', 'Cat', 'Wolf', 'Panda', 'Tiger', 'Owl', 'Hawk', 'Lynx',
+     'Bear', 'Otter', 'Koala', 'Falcon', 'Dragon', 'Phoenix', 'Raven', 'Shiba',
+     'Mochi', 'Comet', 'Kitsune', 'Puma', 'Corgi', 'Orca', 'Viper', 'Fenix']
+  ],
+  th: [
+    ['แมว', 'หมาป่า', 'จิ้งจอก', 'แพนด้า', 'เสือ', 'นกฮูก', 'มังกร', 'นาก',
+     'คอร์กี้', 'ชิบะ', 'เหยี่ยว', 'หมี', 'ฟีนิกซ์', 'โลมา', 'กระต่าย', 'สิงโต'],
+    ['อวกาศ', 'สายฟ้า', 'นีออน', 'ดารา', 'เมฆา', 'จันทรา', 'พายุ', 'แสงดาว',
+     'ไซเบอร์', 'พิกเซล', 'ตะวัน', 'ลมหนาว', 'ประกาย', 'สุริยา', 'เรืองแสง', 'ทะยาน']
+  ],
+  zh: [
+    ['霓虹', '星际', '赛博', '月光', '极光', '像素', '微风', '闪电'],
+    ['狐', '猫', '狼', '熊猫', '虎', '鹰', '龙', '柴犬']
+  ],
+  ja: [
+    ['ネオン', 'ホシ', 'サイバー', 'ルナ', 'ノヴァ', 'ピクセル', 'ソラ', 'カゼ'],
+    ['キツネ', 'ネコ', 'オオカミ', 'パンダ', 'トラ', 'フクロウ', 'ドラゴン', 'シバ']
+  ]
+};
 
 function doGet() {
   return HtmlService.createHtmlOutputFromFile('enroll')
@@ -22,6 +68,186 @@ function cleanAlias_(value) {
   if (typeof value !== 'string') return null;
   var text = value.normalize ? value.normalize('NFC').trim() : value.trim();
   return text;
+}
+
+function cleanText_(value, maxLen) {
+  if (value === null || value === undefined) return '';
+  var text = String(value);
+  text = text.normalize ? text.normalize('NFC').trim() : text.trim();
+  return maxLen ? text.slice(0, maxLen) : text;
+}
+
+function parseBool_(value, fallback) {
+  if (typeof value === 'boolean') return value;
+  var s = String(value === null || value === undefined ? '' : value).trim().toLowerCase();
+  if (s === 'true' || s === '1' || s === 'yes' || s === 'on') return true;
+  if (s === 'false' || s === '0' || s === 'no' || s === 'off') return false;
+  return fallback;
+}
+
+function safeUrl_(value) {
+  var s = cleanText_(value, 500);
+  return SIGNUP_SAFE_URL.test(s) ? s : '';
+}
+
+function readEnrollConfig_(store) {
+  var cfg = {};
+  var keys = Object.keys(SIGNUP_FORM_DEFAULTS);
+  for (var i = 0; i < keys.length; i++) cfg[keys[i]] = SIGNUP_FORM_DEFAULTS[keys[i]];
+  var tab = store && store.book ? store.book.getSheetByName(SIGNUP_CONFIG_TAB) : null;
+  if (!tab || tab.getLastRow() < 1) return cfg;
+  var rows = tab.getDataRange().getValues();
+  var boolKeys = {
+    realNameShow: 1, realNameRequired: 1, aliasShow: 1, aliasRequired: 1,
+    eventConsentShow: 1, eventConsentRequired: 1, publishConsentShow: 1, publishConsentRequired: 1
+  };
+  var strKeys = { eventConsentLabel: 1, publishConsentLabel: 1, footerNote: 1, rulesLinkText: 1 };
+  for (var r = 0; r < rows.length; r++) {
+    var k = cleanText_(rows[r][0], 64);
+    var v = rows[r][1];
+    if (!k) continue;
+    if (boolKeys[k]) cfg[k] = parseBool_(v, cfg[k]);
+    else if (k === 'randomStyle') {
+      var st = cleanText_(v, 16).toLowerCase();
+      if (st === 'en' || st === 'lang') cfg.randomStyle = st;
+    } else if (k === 'rulesUrl') cfg.rulesUrl = safeUrl_(v);
+    else if (strKeys[k]) cfg[k] = cleanText_(v, 400);
+  }
+  return cfg;
+}
+
+function enrollConfig() {
+  try {
+    var store = signupStore_();
+    return { ok: true, form: readEnrollConfig_(store) };
+  } catch (_) {
+    return { ok: true, form: readEnrollConfig_(null) };
+  }
+}
+
+function takenAliases_(store, queueRows, skipReceipt) {
+  var taken = {};
+  var rows = queueRows || (store.sheet && store.sheet.getLastRow() >= 2
+    ? store.sheet.getDataRange().getValues().slice(1) : []);
+  for (var i = 0; i < rows.length; i++) {
+    var row = rows[i];
+    if (skipReceipt && row[0] === skipReceipt) continue;
+    if (row[4] !== 'staging' && row[4] !== 'queued' && row[4] !== 'synced') continue;
+    try {
+      var req = JSON.parse(row[2] || '{}');
+      var a = cleanText_(req.alias, 40).toLowerCase();
+      if (a) taken[a] = true;
+    } catch (_) {}
+    if (row[4] === 'synced' && row[7]) {
+      try {
+        var res = cleanText_(JSON.parse(row[7]), 40).toLowerCase();
+        if (res) taken[res] = true;
+      } catch (_) {}
+    }
+  }
+  var takenTab = store && store.book ? store.book.getSheetByName(SIGNUP_TAKEN_TAB) : null;
+  if (takenTab && takenTab.getLastRow() >= 1) {
+    var vals = takenTab.getDataRange().getValues();
+    for (var j = 0; j < vals.length; j++) {
+      var name = cleanText_(vals[j][0], 40).toLowerCase();
+      if (name) taken[name] = true;
+    }
+  }
+  return taken;
+}
+
+function suggestAlias_(base, taken) {
+  var clean = cleanText_(base, 40) || 'NeonFox';
+  if (!taken[clean.toLowerCase()]) return clean;
+  for (var n = 2; n < 999; n++) {
+    var suffix = '-' + n;
+    var cand = clean.slice(0, 40 - suffix.length).trim() + suffix;
+    if (!taken[cand.toLowerCase()]) return cand;
+  }
+  return coolRandomAlias_(taken, 'en', 'en');
+}
+
+function coolRandomAlias_(taken, style, lang) {
+  var bucket = (style === 'lang' && COOL_ALIAS_WORDS[lang]) ? lang : 'en';
+  var pair = COOL_ALIAS_WORDS[bucket];
+  var a = pair[0], b = pair[1];
+  for (var i = 0; i < 40; i++) {
+    var cand = a[Math.floor(Math.random() * a.length)] + b[Math.floor(Math.random() * b.length)];
+    if (!taken[cand.toLowerCase()]) return cand;
+  }
+  for (var j = 0; j < 40; j++) {
+    var num = 10 + Math.floor(Math.random() * 90);
+    var cand2 = a[Math.floor(Math.random() * a.length)] + b[Math.floor(Math.random() * b.length)] + num;
+    if (!taken[cand2.toLowerCase()]) return cand2;
+  }
+  return a[0] + (Date.now() % 10000);
+}
+
+function checkAlias(alias) {
+  var clean = cleanAlias_(alias);
+  if (clean === null) return { ok: false, available: false, error: 'invalid' };
+  try {
+    var store = signupStore_();
+    var taken = takenAliases_(store);
+    if (!clean) {
+      var cfg = readEnrollConfig_(store);
+      return { ok: true, available: true, alias: '', suggested: coolRandomAlias_(taken, cfg.randomStyle, 'en') };
+    }
+    if (!SIGNUP_ALIAS.test(clean)) return { ok: false, available: false, error: 'alias has unsupported characters' };
+    var avail = !taken[clean.toLowerCase()];
+    return { ok: true, available: avail, alias: clean, suggested: avail ? clean : suggestAlias_(clean, taken) };
+  } catch (_) {
+    return { ok: false, available: false, error: 'busy' };
+  }
+}
+
+function suggestRandomAlias(style, lang) {
+  try {
+    var store = signupStore_();
+    var cfg = readEnrollConfig_(store);
+    var useStyle = (style === 'en' || style === 'lang') ? style : cfg.randomStyle;
+    var useLang = COOL_ALIAS_WORDS[lang] ? lang : 'th';
+    var taken = takenAliases_(store);
+    return { ok: true, alias: coolRandomAlias_(taken, useStyle, useLang), style: useStyle, lang: useLang };
+  } catch (_) {
+    return { ok: true, alias: coolRandomAlias_({}, style === 'lang' ? 'lang' : 'en', lang || 'th'),
+      style: style === 'lang' ? 'lang' : 'en', lang: lang || 'th' };
+  }
+}
+
+function syncAliases_(payload) {
+  var list = payload && Array.isArray(payload.aliases) ? payload.aliases : null;
+  if (!list || list.length > 5000) return { status: 'invalid' };
+  var lock = LockService.getScriptLock();
+  if (!lock.tryLock(8000)) return { status: 'busy' };
+  try {
+    var store = signupStore_();
+    requirePrivateStore_(store);
+    var tab = store.book.getSheetByName(SIGNUP_TAKEN_TAB) || store.book.insertSheet(SIGNUP_TAKEN_TAB);
+    var rows = [];
+    var seen = {};
+    for (var i = 0; i < list.length; i++) {
+      var v = cleanText_(list[i], 40).toLowerCase();
+      if (v && !seen[v]) {
+        seen[v] = true;
+        rows.push([v]);
+      }
+    }
+    var prevRows = tab.getLastRow();
+    if (rows.length > 0) {
+      if (typeof tab.getMaxRows === 'function' && tab.getMaxRows() < rows.length) {
+        tab.insertRowsAfter(tab.getMaxRows(), rows.length - tab.getMaxRows());
+      }
+      tab.getRange(1, 1, rows.length, 1).setValues(rows);
+    }
+    if (prevRows > rows.length) {
+      tab.getRange(rows.length + 1, 1, prevRows - rows.length, 1).clearContent();
+    }
+    SpreadsheetApp.flush();
+    return { status: 'synced', count: rows.length };
+  } finally {
+    lock.releaseLock();
+  }
 }
 
 function sameSecret_(provided, expected) {
@@ -245,19 +471,43 @@ function reconcileStaged_(store, row, index, now) {
 
 function submitSignup(payload) {
   if (!payload || typeof payload.receipt !== 'string' || !SIGNUP_RECEIPT.test(payload.receipt)) return { status: 'invalid' };
-  if (payload.consent !== true) return { status: 'consent' };
-  var alias = cleanAlias_(payload.alias);
-  if (alias === null || (alias && !SIGNUP_ALIAS.test(alias))) return { status: 'alias' };
-  if (payload.party_mode !== 'solo' && payload.party_mode !== 'group') return { status: 'invalid' };
+  var alias = cleanAlias_(payload.alias === undefined ? '' : payload.alias);
+  if (alias === null || (alias && !SIGNUP_ALIAS.test(alias))) return { status: 'alias', input: true };
+  var realName = cleanText_(payload.real_name, 80);
+  if (realName && !SIGNUP_REAL_NAME.test(realName)) return { status: 'realName', input: true };
+  var pubConsent = cleanText_(payload.publish_consent, 16).toLowerCase();
+  if (pubConsent && pubConsent !== 'consented' && pubConsent !== 'declined') return { status: 'invalid' };
   try {
     var bytes = signupPhoto_(payload.photo_b64);
     if (!bytes) return { status: 'photo', input: true };
-    var request = { alias: alias, consent: true, party_mode: payload.party_mode,
-      group_size: payload.party_mode === 'group' ? 2 : 1, photoDigest: photoDigest_(bytes) };
-    var encoded = JSON.stringify(request);
     return signupLocked_(function (store, rows) {
-      var paused = PropertiesService.getScriptProperties().getProperty('INTAKE_PAUSED') === 'true';
+      var cfg = readEnrollConfig_(store);
+      var consent = payload.consent === true;
+      if (!consent) return { status: 'consent', input: true };
+      if (cfg.publishConsentShow && cfg.publishConsentRequired && !pubConsent) return { status: 'publishConsent', input: true };
+      if (cfg.realNameShow && cfg.realNameRequired && !realName) return { status: 'realName', input: true };
+      if (cfg.aliasShow && cfg.aliasRequired && !alias) return { status: 'alias', input: true };
       var index = rows.findIndex(function (row) { return row[0] === payload.receipt; });
+      var existing = index >= 0 ? rows[index] : null;
+      var paused = PropertiesService.getScriptProperties().getProperty('INTAKE_PAUSED') === 'true';
+      if ((!existing || existing[4] === 'retryUpload') && paused) return { status: 'busy' };
+      var taken = takenAliases_(store, rows, payload.receipt);
+      if ((!existing || existing[4] === 'retryUpload') && alias && taken[alias.toLowerCase()]) {
+        return { status: 'aliasDup', input: true, suggested: suggestAlias_(alias, taken) };
+      }
+      var finalAlias = alias;
+      if (!finalAlias && existing && existing[4] === 'staging') {
+        try { finalAlias = JSON.parse(existing[2] || '{}').alias || ''; } catch (_) {}
+      }
+      if (!finalAlias) finalAlias = coolRandomAlias_(taken, cfg.randomStyle, 'en');
+      var request = {
+        alias: finalAlias,
+        real_name: realName,
+        consent: consent,
+        publish_consent: pubConsent || 'declined',
+        photoDigest: photoDigest_(bytes)
+      };
+      var encoded = JSON.stringify(request);
       var old = rows[index];
       var now = Date.now();
       var id;
@@ -403,10 +653,12 @@ function finishSignup_(payload) {
 function doPost(e) {
   try {
     var raw = e && e.postData && e.postData.contents;
-    if (typeof raw !== 'string' || raw.length > 1024) return signupJson_({ status: 'invalid' });
+    if (typeof raw !== 'string' || raw.length > 262144) return signupJson_({ status: 'invalid' });
     var payload = JSON.parse(raw);
     var secret = PropertiesService.getScriptProperties().getProperty('SYNC_SECRET') || '';
     if (!sameSecret_(payload && payload.secret, secret)) return signupJson_({ status: 'denied' });
+    if (payload.action === 'syncAliases') return signupJson_(syncAliases_(payload));
+    if (raw.length > 1024) return signupJson_({ status: 'invalid' });
     if (payload.action === 'claim') return signupJson_(claimSignup_());
     if (payload.action === 'finish') return signupJson_(finishSignup_(payload));
     return signupJson_({ status: 'invalid' });

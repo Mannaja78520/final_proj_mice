@@ -246,6 +246,14 @@ function makeRange(rows, r0, c0, nr, nc) {
         for (let c = 0; c < nc; c++) rows[r0 + r][c0 + c] = vals[r][c];
       }
     },
+    clearContent() {
+      for (let r = 0; r < nr; r++) {
+        if (rows[r0 + r]) {
+          for (let c = 0; c < nc; c++) rows[r0 + r][c0 + c] = '';
+        }
+      }
+      while (rows.length && rows[rows.length - 1].every((v) => v === '' || v === undefined)) rows.pop();
+    },
     createTextFinder(needle) {
       let entire = false;
       return {
@@ -270,7 +278,10 @@ function makeSheet() {
   return {
     rows,
     getLastRow: () => rows.length,
+    getMaxRows: () => Math.max(1000, rows.length),
+    insertRowsAfter: () => {},
     setFrozenRows: () => {},
+    clearContents() { rows.length = 0; },
     appendRow(row) { rows.push(row.slice()); },
     getDataRange() {
       const nr = Math.max(1, rows.length);
@@ -454,6 +465,9 @@ const srv = http.createServer((req, res) => {
       const msg = body ? JSON.parse(body) : {};
       if (req.url === '/rpc/submit') return reply(ctx.submitSignup(msg.payload));
       if (req.url === '/rpc/status') return reply(ctx.signupStatus(msg.receipt));
+      if (req.url === '/rpc/config') return reply(ctx.enrollConfig());
+      if (req.url === '/rpc/check-alias') return reply(ctx.checkAlias(msg.alias));
+      if (req.url === '/rpc/random-alias') return reply(ctx.suggestRandomAlias(msg.style, msg.lang));
       if (req.url === '/admin/idle-day') {
         const counts = [driveFetchCalls, driveServiceReads];
         const start = nowMs;
@@ -478,6 +492,10 @@ const srv = http.createServer((req, res) => {
         if (msg.failCreateBeforeCommit) failCreateBeforeCommit = true;
         if (msg.failCreateReply) failCreateReply = true;
         if (msg.failQueueWrite) failQueueWrite = true;
+        if (msg.configRows !== undefined) {
+          sheets.FaceEnrollConfig = makeSheet();
+          for (const pair of msg.configRows) sheets.FaceEnrollConfig.appendRow(pair);
+        }
         if ('lockBusy' in msg) lockBusy = msg.lockBusy;
         if (msg.failDriveRead) failDriveRead = true;
         if (msg.failTrash) failTrash = true;
@@ -560,11 +578,42 @@ def _google_queue_and_recovery(t, recon_base):
             g_base = "http://127.0.0.1:%d" % port
             exec_url = g_base + "/exec"
 
-            # 1. doGet renders enroll.html with viewport meta
+            # 1. doGet renders enroll.html with viewport meta (and no solo/group party mode)
             with urllib.request.urlopen(exec_url, timeout=10) as r:
                 doget = json.loads(r.read().decode("utf-8"))
             t.ok(doget.get("len", 0) > 4000 and ["viewport", "width=device-width, initial-scale=1"] in doget.get("metas", []),
                  "Apps Script doGet serves enroll.html with responsive viewport", doget)
+            enroll_src = (Path(_ROOT) / "apps" / "faces" / "enroll.html").read_text(encoding="utf-8")
+            t.ok("soloBtn" not in enroll_src and "groupBtn" not in enroll_src,
+                 "solo/group buttons removed from enroll.html")
+
+            # 1b. Admin sheet config + XSS URL sanitization + cool unique random aliases
+            _post_json(g_base + "/admin/control", {"configRows": [
+                ["realNameShow", "true"],
+                ["realNameRequired", "false"],
+                ["aliasRequired", "true"],
+                ["footerNote", "Event rules summary"],
+                ["rulesUrl", "javascript:alert(1)"],
+                ["rulesLinkText", "Open PDF"],
+                ["randomStyle", "en"],
+            ]})
+            cfg_bad_url = _post_json(g_base + "/rpc/config", {})
+            t.ok(cfg_bad_url.get("ok") and cfg_bad_url["form"]["footerNote"] == "Event rules summary"
+                 and cfg_bad_url["form"]["rulesUrl"] == "",
+                 "Admin config loads from Sheet and strips unsafe javascript: rulesUrl", cfg_bad_url)
+            _post_json(g_base + "/admin/control", {"configRows": [
+                ["footerNote", "Event rules summary"],
+                ["rulesUrl", "https://example.com/rules.pdf"],
+                ["rulesLinkText", "Open PDF"],
+            ]})
+            cfg_ok = _post_json(g_base + "/rpc/config", {})
+            t.eq(cfg_ok["form"]["rulesUrl"], "https://example.com/rules.pdf",
+                 "Admin config allows https:// PDF rulesUrl")
+            rnd_en = _post_json(g_base + "/rpc/random-alias", {"style": "en", "lang": "th"})
+            rnd_th = _post_json(g_base + "/rpc/random-alias", {"style": "lang", "lang": "th"})
+            t.ok(rnd_en.get("ok") and not rnd_en["alias"].startswith("Guest-")
+                 and rnd_th.get("ok") and any("\u0E00" <= ch <= "\u0E7F" for ch in rnd_th["alias"]),
+                 "Google random alias generates cool EN default and Thai style on request", (rnd_en, rnd_th))
 
             valid_jpg = _jpeg_url(_TEST_JPEG)
             r1 = "r" + "a1" * 16
@@ -572,18 +621,18 @@ def _google_queue_and_recovery(t, recon_base):
             # 2. Negative tests: non-private storage, missing consent, bad photo, oversized photo, bad alias, wrong secret
             _post_json(g_base + "/admin/control", {"sheetAccess": "ANYONE_WITH_LINK"})
             pub_sheet = _post_json(g_base + "/rpc/submit", {"payload": {
-                "receipt": r1, "alias": "GuestA", "consent": True, "party_mode": "solo", "photo_b64": valid_jpg,
+                "receipt": r1, "alias": "GuestA", "consent": True, "publish_consent": "declined", "photo_b64": valid_jpg,
             }})
             t.eq(pub_sheet.get("status"), "busy", "publicly shared Sheet is refused fail-closed")
             _post_json(g_base + "/admin/control", {"sheetAccess": "PRIVATE", "folderAccess": "ANYONE_WITH_LINK"})
             pub_folder = _post_json(g_base + "/rpc/submit", {"payload": {
-                "receipt": r1, "alias": "GuestA", "consent": True, "party_mode": "solo", "photo_b64": valid_jpg,
+                "receipt": r1, "alias": "GuestA", "consent": True, "publish_consent": "declined", "photo_b64": valid_jpg,
             }})
             t.eq(pub_folder.get("status"), "busy", "publicly shared Drive folder is refused fail-closed")
             _post_json(g_base + "/admin/control", {"folderAccess": "PRIVATE"})
 
             request = {"receipt": r1, "alias": "GuestA", "consent": True,
-                       "party_mode": "solo", "photo_b64": valid_jpg}
+                       "publish_consent": "declined", "photo_b64": valid_jpg}
             for field, collaborator in (("sheetAccess", "COMMENTER"), ("folderAccess", "GROUP")):
                 _post_json(g_base + "/admin/control", {field: collaborator})
                 t.eq(_post_json(g_base + "/rpc/submit", {"payload": request}), {"status": "busy"},
@@ -591,13 +640,18 @@ def _google_queue_and_recovery(t, recon_base):
                 _post_json(g_base + "/admin/control", {field: "PRIVATE"})
 
             no_consent = _post_json(g_base + "/rpc/submit", {"payload": {
-                "receipt": r1, "alias": "GuestA", "consent": False, "party_mode": "solo", "photo_b64": valid_jpg,
+                "receipt": r1, "alias": "GuestA", "consent": False, "publish_consent": "declined", "photo_b64": valid_jpg,
             }})
             t.eq(no_consent.get("status"), "consent", "missing consent is rejected on Google intake")
 
+            no_pub = _post_json(g_base + "/rpc/submit", {"payload": {
+                "receipt": r1, "alias": "GuestA", "consent": True, "photo_b64": valid_jpg,
+            }})
+            t.eq(no_pub.get("status"), "publishConsent", "missing PDPA publish choice is rejected when required")
+
             bad_magic = "data:image/jpeg;base64," + base64.b64encode(b"NOT_A_JPEG" * 40).decode("ascii")
             bad_photo = _post_json(g_base + "/rpc/submit", {"payload": {
-                "receipt": r1, "alias": "GuestA", "consent": True, "party_mode": "solo", "photo_b64": bad_magic,
+                "receipt": r1, "alias": "GuestA", "consent": True, "publish_consent": "declined", "photo_b64": bad_magic,
             }})
             t.eq(bad_photo.get("status"), "photo", "non-JPEG bytes are rejected on Google intake")
 
@@ -623,25 +677,37 @@ def _google_queue_and_recovery(t, recon_base):
                 b"\xff\xd8\xff\xe0" + b"x" * (1024 * 1024 + 32) + b"\xff\xd9"
             ).decode("ascii")
             big_photo = _post_json(g_base + "/rpc/submit", {"payload": {
-                "receipt": r1, "alias": "GuestA", "consent": True, "party_mode": "solo", "photo_b64": oversized,
+                "receipt": r1, "alias": "GuestA", "consent": True, "publish_consent": "declined", "photo_b64": oversized,
             }})
             t.eq(big_photo.get("status"), "photo", "oversized >1 MiB photo is rejected on Google intake")
 
             bad_alias = _post_json(g_base + "/rpc/submit", {"payload": {
-                "receipt": r1, "alias": "<script>bad</script>", "consent": True, "party_mode": "solo", "photo_b64": valid_jpg,
+                "receipt": r1, "alias": "<script>bad</script>", "consent": True, "publish_consent": "declined", "photo_b64": valid_jpg,
             }})
             t.eq(bad_alias.get("status"), "alias", "HTML/script alias is rejected on Google intake")
 
             denied = _post_json(exec_url, {"action": "claim", "secret": "wrong-" + "0" * 40})
             t.eq(denied.get("status"), "denied", "doPost refuses mismatched sync secret")
 
-            # 3. Offline queueing while MICE is unavailable + idempotent submit retry
+            # 3. Offline queueing while MICE is unavailable + idempotent submit retry + real name + declined publish consent
             queued1 = _post_json(g_base + "/rpc/submit", {"payload": {
-                "receipt": r1, "alias": "Cloudไทย", "consent": True, "party_mode": "solo", "photo_b64": valid_jpg,
+                "receipt": r1, "alias": "Cloudไทย", "real_name": "Somchai Test",
+                "consent": True, "publish_consent": "declined", "photo_b64": valid_jpg,
             }})
             queued1_dup = _post_json(g_base + "/rpc/submit", {"payload": {
-                "receipt": r1, "alias": "Cloudไทย", "consent": True, "party_mode": "solo", "photo_b64": valid_jpg,
+                "receipt": r1, "alias": "Cloudไทย", "real_name": "Somchai Test",
+                "consent": True, "publish_consent": "declined", "photo_b64": valid_jpg,
             }})
+            # Another guest trying the same queued alias gets aliasDup immediately!
+            dup_queued = _post_json(g_base + "/rpc/submit", {"payload": {
+                "receipt": "r" + "99" * 16, "alias": "Cloudไทย", "consent": True,
+                "publish_consent": "consented", "photo_b64": valid_jpg,
+            }})
+            t.ok(dup_queued.get("status") == "aliasDup" and dup_queued.get("suggested") == "Cloudไทย-2",
+                 "duplicate alias against queued Google signup returns aliasDup + suggestion", dup_queued)
+            chk_dup = _post_json(g_base + "/rpc/check-alias", {"alias": "Cloudไทย"})
+            t.ok(chk_dup.get("ok") and not chk_dup.get("available") and chk_dup.get("suggested") == "Cloudไทย-2",
+                 "Google real-time checkAlias detects queued duplicate", chk_dup)
             st_before = _post_json(g_base + "/rpc/status", {"receipt": r1})
             ctrl_before = _post_json(g_base + "/admin/control", {})
             t.ok(queued1.get("status") == "queued" and queued1_dup.get("status") == "queued"
@@ -713,15 +779,23 @@ def _google_queue_and_recovery(t, recon_base):
                     pass
                 t.eq(wait.call_count, 2, "sync worker stays alive after a truncated Google reply")
 
-            # Common and full-length nicknames still enrol after an offline collision.
+            # Synced FaceReg names are rejected immediately on Google; offline-only collisions still resolve on sync.
+            synced_dup = _post_json(g_base + "/rpc/submit", {"payload": {
+                "receipt": "r" + "b1" * 16, "alias": "MiceFan", "consent": True,
+                "publish_consent": "consented", "photo_b64": valid_jpg,
+            }})
+            t.ok(synced_dup.get("status") == "aliasDup" and synced_dup.get("suggested") == "MiceFan-2",
+                 "synced FaceReg alias is rejected immediately on Google intake", synced_dup)
+
             long_alias = "A" * 40
-            _FakeReconize.people.append({"id": "existing-long", "participant_id": "P-LONG", "first_name": long_alias})
-            for r_dup, alias, final_alias in (
-                ("r" + "b2" * 16, "MiceFan", "MiceFan-2"),
-                ("r" + "f6" * 16, long_alias, "A" * 38 + "-2"),
+            for r_dup, alias, final_alias, pid_tag in (
+                ("r" + "b2" * 16, "OfflineDup", "OfflineDup-2", "P-OFF"),
+                ("r" + "f6" * 16, long_alias, "A" * 38 + "-2", "P-LONG"),
             ):
+                _FakeReconize.people.append({"id": "existing-" + pid_tag, "participant_id": pid_tag, "first_name": alias})
                 _post_json(g_base + "/rpc/submit", {"payload": {
-                    "receipt": r_dup, "alias": alias, "consent": True, "party_mode": "solo", "photo_b64": valid_jpg,
+                    "receipt": r_dup, "alias": alias, "consent": True,
+                    "publish_consent": "consented", "photo_b64": valid_jpg,
                 }})
                 t.eq(worker.step(), "delivered", "Google signup with a colliding nickname is delivered")
                 t.eq(_post_json(g_base + "/rpc/status", {"receipt": r_dup}),
@@ -732,7 +806,8 @@ def _google_queue_and_recovery(t, recon_base):
             # A bad-face photo still needs to be retaken.
             r_bad_face = "r" + "c3" * 16
             _post_json(g_base + "/rpc/submit", {"payload": {
-                "receipt": r_bad_face, "alias": "NoFaceGuest", "consent": True, "party_mode": "solo", "photo_b64": valid_jpg,
+                "receipt": r_bad_face, "alias": "NoFaceGuest", "consent": True,
+                "publish_consent": "consented", "photo_b64": valid_jpg,
             }})
             _FakeReconize.fail_people_code = 422
             t.eq(worker.step(), "delivered", "FaceReg 422 bad-face photo is terminally classified")
@@ -743,13 +818,15 @@ def _google_queue_and_recovery(t, recon_base):
             r_missing = "r" + "d4" * 16
             r_after = "r" + "e5" * 16
             _post_json(g_base + "/rpc/submit", {"payload": {
-                "receipt": r_missing, "alias": "LostBlob", "consent": True, "party_mode": "solo", "photo_b64": valid_jpg,
+                "receipt": r_missing, "alias": "LostBlob", "consent": True,
+                "publish_consent": "consented", "photo_b64": valid_jpg,
             }})
             ctrl_m = _post_json(g_base + "/admin/control", {})
             lost_id = next(f["id"] for f in ctrl_m["files"] if f["name"] == r_missing + ".jpg")
             _post_json(g_base + "/admin/control", {"trashFileId": lost_id})
             _post_json(g_base + "/rpc/submit", {"payload": {
-                "receipt": r_after, "alias": "Next日本", "consent": True, "party_mode": "group", "photo_b64": valid_jpg,
+                "receipt": r_after, "alias": "Next日本", "consent": True,
+                "publish_consent": "declined", "photo_b64": valid_jpg,
             }})
             t.eq(worker.step(), "delivered", "confirmed trashed Drive photo is reconciled with FaceReg")
             t.eq(_post_json(g_base + "/rpc/status", {"receipt": r_missing}), {"status": "retryUpload"},
@@ -768,7 +845,7 @@ def _google_queue_and_recovery(t, recon_base):
             _FakeReconize.people.append({"id": "second-page", "participant_id": "PAGE-LAST", "call_as": "CallOnly"})
             r_pause = "r" + "fa" * 16
             pause_payload = {"receipt": r_pause, "alias": "CallOnly", "consent": True,
-                             "party_mode": "solo", "photo_b64": valid_jpg}
+                             "publish_consent": "consented", "photo_b64": valid_jpg}
             t.eq(_post_json(g_base + "/rpc/submit", {"payload": pause_payload}), {"status": "queued"},
                  "signup can queue before operator pauses admission")
             _post_json(g_base + "/admin/control", {"pauseIntake": True, "failTrash": True})
@@ -810,7 +887,9 @@ def _google_queue_and_recovery(t, recon_base):
                  "a committed consent with a dropped reply dispatches the legacy backup once")
 
             def submit(receipt, **changes):
-                return _post_json(g_base + "/rpc/submit", {"payload": {**request, "receipt": receipt, **changes}})
+                payload = {**request, "receipt": receipt, "alias": "Guest" + receipt[-4:]}
+                payload.update(changes)
+                return _post_json(g_base + "/rpc/submit", {"payload": payload})
 
             def status(receipt):
                 return _post_json(g_base + "/rpc/status", {"receipt": receipt})
@@ -890,16 +969,18 @@ def _google_queue_and_recovery(t, recon_base):
 
             cap_receipt = "r" + "17" * 16
             cap_payload = {"payload": {"receipt": cap_receipt, "alias": "LimitGuest", "consent": True,
-                                       "party_mode": "solo", "photo_b64": valid_jpg}}
+                                       "publish_consent": "declined", "photo_b64": valid_jpg}}
             _post_json(g_base + "/admin/control", {"lockBusy": True})
             t.eq(_post_json(g_base + "/rpc/submit", cap_payload), {"status": "busy"},
                  "Apps Script rejects admission when its script lock is busy")
             _post_json(g_base + "/admin/control", {"lockBusy": False})
             for state, limit in (("queued", 200), ("synced", 500)):
                 _post_json(g_base + "/admin/control", {"seed": {"state": state, "count": limit - 1}})
+                cap_payload["payload"]["alias"] = "LimitGuest-" + state
                 t.eq(_post_json(g_base + "/rpc/submit", cap_payload), {"status": "queued"},
                      "%s admission accepts the last available slot" % state)
                 cap_payload["payload"]["receipt"] = "r" + ("28" if state == "queued" else "39") * 16
+                cap_payload["payload"]["alias"] = "LimitOver-" + state
                 t.eq(_post_json(g_base + "/rpc/submit", cap_payload), {"status": "busy"},
                      "%s admission rejects when at capacity" % state)
         finally:
@@ -932,26 +1013,34 @@ def run(t):
         got2, code2 = enr.check_alias("NewPlayer")
         t.ok(code2 == 200 and got2["available"], "unused alias is available", (code2, got2))
 
-        # 2. PDPA consent is mandatory
+        # 2. PDPA consent & publish choice validation
         fake_jpg = base64.b64encode(b"\xff\xd8\xff\xe0" + b"0" * 400 + b"\xff\xd9").decode("ascii")
-        no_c, no_code = enr.enroll({"alias": "NewPlayer", "consent": False, "photo_b64": fake_jpg})
+        no_c, no_code = enr.enroll({"alias": "NewPlayer", "consent": False, "publish_consent": "declined", "photo_b64": fake_jpg})
         t.ok(no_code == 400 and not no_c["ok"], "enrollment without PDPA consent is refused", (no_code, no_c))
 
+        # 2b. Cool unique random alias (EN default + TH style)
+        rnd_en, rcode1 = enr.random_alias(style="en", lang="th")
+        rnd_th, rcode2 = enr.random_alias(style="lang", lang="th")
+        t.ok(rcode1 == 200 and not rnd_en["alias"].startswith("Guest-")
+             and rcode2 == 200 and any("\u0E00" <= ch <= "\u0E7F" for ch in rnd_th["alias"]),
+             "local random_alias produces cool EN default and Thai style", (rnd_en, rnd_th))
+
         # 3. Duplicate alias refused on POST with suggestion
-        dup_r, dup_code = enr.enroll({"alias": "MiceFan", "consent": True, "photo_b64": fake_jpg})
+        dup_r, dup_code = enr.enroll({"alias": "MiceFan", "consent": True, "publish_consent": "declined", "photo_b64": fake_jpg})
         t.ok(dup_code == 409 and dup_r.get("duplicate") and dup_r.get("suggested") == "MiceFan-2",
              "duplicate alias on submit returns 409 + suggestion", (dup_code, dup_r))
 
-        # 4. Successful local enrollment creates person, records PDPA consent, queues Sheet backup
+        # 4. Successful local enrollment creates person with real_name + declined publish_consent, records PDPA consent, queues Sheet backup
         ok_r, ok_code = enr.enroll({
             "alias": "NewPlayer",
+            "real_name": "Nong MICE",
             "consent": True,
-            "party_mode": "group",
-            "group_size": 3,
+            "publish_consent": "declined",
             "photo_b64": "data:image/jpeg;base64," + fake_jpg,
         })
-        t.ok(ok_code == 200 and ok_r.get("ok") and ok_r.get("consent_recorded"),
-             "valid enrollment succeeds and records PDPA consent", (ok_code, ok_r))
+        t.ok(ok_code == 200 and ok_r.get("ok") and ok_r.get("consent_recorded")
+             and ok_r.get("real_name") == "Nong MICE" and ok_r.get("publish_consent") == "declined",
+             "valid enrollment succeeds with optional real name and declined publish consent", (ok_code, ok_r))
         t.ok(len(_FakeReconize.consents) == 1 and _FakeReconize.consents[0].get("choice") == "consented",
              "PDPA consent record sent to Face_Regonize", _FakeReconize.consents)
 
@@ -960,8 +1049,10 @@ def run(t):
                 break
             time.sleep(0.05)
         t.ok(len(_FakeReconize.backups) == 1 and _FakeReconize.backups[0].get("secret") == "sec1"
-             and _FakeReconize.backups[0].get("alias") == "NewPlayer",
-             "async Google Sheet/Drive backup receives enrollment payload", _FakeReconize.backups)
+             and _FakeReconize.backups[0].get("alias") == "NewPlayer"
+             and _FakeReconize.backups[0].get("real_name") == "Nong MICE"
+             and _FakeReconize.backups[0].get("publish_consent") == "declined",
+             "async Google Sheet/Drive backup receives real_name and publish_consent", _FakeReconize.backups)
 
         # 5. End-to-end Google Apps Script V8 intake, offline queue, fault recovery, and Drive cleanup
         _google_queue_and_recovery(t, base)

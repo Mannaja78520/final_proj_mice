@@ -1319,6 +1319,15 @@ class Handler(BaseHTTPRequestHandler):
             google_url = public_enroll_url()
             return self._json({"ok": True, "google": bool(google_url),
                                "url": google_url or local_url, "localUrl": local_url})
+        if path == "/enroll/config":
+            return self._json({"ok": True, "form": self.state.enroller().config.form_config()})
+        if path == "/enroll/random":
+            from urllib.parse import parse_qs
+            q = parse_qs(urlparse(self.path).query)
+            style = (q.get("style") or [""])[0]
+            lang = (q.get("lang") or ["th"])[0]
+            got, code = self.state.enroller().random_alias(style=style, lang=lang)
+            return self._json(got, code)
         if path == "/enroll/check":
             from urllib.parse import parse_qs
             q = parse_qs(urlparse(self.path).query)
@@ -1327,7 +1336,8 @@ class Handler(BaseHTTPRequestHandler):
             return self._json(got, code)
         return self._json({"ok": False, "error": "no such address: %s" % path,
                            "try": ["/health", "/state", "/presence", "/present", "/zones", "/players",
-                                   "/rules", "/enroll", "/enroll/link", "/enroll/check"]}, 404)
+                                   "/rules", "/enroll", "/enroll/link", "/enroll/config", "/enroll/random",
+                                   "/enroll/check"]}, 404)
 
     def do_OPTIONS(self):                                    # noqa: N802
         """The browser asks first before a listed game may POST /plays. Every
