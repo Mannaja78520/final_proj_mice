@@ -4,7 +4,15 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Face Check-in — MICE</title>
-<link rel="stylesheet" href="/mice.css" onerror="this.remove()">
+<script>
+if (!(window.google && window.google.script) &&
+    (location.pathname.indexOf('/app/faces/') === 0 || location.pathname.indexOf('/faces/') === 0)) {
+  var _mcss = document.createElement('link');
+  _mcss.rel = 'stylesheet';
+  _mcss.href = '/mice.css';
+  document.head.appendChild(_mcss);
+}
+</script>
 <style>
 :root{
   --en-bg:var(--bg,#0f172a);
@@ -26,10 +34,10 @@ body{
 }
 .wrap{max-width:520px;margin:0 auto}
 .head{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:16px;flex-wrap:wrap}
-.head h1{margin:0;font-size:20px;font-weight:700}
-.langs{display:flex;gap:4px}
+.head h1{margin:0;font-size:20px;font-weight:700;min-width:0;overflow-wrap:anywhere}
+.langs{display:flex;gap:4px;flex-shrink:0}
 .langs button{
-  min-height:36px;padding:4px 10px;border-radius:8px;
+  min-height:36px;padding:4px 10px;border-radius:8px;flex-shrink:0;
   border:1px solid var(--en-line);background:transparent;color:var(--en-txt);cursor:pointer;font-size:13px
 }
 .langs button[aria-pressed="true"]{background:var(--en-acc);border-color:var(--en-acc);color:#fff}
@@ -43,40 +51,60 @@ body{
 .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 input[type="text"],select{
   width:100%;min-height:44px;padding:10px 12px;border-radius:8px;
-  border:1px solid var(--en-line);background:var(--en-bg);color:var(--en-txt);font-size:15px
+  border:1px solid var(--en-line);background:var(--en-bg);color:var(--en-txt);font-size:16px
 }
-.row input[type="text"]{flex:1 1 180px}
+input::placeholder{color:var(--en-mut);opacity:.9}
+input[aria-invalid="true"]{border-color:var(--en-err);outline-color:var(--en-err)}
+.row input[type="text"]{flex:1 1 180px;min-width:0}
 .btn{
   min-height:44px;padding:10px 16px;border-radius:8px;border:1px solid var(--en-line);
-  background:transparent;color:var(--en-txt);font-size:15px;font-weight:600;cursor:pointer
+  background:transparent;color:var(--en-txt);font-size:15px;font-weight:600;cursor:pointer;flex-shrink:0
 }
-.btn.primary{background:var(--en-acc);border-color:var(--en-acc);color:#fff;width:100%}
+.btn.primary{background:var(--en-acc);border-color:var(--en-acc);color:#fff;width:100%;flex-shrink:1}
 .btn:disabled{opacity:.55;cursor:not-allowed}
+.btn:focus-visible,input:focus-visible,.langs button:focus-visible{outline:2px solid var(--en-acc);outline-offset:2px}
 .preview-box{
   border:1px dashed var(--en-line);border-radius:12px;padding:12px;
   text-align:center;min-height:220px;display:flex;flex-direction:column;
   align-items:center;justify-content:center;gap:10px;background:var(--en-bg)
 }
 .preview-box img{max-width:100%;max-height:260px;border-radius:8px;object-fit:cover;display:none}
-.hint{font-size:13px;min-height:20px;color:var(--en-mut)}
+.hint{font-size:13px;min-height:20px;color:var(--en-mut);overflow-wrap:anywhere}
+#aliasHint:empty{display:none}
 .hint.ok{color:var(--en-ok)}
 .hint.warn{color:var(--en-warn)}
 .hint.err{color:var(--en-err)}
 .consent{
   display:flex;gap:10px;align-items:flex-start;padding:12px;border-radius:8px;
-  border:1px solid var(--en-line);background:var(--en-bg);font-size:13px
+  border:1px solid var(--en-line);background:var(--en-bg);font-size:13px;overflow-wrap:anywhere
 }
-.consent input{width:22px;height:22px;flex:0 0 auto;margin-top:2px}
+.consent input{width:22px;height:22px;flex:0 0 auto;margin-top:2px;accent-color:var(--en-acc)}
 .status{
   padding:12px;border-radius:8px;border:1px solid var(--en-line);
-  font-size:14px;display:none
+  font-size:14px;display:none;overflow-wrap:anywhere
 }
 .status.show{display:block}
+.status.info{border-color:var(--en-acc);color:var(--en-txt)}
+.status.warn{border-color:var(--en-warn);color:var(--en-warn)}
 .status.ok{border-color:var(--en-ok);color:var(--en-ok)}
 .status.err{border-color:var(--en-err);color:var(--en-err)}
-.party{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-.party button{min-height:44px}
-.party button[aria-pressed="true"]{background:var(--en-acc);border-color:var(--en-acc);color:#fff}
+.choice{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.choice button{min-height:44px;padding:10px 8px;font-size:14px;white-space:normal;overflow-wrap:anywhere}
+.choice button[aria-pressed="true"]{background:var(--en-acc);border-color:var(--en-acc);color:#fff}
+.choice button[data-choice="declined"][aria-pressed="true"]{background:var(--en-card);border-color:var(--en-acc);color:var(--en-txt);box-shadow:inset 0 0 0 1px var(--en-acc)}
+.alias-btns{display:flex;gap:8px;flex-shrink:0}
+.style-btn{min-height:44px;padding:8px 12px;font-size:13px}
+.footer-note{
+  margin-top:4px;padding-top:12px;border-top:1px solid var(--en-line);
+  font-size:13px;color:var(--en-mut);display:flex;flex-direction:column;gap:8px;overflow-wrap:anywhere
+}
+.footer-note p{margin:0;white-space:pre-line}
+.rules-link{
+  color:var(--en-txt);text-decoration:underline;text-underline-offset:3px;
+  font-weight:600;display:inline-flex;align-items:center;gap:6px;width:fit-content
+}
+.rules-link:focus-visible{outline:2px solid var(--en-acc);outline-offset:2px;border-radius:4px}
+[hidden]{display:none!important}
 @media (pointer:coarse){
   .btn,input[type="text"],.langs button{min-height:44px}
 }
@@ -101,7 +129,7 @@ input[type="text"],select{
     <p class="sub" id="tSub">ไม่ต้องล็อกอิน Google — ถ่ายเซลฟี่ ตั้งชื่อเล่น และกดยินยอมเพื่อปลดล็อก Photobooth และเกมทันที</p>
 
     <div class="field">
-      <label for="photoInput" id="tPhotoLbl">1. ถ่ายรูปใบหน้า (เห็นหน้าชัดเจน 1 คน)</label>
+      <label for="photoInput" id="tPhotoLbl">ถ่ายรูปใบหน้า (เห็นหน้าชัดเจน 1 คน)</label>
       <div class="preview-box">
         <img id="previewImg" alt="Selfie preview">
         <input id="photoInput" type="file" accept="image/*" capture="user" hidden>
@@ -110,30 +138,44 @@ input[type="text"],select{
       </div>
     </div>
 
-    <div class="field">
-      <label for="aliasInput" id="tAliasLbl">2. ชื่อเล่น / นามแฝง (ไม่ต้องใช้ชื่อจริง)</label>
+    <div class="field" id="aliasField">
+      <label for="aliasInput" id="tAliasLbl">ชื่อเล่น / นามแฝง (จำเป็น)</label>
       <div class="row">
-        <input id="aliasInput" type="text" maxlength="40" autocomplete="off" placeholder="เว้นว่างเพื่อให้ระบบสุ่มชื่อได้">
-        <button type="button" id="randBtn" class="btn">สุ่มชื่อ</button>
+        <input id="aliasInput" name="alias" type="text" maxlength="40" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="done" aria-invalid="false" placeholder="ตั้งชื่อแฝงหรือกดสุ่มชื่อ">
+        <div class="alias-btns">
+          <button type="button" id="randBtn" class="btn">สุ่มชื่อ</button>
+          <button type="button" id="randStyleBtn" class="btn style-btn" title="Random alias language">EN</button>
+        </div>
       </div>
       <div id="aliasHint" class="hint" aria-live="polite"></div>
     </div>
 
-    <div class="field">
-      <label id="tPartyLbl">3. รูปแบบการเล่น</label>
-      <div class="party" role="group">
-        <button type="button" id="soloBtn" class="btn" aria-pressed="true">มาเดี่ยว</button>
-        <button type="button" id="groupBtn" class="btn" aria-pressed="false">มากลุ่ม (ลงทะเบียนตัวแทน 1 คน)</button>
+    <div class="field" id="realNameField">
+      <label for="realNameInput" id="tRealNameLbl">ชื่อจริง (ไม่บังคับ)</label>
+      <input id="realNameInput" name="real_name" type="text" maxlength="80" autocomplete="name" enterkeyhint="done" aria-invalid="false" placeholder="ใส่ชื่อ-นามสกุลจริงหรือไม่ใส่ก็ได้">
+    </div>
+
+    <label class="consent" for="consentBox" id="eventConsentWrap">
+      <input id="consentBox" name="consent" type="checkbox" aria-invalid="false">
+      <span id="tConsent">ข้าพเจ้ายินยอมให้ระบบเก็บภาพใบหน้าเพื่อใช้ระบุตัวตนและเข้าร่วมกิจกรรม Photobooth, เกม และระบบเสียงภายในงานนี้ (PDPA)</span>
+    </label>
+
+    <div class="field" id="pubConsentField">
+      <label id="tPubConsent">การเผยแพร่ภาพถ่าย/ข้อมูลกิจกรรม (PDPA)</label>
+      <div class="choice" role="group" aria-labelledby="tPubConsent">
+        <button type="button" id="pubAllowBtn" class="btn" data-choice="consented" aria-pressed="false">ยินยอมเผยแพร่</button>
+        <button type="button" id="pubDeclineBtn" class="btn" data-choice="declined" aria-pressed="false">ไม่ยินยอมเผยแพร่</button>
       </div>
     </div>
 
-    <label class="consent" for="consentBox">
-      <input id="consentBox" type="checkbox">
-      <span id="tConsent">ข้าพเจ้ายินยอมให้ระบบเก็บภาพใบหน้าและข้อมูลชีวมิติชั่วคราวเพื่อใช้ปลดล็อกและระบุตัวตนในกิจกรรม Photobooth, เกม และระบบเสียงภายในงานนี้ (ตาม พ.ร.บ. คุ้มครองข้อมูลส่วนบุคคล PDPA)</span>
-    </label>
-
     <button type="submit" id="submitBtn" class="btn primary">ลงทะเบียนและเริ่มเล่นเลย</button>
     <div id="resultBox" class="status" role="status" aria-live="polite"></div>
+    <button type="button" id="statusBtn" class="btn" hidden></button>
+
+    <div id="footerBlock" class="footer-note" hidden>
+      <p id="footerNoteText" hidden></p>
+      <a id="rulesLink" class="rules-link" href="#" target="_blank" rel="noopener noreferrer" hidden>ดูกฎและเงื่อนไขฉบับเต็ม (PDF)</a>
+    </div>
   </form>
 </main>
 
@@ -144,25 +186,35 @@ input[type="text"],select{
     th: {
       title: 'ลงทะเบียนใบหน้าเพื่อเล่นกิจกรรม',
       sub: 'ไม่ต้องล็อกอิน Google — ถ่ายเซลฟี่ ตั้งชื่อเล่น และกดยินยอมเพื่อปลดล็อก Photobooth และเกมทันที',
-      photoLbl: '1. ถ่ายรูปใบหน้า (เห็นหน้าชัดเจน 1 คน)',
+      photoLbl: 'ถ่ายรูปใบหน้า (เห็นหน้าชัดเจน 1 คน)',
       pickPhoto: 'ถ่ายรูป / เลือกรูป',
       retakePhoto: 'ถ่ายใหม่ / เปลี่ยนรูป',
       noPhoto: 'ยังไม่ได้เลือกรูป',
       photoReady: 'พร้อมส่งแล้ว',
-      aliasLbl: '2. ชื่อเล่น / นามแฝง (ไม่ต้องใช้ชื่อจริง)',
-      aliasPh: 'เว้นว่างเพื่อให้ระบบสุ่มชื่อได้',
+      aliasLblReq: 'ชื่อเล่น / นามแฝง (จำเป็น)',
+      aliasLblOpt: 'ชื่อเล่น / นามแฝง (ไม่บังคับ)',
+      aliasPh: 'ตั้งชื่อแฝงหรือกดสุ่มชื่อ',
       randBtn: 'สุ่มชื่อ',
+      randStyleEn: 'สุ่ม: EN',
+      randStyleLang: 'สุ่ม: ไทย',
+      realNameLblReq: 'ชื่อจริง (จำเป็น)',
+      realNameLblOpt: 'ชื่อจริง (ไม่บังคับ)',
+      realNamePh: 'ใส่ชื่อ-นามสกุลจริงหรือไม่ใส่ก็ได้',
       checking: 'กำลังตรวจชื่อซ้ำ...',
       avail: 'ชื่อนี้ใช้ได้',
-      dup: 'ชื่อนี้มีคนใช้แล้ว แนะนำ: ',
-      partyLbl: '3. รูปแบบการเล่น',
-      solo: 'มาเดี่ยว',
-      group: 'มากลุ่ม (ตัวแทน 1 คน)',
-      consent: 'ข้าพเจ้ายินยอมให้ระบบเก็บภาพใบหน้าเพื่อใช้ระบุตัวตนและปลดล็อกกิจกรรม Photobooth, เกม และระบบเสียงในงานนี้ (PDPA)',
+      dup: 'ชื่อนี้มีคนใช้แล้ว กรุณาตั้งใหม่ หรือใช้: ',
+      consent: '(จำเป็น) ข้าพเจ้ายินยอมให้ระบบเก็บภาพใบหน้าเพื่อใช้ระบุตัวตนและเข้าร่วมกิจกรรม Photobooth, เกม และระบบเสียงในงานนี้ (PDPA)',
+      pubConsent: 'ความยินยอมในการเผยแพร่ภาพถ่ายและข้อมูลกิจกรรม (PDPA — กรุณาเลือก 1 ข้อ)',
+      pubAllow: 'ยินยอมเผยแพร่',
+      pubDecline: 'ไม่ยินยอมเผยแพร่',
+      rulesLink: 'กดดูกฎและเงื่อนไขฉบับเต็ม (PDF)',
       submit: 'ลงทะเบียนและเริ่มเล่นเลย',
       sending: 'กำลังส่งข้อมูลเข้าสู่ระบบ...',
       needPhoto: 'กรุณาถ่ายหรือเลือกรูปใบหน้าก่อน',
-      needConsent: 'กรุณากดยินยอม PDPA ก่อนลงทะเบียน',
+      needAlias: 'กรุณาตั้งชื่อเล่น / นามแฝง หรือกดปุ่มสุ่มชื่อ',
+      needRealName: 'กรุณากรอกชื่อจริงก่อนลงทะเบียน',
+      needConsent: 'กรุณากดยินยอมเข้าร่วมกิจกรรมก่อนลงทะเบียน',
+      needPubConsent: 'กรุณาเลือกว่ายินยอมหรือไม่ยินยอมให้เผยแพร่ภาพ (PDPA)',
       done: 'ลงทะเบียนสำเร็จ! ชื่อของคุณคือ: ',
       doneSub: ' — กลับไปที่ตู้ Photobooth หรือเกมเพื่อเริ่มเล่นได้เลย',
       offline: 'เชื่อมต่อระบบไม่สำเร็จ กรุณาลองใหม่อีกครั้ง'
@@ -170,25 +222,35 @@ input[type="text"],select{
     en: {
       title: 'Face Check-in for Event Activities',
       sub: 'No Google sign-in needed — take a selfie, pick a nickname, and accept consent to unlock Photobooth and games.',
-      photoLbl: '1. Take a clear face selfie (one face)',
+      photoLbl: 'Take a clear face selfie (one face)',
       pickPhoto: 'Take / Choose Photo',
       retakePhoto: 'Retake / Change Photo',
       noPhoto: 'No photo selected yet',
       photoReady: 'Photo ready',
-      aliasLbl: '2. Nickname / Alias (no real name required)',
-      aliasPh: 'Leave blank for a random alias',
+      aliasLblReq: 'Nickname / Alias (required)',
+      aliasLblOpt: 'Nickname / Alias (optional)',
+      aliasPh: 'Type an alias or tap Random',
       randBtn: 'Random',
+      randStyleEn: 'Style: EN',
+      randStyleLang: 'Style: EN',
+      realNameLblReq: 'Real name (required)',
+      realNameLblOpt: 'Real name (optional)',
+      realNamePh: 'Optional full name for staff check',
       checking: 'Checking alias...',
       avail: 'Alias is available',
-      dup: 'Alias already taken. Suggested: ',
-      partyLbl: '3. Play mode',
-      solo: 'Solo',
-      group: 'Group (1 representative)',
-      consent: 'I consent to storing my face image for identity matching and unlocking Photobooth, games, and voice features at this event (PDPA).',
+      dup: 'Alias already taken. Choose another or try: ',
+      consent: '(Required) I consent to storing my face image for identity matching and unlocking Photobooth, games, and voice features at this event (PDPA).',
+      pubConsent: 'PDPA consent for sharing event photos & media (choose one)',
+      pubAllow: 'Consent to share',
+      pubDecline: 'Do not share',
+      rulesLink: 'Read full rules & terms (PDF)',
       submit: 'Register & Start Playing',
       sending: 'Submitting to face service...',
       needPhoto: 'Please take or choose a face photo first.',
-      needConsent: 'Please accept PDPA consent before registering.',
+      needAlias: 'Please enter a nickname or tap Random.',
+      needRealName: 'Please enter your real name.',
+      needConsent: 'Please accept event consent before registering.',
+      needPubConsent: 'Please choose Consent or Do not share for PDPA publication.',
       done: 'Registered! Your alias is: ',
       doneSub: ' — You can now use the Photobooth or game.',
       offline: 'Could not reach the server. Please retry.'
@@ -196,25 +258,35 @@ input[type="text"],select{
     zh: {
       title: '活动人脸签到注册',
       sub: '无需登录 Google — 自拍、设置昵称并同意条款即可解锁拍照亭和游戏。',
-      photoLbl: '1. 拍摄清晰人脸自拍（单人）',
+      photoLbl: '拍摄清晰人脸自拍（单人）',
       pickPhoto: '拍照 / 选择照片',
       retakePhoto: '重拍 / 更换照片',
       noPhoto: '尚未选择照片',
       photoReady: '照片已就绪',
-      aliasLbl: '2. 昵称 / 代号（无需真实姓名）',
-      aliasPh: '留空将自动随机生成昵称',
+      aliasLblReq: '昵称 / 代号（必填）',
+      aliasLblOpt: '昵称 / 代号（选填）',
+      aliasPh: '输入昵称或点击随机生成',
       randBtn: '随机',
+      randStyleEn: '风格: EN',
+      randStyleLang: '风格: 中文',
+      realNameLblReq: '真实姓名（必填）',
+      realNameLblOpt: '真实姓名（选填）',
+      realNamePh: '选填，仅供工作人员核对',
       checking: '正在检查昵称...',
       avail: '昵称可用',
-      dup: '昵称已被使用，建议：',
-      partyLbl: '3. 参与方式',
-      solo: '单人',
-      group: '多人团体（1人代表）',
-      consent: '本人同意采集人脸图像用于本次活动的拍照亭、游戏与语音互动识别（PDPA）。',
+      dup: '昵称已被使用，请重新输入或尝试：',
+      consent: '（必填）本人同意采集人脸图像用于本次活动的拍照亭、游戏与语音互动识别（PDPA）。',
+      pubConsent: '活动照片与影像公开授权（PDPA，请任选一项）',
+      pubAllow: '同意公开',
+      pubDecline: '不同意公开',
+      rulesLink: '查看完整规则与条款（PDF）',
       submit: '完成注册并开始',
       sending: '正在提交...',
       needPhoto: '请先拍摄或选择照片。',
-      needConsent: '请先勾选同意条款。',
+      needAlias: '请输入昵称或点击随机按钮。',
+      needRealName: '请填写您的真实姓名。',
+      needConsent: '请先勾选活动同意条款。',
+      needPubConsent: '请选择是否同意公开活动照片（PDPA）。',
       done: '注册成功！您的昵称：',
       doneSub: ' — 现在可以开始体验拍照亭或游戏。',
       offline: '无法连接服务器，请重试。'
@@ -222,42 +294,200 @@ input[type="text"],select{
     ja: {
       title: 'イベント顔登録チェックイン',
       sub: 'Googleログイン不要 — 自撮り・ニックネーム・同意だけでフォトブースやゲームを利用できます。',
-      photoLbl: '1. 顔写真を撮影（正面・1名）',
+      photoLbl: '顔写真を撮影（正面・1名）',
       pickPhoto: '撮影 / 写真を選択',
       retakePhoto: '撮り直す / 変更',
       noPhoto: '写真が選択されていません',
       photoReady: '写真の準備完了',
-      aliasLbl: '2. ニックネーム（本名不要）',
-      aliasPh: '空欄でランダム作成',
+      aliasLblReq: 'ニックネーム（必須）',
+      aliasLblOpt: 'ニックネーム（任意）',
+      aliasPh: 'ニックネームを入力またはランダム作成',
       randBtn: 'ランダム',
+      randStyleEn: '形式: EN',
+      randStyleLang: '形式: 日本語',
+      realNameLblReq: '氏名（必須）',
+      realNameLblOpt: '氏名（任意）',
+      realNamePh: '任意（スタッフ確認用）',
       checking: '重複を確認中...',
       avail: '使用できます',
-      dup: '使用済みです。候補: ',
-      partyLbl: '3. 参加人数',
-      solo: '1人',
-      group: 'グループ（代表1名）',
-      consent: '本イベントのフォトブース・ゲーム・音声連携のために顔画像を登録することに同意します（PDPA）。',
+      dup: '使用済みです。別の名前か候補をお試しください: ',
+      consent: '（必須）本イベントのフォトブース・ゲーム・音声連携のために顔画像を登録することに同意します（PDPA）。',
+      pubConsent: '写真・記録の公開に関する同意（PDPA・いずれかを選択）',
+      pubAllow: '公開に同意する',
+      pubDecline: '公開に同意しない',
+      rulesLink: '規約・ルール全文を見る（PDF）',
       submit: '登録して開始',
       sending: '送信中...',
       needPhoto: '先に顔写真を撮影または選択してください。',
-      needConsent: '同意チェックボックスにチェックを入れてください。',
+      needAlias: 'ニックネームを入力するかランダム作成してください。',
+      needRealName: '氏名を入力してください。',
+      needConsent: '参加同意チェックボックスにチェックを入れてください。',
+      needPubConsent: '公開への同意または不同意を選択してください（PDPA）。',
       done: '登録完了！ニックネーム: ',
       doneSub: ' — フォトブースやゲームを始められます。',
       offline: 'サーバーに接続できませんでした。再試行してください。'
     }
   };
 
+  var CLOUD_TEXT = {
+    th: {
+      sub: 'ถ่ายหรือเลือกรูป ตั้งชื่อเล่น และให้ความยินยอม ไม่ต้องเข้าสู่ระบบ Google',
+      consent: '(จำเป็น) ข้าพเจ้ายินยอมให้ระบบเก็บรูปใบหน้าในพื้นที่จัดเก็บส่วนตัวบน Google และส่งให้ FaceReg เพื่อระบุตัวตนในกิจกรรม Photobooth เกม และระบบเสียงของงานนี้ (PDPA)',
+      submit: 'ส่งคำขอลงทะเบียน',
+      queued: 'ได้รับคำขอแล้ว รอระบบ FaceReg ลงทะเบียนเสร็จจึงจะเริ่มเล่นได้',
+      check: 'ตรวจสถานะการลงทะเบียน',
+      photo: 'ใช้รูป JPEG ที่เห็นใบหน้าชัดเจนหนึ่งคน แล้วลองอีกครั้ง',
+      alias: 'ชื่อนี้ใช้ไม่ได้ กรุณาตั้งชื่อใหม่หรือกดสุ่มชื่อ',
+      aliasDup: 'ชื่อนี้มีคนใช้แล้ว กรุณาตั้งใหม่ หรือใช้: ',
+      realName: 'กรุณาตรวจสอบชื่อจริงให้ถูกต้อง',
+      publishConsent: 'กรุณาเลือกว่ายินยอมหรือไม่ยินยอมให้เผยแพร่ภาพ (PDPA)',
+      consentIssue: 'ยืนยันความยินยอมไม่ได้ กรุณาติดต่อเจ้าหน้าที่',
+      busy: 'ระบบยังรับคำขอไม่ได้ กรุณาลองอีกครั้ง',
+      pendingCheck: 'ยังตรวจสถานะไม่ได้ กรุณาลองอีกครั้ง',
+      retryUpload: 'อัปโหลดรูปไม่สำเร็จ เลือกรูปแล้วส่งอีกครั้งได้เลย',
+      photoRead: 'เปิดรูปนี้ไม่ได้ กรุณาเลือกรูปอื่น'
+    },
+    en: {
+      sub: 'Take or choose a photo, pick a nickname, and give consent. No Google sign-in needed.',
+      consent: '(Required) I consent to my face photo being held in private Google storage and sent to FaceReg for identity matching in this event’s Photobooth, games, and voice features (PDPA).',
+      submit: 'Send registration',
+      queued: 'Request received. You can start playing once FaceReg finishes registering you.',
+      check: 'Check registration status',
+      photo: 'Choose a JPEG photo with one clear face and try again.',
+      alias: 'This nickname is invalid. Please choose another or tap Random.',
+      aliasDup: 'This nickname is already taken. Choose another or try: ',
+      realName: 'Please check your real name.',
+      publishConsent: 'Please choose Consent or Do not share for PDPA publication.',
+      consentIssue: 'Consent could not be confirmed. Please ask event staff.',
+      busy: 'Registration is busy. Please try sending again.',
+      pendingCheck: 'Status is temporarily unavailable. Please check again.',
+      retryUpload: 'The photo upload did not finish. Choose a photo and send it again.',
+      photoRead: 'Could not open this photo. Choose another one.'
+    },
+    zh: {
+      sub: '拍摄或选择照片，设置昵称并同意条款。无需登录 Google。',
+      consent: '（必填）本人同意将人脸照片保存在 Google 私人存储中，并发送至 FaceReg，用于本活动的拍照亭、游戏与语音功能进行身份识别（PDPA）。',
+      submit: '提交注册',
+      queued: '已收到申请。FaceReg 完成注册后即可开始参与活动。',
+      check: '查看注册状态',
+      photo: '请选择一张包含一张清晰人脸的 JPEG 照片，然后重试。',
+      alias: '此昵称无效，请选择其他昵称或点击随机。',
+      aliasDup: '此昵称已被使用，请重新输入或尝试：',
+      realName: '请检查真实姓名格式。',
+      publishConsent: '请选择是否同意公开活动照片（PDPA）。',
+      consentIssue: '无法确认同意，请联系活动工作人员。',
+      busy: '注册系统繁忙，请重试。',
+      pendingCheck: '暂时无法查询状态，请稍后重试。',
+      retryUpload: '照片未能上传完成。请选择照片并重新提交。',
+      photoRead: '无法打开这张照片，请选择其他照片。'
+    },
+    ja: {
+      sub: '写真を撮影または選択し、ニックネームを入力して同意してください。Google ログインは不要です。',
+      consent: '（必須）顔写真を Google の非公開ストレージに保存し、イベントのフォトブース、ゲーム、音声機能で本人を識別するために FaceReg に送信することに同意します（PDPA）。',
+      submit: '登録を送信',
+      queued: '登録を受け付けました。FaceReg で登録が完了すると参加できます。',
+      check: '登録状況を確認',
+      photo: '顔が1人分はっきり写った JPEG 写真を選び、もう一度お試しください。',
+      alias: 'このニックネームは使えません。別の名前を選ぶかランダム作成してください。',
+      aliasDup: 'このニックネームは使用済みです。別の名前か候補をお試しください: ',
+      realName: '氏名を確認してください。',
+      publishConsent: '公開への同意または不同意を選択してください（PDPA）。',
+      consentIssue: '同意を確認できませんでした。イベントスタッフにお問い合わせください。',
+      busy: '登録が混み合っています。もう一度お試しください。',
+      pendingCheck: '一時的に状況を確認できません。もう一度お試しください。',
+      retryUpload: '写真のアップロードが完了しませんでした。写真を選んでもう一度送信してください。',
+      photoRead: 'この写真を開けません。別の写真を選んでください。'
+    }
+  };
+  var googleRunner = window.google && window.google.script && window.google.script.run;
   // Dual-mode API base: Hub (/api/faces/enroll) vs standalone watcher (:8769 /enroll).
   var isHub = window.location.pathname.indexOf('/app/faces/') === 0
     || window.location.pathname.indexOf('/faces/') === 0;
   var apiBase = isHub ? '/api/faces/enroll' : '/enroll';
   var lang = 'th';
-  var partyMode = 'solo';
+  var formCfg = {
+    realNameShow: true,
+    realNameRequired: false,
+    aliasShow: true,
+    aliasRequired: true,
+    randomStyle: 'en',
+    eventConsentShow: true,
+    eventConsentRequired: true,
+    eventConsentLabel: '',
+    publishConsentShow: true,
+    publishConsentRequired: true,
+    publishConsentLabel: '',
+    footerNote: '',
+    rulesUrl: '',
+    rulesLinkText: ''
+  };
+  var randomStyle = 'en';
+  var publishConsent = '';
   var photoDataUrl = '';
   var checkTimer = null;
+  var statusTimer = null;
+  var cloudReceipt = '';
+  var cloudResult = null;
+  var cloudSending = false;
+  var pollCount = 0;
+  var photoSelection = 0;
+  var photoState = 'noPhoto';
+  var RECEIPT_KEY = 'mice-face-enroll-receipt';
+  var MAX_DATA_URL_CHARS = 1300000;
+  var LOCAL_WORDS = {
+    en: [
+      ['Neon','Cyber','Star','Luna','Nova','Pixel','Solar','Astro','Hyper','Turbo','Cosmo','Frost','Blaze','Echo','Orbit','Prism'],
+      ['Fox','Cat','Wolf','Panda','Tiger','Owl','Hawk','Lynx','Bear','Otter','Koala','Falcon','Dragon','Phoenix','Raven','Shiba']
+    ],
+    th: [
+      ['แมว','หมาป่า','จิ้งจอก','แพนด้า','เสือ','นกฮูก','มังกร','นาก','คอร์กี้','ชิบะ','เหยี่ยว','หมี'],
+      ['อวกาศ','สายฟ้า','นีออน','ดารา','เมฆา','จันทรา','พายุ','แสงดาว','ไซเบอร์','พิกเซล','ตะวัน','เรืองแสง']
+    ],
+    zh: [
+      ['霓虹','星际','赛博','月光','极光','像素','微风','闪电'],
+      ['狐','猫','狼','熊猫','虎','鹰','龙','柴犬']
+    ],
+    ja: [
+      ['ネオン','ホシ','サイバー','ルナ','ノヴァ','ピクセル','ソラ','カゼ'],
+      ['キツネ','ネコ','オオカミ','パンダ','トラ','フクロウ','ドラゴン','シバ']
+    ]
+  };
 
   var $ = function(id){ return document.getElementById(id); };
-  function t(k){ return (TEXT[lang] || TEXT.th)[k] || k; }
+  function t(k){ return (googleRunner && CLOUD_TEXT[lang][k]) || TEXT[lang][k] || CLOUD_TEXT[lang][k] || k; }
+  function cleanAlias(s){ return s.normalize ? s.normalize('NFC').trim() : s.trim(); }
+
+  function renderPhoto(){
+    $('pickPhotoBtn').textContent = t(photoDataUrl ? 'retakePhoto' : 'pickPhoto');
+    $('photoHint').textContent = t(photoState);
+    $('photoHint').className = photoState === 'photoReady' ? 'hint ok'
+      : photoState === 'photoRead' ? 'hint err' : 'hint';
+  }
+
+  function applyFormConfig(){
+    $('aliasField').hidden = !formCfg.aliasShow;
+    $('realNameField').hidden = !formCfg.realNameShow;
+    $('eventConsentWrap').hidden = false;
+    $('pubConsentField').hidden = !formCfg.publishConsentShow;
+    $('tAliasLbl').textContent = t(formCfg.aliasRequired ? 'aliasLblReq' : 'aliasLblOpt');
+    $('tRealNameLbl').textContent = t(formCfg.realNameRequired ? 'realNameLblReq' : 'realNameLblOpt');
+    $('tConsent').textContent = formCfg.eventConsentLabel || t('consent');
+    $('tPubConsent').textContent = formCfg.publishConsentLabel || t('pubConsent');
+    $('randStyleBtn').hidden = (lang === 'en');
+    $('randStyleBtn').textContent = t(randomStyle === 'lang' ? 'randStyleLang' : 'randStyleEn');
+    var hasNote = !!formCfg.footerNote;
+    var hasUrl = /^https?:\/\/\S+$/i.test(formCfg.rulesUrl || '');
+    $('footerNoteText').textContent = formCfg.footerNote || '';
+    $('footerNoteText').hidden = !hasNote;
+    if (hasUrl){
+      $('rulesLink').href = formCfg.rulesUrl;
+      $('rulesLink').textContent = formCfg.rulesLinkText || t('rulesLink');
+      $('rulesLink').hidden = false;
+    } else {
+      $('rulesLink').hidden = true;
+    }
+    $('footerBlock').hidden = !(hasNote || hasUrl);
+  }
 
   function applyLang(next){
     lang = TEXT[next] ? next : 'th';
@@ -265,16 +495,16 @@ input[type="text"],select{
     $('tTitle').textContent = t('title');
     $('tSub').textContent = t('sub');
     $('tPhotoLbl').textContent = t('photoLbl');
-    $('pickPhotoBtn').textContent = photoDataUrl ? t('retakePhoto') : t('pickPhoto');
-    if (!photoDataUrl) $('photoHint').textContent = t('noPhoto');
-    $('tAliasLbl').textContent = t('aliasLbl');
+    renderPhoto();
     $('aliasInput').placeholder = t('aliasPh');
     $('randBtn').textContent = t('randBtn');
-    $('tPartyLbl').textContent = t('partyLbl');
-    $('soloBtn').textContent = t('solo');
-    $('groupBtn').textContent = t('group');
-    $('tConsent').textContent = t('consent');
-    $('submitBtn').textContent = t('submit');
+    $('realNameInput').placeholder = t('realNamePh');
+    $('pubAllowBtn').textContent = t('pubAllow');
+    $('pubDeclineBtn').textContent = t('pubDecline');
+    $('submitBtn').textContent = t(cloudSending ? 'sending' : 'submit');
+    $('statusBtn').textContent = t('check');
+    applyFormConfig();
+    if (cloudResult) renderCloudResult(cloudResult);
     var btns = document.querySelectorAll('.langs button');
     for (var i = 0; i < btns.length; i++){
       btns[i].setAttribute('aria-pressed', btns[i].getAttribute('data-lang') === lang ? 'true' : 'false');
@@ -283,8 +513,10 @@ input[type="text"],select{
 
   function resizeImage(file, cb){
     var reader = new FileReader();
+    reader.onerror = function(){ cb(''); };
     reader.onload = function(){
       var img = new Image();
+      img.onerror = function(){ cb(''); };
       img.onload = function(){
         var maxSide = 960;
         var w = img.width, h = img.height;
@@ -295,40 +527,179 @@ input[type="text"],select{
         var c = document.createElement('canvas');
         c.width = w; c.height = h;
         c.getContext('2d').drawImage(img, 0, 0, w, h);
-        cb(c.toDataURL('image/jpeg', 0.88));
+        var qualities = [0.88, 0.72, 0.55];
+        var out = '';
+        for (var q = 0; q < qualities.length; q++){
+          out = c.toDataURL('image/jpeg', qualities[q]);
+          if (out.length <= MAX_DATA_URL_CHARS) break;
+        }
+        cb(out.length <= MAX_DATA_URL_CHARS ? out : '');
       };
       img.src = reader.result;
     };
     reader.readAsDataURL(file);
   }
 
+  function showAliasCheckResult(d){
+    var hint = $('aliasHint');
+    if (d && d.available){
+      hint.textContent = t('avail');
+      hint.className = 'hint ok';
+      $('aliasInput').setAttribute('aria-invalid', 'false');
+    } else if (d && d.suggested){
+      hint.textContent = t('dup') + d.suggested;
+      hint.className = 'hint warn';
+      $('aliasInput').setAttribute('aria-invalid', 'true');
+    } else {
+      hint.textContent = (d && d.error) || '';
+      hint.className = d && d.error ? 'hint err' : 'hint';
+    }
+  }
+
   function checkAliasNow(){
-    var val = $('aliasInput').value.trim();
+    var val = cleanAlias($('aliasInput').value);
     var hint = $('aliasHint');
     if (!val){ hint.textContent = ''; hint.className = 'hint'; return; }
     hint.textContent = t('checking');
     hint.className = 'hint';
+    if (googleRunner){
+      cloudCall('checkAlias', val)
+        .then(function(d){ if (cleanAlias($('aliasInput').value) === val) showAliasCheckResult(d); })
+        .catch(function(){ hint.textContent = ''; });
+      return;
+    }
     fetch(apiBase + '/check?alias=' + encodeURIComponent(val))
       .then(function(r){ return r.json(); })
-      .then(function(d){
-        if (d.available){
-          hint.textContent = t('avail');
-          hint.className = 'hint ok';
-        } else if (d.suggested){
-          hint.textContent = t('dup') + d.suggested;
-          hint.className = 'hint warn';
-        } else {
-          hint.textContent = d.error || '';
-          hint.className = 'hint err';
-        }
-      })
+      .then(function(d){ if (cleanAlias($('aliasInput').value) === val) showAliasCheckResult(d); })
       .catch(function(){ hint.textContent = ''; });
   }
 
-  function showResult(ok, msg){
+  function fallbackRandomAlias(){
+    var bucket = (randomStyle === 'lang' && LOCAL_WORDS[lang]) ? lang : 'en';
+    var pair = LOCAL_WORDS[bucket];
+    return pair[0][Math.floor(Math.random() * pair[0].length)]
+      + pair[1][Math.floor(Math.random() * pair[1].length)];
+  }
+
+  function loadFormConfig(){
+    function accept(d){
+      if (!d || !d.form) return;
+      var keys = Object.keys(formCfg);
+      for (var i = 0; i < keys.length; i++){
+        if (d.form[keys[i]] !== undefined) formCfg[keys[i]] = d.form[keys[i]];
+      }
+      randomStyle = formCfg.randomStyle === 'lang' ? 'lang' : 'en';
+      applyFormConfig();
+    }
+    if (googleRunner){
+      cloudCall('enrollConfig').then(accept).catch(function(){});
+      return;
+    }
+    fetch(apiBase + '/config')
+      .then(function(r){ return r.json(); })
+      .then(accept)
+      .catch(function(){});
+  }
+
+  function showResult(tone, msg){
     var box = $('resultBox');
     box.textContent = msg;
-    box.className = 'status show ' + (ok ? 'ok' : 'err');
+    box.className = 'status show ' + (tone === true ? 'ok' : tone === false ? 'err' : tone);
+  }
+
+  function cloudCall(method, arg, arg2){
+    return new Promise(function(resolve, reject){
+      var runner = googleRunner.withSuccessHandler(resolve).withFailureHandler(reject);
+      if (arguments.length >= 3) runner[method](arg, arg2);
+      else if (arguments.length === 2) runner[method](arg);
+      else runner[method]();
+    });
+  }
+
+  function newReceipt(){
+    return 'r' + Array.from(crypto.getRandomValues(new Uint8Array(16)), function(n){
+      return n.toString(16).padStart(2, '0');
+    }).join('');
+  }
+
+  function rememberReceipt(receipt){
+    cloudReceipt = receipt;
+    try {
+      if (receipt) sessionStorage.setItem(RECEIPT_KEY, receipt);
+      else sessionStorage.removeItem(RECEIPT_KEY);
+    } catch (_) { /* The page still works with storage blocked. */ }
+  }
+
+  function renderCloudResult(result){
+    var state = result.status;
+    var queued = state === 'queued' || state === 'pendingCheck';
+    var finished = state === 'synced';
+    var closed = queued || finished;
+    ['pickPhotoBtn', 'aliasInput', 'randBtn', 'randStyleBtn', 'realNameInput',
+      'consentBox', 'pubAllowBtn', 'pubDeclineBtn'].forEach(function(id){
+      $(id).disabled = closed || cloudSending;
+    });
+    $('submitBtn').disabled = closed || cloudSending;
+    $('statusBtn').hidden = !queued;
+    $('aliasInput').setAttribute('aria-invalid', (state === 'alias' || state === 'aliasDup') ? 'true' : 'false');
+    $('realNameInput').setAttribute('aria-invalid', state === 'realName' ? 'true' : 'false');
+    if (finished) showResult('ok', t('done') + result.alias + t('doneSub'));
+    else if (state === 'aliasDup') showResult('err', t('aliasDup') + (result.suggested || ''));
+    else if (state === 'queued' || state === 'sending') showResult('info', t(state));
+    else if (state === 'pendingCheck') showResult('warn', t(state));
+    else showResult('err', t(state));
+  }
+
+  function nextPollDelay(){
+    var steps = [4000, 6000, 10000, 15000];
+    return steps[pollCount++];
+  }
+
+  function readCloudResult(result, fromStatus){
+    clearTimeout(statusTimer);
+    if (!result || typeof result.status !== 'string') result = {status: fromStatus ? 'pendingCheck' : 'busy'};
+    if (fromStatus && result.status === 'busy') result = {status: 'pendingCheck'};
+    if (result.status === 'missing') result = {status: 'busy'};
+    if (result.status === 'invalid') result = {status: 'busy'};
+    if (result.status === 'consent') result = {status: 'consentIssue'};
+    cloudResult = result;
+    renderCloudResult(result);
+    if (result.status === 'queued') {
+      var delay = nextPollDelay();
+      if (delay && !document.hidden) statusTimer = setTimeout(function(){
+        if (!document.hidden) readCloudStatus();
+      }, delay);
+    }
+    if (!result.input && ['synced', 'alias', 'photo', 'consentIssue'].indexOf(result.status) !== -1) rememberReceipt('');
+  }
+
+  function readCloudStatus(){
+    if (!cloudReceipt) return;
+    clearTimeout(statusTimer);
+    $('statusBtn').disabled = true;
+    cloudCall('signupStatus', cloudReceipt)
+      .then(function(result){ readCloudResult(result, true); })
+      .catch(function(){ readCloudResult({status: 'pendingCheck'}, true); })
+      .finally(function(){ $('statusBtn').disabled = false; });
+  }
+
+  function submitToCloud(payload){
+    try {
+      if (!cloudReceipt) rememberReceipt(newReceipt());
+    } catch (_) {
+      showResult('err', t('offline'));
+      return;
+    }
+    pollCount = 0;
+    payload.receipt = cloudReceipt;
+    cloudSending = true;
+    cloudResult = {status: 'sending'};
+    renderCloudResult(cloudResult);
+    $('submitBtn').textContent = t('sending');
+    cloudCall('submitSignup', payload)
+      .then(function(result){ cloudSending = false; readCloudResult(result, false); })
+      .catch(function(){ cloudSending = false; readCloudResult({status: 'busy'}, false); })
+      .finally(function(){ $('submitBtn').textContent = t('submit'); });
   }
 
   var lbtns = document.querySelectorAll('.langs button');
@@ -340,78 +711,159 @@ input[type="text"],select{
   $('photoInput').addEventListener('change', function(){
     var f = this.files && this.files[0];
     if (!f) return;
+    var selection = ++photoSelection;
+    photoDataUrl = '';
+    photoState = 'noPhoto';
+    $('previewImg').style.display = 'none';
+    renderPhoto();
     resizeImage(f, function(url){
+      if (selection !== photoSelection) return;
       photoDataUrl = url;
-      var img = $('previewImg');
-      img.src = url;
-      img.style.display = 'block';
-      $('pickPhotoBtn').textContent = t('retakePhoto');
-      $('photoHint').textContent = t('photoReady');
-      $('photoHint').className = 'hint ok';
+      photoState = url ? 'photoReady' : 'photoRead';
+      if (url){
+        var img = $('previewImg');
+        img.src = url;
+        img.style.display = 'block';
+      }
+      renderPhoto();
     });
   });
 
   $('aliasInput').addEventListener('input', function(){
+    $('aliasInput').setAttribute('aria-invalid', 'false');
     clearTimeout(checkTimer);
     checkTimer = setTimeout(checkAliasNow, 320);
   });
+  $('consentBox').addEventListener('change', function(){
+    if (this.checked) this.setAttribute('aria-invalid', 'false');
+  });
 
   $('randBtn').addEventListener('click', function(){
-    var chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-    var s = 'Guest-';
-    for (var j = 0; j < 4; j++){ s += chars.charAt(Math.floor(Math.random() * chars.length)); }
-    $('aliasInput').value = s;
-    checkAliasNow();
+    var btn = $('randBtn');
+    btn.disabled = true;
+    function applyAlias(name){
+      if (!name) name = fallbackRandomAlias();
+      $('aliasInput').value = name;
+      $('aliasInput').setAttribute('aria-invalid', 'false');
+      $('aliasHint').textContent = t('avail');
+      $('aliasHint').className = 'hint ok';
+    }
+    if (googleRunner){
+      cloudCall('suggestRandomAlias', randomStyle, lang)
+        .then(function(d){ applyAlias(d && d.alias); })
+        .catch(function(){ applyAlias(''); })
+        .finally(function(){ btn.disabled = false; });
+      return;
+    }
+    fetch(apiBase + '/random?style=' + encodeURIComponent(randomStyle) + '&lang=' + encodeURIComponent(lang))
+      .then(function(r){ return r.json(); })
+      .then(function(d){ applyAlias(d && d.alias); })
+      .catch(function(){ applyAlias(''); checkAliasNow(); })
+      .finally(function(){ btn.disabled = false; });
   });
 
-  $('soloBtn').addEventListener('click', function(){
-    partyMode = 'solo';
-    $('soloBtn').setAttribute('aria-pressed', 'true');
-    $('groupBtn').setAttribute('aria-pressed', 'false');
+  $('randStyleBtn').addEventListener('click', function(){
+    randomStyle = randomStyle === 'en' ? 'lang' : 'en';
+    applyFormConfig();
   });
-  $('groupBtn').addEventListener('click', function(){
-    partyMode = 'group';
-    $('groupBtn').setAttribute('aria-pressed', 'true');
-    $('soloBtn').setAttribute('aria-pressed', 'false');
-  });
+
+  function setPublishChoice(choice){
+    publishConsent = choice;
+    $('pubAllowBtn').setAttribute('aria-pressed', choice === 'consented' ? 'true' : 'false');
+    $('pubDeclineBtn').setAttribute('aria-pressed', choice === 'declined' ? 'true' : 'false');
+  }
+  $('pubAllowBtn').addEventListener('click', function(){ setPublishChoice('consented'); });
+  $('pubDeclineBtn').addEventListener('click', function(){ setPublishChoice('declined'); });
 
   $('enrollForm').addEventListener('submit', function(e){
     e.preventDefault();
-    if (!photoDataUrl){ showResult(false, t('needPhoto')); return; }
-    if (!$('consentBox').checked){ showResult(false, t('needConsent')); return; }
+    if (!photoDataUrl){
+      showResult('err', t('needPhoto'));
+      $('pickPhotoBtn').focus();
+      return;
+    }
+    var aliasVal = cleanAlias($('aliasInput').value);
+    if (formCfg.aliasShow && formCfg.aliasRequired && !aliasVal){
+      $('aliasInput').setAttribute('aria-invalid', 'true');
+      showResult('err', t('needAlias'));
+      $('aliasInput').focus();
+      return;
+    }
+    var realNameVal = cleanAlias($('realNameInput').value);
+    if (formCfg.realNameShow && formCfg.realNameRequired && !realNameVal){
+      $('realNameInput').setAttribute('aria-invalid', 'true');
+      showResult('err', t('needRealName'));
+      $('realNameInput').focus();
+      return;
+    }
+    $('realNameInput').setAttribute('aria-invalid', 'false');
+    var consentVal = $('consentBox').checked === true;
+    if (!consentVal){
+      $('consentBox').setAttribute('aria-invalid', 'true');
+      showResult('err', t('needConsent'));
+      $('consentBox').focus();
+      return;
+    }
+    $('consentBox').setAttribute('aria-invalid', 'false');
+    if (formCfg.publishConsentShow && formCfg.publishConsentRequired && !publishConsent){
+      showResult('err', t('needPubConsent'));
+      $('pubAllowBtn').focus();
+      return;
+    }
+    var payload = {
+      alias: aliasVal,
+      real_name: formCfg.realNameShow ? realNameVal : '',
+      consent: consentVal,
+      publish_consent: formCfg.publishConsentShow ? (publishConsent || 'declined') : 'declined',
+      photo_b64: photoDataUrl
+    };
+    if (googleRunner){
+      if (!$('submitBtn').disabled) submitToCloud(payload);
+      return;
+    }
     var btn = $('submitBtn');
     btn.disabled = true;
     btn.textContent = t('sending');
+    showResult('info', t('sending'));
     fetch(apiBase, {
       method: 'POST',
       headers: {'Content-Type': 'application/json'},
-      body: JSON.stringify({
-        alias: $('aliasInput').value.trim(),
-        consent: true,
-        party_mode: partyMode,
-        group_size: partyMode === 'group' ? 2 : 1,
-        photo_b64: photoDataUrl
-      })
+      body: JSON.stringify(payload)
     })
     .then(function(r){ return r.json().then(function(d){ return {status: r.status, data: d}; }); })
     .then(function(res){
       if (res.data && res.data.ok){
-        showResult(true, t('done') + res.data.alias + t('doneSub'));
+        $('aliasInput').setAttribute('aria-invalid', 'false');
+        showResult('ok', t('done') + res.data.alias + t('doneSub'));
       } else if (res.data && res.data.duplicate && res.data.suggested){
-        $('aliasInput').value = res.data.suggested;
-        showResult(false, t('dup') + res.data.suggested);
+        $('aliasInput').setAttribute('aria-invalid', 'true');
+        showResult('err', t('dup') + res.data.suggested);
       } else {
-        showResult(false, (res.data && res.data.error) || t('offline'));
+        showResult('err', (res.data && res.data.error) || t('offline'));
       }
     })
-    .catch(function(){ showResult(false, t('offline')); })
+    .catch(function(){ showResult('err', t('offline')); })
     .finally(function(){
       btn.disabled = false;
       btn.textContent = t('submit');
     });
   });
 
-  applyLang('th');
+  $('statusBtn').addEventListener('click', readCloudStatus);
+  var initialLang = 'th';
+  try {
+    var ql = (new URLSearchParams(window.location.search).get('lang') || '').toLowerCase();
+    if (TEXT[ql]) initialLang = ql;
+  } catch (_) {}
+  applyLang(initialLang);
+  loadFormConfig();
+  if (googleRunner){
+    try { cloudReceipt = sessionStorage.getItem(RECEIPT_KEY) || ''; } catch (_) {}
+    if (cloudReceipt){
+      readCloudResult({status: 'pendingCheck'}, true);
+      readCloudStatus();
+    }
+  }
 })();
 </script>
 </body>

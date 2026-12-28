@@ -25,7 +25,9 @@ function setupSheetAndFolder() {
       'Consent',
       'Party Mode',
       'Group Size',
-      'Drive Photo URL'
+      'Drive Photo URL',
+      'Real Name',
+      'Publish Consent'
     ]);
   }
   getOrCreateFolder_();
@@ -56,15 +58,20 @@ function doPost(e) {
     var ss = SpreadsheetApp.getActiveSpreadsheet();
     var sheet = ss.getSheetByName(SHEET_NAME) || ss.insertSheet(SHEET_NAME);
     if (sheet.getLastRow() === 0) setupSheetAndFolder();
+    else if (sheet.getLastColumn() < 10) {
+      sheet.getRange(1, 9, 1, 2).setValues([['Real Name', 'Publish Consent']]);
+    }
     sheet.appendRow([
       payload.timestamp || new Date().toISOString(),
       payload.participant_id || '',
       payload.person_id || '',
       payload.alias || '',
       payload.consent || 'consented',
-      payload.party_mode || 'solo',
-      payload.group_size || 1,
-      photoUrl
+      payload.party_mode || '',
+      payload.group_size || '',
+      photoUrl,
+      payload.real_name || '',
+      payload.publish_consent || 'declined'
     ]);
     return jsonOut_({ ok: true, photo_url: photoUrl });
   } catch (err) {

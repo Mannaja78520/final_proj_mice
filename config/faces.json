@@ -80,7 +80,23 @@
     "aliasPrefix": "Guest",
     "maxPhotoBytes": 4194304,
     "sheetBackupUrl": "",
-    "sheetBackupSecret": ""
+    "sheetBackupSecret": "",
+    "form": {
+      "realNameShow": true,
+      "realNameRequired": false,
+      "aliasShow": true,
+      "aliasRequired": true,
+      "randomStyle": "en",
+      "eventConsentShow": true,
+      "eventConsentRequired": true,
+      "eventConsentLabel": "",
+      "publishConsentShow": true,
+      "publishConsentRequired": true,
+      "publishConsentLabel": "",
+      "footerNote": "",
+      "rulesUrl": "",
+      "rulesLinkText": ""
+    }
   },
 
   // Origins allowed to read GET /present (alias/id only, never photos or boxes) and, for
