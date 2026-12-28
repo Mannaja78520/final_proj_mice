@@ -1363,12 +1363,27 @@ class Handler(BaseHTTPRequestHandler):
                 "http://localhost:%d" % self.server.server_port,
             )
         )
+        def _reject_early(body):
+            # Drain a small unread POST body before closing so Winsock sends FIN, not RST (WinError 10053).
+            try:
+                n = int(self.headers.get("Content-Length") or 0)
+                if 0 < n <= 65536:
+                    old_to = self.connection.gettimeout()
+                    self.connection.settimeout(0.2)
+                    try:
+                        self.rfile.read(n)
+                    finally:
+                        self.connection.settimeout(old_to)
+            except (OSError, ValueError):
+                pass
+            return self._json(body, 403)
+
         if self._rebound(path):
-            return self._json({"ok": False, "error": "not allowed"}, 403)
+            return _reject_early({"ok": False, "error": "not allowed"})
         game = self._present_cors_origin() if path == "/plays" else ""
         if (origin and not same_loopback and not game) or ctype != "application/json":
-            return self._json({"ok": False, "error": "only a program on this PC, "
-                               "sending JSON, may ask this"}, 403)
+            return _reject_early({"ok": False, "error": "only a program on this PC, "
+                                 "sending JSON, may ask this"})
         try:
             n = int(self.headers.get("Content-Length") or 0)
             if n > 6 * 1024 * 1024:
