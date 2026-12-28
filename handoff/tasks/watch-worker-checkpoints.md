@@ -5,12 +5,12 @@ ETA: 2026-12-28 14:40-15:10
 Left: Codex advisor challenge, 3-provider safe activity + read-loop/test classifier + evidence-led resume, FaceReg replay + low-budget live trials, QC + draft PR
 ETA-why: Schema trace complete; advisor review, implementation, matched trials, and changed QC remain
 Last commit: f7afa779
-Queue-reason: explicit queue
+Queue-reason: wake
 Priority: urgent
-Updated: 2026-12-28 14:01 +0700
+Updated: 2026-12-28 14:16 +0700
 Queue: auto
-Conversation: auto-20261228133742
-Lease-until: 2026-12-28 14:46 +0700
+Conversation: auto-20261228141621
+Lease-until: 2026-12-28 15:01 +0700
 Status: doing
 Waiting-for:
 Branch: claude/watch-worker-checkpoints
