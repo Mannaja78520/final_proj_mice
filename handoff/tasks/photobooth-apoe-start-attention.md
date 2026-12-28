@@ -8,12 +8,12 @@ Queue: auto
 Tier: normal
 Kind: project
 Conversation: 01a2bc9b-7367-79a1-a8f5-985f6c12d1ff
-Lease-until: 2026-12-28 20:18 +0700
+Lease-until: 2026-12-28 20:19 +0700
 Status: doing
 Waiting-for:
-Updated: 2026-12-28 19:33 +0700
+Updated: 2026-12-28 19:34 +0700
 Branch: claude/photobooth-apoe-start-attention
-Last commit: -
+Last commit: b8c9cf7b
 Plan: photobooth-apoe-start-attention
 
 ## Goal
@@ -46,3 +46,9 @@ Start managed work from fresh remote refs and enumerate owned paths for the APOE
 
 ## Blocked
 Nothing discovered at intake. ETA unknown until existing profile and CI paths are checked.
+
+## Implementation checkpoint
+- User authorized direct work on 2026-12-28 if managed capacity is unavailable. Codex claimed and pushed the coordinator lease. APOE worktree: `codex/start-attention`, baseline fabf51e.
+- Persistence: event_profiles domain/repository/schemas, one additive Alembic migration, shared core notice model, booth domain/schemas/service and container, regenerated OpenAPI and frontend schema. Tests cover existing profile migration and cross-event/cross-screen persistence.
+- UI: shared StartScreen component/CSS, EventPreview component/CSS and ProfileEditorPage, BoothStartPage and shared API types. Existing preview size controls drive optional per-size overrides. Normalize drag coordinates to travel space within canvas. Resize text with a slider, retain keyboard access through separate position controls. Live booth resolves its display size and shares the same fallback as preview. Use screen logical CSS pixels and document the match. No change to camera or tracking.
+- Delivery: update CODE_MAP, CHANGELOG and help/{en,th,zh,ja}.html. Verify existing API/browser contracts, stable layout, drag and resize after reload, and merged GitHub result.
