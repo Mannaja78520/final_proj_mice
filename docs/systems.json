@@ -713,7 +713,8 @@
         "check_run_usage",
         "check_token_budget",
         "check_quota_share",
-        "check_idle_improve"
+        "check_idle_improve",
+        "check_worker_checkpoints"
       ],
       "depends": []
     },
