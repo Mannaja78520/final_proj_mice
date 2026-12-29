@@ -1,22 +1,22 @@
 # Notice an early quota reset and resume waiting work, for every AI
 
 <!-- header lines are written by the program (new / claim / renew / sync); add no other line or field here -->
-Owner: codex
-Left: Verify the pinger fix, then independent review, GitHub QC and merge
-ETA-why: Full QC found one existing-behavior regression and review timing is unknown
+Owner:
+Left: GitHub QC, independent review, and squash merge of PR #744
+ETA-why: Changed QC passed; AI Watch starts review after this managed writer exits and GitHub QC passes
 Queue-reason: resend
 Late: missed 2026-12-26 17:15-18:15: Resumed after the computer move. CI and independent review timing is unknown.
 ETA: unknown
 Queue: auto
 Kind: project
 Conversation: auto-20261229165857
-Lease-until: 2026-12-29 17:43 +0700
+Lease-until:
 Status: doing
 Waiting-for:
-Updated: 2026-12-29 16:58 +0700
+Updated: 2026-12-29 17:49 +0700
 Branch: claude/quota-early-reset
 Tier: architect
-Last commit: baeb7ed0
+Last commit: 5edc88fa
 Plan: -
 
 ## Goal
@@ -26,13 +26,12 @@ User 2026-12-26 (project chat): Codex quota came back before the announced time;
 - 2026-12-26, user (project chat): detect it and continue the work by itself.
 - 2026-12-26, coordinator note: decide from a live quota reading, not the remembered reset time; every AI; cheap and script-based; AI Watch starts with AI work; test a simulated early reset with the watcher not running; list uncovered cases.
 - Standing: user 2026-10-29, no start at Windows logon. Keep that; if a case can only be closed by a logon start or scheduled task, write it under Blocked for the user.
-
 - 2026-12-27, user (resume brief): keep PR #744 a draft with `auto-merge` while AI Watch obtains final independent review and marks it ready. Keep the scope and no-logon-start decision.
 - 2026-12-27, Gemini diff review and Codex fix: after saved Codex recovery, refresh old rollout readings through app-server. During an outage, a superseded rollout yields unknown quota and the existing conservative capacity. A newer exhausted rollout remains actionable.
 
 ## Doing now
 
-- 2026-12-29, managed Codex `auto-20261229161051`: #744 is draft with `auto-merge` at `baeb7ed0`. Full QC shard 6 failed `slow ping with used quota: limited until its reset` (2,175 passed, 1 failed in 98.5s). Verify the existing local pinger fix against that assertion and the receipt case in a clean worktree. Eight generated web edits are outside task ownership. Skills: mice-debugging, mice-contract-check, mice-verification and token-thrift.
+- 2026-12-29 17:47 +0700, managed Codex `auto-20261229165857`: `check` returned `CONTINUE` after the stopped verifier's detached lease expired. Changed QC passed for `5edc88fa`. Checkpoint the result and exit so AI Watch can review #744. The eight generated web edits are preserved in the previous detached verifier and are outside task ownership. Skills: mice-debugging, mice-contract-check, mice-verification and token-thrift.
 
 ## Plan and ownership
 1. state["limited"] and state["availability"] are cleared when a reading taken after the mark shows every window above min_left_percent. An old reading must not clear it.
@@ -59,6 +58,7 @@ Baseline: 7ed78127
 | `config/ai_agents.json` | configure quota probe and fallback cadence | modified | changed QC and GitHub full QC at `67e6643d` | ee9b03ee |
 | `docs/CHANGELOG.md` | generated change log | modified | regenerated, changed QC passed | d6e04f23 |
 | `docs/changelog/entries/2026-12-26-quota-early-reset.md` | log the refresh after send-receipt adoption | added | changed QC passed | d6e04f23 |
+| `handoff/tasks/quota-early-reset.md` | record verified patch, live ownership and delivery gates | added | scope and task size checked | this checkpoint |
 | `qc/checks/check_ai_completion.py` | isolate the PC's heavy-worker slot in fake completion scenarios | modified | changed QC passed | 035d09b7 |
 | `qc/checks/check_ai_failover.py` | verify cold send and board, rollout and RPC precedence, receipt and watcher liveness | modified | changed QC and merged-base focused QC passed | ce56580a |
 | `qc/checks/check_ai_watch.py` | verify interrupted read-only request report | modified | changed QC and GitHub full QC at `67e6643d` | ee9b03ee |
@@ -71,7 +71,7 @@ Baseline: 7ed78127
 | `tools/limitwatch/completion.py` | refresh this pass's quota after adopting sender proof and before job checks | modified | focused regression, sabotage and changed QC passed | d6e04f23 |
 | `tools/limitwatch/failover.py` | record limit observation time | modified | changed QC and GitHub full QC at `67e6643d` | ee9b03ee |
 | `tools/limitwatch/one_shot.py` | keep the exact forecast windows in one-shot rounds | modified | changed QC and GitHub full QC at `67e6643d` | 3dce0a8d |
-| `tools/limitwatch/pinger.py` | report receipt adoption and prevent cached exhaustion from invalidating a receipt | modified | focused regression passed | uncommitted |
+| `tools/limitwatch/pinger.py` | preserve the initial low-quota reset and prevent cached exhaustion from invalidating a receipt | modified | isolated A/B: draft 80 passed, 1 failed, candidate 81 passed, 0 failed. Changed QC: 2,957 passed, 0 failed. | 5edc88fa |
 | `tools/limitwatch/quota.py` | refresh missing, old or exhausted Codex rollouts and honor newer successful evidence | modified | focused QC passed | ce56580a |
 | `tools/limitwatch/watcher.py` | reconcile limits and share recovery records with the watcher quota reader | modified | focused QC passed | ce56580a |
 
@@ -83,7 +83,7 @@ Baseline: 7ed78127
 - `claim` protects ownership, `queue` records authorized work, and both ensure AI Watch starts. `send` makes the immediate provider selection and `board` reads the same availability state.
 
 ## Done
-- 16:30 +0700: isolated changed QC with the pinger edit passed 2,895 assertions and failed 6 in 670.8s with temp under `.local/ai-scratch`. At 16:43, with Windows temp verified, all 6 passed. That run had 2,956 passes and one camera health request without an HTTP response in 620.9s. The isolated camera check passed 12/12 in 16.3s. Repeat the changed gate with reduced concurrency.
+- 16:30 +0700: isolated changed QC passed 2,895 and failed 6 in 670.8s with temp under `.local/ai-scratch`. At 16:43 all 6 passed with Windows temp. That run had 2,956 passes and one camera health timeout in 620.9s. Isolated camera health passed 12/12 in 16.3s. At 17:09 a rerun timed out building assets. The next timed out after passing completion (78), failover (144), watcher leases (64) and dispatch (65). At 17:45, isolated `--changed --quiet --again --jobs 2` on the exact `5edc88fa` source and Windows temp passed 2,957 assertions in 1,345.3s. Direct-worker gate passed 38/38, dispatch 65/65, failover 144/144 and camera health 12/12.
 - 02:37: first regression run stopped before the new case (40 passed, 7 failed in 56.8s). The fake dispatcher consulted the PC's real heavy Codex slot, which is held by this managed job. Isolate the slot in this fixture and rerun against unpatched code.
 - Isolated regression on unpatched source: 61 passed, 2 failed in 0.47s. The watcher accepted the receipt and cleared the saved limit, but applied the pre-adoption 0% sample and attempted to stop the worker once.
 - Fixed source passed all 63 dispatch assertions in 0.40s. The same quota map now reaches burn tracking, running job checks and later admission with the old 0% sample replaced by unknown.
@@ -98,7 +98,7 @@ Baseline: 7ed78127
 - First GitHub full QC run 51925709138 found plan-path coverage, a watcher idle fixture without a pinger, and a Codex slot already occupied by a preceding fixture. Listed the paths and fixed both fixture interactions. Also verified forecast refill, repeat-limit backoff, and model-only Claude exhaustion in an isolated smoke test.
 - Second GitHub full QC run 51926422180 on 6c70eed4: 1 failure of 2622, the missing plan review by another AI. Plan review round 1 (gemini) led to the `_blocked_at()` fix and four-provider tests. Local ai_watch_lease, ai_failover and auto_dispatch: 238 passed.
 - 2026-12-27: resumed after the explicit 16:45 pause for the computer move. `check` confirmed the managed Codex lease at `ca2e4adc`. AI Watch is running, with tracked job evidence. Quick QC 51985542604 failed because the new dispatch test comment matched the motion PASS name in the system map. Preserved earlier results and the generated web files in the worktree.
-- Both isolated sabotage checks caught rejection of fresh quota and acceptance of stale quota at `77e1e1da`, for queued dispatch and stopped-watcher send. Restored versions passed. Live Codex app-server reported both windows at 00:59 +0700 without a model turn.
+- Both isolated sabotage checks caught rejection of fresh quota and acceptance of stale quota at `77e1e1da`, for queued dispatch and stopped-watcher send. Restored versions passed. Live Codex app-server reported both windows at 00:59 +0700 without a model turn. At 17:21, the focused pinger and receipt checks reproduced the exact GitHub failure on draft `a5bfd970` (80 passed, 1 failed in 21.42s) and passed with the preserved patch (81 passed in 22.33s). GitHub shard 6 had 2,175 passes and that one failure in 103.1s, as it did on `baeb7ed0` in 98.5s.
 - Changed QC at `3dce0a8d`: 2,675 passed, 7 failed. Quota and completion checks passed. The saved-state board fixture used the live quota reader, and token-budget fixtures inherited a `.local` temp path that the progress check intentionally excludes. The fake Codex dispatch also timed out under the first run. Rerun in the normal Windows temp directory after stubbing the board fixture.
 - Main advanced to `22230eda` through PR #742 while local QC waited. Integrated it by retaining both imports in `completion.py`: the upstream heavy-slot deferral and this task's quota marking. Rerun QC on the combined tree.
 - 2026-12-27: combined source `67e6643d` passed local `python qc/run_qc.py --changed --quiet --jobs 2` with **2,740 passed, 0 failed**. The saved-state board, token-budget and fake Codex dispatch checks all passed with the corrected fixture and standard Windows temp data. GitHub `quick-qc` and [full-qc 51988713950](https://github.com/Mannaja78520/final_proj_mice/actions/runs/51988713950) passed on the same source. PR #744 is still draft with `auto-merge`. No controlled live resets were triggered.
@@ -110,7 +110,7 @@ Baseline: 7ed78127
 - Merged `e194839e` at `27555824` and regenerated the changelog from both sets of entries. Generated rules and changelog validation passed. Focused quota, dispatch, token-budget and changelog QC on the combined tree passed 301 assertions in 77.7s. The full suite on the new head remains a GitHub gate. No controlled live quota reset was triggered.
 
 ## Next
-1. Verify the preserved initial quota reset and receipt behavior, then push the passing fix. AI Watch follows draft PR #744 with `auto-merge` and starts independent review when the managed writer exits.
+1. AI Watch follows draft PR #744 with `auto-merge` and starts independent review once the managed writer exits and the GitHub checks pass. Leave the PR draft for AI Watch.
 2. Verify both GitHub QC gates for the released head and confirm the squash merge. Archive the result and clear the `stall-cases` dependency once merge is evidenced.
 
 ## Blocked
