@@ -56,6 +56,7 @@ Baseline: 66369893
 | `qc/checks/check_ai_failover.py` | Exercise canonical Codex logging with capacity isolated in the sending worktree | modified | repaired changed-file QC | f5c0a4da |
 | `qc/checks/check_report_fix.py` | Initialize the draft-only completion test's in-memory error cache | modified | repaired changed-file QC | f5c0a4da |
 | `qc/checks/check_token_budget.py` | Test progress from worktrees beneath `.local` | modified | changed-file QC (2,592/0) | fbed7be8 |
+| `qc/checks/check_worked.py` | End the fake writer before simulating its merge | modified | Windows lock reproduced and cleared by stopping it | uncommitted |
 | `qc/checks/check_worker_checkpoints.py` | Replay all five review boundaries with disposable Git and worker state | modified | 7/7 mutations caught and restored | cde9f287 |
 | `tools/ai_watch.py` | Show safe managed-worker activity in status | modified | changed-file QC (2,592/0) | fbed7be8 |
 | `tools/gemini_dispatch.py` | Stamped allowlisted `<log>.activity.json` and step `<log>.usage.json` | modified | activity replay, matched native Gemini trial, and changed-file QC | fbed7be8 |
@@ -70,6 +71,7 @@ Baseline: 66369893
 | `tools/limitwatch/watcher.py` | Keep pending send requests active | modified | request-inbox mutation caught | cde9f287 |
 
 ## Facts found
+- Windows lock toggle: with the fake worker still running, reopening produced WinError 32 and no second job. After stopping that worker, reopening launched successfully. The worked-memory fixture now ends its fake writer before simulating post-exit merge tracking. Truncating an open log would allow a late write from the earlier attempt. Reworded the test label that falsely matched the unrelated hub system.
 - Gemini advisor traced the fixture crash to reopening after a simulated merge with the first fake worker still holding its Windows log. It also found a substring match to the hub system name in a test label. Restored the accepted plan markers and classified the six saved failed-try rows as deliberate mutations. Advisor: `.local/ai-scratch/wait_for__tuxiu7j.log`.
 - 2026-12-29 23:51 +0700: Changed-file QC on `cde9f287` passed 2,962 and failed four in 406.6s. Worker checkpoints passed 27/0. Failures: deliberate mutation runs auto-recorded six failed tries; task compaction omitted the machine-readable plan review; worked-memory fixture raised KeyError demo; the systems check reported the untouched hub-always-on header. Log: `.local/ai-scratch/wait_for_ivhyhjr3.log`.
 - 2026-12-29 round 2: The direct legacy guard replay passed all six assertions. Forcing only that guard open failed exactly the stale same-provider callback assertion, while the other five still passed. Two initial standalone calls missed the QC library on the import path and stopped before the fixture ran.

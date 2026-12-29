@@ -179,7 +179,7 @@ def _review_replay(t, tmp):
         t.ok(not ended.get("Owner") and not ended.get("Queue") and ended.get("Waiting-for") == "idle run"
              and _git(w.repo, "diff", "--cached", "--name-only").strip() == "half.py"
              and "half.py" not in _git(w.repo, "ls-tree", "--name-only", "origin/claude/demo"),
-             "legacy lifecycle update reaches origin with its staged source kept local")
+             "legacy task-state update reaches origin with its staged source kept local")
 
         # Stop before the Gemini wrapper can truncate these previous-attempt logs.
         log = Path(job["log"])
