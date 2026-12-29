@@ -272,12 +272,31 @@ class AppRoutes:
                     raise partner_enter.EnterError(error)
                 where, cookies = partner_enter.Door(entry).open(got[1], self.headers.get("Cookie"))
             except partner_enter.EnterError as e:
-                page = ("<!doctype html><meta charset=utf-8><link rel=stylesheet href=/mice.css>"
-                        "<script src=/mice.js></script><script src=/MICE-ui.js></script><body class=page>"
-                        "<div class=card><h2>%s</h2><p class='tech mini'>%s</p></div>"
-                        % (html.escape(str(e)), html.escape(e.detail)))
-                return self.send_bytes(page.encode(), _hub.MIME[".html"], 502)
+                page = _hub.fallback().render_html(502, detail=str(e))
+                return self.send_bytes(page.encode("utf-8"), _hub.MIME[".html"], 502)
             return self.send_redirect(where, headers=[("Set-Cookie", c) for c in cookies])
+
+        if path == "/api/fallback" and method == "GET":
+            fb = _hub.fallback()
+            return self.send_json({"ok": True, "fallback": fb.load(), "defaults": fb.defaults()})
+
+        if path == "/api/fallback" and method == "POST":
+            refused = self.start_refused(method)
+            if refused is not None:
+                return refused
+            try:
+                body = json.loads(self.body(32768).decode("utf-8") or "{}")
+                saved = _hub.fallback().save(body)
+            except ValueError as exc:
+                return self.send_err(str(exc), 400)
+            return self.send_json({"ok": True, "fallback": saved})
+
+        if path == "/api/fallback/reset" and method == "POST":
+            refused = self.start_refused(method)
+            if refused is not None:
+                return refused
+            self.drain()
+            return self.send_json({"ok": True, "fallback": _hub.fallback().reset()})
 
         if path == "/api/voice/start" and method == "POST":
             # One owner of the helper's process (main_python/voice_helper.py):
