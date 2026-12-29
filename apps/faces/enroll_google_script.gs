@@ -126,7 +126,7 @@ function enrollConfig() {
 }
 
 function takenAliases_(store, queueRows, skipReceipt) {
-  var taken = {};
+  var taken = Object.create(null);
   var rows = queueRows || (store.sheet && store.sheet.getLastRow() >= 2
     ? store.sheet.getDataRange().getValues().slice(1) : []);
   for (var i = 0; i < rows.length; i++) {
@@ -147,10 +147,10 @@ function takenAliases_(store, queueRows, skipReceipt) {
   }
   var takenTab = store && store.book ? store.book.getSheetByName(SIGNUP_TAKEN_TAB) : null;
   if (takenTab && takenTab.getLastRow() >= 1) {
-    var vals = takenTab.getDataRange().getValues();
+    var vals = takenTab.getRange(1, 1, takenTab.getLastRow(), 1).getValues();
     for (var j = 0; j < vals.length; j++) {
-      var name = cleanText_(vals[j][0], 40).toLowerCase();
-      if (name) taken[name] = true;
+      var name = cleanAlias_(vals[j][0]);
+      if (name) taken[name.toLowerCase()] = true;
     }
   }
   return taken;
@@ -217,34 +217,47 @@ function suggestRandomAlias(style, lang) {
 
 function syncAliases_(payload) {
   var list = payload && Array.isArray(payload.aliases) ? payload.aliases : null;
-  if (!list || list.length > 5000) return { status: 'invalid' };
+  if (!list || typeof payload.snapshot !== 'string' || !/^[a-f0-9]{32}$/.test(payload.snapshot)
+      || !Number.isSafeInteger(payload.offset) || !Number.isSafeInteger(payload.total)
+      || payload.offset < 0 || payload.offset + list.length > payload.total
+      || (!list.length && payload.total !== 0)) return { status: 'invalid' };
   var lock = LockService.getScriptLock();
   if (!lock.tryLock(8000)) return { status: 'busy' };
   try {
     var store = signupStore_();
     requirePrivateStore_(store);
     var tab = store.book.getSheetByName(SIGNUP_TAKEN_TAB) || store.book.insertSheet(SIGNUP_TAKEN_TAB);
-    var rows = [];
-    var seen = {};
-    for (var i = 0; i < list.length; i++) {
-      var v = cleanText_(list[i], 40).toLowerCase();
-      if (v && !seen[v]) {
-        seen[v] = true;
-        rows.push([v]);
+    var props = PropertiesService.getScriptProperties();
+    var key = 'ALIAS_SNAPSHOT';
+    var next = payload.offset + list.length;
+    if (payload.offset === 0) {
+      props.deleteProperty(key);
+      var prior = tab.getLastRow();
+      if (prior) tab.getRange(1, 2, prior, 1).clearContent();
+    } else {
+      var stage = JSON.parse(props.getProperty(key) || '{}');
+      if (stage.id !== payload.snapshot || stage.total !== payload.total || stage.next !== payload.offset) {
+        return { status: 'invalid' };
       }
     }
-    var prevRows = tab.getLastRow();
-    if (rows.length > 0) {
-      if (typeof tab.getMaxRows === 'function' && tab.getMaxRows() < rows.length) {
-        tab.insertRowsAfter(tab.getMaxRows(), rows.length - tab.getMaxRows());
-      }
-      tab.getRange(1, 1, rows.length, 1).setValues(rows);
-    }
-    if (prevRows > rows.length) {
-      tab.getRange(rows.length + 1, 1, prevRows - rows.length, 1).clearContent();
-    }
+    if (next > tab.getMaxRows()) tab.insertRowsAfter(tab.getMaxRows(), next - tab.getMaxRows());
+    if (list.length) tab.getRange(payload.offset + 1, 2, list.length, 1).setValues(list.map(function (item) {
+      var name = cleanAlias_(item);
+      return [name && SIGNUP_ALIAS.test(name) ? name.toLowerCase() : ''];
+    }));
     SpreadsheetApp.flush();
-    return { status: 'synced', count: rows.length };
+    if (next < payload.total) {
+      props.setProperty(key, JSON.stringify({ id: payload.snapshot, total: payload.total, next: next }));
+      return { status: 'staged' };
+    }
+    var span = tab.getLastRow();
+    if (span) tab.getRange(1, 2, span, 1).copyTo(tab.getRange(1, 1, span, 1),
+      SpreadsheetApp.CopyPasteType.PASTE_VALUES, false);
+    SpreadsheetApp.flush();
+    props.deleteProperty(key);
+    if (span) tab.getRange(1, 2, span, 1).clearContent();
+    SpreadsheetApp.flush();
+    return { status: 'synced', count: next };
   } finally {
     lock.releaseLock();
   }
@@ -484,6 +497,10 @@ function submitSignup(payload) {
       var cfg = readEnrollConfig_(store);
       var consent = payload.consent === true;
       if (!consent) return { status: 'consent', input: true };
+      var eventVisible = cfg.eventConsentShow && cfg.eventConsentLabel;
+      if (eventVisible && (payload.event_consent_label !== cfg.eventConsentLabel
+          || typeof payload.event_consent !== 'boolean'
+          || (cfg.eventConsentRequired && !payload.event_consent))) return { status: 'eventConsent', input: true };
       if (cfg.publishConsentShow && cfg.publishConsentRequired && !pubConsent) return { status: 'publishConsent', input: true };
       if (cfg.realNameShow && cfg.realNameRequired && !realName) return { status: 'realName', input: true };
       if (cfg.aliasShow && cfg.aliasRequired && !alias) return { status: 'alias', input: true };
@@ -507,6 +524,10 @@ function submitSignup(payload) {
         publish_consent: pubConsent || 'declined',
         photoDigest: photoDigest_(bytes)
       };
+      if (eventVisible) {
+        request.event_consent = payload.event_consent;
+        request.event_consent_label = cfg.eventConsentLabel;
+      }
       var encoded = JSON.stringify(request);
       var old = rows[index];
       var now = Date.now();

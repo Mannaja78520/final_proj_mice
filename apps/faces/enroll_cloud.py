@@ -7,6 +7,7 @@ import re
 import threading
 import time
 import urllib.request
+import uuid
 from pathlib import Path
 
 from apps.faces.enroll import RECEIPT_RE
@@ -15,6 +16,7 @@ from apps.faces.enroll import RECEIPT_RE
 _URL = re.compile(r"https://script\.google\.com/macros/s/[A-Za-z0-9_-]+/exec")
 _CLAIM = re.compile(r"l[a-f0-9]{32}")
 _RESPONSE_LIMIT = 2 * 1024 * 1024
+_ALIAS_BATCH_BYTES = 256 * 1024
 ACTIVE_POLL_SECS = 5
 POLL_SECS = 10
 ACTIVE_WINDOW_SECS = 120
@@ -66,19 +68,47 @@ class CloudEnrollment:
         names, err = enroller.taken_aliases()
         if names is None or err:
             return False
-        self._alias_sync_at = now + 300
-        digest = tuple(names[:5000])
+        self._alias_sync_at = now + 30
+        digest = tuple(names)
         if digest == self._alias_digest:
+            self._alias_sync_at = now + 300
             return False
-        result = self._post(url, secret, "syncAliases", aliases=list(digest))
-        if result.get("status") == "synced":
-            self._alias_digest = digest
-            return True
-        return False
+        snapshot = uuid.uuid4().hex
+        total = len(digest)
+        offset = 0
+        batch = []
+        # The largest envelope uses an offset with as many digits as total.
+        overhead = len(self._body(secret, "syncAliases", snapshot=snapshot, total=total, offset=total, aliases=[]))
+        batch_size = overhead
+        for name in digest:
+            name_size = len(json.dumps(name, ensure_ascii=False).encode("utf-8"))
+            if overhead + name_size > _ALIAS_BATCH_BYTES:
+                return False
+            if batch_size + name_size + (2 if batch else 0) > _ALIAS_BATCH_BYTES:
+                result = self._post(url, secret, "syncAliases", snapshot=snapshot, total=total,
+                                    offset=offset, aliases=batch)
+                if result.get("status") != "staged":
+                    return False
+                offset += len(batch)
+                batch = []
+                batch_size = overhead
+            batch_size += name_size + (2 if batch else 0)
+            batch.append(name)
+        result = self._post(url, secret, "syncAliases", snapshot=snapshot, total=total,
+                            offset=offset, aliases=batch)
+        if result.get("status") != "synced" or result.get("count") != total:
+            return False
+        self._alias_digest = digest
+        self._alias_sync_at = now + 300
+        return True
+
+    @staticmethod
+    def _body(secret, action, **fields):
+        return json.dumps({"action": action, "secret": secret, **fields}, ensure_ascii=False).encode("utf-8")
 
     @staticmethod
     def _post(url, secret, action, **fields):
-        body = json.dumps({"action": action, "secret": secret, **fields}).encode("utf-8")
+        body = CloudEnrollment._body(secret, action, **fields)
         req = urllib.request.Request(url, data=body, headers={"Content-Type": "application/json"})
         with urllib.request.urlopen(req, timeout=15) as response:
             raw = response.read(_RESPONSE_LIMIT + 1)
@@ -137,7 +167,15 @@ class CloudEnrollment:
 
     def run(self):
         status = None
+        publication_waiting = False
         while not self.stop.is_set():
+            try:
+                self.enroller().retry_local_publications()
+                publication_waiting = False
+            except Exception as error:                       # noqa: BLE001
+                if not publication_waiting:
+                    print("[faces] Wi-Fi publication retry waiting (%s)" % type(error).__name__)
+                publication_waiting = True
             try:
                 next_status = self.step()
             except Exception:                               # noqa: BLE001
