@@ -1,19 +1,19 @@
 # Track AI worker activity and resume from compact checkpoints
 
-Owner:
+Owner: codex
 Late: missed 2026-12-28 14:40-15:10: Previous worker left an unwired checkpoint module; Claude weekly quota is exhausted (was left: Codex advisor challenge, 3-provider safe activity + read-loop/test classifier + evidence-led resume, FaceReg replay + low-budget live trials, QC + draft PR)
 ETA: unknown
-Left: Run matched Gemini then Claude trials, draft review, CI, merge and watcher verification
-ETA-why: Gemini is below the 3% weekly floor and Claude weekly quota is exhausted
+Left: Run the matched Gemini and Claude trials, then review and test the merged watcher
+ETA-why: Both native quota readings now clear the trial floor; trial timing and review are unverified
 Last commit: 4d347b0d
 Queue-reason: waiting for Gemini trial capacity
 Priority: urgent
-Updated: 2026-12-28 18:56 +0700
+Updated: 2026-12-29 20:02 +0700
 Queue: auto
-Conversation: auto-20261228173157
-Lease-until:
-Status: blocked
-Waiting-for: Gemini weekly quota at or above the 3% floor for the ordered trials
+Conversation: 01a2b886-d845-7df2-a68f-921b07a58021
+Lease-until: 2026-12-29 20:47 +0700
+Status: doing
+Waiting-for:
 Branch: claude/watch-worker-checkpoints
 Plan: A53-3
 Kind: project
