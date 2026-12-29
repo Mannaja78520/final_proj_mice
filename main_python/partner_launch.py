@@ -35,8 +35,8 @@ import children
 
 _lock = threading.Lock()
 _procs = {}          # (partner id, command) -> Popen
-_attempts = {}       # partner id -> the Open attempt (`try`) that launched its parts
-_halted = {}         # partner id -> the attempt the Stop list ended: its polls must not start again
+_attempts = {}       # partner id -> every Open attempt (`try`) that asked to start it since the last Stop
+_halted = {}         # partner id -> the attempts the Stop list ended: their polls must not start it again
 # This hub's own address, for `env` values written as "{hub}". main.py sets
 # the real port once it knows it (the hub may not be on 8642).
 _hub_url = ["http://127.0.0.1:8642"]
@@ -267,9 +267,8 @@ def forget(pids):
     so the next Open waits for it instead of starting a second copy.
     """
     with _lock:
-        for pid in pids:
-            if pid in _attempts:
-                _halted[pid] = _attempts.pop(pid)
+        for pid in pids:                # every attempt still asking, not only the one that launched it
+            _halted.setdefault(pid, set()).update(_attempts.pop(pid, ()))
         mine = [(k, p) for k, p in _procs.items() if k[0] in pids]
     for key, proc in mine:
         if proc.poll() is None:
@@ -282,14 +281,23 @@ def forget(pids):
                 _procs.pop(key, None)
 
 
+def _ended(pid, attempt):
+    """True when the Stop list ended this Open attempt. Call with _lock held."""
+    return bool(attempt) and attempt in _halted.get(pid, ())
+
+
 def start(pid, entry, attempt=""):
     """Start whatever part is silent. Returns {ok, up, starting, ready, open, ...}.
 
     attempt: the page's Open attempt (`try`); one the Stop list ended starts nothing.
     """
     name = entry.get("name") or pid
-    if attempt and _halted.get(pid) == attempt:
-        return {"ok": False, "up": [], "error": "%s was stopped from the Stop list." % name}
+    halted = {"ok": False, "up": [], "error": "%s was stopped from the Stop list." % name}
+    with _lock:
+        if _ended(pid, attempt):
+            return halted
+        if attempt:
+            _attempts.setdefault(pid, set()).add(attempt)
     folder = Path(entry.get("folder") or "")
     bad = refused(folder, entry.get("refuseFolders"))
     if bad:
@@ -330,6 +338,8 @@ def start(pid, entry, attempt=""):
                 return {"ok": False, "up": up, "log": str(log),
                         "error": "the %s part of %s stopped on its own (exit %s) "
                                  "- see the log" % (label, name, proc.returncode)}
+            if _ended(pid, attempt):         # a Stop came while this call was checking
+                return halted
             flags = 0
             if sys.platform == "win32":
                 flags = subprocess.CREATE_NO_WINDOW | subprocess.CREATE_NEW_PROCESS_GROUP
@@ -343,8 +353,6 @@ def start(pid, entry, attempt=""):
                         stdin=subprocess.DEVNULL, creationflags=flags,
                         env=child_env(entry), **children.session_flags())
                 children.CHILDREN.adopt("%s %s" % (pid, label), _procs[key])
-                if attempt:
-                    _attempts[pid] = attempt
             except Exception as e:                           # noqa: BLE001
                 return {"ok": False, "up": up,
                         "error": "could not start the %s part of %s (%s)" % (label, name, e)}

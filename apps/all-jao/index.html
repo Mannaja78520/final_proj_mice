@@ -78,38 +78,50 @@ class AllJaoApp extends MICE.App {
   // Where to play: through the hub (a win can give a prize), started first when
   // it is silent. Its own address only when the hub cannot show it: opened that
   // way right after a start, the first visitor's win never reached the hub.
-  async where() {
+  async where(again) {
     if (await this.partner.running() && await this.playHere()) return this.playPath;
-    const own = await this.partner.ensure();
+    const own = await (again ? this.partner.restart() : this.partner.ensure());
     return await this.playHere() ? this.playPath : own;
   }
 
   // This page stays with MICE.Wait until the games answer, never an empty tab
-  // (user 2026-12-28). A second press is the same wait.
-  openGames() {
+  // (user 2026-12-28). A second press is the same wait. The whole open (the
+  // health and play checks too) shows Try again and the way back after 30 s;
+  // Try again begins anew and the older attempt's answer is dropped.
+  openGames(again) {
     const wait = this.partner.waitBox(document.getElementById("openBtn")), home = MICE.Wait.home();
-    if (this.opening) { wait.focus(); return this.opening; }
+    if (this.opening && !again) { wait.focus(); return this.opening; }
+    const run = this.run = {}, mine = () => this.run === run;
+    const ways = () => [{text: "Try again", primary: true, run: () => this.openGames(true)},
+                        {text: home.text, href: home.href}];
     this.status.loading("Opening All-Jao Games…");   // the head says the same as the wait
     wait.run("Opening All-Jao Games…");
-    this.opening = (async () => {
+    const slow = setTimeout(() => {
+      if (mine()) wait.slow("All-Jao Games is taking longer than usual. You can keep waiting.", ways());
+    }, this.partner.opts.slowAfter || 30000);
+    const going = (async () => {
       try {
-        const where = await this.where();
+        const where = await this.where(again);
+        if (!mine()) return;
+        const opened = () => { wait.hide(); this.status.ready("All-Jao Games is running.", where); };
         // A browser lets a page open a tab only just after a click.
-        if (window.open(where, "_blank")) return wait.hide();
+        if (window.open(where, "_blank")) return opened();
         wait.openNow("All-Jao Games is ready.", () => {
           if (!window.open(where, "_blank")) return false;
-          wait.hide();
+          opened();
         }, this.status);
       } catch (error) {
+        if (!mine()) return;
         const [words, detail] = Array.isArray(error) ? error : ["All-Jao Games could not be started.", String(error)];
         this.status.error(words, detail);
-        wait.fail(words, detail, [{text: "Try again", primary: true, run: () => this.openGames()},
-                                  {text: home.text, href: home.href}]);
+        wait.fail(words, detail, ways());
       } finally {
-        this.opening = null;
+        clearTimeout(slow);
+        if (this.opening === going) this.opening = null;
       }
     })();
-    return this.opening;
+    this.opening = going;
+    return going;
   }
 
   async look() {

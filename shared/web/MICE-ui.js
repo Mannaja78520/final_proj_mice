@@ -77,6 +77,23 @@
     } catch (e) { return url; }
   }
 
+  // A tab opened inside a click, before its address is known: it says what is
+  // coming in this page's language and colours instead of standing white.
+  function handoff(tab, says) {
+    try {
+      const d = tab.document, look = getComputedStyle(document.body);
+      const bg = [look, getComputedStyle(document.documentElement)].map(s => s.backgroundColor)
+        .find(c => c && c !== "transparent" && !/^rgba\(.*,\s*0\)$/.test(c)) || "Canvas";
+      says = window.MICELang ? MICELang.say(says) : says;
+      d.title = says;
+      d.documentElement.lang = document.documentElement.lang;
+      d.body.style.cssText = "margin:0;min-height:100vh;display:grid;place-items:center;font:16px/1.5 " +
+        look.fontFamily + ";background:" + bg + ";color:" + look.color;
+      d.body.textContent = says;
+    } catch (e) { /* a tab the page may not write to still opens the app */ }
+    return tab;
+  }
+
   /* ---------------------------------------------------------------- Api */
   // Never throws. Every answer is {ok, data, status, says, tech}: `says` is
   // for the person, `tech` for the technical switch. A page that forgot a
@@ -851,8 +868,9 @@
       const until = Date.now() + (this.opts.startWait || 120000);
       // try: this attempt, so a Stop from the Stop list ends it instead of the
       // next poll starting the app again.
-      const path = this.opts.startPath || "/api/partners/start?id=" + encodeURIComponent(this.id) +
-                   (guest ? "&view=guest" : "") + "&try=" + Date.now().toString(36) + round;
+      const own = this.opts.startPath, attempt = "try=" + Date.now().toString(36) + round;
+      const path = own ? own + (own.includes("?") ? "&" : "?") + attempt
+                       : "/api/partners/start?id=" + encodeURIComponent(this.id) + (guest ? "&view=guest" : "") + "&" + attempt;
       for (;;) {
         if (round !== (this.round || 0)) return this.ensure(guest);   // follow the newest attempt
         const a = await Api.post(path);
@@ -944,9 +962,13 @@
           if (sent === null) return "";                    // dropped, or it said why
           // Open now opens its tab inside the click, before the door answers,
           // so a slow door cannot use up the click (user activation lasts ~5 s).
+          // The tab shows "Opening …" in the page's colours meanwhile, never
+          // white, and a second press goes to that tab instead of a new one.
           if (!sent) wait.openNow(this.name + " is ready.", () => {
+            if (run.tab && !run.tab.closed) return run.tab.focus();
             const tab = window.open("about:blank", "_blank");
             if (!tab) return false;
+            run.tab = handoff(tab, "Opening " + this.name + "…");
             this._send(which, where, run, tab);
           }, this.status);
           this.status.ready(this.name + " is running.", answer);
@@ -982,6 +1004,7 @@
         else if (!window.open(target, "_blank")) return false;
         run.done = true;
         this.wait.hide();
+        this.status.ready(this.name + " is running.", target);   // not still "blocked" after Open now
         return true;
       } catch (err) {
         if (tab && !tab.closed) tab.close();

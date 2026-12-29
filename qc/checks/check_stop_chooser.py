@@ -96,12 +96,21 @@ def run(t):
          "a part still running after Stop keeps its record, so the next Open cannot start a second copy")
     main.partner_launch._procs.pop(("qc-alive", "run"), None)
 
-    main.partner_launch._attempts["qc-halt"] = "try1"     # an Open that was still starting
+    # Two Opens still starting (one tab that launched it, a second tab or a
+    # Try again polling too): a Stop ends both, a later Open starts anew.
+    launch = main.partner_launch
+    for attempt in ("try1", "try2"):
+        launch.start("qc-halt", {"name": "QC app"}, attempt)
     stop_chooser.choose(main, None, {"apps": ["qc-halt"]})
-    got = main.partner_launch.start("qc-halt", {"name": "QC app"}, "try1")
-    t.ok(not got["ok"] and "Stop list" in got.get("error", ""),
-         "Stop during a start ends that attempt: its next poll does not start the app again", got)
-    main.partner_launch._halted.pop("qc-halt", None)
+    for attempt in ("try1", "try2"):
+        got = launch.start("qc-halt", {"name": "QC app"}, attempt)
+        t.ok(not got["ok"] and "Stop list" in got.get("error", ""),
+             "Stop during a start ends every attempt still asking (%s): its next poll "
+             "does not start the app again" % attempt, got)
+    got = launch.start("qc-halt", {"name": "QC app"}, "try3")
+    t.ok("Stop list" not in got.get("error", ""), "an Open after the Stop is a new attempt", got)
+    launch._halted.pop("qc-halt", None)
+    launch._attempts.pop("qc-halt", None)
 
     code, _got = ask(base, "/api/stop/chosen", {"mice": True}, origin="http://evil.example")
     t.eq(code, 403, "a website cannot stop anything")

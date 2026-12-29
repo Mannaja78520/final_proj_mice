@@ -597,6 +597,7 @@
       ],
       "checks": [
         "check_lang_lock",
+        "check_wait_open",
         "check_table_io"
       ],
       "depends": []

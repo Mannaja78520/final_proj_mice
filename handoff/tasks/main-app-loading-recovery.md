@@ -2,22 +2,22 @@
 
 <!-- header lines are written by the program (new / claim / renew / sync); add no other line or field here -->
 Owner: claude
-ETA: 2026-12-30 02:30
-Left: independent review of the draft, ready, merge, check on origin/main
-ETA-why: review and CI took about 40 min in the last round
+ETA: 2026-12-30 03:30
+Left: fix 7 Codex code-review findings, repo browser check, exe build and smoke, QC, push, review again
+ETA-why: round 1 fixes took about 1.5 h; this round adds a new browser check and an exe build
 Queue-reason: repair_pr
 Priority: urgent
 Queue: auto
 Tier: hard
 Kind: project
 Conversation: auto-20261230002624
-Lease-until: 2026-12-30 01:11 +0700
+Lease-until: 2026-12-30 01:13 +0700
 Status: doing
 Waiting-for:
 After:
-Updated: 2026-12-30 00:26 +0700
+Updated: 2026-12-30 00:32 +0700
 Branch: claude/main-app-loading-recovery
-Last commit: 4b19fd13
+Last commit: 1a206236
 Plan: main-app-loading-recovery
 
 ## Goal

@@ -348,7 +348,7 @@ class AppRoutes:
             entry, _error = _hub.read_partner("all-jao")
             if not entry:
                 return self.send_err("config/partners.json has no all-jao entry", 404)
-            got = _hub.partner_launch.start("all-jao", entry)
+            got = _hub.partner_launch.start("all-jao", entry, (q.get("try") or [""])[0])
             return self.send_json(got, 200 if got.get("ok") else 404)
 
         if path in ("/api/reconize/start", "/api/partner/reconize/start"):
