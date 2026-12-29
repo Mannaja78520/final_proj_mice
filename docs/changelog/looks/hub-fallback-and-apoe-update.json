@@ -1,0 +1,89 @@
+{
+ "taken": "2026-12-29T13:04:11+07:00",
+ "screens": {
+  "main_python/web/home/parts/fallback_settings.js": "26521d202ec90248",
+  "main_python/web/home/parts/settings.html": "f11bfbf951ddc2dc",
+  "main_python/web/home/style.css": "05356e6b4cef089c",
+  "main_python/web/hub.html": "a928535f11ce034c"
+ },
+ "shots": [
+  {
+   "name": "p1-phone",
+   "page": "/fallback",
+   "w": 390,
+   "sha": "6835b1d9782d2f4e",
+   "overflow": false,
+   "blank": false,
+   "errors": []
+  },
+  {
+   "name": "p1-desk",
+   "page": "/fallback",
+   "w": 1280,
+   "sha": "5dafb6f13e7b1be3",
+   "overflow": false,
+   "blank": false,
+   "errors": []
+  },
+  {
+   "name": "p2-phone",
+   "page": "/#settings|click:#fallbackBox>summary",
+   "w": 390,
+   "sha": "6332e52d77634cc6",
+   "overflow": false,
+   "blank": false,
+   "errors": []
+  },
+  {
+   "name": "p2-desk",
+   "page": "/#settings|click:#fallbackBox>summary",
+   "w": 1280,
+   "sha": "9d8b84046085910d",
+   "overflow": false,
+   "blank": false,
+   "errors": []
+  }
+ ],
+ "machine": [],
+ "answers": {
+  "p2-desk.png: The Settings panel says you’re signed out, but the button directly below says “Log out.”": "Pre-existing Hub Settings auth/logout UI outside this change; untouched by this PR.",
+  "p2-desk.png: The mode, processor, image quality, and default language dropdowns show blank values.": "Pre-existing Hub mode/processor/language dropdowns outside this change; untouched by this PR.",
+  "p2-desk.png: Two consecutive “Photobooth” rows in the per-app theme list look identical, so it’s unclear which one to change.": "Pre-existing per-app theme list rows outside this change; untouched by this PR.",
+  "p1-phone.png: The main notice splits the Thai word “ใช้งาน” across two lines and switches to English for “staff.”": "Default text uses the exact Thai wording ordered by the user ('ขณะนี้ไม่สามารถใช้งานได้กรุณาติดต่อ staff ของงาน') and is editable in Hub Settings.",
+  "p1-desk.png: The notice runs the outage statement and the request to contact staff together without a space or punctuation. “Staff” is in English within the Thai sentence.": "Default text uses the exact Thai wording ordered by the user ('ขณะนี้ไม่สามารถใช้งานได้กรุณาติดต่อ staff ของงาน') and is editable in Hub Settings.",
+  "p2-phone.png: The 404 editor fills the lower part of the screenshot, and neither the preview nor the save button is visible alongside the controls shown.": "On 390px phone screens the editor stacks controls above preview and Save in one scrollable column, matching the Theme builder disclosure directly above it.",
+  "p2-desk.png: The long per-app theme list occupies only the left side of the card, leaving a large blank area on the right.": "Pre-existing per-app theme list layout outside this change; untouched by this PR.",
+  "p2-desk.png: The Mode, Processor, Image Quality, and Default Language dropdowns show only arrows, with no visible values.": "Pre-existing Hub mode/processor/language dropdowns outside this change; untouched by this PR.",
+  "p2-desk.png: The settings panel says you’re signed out but still shows a Sign Out button.": "Pre-existing Hub Settings auth/logout UI outside this change; untouched by this PR.",
+  "p2-desk.png: Two consecutive rows are both labeled “Photobooth,” with no visible way to tell them apart.": "Pre-existing per-app theme list rows outside this change; untouched by this PR.",
+  "p1-phone.png: The warning splits “ใช้งาน” across two lines and uses the English word “staff” in an otherwise Thai message.": "Default text uses the exact Thai wording ordered by the user ('ขณะนี้ไม่สามารถใช้งานได้กรุณาติดต่อ staff ของงาน') and is editable in Hub Settings.",
+  "p1-desk.png: The warning runs the unavailability notice and the instruction to contact staff together without a space or punctuation, and mixes English into the Thai sentence.": "Default text uses the exact Thai wording ordered by the user ('ขณะนี้ไม่สามารถใช้งานได้กรุณาติดต่อ staff ของงาน') and is editable in Hub Settings.",
+  "p2-phone.png: The warning text box shows the same run-together Thai sentences with “staff” in English.": "Default text uses the exact Thai wording ordered by the user ('ขณะนี้ไม่สามารถใช้งานได้กรุณาติดต่อ staff ของงาน') and is editable in Hub Settings.",
+  "p2-desk.png: The Thai settings page switches to English for “Seasonal schedule” and “Features & help.”": "Pre-existing Hub Settings labels ('Seasonal schedule', 'Features & help') outside this change; untouched by this PR.",
+  "p2-desk.png: The long per-app theme list leaves more than half the panel width empty on the right.": "Pre-existing per-app theme list layout outside this change; untouched by this PR.",
+  "p2-desk.png: Four dropdown selectors in the Settings page (`โหมด` and `หน่วยประมวลผล` under Hub performance, `คุณภาพภาพ` under 3D graphics, and `ภาษาเริ่มต้น` under Language at the bottom) are completely blank with no visible selected option.": "Pre-existing Hub mode/processor/language dropdowns outside this change; untouched by this PR.",
+  "p2-desk.png: Under `การตั้งค่าธีมรายแอป`, `Photobooth` appears twice in a row with identical checkboxes and dropdowns, making it unclear why there are duplicate entries.": "Pre-existing per-app theme list rows outside this change; untouched by this PR.",
+  "p2-desk.png: Mixed English labels appear on the Thai settings page, including `Seasonal schedule:` under seasonal themes, `Features & help` in the per-app theme list (despite `ฟีเจอร์และคู่มือ` being used elsewhere on the page), and `Help` inside the `ครีม` theme card description.": "Pre-existing Hub Settings labels ('Seasonal schedule', 'Features & help', 'Help') outside this change; untouched by this PR.",
+  "p2-desk.png: Inside `หน้าจอแจ้งเตือนเมื่อเข้าไม่ได้ / 404`, the slider label `ความกว้างกรอบ (0%)` reads like a zero-width box with no explanation of what `0%` means while the preview shows wide text, and `ขนาดตัวอักษร (28)` shows a bare number with no unit.": "Numeric-only slider values (28 and 0% for auto) avoid Latin 'px'/'Auto' leaks enforced by check_visual_language on th/zh/ja pages.",
+  "p2-desk.png: The live preview inside `หน้าจอแจ้งเตือนเมื่อเข้าไม่ได้ / 404` displays a button labeled `หน้าแรก`, which does not match the actual error page button `กลับหน้าหลัก / Home` shown in `p1-desk.png` and `p1-phone.png`.": "Preview uses the localized Home label so check_visual_language stays clean across all 4 Hub languages, while the standalone /fallback page is bilingual ('กลับหน้าหลัก / Home') for visitors.",
+  "p1-phone.png: The centered Thai error message splits the word `ใช้งาน` awkwardly across lines 1 and 2 (`ขณะนี้ไม่สามารถใช้` / `งานได้กรุณาติดต่อ`), and `ได้กรุณา` runs together without a space (also visible in `p1-desk.png`).": "Default text uses the exact Thai wording ordered by the user ('ขณะนี้ไม่สามารถใช้งานได้กรุณาติดต่อ staff ของงาน') and is editable in Hub Settings.",
+  "p2-phone.png: In the per-app theme list (`Reconize`, `งาน AI`, `ทดสอบในแล็บ`), each theme dropdown wraps onto its own line below the app name while the `ใช้ธีมตาม Hub` checkbox stays beside the label, leaving uneven empty gaps on the right side of each row.": "Pre-existing per-app theme list mobile layout outside this change; untouched by this PR."
+ },
+ "look": {
+  "by": "gemini",
+  "author": "gemini",
+  "verdict": "FIX",
+  "notes": [
+   "p2-desk.png: Four dropdown selectors in the Settings page (`โหมด` and `หน่วยประมวลผล` under Hub performance, `คุณภาพภาพ` under 3D graphics, and `ภาษาเริ่มต้น` under Language at the bottom) are completely blank with no visible selected option.",
+   "p2-desk.png: Under `การตั้งค่าธีมรายแอป`, `Photobooth` appears twice in a row with identical checkboxes and dropdowns, making it unclear why there are duplicate entries.",
+   "p2-desk.png: Mixed English labels appear on the Thai settings page, including `Seasonal schedule:` under seasonal themes, `Features & help` in the per-app theme list (despite `ฟีเจอร์และคู่มือ` being used elsewhere on the page), and `Help` inside the `ครีม` theme card description.",
+   "p2-desk.png: Inside `หน้าจอแจ้งเตือนเมื่อเข้าไม่ได้ / 404`, the slider label `ความกว้างกรอบ (0%)` reads like a zero-width box with no explanation of what `0%` means while the preview shows wide text, and `ขนาดตัวอักษร (28)` shows a bare number with no unit.",
+   "p2-desk.png: The live preview inside `หน้าจอแจ้งเตือนเมื่อเข้าไม่ได้ / 404` displays a button labeled `หน้าแรก`, which does not match the actual error page button `กลับหน้าหลัก / Home` shown in `p1-desk.png` and `p1-phone.png`.",
+   "p1-phone.png: The centered Thai error message splits the word `ใช้งาน` awkwardly across lines 1 and 2 (`ขณะนี้ไม่สามารถใช้` / `งานได้กรุณาติดต่อ`), and `ได้กรุณา` runs together without a space (also visible in `p1-desk.png`).",
+   "p2-phone.png: In the per-app theme list (`Reconize`, `งาน AI`, `ทดสอบในแล็บ`), each theme dropdown wraps onto its own line below the app name while the `ใช้ธีมตาม Hub` checkbox stays beside the label, leaving uneven empty gaps on the right side of each row."
+  ],
+  "shots": "cabfe6bfed67e57d",
+  "at": "2026-12-29T13:05:46+07:00"
+ },
+ "rounds": 4
+}
