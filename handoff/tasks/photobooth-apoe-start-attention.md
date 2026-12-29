@@ -5,16 +5,16 @@ Owner: gemini
 ETA: 2026-12-28 20:15
 Left: Inspect Codex diff, fix 3 plan-review items, run pytest/vitest/browser check, update docs/Help, open & merge APOE PR
 ETA-why: Taking over from Codex after limit hit; ~19 files already drafted in pbapoe-attention
-Queue-reason: wake
+Queue-reason: resend
 Priority: urgent
 Queue: auto
 Tier: normal
 Kind: project
-Conversation: auto-20261229164656
-Lease-until: 2026-12-29 17:31 +0700
+Conversation: auto-20261229164952
+Lease-until: 2026-12-29 17:34 +0700
 Status: doing
 Waiting-for:
-Updated: 2026-12-29 16:46 +0700
+Updated: 2026-12-29 16:49 +0700
 Branch: claude/photobooth-apoe-start-attention
 Last commit: b8c9cf7b
 Plan: photobooth-apoe-start-attention
