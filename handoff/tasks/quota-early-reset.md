@@ -1,7 +1,7 @@
 # Notice an early quota reset and resume waiting work, for every AI
 
 <!-- header lines are written by the program (new / claim / renew / sync); add no other line or field here -->
-Owner: claude
+Owner:
 Left: GitHub QC, independent review, and squash merge of PR #744
 ETA-why: Changed QC passed; AI Watch starts review after this managed writer exits and GitHub QC passes
 Queue-reason: wake
@@ -10,10 +10,10 @@ ETA: unknown
 Queue: auto
 Kind: project
 Conversation: auto-20261229200038
-Lease-until: 2026-12-29 21:43 +0700
+Lease-until:
 Status: doing
 Waiting-for:
-Updated: 2026-12-29 20:13 +0700
+Updated: 2026-12-29 20:50 +0700
 Branch: claude/quota-early-reset
 Tier: architect
 Last commit: f76d8b04
@@ -31,7 +31,7 @@ User 2026-12-26 (project chat): Codex quota came back before the announced time;
 
 ## Doing now
 
-- 2026-12-29 20:15 +0700, claude: fixed the 18:01 gemini review finding in `tools/limitwatch/pinger.py` with a regression in `qc/checks/check_auto_dispatch.py`. Run changed QC with Windows temp, push, keep PR #744 draft for AI Watch review. Skills: token-thrift. The eight generated web edits in this worktree are outside task ownership and stay uncommitted.
+- 2026-12-29 20:50 +0700, claude: review fix pushed at `4d41e1b8`; GitHub quick QC, full QC and all 9 shards passed. Lease released, PR #744 left draft with `auto-merge` for AI Watch's independent review. Skills: token-thrift.
 
 ## Plan and ownership
 1. state["limited"] and state["availability"] are cleared when a reading taken after the mark shows every window above min_left_percent. An old reading must not clear it.
