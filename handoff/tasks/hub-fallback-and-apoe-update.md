@@ -62,3 +62,12 @@ Baseline: `7ed78127`
 
 ## Tried
 - Tried 2026-12-29 12:25:42 gemini (normal): a code change - failed: still red: check_hub_fallback
+
+## Plan review
+- Round 1, codex: CHANGES
+  - APOE updates touching only `scripts/**` skip both restart hooks. `config/partners.json:132` matches only frontend and backend changes. Add a scripts-only update test.
+  - `start-studio.ps1:88` can upgrade the production database before the health check fails. `app_update.py:64` rolls back Git and reruns setup, leaving the migrated database in place. Define and test database recovery.
+  - The booth’s Open button closes the tab when startup fails (`shared/web/MICE-ui.js:697`). The fallback only catches later pairing errors. Cover a failed launch through the actual button.
+  - Browser requests for unknown `/play/` apps still get JSON (`main_python/main.py:2553`). Show mode also redirects `/fallback` to the guest page before the preview handler runs. Test both routes explicitly.
+  - `.gif` is a supported static type missing from `_STATIC_EXTS`. A missing GIF requested with `Accept: text/html` changes from JSON 404 to HTML, violating the asset requirement.
+  - Concurrent saves share one `.tmp` file (`hub_fallback.py:91`). One request can replace it before the other does, causing the second save to fail. Serialize save and reset.
