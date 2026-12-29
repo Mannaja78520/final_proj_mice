@@ -3,15 +3,15 @@
 Owner: codex
 Late: missed 2026-12-28 10:24: Shard 7 failed check_plan_first on enroll_jpeg_decoder.gs; measured local changed QC is 175s and GitHub Full QC is 169s (was left: Commit reviewed browser evidence, rerun changed QC and push the draft) / missed 2026-12-28 12:55: Public Apps Script Version 4 already exists; review capacity and exact installed revision need verification (was left: Add Admin sheet config, real name, PDF rules link, 2-part PDPA, cool unique aliases, remove solo/group, verify browser + QC)
 ETA: unknown
-Left: AI Watch draft review, ready/squash-merge, then live Google queue + merged Hub cutover on mice_system
-ETA-why: Merged origin/main (7ed78127), smoke-checked isolated MiceHub.exe (6 pages/6 routes), and passed changed QC 2,119/2,119 in 272.2 s; awaiting AI Watch review/merge
-Last commit: 0d3f20c1
+Left: Six review repairs, browser and changed QC, independent draft approval, deployed queue and backup proof, Hub cutover
+ETA-why: Browser review and exact-revision Google/FaceReg verification time are unknown; prior changed QC took 272.2 s.
+Last commit: 42d1ca1c
 Queue-reason: review_fix
 Priority: urgent
-Updated: 2026-12-29 17:58 +0700
+Updated: 2026-12-29 18:02 +0700
 Queue: auto
 Conversation: auto-20261229175852
-Lease-until: 2026-12-29 18:43 +0700
+Lease-until: 2026-12-29 19:32 +0700
 Status: doing
 Waiting-for:
 Branch: claude/face-google-enroll
@@ -32,12 +32,14 @@ Make the Google Apps Script web app the primary FaceReg enrollment page and reta
 - 19:22 codex: write the guest's publication choice to FaceReg's existing photo-mask consent endpoint while retaining biometric opt-in as the enrollment gate. For unfinished receipts repair the old kiosk default on a refusal, preserving admin decisions and newer decisions after a refusal was recorded.
 
 ## Doing now
-- 2026-12-28 09:55–20:38 +0700 (codex + gemini): fixed review findings (`76663392`, `f33ce292`, `71021ac2`), verified anonymous Version 4 render + rejections (`wait_for_2vunu4no.log`), routed publication consent to FaceReg `/api/pdpa` (`5430a418`, `wait_for_wuudbi8r.log`), and passed changed QC 2,116/2,116 (`wait_for_z7jvekpu.log`).
-- 2026-12-29 11:37 +0700 (gemini): merged `origin/main` (`7ed78127`) and rebuilt `docs/CHANGELOG.md` (`1a9c437d`); built isolated candidate `MiceHub.exe` (`45,542,241` B in 100.3 s, `wait_for_aoz6b65o.log`) and passed standalone bundled smoke check (26.1 s, 6 pages + 6 routes incl. `.local/faces_enroll_cloud.json`, `wait_for_ra7xh51u.log`); `run_qc.py --changed --quiet` passed 2,119/2,119 in 272.2 s (`wait_for_57itjtpv.log`). Pushing draft PR #758 (`auto-merge`) for AI Watch independent review. Unowned edits untouched.
+- 2026-12-29 18:02 +0700, codex:auto-20261229175852, architect: repair the six actionable findings below. Owner requires explicit biometric consent, optional configurable separate event consent, publication refusal preserved, and draft review. Limit scope to existing FaceReg APIs, form, backup, and alias worker. Test transient/lost responses, long Unicode snapshots, and anonymous browser recovery before requesting independent review.
+- Owned code and checks: `apps/faces/enroll.py`, `apps/faces/service.py`, `apps/faces/enroll_cloud.py`, `apps/faces/enroll.html`, `apps/faces/enroll_google_script.gs`, `apps/faces/enroll_backup_script.gs`, `qc/checks/check_face_enroll.py`. Plan and evidence: `docs/system_integral.html`, `docs/system_integral_state.js`, `handoff/tasks/face-google-enroll.md`, `docs/changelog/looks/face-google-enroll.json`, `docs/CHANGELOG.md`, `docs/changelog/entries/2026-12-29-face-enroll-review-recovery.md`. Update `apps/faces/README.md` and four `apps/faces/help/{en,ja,th,zh}.html` pages with their existing `docs/friend/reconize_help_package/help/` mirrors; generated/unowned worktree edits are excluded.
+- Design challenge and reply: the existing next-ID preview does not reserve an ID. Use a private durable Wi-Fi journal with a dedicated stable participant ID, avoid persisting any photo there, and recover confirmed/ambiguous FaceReg writes by exact participant ID. Publish staged alias batches atomically. A blank event label disables the extra event question. Gemini advisor evidence `wait_for_wk1y_xbn.log`. Inspect exact public and backup revisions and isolate the synthetic receipt before any Hub cutover.
+- Prior stage at `42d1ca1c`: isolated candidate exe was 45,542,241 B (100.3 s, `wait_for_aoz6b65o.log`), smoke 6 pages + 6 routes (26.1 s, `wait_for_ra7xh51u.log`), changed QC 2,119/2,119 (272.2 s, `wait_for_57itjtpv.log`). Full earlier findings remain in Git.
 
 ## File status
 <!-- written by tools/handoff.py sync; you write only the Change and Verification cells -->
-Baseline: 7ed78127
+Baseline: 7ed78127; review repair planned against 42d1ca1c. New edits pending.
 
 | File | Change | State | Verification | Commit |
 | --- | --- | --- | --- | --- |
