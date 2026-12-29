@@ -185,6 +185,46 @@
         Saving needs a hub login.</div>
     </details>
 
+    <details class="disclosure themeMake" id="fallbackBox">
+      <summary>Unavailable / 404 screen</summary>
+      <div class="mini">Shown when a page is missing (404) or an app cannot be opened right now.</div>
+      <div class="tbGrid">
+        <div class="tbForm">
+          <label class="tbField">
+            <span>Message (<span id="fbCount">0</span>/2000)</span>
+            <textarea id="fbText" rows="3" maxlength="2000" style="width:100%"></textarea>
+          </label>
+          <div class="fbGrid">
+            <label class="fbField">Text color <input id="fbColor" type="color" value="#ffffff"></label>
+            <label class="fbField">Background color <input id="fbBg" type="color" value="#111827"></label>
+            <label class="tbUse"><input id="fbBgTrans" type="checkbox"> Transparent background</label>
+            <label class="tbUse"><input id="fbBorderOn" type="checkbox"> Border</label>
+            <label class="fbField" id="fbBorderWrap" hidden>Border color <input id="fbBorder" type="color" value="#ffffff"></label>
+            <label class="tbUse"><input id="fbOutlineOn" type="checkbox"> Text outline</label>
+            <label class="fbField" id="fbOutlineWrap" hidden>Outline color <input id="fbOutline" type="color" value="#000000"></label>
+            <label class="tbUse"><input id="fbScroll" type="checkbox"> Scroll text</label>
+          </div>
+          <div class="fbSliders">
+            <label class="fbField"><span>Text size (<span id="fbSizeVal">28</span> px)</span>
+              <input id="fbSize" type="range" min="12" max="64" value="28">
+            </label>
+            <label class="fbField"><span>Box width (<span id="fbWidthVal">Auto</span>)</span>
+              <input id="fbWidth" type="range" min="0" max="100" step="5" value="0">
+            </label>
+          </div>
+        </div>
+        <div class="fbPrevStage" id="fbPrevStage" aria-label="Fallback screen preview">
+          <div class="fbPrevBox" id="fbPrevBox"></div>
+        </div>
+      </div>
+      <div class="row" style="margin-top:var(--sp-3)">
+        <button class="primary" id="fbSave" type="button">Save screen</button>
+        <button class="secondary" id="fbReset" type="button">Reset default</button>
+        <a class="tab tab-link" href="/fallback" target="_blank" rel="noopener">Open preview ↗</a>
+        <span class="mini" id="fbSay" role="status" aria-live="polite"></span>
+      </div>
+    </details>
+
     <h2 style="margin-top:var(--sp-6)">🔧 How much to show</h2>
     <div class="mini">The Show technical details switch at the top of the
       page: addresses, cable ports and signal strengths — what you need

@@ -127,6 +127,7 @@ import children                                            # noqa: E402
 import extensions                                          # noqa: E402
 import web_apps                                            # noqa: E402
 import hub_auth                                            # noqa: E402
+import hub_fallback                                        # noqa: E402
 import hub_https                                           # noqa: E402
 import hub_pair                                            # noqa: E402
 import hub_questions                                       # noqa: E402
@@ -145,6 +146,17 @@ import stream_audio                                        # noqa: E402
 route_latency.LAT = route_latency.Latency(asset("config", "route_latency.json"))
 
 HUB_WEB = asset("main_python", "web")
+_FALLBACK = None
+
+
+def fallback():
+    global _FALLBACK
+    if _FALLBACK is None:
+        _FALLBACK = hub_fallback.HubFallback(
+            asset("config", "hub_fallback.default.json"),
+            DATA / ".local" / "hub_fallback.json",
+        )
+    return _FALLBACK
 # A23-1 comparison versions (brief: docs/a23_brief.md). Additive mounts
 # only - the incumbent pages at / are untouched until the user picks a
 # winner, and both folders may be absent while the designs are built.
@@ -1808,6 +1820,29 @@ class Handler(hub_api_scheduler.SchedulerRoutes, hub_api_resources.ResourceRoute
     def send_json(self, obj, code=200):
         self.send_bytes(json.dumps(obj).encode(), code=code)
 
+    _STATIC_EXTS = {
+        ".js", ".css", ".png", ".jpg", ".jpeg", ".webp", ".svg", ".ico",
+        ".json", ".woff", ".woff2", ".mp4", ".webm", ".map", ".txt", ".pdf",
+    }
+
+    def wants_html(self, path):
+        if path.startswith("/api/"):
+            return False
+        if Path(path).suffix.lower() in self._STATIC_EXTS:
+            return False
+        accept = (self.headers.get("Accept") or "").lower()
+        return "text/html" in accept
+
+    def send_not_found(self, path, msg):
+        if self.wants_html(path):
+            self.drain()
+            return self.send_bytes(
+                fallback().render_html(404).encode("utf-8"),
+                MIME[".html"],
+                404,
+            )
+        return self.send_err(msg, 404)
+
     def send_err(self, msg, code=400):
         self.drain()          # never reject a POST without reading its body
         self.send_json({"ok": False, "error": str(msg)}, code=code)
@@ -2238,6 +2273,8 @@ class Handler(hub_api_scheduler.SchedulerRoutes, hub_api_resources.ResourceRoute
         if path in ("/", "/hub", "/admin"):     # /admin: the way in during show mode
             f = HUB_WEB / "hub.html"
             return self.send_bytes(f.read_bytes(), MIME[".html"])
+        if path in ("/fallback", "/unavailable"):
+            return self.send_bytes(fallback().render_html(404).encode("utf-8"), MIME[".html"])
         # Registered web apps. An app is a folder with an app.json (see
         # code/apps/), so a NEW tool is served and listed without touching this
         # file at all. Studio and the help page declare their historic URLs and
@@ -2249,7 +2286,7 @@ class Handler(hub_api_scheduler.SchedulerRoutes, hub_api_resources.ResourceRoute
             app_id, _, rel = rest.partition("/")
             app = app_by_id(app_id)
             if not app:
-                return self.send_err("no such app: " + app_id, 404)
+                return self.send_not_found(path, "no such app: " + app_id)
             if "/" not in rest:         # typed without the last slash: its own files would be asked one folder up
                 return self.send_redirect("/app/%s/%s" % (app_id, "?" + url.query if url.query else ""))
             base = Path(app["dir"]).resolve()
@@ -2257,7 +2294,7 @@ class Handler(hub_api_scheduler.SchedulerRoutes, hub_api_resources.ResourceRoute
             if base not in f.parents and f != base:
                 return self.send_err("forbidden", 403)
             if not f.is_file():
-                return self.send_err("not found: " + path, 404)
+                return self.send_not_found(path, "not found: " + path)
             f = hub_legacy.pick(f, self.headers.get("User-Agent"))
             return self.send_bytes(f.read_bytes(),
                                    MIME.get(f.suffix.lower(), "application/octet-stream"))
@@ -2466,7 +2503,7 @@ class Handler(hub_api_scheduler.SchedulerRoutes, hub_api_resources.ResourceRoute
             if not any((root / "docs").resolve() in f.parents for root in _ROOTS):
                 return self.send_err("forbidden", 403)
         if not f.is_file():
-            return self.send_err("not found: " + path, 404)
+            return self.send_not_found(path, "not found: " + path)
         f = hub_legacy.pick(f, self.headers.get("User-Agent"))
         self.send_bytes(f.read_bytes(), MIME.get(f.suffix.lower(), "application/octet-stream"))
 
@@ -2524,7 +2561,7 @@ class Handler(hub_api_scheduler.SchedulerRoutes, hub_api_resources.ResourceRoute
         if base not in f.parents or ".git" in f.relative_to(base).parts:
             return self.send_err("forbidden", 403)
         if not f.is_file():
-            return self.send_err("not found: " + path, 404)
+            return self.send_not_found(path, "not found: " + path)
         data = f.read_bytes()
         if f.suffix.lower() in (".html", ".htm"):
             data = play_proxy.inject(data, pid, play)

@@ -252,4 +252,16 @@ body:not(.adv) .mod.tool-tile.tech{display:none}
 .tbChecks li.ok .tbMark{color:var(--ok)}
 .tbChecks li.bad{color:var(--err);font-weight:600}
 .tbUse{display:flex;gap:var(--sp-1);align-items:center}
+.fbGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(150px,100%),1fr));gap:var(--sp-2);margin-bottom:var(--sp-3)}
+.fbSliders{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(170px,100%),1fr));gap:var(--sp-2)}
+.fbField{display:flex;flex-direction:column;gap:4px;font-size:13px;font-weight:600;min-width:0}
+.fbPrevStage{display:flex;align-items:center;justify-content:center;min-height:180px;padding:var(--sp-4);
+             border:1px solid var(--line);border-radius:var(--r-md);overflow:hidden;text-align:center}
+.fbPrevBox{max-width:100%;padding:12px 18px;border-radius:12px;font-weight:700;line-height:1.35;overflow:hidden}
+.fbMsg{margin:0;white-space:pre-line;overflow-wrap:anywhere}
+.fbMarquee{width:100%;overflow:hidden}
+.fbTrack{display:inline-flex;align-items:center;width:max-content;white-space:nowrap;animation:fbScroll 14s linear infinite}
+.fbItem{padding-right:3em}
+@keyframes fbScroll{from{transform:translate3d(0,0,0)}to{transform:translate3d(-50%,0,0)}}
+@media (prefers-reduced-motion:reduce){.fbTrack{animation:none;white-space:pre-line;width:auto}.fbDup{display:none}}
 @media (pointer:coarse){.tbMoreBox>summary{min-height:44px}}

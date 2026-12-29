@@ -1300,11 +1300,19 @@
     "probe anyway": "仍然检测",
     "no modules found on {} — are they powered and on the same WiFi? (⟳ Rescan)": "在 {} 上未找到模块。模块是否已通电并连接到同一 WiFi？（⟳ 重新扫描）",
     "the face helper is not running on this PC, so the rules cannot be read or saved. Press Start following Reconize.": "此电脑上的人脸助手未运行，因此无法读取或保存规则。请按“开始跟随 Reconize”。",
-  "module number": "模块编号",
-  "+ USB direct (only this tab can use it)": "+ USB 直连（仅此标签页可用）",
-  "⚠ Check for collisions": "⚠ 检查碰撞",
-  "front (left/right + up/down)": "正面（左右 + 上下）",
-  "side (forward + up/down)": "侧面（前后 + 上下）",
-  "top (left/right + forward)": "顶部（左右 + 前后）"
-  }
+    "module number": "模块编号",
+    "+ USB direct (only this tab can use it)": "+ USB 直连（仅此标签页可用）",
+    "⚠ Check for collisions": "⚠ 检查碰撞",
+    "front (left/right + up/down)": "正面（左右 + 上下）",
+    "side (forward + up/down)": "侧面（前后 + 上下）",
+    "top (left/right + forward)": "顶部（左右 + 前后）"
+  },
+  "Unavailable / 404 screen": "不可用 / 404 提示页",
+  "Shown when a page is missing (404) or an app cannot be opened right now.": "找不到页面 (404) 或应用暂不可用时显示。",
+  "Transparent background": "透明背景",
+  "Text outline": "文字描边",
+  "Scroll text": "滚动文字",
+  "Save screen": "保存提示页",
+  "Reset default": "恢复默认",
+  "Open preview ↗": "打开预览 ↗"
 }

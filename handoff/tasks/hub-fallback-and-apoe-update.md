@@ -2,6 +2,7 @@
 
 <!-- header lines are written by the program (new / claim / renew / sync); add no other line or field here -->
 Owner: gemini
+Tier: hard
 ETA: 2026-12-28 22:00
 Left: Add Photobooth-APOE stop+afterUpdate in partners.json, customizable 404/unavailable page + Hub Settings card, QC, browser check, PR & merge
 ETA-why: User requested fixing Photobooth-APOE Hub update/restart and adding customizable 404/unavailable page
@@ -58,3 +59,6 @@ Baseline: `7ed78127`
 
 ## Blocked
 - <what it waits on: robot, user account, a person, a decision; or "nothing">
+
+## Tried
+- Tried 2026-12-29 12:25:42 gemini (normal): a code change - failed: still red: check_hub_fallback
