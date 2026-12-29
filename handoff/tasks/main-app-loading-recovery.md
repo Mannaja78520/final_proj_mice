@@ -5,17 +5,17 @@ Owner: claude
 ETA: 2026-12-30 02:30
 Left: independent review of the draft, ready, merge, check on origin/main
 ETA-why: review and CI took about 40 min in the last round
-Queue-reason: review_fix
+Queue-reason: repair_pr
 Priority: urgent
 Queue: auto
 Tier: hard
 Kind: project
-Conversation: auto-20261229235102
-Lease-until: 2026-12-30 01:05 +0700
+Conversation: auto-20261230002624
+Lease-until: 2026-12-30 01:11 +0700
 Status: doing
 Waiting-for:
 After:
-Updated: 2026-12-30 00:23 +0700
+Updated: 2026-12-30 00:26 +0700
 Branch: claude/main-app-loading-recovery
 Last commit: 4b19fd13
 Plan: main-app-loading-recovery
