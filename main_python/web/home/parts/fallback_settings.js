@@ -1,6 +1,7 @@
 /* Hub Settings: customizable 404 / app-unavailable screen editor and live preview. */
 (function () {
   var loaded = false;
+  var dirty = false;
   var state = {
     text: '',
     color: '#ffffff',
@@ -77,6 +78,7 @@
   }
 
   function readForm() {
+    dirty = true;
     var w = parseInt(el('fbWidth').value, 10) || 0;
     state = {
       text: el('fbText').value,
@@ -99,7 +101,7 @@
 
   function loadFallback() {
     fetch('/api/fallback').then(function (r) { return r.json(); }).then(function (d) {
-      if (d && d.ok && d.fallback) {
+      if (!dirty && d && d.ok && d.fallback) {
         state = d.fallback;
         syncForm();
       }
@@ -127,6 +129,7 @@
         body: JSON.stringify(state)
       }).then(function (r) { return r.json(); }).then(function (d) {
         if (d && d.ok && d.fallback) {
+          dirty = false;
           state = d.fallback;
           syncForm();
           say.textContent = 'Saved.';
@@ -141,6 +144,7 @@
         .then(function (r) { return r.json(); })
         .then(function (d) {
           if (d && d.ok && d.fallback) {
+            dirty = false;
             state = d.fallback;
             syncForm();
             say.textContent = 'Reset to default.';
@@ -149,7 +153,6 @@
           }
         }).catch(function () { say.textContent = 'Could not reset.'; });
     });
-    loadFallback();
   }
 
   if (typeof onTab === 'function') {

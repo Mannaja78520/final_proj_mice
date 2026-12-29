@@ -1820,15 +1820,11 @@ class Handler(hub_api_scheduler.SchedulerRoutes, hub_api_resources.ResourceRoute
     def send_json(self, obj, code=200):
         self.send_bytes(json.dumps(obj).encode(), code=code)
 
-    _STATIC_EXTS = {
-        ".js", ".css", ".png", ".jpg", ".jpeg", ".gif", ".webp", ".svg", ".ico",
-        ".json", ".woff", ".woff2", ".mp4", ".webm", ".map", ".txt", ".pdf",
-    }
-
     def wants_html(self, path):
         if path.startswith("/api/"):
             return False
-        if Path(path).suffix.lower() in self._STATIC_EXTS:
+        ext = Path(path).suffix.lower()
+        if ext and ext not in (".html", ".htm") and (ext in MIME or ext in (".map", ".txt", ".pdf", ".bmp", ".stl", ".yaml", ".yml")):
             return False
         accept = (self.headers.get("Accept") or "").lower()
         return "text/html" in accept
@@ -2476,7 +2472,7 @@ class Handler(hub_api_scheduler.SchedulerRoutes, hub_api_resources.ResourceRoute
             base = GEMINI_WEB if path.startswith("/g") else OX_WEB
             idx = base / "hub.html"
             if not idx.is_file():
-                return self.send_err("not built yet: %s" % base.name, 404)
+                return self.send_not_found(path, "not built yet: %s" % base.name)
             return self.send_bytes(idx.read_bytes(), MIME[".html"])
         if path.startswith("/g/"):
             base, rel = GEMINI_WEB, path[len("/g/"):]

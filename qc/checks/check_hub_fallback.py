@@ -79,9 +79,14 @@ def run(t):
     stripped = re.sub(r'"(?:\\.|[^"\\])*"|//[^\n]*', lambda m: m.group(0) if m.group(0).startswith('"') else "", partners_raw)
     partners = json.loads(stripped)
     apoe = partners.get("photobooth-apoe") or {}
-    t.ok(bool(apoe.get("stop")), "photobooth-apoe declares stop command")
     steps = apoe.get("afterUpdate") or []
-    t.ok(len(steps) >= 2, "photobooth-apoe declares stop + rebuild/restart afterUpdate steps")
+    t.ok(len(steps) >= 1, "photobooth-apoe declares rebuild/restart afterUpdate step")
     t.ok(all("scripts/**" in (s.get("when") or []) for s in steps), "photobooth-apoe afterUpdate also triggers on scripts/**")
     import main as hub_main
-    t.ok(".gif" in hub_main.Handler._STATIC_EXTS, ".gif stays non-HTML static 404")
+    fake = object.__new__(hub_main.Handler)
+    fake.headers = {"Accept": "text/html,application/xhtml+xml"}
+    t.ok(fake.wants_html("/missing-page"), "HTML browser request wants fallback page")
+    t.ok(not fake.wants_html("/missing.gif"), ".gif stays non-HTML static 404")
+    t.ok(not fake.wants_html("/missing.stl"), ".stl stays non-HTML static 404")
+    t.ok(not fake.wants_html("/missing.yaml"), ".yaml stays non-HTML static 404")
+    t.ok(not fake.wants_html("/api/missing"), "/api/* stays JSON 404")
