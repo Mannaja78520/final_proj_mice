@@ -31,7 +31,7 @@ User 2026-12-26 (project chat): Codex quota came back before the announced time;
 
 ## Doing now
 
-- 2026-12-29 17:47 +0700, managed Codex `auto-20261229165857`: `check` returned `CONTINUE` after the stopped verifier's detached lease expired. Changed QC passed for `5edc88fa`. Checkpoint the result and exit so AI Watch can review #744. The eight generated web edits are preserved in the previous detached verifier and are outside task ownership. Skills: mice-debugging, mice-contract-check, mice-verification and token-thrift.
+- 2026-12-29 20:15 +0700, claude: fixed the 18:01 gemini review finding in `tools/limitwatch/pinger.py` with a regression in `qc/checks/check_auto_dispatch.py`. Run changed QC with Windows temp, push, keep PR #744 draft for AI Watch review. Skills: token-thrift.
 
 ## Plan and ownership
 1. state["limited"] and state["availability"] are cleared when a reading taken after the mark shows every window above min_left_percent. An old reading must not clear it.
@@ -143,6 +143,7 @@ Resolution (Codex, 2026-12-29): integrated origin/main at 7ed78127. Its heavy-sl
 
 ## Tried
 - Tried 2026-12-29 16:32:06 codex:ai-watch (hard): Run changed QC with the managed worker temporary directory - failed: Fake launch timed out and token-budget checks lost progress: Python resolved TMPDIR to the excluded .local/ai-scratch directory
+- Tried 2026-12-29 20:11 claude (architect): intentional sabotage of the review fix. QC recorded the expected red auto_dispatch run; it is not a failed approach.
 
 ## Review findings
 By gemini, 2026-12-29 18:01 +0700. Fix each one, or write here why it is wrong.
@@ -150,3 +151,11 @@ By gemini, 2026-12-29 18:01 +0700. Fix each one, or write here why it is wrong.
 - [tools/limitwatch/pinger.py:123-131](file:///E:/final_proj/MICE/mice_system/.staging/quota-early-reset/tools/limitwatch/pinger.py#L123-L131) + [tools/limitwatch/pinger.py:191-193](file:///E:/final_proj/MICE/mice_system/.staging/quota-early-reset/tools/limitwatch/pinger.py#L191-L193) + [tools/limitwatch/pinger.py:319-330](file:///E:/final_proj/MICE/mice_system/.staging/quota-early-reset/tools/limitwatch/pinger.py#L319-L330): `_unclear()` marks an agent `"unavailable"` from low quota without calling `mark_limit()`, so when a later fallback ping times out during a Codex RPC outage (or any provider outage), `_unclear()` overwrites `availability[agent]` to `"unknown"` with `last_ping = now` while `state["limited"]` has no future entry — this flips `has_limit()` to `False` (disabling future `reconcile_quota()`/`read_live()` early recovery and letting `watcher.has_active_work()` auto-stop) and mutates `_blocked_at()`/`limit_snapshot()`, causing `adopt_recovery()` to reject a valid `send` recovery receipt and `completion._check_running()` to stop the newly launched worker on the stale `0%` rollout; fix by calling `mark_limit(self.state, agent_id, until, now)` when `_unclear()` returns `"unavailable"` (keeping predicted holds intact), using the active non-`NOT_FOUND` `unavailable_until` as the fallback deadline in `limit_snapshot()`, preserving any existing availability-only `"unavailable"` `(unavailable_until, last_ping)` into `mark_limit()` before `_unclear()` returns `"unknown"` while `already_limited` is true, and adding a regression case for an `_unclear()`-created limit in [qc/checks/check_auto_dispatch.py](file:///E:/final_proj/MICE/mice_system/.staging/quota-early-reset/qc/checks/check_auto_dispatch.py).
 
 VERDICT: CHANGES
+
+Resolution (claude, 2026-12-29 20:15 +0700): accepted, fixed.
+- `_unclear()` saves a low-quota denial with `mark_limit()` and the latest active deadline. Under a predicted hold it only updates `limit_observed_at`, so forecast windows stay intact.
+- When `_unclear()` returns `unknown` while a denial exists only in `availability` (older state file), the denial moves to the mark with its own `_blocked_at()` time first. `has_limit()`, `_blocked_at()` and the receipt snapshot stay unchanged.
+- `limit_snapshot()` takes the latest of the mark deadline and a non-`NOT_FOUND` availability deadline, through the new `_deadlines()` helper. Sender and watcher use the same code, so receipts still match.
+- Regression in `check_auto_dispatch.py`, two origins (unclear ping, availability-only state): timed-out ping during the RPC outage, then receipt adoption. Unpatched: 74 passed, 6 failed, one attempted stop of the sent worker. Patched: 81 passed. Sabotage of each half fails its own assertions (1 and 3 failures). Restored: 81 passed.
+- Not covered: a send receipt written by the older code before this deploy differs only when the availability deadline is later than the mark or the mark is missing. Such a receipt is rejected once, which is the behaviour before this fix. Not tested.
+

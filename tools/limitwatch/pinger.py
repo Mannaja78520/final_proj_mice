@@ -192,9 +192,16 @@ class AgentPinger:
             self.state.get("limit_started_at", {}).pop(marked, None)
             self.state.get("limit_predictions", {}).pop(marked, None)
 
+    def _deadlines(self, agent_id):
+        """Every saved deadline of this limit: the mark, and a denial kept only in availability."""
+        rec = self.state["availability"].get(agent_id, {})
+        denied = rec.get("unavailable_until") if rec.get("status") == "unavailable" and rec.get("reason") != NOT_FOUND else None
+        return [t for t in (_t(self.state["limited"].get(agent_id)), _t(denied)) if t]
+
     def limit_snapshot(self, agent_id):
         marked = self._blocked_at(agent_id)
-        return [self.state["limited"].get(agent_id), marked and _iso(marked), agent_id in self.state.get("limit_predictions", {})]
+        deadline = max(self._deadlines(agent_id), default=None)
+        return [_iso(deadline), marked and _iso(marked), agent_id in self.state.get("limit_predictions", {})]
 
     def adopt_recovery(self, agent_id, proof):
         """Return whether the sender's proof still matches the watcher's limit."""
@@ -318,24 +325,35 @@ class AgentPinger:
         """No clear answer. The real quota decides; without one the state is unknown, never "limited"."""
         reason = output.strip()[:160]
         quota = self._quota(agent_id, now)
+        already_limited = self.has_limit(agent_id, now)
+        retry = now + dt.timedelta(minutes=self.registry.unknown_retry_minutes)
         if quota is not None and quota.status == "ok":
             least = float(self.registry.min_left_percent)
             low = [b for b in quota.active_buckets(now) if b.left_percent < least]
             age = (now - quota.observed_at).total_seconds() if quota.observed_at else None
             limit = float(self.registry.cfg.get("quota_parallel", {}).get("max_age_minutes", 30)) * 60
             fresh = age is not None and 0 <= age <= limit
-            already_limited = self.has_limit(agent_id, now)
             # Keep the original reset for an initial low reading, but require live
             # evidence to strengthen an existing limit and invalidate older receipts.
             if low and (not already_limited or (quota.live and quota.observed_at == now)):
                 resets = [b.reset_at for b in low if b.reset_at]
-                until = max(resets) if resets else now + dt.timedelta(minutes=self.registry.unknown_retry_minutes)
+                until = max([t for t in self._deadlines(agent_id) if t > now] + [max(resets) if resets else retry])
+                if self._predicted_hold(agent_id, now):
+                    self.state["limit_observed_at"][agent_id] = _iso(now)  # keep the forecast windows
+                else:
+                    mark_limit(self.state, agent_id, until, now)  # an unclear ping must not lift this denial later
                 return {"status": "unavailable", "unavailable_until": _iso(until), "last_ping": _iso(now),
                         "reason": "quota %d%% left" % round(min(b.left_percent for b in low))}
             if output == TIMED_OUT and not already_limited and quota.active_buckets(now) and fresh:
                 return {"status": "available", "unavailable_until": None, "last_ping": _iso(now), "last_ok": _iso(now),
                         "reason": "slow ping, quota %d%% left" % round(quota.min_left_percent(now))}
         old = self.state["availability"].get(agent_id, {})
+        marked = _t(self.state["limited"].get(agent_id))
+        if already_limited and not (marked and marked > now):
+            # An older state file kept this denial only in availability. Move it to the mark
+            # with its own time, so "unknown" neither lifts it nor invalidates a receipt.
+            mark_limit(self.state, agent_id, max([t for t in self._deadlines(agent_id) if t > now], default=retry),
+                       self._blocked_at(agent_id) or now)
         tries = int(old.get("tries", 0)) + 1 if old.get("status") == "unknown" else 1
         return {"status": "unknown", "unavailable_until": None, "last_ping": _iso(now), "tries": tries, "reason": reason}
 

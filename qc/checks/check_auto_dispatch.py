@@ -304,6 +304,57 @@ def run(t, _machine_slot):
         t.eq(state["auto_jobs"]["sent"]["pid"], sent.pid, "the watcher tracks the launched worker")
         t.ok("codex" not in state["limited"], "the accepted receipt clears the quota limit")
 
+    # Review 2026-12-29: a denial written by _unclear() (low quota, ping without answer) must
+    # survive a later timed-out ping during an RPC outage, also in a state file that kept it
+    # only in availability. Otherwise the limit turns into "unknown" and the receipt is lost.
+    for origin in ("unclear ping", "availability-only state"):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            first = now - dt.timedelta(seconds=reg.unavailable_recheck + 1)
+            rollout = root / ".codex" / "sessions" / "rollout-low.jsonl"
+            rollout.parent.mkdir(parents=True)
+            rollout.write_text(json.dumps({"timestamp": (first - dt.timedelta(minutes=1)).isoformat(),
+                                           "payload": {"rate_limits": {
+                "primary": {"used_percent": 100, "resets_at": far.timestamp()},
+                "secondary": {"used_percent": 10},
+            }}}) + "\n", encoding="utf-8")
+            state = {"limited": {}}
+            reader = QuotaReader(reg, home=root, run_fn=lambda *_: (1, "", "fixture"),
+                                 rpc_fn=lambda *_: None, watch_state=state)
+            pinger = AgentPinger(reg, ResetClock({}), root, state, quota_fn=reader.read)
+            if origin == "unclear ping":
+                with patch.object(pinger, "_run", return_value=(-1, TIMED_OUT)):
+                    denied = pinger.ping("codex", first)
+                t.eq(denied["status"], "unavailable", "a low reading behind an unanswered ping denies Codex")
+                t.eq(state["limited"].get("codex"), denied["unavailable_until"],
+                     "the denial is saved as a limit mark that board, send and AI Watch all read")
+            else:
+                state["availability"] = {"codex": {"status": "unavailable", "unavailable_until": far.isoformat(),
+                                                   "last_ping": first.isoformat(), "reason": "quota 0% left"}}
+            sender = AgentPinger(reg, ResetClock({}), root, json.loads(json.dumps(state)))
+            snapshot = sender.limit_snapshot("codex")
+            refilled = AgentQuota("codex", "ok", [QuotaBucket("5h", 80), QuotaBucket("week", 90)],
+                                  observed_at=now, live=True)
+            t.ok(sender.reconcile_quota("codex", refilled, now), origin + ": send sees early Codex recovery")
+            sent = Proc()
+            disp = LeaseDispatcher(reg, pinger, root, state, popen_fn=popen, git_fn=git, quota_reader=reader,
+                                   pid_alive_fn=lambda pid, sent=sent: pid == sent.pid)
+            disp.completion.hand_in({"task": "sent", "agent": "codex", "pid": sent.pid, "cwd": str(root),
+                                     "branch": "codex/sent", "tier": "simple", "log": str(root / "sent.log"),
+                                     "quota_recovery": [snapshot, sender.state["availability"]["codex"]]})
+            tick = now + dt.timedelta(seconds=1)
+            with patch.object(pinger, "_run", return_value=(-1, TIMED_OUT)):
+                result = pinger.tick(tick)["codex"]
+            t.eq(result["status"], "unknown", origin + ": a timed-out ping during the outage proves nothing")
+            t.ok(pinger.has_limit("codex", tick), origin + ": the unanswered ping keeps the quota limit",
+                 repr((state["limited"], state["availability"]["codex"])))
+            t.eq(pinger.limit_snapshot("codex"), snapshot, origin + ": the unanswered ping keeps the receipt valid")
+            with patch.object(disp.completion.procs, "stop", return_value=False) as stop:
+                disp.auto_dispatch(tick)
+                t.eq(stop.call_count, 0, origin + ": receipt adoption keeps the sent Codex worker alive")
+            t.eq(state["auto_jobs"]["sent"]["pid"], sent.pid, origin + ": the watcher tracks the sent worker")
+            t.ok("codex" not in state["limited"], origin + ": the accepted receipt clears the quota limit")
+
     with tempfile.TemporaryDirectory() as tmp:
         root = Path(tmp)
         tasks = root / "handoff" / "tasks"
