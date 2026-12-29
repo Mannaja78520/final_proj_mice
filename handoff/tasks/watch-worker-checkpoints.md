@@ -1,17 +1,17 @@
 # Track AI worker activity and resume from compact checkpoints
 
-Owner:
+Owner: codex
 Late: missed 2026-12-28 14:40-15:10: Previous worker left an unwired checkpoint module; Claude weekly quota is exhausted (was left: Codex advisor challenge, 3-provider safe activity + read-loop/test classifier + evidence-led resume, FaceReg replay + low-budget live trials, QC + draft PR)
 ETA: unknown
 Left: AI Watch ReviewGate independent approval, GitHub quick-qc + full-qc merge of PR 763, and post-merge watcher verification
 ETA-why: Merge conflict, brief fix, sabotage proof, and changed QC (2,592/0) are complete; independent AI review and GitHub 8-shard full-qc run asynchronously
 Last commit: c9215de4
-Queue-reason: waiting for Gemini trial capacity
+Queue-reason: wake
 Priority: urgent
-Updated: 2026-12-29 22:05 +0700
+Updated: 2026-12-29 22:12 +0700
 Queue: auto
-Conversation: auto-20261229211022
-Lease-until:
+Conversation: auto-20261229221236
+Lease-until: 2026-12-29 22:57 +0700
 Status: doing
 Waiting-for:
 Branch: claude/watch-worker-checkpoints
