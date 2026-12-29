@@ -763,6 +763,7 @@
    "what": "",
    "params": [
     "id",
+    "try",
     "view"
    ],
    "file": "hub_api_apps.py"

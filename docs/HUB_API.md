@@ -118,7 +118,7 @@ A `-` in the table means the code has no comment for that URL yet.
 | GET | `/api/partners/enter` | - | id, to | hub_api_apps.py |
 | GET | `/api/partners/go` | - | t | hub_api_apps.py |
 | GET | `/api/partners/health` | - | id | hub_api_apps.py |
-| GET | `/api/partners/start` | - | id, view | hub_api_apps.py |
+| GET | `/api/partners/start` | - | id, try, view | hub_api_apps.py |
 | GET | `/api/partners/version` | - | id | hub_api_apps.py |
 | GET | `/api/peers` | - | app, cap | hub_api_peers.py |
 | GET | `/api/pinout` | - | dev | main.py |
