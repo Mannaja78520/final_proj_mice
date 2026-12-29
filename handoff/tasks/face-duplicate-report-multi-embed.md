@@ -15,7 +15,7 @@ Branch: claude/face-duplicate-report-multi-embed
 Last commit: 115b9b49
 Plan: FACE-DUPLICATE
 Kind: project
-Tier: hard
+Tier: architect
 Queue: auto
 
 ## Goal
@@ -141,6 +141,7 @@ Baseline: Face_Regonize `2051d12`. Source PR [#18](https://github.com/ChocolateO
 - Tried 2026-12-28 14:09:33 codex (hard): Gemini read-only plan challenge with scoped files - failed: Headless agy denied its read_file tool before producing a review. Retry with a self-contained brief through Codex.
 - Tried 2026-12-28 14:31:46 codex (architect): First focused fake Google Sheet retry QC - failed: 127 passed, 2 failed: new handler used waitLock which the existing adapter does not provide. Reused the established tryLock busy protocol and reran changed QC.
 - Stronger 2026-12-28 14:33:58 gemini (hard): gemini answered as advisor, model gemini-4-neon-high
+- Tried 2026-12-29 11:17:17 codex (hard): a round of work by the program - failed: over its token limit and nothing changed: 3.4M of 3.0M units (start value), nothing ticked off
 
 ## Review findings
 By codex, 2026-12-29 11:15 +0700. Fix each one, or write here why it is wrong.
