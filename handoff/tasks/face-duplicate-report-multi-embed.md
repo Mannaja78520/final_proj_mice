@@ -4,13 +4,13 @@ Owner: codex
 ETA: unknown
 Left: Verify MICE #759 green CI, AI Watch review, and stacked merge after #758
 ETA-why: FaceReg #18 merged (5cf1f3df); MICE #759 awaits green CI, AI Watch independent review, and prerequisite MICE #758 merge
-Queue-reason: review_fix
+Queue-reason: escalate
 Priority: urgent
-Conversation: auto-20261229111520
-Lease-until: 2026-12-29 12:00 +0700
+Conversation: auto-20261229111717
+Lease-until: 2026-12-29 12:02 +0700
 Status: doing
 Waiting-for:
-Updated: 2026-12-29 11:15 +0700
+Updated: 2026-12-29 11:17 +0700
 Branch: claude/face-duplicate-report-multi-embed
 Last commit: 115b9b49
 Plan: FACE-DUPLICATE
