@@ -3,15 +3,15 @@
 Owner: codex
 Late: missed 2026-12-28 14:40-15:10: Previous worker left an unwired checkpoint module; Claude weekly quota is exhausted (was left: Codex advisor challenge, 3-provider safe activity + read-loop/test classifier + evidence-led resume, FaceReg replay + low-budget live trials, QC + draft PR)
 ETA: unknown
-Left: GitHub CI, fresh independent review, squash merge, and verification of the running watcher
-ETA-why: ReviewGate waits for this managed writer to exit; merge and safe restart times are unknown
-Last commit: ca716390
+Left: Resolve Gemini round 2, changed-file QC, fresh CI/review, squash merge, and running watcher verification
+ETA-why: Prior changed-file QC took 495.7s. Fresh review, merge, and a safe watcher restart have unknown timing.
+Last commit: 8d769507
 Queue-reason: review_fix
 Priority: urgent
-Updated: 2026-12-29 23:20 +0700
+Updated: 2026-12-29 23:27 +0700
 Queue: auto
 Conversation: auto-20261229232055
-Lease-until: 2026-12-30 00:05 +0700
+Lease-until: 2026-12-30 00:12 +0700
 Status: doing
 Waiting-for:
 Branch: claude/watch-worker-checkpoints
@@ -23,12 +23,17 @@ Tier: architect
 Make AI Watch show what Gemini, Codex and Claude workers are doing and prevent retries from spending tokens on the same investigation. Prove the token savings before delivery.
 
 ## Requirements and decisions
+- User dispatch 2026-12-29 23:20 +0700: address each round-2 finding, preserve earlier evidence, and leave PR #763 a draft with `auto-merge` for AI Watch to review and advance.
 - User chat 2026-12-28: detect what Gemini is doing, resume from checkpoints after stalls without rereading files repeatedly, cover Codex and Claude too, and measure actual token savings.
 - Scope is this failure mode only. Coordinate overlapping files with stall-cases and PR 744, keep other live workers and provider switches unchanged, and use fresh origin/main and one task worktree.
 - Report safe telemetry only: observable activity type, elapsed time and counts. Never persist private reasoning, prompts, tool arguments or secrets in telemetry or public records. Keep activity, progress and quota separate. Read-only loops must still stop; meaningful long-running tests must not be killed just for quiet output.
 - Treat shared task evidence and the verified branch/checkpoint SHA as authoritative, including when provider changes. Profile current provider resume behavior before choosing native same-session resume versus a fresh bounded prompt. Make retries consume previous findings and require a different next action. Do not introduce an unbounded resume loop.
 
 ## Doing now
+2026-12-29 23:27 +0700, managed Codex at `8d769507`. Gemini round 2 found five current gaps. Acceptance: one-shot test grace and read-loop stop, owner-checked lifecycle writes for legacy jobs, clean non-append attempts, queued send wakeup, and resume brief redaction. Prove each against the reviewed code, then run changed-file QC and push PR #763 as a labeled draft for AI Watch's next review. Keep the fixes together because they share the launch/stop/resume contract.
+
+Files for this round: `tools/limitwatch/one_shot.py`, `tools/limitwatch/completion.py`, `tools/limitwatch/lease_dispatch.py`, `tools/limitwatch/watcher.py`, `tools/limitwatch/activity.py`, `qc/checks/check_worker_checkpoints.py`, and the existing worker-checkpoints changelog entry/generated changelog. Reuse the disposable Watcher/Git replay, avoiding live queue, provider, and main checkout changes.
+
 2026-12-29 22:19 +0700, managed Codex continuation at `4a3df8c8`. Independent Codex review returned `CHANGES`: retain the original owned attempt during a queued send, keep stderr text out of persisted state, use a canonical launch log, checkpoint quota exits before following an open PR, and retain Codex test grace through a yielded command. GitHub quick QC passed in 43s. Full QC failed on Linux shard 3 (2,229 passed, one failure) because `check_machine_paths` matched the inline regex flag in `activity.py:38–39` as a drive prefix. The other shards and Windows passed.
 
 Review repair plan: preserve the active job and its dirty snapshot, keep raw error comparisons process-local, share one log path with `handoff.py send`, save a limited exit before PR tracking, and correlate yielded test waits with the original deadline. Reproduce each boundary in `qc/checks/check_ai_completion.py`, `qc/checks/check_worker_checkpoints.py`, and the linked-worktree send fixture in `qc/checks/check_ai_failover.py`. Verify the machine-path check with the scoped regex flag and escape split across adjacent literals. Keep the draft and its label for a new AI Watch review and CI.
@@ -62,6 +67,7 @@ Baseline: 66369893
 | `docs/systems/agents.md` | Regenerate the agents system header | modified | systems build and check_systems | fbed7be8 |
 | `docs/systems/ai-watch.md` | Regenerate the AI Watch system header | modified | systems build and check_systems | fbed7be8 |
 | `docs/systems/qc.md` | Register the worker checkpoint check in the generated index | modified | systems build and check_systems | fbed7be8 |
+| `promt.md` | - | modified | not run | uncommitted |
 | `qc/checks/check_ai_completion.py` | Isolate fixture capacity and replay tracked send, private errors, and PR quota exits | modified | focused 81/0; repaired changed-file QC | 8dca5f02 |
 | `qc/checks/check_ai_dispatch.py` | Isolate the fake CLI from the parent worktree's live lease | modified | 50 focused assertions and changed-file QC | 4d347b0d |
 | `qc/checks/check_ai_failover.py` | Exercise canonical Codex logging with capacity isolated in the sending worktree | modified | repaired changed-file QC | f5c0a4da |
