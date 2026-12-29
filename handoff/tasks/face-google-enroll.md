@@ -3,12 +3,12 @@
 Owner: codex
 Late: missed 2026-12-28 10:24: Shard 7 failed check_plan_first on enroll_jpeg_decoder.gs; measured local changed QC is 175s and GitHub Full QC is 169s (was left: Commit reviewed browser evidence, rerun changed QC and push the draft) / missed 2026-12-28 12:55: Public Apps Script Version 4 already exists; review capacity and exact installed revision need verification (was left: Add Admin sheet config, real name, PDF rules link, 2-part PDPA, cool unique aliases, remove solo/group, verify browser + QC)
 ETA: unknown
-Left: Independent visual review, changed QC, draft approval, deployed queue and backup proof, Hub cutover
-ETA-why: Independent review and exact-revision Google/FaceReg verification time are unknown; prior changed QC took 272.2 s.
-Last commit: 0a7043f1
+Left: Rerun four affected QC gates, push draft, then independent review, exact Google and backup proof, and Hub cutover
+ETA-why: Focused, disposable FaceReg, visual and packaged checks pass. Review availability and exact Google validation timing remain unknown.
+Last commit: 5228e1c9
 Queue-reason: review_fix
 Priority: urgent
-Updated: 2026-12-29 18:20 +0700
+Updated: 2026-12-29 18:55 +0700
 Queue: auto
 Conversation: auto-20261229175852
 Lease-until: 2026-12-29 19:50 +0700
@@ -33,8 +33,8 @@ Make the Google Apps Script web app the primary FaceReg enrollment page and reta
 
 ## Doing now
 - 2026-12-29 18:02 +0700, codex:auto-20261229175852, architect: repair the six actionable findings below. Owner requires explicit biometric consent, optional configurable separate event consent, publication refusal preserved, and draft review. Limit scope to existing FaceReg APIs, form, backup, and alias worker. Test transient/lost responses, long Unicode snapshots, and anonymous browser recovery before requesting independent review.
-- Owned code and checks: `apps/faces/enroll.py`, `apps/faces/service.py`, `apps/faces/enroll_cloud.py`, `apps/faces/enroll.html`, `apps/faces/enroll_google_script.gs`, `apps/faces/enroll_backup_script.gs`, `qc/checks/check_face_enroll.py`. Plan and evidence: `docs/system_integral.html`, `docs/system_integral_state.js`, `handoff/tasks/face-google-enroll.md`, `docs/changelog/looks/face-google-enroll.json`, `docs/CHANGELOG.md`, `docs/changelog/entries/2026-12-29-face-enroll-review-recovery.md`. Update `apps/faces/README.md` and four `apps/faces/help/{en,ja,th,zh}.html` pages with their existing `docs/friend/reconize_help_package/help/` mirrors; generated/unowned worktree edits are excluded.
-- Design challenge and reply: the existing next-ID preview does not reserve an ID. Use a private durable Wi-Fi journal with a dedicated stable participant ID, avoid persisting any photo there, and recover confirmed/ambiguous FaceReg writes by exact participant ID. Publish staged alias batches atomically. A blank event label disables the extra event question. Gemini advisor evidence `wait_for_wk1y_xbn.log`. Inspect exact public and backup revisions and isolate the synthetic receipt before any Hub cutover.
+- Owned code and checks: `apps/faces/enroll.py`, `apps/faces/service.py`, `apps/faces/enroll_cloud.py`, `apps/faces/enroll.html`, `apps/faces/enroll_google_script.gs`, `apps/faces/enroll_backup_script.gs`, `qc/checks/check_face_enroll.py`. Plan and evidence: `docs/system_integral.html`, `docs/system_integral_state.js`, `handoff/tasks/face-google-enroll.md`, `docs/changelog/looks/face-google-enroll.json`, `docs/CHANGELOG.md`, `docs/changelog/entries/2026-12-29-face-enroll-review-recovery.md`. Update `apps/faces/README.md` and four `apps/faces/help/{en,ja,th,zh}.html` pages with their existing `docs/friend/reconize_help_package/help/` mirrors; unowned worktree edits are excluded.
+- Design challenge and reply: the existing next-ID preview does not reserve an ID. Use a private durable Wi-Fi journal with a dedicated stable participant ID, avoid persisting any photo there, and recover confirmed/ambiguous FaceReg writes by exact participant ID. Publish staged alias batches atomically. A blank event label disables the extra event question. Gemini advisor evidence `wait_for_wk1y_xbn.log`. Inspect exact public and backup revisions and isolate the synthetic receipt before any Hub cutover. Check `main_python/web/help/style.css` and generated `main_python/web/help.html` in 390/1280 px for all four Help locales, plus packaged smoke. Refresh `docs/systems/app-faces.md` with systems.py build.
 - Prior stage at `42d1ca1c`: isolated candidate exe was 45,542,241 B (100.3 s, `wait_for_aoz6b65o.log`), smoke 6 pages + 6 routes (26.1 s, `wait_for_ra7xh51u.log`), changed QC 2,119/2,119 (272.2 s, `wait_for_57itjtpv.log`). Full earlier findings remain in Git.
 
 ## File status
@@ -43,17 +43,17 @@ Baseline: 7ed78127
 
 | File | Change | State | Verification | Commit |
 | --- | --- | --- | --- | --- |
-| `apps/faces/README.md` | Explain consent, receipt recovery, alias rollout, and backup setup | modified | not run | uncommitted |
-| `apps/faces/enroll.html` | Separate biometric and event consent, preserve pending receipts, pass RPC arguments | modified | Edge 48 width/language cases, lost reply and reload | uncommitted |
-| `apps/faces/enroll.py` | Persist Wi-Fi publication choice and retry against the stable participant ID | modified | focused restart test | uncommitted |
-| `apps/faces/enroll_backup_script.gs` | Open configured Sheet and Drive IDs, preserve existing columns, append event choice | modified | Node V8 proof, live pending | uncommitted |
-| `apps/faces/enroll_cloud.py` | Publish complete byte-bounded alias batches and service local journal | added | focused 5,300 CJK alias test | uncommitted |
-| `apps/faces/enroll_google_script.gs` | Stage alias snapshots and validate/record event consent separately | added | focused V8 tests | uncommitted |
+| `apps/faces/README.md` | Explain consent, receipt recovery, alias rollout, and backup setup | modified | Help review and isolated setup verified, live pending | db676dd6 |
+| `apps/faces/enroll.html` | Separate biometric and event consent, preserve pending receipts, pass RPC arguments | modified | Edge 48 width/language cases, lost reply and reload | db676dd6 |
+| `apps/faces/enroll.py` | Persist Wi-Fi publication choice and retry against the stable participant ID | modified | focused restart test | db676dd6 |
+| `apps/faces/enroll_backup_script.gs` | Open configured Sheet and Drive IDs, preserve existing columns, append event choice | modified | Node V8 proof, live pending | db676dd6 |
+| `apps/faces/enroll_cloud.py` | Publish complete byte-bounded alias batches and service local journal | added | focused 5,300 CJK alias test | db676dd6 |
+| `apps/faces/enroll_google_script.gs` | Stage alias snapshots and validate/record event consent separately | added | focused V8 tests | db676dd6 |
 | `apps/faces/enroll_jpeg_decoder.gs` | Bundle jpeg-js 0.4.4 for bounded in-process decoding | added | V8 accepts valid JPEG and rejects corrupt scans | 76663392 |
-| `apps/faces/help/en.html` | Document Admin Sheet config, real name, 2-part PDPA and cool aliases | modified | Edge 390/1280 px and Help parity | uncommitted |
-| `apps/faces/help/ja.html` | Document Admin Sheet config, real name, 2-part PDPA and cool aliases | modified | Edge 390/1280 px and Help parity | uncommitted |
-| `apps/faces/help/th.html` | Document Admin Sheet config, real name, 2-part PDPA and cool aliases | modified | Edge 390/1280 px and Help parity | uncommitted |
-| `apps/faces/help/zh.html` | Document Admin Sheet config, real name, 2-part PDPA and cool aliases | modified | Edge 390/1280 px and Help parity | uncommitted |
+| `apps/faces/help/en.html` | Document Admin Sheet config, real name, 2-part PDPA and cool aliases | modified | Edge 390/1280 px and Help parity | 71e381b1 |
+| `apps/faces/help/ja.html` | Document Admin Sheet config, real name, 2-part PDPA and cool aliases | modified | Edge 390/1280 px and Help parity | 71e381b1 |
+| `apps/faces/help/th.html` | Document Admin Sheet config, real name, 2-part PDPA and cool aliases | modified | Edge 390/1280 px and Help parity | 71e381b1 |
+| `apps/faces/help/zh.html` | Document Admin Sheet config, real name, 2-part PDPA and cool aliases | modified | Edge 390/1280 px and Help parity | 71e381b1 |
 | `apps/faces/index.html` | Primary Google QR and collapsible Local Wi-Fi fallback | modified | agent-browser 390/1280 + web_look green | e876bc49 |
 | `apps/faces/lang/en.json` | English strings for Google primary QR and local fallback | modified | check_language + check_designer_first | e876bc49 |
 | `apps/faces/lang/ja.json` | Japanese strings for Google primary QR and local fallback | modified | check_language green | e876bc49 |
@@ -61,23 +61,25 @@ Baseline: 7ed78127
 | `apps/faces/lang/zh.json` | Chinese strings for Google primary QR and local fallback | modified | check_language green | e876bc49 |
 | `apps/faces/service.py` | Add `/enroll/config`, `/enroll/random`, early-403 POST drain | modified | check_face_enroll 123/123 | f33ce292 |
 | `config/faces.json` | Add default `enroll.form` admin settings | modified | check_face_enroll 123/123 | f33ce292 |
-| `docs/CHANGELOG.md` | Generated changelog with publication consent repair | modified | changelog.py build | uncommitted |
+| `docs/CHANGELOG.md` | Generated changelog with publication consent repair | modified | changelog.py build | db676dd6 |
 | `docs/HUB_API.md` | Regenerated Hub API index with `/api/faces/enroll/config` and `/random` | modified | check_api_index | 71021ac2 |
 | `docs/changelog/entries/2026-12-28-face-enroll-publication-consent.md` | Record publication consent repair | added | changelog.py build | 5430a418 |
 | `docs/changelog/entries/2026-12-28-face-google-enroll.md` | Record Admin config, real name, 2-part PDPA, cool aliases and browser proof | added | changelog.py + check_web_skills passed | f33ce292 |
-| `docs/changelog/entries/2026-12-29-face-enroll-review-recovery.md` | Record consent, receipt, alias and backup review fixes | added | not run | uncommitted |
-| `docs/changelog/looks/face-google-enroll.json` | Refreshed 12 phone/desktop captures and answered round-2 visual review | added | web_look complete | f33ce292 |
-| `docs/friend/reconize_help_package/help/en.html` | Mirror 4-language Help updates | modified | Help parity | uncommitted |
-| `docs/friend/reconize_help_package/help/ja.html` | Mirror 4-language Help updates | modified | Help parity | uncommitted |
-| `docs/friend/reconize_help_package/help/th.html` | Mirror 4-language Help updates | modified | Help parity | uncommitted |
-| `docs/friend/reconize_help_package/help/zh.html` | Mirror 4-language Help updates | modified | Help parity | uncommitted |
-| `docs/system_integral.html` | Plan handoff for draft re-review, CI and deployment pause | modified | plan.py handoff passed | 0a7043f1 |
-| `docs/system_integral_state.js` | Generated plan state for the review handoff | modified | plan.py handoff passed | 0a7043f1 |
-| `docs/systems/app-faces.md` | Register the decoder under the existing Faces ownership | modified | Generated systems header diff | 76663392 |
+| `docs/changelog/entries/2026-12-29-face-enroll-review-recovery.md` | Record consent, receipt, alias and backup review fixes | added | changelog.py build | db676dd6 |
+| `docs/changelog/looks/face-google-enroll.json` | Refreshed 12 phone/desktop captures and answered round-2 visual review | added | Gemini GOOD, all 12 views | 5228e1c9 |
+| `docs/friend/reconize_help_package/help/en.html` | Mirror 4-language Help updates | modified | Help parity | 71e381b1 |
+| `docs/friend/reconize_help_package/help/ja.html` | Mirror 4-language Help updates | modified | Help parity | 71e381b1 |
+| `docs/friend/reconize_help_package/help/th.html` | Mirror 4-language Help updates | modified | Help parity | 71e381b1 |
+| `docs/friend/reconize_help_package/help/zh.html` | Mirror 4-language Help updates | modified | Help parity | 71e381b1 |
+| `docs/system_integral.html` | Plan handoff for draft re-review, CI and deployment pause | modified | plan.py handoff passed | 5228e1c9 |
+| `docs/system_integral_state.js` | Generated plan state for the review handoff | modified | plan.py handoff passed | 5228e1c9 |
+| `docs/systems/app-faces.md` | Register the decoder and list PublicationJournal in the generated Faces header | modified | systems.py build | uncommitted |
 | `docs/systems/qc.md` | Generated QC system header | modified | check_systems green | e876bc49 |
 | `main_python/api_index.json` | Regenerated Hub API index with `/api/faces/enroll/config` and `/random` | modified | check_api_index | 71021ac2 |
 | `main_python/hub_api_faces.py` | Add `/api/faces/enroll/config` and `/api/faces/enroll/random` | modified | check_face_enroll + check_faces_sight_log | f33ce292 |
-| `qc/checks/check_face_enroll.py` | Cover Wi-Fi restart, consent fields, 5,300 CJK aliases and configured backup | modified | 156/156 focused QC | uncommitted |
+| `main_python/web/help/style.css` | Position the rollback list inside the Help card | modified | 8 localized Help captures, Gemini GOOD | 71e381b1 |
+| `main_python/web/help.html` | Rebuild Help and include scoped rollback styling | modified | build_web passed and packaged page serves | 71e381b1 |
+| `qc/checks/check_face_enroll.py` | Cover Wi-Fi restart, consent fields, 5,300 CJK aliases and configured backup | modified | 156/156 focused QC | db676dd6 |
 
 ## Facts found
 - GitHub full QC at `ee92edd6` failed only the task length gate in Linux shard 8 (3,073 passed, one failed). Consolidated the history from that commit here to fit under 150 lines; its original evidence remains in Git.
@@ -86,12 +88,10 @@ Baseline: 7ed78127
 - Friend FaceReg backend app/api/people.py:67,155 and models/models.py:29 accept, search and uniquely enforce participant_id. app/api/pdpa.py:35,107 allows recording and exact per-person consent verification. No friend source change required.
 - apps/faces/service.py:1133 and :1419 cover both Hub-started and standalone watcher. main_python/hub_api_faces.py:219 owns the QR link. Existing backup template is POST-only, and the private configured backup URL exists. The backup deployment was inspected only.
 - Gemini advisor, configured high advisor route, completed 2026-12-28 01:27 +0700 in 67.6s. Private evidence: .local/ai-scratch/wait_for_96q7ei60.log. Adopted expiring claims, strict secret and consent checks, bounded intake, public-safe errors, and retry classification. Keep affirmative consent evidence in the queue if the FaceReg mirror call fails, and retry it without acking or deleting the person. A private rotating code adds no barrier once included in the shared public link. The queue uses cryptographically random receipts and hard admission limits.
-- 2026-12-28 10:11 +0700: browser reviewer found existing rollback list alignment and Thai backup wording. Verified they occur in unchanged material from f46de38d and recorded all responses; web_look is complete (review log `wait_for_0rvrfoz2.log`).
 - 2026-12-28 10:20 +0700: changed QC first run 2,046 passed, one failed in 175.2 s (`wait_for_97m7uqyn.log`), plus LAN discovery shutdown noise. The web gate read old HEAD digests with new proof on disk. Committed matching screens and review at 76663392; the focused gate passed 65/65 in 13.1 s. Gemini confirmed the recovery with a fresh changed QC and no unstaged product or review edits (`wait_for_qwvsnn0s.log`); its first request was denied filesystem access and yielded no answer (`wait_for_dc2_0soc.log`).
-- 2026-12-28 19:07 +0700: GitHub `full-qc` and all 9 platform jobs passed at a63dbca9 (run 52290285204). `quick-qc` run 52290285165 was still in `actions/checkout@v4`. Pre-existing generated and plan changes are unowned working-copy edits and are excluded from this task commit.
-- Apps Script project **MICE FaceReg Public Check-in** has `Code.gs`, `enroll.html`, `JpegDecoder.gs`, and Drive service. Its active Version 4 was created at 13:53 ICT and runs as owner with Anyone access. Fresh agent-browser session opened `/exec` without signing in and switched TH, EN, ZH and JA. All four showed nickname, optional real name and explicit biometric opt-in. Older named `checkin` is Version 1 and also active. No deployment modification made in this session.
+- Apps Script owner view reconfirmed 2026-12-29: both FaceReg projects are owned by the signed-in account; Public Check-in active Version 4 is dated Dec 28 13:53 ICT, executes as owner, and allows Anyone. Prior fresh anonymous browser opened TH, EN, ZH and JA. Version 1 was also active in the earlier check. No deployment edits made; current storage ACL and exact repaired revision remain unverified.
 - Anonymous Version 4 rejected malformed and oversized photos with `photo`, rejected a valid synthetic JPEG without consent with `consent`, and returned `missing` for its receipt. This matches the candidate's private-store gate before the consent check. Independently confirm deployed source and owners before treating it as direct ACL evidence. Playwright used a fake camera and synthetic gradient, never a guest photo. 27.6 s, `.local/ai-scratch/wait_for_2vunu4no.log`.
-- Changed QC at the deployment-evidence stage: 2,109 passed, zero failures in 256.3 s. Evidence `.local/ai-scratch/wait_for_t1q8zsgu.log`.
+- Final candidate deep changed QC: 3,833 passed, four failed in 374.3 s (`wait_for_ych28j0d.log`). The detached replay could not attribute three skill reads, committed plan missed Help CSS, the Faces system header needed regeneration, and the RGB dev-link check measured no Hub link on its first frame. Rerun those checks with the real writer worktree or the regenerated files as appropriate. Earlier deployment-evidence QC 2,109/2,109 in 256.3 s (`wait_for_t1q8zsgu.log`).
 - Disposable real FaceReg `2051d122c835` with the local Apps Script queue harness accepted one offline synthetic receipt, synced one participant after a lost acknowledgement, and cleaned staging. It reported `consented` after a `declined` choice in both Google and Wi-Fi paths. FaceReg photo processing uses `/api/pdpa` and ignores `pub_no`. Before-fix witness 25.9 s in `wait_for_j8hgojnw.log`; first harness run used an unpaginated list as an envelope, corrected in `wait_for_wogzv6v8.log` follow-up.
 - Gemini advisor confirmed the false-consent retry hazard at 19:20 ICT. The first advisory attempt hit headless read permission (`wait_for_lo024s6n.log`); a self-contained prompt worked (`wait_for_9g8rgmk7.log`). Followed the privacy-safe retry choice while preserving admin and later decisions.
 - Fixed candidate against the same disposable real FaceReg: publication `declined` in both Google queue and Wi-Fi, one participant and backup request after lost ACK, staged photo cleaned, then a fresh station check-in recognized the declined participant. The Apps Script queue and backup receiver were isolated harnesses. Evidence `wait_for_wuudbi8r.log`; focused QC 130/130 in 8.0 s (`wait_for_jmndlavk.log`); post-`5430a418` changed QC 2,116/2,116 passed in 250.6 s (`wait_for_z7jvekpu.log`).
@@ -102,8 +102,8 @@ Baseline: 7ed78127
 
 ## Done
 - Full pre-review evidence, failed approaches, screenshots, plan-review dispositions and rollout history are preserved in ee92edd6. Key evidence: local changed QC 2,004/2,004 in 176.6 s; CI full QC green at 93717b67 in 3m21s; corrected PR body gate at 006f77ea; genuine Gemini escalation recorded below. Initial PyInstaller proof 111 s in wait_for_o59sw4ub.log. Rebuild from merged source before intended PC verification.
-- No-camera visual proof showed 12 views with no console errors or horizontal overflow. 390 px Chinese Help CLS 0.192 matched baseline across three comparisons. Previous staged V8 mutation proof detected five breaks, restored all changes, and passed 71/71; wait_for_nqmd6tb4.log and wait_for_cjxl817o.log.
-- Separate Apps Script project, Sheet and staging folder exist with prior source/properties saved. The original backup deployment was inspected only. Public Version 4 and anonymous rejection are verified above. Real offline FaceReg proof and merged Hub installation remain open.
+- Final 12 camera-free phone/desktop views passed visual review with no console errors or horizontal overflow, max Help CLS 0.081 (`wait_for_o6xekd80.log`, Gemini GOOD `wait_for_4uvn95oc.log`). Localized capture first caught an intermediate encoding error (`wait_for_g7ul9btl.log`); UTF-8 rewrite passed. Earlier five mutations were caught and restored, 71/71 (`wait_for_nqmd6tb4.log`, `wait_for_cjxl817o.log`).
+- Candidate excluding production deployment: exact localized build 45,549,771 B (`wait_for__3vl7e5m.log`); six pages plus six routes in 22.8 s (`wait_for_qwia1lys.log`). Intermediate build 45,550,978 B in 107.8 s, six pages plus six routes in 25.1 s (`wait_for_gfi_xe4h.log`, `wait_for_sv44740i.log`). Separate projects and storage exist; original backup untouched.
 
 ## Acceptance
 Public Google /exec renders all four languages in a clean anonymous session and completes a synthetic consented registration. With MICE temporarily unavailable the Google registration queues, then reaches FaceReg once when MICE returns. The current MICE path and Google backup still work. Verify negative tests for missing consent, malformed/oversized input, and private Sheet/Drive. Verify merged PR and deployed version.
@@ -145,6 +145,6 @@ apps/faces/enroll_cloud.py:70 — The alias mirror silently drops names after 5,
 apps/faces/enroll_backup_script.gs:58 — The backup web app uses an active spreadsheet binding unavailable to web-app requests, so it can upload the photo and then fail to write the row. Open the configured spreadsheet by ID and verify the deployed backup with synthetic data.  
 handoff/tasks/face-google-enroll.md:108 — Live evidence covers rendering and rejection. Before Hub cutover, verify owner-only storage and use one synthetic receipt on the exact deployed revision to prove offline queueing, exactly-once FaceReg delivery, and staging cleanup.
 
-Repair evidence, 2026-12-29: Wi-Fi journals the choice before creating the participant and returns pending until FaceReg confirms. Biometric consent and configurable event terms are separate. The browser forwards RPC arguments and keeps its receipt after a dropped reply. Alias snapshots become visible after every bounded batch arrives. Backup opens its configured Sheet before a photo write. Initial focused QC hit a reused test receipt (135 passed, two failures, 80.5 s, `wait_for_qal3iw8c.log`); using a distinct fixture yielded 156/156 in 9.4 s (`wait_for_lab3v456.log`). Edge verified Chinese and Japanese RPCs, lost-reply and reload recovery, and 48 language/width cases with no overflow or errors, maximum CLS 0.080 (`wait_for_99v3528y.log`). Live exact-revision queue and backup remain open; Version 4 proves rendering and anonymous rejection.
+Repair evidence, 2026-12-29: Wi-Fi journals the choice before creating the participant and returns pending until FaceReg confirms. Biometric consent and configurable event terms are separate. The browser forwards RPC arguments and keeps its receipt after a dropped reply. Alias snapshots become visible after every bounded batch arrives. Backup opens its configured Sheet before a photo write. Initial focused QC hit a reused test receipt (135 passed, two failures, 80.5 s, `wait_for_qal3iw8c.log`); using a distinct fixture yielded 156/156 in 9.4 s (`wait_for_lab3v456.log`). Edge verified Chinese and Japanese RPCs, lost-reply and reload recovery, and 48 language/width cases with no overflow or errors, maximum CLS 0.080 (`wait_for_99v3528y.log`). Live exact-revision queue and backup remain open; Version 4 proves rendering and anonymous rejection. All four mutations were caught and restored (`wait_for_buhfjc24.log`). UTF-8 fixed a capture wrapper error and produced 12 views (largest Help CLS 0.081, `wait_for_nbamel1f.log`). Gemini found clipped list alignment, no backup gap, a page label mismatch, English duplication and Thai wording (`wait_for_mx_day5i.log`); corrected in Help. Real FaceReg c847debd accepted one offline queued photo in the harness but returned 422 for the drawn test portrait (`wait_for_d6yes082.log`). A previously generated synthetic portrait then passed against the same disposable FaceReg commit: one queued receipt, one participant and backup write after lost ACK, publication declined on Google and Wi-Fi, staged photo cleaned, and check-in recognized (`wait_for_zypj4s76.log`).
 
 VERDICT: CHANGES

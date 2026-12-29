@@ -40,7 +40,7 @@ Face recognition app.
 - `apps/faces/README.md`
 - `apps/faces/app.json`
 - `apps/faces/enroll.html`
-- `apps/faces/enroll.py` - Self-service QR face enrollment with PDPA consent and optional Sheet/Drive backup.  [EnrollConfig, BackupSettings, SheetBackup, FaceEnroller]
+- `apps/faces/enroll.py` - Self-service QR face enrollment with PDPA consent and optional Sheet/Drive backup.  [EnrollConfig, BackupSettings, SheetBackup, PublicationJournal, FaceEnroller]
 - `apps/faces/enroll_backup_script.gs`
 - `apps/faces/enroll_cloud.py` - Pull private Google enrollment work from the loopback Faces watcher.  [CloudEnrollment]
 - `apps/faces/enroll_google_script.gs`
