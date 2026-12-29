@@ -1,17 +1,17 @@
 # Track AI worker activity and resume from compact checkpoints
 
-Owner:
+Owner: codex
 Late: missed 2026-12-28 14:40-15:10: Previous worker left an unwired checkpoint module; Claude weekly quota is exhausted (was left: Codex advisor challenge, 3-provider safe activity + read-loop/test classifier + evidence-led resume, FaceReg replay + low-budget live trials, QC + draft PR)
 ETA: unknown
 Left: GitHub CI, fresh independent review, squash merge, and verification of the running watcher
 ETA-why: ReviewGate waits for this managed writer to exit; merge and safe restart times are unknown
 Last commit: ca716390
-Queue-reason: wake
+Queue-reason: review_fix
 Priority: urgent
-Updated: 2026-12-29 23:06 +0700
+Updated: 2026-12-29 23:20 +0700
 Queue: auto
-Conversation: auto-20261229221236
-Lease-until:
+Conversation: auto-20261229232055
+Lease-until: 2026-12-30 00:05 +0700
 Status: doing
 Waiting-for:
 Branch: claude/watch-worker-checkpoints
@@ -147,3 +147,14 @@ Plan decision: gemini - Adopt all 6 Round 2 Codex safeguards (post-claim worktre
 - Tried 2026-12-29 22:48:34 codex (architect): a code change - failed: still red: check_ai_failover
 - Tried 2026-12-29 22:49:20 codex (architect): Changed QC using the existing linked-worktree fixture with codex.max_parallel raised - failed: 2591 passed and 2 failed in 506.9s: linked Codex send still queued at the quota-weighted gate, and check_prasan_ai_help double C lacked _last_errors
 - Stronger 2026-12-29 22:52:59 gemini (hard): gemini answered as advisor, model gemini-4-neon-high
+
+## Review findings
+By gemini, 2026-12-29 23:20 +0700. Fix each one, or write here why it is wrong.
+
+- `tools/limitwatch/one_shot.py:55-58`: `one_shot.step()` calls `c.looping()` and `c.stalled()` without `judge_read_loop()` or `in_test_grace()`, so after removing CPU/log progress from `CompletionTracker.progressed()`, a Claude/Codex one-shot job (`stall_minutes: 10`) running a long `qc/run_qc.py` test with no file edits is killed as stalled (with no retry) and read-only loops are not stopped early; fix by evaluating `judge_read_loop` (setting `failed=True`) and `in_test_grace` (gating `c.looping`/`c.stalled`) in `one_shot.step()` as in `completion.py:733-740`, and adding a test for both.
+- `tools/limitwatch/completion.py:421-423`: `checkpoint()` returns before running `update_task` when `conversation` or `pre_dirty` is missing, so live `auto_jobs` reloaded from the currently running watcher (`bd34f704`) skip lease release on `PAUSED`, requeue/blocking on `BUDGET_FOLD`, `- Tried` on `LOOP`/`READ_LOOP`, and queue clearing on `one_shot.end` while still popping the job; fix by skipping only code-file staging/pushing when the pre-launch snapshot is absent, while still applying owner-checked `update_task(task_path)` for legacy jobs.
+- `tools/limitwatch/lease_dispatch.py:767-769`: for `gemini`/`claude_agy`, `prepare_launch()` zeroes `log_offset`/`err_offset` without clearing prior `<log>` and `<log>.err` (and `_launch()` does not truncate them when `log in argv`), so `start_record()` captures Attempt 1's old file size into `check_size` (hiding Attempt 2 log growth in `looping()`) and any retry stopped or failing before `gemini_dispatch.py:249` leaks Attempt 1's log/stderr into `activity_seen`, `_how_it_ended()`, and `_same_error()`; fix by unlinking `<log>` and `<log>.err` pre-launch for non-append agents (`agent != "codex"`) and covering a pre-startup Gemini stop with stale `.log`/`.log.err` in `check_worker_checkpoints.py`.
+- `tools/limitwatch/watcher.py:131`: `CompletionTracker.request()` (`completion.py:505`) moved queued `handoff.py send` requests into `inbox/requests/<task>.json`, but `Watcher.has_active_work()` still globs only `inbox().glob("*.json")`, allowing auto-stop, `start --if-work`, and `idle_improve` to ignore pending send requests if the held lease expires before adoption; fix by also checking `(inbox() / "requests").glob("*.json")` in `watcher.py:131`.
+- `tools/limitwatch/activity.py:72-79`: `handoff_brief._clip_section()` (`handoff_brief.py:107`) triggers `redact_text()` on `memory.SECRET` matches, but `redact_text()` only substitutes `SECRET_RE` and `USER_PATH_RE`, leaving `memory.SECRET` patterns such as `-----BEGIN ... PRIVATE KEY` headers and email addresses unredacted; fix by applying `memory.SECRET` (or its private-key and email patterns) inside `redact_text()` and verifying it in `check_worker_checkpoints.py`.
+
+VERDICT: CHANGES
