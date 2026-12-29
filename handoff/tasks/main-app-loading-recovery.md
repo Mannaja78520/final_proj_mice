@@ -2,22 +2,22 @@
 
 <!-- header lines are written by the program (new / claim / renew / sync); add no other line or field here -->
 Owner: claude
-ETA: 2026-12-30 01:30
-Left: push, AI Watch review of the draft, ready, CI, merge check
-ETA-why: fix is pushed in minutes; last CI run took about 25 min
+ETA: 2026-12-30 02:30
+Left: independent review of the draft, ready, merge, check on origin/main
+ETA-why: review and CI took about 40 min in the last round
 Queue-reason: review_fix
 Priority: urgent
 Queue: auto
 Tier: hard
 Kind: project
 Conversation: auto-20261229235102
-Lease-until: 2026-12-30 00:53 +0700
+Lease-until: 2026-12-30 01:05 +0700
 Status: doing
 Waiting-for:
 After:
-Updated: 2026-12-30 00:08 +0700
+Updated: 2026-12-30 00:23 +0700
 Branch: claude/main-app-loading-recovery
-Last commit: 425a0563
+Last commit: 4b19fd13
 Plan: main-app-loading-recovery
 
 ## Goal
@@ -31,7 +31,7 @@ Keep Main usable during app launch, fix the verified cause of blank screens, and
 - Share the loading UI with Main waits and relevant related apps. Identify compatible existing entry points and shared assets before selecting consumers. Keep readiness and retry behavior under the owning operation.
 
 ## Doing now
-1. 2026-12-30 00:55 claude: review finding 1 (dead Open now under a strict pop-up setting) fixed with `Wait.openNow`; proof wait_check.py case 15; changed QC 2726/2726. CI on 425a0563: linux 6 (this file over 150 lines) and linux 7 (look record older than the new web change) failed; both fixed by retaking the look and trimming this file. Next: push, PR #764 stays a draft for AI Watch's next review; then ready, auto-merge, verify on origin/main.
+1. 2026-12-30 01:20 claude: review finding 1 fixed (`Wait.openNow`, proof wait_check.py case 15); look retaken; draft PR #764 at 4b19fd13, all 11 GitHub checks green (full-qc, quick-qc, linux 1-8, windows). Next: AI Watch has another AI review the draft, then marks it ready; auto-merge squashes; then verify the merge on origin/main.
 
 Files, why and checks: see ## File status.
 
@@ -62,7 +62,7 @@ Baseline: 66369893
 | `docs/HUB_API.md` | - | modified | not run | 3f969a9a |
 | `docs/PLAN.html` | QC status line written by run_qc (not committed) | modified | not committed | uncommitted |
 | `docs/changelog/entries/2026-12-29-main-app-loading-recovery.md` | change-log entry | added | changelog check in changed QC pass | 425a0563 |
-| `docs/changelog/looks/main-app-loading-recovery.json` | look record | added | web_look status complete (round 3 after 425a0563, notes answered) | 4bf937ac |
+| `docs/changelog/looks/main-app-loading-recovery.json` | look record | added | web_look status complete (round 3 after 425a0563, notes answered) | 4b19fd13 |
 | `docs/plan_state.js` | QC status line written by run_qc (not committed) | modified | not committed | uncommitted |
 | `main_python/api_index.json` | - | modified | not run | 3f969a9a |
 | `main_python/hub_api_apps.py` | /api/partners/start passes try to start() | modified | check_stop_chooser 25/25; wait_check.py 42/42 | d455425e |
