@@ -99,6 +99,7 @@ def choose(hub, life, asked):
         names = partner_stop.stop_all(entries, _ours(hub), only=apps)
         ended = hub.children.CHILDREN.stop_all(wanted=lambda n: partner_stop.child_key(n, entries) in apps)
         out["apps"] = sorted(set(names) | set(ended))
+        hub.partner_launch.forget(apps)                  # a stopped app starts fresh on the next Open
     if asked.get("mice"):
         if not life.state()["canStop"]:
             return dict(out, ok=False)

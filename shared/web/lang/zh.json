@@ -1,6 +1,14 @@
 {
   "name": "中文",
   "strings": {
+    "Opening {}…": "正在打开 {}…",
+    "{} is taking longer than usual. You can keep waiting.": "{} 比平时慢，可以继续等待。",
+    "This is taking longer than usual. You can keep waiting.": "比平时慢，可以继续等待。",
+    "{} is ready.": "{} 已就绪。",
+    "Open now ↗": "立即打开 ↗",
+    "Opening admin…": "正在打开管理页…",
+    "Admin could not be opened.": "无法打开管理页。",
+    "All-Jao Games could not be started.": "无法启动 All-Jao Games。",
     "Security questions": "安全问题",
     "Security questions (you may skip)": "安全问题（可跳过）",
     "If you forget your password, answering these lets you back in. Pick answers only you know and will remember. Capital letters and spaces do not matter.": "如果忘记密码，回答这些问题即可重新进入。请选择只有您知道且能记住的答案。大小写和空格不影响。",

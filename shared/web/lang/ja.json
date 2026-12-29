@@ -1,6 +1,14 @@
 {
   "name": "日本語",
   "strings": {
+    "Opening {}…": "{}を開いています…",
+    "{} is taking longer than usual. You can keep waiting.": "{}はいつもより時間がかかっています。このまま待てます。",
+    "This is taking longer than usual. You can keep waiting.": "いつもより時間がかかっています。このまま待てます。",
+    "{} is ready.": "{}の準備ができました。",
+    "Open now ↗": "今すぐ開く ↗",
+    "Opening admin…": "管理画面を開いています…",
+    "Admin could not be opened.": "管理画面を開けませんでした。",
+    "All-Jao Games could not be started.": "All-Jao Gamesを起動できませんでした。",
     "Security questions": "秘密の質問",
     "Security questions (you may skip)": "秘密の質問（スキップ可）",
     "If you forget your password, answering these lets you back in. Pick answers only you know and will remember. Capital letters and spaces do not matter.": "パスワードを忘れても、これに答えれば再び入れます。自分だけが知っていて覚えられる答えにしてください。大文字小文字と空白は区別しません。",

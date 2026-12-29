@@ -70,6 +70,17 @@ def run(t):
                                    lambda _m: ["MOVE STOP", "RELAX"])
     t.eq(out["failed"], ["#3 x"], "a refused safe command is reported, not counted as stopped")
 
+    class Gone:                                     # a part the Stop list just ended
+        returncode = 0
+
+        def poll(self):
+            return 0
+
+    main.partner_launch._procs[("qc-gone", "run")] = Gone()
+    stop_chooser.choose(main, None, {"apps": ["qc-gone"]})
+    t.ok(("qc-gone", "run") not in main.partner_launch._procs,
+         "an app stopped from the list is forgotten, so its next Open starts it instead of failing")
+
     code, _got = ask(base, "/api/stop/chosen", {"mice": True}, origin="http://evil.example")
     t.eq(code, 403, "a website cannot stop anything")
 

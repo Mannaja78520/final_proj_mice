@@ -256,6 +256,17 @@ def with_priority(name, flags, cmd):
     return flags, ("nice -n %d %s" % (nice, cmd)) if nice else cmd
 
 
+def forget(pids):
+    """Drop the record of parts a person stopped on purpose (Stop MICE list).
+
+    A killed part left here made the next Open fail at once with "stopped on
+    its own" (user 2026-12-28, measured 2026-12-29: Photobooth APOE).
+    """
+    with _lock:
+        for key in [k for k in _procs if k[0] in pids]:
+            _procs.pop(key, None)
+
+
 def start(pid, entry):
     """Start whatever part is silent. Returns {ok, up, starting, ready, open, ...}."""
     name = entry.get("name") or pid

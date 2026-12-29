@@ -413,8 +413,8 @@
         delete document.body.dataset.appToolbar;
       };
     }
-    // What a visitor reads while the program is not on the screen yet.
-    static say(words, again) {
+    // The big centred place a visitor reads while the program is not on the screen yet.
+    static box() {
       let box = document.getElementById("mice-stage-say");
       if (!box) {
         box = document.createElement("div");
@@ -422,6 +422,11 @@
         box.setAttribute("role", "status");
         document.body.appendChild(box);
       }
+      return box;
+    }
+    static say(words, again) {
+      const box = Stage.box();
+      box.setAttribute("role", "status");         // a Wait inside took it off
       const p = document.createElement("p");
       p.textContent = words;
       box.replaceChildren(p);
@@ -596,6 +601,181 @@
     }
   }
 
+  /* --------------------------------------------------------------- Wait */
+  // One "please wait" for anything that takes more than a moment (user
+  // 2026-12-28: a press that changes nothing for half a minute looks broken).
+  // It names what is happening, keeps three small dots moving, counts the
+  // seconds, shows real progress only when the caller can measure it, and
+  // offers the way on when it is slow or fails. The page under it stays.
+  //   const w = new MICE.Wait(afterEl);  w.run("Starting Photobooth…", began)
+  //   w.slow(says, actions) · w.fail(says, tech, actions) · w.offer(says, actions) · w.hide()
+  //   actions: [{text, run?, href?, primary?}]
+  // Kept out of mice.css for the same reason as VISITOR_LOOK (board flash).
+  const WAIT_LOOK = `
+    .mice-wait{display:flex;flex-wrap:wrap;align-items:center;gap:var(--sp-2) var(--sp-3);margin:var(--sp-3) 0;
+               padding:var(--sp-3) var(--sp-4);border:1px solid var(--line);border-radius:var(--r-md);
+               background:var(--card);color:var(--txt)}
+    .mice-wait[hidden]{display:none}
+    .mice-wait-dots{display:inline-flex;gap:6px;align-items:flex-end;height:20px;flex:0 0 auto}
+    .mice-wait-dots i{width:8px;height:8px;border-radius:50%;background:var(--acc);
+                      animation:mice-wait-hop 1.2s cubic-bezier(0.77,0,0.175,1) infinite}
+    .mice-wait-dots i:nth-child(2){animation-delay:.15s}
+    .mice-wait-dots i:nth-child(3){animation-delay:.3s}
+    @keyframes mice-wait-hop{0%,60%,100%{transform:translateY(0)}30%{transform:translateY(-8px)}}
+    .mice-wait:not([data-state=loading]):not([data-state=slow]) .mice-wait-dots{display:none}
+    .mice-wait-text{display:flex;flex-direction:column;gap:var(--sp-1);flex:1 1 180px;min-width:0}
+    .mice-wait-says{margin:0;font-size:15px;overflow-wrap:anywhere}
+    .mice-wait[data-state=error] .mice-wait-says{color:var(--err)}
+    .mice-wait[data-state=slow] .mice-wait-says{color:var(--warn)}
+    .mice-wait progress{width:100%;height:6px;accent-color:var(--acc)}
+    .mice-wait-do{display:flex;flex-wrap:wrap;gap:var(--sp-2)}
+    .mice-wait-do:empty{display:none}
+    .mice-wait-do a.btn{text-decoration:none}
+    @media (pointer:coarse){.mice-wait-do button,.mice-wait-do a.btn{min-height:44px}}
+    /* Reduced motion: the dots stand still and the seconds still count. */
+    @media (prefers-reduced-motion:reduce){.mice-wait-dots i{animation:none}}
+    /* A visitor's big centred place: no card, the big words of the stage. */
+    #mice-stage-say .mice-wait{flex-direction:column;justify-content:center;border:0;background:none;padding:0}
+    #mice-stage-say .mice-wait-text{flex:0 0 auto;align-items:center}
+    #mice-stage-say .mice-wait-says{font-size:inherit}
+    #mice-stage-say .mice-wait-do{justify-content:center}
+    #mice-stage-say .mice-wait-do a.btn{display:inline-flex;align-items:center;min-height:56px;padding:0 var(--sp-6);font-size:20px}
+  `;
+  class Wait {
+    // after: the element the box goes right after (it is made on first use).
+    // inside: put the box in `after` instead (a visitor's big centred place).
+    constructor(after, inside) {
+      this.after = after;
+      this.inside = !!inside;
+      this.box = null;
+      this.timer = 0;
+      this.began = 0;
+    }
+    _make() {
+      if (this.box) return this._place(this.box);
+      if (!document.getElementById("mice-wait-look")) {
+        const look = document.createElement("style");
+        look.id = "mice-wait-look";
+        look.textContent = WAIT_LOOK;
+        document.head.appendChild(look);
+      }
+      const box = document.createElement("div");
+      box.className = "mice-wait";
+      box.hidden = true;
+      const dots = document.createElement("span");
+      dots.className = "mice-wait-dots";
+      dots.setAttribute("aria-hidden", "true");
+      dots.append(document.createElement("i"), document.createElement("i"), document.createElement("i"));
+      const text = document.createElement("div");
+      text.className = "mice-wait-text";
+      this.says = document.createElement("p");
+      this.says.className = "mice-wait-says";
+      // Read out when the words change, never on each second.
+      this.says.setAttribute("role", "status");
+      this.says.setAttribute("aria-live", "polite");
+      this.time = document.createElement("span");
+      this.time.className = "statline mini";
+      this.time.setAttribute("aria-hidden", "true");
+      this.bar = document.createElement("progress");
+      this.bar.max = 1;
+      this.bar.hidden = true;
+      text.append(this.says, this.time, this.bar);
+      this.actions = document.createElement("div");
+      this.actions.className = "mice-wait-do";
+      box.append(dots, text, this.actions);
+      this.box = box;
+      return this._place(box);
+    }
+    // Put back in place when the page replaced it (Stage.say clears its place).
+    _place(box) {
+      if (box.isConnected) return box;
+      const after = typeof this.after === "string" ? document.getElementById(this.after) : this.after;
+      if (after && this.inside) {
+        after.removeAttribute("role");             // one live region: the words inside
+        after.replaceChildren(box);
+      } else if (after && after.parentNode) after.parentNode.insertBefore(box, after.nextSibling);
+      else document.body.appendChild(box);
+      return box;
+    }
+    _state(kind, says, actions) {
+      const box = this._make();
+      box.dataset.state = kind;
+      box.hidden = false;
+      this.says.textContent = says || "";
+      this.actions.replaceChildren(...(actions || []).map(a => {
+        const el = document.createElement(a.href ? "a" : "button");
+        if (a.href) { el.href = a.href; el.className = "btn" + (a.primary ? " primary" : ""); }
+        else { el.type = "button"; if (a.primary) el.className = "primary"; }
+        el.textContent = a.text;
+        if (a.run) el.addEventListener("click", a.run);
+        return el;
+      }));
+      return this;
+    }
+    _tick() {
+      const s = Math.max(0, Math.round((Date.now() - this.began) / 1000));
+      this.time.textContent = Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0");   // m:ss reads in every language
+    }
+    // began: when the wait really started, so a second press keeps the count.
+    run(says, began) {
+      this.began = began || Date.now();
+      this._state("loading", says);
+      this.progress(null);
+      this._tick();
+      clearInterval(this.timer);
+      this.timer = setInterval(() => this._tick(), 1000);
+      return this;
+    }
+    // A share from 0 to 1 when the caller can measure it; null hides the bar.
+    progress(share) {
+      this._make();
+      const real = typeof share === "number" && share >= 0 && share <= 1;
+      this.bar.hidden = !real;
+      if (real) this.bar.value = share;
+      return this;
+    }
+    // Still waiting, but longer than usual: the dots and seconds go on.
+    // Waiting on stays the main way, so no action is drawn as the primary one.
+    slow(says, actions) {
+      return this._state("slow", says, (actions || []).map(a => Object.assign({}, a, {primary: false})));
+    }
+    fail(says, tech, actions) {
+      clearInterval(this.timer);
+      this._make();
+      this.time.textContent = "";
+      this._state("error", says, actions);
+      if (tech) {
+        const t = document.createElement("span");
+        t.className = "tech mini";
+        t.textContent = " " + tech;
+        this.says.appendChild(t);
+      }
+      return this;
+    }
+    // Ready, and one press is needed (a browser opens a tab only right after a click).
+    offer(says, actions) {
+      clearInterval(this.timer);
+      this._make();
+      this.time.textContent = "";
+      return this._state("ready", says, actions);
+    }
+    hide() {
+      clearInterval(this.timer);
+      if (this.box) this.box.hidden = true;
+      return this;
+    }
+    focus() {
+      const first = this.box && !this.box.hidden && this.box.querySelector("button,a");
+      if (first) first.focus();
+    }
+    // Where "Back to the hub" goes: the page head's own way back.
+    static home() {
+      const a = document.querySelector("header.topbar .topbar-home");
+      return {href: a ? a.getAttribute("href") : "/",
+              text: Visitor.on() ? "← Back to activities" : "← Hub"};
+    }
+  }
+
   /* ------------------------------------------------------------ Partner */
   // An outside program from config/partners.json (Reconize, Photobooth,
   // All-Jao). The hub checks it and starts it - the browser never probes
@@ -638,15 +818,29 @@
     // Starts it through the hub when silent, waits until it answers.
     // Resolves to where it answered; rejects with [words, detail].
     ensure(guest = false) {
-      if (!this.starting) this.starting = this._start(guest).finally(() => { this.starting = null; });
+      if (!this.starting) {
+        const mine = this._start(guest, this.round || 0).finally(() => {
+          if (this.starting === mine) this.starting = null;
+        });
+        this.starting = mine;
+      }
       return this.starting;
     }
-    async _start(guest) {
+    // A deliberate Try again: the wait in progress is dropped (its answer is
+    // ignored) and a new one begins. The hub never starts a program twice.
+    restart(guest = false) {
+      this.round = (this.round || 0) + 1;
+      this.starting = null;
+      return this.ensure(guest);
+    }
+    async _start(guest, round) {
       const until = Date.now() + (this.opts.startWait || 120000);
       const path = this.opts.startPath || "/api/partners/start?id=" + encodeURIComponent(this.id) +
                    (guest ? "&view=guest" : "");
       for (;;) {
+        if (round !== (this.round || 0)) return this.ensure(guest);   // follow the newest attempt
         const a = await Api.post(path);
+        if (round !== (this.round || 0)) return this.ensure(guest);   // follow the newest attempt
         const got = a.data || {};
         const log = [].concat(got.log || []).join(" ");
         // Already running: a phone may open it, only STARTING it needs the PC or a login.
@@ -661,6 +855,7 @@
           while (Date.now() < until) {
             this.status.loading("Starting " + this.name + "…", got.message || "");
             await new Promise(res => setTimeout(res, 1000));
+            if (round !== (this.round || 0)) return this.ensure(guest);   // follow the newest attempt
             if (await this._answers()) return this._where(got);
           }
           throw [this.name + " is taking too long to start.", got.message || ""];
@@ -692,25 +887,83 @@
       return a.ok && !!a.data.up;
     }
 
-    // The tab is opened NOW, inside the click: a tab opened after a wait is
-    // blocked as a pop-up. `which` is a key in its partners.json entry.
-    async open(which, btn) {
-      if (!this.links) return this.status.error("The address has not loaded yet - try again in a moment.");
-      if (btn) btn.disabled = true;
-      const tab = window.open("about:blank", "_blank");
+    // The page that was pressed stays on screen until the app answers (user
+    // 2026-12-28). It used to open an empty tab at once and fill it after the
+    // start: 16 to 150 s of a white tab that a reload did not help (measured
+    // 2026-12-29). Now a MICE.Wait shows the name, the dots and the seconds; a
+    // second press is the same wait and the same count; Try again begins anew.
+    // `which` is a key in its partners.json entry. Resolves to the address
+    // that answered (what Faces frames), or "" when it failed or was dropped.
+    open(which, btn) {
+      if (!this.links) return Promise.resolve(this.status.error("The address has not loaded yet - try again in a moment.") && "");
+      const now = this.going;
+      if (now && now.which === which && !now.done) { this.wait.focus(); return now.result; }
+      if (now) now.done = true;
+      return this._go(which, btn, null);
+    }
+    waitBox(btn) {
+      if (!this.wait) this.wait = new Wait((btn && btn.closest && btn.closest(".row")) ||
+                                           document.querySelector("header.topbar"));
+      return this.wait;
+    }
+    _go(which, btn, retry) {
+      const run = {which, began: Date.now(), done: false};
+      this.going = run;
+      const wait = this.waitBox(btn);
+      const home = Wait.home();
+      const ways = () => [{text: "Try again", primary: true, run: () => this._again(run, btn)},
+                          {text: home.text, href: home.href}];
+      this.status.loading("Opening " + this.name + "…");   // the head says the same as the wait
+      wait.run("Opening " + this.name + "…", run.began);
+      const slow = setTimeout(() => {
+        if (!run.done) wait.slow(this.name + " is taking longer than usual. You can keep waiting.", ways());
+      }, this.opts.slowAfter || 30000);
+      run.result = (async () => {
+        try {
+          const where = await (retry ? this.restart() : this.ensure());
+          if (run.done) return "";
+          const answer = this.links.pair ? where : await this.door(which, where);
+          // A browser lets a page open a tab only just after a click.
+          const tab = window.open("about:blank", "_blank");
+          if (tab && !await this._send(tab, which, where, run)) return "";   // it said why
+          if (!tab) wait.offer(this.name + " is ready.", [{text: "Open now ↗", primary: true,
+            run: () => { const t = window.open("about:blank", "_blank"); if (t) this._send(t, which, where, run); }}]);
+          this.status.ready(this.name + " is running.", answer);
+          return answer;
+        } catch (err) {
+          if (run.done) return "";
+          const [words, detail] = Array.isArray(err) ? err : [this.name + " could not be started.", String(err)];
+          this.status.error(words, detail);
+          wait.fail(words, detail, ways());
+          return "";
+        } finally {
+          clearTimeout(slow);
+          if (this.going === run && wait.box && wait.box.dataset.state !== "ready") run.done = true;
+        }
+      })();
+      return run.result;
+    }
+    _again(run, btn) {
+      run.done = true;
+      return this._go(run.which, btn, true);
+    }
+    // Into the open tab. A paired app's door is asked for now, not earlier:
+    // its one-time address lasts a minute and the person may click later.
+    // Resolves true when the tab went there.
+    async _send(tab, which, where, run) {
       try {
-        const where = await this.ensure();
         const target = await this.door(which, where);
-        if (tab && !tab.closed) tab.location.href = target; else window.open(target, "_blank");
-        this.status.ready(this.name + " is running.", target);
-        return this.links.pair ? where : target;
+        if (!tab.closed) tab.location.href = target;
+        run.done = true;
+        if (this.going === run) this.wait.hide();
+        return true;
       } catch (err) {
-        if (tab && !tab.closed) tab.close();
-        const [words, detail] = Array.isArray(err) ? err : [this.name + " could not be started.", String(err)];
+        if (!tab.closed) tab.close();
+        const [words, detail] = Array.isArray(err) ? err : [this.name + " could not be opened.", String(err)];
         this.status.error(words, detail);
-        return "";
-      } finally {
-        if (btn) btn.disabled = false;
+        this.wait.fail(words, detail, [{text: "Try again", primary: true, run: () => this._again(run)},
+                                       {text: Wait.home().text, href: Wait.home().href}]);
+        return false;
       }
     }
   }
@@ -730,25 +983,40 @@
       if (where) where.textContent = "booth " + p.url("open") + " · admin " + p.url("admin") +
                                      " · folder " + (links.folder || "");
       if (Visitor.on()) return this.visit();
-      if (new URLSearchParams(location.search).get("enter") === "admin") {
-        p.status.loading("Opening admin…");
-        try {
-          // A hidden card can still have a running booth and a bookmarked Admin URL.
-          const where = await p.running() ? p.url("open") : await p.ensure();
-          location.replace(await p.door("admin", where));
-        } catch (err) {
-          const [words, detail] = Array.isArray(err) ? err : ["Admin could not be opened.", String(err)];
-          p.status.error(words, detail);
-        }
-        return;
-      }
+      if (new URLSearchParams(location.search).get("enter") === "admin") return this.admin(false);
       await p.check();
     }
-    async visit() {
-      const p = this.partner;
-      Stage.say("Getting it ready. This can take a minute the first time.");
+    // Admin by its bookmarked address: this page waits, then becomes Admin.
+    async admin(again) {
+      const p = this.partner, wait = p.waitBox(), home = Wait.home();
+      p.status.loading("Opening admin…");
+      wait.run("Opening admin…");
       try {
-        const url = await p.door("guest", await p.ensure(true));
+        // A hidden card can still have a running booth and a bookmarked Admin URL.
+        const where = !again && await p.running() ? p.url("open") : await (again ? p.restart() : p.ensure());
+        location.replace(await p.door("admin", where));
+      } catch (err) {
+        const [words, detail] = Array.isArray(err) ? err : ["Admin could not be opened.", String(err)];
+        p.status.error(words, detail);
+        wait.fail(words, detail, [{text: "Try again", primary: true, run: () => this.admin(true)},
+                                  {text: home.text, href: home.href}]);
+      }
+    }
+    // A visitor sees the same wait, big, where the app is about to appear.
+    // again: a Try again press, which drops the wait in progress.
+    async visit(again) {
+      const p = this.partner, run = this.visiting = {};
+      if (!this.wait) this.wait = new Wait(Stage.box(), true);
+      const wait = this.wait, home = Wait.home();
+      const ways = () => [{text: "Try again", primary: true, run: () => this.visit(true)},
+                          {text: home.text, href: home.href}];
+      wait.run("Getting it ready. This can take a minute the first time.");
+      const slow = setTimeout(() => {
+        if (this.visiting === run) wait.slow("This is taking longer than usual. You can keep waiting.", ways());
+      }, 30000);
+      try {
+        const url = await p.door("guest", await (again ? p.restart(true) : p.ensure(true)));
+        if (this.visiting !== run) return;
         // Their cookie belongs to 127.0.0.1: a page on this PC opened by any
         // other name cannot hold their screen, so it moves there first.
         if (p.home && p.home !== location.origin)
@@ -766,11 +1034,15 @@
           return location.replace(hub.href);
         }
         p.status.ready(p.name + " is running.", destination);
+        wait.hide();
         Stage.show(destination, p.name);
       } catch (err) {
+        if (this.visiting !== run) return;
         const [words, detail] = Array.isArray(err) ? err : [p.name + " could not be started.", String(err)];
         p.status.error(words, detail);
-        Stage.say(words, () => this.visit());
+        wait.fail(words, detail, ways());
+      } finally {
+        clearTimeout(slow);
       }
     }
   }
@@ -863,7 +1135,7 @@
     init() {}
   }
 
-  window.MICE = {Api, Words, fail: Words.fail, Status, Visitor, Stage, TopBar, Partner, PartnerPage, Tabs, App, here};
+  window.MICE = {Api, Words, fail: Words.fail, Status, Wait, Visitor, Stage, TopBar, Partner, PartnerPage, Tabs, App, here};
   if (window.MICETheme) window.MICE.theme = window.MICETheme;
   if (window.MICEThemeManager) window.MICE.ThemeManager = window.MICEThemeManager;
 

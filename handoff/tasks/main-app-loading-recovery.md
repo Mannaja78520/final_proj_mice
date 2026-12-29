@@ -11,13 +11,13 @@ Queue: auto
 Tier: hard
 Kind: project
 Conversation: auto-20261229205525
-Lease-until: 2026-12-29 22:00 +0700
+Lease-until: 2026-12-29 22:36 +0700
 Status: doing
 Waiting-for:
 After:
-Updated: 2026-12-29 21:16 +0700
+Updated: 2026-12-29 21:51 +0700
 Branch: claude/main-app-loading-recovery
-Last commit: 18e46343
+Last commit: 446ab1fd
 Plan: main-app-loading-recovery
 
 ## Goal
@@ -31,10 +31,7 @@ Keep Main usable during app launch, fix the verified cause of blank screens, and
 - Share the loading UI with Main waits and relevant related apps. Identify compatible existing entry points and shared assets before selecting consumers. Keep readiness and retry behavior under the owning operation.
 
 ## Doing now
-1. 2026-12-29: verified Photobooth APOE delivery via Kittifirst/Photobooth-APOE#34, merged to main at 72a127eded3b9a7c53ecd0231311011f1adfa4b4. The cross-repo After gate has been cleared so AI Watch can dispatch this task.
-2. Once eligible, fetch main and trace click, launch response, readiness, navigation, and first render. Compare successful and blank launches, capture timings and browser/server errors, and verify the cause before changing behavior. Check overlap with app-switcher-1223 without taking its branch.
-3. Plan file ownership from the subsystem map and existing shared UI. Review readiness and recovery semantics before implementation. Keep rollout scoped to relevant shared consumers and split independent changes only where that reduces risk.
-4. Verify slow, failed, successful, repeated-click, retry, stale-response, and return-to-Main cases. Verify related consumers, mobile/desktop, keyboard and reduced motion. Use fake camera if applicable. Complete four-language UI and Help, changelog, changed QC, independent review, and merged delivery.
+1. 2026-12-29 22:00 claude: plan steps 1-5 implemented, browser-verified and committed on claude/main-app-loading-recovery. Next: changed QC, push, draft PR with auto-merge, track CI.
 
 ## Facts found
 - Source chat: Codex session 2026-12-28 19:26 +0700 (cwd E:/final_proj/mice). "Main" = the installed MICE Hub (installer folder `Main`), live on 127.0.0.1:8642. Apps from Main that need a start: Photobooth, Photobooth APOE, Faces (Reconize), All-Jao (config/partners.json).
@@ -53,15 +50,29 @@ Keep Main usable during app launch, fix the verified cause of blank screens, and
 5. Words in en/th/ja/zh, Help for photobooth pages, changelog, changed QC, browser check 360/768/1440, keyboard, reduced motion, draft PR.
 
 ## File status
-<!-- written by tools/handoff.py sync; you write only the Change and Verification cells -->
-Baseline: 66369893
 
 | File | Change | State | Verification | Commit |
 | --- | --- | --- | --- | --- |
-| `promt.md` | - | modified | not run | uncommitted |
+| `apps/all-jao/index.html` | openGames/look use MICE.Wait, no blank tab | done | wait_check.py case 8; web_look | this commit |
+| `shared/web/MICE-ui.js` | MICE.Wait; Partner.open/_go/_again/_send; restart; PartnerPage admin/visit; Stage.box | done | wait_check.py 28/28; real_open.py 18.5 s; worst/shift; check_partner_launch, check_faces_app, check_old_browser | this commit |
+| `main_python/partner_launch.py` | forget(pids) | done | check_stop_chooser (fails with fix off) | this commit |
+| `main_python/stop_chooser.py` | choose() calls partner_launch.forget | done | check_stop_chooser | this commit |
+| `qc/checks/check_stop_chooser.py` | stopped app is forgotten | done | pass on, fail off | this commit |
+| `shared/web/lang/{th,ja,zh}.json` | 8 new UI strings | done | check_language; Thai seen in browser | this commit |
+| `main_python/web/help/parts/hub.html, main_python/web/help.html (built)` | one Help step | done | build_web.py; web_look | this commit |
+| `shared/web/lang/help/{en,ja,zh}.json` | Help step translations | done | help_texts.py lists none missing | this commit |
+| `docs/changelog/entries/2026-12-29-main-app-loading-recovery.md, docs/CHANGELOG.md` | entry + build | done | changelog check ok | this commit |
+| `docs/changelog/looks/main-app-loading-recovery.json` | look record | done | web_look status complete | this commit |
+| `handoff/tasks/main-app-loading-recovery.md` | status | done | - | this commit |
+
+`promt.md` is AI Watch's prompt log, not this task's file: not committed.
 
 ## Next
-After verified delivery of photobooth-apoe-start-attention, reproduce the Main blank-screen symptom and identify the first failing step in the launch and render path.
+Changed QC, push, draft PR labelled auto-merge (AI Watch has it reviewed), track CI to merge. Follow-ups, not in this PR:
+- apps/voice/app.js openReconize still opens about:blank first (asserted by qc/checks/check_voice_reconize.py).
+- The page head #stat line does not wrap a very long unbroken error (864 px sideways at 360 px; same on origin/main; MICE.css lives in board flash).
+- One measured 150 s white tab on 2026-12-29 was not explained and did not repeat.
+- In .local/repro/real_open.py the tab opened by itself at 18.5 s although the script emulates the 5 s click rule; why is not known. The Open now path is proven in wait_check.py case 2 (mocked start, emulated rule), not yet in a real browser that blocks the tab.
 
 ## Blocked
-ETA unknown until a managed worker is available and reproduces the issue.
+None.

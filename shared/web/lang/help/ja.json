@@ -1,6 +1,8 @@
 {
   "name": "ja",
   "strings": {
+    "กดเปิดแอปแล้วรออยู่หน้าเดิม": "「開く」を押すと同じページで待ちます",
+    "กดเปิดแอปเพื่อนแล้วหน้านี้จะอยู่ต่อ พร้อมจุดเด้งและเวลาที่รอ แท็บใหม่จะเปิดเมื่อแอปพร้อมแล้วเท่านั้น จึงไม่มีแท็บขาวค้าง กดซ้ำก็ยังเป็นการรอเดิมและนับเวลาต่อ ถ้านานกว่าปกติจะมีปุ่มลองอีกครั้งและกลับหน้าหลัก ถ้าเบราว์เซอร์ไม่ให้เปิดแท็บเอง จะมีปุ่มเปิดเลยให้กดครั้งเดียว": "パートナーアプリの「開く」を押すと、このページはそのまま残り、跳ねる点と待ち時間が表示されます。新しいタブはアプリの準備ができてから開くので、白いタブが残ることはありません。もう一度押しても同じ待ちが続き、時間もそのまま数えます。いつもより時間がかかると「もう一度試す」と「ハブに戻る」が出ます。ブラウザーがタブを自動で開かせない場合は「今すぐ開く」ボタンが出るので、一度押してください。",
     "Security questions (optional)": "秘密の質問（任意）",
     "After you choose a password, the hub offers 3 questions from a list. You can press Skip. You can set or change them any time with Security questions in My account. If you forget your password, press Forgot password, then Answer my security questions instead. When all answers are right you are logged in: set a new password, or keep the old one if you remember it. Then write it down. The hub keeps only scrambled answers on this PC, so it works without internet. Capital letters and spaces do not matter. After several wrong tries the hub makes you wait.": "パスワードを設定すると、Hub は一覧から3つの質問を選ぶよう案内します。スキップもできます。マイアカウントの秘密の質問からいつでも設定・変更できます。パスワードを忘れたら、パスワードを忘れた場合を押し、代わりに秘密の質問に答えるを選びます。すべて正解するとログインします。新しいパスワードを設定するか、思い出せたら今のものを使い続けてください。その後、書き留めてください。Hub は暗号化した答えをこのPCにだけ保存するので、インターネットがなくても使えます。大文字小文字と空白は区別しません。何度も間違えると待つ必要があります。",
     "Anyone who knows your answers can get in, so choose answers that others cannot guess.": "答えを知っている人は誰でも入れます。他人に推測されない答えを選んでください。",

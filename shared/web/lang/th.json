@@ -1,6 +1,14 @@
 {
   "name": "ไทย",
   "strings": {
+    "Opening {}…": "กำลังเปิด {}…",
+    "{} is taking longer than usual. You can keep waiting.": "{} ใช้เวลานานกว่าปกติ รอต่อได้เลย",
+    "This is taking longer than usual. You can keep waiting.": "ใช้เวลานานกว่าปกติ รอต่อได้เลย",
+    "{} is ready.": "{} พร้อมแล้ว",
+    "Open now ↗": "เปิดเลย ↗",
+    "Opening admin…": "กำลังเปิดหน้าแอดมิน…",
+    "Admin could not be opened.": "เปิดหน้าแอดมินไม่ได้",
+    "All-Jao Games could not be started.": "เปิด All-Jao Games ไม่ได้",
     "Security questions": "คำถามกันลืม",
     "Security questions (you may skip)": "คำถามกันลืม (ข้ามได้)",
     "If you forget your password, answering these lets you back in. Pick answers only you know and will remember. Capital letters and spaces do not matter.": "ถ้าลืมรหัสผ่าน ตอบคำถามเหล่านี้เพื่อกลับเข้าได้ เลือกคำตอบที่รู้คนเดียวและจำได้แน่ ตัวพิมพ์เล็กใหญ่และการเว้นวรรคไม่มีผล",
