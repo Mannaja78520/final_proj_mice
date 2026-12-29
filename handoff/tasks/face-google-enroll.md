@@ -3,8 +3,8 @@
 Owner: gemini
 Late: missed 2026-12-28 10:24: Shard 7 failed check_plan_first on enroll_jpeg_decoder.gs; measured local changed QC is 175s and GitHub Full QC is 169s (was left: Commit reviewed browser evidence, rerun changed QC and push the draft) / missed 2026-12-28 12:55: Public Apps Script Version 4 already exists; review capacity and exact installed revision need verification (was left: Add Admin sheet config, real name, PDF rules link, 2-part PDPA, cool unique aliases, remove solo/group, verify browser + QC)
 ETA: unknown
-Left: Isolated candidate MiceHub.exe build/smoke check, then AI Watch draft review, merge, and live Hub verification
-ETA-why: Post-5430a418 changed QC passed 2,116/2,116; building isolated candidate exe next; review capacity and post-merge Hub cutover remain open
+Left: Resolve PR #758 main conflict, isolated MiceHub.exe smoke check, changed QC, then AI Watch review/merge and live Hub cutover
+ETA-why: Resolving 7ed78127 CHANGELOG conflict, building/testing isolated candidate MiceHub.exe, and rerunning changed QC before draft push
 Last commit: d1254ebb
 Queue-reason: wake
 Priority: urgent
@@ -32,8 +32,8 @@ Make the Google Apps Script web app the primary FaceReg enrollment page and reta
 - 19:22 codex: write the guest's publication choice to FaceReg's existing photo-mask consent endpoint while retaining biometric opt-in as the enrollment gate. For unfinished receipts repair the old kiosk default on a refusal, preserving admin decisions and newer decisions after a refusal was recorded.
 
 ## Doing now
-- 2026-12-28 09:55–19:24 +0700 (codex + gemini): fixed architect and independent review findings (`76663392`, `f33ce292`, `71021ac2`), verified anonymous live Version 4 render + negative rejections (`wait_for_2vunu4no.log`), and fixed publication consent routing to FaceReg `/api/pdpa` across Google queue and Wi-Fi fallback (`5430a418`, real FaceReg proof `wait_for_wuudbi8r.log`).
-- 2026-12-28 20:38 +0700 (gemini): post-`5430a418` `run_qc.py --changed --quiet` passed 2,116/2,116 in 250.6 s (`.local/ai-scratch/wait_for_z7jvekpu.log`; benign background `discovery.py` interpreter-shutdown stderr). Building and smoke-testing isolated candidate `MiceHub.exe` in `.local/face-enroll-package/` next. Pre-existing unowned working-copy edits remain untouched.
+- 2026-12-28 09:55–20:38 +0700 (codex + gemini): fixed architect/independent review findings (`76663392`, `f33ce292`, `71021ac2`), verified anonymous Version 4 render + rejections (`wait_for_2vunu4no.log`), fixed publication consent routing to FaceReg `/api/pdpa` (`5430a418`, `wait_for_wuudbi8r.log`), and passed changed QC 2,116/2,116 (`wait_for_z7jvekpu.log`).
+- 2026-12-29 11:18 +0700 (gemini): merging `origin/main` (`7ed78127`) to clear PR #758 `docs/CHANGELOG.md` conflict (`python tools/changelog.py build`), building/smoke-testing isolated candidate `MiceHub.exe` in `.local/face-enroll-package/`, rerunning changed QC, updating PR #758 body, and pushing draft for AI Watch review. Unowned working-copy edits stay untouched.
 
 ## File status
 <!-- written by tools/handoff.py sync; you write only the Change and Verification cells -->
