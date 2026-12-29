@@ -1,23 +1,23 @@
 # Recover Main app launches and share animated loading UI
 
 <!-- header lines are written by the program (new / claim / renew / sync); add no other line or field here -->
-Owner: claude
+Owner:
 ETA: 2026-12-29 23:30
 Left: shared Wait UI in MICE-ui.js, Partner open/retry rewrite, stop forgets process, words in 4 languages, Help, tests, QC, draft PR
 ETA-why: cause proven by browser repro; one shared file plus a server fix, similar UI tasks took 2 to 2.5 h
-Queue-reason: explicit queue
+Queue-reason: token limit, turn 2
 Priority: urgent
 Queue: auto
 Tier: hard
 Kind: project
 Conversation: auto-20261229205525
-Lease-until: 2026-12-29 22:36 +0700
+Lease-until:
 Status: doing
 Waiting-for:
 After:
-Updated: 2026-12-29 21:51 +0700
+Updated: 2026-12-29 22:20 +0700
 Branch: claude/main-app-loading-recovery
-Last commit: 446ab1fd
+Last commit: 4e7b69d2
 Plan: main-app-loading-recovery
 
 ## Goal
@@ -32,6 +32,16 @@ Keep Main usable during app launch, fix the verified cause of blank screens, and
 
 ## Doing now
 1. 2026-12-29 22:00 claude: plan steps 1-5 implemented, browser-verified and committed on claude/main-app-loading-recovery. Next: changed QC, push, draft PR with auto-merge, track CI.
+
+Files, why, how each is checked:
+- `shared/web/MICE-ui.js`: new `MICE.Wait`, `Partner.open` without a blank tab, `restart`, `PartnerPage.admin/visit`, `Stage.box`. Checked by .local/repro/wait_check.py (28 cases), real_open.py, worst.py, shift.py, check_partner_launch, check_faces_app, check_old_browser.
+- `apps/all-jao/index.html`: `openGames` and the guest `look` use the same wait. Checked by wait_check.py case 8 and web_look.
+- `main_python/partner_launch.py`: `forget(pids)`, so the Stop list does not leave dead process records. Checked by check_stop_chooser (fails with the call switched off).
+- `main_python/stop_chooser.py`: `choose()` calls `forget` for the stopped apps. Checked by check_stop_chooser.
+- `qc/checks/check_stop_chooser.py`: the regression test for the item above.
+- `shared/web/lang/{en,th,ja,zh}.json`: the 8 new words. Checked by check_language, check_ui_needs_lang, and Thai shown in the browser.
+- `main_python/web/help/parts/hub.html` and the built `main_python/web/help.html`: one Help step. `shared/web/lang/help/{en,ja,zh}.json`: its translations. Checked by tools/help_texts.py and web_look.
+- `docs/changelog/entries/2026-12-29-main-app-loading-recovery.md`, `docs/CHANGELOG.md`, `docs/changelog/looks/main-app-loading-recovery.json`: change log and look record. Checked by changelog check and web_look status.
 
 ## Facts found
 - Source chat: Codex session 2026-12-28 19:26 +0700 (cwd E:/final_proj/mice). "Main" = the installed MICE Hub (installer folder `Main`), live on 127.0.0.1:8642. Apps from Main that need a start: Photobooth, Photobooth APOE, Faces (Reconize), All-Jao (config/partners.json).
@@ -50,20 +60,32 @@ Keep Main usable during app launch, fix the verified cause of blank screens, and
 5. Words in en/th/ja/zh, Help for photobooth pages, changelog, changed QC, browser check 360/768/1440, keyboard, reduced motion, draft PR.
 
 ## File status
+<!-- written by tools/handoff.py sync; you write only the Change and Verification cells -->
+Baseline: 66369893
 
 | File | Change | State | Verification | Commit |
 | --- | --- | --- | --- | --- |
-| `apps/all-jao/index.html` | openGames/look use MICE.Wait, no blank tab | done | wait_check.py case 8; web_look | this commit |
-| `shared/web/MICE-ui.js` | MICE.Wait; Partner.open/_go/_again/_send; restart; PartnerPage admin/visit; Stage.box | done | wait_check.py 28/28; real_open.py 18.5 s; worst/shift; check_partner_launch, check_faces_app, check_old_browser | this commit |
-| `main_python/partner_launch.py` | forget(pids) | done | check_stop_chooser (fails with fix off) | this commit |
-| `main_python/stop_chooser.py` | choose() calls partner_launch.forget | done | check_stop_chooser | this commit |
-| `qc/checks/check_stop_chooser.py` | stopped app is forgotten | done | pass on, fail off | this commit |
-| `shared/web/lang/{th,ja,zh}.json` | 8 new UI strings | done | check_language; Thai seen in browser | this commit |
-| `main_python/web/help/parts/hub.html, main_python/web/help.html (built)` | one Help step | done | build_web.py; web_look | this commit |
-| `shared/web/lang/help/{en,ja,zh}.json` | Help step translations | done | help_texts.py lists none missing | this commit |
-| `docs/changelog/entries/2026-12-29-main-app-loading-recovery.md, docs/CHANGELOG.md` | entry + build | done | changelog check ok | this commit |
-| `docs/changelog/looks/main-app-loading-recovery.json` | look record | done | web_look status complete | this commit |
-| `handoff/tasks/main-app-loading-recovery.md` | status | done | - | this commit |
+| `apps/all-jao/index.html` | openGames/look use MICE.Wait, no blank tab | modified | wait_check.py case 8; web_look | 4e7b69d2 |
+| `docs/CHANGELOG.md` | - | modified | not run | uncommitted |
+| `docs/PLAN.html` | - | modified | not run | uncommitted |
+| `docs/changelog/entries/2026-12-29-main-app-loading-recovery.md` | - | added | not run | uncommitted |
+| `docs/changelog/looks/main-app-loading-recovery.json` | look record | added | web_look status complete | 4e7b69d2 |
+| `docs/plan_state.js` | - | modified | not run | uncommitted |
+| `main_python/partner_launch.py` | forget(pids) | modified | check_stop_chooser (fails with fix off) | 4e7b69d2 |
+| `main_python/stop_chooser.py` | choose() calls partner_launch.forget | modified | check_stop_chooser | 4e7b69d2 |
+| `main_python/web/help.html` | - | modified | not run | 4e7b69d2 |
+| `main_python/web/help/parts/hub.html` | - | modified | not run | 4e7b69d2 |
+| `promt.md` | - | modified | not run | uncommitted |
+| `qc/checks/check_stop_chooser.py` | stopped app is forgotten | modified | pass on, fail off | 4e7b69d2 |
+| `shared/web/MICE-lang.js` | node(): write a {} status text only when it changes (identity en entries crashed the tab) | modified | probe2.py crash with old file, none with new; wait_check.py 28/28 | uncommitted |
+| `shared/web/MICE-ui.js` | MICE.Wait; Partner.open/_go/_again/_send; restart; PartnerPage admin/visit; Stage.box | modified | wait_check.py 28/28; real_open.py 18.5 s; worst/shift; check_partner_launch, check_faces_app, check_old_browser | uncommitted |
+| `shared/web/lang/en.json` | 8 identity entries for check_ui_needs_lang | modified | wait_check.py 28/28 | uncommitted |
+| `shared/web/lang/help/en.json` | - | modified | not run | 4e7b69d2 |
+| `shared/web/lang/help/ja.json` | - | modified | not run | 4e7b69d2 |
+| `shared/web/lang/help/zh.json` | - | modified | not run | 4e7b69d2 |
+| `shared/web/lang/ja.json` | - | modified | not run | 4e7b69d2 |
+| `shared/web/lang/th.json` | - | modified | not run | 4e7b69d2 |
+| `shared/web/lang/zh.json` | - | modified | not run | 4e7b69d2 |
 
 `promt.md` is AI Watch's prompt log, not this task's file: not committed.
 

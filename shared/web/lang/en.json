@@ -1,6 +1,14 @@
 {
   "name": "English",
   "strings": {
+    "Opening {}…": "Opening {}…",
+    "{} is taking longer than usual. You can keep waiting.": "{} is taking longer than usual. You can keep waiting.",
+    "This is taking longer than usual. You can keep waiting.": "This is taking longer than usual. You can keep waiting.",
+    "{} is ready.": "{} is ready.",
+    "Open now ↗": "Open now ↗",
+    "Opening admin…": "Opening admin…",
+    "Admin could not be opened.": "Admin could not be opened.",
+    "All-Jao Games could not be started.": "All-Jao Games could not be started.",
     "🤖 Send to AI to fix": "🤖 Send to AI to fix",
     "Send these words to AI": "Send these words to AI",
     "These words go to GitHub, which everyone can read. Remove names and private details, then send.": "These words go to GitHub, which everyone can read. Remove names and private details, then send.",

@@ -622,7 +622,9 @@
     .mice-wait-dots i:nth-child(2){animation-delay:.15s}
     .mice-wait-dots i:nth-child(3){animation-delay:.3s}
     @keyframes mice-wait-hop{0%,60%,100%{transform:translateY(0)}30%{transform:translateY(-8px)}}
-    .mice-wait:not([data-state=loading]):not([data-state=slow]) .mice-wait-dots{display:none}
+    /* Done or failed: the dots stop and fade in place (taking them away moved the words). */
+    .mice-wait:not([data-state=loading]):not([data-state=slow]) .mice-wait-dots i{animation:none;opacity:.4}
+    .mice-wait[data-state=error] .mice-wait-dots i{background:var(--err)}
     .mice-wait-text{display:flex;flex-direction:column;gap:var(--sp-1);flex:1 1 180px;min-width:0}
     .mice-wait-says{margin:0;font-size:15px;overflow-wrap:anywhere}
     .mice-wait[data-state=error] .mice-wait-says{color:var(--err)}
