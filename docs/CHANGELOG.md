@@ -432,6 +432,11 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Problem:* the machine table did not refresh by itself and did not show magnets passed or which board answered.
   - *Method:* poll the board status every 2 seconds and repaint only the live cells.
   - *By:* 2026-12-24 15:38 claude - Prize machines page shows each machine live
+- Recorded the face NPU live-load measurement — `docs`
+  - *Problem:* no measured answer on whether the NPU should run live face boxes instead of the NVIDIA card.
+  - *Method:* replayed one 3-face frame at 12 scans/s for 60 s on each side; details in docs/experiments/experiment-records.md.
+  - *Numbers:* NVIDIA 24 W / 1.5 GB VRAM and 36 ms per reply, against idle NVIDIA 5 W and 60-68 ms on iGPU+NPU.
+  - *By:* 2026-12-24 16:04 claude - Recorded the face NPU live-load measurement
 - The install test prints a progress line every 5 minutes — `tools`
   - *Problem:* A long install step printed nothing for 30+ minutes, so a slow download looked like a stopped test.
   - *Method:* While a step runs, one line about every 5 minutes: step, minutes so far, disk file growth (read only, no guest session).
