@@ -15,9 +15,9 @@ Lease-until: 2026-12-29 23:48 +0700
 Status: doing
 Waiting-for:
 After:
-Updated: 2026-12-29 23:03 +0700
+Updated: 2026-12-29 23:15 +0700
 Branch: claude/main-app-loading-recovery
-Last commit: fdddfd43
+Last commit: 4bf937ac
 Plan: main-app-loading-recovery
 
 ## Goal
@@ -31,7 +31,7 @@ Keep Main usable during app launch, fix the verified cause of blank screens, and
 - Share the loading UI with Main waits and relevant related apps. Identify compatible existing entry points and shared assets before selecting consumers. Keep readiness and retry behavior under the owning operation.
 
 ## Doing now
-1. 2026-12-29 22:00 claude: plan steps 1-5 implemented, browser-verified and committed on claude/main-app-loading-recovery. Next: changed QC, push, draft PR with auto-merge, track CI.
+1. 2026-12-29 23:55 claude: both Codex plan rounds answered (8 fixes with proofs, 2 follow-ups), look complete, changed QC 2686/2686 pass. Next: push, draft PR labelled auto-merge, track CI; AI Watch has another AI review it.
 
 Files, why, how each is checked:
 - `shared/web/MICE-ui.js`: new `MICE.Wait`, `Partner.open` without a blank tab, `restart`, `PartnerPage.admin/visit`, `Stage.box`. Checked by .local/repro/wait_check.py (28 cases), real_open.py, worst.py, shift.py, check_partner_launch, check_faces_app, check_old_browser.
@@ -67,28 +67,28 @@ Baseline: 66369893
 
 | File | Change | State | Verification | Commit |
 | --- | --- | --- | --- | --- |
-| `apps/all-jao/index.html` | openGames/look use MICE.Wait, no blank tab | modified | wait_check.py case 8; web_look | uncommitted |
-| `docs/CHANGELOG.md` | - | modified | not run | fdddfd43 |
-| `docs/PLAN.html` | - | modified | not run | uncommitted |
-| `docs/changelog/entries/2026-12-29-main-app-loading-recovery.md` | - | added | not run | fdddfd43 |
-| `docs/changelog/looks/main-app-loading-recovery.json` | look record | added | web_look status complete | 912fef03 |
-| `docs/plan_state.js` | - | modified | not run | uncommitted |
-| `main_python/hub_api_apps.py` | - | modified | not run | uncommitted |
-| `main_python/partner_launch.py` | forget(pids) | modified | check_stop_chooser (fails with fix off) | uncommitted |
+| `apps/all-jao/index.html` | openGames/look use MICE.Wait, no blank tab; playHere gives up after 5 s | modified | wait_check.py 42/42 (cases 8, 11, 14); web_look complete; changed QC pass | d455425e |
+| `docs/CHANGELOG.md` | built from the entry | modified | changelog check in changed QC pass | d455425e |
+| `docs/PLAN.html` | QC status line written by run_qc (not committed) | modified | not committed | uncommitted |
+| `docs/changelog/entries/2026-12-29-main-app-loading-recovery.md` | change-log entry | added | changelog check in changed QC pass | d455425e |
+| `docs/changelog/looks/main-app-loading-recovery.json` | look record | added | web_look status complete | 4bf937ac |
+| `docs/plan_state.js` | QC status line written by run_qc (not committed) | modified | not committed | uncommitted |
+| `main_python/hub_api_apps.py` | /api/partners/start passes try to start() | modified | check_stop_chooser 25/25; wait_check.py 42/42 | d455425e |
+| `main_python/partner_launch.py` | forget(pids) keeps live parts, halts the stopped attempt; start(attempt) | modified | check_stop_chooser 25/25 (fails with fix off) | d455425e |
 | `main_python/stop_chooser.py` | choose() calls partner_launch.forget | modified | check_stop_chooser | 4e7b69d2 |
-| `main_python/web/help.html` | - | modified | not run | 4e7b69d2 |
-| `main_python/web/help/parts/hub.html` | - | modified | not run | 4e7b69d2 |
-| `promt.md` | - | modified | not run | uncommitted |
-| `qc/checks/check_stop_chooser.py` | stopped app is forgotten | modified | pass on, fail off | uncommitted |
+| `main_python/web/help.html` | built Help with the new step | modified | help_texts; changed QC pass | 4e7b69d2 |
+| `main_python/web/help/parts/hub.html` | one Help step | modified | help_texts; changed QC pass | 4e7b69d2 |
+| `promt.md` | AI Watch prompt log, not this task's file | modified | not committed | uncommitted |
+| `qc/checks/check_stop_chooser.py` | stopped app is forgotten | modified | pass on, fail off | d455425e |
 | `shared/web/MICE-lang.js` | node(): write a {} status text only when it changes (identity en entries crashed the tab) | modified | probe2.py crash with old file, none with new; wait_check.py 28/28 | 1d1052c2 |
-| `shared/web/MICE-ui.js` | MICE.Wait; Partner.open/_go/_again/_send; restart; PartnerPage admin/visit; Stage.box | modified | wait_check.py 28/28; real_open.py 18.5 s; worst/shift; check_partner_launch, check_faces_app, check_old_browser | uncommitted |
-| `shared/web/lang/en.json` | 8 identity entries for check_ui_needs_lang | modified | wait_check.py 28/28 | uncommitted |
-| `shared/web/lang/help/en.json` | - | modified | not run | 4e7b69d2 |
-| `shared/web/lang/help/ja.json` | - | modified | not run | 4e7b69d2 |
-| `shared/web/lang/help/zh.json` | - | modified | not run | 4e7b69d2 |
-| `shared/web/lang/ja.json` | - | modified | not run | uncommitted |
-| `shared/web/lang/th.json` | - | modified | not run | uncommitted |
-| `shared/web/lang/zh.json` | - | modified | not run | uncommitted |
+| `shared/web/MICE-ui.js` | MICE.Wait; Partner.open/_go/_again/_send (no blank tab, stale presses dropped, Open now inside the click); restart; try id; PartnerPage admin/visit; Stage.box | modified | wait_check.py 42/42; agent-browser click-through; web_look complete; changed QC 2686/2686 | d455425e |
+| `shared/web/lang/en.json` | identity entries for new words | modified | check_language, check_ui_needs_lang pass | d455425e |
+| `shared/web/lang/help/en.json` | Help step translation | modified | check_language in changed QC pass | 4e7b69d2 |
+| `shared/web/lang/help/ja.json` | Help step translation | modified | check_language in changed QC pass | 4e7b69d2 |
+| `shared/web/lang/help/zh.json` | Help step translation | modified | check_language in changed QC pass | 4e7b69d2 |
+| `shared/web/lang/ja.json` | new words | modified | check_language pass | d455425e |
+| `shared/web/lang/th.json` | new words | modified | check_language pass; Thai shown in wait_check case 4 | d455425e |
+| `shared/web/lang/zh.json` | new words | modified | check_language pass | d455425e |
 
 `promt.md` is AI Watch's prompt log, not this task's file: not committed.
 
