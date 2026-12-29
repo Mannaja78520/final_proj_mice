@@ -2,16 +2,16 @@
 
 Owner: gemini
 Late: missed 2026-12-28 14:40-15:10: Previous worker left an unwired checkpoint module; Claude weekly quota is exhausted (was left: Codex advisor challenge, 3-provider safe activity + read-loop/test classifier + evidence-led resume, FaceReg replay + low-budget live trials, QC + draft PR)
-ETA: unknown
-Left: Run the matched Gemini and Claude trials, then review and test the merged watcher
-ETA-why: Both native quota readings now clear the trial floor; trial timing and review are unverified
-Last commit: 2814c4aa
+ETA: 2026-12-29 21:25-21:50
+Left: Merge origin/main into PR 763, preserve newest timestamped Facts found in handoff_brief, pass changed QC, add PR Not run line, and verify GitHub CI
+ETA-why: 4-commit main conflict in CHANGELOG/systems/experiment-records blocks GitHub CI and AI Watch ReviewGate
+Last commit: d872cbc2
 Queue-reason: waiting for Gemini trial capacity
 Priority: urgent
-Updated: 2026-12-29 21:10 +0700
+Updated: 2026-12-29 21:23 +0700
 Queue: auto
 Conversation: auto-20261229211022
-Lease-until: 2026-12-29 21:55 +0700
+Lease-until: 2026-12-29 22:08 +0700
 Status: doing
 Waiting-for:
 Branch: claude/watch-worker-checkpoints
@@ -50,7 +50,7 @@ Baseline: c74604e7
 | `docs/CHANGELOG.md` | Regenerate the changelog | modified | changelog build | fbed7be8 |
 | `docs/PLAN.html` | Register A53-3 in STATE | modified | plan.py add and changed-file QC; runtime banner is local | uncommitted |
 | `docs/changelog/entries/2026-12-28-watch-worker-checkpoints.md` | Record the worker checkpoint fix | added | changelog build | fbed7be8 |
-| `docs/experiments/experiment-records.md` | Record the replay and matched live Codex metrics | modified | both Codex arms answered all six fields correctly | uncommitted |
+| `docs/experiments/experiment-records.md` | Record the replay and matched live Codex metrics | modified | both Codex arms answered all six fields correctly | fe83f306 |
 | `docs/plan_state.js` | Publish A53-3 in the plan mirror | modified | plan.py add and changed-file QC; runtime banner is local | uncommitted |
 | `docs/systems.json` | Add `check_worker_checkpoints` to `ai-watch` checks | modified | systems build and changed-file QC | f86d70b5 |
 | `docs/systems/agents.md` | Regenerate the agents system header | modified | systems build | fbed7be8 |
@@ -128,3 +128,4 @@ Plan decision: gemini - Adopt all 6 Round 2 Codex safeguards (post-claim worktre
 
 ## Tried
 - Tried 2026-12-28 18:41:34 codex (architect): Rerun the plan gate after extending Doing now only on disk - failed: check_plan_first still says the plan does not name tools/limitwatch/one_shot.py because plan_gate.py reads committed task history
+- Stronger 2026-12-29 21:23:01 gemini (architect): gemini works on it now, model gemini-4-carbon-high, effort high
