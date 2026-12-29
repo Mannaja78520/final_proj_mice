@@ -387,6 +387,8 @@ def cmd_tokens(args):
 
 
 def cmd_status(args):
+    from limitwatch.activity import format_status_line
+
     w = make(args)
     pid = watcher_pid(w)
     print("AI Watch: %s" % ("ON (pid %d)" % pid if pid else "OFF"))
@@ -405,6 +407,8 @@ def cmd_status(args):
         print("agent %-8s %-11s until=%s" % (aid, info.get("status", "?"), until or "-"))
     for name, rec in sorted(w.state.get("reassigned", {}).items()):
         print("reassigned %-24s %s -> %s" % (name, rec.get("original_agent"), rec.get("current_agent")))
+    for name, job in sorted(w.state.get("auto_jobs", {}).items()):
+        print(format_status_line(name, job, now=w.now()))
     for j in w.state["jobs"]:
         if j["status"] in ("pending", "running") or args.all:
             print("job %s %-7s %-6s %-8s due %s %s" % (j["id"], j["kind"], j["provider"], j["status"],

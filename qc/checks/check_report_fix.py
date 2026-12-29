@@ -162,6 +162,7 @@ def run(t):
     closed.event, closed.repo_root, closed._procs = said.append, ".", {}
     closed.state.update(auto_jobs={"x": gone, "y": dict(gone, waiting=True, awaiting_merge=False)}, reassigned={"x": {}})
     tracker = type("C", (), {"d": closed, "adopt": lambda self, *a: None, "budget_done": lambda self, *a, **k: None,
+                             "_last_errors": {},
                              "burn": type("B", (), {"note": lambda self, *a: None})(),
                              "procs": type("P", (), {"alive": lambda self, *a: False})()})()
     t.ok(Completion.check(tracker, dt.datetime.now().astimezone()) == [] and not closed.state["auto_jobs"]

@@ -7,13 +7,14 @@ import memory as M
 import systems as S
 
 SECTIONS = (
-    "Requirements and decisions",
-    "Goal",
-    "Doing now",
     "Next",
     "Blocked",
     "Facts found",
+    "Tried before",
+    "Requirements and decisions",
+    "Goal",
     "File status",
+    "Doing now",
 )
 
 
@@ -106,6 +107,42 @@ def worked_advice(root, text):
         return "worked memory not read: %s" % e
 
 
+_FACT_STAMP_RE = re.compile(r"^\s*[-*]?\s*(20\d\d-\d\d-\d\d(?:[ T]\d\d:\d\d(?::\d\d)?)?)\b")
+
+
+def _clip_section(sec, val, budget=450):
+    """Sanitize secrets and clip section text; keep the newest bullets of Facts found so resume evidence survives."""
+    from limitwatch.activity import SECRET_RE, USER_PATH_RE, redact_text
+
+    cleaned = [redact_text(ln, max_len=360) if any(p.search(ln) for p in (M.SECRET, SECRET_RE, USER_PATH_RE)) else ln
+               for ln in val.splitlines()]
+    if sec == "File status":
+        return "\n".join(cleaned[:10])
+    joined = "\n".join(cleaned).strip()
+    if len(joined) <= budget:
+        return joined
+    if sec == "Facts found":
+        stamps = [(i, m.group(1)) for i, ln in enumerate(cleaned) if (m := _FACT_STAMP_RE.match(ln))]
+        newest_first = (
+            stamps[0][1] > stamps[-1][1]
+            if len(stamps) >= 2
+            else (bool(stamps) and stamps[0][0] == 0 and len(cleaned) > 1)
+        )
+        kept = []
+        used = 0
+        for ln in (cleaned if newest_first else reversed(cleaned)):
+            cost = len(ln) + (1 if kept else 0)
+            if kept and used + cost > budget - 18:
+                break
+            kept.append(ln[: max(40, budget - 18)])
+            used += cost
+        if newest_first:
+            return "\n".join(kept) + "\n...(earlier facts)"
+        kept.reverse()
+        return "...(earlier facts)\n" + "\n".join(kept)
+    return joined[: budget - 3].rstrip() + "..."
+
+
 def build_task_brief(root, task_path, max_chars=2400):
     """Build a compact Markdown brief combining task state, matched memories, and subsystem checks."""
     root = pathlib.Path(root)
@@ -127,19 +164,13 @@ def build_task_brief(root, task_path, max_chars=2400):
     if meta:
         lines.append("Meta: " + " | ".join(meta))
 
-    # Before the sections: a normal task file fills max_chars, and what comes last is cut off.
-    tried = worked_advice(root, text)
-    if tried:
-        lines.append("\n## Tried before\n" + tried)
-
+    facts_budget = max(450, min(1100, max_chars // 3))
     for sec in SECTIONS:
-        val = secs.get(sec, "").strip()
+        val = worked_advice(root, text) if sec == "Tried before" else secs.get(sec, "").strip()
         if not val or val in ("-", "_none_", "(none)"):
             continue
-        if sec == "File status":
-            val = "\n".join(val.splitlines()[:10])
-        elif len(val) > 450:
-            val = val[:447].rstrip() + "..."
+        budget = {"Facts found": facts_budget, "Tried before": 240}.get(sec, 450)
+        val = _clip_section(sec, val, budget=budget)
         lines.append("\n## %s\n%s" % (sec, val))
 
     mems = _match_memories(text, paths)

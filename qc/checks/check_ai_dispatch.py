@@ -63,6 +63,9 @@ def _check_codex_dispatch(t):
         other_cwd = root / "work_other"
         target_cwd.mkdir()
         other_cwd.mkdir()
+        # The test temp directory can live within a real task worktree.
+        subprocess.run(["git", "init", "-q", "-b", "qc-dispatch", str(target_cwd)], check=True,
+                       creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
         rollout_target = root / "rollout_target.jsonl"
         rollout_other = root / "rollout_other.jsonl"
         log_path = root / "logs" / "codex.log"
