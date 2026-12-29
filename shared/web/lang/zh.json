@@ -1305,14 +1305,22 @@
     "⚠ Check for collisions": "⚠ 检查碰撞",
     "front (left/right + up/down)": "正面（左右 + 上下）",
     "side (forward + up/down)": "侧面（前后 + 上下）",
-    "top (left/right + forward)": "顶部（左右 + 前后）"
-  },
-  "Unavailable / 404 screen": "不可用 / 404 提示页",
-  "Shown when a page is missing (404) or an app cannot be opened right now.": "找不到页面 (404) 或应用暂不可用时显示。",
-  "Transparent background": "透明背景",
-  "Text outline": "文字描边",
-  "Scroll text": "滚动文字",
-  "Save screen": "保存提示页",
-  "Reset default": "恢复默认",
-  "Open preview ↗": "打开预览 ↗"
+    "top (left/right + forward)": "顶部（左右 + 前后）",
+    "Unavailable / 404 screen": "不可用 / 404 提示页",
+    "Shown when a page is missing (404) or an app cannot be opened right now.": "找不到页面 (404) 或应用暂不可用时显示。",
+    "Message": "提示文字",
+    "Text color": "文字颜色",
+    "Background color": "背景颜色",
+    "Transparent background": "透明背景",
+    "Border": "边框",
+    "Border color": "边框颜色",
+    "Text outline": "文字描边",
+    "Outline color": "描边颜色",
+    "Scroll text": "滚动文字",
+    "Text size": "文字大小",
+    "Box width": "框宽度",
+    "Save screen": "保存提示页",
+    "Reset default": "恢复默认",
+    "Open preview ↗": "打开预览 ↗"
+  }
 }

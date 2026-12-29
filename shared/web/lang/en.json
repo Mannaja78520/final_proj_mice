@@ -204,14 +204,22 @@
     "Could not load theme settings.": "Could not load theme settings.",
     "Apps": "Apps",
     "Loading…": "Loading…",
-    "Could not load the list. Close and open it again.": "Could not load the list. Close and open it again."
-  },
-  "Unavailable / 404 screen": "Unavailable / 404 screen",
-  "Shown when a page is missing (404) or an app cannot be opened right now.": "Shown when a page is missing (404) or an app cannot be opened right now.",
-  "Transparent background": "Transparent background",
-  "Text outline": "Text outline",
-  "Scroll text": "Scroll text",
-  "Save screen": "Save screen",
-  "Reset default": "Reset default",
-  "Open preview ↗": "Open preview ↗"
+    "Could not load the list. Close and open it again.": "Could not load the list. Close and open it again.",
+    "Unavailable / 404 screen": "Unavailable / 404 screen",
+    "Shown when a page is missing (404) or an app cannot be opened right now.": "Shown when a page is missing (404) or an app cannot be opened right now.",
+    "Message": "Message",
+    "Text color": "Text color",
+    "Background color": "Background color",
+    "Transparent background": "Transparent background",
+    "Border": "Border",
+    "Border color": "Border color",
+    "Text outline": "Text outline",
+    "Outline color": "Outline color",
+    "Scroll text": "Scroll text",
+    "Text size": "Text size",
+    "Box width": "Box width",
+    "Save screen": "Save screen",
+    "Reset default": "Reset default",
+    "Open preview ↗": "Open preview ↗"
+  }
 }

@@ -141,7 +141,7 @@ class HubFallback:
             ".box{width:%s;max-width:100%%;padding:20px 28px;border-radius:16px;"
             "background:%s;border:%s;font-size:%dpx;font-weight:700;line-height:1.4;%s"
             "overflow:hidden}"
-            ".msg{margin:0;white-space:pre-line;overflow-wrap:anywhere}"
+            ".msg{margin:0;white-space:pre-line;overflow-wrap:break-word}"
             ".marquee{width:100%%;overflow:hidden}"
             ".track{display:inline-flex;align-items:center;width:max-content;white-space:nowrap;"
             "animation:miceScroll %ds linear infinite}"
