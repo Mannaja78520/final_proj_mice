@@ -1,16 +1,16 @@
 # Admin duplicate-face report, Sheet alert, and FaceReg multi-embedding
 
-Owner:
+Owner: gemini
 ETA: unknown
 Left: AI Watch review and exact-head CI on #759, #758 and #759 merges, and FaceReg #19 readiness
 ETA-why: #758 is still draft and review and merge times are unknown.
-Queue-reason: review_fix
+Queue-reason: wake
 Priority: urgent
-Conversation: auto-20261229120051
-Lease-until:
+Conversation: auto-20261229161051
+Lease-until: 2026-12-29 16:55 +0700
 Status: doing
 Waiting-for:
-Updated: 2026-12-29 12:42 +0700
+Updated: 2026-12-29 16:10 +0700
 Branch: claude/face-duplicate-report-multi-embed
 Last commit: c880220f
 Plan: FACE-DUPLICATE
