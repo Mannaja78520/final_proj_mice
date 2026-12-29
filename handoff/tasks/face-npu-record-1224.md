@@ -11,38 +11,29 @@ Waiting-for:
 Updated: 2026-12-29 12:40 +0700
 Branch: claude/face-npu-record-1224
 Last commit: -
-Plan: -
+Plan: face-npu-record-1224
 
 ## Goal
-<the user's ask, in their words if possible>
+Land the existing Face NPU benchmark records in PR #672.
 
 ## Requirements and decisions
-- Record each agreed requirement or decision, its date and source (chat/thread or document), and supersession when applicable. Keep unresolved questions separate. Do not put private data in this public repo.
+- 2026-12-29, user chat: clear pending board work while preserving local edits. The existing PR supplies both measured runs. Preserve those entries and all newer main records exactly.
 
 ## Doing now
-<written and pushed BEFORE each step: what you are about to do, the files, the approach>
+Merge current main into the existing PR branch. Reconcile the append-only benchmark sections, regenerate the changelog, and verify both sections are retained byte for byte. Run changed QC and track both GitHub checks and merge.
 
 ## File status
-<!-- written by tools/handoff.py sync; you write only the Change and Verification cells -->
-Baseline: <starting SHA; reconcile owned commits, working diff and untracked files>
+Baseline: 7ed78127
 
 | File | Change | State | Verification | Commit |
 | --- | --- | --- | --- | --- |
-| `<repo/relative/path>` | <short change> | pending | not run | uncommitted |
-
-<One latest row per owned source/generated/test/config/doc file, including additions,
-deletions and renames. Use exact paths; link evidence and label quick/full or
-simulated/hardware. Do not attribute other owners' edits. No edits: say so.
-For this handoff file itself, Commit may be `this checkpoint`.>
-
-## Facts found
-- <file:line - what it does / why it matters; so the next AI does not read it again>
-
-## Done
-- <what landed, with PR or commit and how it was verified>
+| `docs/experiments/experiment-records.md` | Preserve both NPU benchmark sections and upstream entries | pending | not run | uncommitted |
+| `docs/changelog/entries/2026-12-24-face-npu-load-record.md` | Existing PR entry | pending | not run | uncommitted |
+| `docs/CHANGELOG.md` | Regenerate from both branches | pending | not run | uncommitted |
+| `handoff/tasks/face-npu-record-1224.md` | Record scope and release evidence | doing | board lease | this checkpoint |
 
 ## Next
-1. <the next concrete step, with the command if there is one>
+Resolve the two docs conflicts and verify the changed scope.
 
 ## Blocked
-- <what it waits on: robot, user account, a person, a decision; or "nothing">
+GitHub quick QC failed on an older PR body lacking the Not run line. The current body already includes that line. Both GitHub gates must rerun on the reconciled head.
