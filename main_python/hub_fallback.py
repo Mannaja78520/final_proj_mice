@@ -7,6 +7,8 @@ import html
 import json
 import os
 import re
+import tempfile
+import threading
 from pathlib import Path
 
 _HEX = re.compile(r"^#[0-9a-fA-F]{6}$")
@@ -21,6 +23,7 @@ class HubFallback:
     def __init__(self, default_path, override_path):
         self.default_path = Path(default_path)
         self.override_path = Path(override_path)
+        self._lock = threading.Lock()
 
     def defaults(self):
         return json.loads(self.default_path.read_text(encoding="utf-8"))
@@ -86,17 +89,27 @@ class HubFallback:
         return n
 
     def save(self, data):
-        clean = self.normalize(data, fallback=self.load())
-        self.override_path.parent.mkdir(parents=True, exist_ok=True)
-        tmp = self.override_path.with_suffix(".tmp")
-        tmp.write_text(json.dumps(clean, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-        os.replace(tmp, self.override_path)
-        return clean
+        with self._lock:
+            clean = self.normalize(data, fallback=self.load())
+            self.override_path.parent.mkdir(parents=True, exist_ok=True)
+            fd, tmp_name = tempfile.mkstemp(dir=str(self.override_path.parent), suffix=".tmp")
+            try:
+                with os.fdopen(fd, "w", encoding="utf-8") as f:
+                    f.write(json.dumps(clean, ensure_ascii=False, indent=2) + "\n")
+                os.replace(tmp_name, self.override_path)
+            except Exception:
+                try:
+                    os.unlink(tmp_name)
+                except OSError:
+                    pass
+                raise
+            return clean
 
     def reset(self):
-        if self.override_path.is_file():
-            self.override_path.unlink()
-        return self.defaults()
+        with self._lock:
+            if self.override_path.is_file():
+                self.override_path.unlink()
+            return self.defaults()
 
     def render_html(self, code=404, detail=""):
         cfg = self.load()

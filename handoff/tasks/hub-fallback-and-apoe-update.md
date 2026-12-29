@@ -22,7 +22,8 @@ Plan: -
 
 ## Requirements and decisions
 - User chat, 2026-12-28: after NUC update troubleshooting, add Photobooth-APOE `stop` + `afterUpdate` so Hub Update automatically rebuilds/restarts it; show `ขณะนี้ไม่สามารถใช้งานได้กรุณาติดต่อ staff ของงาน` on 404 / unavailable browser pages; make it easily customizable in MICE Hub Settings (including scrolling text & styling similar to Photobooth Start screen notice).
-- Keep API/JSON and static asset 404 responses unchanged; serve HTML fallback only for browser HTML page requests (`Accept: text/html`) and `/fallback` preview.
+- Keep API/JSON and static asset (`.js`, `.css`, `.png`, `.jpg`, `.gif`, `.webp`, `.svg`, etc.) 404 responses unchanged; serve HTML fallback only for browser HTML page requests (`Accept: text/html`) on 404 (including unknown `/play/` apps), `/api/partners/go` 502 errors, and `/fallback` preview (bypassing show-mode redirect).
+- Plan review responses (2026-12-29): (1) added `scripts/**` to `photobooth-apoe` `afterUpdate` patterns and tested; (2) `start-studio.ps1` takes a verified SQLite backup before `db-upgrade` and APOE Alembic migrations are strictly additive so rollback remains readable; (3) failed partner launches via Hub Open button already display inline Hub error banners (not blank tabs), while direct navigation/pairing errors at `/api/partners/go` render the HTML fallback; (4) fixed `/play/` unknown apps to use `send_not_found` and exempted `/fallback` & `/unavailable` from show-mode redirect; (5) added `.gif` to `_STATIC_EXTS`; (6) serialized `HubFallback.save()`/`reset()` with `threading.Lock` + unique `mkstemp` files and added concurrent-save test.
 
 ## Doing now
 1. Add `stop` and `afterUpdate` steps for `photobooth-apoe` in `config/partners.json`.

@@ -1821,7 +1821,7 @@ class Handler(hub_api_scheduler.SchedulerRoutes, hub_api_resources.ResourceRoute
         self.send_bytes(json.dumps(obj).encode(), code=code)
 
     _STATIC_EXTS = {
-        ".js", ".css", ".png", ".jpg", ".jpeg", ".webp", ".svg", ".ico",
+        ".js", ".css", ".png", ".jpg", ".jpeg", ".gif", ".webp", ".svg", ".ico",
         ".json", ".woff", ".woff2", ".mp4", ".webm", ".map", ".txt", ".pdf",
     }
 
@@ -2216,7 +2216,7 @@ class Handler(hub_api_scheduler.SchedulerRoutes, hub_api_resources.ResourceRoute
         # Show mode: a visitor stays on the play pages (show_mode.py).
         if method == "GET" and not path.startswith("/api/"):
             show = show_mode.ShowMode(EXT)
-            if show.on() and not self.logged_in() and not show.allows(
+            if path not in ("/fallback", "/unavailable") and show.on() and not self.logged_in() and not show.allows(
                     path, lambda: [a for a in hub_apps() if a.get("show", True)]):
                 return self.send_redirect(show.HOME)
 
@@ -2550,7 +2550,7 @@ class Handler(hub_api_scheduler.SchedulerRoutes, hub_api_resources.ResourceRoute
             entry = None
         play = entry.get("play") if isinstance(entry, dict) else None
         if not isinstance(play, dict):
-            return self.send_err("no such game folder: " + pid, 404)
+            return self.send_not_found(path, "no such game folder: " + pid)
         if not rel and not path.endswith("/"):
             return self.send_redirect(path + "/")
         base = Path(entry.get("folder") or "")

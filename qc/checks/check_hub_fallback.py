@@ -65,13 +65,23 @@ def run(t):
         safe = fb.render_html(404)
         t.ok("<script>" not in safe and "&lt;script&gt;" in safe, "HTML escaped in fallback render")
 
+        # Concurrent saves serialize cleanly via unique temp files and lock.
+        import concurrent.futures
+        with concurrent.futures.ThreadPoolExecutor(max_workers=4) as pool:
+            futs = [pool.submit(fb.save, {"text": "msg %d" % i, "size": 20 + i}) for i in range(8)]
+            results = [f.result() for f in futs]
+        t.eq(len(results), 8, "concurrent saves all succeed without .tmp collision")
+
         reset = fb.reset()
         t.eq(reset["text"], d["text"], "reset restores factory default")
 
-    raw = (ROOT / "config" / "partners.json").read_text(encoding="utf-8")
-    stripped = re.sub(r'"(?:\\.|[^"\\])*"|//[^\n]*', lambda m: m.group(0) if m.group(0).startswith('"') else "", raw)
+    partners_raw = (ROOT / "config" / "partners.json").read_text(encoding="utf-8")
+    stripped = re.sub(r'"(?:\\.|[^"\\])*"|//[^\n]*', lambda m: m.group(0) if m.group(0).startswith('"') else "", partners_raw)
     partners = json.loads(stripped)
     apoe = partners.get("photobooth-apoe") or {}
     t.ok(bool(apoe.get("stop")), "photobooth-apoe declares stop command")
     steps = apoe.get("afterUpdate") or []
     t.ok(len(steps) >= 2, "photobooth-apoe declares stop + rebuild/restart afterUpdate steps")
+    t.ok(all("scripts/**" in (s.get("when") or []) for s in steps), "photobooth-apoe afterUpdate also triggers on scripts/**")
+    import main as hub_main
+    t.ok(".gif" in hub_main.Handler._STATIC_EXTS, ".gif stays non-HTML static 404")

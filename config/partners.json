@@ -129,10 +129,10 @@
     "detect": ["mice-app.json", "scripts/start-studio.ps1"],
     "stop": ["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", "scripts\\stop-main.ps1"],
     "afterUpdate": [
-      { "name": "stop old studio", "when": ["frontend/**", "backend/**"], "cwd": "",
+      { "name": "stop old studio", "when": ["frontend/**", "backend/**", "scripts/**"], "cwd": "",
         "run": ["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass",
                 "-File", "scripts\\stop-main.ps1"] },
-      { "name": "rebuild & restart studio", "when": ["frontend/**", "backend/**"], "cwd": "",
+      { "name": "rebuild & restart studio", "when": ["frontend/**", "backend/**", "scripts/**"], "cwd": "",
         "run": ["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass",
                 "-File", "scripts\\start-studio.ps1", "-NoBrowser"] }
     ],
