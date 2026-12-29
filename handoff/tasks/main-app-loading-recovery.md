@@ -3,21 +3,21 @@
 <!-- header lines are written by the program (new / claim / renew / sync); add no other line or field here -->
 Owner: claude
 ETA: 2026-12-30 03:30
-Left: fix 7 Codex code-review findings, repo browser check, exe build and smoke, QC, push, review again
-ETA-why: round 1 fixes took about 1.5 h; this round adds a new browser check and an exe build
+Left: AI Watch re-review of draft PR 764, then ready and merge
+ETA-why: CI green at 476d7b42; review round takes about 30-60 min
 Queue-reason: repair_pr
 Priority: urgent
 Queue: auto
 Tier: hard
 Kind: project
 Conversation: auto-20261230002624
-Lease-until: 2026-12-30 01:55 +0700
+Lease-until: 2026-12-30 02:18 +0700
 Status: doing
 Waiting-for:
 After:
-Updated: 2026-12-30 01:10 +0700
+Updated: 2026-12-30 01:33 +0700
 Branch: claude/main-app-loading-recovery
-Last commit: 507ddc71
+Last commit: 476d7b42
 Plan: main-app-loading-recovery
 
 ## Goal
@@ -31,7 +31,8 @@ Keep Main usable during app launch, fix the verified cause of blank screens, and
 - Share the loading UI with Main waits and relevant related apps. Identify compatible existing entry points and shared assets before selecting consumers. Keep readiness and retry behavior under the owning operation.
 
 ## Doing now
-1. 2026-12-30 01:05 claude: Codex code review (round 4, CHANGES, 7 points) answered in c69d67d9: 6 fixed with proofs, the exe built but not run (reason in ## Review findings). Changed QC 3338/3339 (web_look then retaken and answered, check_web_look and check_board_frame pass alone). Next: push, CI green, AI Watch has the draft reviewed again, then ready, merge, check on origin/main.
+1. 2026-12-30 01:05 claude: Codex code review (round 4, CHANGES, 7 points) answered in c69d67d9: 6 fixed with proofs, the exe built but not run (reason in ## Review findings). Changed QC 3338/3339 (web_look then retaken and answered, check_web_look and check_board_frame pass alone).
+2. 2026-12-30 02:15 claude: CI on 507ddc71 failed check_plan_first (Plan decision line lost while shortening) and check_browser_budget (90 s window < 94 s of waits); fixed in 476d7b42. Changed QC 3339/3339 (check_board_frame flaky in crowd, green alone). PR #764 all 12 checks green at 476d7b42, still draft + auto-merge. Next: AI Watch has the draft reviewed again, then ready, merge, check on origin/main.
 
 Files, why and checks: see ## File status.
 
@@ -77,7 +78,7 @@ Baseline: 66369893
 | `main_python/web/help/parts/hub.html` | one Help step | modified | help_texts; changed QC pass | 4e7b69d2 |
 | `promt.md` | AI Watch prompt log, not this task's file | modified | not committed | uncommitted |
 | `qc/checks/check_stop_chooser.py` | stopped app is forgotten; Stop ends every waiting attempt | modified | pass on, fail off | c69d67d9 |
-| `qc/checks/check_wait_open.py` | new browser check: 20 cases on the real APOE and All-Jao pages | added | 20/20; 7 fail with old page files, allowed_stat fails with the head fix off | c69d67d9 |
+| `qc/checks/check_wait_open.py` | new browser check: 20 cases on the real APOE and All-Jao pages | added | 20/20; 7 fail with old page files, allowed_stat fails with the head fix off | 476d7b42 |
 | `qc/data/usability_apps.js` | All-Jao stub partner has opts | modified | check_usability_states pass | c69d67d9 |
 | `shared/web/MICE-lang.js` | node(): write a {} status text only when it changes (identity en entries crashed the tab) | modified | probe2.py crash with old file, none with new; wait_check.py 28/28 | 1d1052c2 |
 | `shared/web/MICE-ui.js` | MICE.Wait (+ openNow); Partner.open/_go/_again/_send; restart; try id (also on startPath); handoff() tab text; one Open now tab; head ready after Open now; PartnerPage admin/visit; Stage.box | modified | check_wait_open 20/20; wait_check.py 42/42; agent-browser click-through; web_look complete; changed QC | c69d67d9 |
