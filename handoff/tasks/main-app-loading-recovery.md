@@ -11,13 +11,13 @@ Queue: auto
 Tier: hard
 Kind: project
 Conversation: auto-20261230002624
-Lease-until: 2026-12-30 01:39 +0700
+Lease-until: 2026-12-30 01:55 +0700
 Status: doing
 Waiting-for:
 After:
-Updated: 2026-12-30 00:54 +0700
+Updated: 2026-12-30 01:10 +0700
 Branch: claude/main-app-loading-recovery
-Last commit: c69d67d9
+Last commit: 507ddc71
 Plan: main-app-loading-recovery
 
 ## Goal
@@ -62,7 +62,7 @@ Baseline: 66369893
 | `docs/HUB_API.md` | built by tools/api_index.py (all-jao start takes try) | modified | check_api_index pass | c69d67d9 |
 | `docs/PLAN.html` | QC status line written by run_qc (not committed) | modified | not committed | uncommitted |
 | `docs/changelog/entries/2026-12-29-main-app-loading-recovery.md` | change-log entry | added | changelog check in changed QC pass | c69d67d9 |
-| `docs/changelog/looks/main-app-loading-recovery.json` | look record | added | web_look complete (round 4 after c69d67d9; 8 notes answered: none from this branch) | 4b19fd13 |
+| `docs/changelog/looks/main-app-loading-recovery.json` | look record | added | web_look complete (round 4 after c69d67d9; 8 notes answered: none from this branch) | 507ddc71 |
 | `docs/plan_state.js` | QC status line written by run_qc (not committed) | modified | not committed | uncommitted |
 | `docs/systems.json` | shared-web lists check_wait_open | modified | systems build; changed QC | c69d67d9 |
 | `docs/systems/hub-apps.md` | built by tools/systems.py build | modified | check_systems in changed QC | c69d67d9 |
@@ -104,6 +104,7 @@ None.
 ## Plan review
 - Round 1, codex: CHANGES. All answered 2026-12-29 23:20: (1) no about:blank before /enter: `_send` asks the door first; (2) `_send` drops a superseded attempt (case 10); (3) Admin gets the 30 s slow state and a run token (case 11), All-Jao gives up at 15 s; (4) Faces page-load start narrowed out (follow-up); (5) `forget()` keeps parts still alive (check_stop_chooser).
 - Round 2, codex: CHANGES. Answered 23:45: (1) Open now opens its tab inside the click (case 12); (2) Admin shares the `going` attempt (case 13); (3) `playHere()` gives up after 5 s (case 14); (4) each Open sends `try`, Stop halts it; (5) repo browser check and (6) exe rebuild deferred then; both done in round 4 below.
+Plan decision: claude - plan round 1 points 1 to 5 and round 2 points 1 to 4 fixed with proofs; round 2 points 5 and 6 first deferred, then done in the round 4 code review (repo browser check; exe built, not run as a hub during the hardware pause).
 
 ## Review findings
 - Round 3, claude (2026-12-29 23:51): CHANGES, 1 point: Open now did nothing under a strict pop-up setting. Fixed 00:55 with `Wait.openNow` (wait_check.py case 15).

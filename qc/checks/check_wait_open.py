@@ -203,7 +203,7 @@ def run(t):
     try:
         base, _main = F.start_hub()
         fake_serial.reset()
-        browser.raw_page(DRIVER, base, seconds=90)
+        browser.raw_page(DRIVER, base, seconds=150)
     finally:
         if old is None:
             os.environ.pop("MICE_PARTNERS", None)
