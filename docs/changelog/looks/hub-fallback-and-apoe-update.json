@@ -1,10 +1,10 @@
 {
- "taken": "2026-12-29T12:29:46+07:00",
+ "taken": "2026-12-29T12:50:27+07:00",
  "screens": {
-  "main_python/web/home/parts/fallback_settings.js": "40909cfb52081fb5",
+  "main_python/web/home/parts/fallback_settings.js": "8fd713eac78720c6",
   "main_python/web/home/parts/settings.html": "053e5b968056ce52",
   "main_python/web/home/style.css": "05356e6b4cef089c",
-  "main_python/web/hub.html": "ab3b2ba907c27ae5"
+  "main_python/web/hub.html": "d098adb766d204a2"
  },
  "shots": [
   {
@@ -52,23 +52,32 @@
   "p1-phone.png: The main notice splits the Thai word “ใช้งาน” across two lines and switches to English for “staff.”": "Default text uses the exact Thai wording ordered by the user ('ขณะนี้ไม่สามารถใช้งานได้กรุณาติดต่อ staff ของงาน') and is editable in Hub Settings.",
   "p1-desk.png: The notice runs the outage statement and the request to contact staff together without a space or punctuation. “Staff” is in English within the Thai sentence.": "Default text uses the exact Thai wording ordered by the user ('ขณะนี้ไม่สามารถใช้งานได้กรุณาติดต่อ staff ของงาน') and is editable in Hub Settings.",
   "p2-phone.png: The 404 editor fills the lower part of the screenshot, and neither the preview nor the save button is visible alongside the controls shown.": "On 390px phone screens the editor stacks controls above preview and Save in one scrollable column, matching the Theme builder disclosure directly above it.",
-  "p2-desk.png: The long per-app theme list occupies only the left side of the card, leaving a large blank area on the right.": "Pre-existing per-app theme list layout outside this change; untouched by this PR."
+  "p2-desk.png: The long per-app theme list occupies only the left side of the card, leaving a large blank area on the right.": "Pre-existing per-app theme list layout outside this change; untouched by this PR.",
+  "p2-desk.png: The Mode, Processor, Image Quality, and Default Language dropdowns show only arrows, with no visible values.": "Pre-existing Hub mode/processor/language dropdowns outside this change; untouched by this PR.",
+  "p2-desk.png: The settings panel says you’re signed out but still shows a Sign Out button.": "Pre-existing Hub Settings auth/logout UI outside this change; untouched by this PR.",
+  "p2-desk.png: Two consecutive rows are both labeled “Photobooth,” with no visible way to tell them apart.": "Pre-existing per-app theme list rows outside this change; untouched by this PR.",
+  "p1-phone.png: The warning splits “ใช้งาน” across two lines and uses the English word “staff” in an otherwise Thai message.": "Default text uses the exact Thai wording ordered by the user ('ขณะนี้ไม่สามารถใช้งานได้กรุณาติดต่อ staff ของงาน') and is editable in Hub Settings.",
+  "p1-desk.png: The warning runs the unavailability notice and the instruction to contact staff together without a space or punctuation, and mixes English into the Thai sentence.": "Default text uses the exact Thai wording ordered by the user ('ขณะนี้ไม่สามารถใช้งานได้กรุณาติดต่อ staff ของงาน') and is editable in Hub Settings.",
+  "p2-phone.png: The warning text box shows the same run-together Thai sentences with “staff” in English.": "Default text uses the exact Thai wording ordered by the user ('ขณะนี้ไม่สามารถใช้งานได้กรุณาติดต่อ staff ของงาน') and is editable in Hub Settings.",
+  "p2-desk.png: The Thai settings page switches to English for “Seasonal schedule” and “Features & help.”": "Pre-existing Hub Settings labels ('Seasonal schedule', 'Features & help') outside this change; untouched by this PR.",
+  "p2-desk.png: The long per-app theme list leaves more than half the panel width empty on the right.": "Pre-existing per-app theme list layout outside this change; untouched by this PR."
  },
  "look": {
   "by": "codex",
   "author": "gemini",
   "verdict": "FIX",
   "notes": [
-   "p2-desk.png: The Settings panel says you’re signed out, but the button directly below says “Log out.”",
-   "p2-desk.png: The mode, processor, image quality, and default language dropdowns show blank values.",
-   "p2-desk.png: Two consecutive “Photobooth” rows in the per-app theme list look identical, so it’s unclear which one to change.",
-   "p1-phone.png: The main notice splits the Thai word “ใช้งาน” across two lines and switches to English for “staff.”",
-   "p1-desk.png: The notice runs the outage statement and the request to contact staff together without a space or punctuation. “Staff” is in English within the Thai sentence.",
-   "p2-phone.png: The 404 editor fills the lower part of the screenshot, and neither the preview nor the save button is visible alongside the controls shown.",
-   "p2-desk.png: The long per-app theme list occupies only the left side of the card, leaving a large blank area on the right."
+   "p2-desk.png: The Mode, Processor, Image Quality, and Default Language dropdowns show only arrows, with no visible values.",
+   "p2-desk.png: The settings panel says you’re signed out but still shows a Sign Out button.",
+   "p2-desk.png: Two consecutive rows are both labeled “Photobooth,” with no visible way to tell them apart.",
+   "p1-phone.png: The warning splits “ใช้งาน” across two lines and uses the English word “staff” in an otherwise Thai message.",
+   "p1-desk.png: The warning runs the unavailability notice and the instruction to contact staff together without a space or punctuation, and mixes English into the Thai sentence.",
+   "p2-phone.png: The warning text box shows the same run-together Thai sentences with “staff” in English.",
+   "p2-desk.png: The Thai settings page switches to English for “Seasonal schedule” and “Features & help.”",
+   "p2-desk.png: The long per-app theme list leaves more than half the panel width empty on the right."
   ],
   "shots": "a694a999bb1cbae0",
-  "at": "2026-12-29T12:30:13+07:00"
+  "at": "2026-12-29T12:50:56+07:00"
  },
- "rounds": 2
+ "rounds": 3
 }
