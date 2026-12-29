@@ -4,14 +4,14 @@ Owner: gemini
 Late: missed 2026-12-28 10:24: Shard 7 failed check_plan_first on enroll_jpeg_decoder.gs; measured local changed QC is 175s and GitHub Full QC is 169s (was left: Commit reviewed browser evidence, rerun changed QC and push the draft) / missed 2026-12-28 12:55: Public Apps Script Version 4 already exists; review capacity and exact installed revision need verification (was left: Add Admin sheet config, real name, PDF rules link, 2-part PDPA, cool unique aliases, remove solo/group, verify browser + QC)
 ETA: unknown
 Left: AI Watch draft review, ready/squash-merge, then live Google queue + merged Hub cutover on mice_system
-ETA-why: Merged origin/main (7ed78127), smoke-checked isolated MiceHub.exe (6 pages/6 routes), running post-merge changed QC before draft push
-Last commit: 1a9c437d
+ETA-why: Merged origin/main (7ed78127), smoke-checked isolated MiceHub.exe (6 pages/6 routes), and passed changed QC 2,119/2,119 in 272.2 s; awaiting AI Watch review/merge
+Last commit: 0d3f20c1
 Queue-reason: wake
 Priority: urgent
-Updated: 2026-12-29 11:31 +0700
+Updated: 2026-12-29 11:38 +0700
 Queue: auto
 Conversation: auto-20261229110926
-Lease-until: 2026-12-29 12:16 +0700
+Lease-until: 2026-12-29 12:23 +0700
 Status: doing
 Waiting-for:
 Branch: claude/face-google-enroll
@@ -33,7 +33,7 @@ Make the Google Apps Script web app the primary FaceReg enrollment page and reta
 
 ## Doing now
 - 2026-12-28 09:55–20:38 +0700 (codex + gemini): fixed review findings (`76663392`, `f33ce292`, `71021ac2`), verified anonymous Version 4 render + rejections (`wait_for_2vunu4no.log`), routed publication consent to FaceReg `/api/pdpa` (`5430a418`, `wait_for_wuudbi8r.log`), and passed changed QC 2,116/2,116 (`wait_for_z7jvekpu.log`).
-- 2026-12-29 11:30 +0700 (gemini): merged `origin/main` (`7ed78127`) and rebuilt `docs/CHANGELOG.md` (`1a9c437d`); built isolated candidate `MiceHub.exe` (`45,542,241` B in 100.3 s, `wait_for_aoz6b65o.log`) and passed standalone bundled smoke check (26.1 s, 6 pages + 6 routes incl. production `.local/faces_enroll_cloud.json`, `wait_for_ra7xh51u.log`). Running changed QC and pushing draft PR #758 for AI Watch review. Unowned edits untouched.
+- 2026-12-29 11:37 +0700 (gemini): merged `origin/main` (`7ed78127`) and rebuilt `docs/CHANGELOG.md` (`1a9c437d`); built isolated candidate `MiceHub.exe` (`45,542,241` B in 100.3 s, `wait_for_aoz6b65o.log`) and passed standalone bundled smoke check (26.1 s, 6 pages + 6 routes incl. `.local/faces_enroll_cloud.json`, `wait_for_ra7xh51u.log`); `run_qc.py --changed --quiet` passed 2,119/2,119 in 272.2 s (`wait_for_57itjtpv.log`). Pushing draft PR #758 (`auto-merge`) for AI Watch independent review. Unowned edits untouched.
 
 ## File status
 <!-- written by tools/handoff.py sync; you write only the Change and Verification cells -->
