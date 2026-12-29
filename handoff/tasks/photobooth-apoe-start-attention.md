@@ -1,20 +1,21 @@
 # Photobooth APOE editable Start screen attention
 
 <!-- header lines are written by the program (new / claim / renew / sync); add no other line or field here -->
-Owner: gemini
-ETA: 2026-12-28 20:15
-Left: Inspect Codex diff, fix 3 plan-review items, run pytest/vitest/browser check, update docs/Help, open & merge APOE PR
-ETA-why: Taking over from Codex after limit hit; ~19 files already drafted in pbapoe-attention
+Owner:
+Late: missed 2026-12-28 20:15: APOE PR #34 is already merged on main (72a127e); only MICE task file PR remains (was left: Inspect Codex diff, fix 3 plan-review items, run pytest/vitest/browser check, update docs/Help, open & merge APOE PR)
+ETA: 2026-12-29 17:15
+Left: Mark task done, release lease, open & merge MICE task-record PR
+ETA-why: APOE PR #34 is already merged on main (72a127e); only MICE task file PR remains
 Queue-reason: resend
 Priority: urgent
 Queue: auto
 Tier: normal
 Kind: project
 Conversation: auto-20261229164952
-Lease-until: 2026-12-29 17:34 +0700
-Status: doing
+Lease-until:
+Status: done
 Waiting-for:
-Updated: 2026-12-29 16:49 +0700
+Updated: 2026-12-29 16:52 +0700
 Branch: claude/photobooth-apoe-start-attention
 Last commit: b8c9cf7b
 Plan: photobooth-apoe-start-attention
