@@ -2,16 +2,16 @@
 
 Owner: gemini
 Late: missed 2026-12-28 14:40-15:10: Previous worker left an unwired checkpoint module; Claude weekly quota is exhausted (was left: Codex advisor challenge, 3-provider safe activity + read-loop/test classifier + evidence-led resume, FaceReg replay + low-budget live trials, QC + draft PR)
-ETA: 2026-12-29 21:25-21:50
-Left: Merge origin/main into PR 763, preserve newest timestamped Facts found in handoff_brief, pass changed QC, add PR Not run line, and verify GitHub CI
-ETA-why: 4-commit main conflict in CHANGELOG/systems/experiment-records blocks GitHub CI and AI Watch ReviewGate
-Last commit: e9f8beaa
+ETA: 2026-12-29 21:50-22:15
+Left: Rerun changed QC clean after 90% CPU load spike in check_job_scheduler, update PR 763 Not run line, and push conflict-free draft
+ETA-why: 2,591/2,592 assertions passed; check_job_scheduler saw 3/4 concurrent threads during 90% PC CPU contention
+Last commit: 1fde237b
 Queue-reason: waiting for Gemini trial capacity
 Priority: urgent
-Updated: 2026-12-29 21:35 +0700
+Updated: 2026-12-29 21:46 +0700
 Queue: auto
 Conversation: auto-20261229211022
-Lease-until: 2026-12-29 22:20 +0700
+Lease-until: 2026-12-29 22:31 +0700
 Status: doing
 Waiting-for:
 Branch: claude/watch-worker-checkpoints
