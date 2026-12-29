@@ -18,6 +18,10 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Problem:* FaceReg received photo publication approval even when a guest declined on the Google or local Wi-Fi form.
   - *Method:* Record the publication choice separately from permission to enroll and preserve later FaceReg decisions during queue retries.
   - *By:* 2026-12-28 19:22 codex - Respect photo publication choices in FaceReg enrollment
+- Show real error message when updating an app fails — `hub`
+  - *Problem:* Updating an app without an `afterUpdate` rule (such as Photobooth or Photobooth APOE) returned `{"ok": false}` without an `error` field on failure, causing the Hub UI to show `the hub said no (200)`.
+  - *Method:* Return a plain-language `error` (via `AppUpdate.why` for `git pull` or the last output line for custom update commands) plus raw `detail` in `Extensions.update()`.
+  - *By:* 2026-12-28 21:08 gemini - Show real error message when updating an app fails
 
 ## 2026-12-27
 
