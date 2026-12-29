@@ -5,13 +5,13 @@ Late: missed 2026-12-28 14:40-15:10: Previous worker left an unwired checkpoint 
 ETA: unknown
 Left: Run the matched Gemini and Claude trials, then review and test the merged watcher
 ETA-why: Both native quota readings now clear the trial floor; trial timing and review are unverified
-Last commit: 4d347b0d
+Last commit: 2814c4aa
 Queue-reason: waiting for Gemini trial capacity
 Priority: urgent
-Updated: 2026-12-29 20:02 +0700
+Updated: 2026-12-29 20:06 +0700
 Queue: auto
 Conversation: 01a2b886-d845-7df2-a68f-921b07a58021
-Lease-until: 2026-12-29 20:47 +0700
+Lease-until: 2026-12-29 20:51 +0700
 Status: doing
 Waiting-for:
 Branch: claude/watch-worker-checkpoints
@@ -50,7 +50,7 @@ Baseline: c74604e7
 | `docs/CHANGELOG.md` | Regenerate the changelog | modified | changelog build | fbed7be8 |
 | `docs/PLAN.html` | Register A53-3 in STATE | modified | plan.py add and changed-file QC; runtime banner is local | uncommitted |
 | `docs/changelog/entries/2026-12-28-watch-worker-checkpoints.md` | Record the worker checkpoint fix | added | changelog build | fbed7be8 |
-| `docs/experiments/experiment-records.md` | Record the replay and matched live Codex metrics | modified | both Codex arms answered all six fields correctly | fbed7be8 |
+| `docs/experiments/experiment-records.md` | Record the replay and matched live Codex metrics | modified | both Codex arms answered all six fields correctly | uncommitted |
 | `docs/plan_state.js` | Publish A53-3 in the plan mirror | modified | plan.py add and changed-file QC; runtime banner is local | uncommitted |
 | `docs/systems.json` | Add `check_worker_checkpoints` to `ai-watch` checks | modified | systems build and changed-file QC | f86d70b5 |
 | `docs/systems/agents.md` | Regenerate the agents system header | modified | systems build | fbed7be8 |
@@ -98,8 +98,13 @@ Baseline: c74604e7
 Prove safe observable activity for three CLI formats, detection of repeated reads without treating them as progress, checkpoint preservation on quiet/stalled/limited workers, and evidence-led restart on both same and different providers. Demonstrate reduced repeated reads and actual measured tokens in a matched comparison, report each provider independently, verify QC, review, merge, and deployed watcher.
 
 ## Next
-1. Refresh the board, verify the current branch and task lease, and check provider controls before resuming. After Gemini clears the 3% weekly floor, run `python .local/ai-scratch/watch_checkpoint_trial.py gemini` from this worktree and record both arms. Then run `python .local/ai-scratch/watch_checkpoint_trial.py claude` when its native weekly quota permits. The same harness and fixed snapshot produced the recorded Codex results.
-2. After all three measurements are recorded, open the draft with `auto-merge` and leave it a draft for AI Watch's independent review and readiness decision. AI Watch can mark an approved draft ready even without the label, so defer opening it until the trial requirement clears. Follow CI and merge, then verify the running watcher.
+1. Matched native trials complete for all three providers. Run changed QC, open the draft with auto-merge, and wait for AI Watch independent approval and green CI before merge. Verify the running watcher on the merged revision.
+2. The older late-time challenge predates fbed7be8 and 4d347b0d. The recorded 16-assertion replay already exercises save-before-retry and checkpoint brief handoff. Retain those checks and rerun the changed gate.
+
+## Matched trials complete
+- 2026-12-29: Gemini uncached input 52420 to 15205, cache-read 79842 to 59584, output 956 to 615, 17.48 to 13.81 seconds. Both arms accepted. Initial baseline tried a disallowed shell command, then both measured arms used the same read-only prompt without shell.
+- Claude ordinary input 14 to 6, cache-read 161393 to 62008, cache-write 24296 to 17080, output 2699 to 983, 24.75 to 12.05 seconds. Both answers independently matched all six values. The original baseline log required a corrected result parser because JSON key order changed.
+- Evidence and method recorded in docs/experiments/experiment-records.md. Codex results previously recorded there. Changed QC at this checkpoint passed 2583 assertions with zero failures in 486.9 seconds.
 
 ## Plan review
 - Round 1, codex: CHANGES
