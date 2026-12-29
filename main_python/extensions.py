@@ -378,5 +378,15 @@ class Extensions:
                                stdin=subprocess.DEVNULL, creationflags=NO_WINDOW)
         except (OSError, subprocess.SubprocessError) as e:
             return {"ok": False, "error": str(e), "command": argv}
-        return {"ok": r.returncode == 0, "command": argv, "folder": folder,
-                "output": ((r.stdout or "") + (r.stderr or ""))[-2000:]}
+        out = ((r.stdout or "") + (r.stderr or ""))[-2000:]
+        res = {"ok": r.returncode == 0, "command": argv, "folder": folder, "output": out}
+        if r.returncode != 0:
+            if argv[:2] == ["git", "pull"]:
+                from app_update import AppUpdate
+                res["error"] = AppUpdate.why(out)
+            else:
+                lines = [ln.strip() for ln in out.splitlines() if ln.strip()]
+                res["error"] = lines[-1][:240] if lines else ("update failed (exit %d)" % r.returncode)
+            if out.strip():
+                res["detail"] = out.strip()
+        return res
