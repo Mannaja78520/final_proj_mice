@@ -5,13 +5,13 @@ Late: missed 2026-12-28 14:40-15:10: Previous worker left an unwired checkpoint 
 ETA: unknown
 Left: Five independent review findings, GitHub machine-path check, changed QC, fresh independent review and merge, watcher verification
 ETA-why: Review found attempt ownership, raw stderr, canonical log, quota exit, and yielded-test gaps; latest full QC failed the machine-path check; review and CI timings are unknown
-Last commit: 4a3df8c8
+Last commit: 0f3e7596
 Queue-reason: wake
 Priority: urgent
-Updated: 2026-12-29 22:19 +0700
+Updated: 2026-12-29 22:37 +0700
 Queue: auto
 Conversation: auto-20261229221236
-Lease-until: 2026-12-29 23:04 +0700
+Lease-until: 2026-12-29 23:20 +0700
 Status: doing
 Waiting-for:
 Branch: claude/watch-worker-checkpoints
@@ -31,7 +31,7 @@ Make AI Watch show what Gemini, Codex and Claude workers are doing and prevent r
 ## Doing now
 2026-12-29 22:19 +0700, managed Codex continuation at `4a3df8c8`. Independent Codex review returned `CHANGES`: retain the original owned attempt during a queued send, keep stderr text out of persisted state, use a canonical launch log, checkpoint quota exits before following an open PR, and retain Codex test grace through a yielded command. GitHub quick QC passed in 43s. Full QC failed on Linux shard 3 (2,229 passed, one failure) because `check_machine_paths` matched the inline regex flag in `activity.py:38–39` as a drive prefix. The other shards and Windows passed.
 
-Review repair plan: preserve the active job and its dirty snapshot, keep raw error comparisons process-local, share one log path with `handoff.py send`, save a limited exit before PR tracking, and correlate yielded test waits with the original deadline. Reproduce each boundary in `qc/checks/check_ai_completion.py`, `qc/checks/check_worker_checkpoints.py`, and `qc/checks/check_ai_dispatch.py` where applicable. Verify the machine-path check with the flag moved to the compiled regex. These changes use existing acceptance and ownership. Keep the draft and its label for a new AI Watch review and CI.
+Review repair plan: preserve the active job and its dirty snapshot, keep raw error comparisons process-local, share one log path with `handoff.py send`, save a limited exit before PR tracking, and correlate yielded test waits with the original deadline. Reproduce each boundary in `qc/checks/check_ai_completion.py`, `qc/checks/check_worker_checkpoints.py`, and the linked-worktree send fixture in `qc/checks/check_ai_failover.py`. Verify the machine-path check with the scoped regex flag and escape split across adjacent literals. Keep the draft and its label for a new AI Watch review and CI.
 
 The stop, checkpoint, and post-claim brief path passed the replay and mutation check, following the Codex advisor's replay-first recommendation. The ownership and push-rejection checks and the matched Codex pair are recorded. Changed-file QC passed on `4d347b0d`. Keep the work in one PR because stop ownership, checkpoint validity, and launch accounting share the same attempt identity.
 
@@ -60,22 +60,24 @@ Baseline: 66369893
 | `docs/systems/agents.md` | Regenerate the agents system header | modified | systems build and check_systems | fbed7be8 |
 | `docs/systems/ai-watch.md` | Regenerate the AI Watch system header | modified | systems build and check_systems | fbed7be8 |
 | `docs/systems/qc.md` | Register the worker checkpoint check in the generated index | modified | systems build and check_systems | fbed7be8 |
-| `qc/checks/check_ai_completion.py` | Isolate live heavy-slot capacity from disposable fixtures | modified | changed-file QC (2,592/0) | fbed7be8 |
+| `qc/checks/check_ai_completion.py` | Isolate fixture capacity and replay tracked send, private errors, and PR quota exits | modified | final repair not run | uncommitted |
 | `qc/checks/check_ai_dispatch.py` | Isolate the fake CLI from the parent worktree's live lease | modified | 50 focused assertions and changed-file QC | 4d347b0d |
+| `qc/checks/check_ai_failover.py` | Exercise canonical Codex logging from a linked worktree | modified | isolated capacity rerun pending | uncommitted |
 | `qc/checks/check_token_budget.py` | Test progress from worktrees beneath `.local` | modified | changed-file QC (2,592/0) | fbed7be8 |
-| `qc/checks/check_worker_checkpoints.py` | Replay provider activity, brief ordering, and checkpoint publication | added | changed-file QC (2,592/0) and 2 caught sabotage mutations | e9f8beaa |
+| `qc/checks/check_worker_checkpoints.py` | Replay activity, checkpoints, and yielded Codex QC using a fixed deadline | added | final repair not run | uncommitted |
 | `tools/ai_watch.py` | Show safe managed-worker activity in status | modified | changed-file QC (2,592/0) | fbed7be8 |
 | `tools/gemini_dispatch.py` | Stamped allowlisted `<log>.activity.json` and step `<log>.usage.json` | modified | activity replay, matched native Gemini trial, and changed-file QC | fbed7be8 |
-| `tools/handoff.py` | Prepare the managed launch from its claimed checkout | modified | changed-file QC (2,592/0) | fbed7be8 |
+| `tools/handoff.py` | Prepare managed launch from the claimed checkout and canonical log | modified | final repair not run | uncommitted |
 | `tools/handoff_brief.py` | Preserve newest dated `Facts found` in both orders and redact secrets | modified | sabotage proof (1/1 caught) and changed-file QC (2,592/0) | e9f8beaa |
-| `tools/limitwatch/activity.py` | Allowlisted 3-CLI activity, timeout judge, checkpoint store | added | three CLI log format replays and changed-file QC | fbed7be8 |
-| `tools/limitwatch/completion.py` | Save a stopped attempt before retry or transfer | modified | scoped QC and caught mutation | fbed7be8 |
+| `tools/limitwatch/activity.py` | Classify provider activity and bind yielded Codex tests to one deadline | added | final repair not run | uncommitted |
+| `tools/limitwatch/completion.py` | Save verified stopped attempts and compare raw errors only in RAM | modified | final repair not run | uncommitted |
 | `tools/limitwatch/failover.py` | Fixed `"usage limit"` persisted reason; raw text kept in memory only | modified | changed-file QC | f86d70b5 |
 | `tools/limitwatch/jobs.py` | Attempt-bound Gemini sidecar check and Codex byte-offset rollout lookup | modified | activity replay and changed-file QC | fbed7be8 |
-| `tools/limitwatch/lease_dispatch.py` | Bind a fresh launch to its exact lease and compact brief | modified | scoped QC | fbed7be8 |
+| `tools/limitwatch/lease_dispatch.py` | Bind a fresh launch to its exact lease, compact brief, and canonical log | modified | final repair not run | uncommitted |
 | `tools/limitwatch/one_shot.py` | Save the one-shot lease release and owned work together | modified | idle-improve check and changed-file QC | fbed7be8 |
 
 ## Facts found
+- 2026-12-29 22:33 +0700: Focused review replay passed 211 assertions and failed one in 349.5s. Checkpoint ownership, quota exit, raw stderr, Codex yield/wait, and machine paths passed. The linked send fixture queued because it already held Codex capacity, before reaching launch and offset capture. Give only the disposable repo's Codex fixture sufficient parallel capacity, then replay. While tracing the send path, separate the request inbox from launch registrations and reject checkpoints from legacy jobs without a pre-launch snapshot. Log: `.local/ai-scratch/wait_for_slz21nqp.log`.
 - 2026-12-29 22:00 +0700: Merged `origin/main` (`66369893`) cleanly into `claude/watch-worker-checkpoints` (`99cfca85`) across `docs/CHANGELOG.md`, `docs/systems.json`/`docs/systems/qc.md`, and `docs/experiments/experiment-records.md` to clear PR #763's merge conflict. Fixed reverse-chronological `Facts found` clipping in `tools/handoff_brief.py` (`e9f8beaa`, proven by `sabotage.py --check check_worker_checkpoints`: 1/1 caught). Light CI checks passed 901/0 (161.2s), and post-merge `qc/run_qc.py --changed --quiet` passed 2,592/0 in 599.0s (one earlier run hit 2,591/2,592 during a 90% CPU spike on unrelated `check_job_scheduler`, which passed 27/0 alone and in the full rerun). Added required `Not run:` line to draft PR #763.
 - 2026-12-28 18:54 +0700: Both provider switches are ON. The board's native Gemini reading was fresh from `agy usage`, displayed as 3% weekly with `[LOW <3%]`, and resets 2026-12-31 01:35 +0700. `Quota.format_summary()` rounds the display but uses the unrounded value to flag low. Claude `/usage` reported 0% weekly, resetting 2026-12-29 20:00 +0700. Neither native trial was started. This is a quota blocker and no pause was requested.
 - 2026-12-28 18:53 +0700: Changed-file QC passed 2,583 assertions with zero failures in 503.7 seconds on `4d347b0d`. The plan gate, fake CLI, lease enforcement, adopted checkpoint path, and `.local` worktree progress regression are green. Output: `.local/ai-scratch/wait_for_y0w046zj.log`, `qc/last_run.log`. Git fetch verified `origin/main` at `c74604e7` and the remote task branch at `d2d49df5`; the task check returned CONTINUE on this session's lease.
@@ -135,3 +137,4 @@ Plan decision: gemini - Adopt all 6 Round 2 Codex safeguards (post-claim worktre
 ## Tried
 - Tried 2026-12-28 18:41:34 codex (architect): Rerun the plan gate after extending Doing now only on disk - failed: check_plan_first still says the plan does not name tools/limitwatch/one_shot.py because plan_gate.py reads committed task history
 - Stronger 2026-12-29 21:23:01 gemini (architect): gemini works on it now, model gemini-4-carbon-high, effort high
+- Tried 2026-12-29 22:35:19 codex (architect): Focused review regression checks with the linked Codex sender using the shared fixture quota - failed: 211 passed, 1 failed in 349.5s: the fixture had already occupied Codex capacity, so send queued before it could reach canonical log capture
