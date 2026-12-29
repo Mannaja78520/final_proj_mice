@@ -96,8 +96,10 @@ class AllJaoApp extends MICE.App {
         const where = await this.where();
         // A browser lets a page open a tab only just after a click.
         if (window.open(where, "_blank")) return wait.hide();
-        wait.offer("All-Jao Games is ready.", [{text: "Open now ↗", primary: true,
-          run: () => { if (window.open(where, "_blank")) wait.hide(); }}]);
+        wait.openNow("All-Jao Games is ready.", () => {
+          if (!window.open(where, "_blank")) return false;
+          wait.hide();
+        }, this.status);
       } catch (error) {
         const [words, detail] = Array.isArray(error) ? error : ["All-Jao Games could not be started.", String(error)];
         this.status.error(words, detail);

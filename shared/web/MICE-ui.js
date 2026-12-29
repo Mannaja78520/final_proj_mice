@@ -608,7 +608,7 @@
   // seconds, shows real progress only when the caller can measure it, and
   // offers the way on when it is slow or fails. The page under it stays.
   //   const w = new MICE.Wait(afterEl);  w.run("Starting Photobooth…", began)
-  //   w.slow(says, actions) · w.fail(says, tech, actions) · w.offer(says, actions) · w.hide()
+  //   w.slow(says, actions) · w.fail(says, tech, actions) · w.offer(says, actions) · w.openNow(says, open, status) · w.hide()
   //   actions: [{text, run?, href?, primary?}]
   // Kept out of mice.css for the same reason as VISITOR_LOOK (board flash).
   const WAIT_LOOK = `
@@ -760,6 +760,18 @@
       this._make();
       this.time.textContent = "";
       return this._state("ready", says, actions);
+    }
+    // The one Open now press. open() returns false when the browser blocked the
+    // tab even after the press (a strict pop-up setting): then the wait says how
+    // to allow it and keeps Open now and the way back, never a dead button.
+    openNow(says, open, status) {
+      const home = Wait.home(), blocked = "The browser blocked the tab. Allow pop-ups for this page, then press Open now again.";
+      const draw = words => this.offer(words, [{text: "Open now ↗", primary: true, run: () => {
+        if (open() !== false) return;
+        if (status) status.error(blocked);
+        draw(blocked).focus();
+      }}, {text: home.text, href: home.href}]);
+      return draw(says);
     }
     hide() {
       clearInterval(this.timer);
@@ -932,8 +944,11 @@
           if (sent === null) return "";                    // dropped, or it said why
           // Open now opens its tab inside the click, before the door answers,
           // so a slow door cannot use up the click (user activation lasts ~5 s).
-          if (!sent) wait.offer(this.name + " is ready.", [{text: "Open now ↗", primary: true,
-            run: () => { const tab = window.open("about:blank", "_blank"); if (tab) this._send(which, where, run, tab); }}]);
+          if (!sent) wait.openNow(this.name + " is ready.", () => {
+            const tab = window.open("about:blank", "_blank");
+            if (!tab) return false;
+            this._send(which, where, run, tab);
+          }, this.status);
           this.status.ready(this.name + " is running.", answer);
           return answer;
         } catch (err) {

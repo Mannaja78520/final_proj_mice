@@ -2,22 +2,22 @@
 
 <!-- header lines are written by the program (new / claim / renew / sync); add no other line or field here -->
 Owner: claude
-ETA: 2026-12-30 00:30
-Left: plan review round 2, retake look, changed QC, push, draft PR, CI
-ETA-why: Codex plan review found 4 real gaps; fixed and re-proven 36/36, remaining steps took about 45 min last round
+ETA: 2026-12-30 01:30
+Left: push, AI Watch review of the draft, ready, CI, merge check
+ETA-why: fix is pushed in minutes; last CI run took about 25 min
 Queue-reason: review_fix
 Priority: urgent
 Queue: auto
 Tier: hard
 Kind: project
 Conversation: auto-20261229235102
-Lease-until: 2026-12-30 00:36 +0700
+Lease-until: 2026-12-30 00:47 +0700
 Status: doing
 Waiting-for:
 After:
-Updated: 2026-12-29 23:51 +0700
+Updated: 2026-12-30 00:08 +0700
 Branch: claude/main-app-loading-recovery
-Last commit: 3f969a9a
+Last commit: f8049cdc
 Plan: main-app-loading-recovery
 
 ## Goal
@@ -31,7 +31,7 @@ Keep Main usable during app launch, fix the verified cause of blank screens, and
 - Share the loading UI with Main waits and relevant related apps. Identify compatible existing entry points and shared assets before selecting consumers. Keep readiness and retry behavior under the owning operation.
 
 ## Doing now
-1. 2026-12-30 00:15 claude: draft PR #764 (label auto-merge) at 3f969a9a, every GitHub check green (full-qc, quick-qc, linux 1-8, windows). CI first failed on an old All-Jao fixture (blank tab asserted) and a stale API index; both fixed. Next: AI Watch has another AI review the draft, then marks it ready; auto-merge squashes; then verify the merge on origin/main.
+1. 2026-12-30 00:55 claude: review finding 1 (dead Open now under a strict pop-up setting) fixed with `Wait.openNow`; proof wait_check.py case 15; changed QC 2726/2726. Next: push, PR #764 stays a draft for AI Watch's next review; then ready, auto-merge, verify on origin/main.
 
 Files, why, how each is checked:
 - `shared/web/MICE-ui.js`: new `MICE.Wait`, `Partner.open` without a blank tab, `restart`, `PartnerPage.admin/visit`, `Stage.box`. Checked by .local/repro/wait_check.py (28 cases), real_open.py, worst.py, shift.py, check_partner_launch, check_faces_app, check_old_browser.
@@ -69,11 +69,11 @@ Baseline: 66369893
 
 | File | Change | State | Verification | Commit |
 | --- | --- | --- | --- | --- |
-| `apps/all-jao/index.html` | openGames/look use MICE.Wait, no blank tab; playHere gives up after 5 s | modified | wait_check.py 42/42 (cases 8, 11, 14); web_look complete; changed QC pass | d455425e |
-| `docs/CHANGELOG.md` | built from the entry | modified | changelog check in changed QC pass | d455425e |
+| `apps/all-jao/index.html` | openGames/look use MICE.Wait, no blank tab; playHere gives up after 5 s; Open now uses Wait.openNow | modified | wait_check.py 42/42 (cases 8, 11, 14); web_look complete; changed QC pass | uncommitted |
+| `docs/CHANGELOG.md` | built from the entry | modified | changelog check in changed QC pass | uncommitted |
 | `docs/HUB_API.md` | - | modified | not run | 3f969a9a |
 | `docs/PLAN.html` | QC status line written by run_qc (not committed) | modified | not committed | uncommitted |
-| `docs/changelog/entries/2026-12-29-main-app-loading-recovery.md` | change-log entry | added | changelog check in changed QC pass | d455425e |
+| `docs/changelog/entries/2026-12-29-main-app-loading-recovery.md` | change-log entry | added | changelog check in changed QC pass | uncommitted |
 | `docs/changelog/looks/main-app-loading-recovery.json` | look record | added | web_look status complete | 4bf937ac |
 | `docs/plan_state.js` | QC status line written by run_qc (not committed) | modified | not committed | uncommitted |
 | `main_python/api_index.json` | - | modified | not run | 3f969a9a |
@@ -86,14 +86,14 @@ Baseline: 66369893
 | `qc/checks/check_stop_chooser.py` | stopped app is forgotten | modified | pass on, fail off | d455425e |
 | `qc/data/usability_apps.js` | - | modified | not run | 3f969a9a |
 | `shared/web/MICE-lang.js` | node(): write a {} status text only when it changes (identity en entries crashed the tab) | modified | probe2.py crash with old file, none with new; wait_check.py 28/28 | 1d1052c2 |
-| `shared/web/MICE-ui.js` | MICE.Wait; Partner.open/_go/_again/_send (no blank tab, stale presses dropped, Open now inside the click); restart; try id; PartnerPage admin/visit; Stage.box | modified | wait_check.py 42/42; agent-browser click-through; web_look complete; changed QC 2686/2686 | d455425e |
-| `shared/web/lang/en.json` | identity entries for new words | modified | check_language, check_ui_needs_lang pass | d455425e |
+| `shared/web/MICE-ui.js` | MICE.Wait (+ openNow: blocked tab says allow pop-ups); Partner.open/_go/_again/_send (no blank tab, stale presses dropped, Open now inside the click); restart; try id; PartnerPage admin/visit; Stage.box | modified | wait_check.py case 15 pass; changed QC 2726/2726; wait_check.py 42/42; agent-browser click-through; web_look complete; changed QC 2686/2686 | uncommitted |
+| `shared/web/lang/en.json` | identity entries for new words | modified | check_language, check_ui_needs_lang pass | uncommitted |
 | `shared/web/lang/help/en.json` | Help step translation | modified | check_language in changed QC pass | 4e7b69d2 |
 | `shared/web/lang/help/ja.json` | Help step translation | modified | check_language in changed QC pass | 4e7b69d2 |
 | `shared/web/lang/help/zh.json` | Help step translation | modified | check_language in changed QC pass | 4e7b69d2 |
-| `shared/web/lang/ja.json` | new words | modified | check_language pass | d455425e |
-| `shared/web/lang/th.json` | new words | modified | check_language pass; Thai shown in wait_check case 4 | d455425e |
-| `shared/web/lang/zh.json` | new words | modified | check_language pass | d455425e |
+| `shared/web/lang/ja.json` | new words | modified | check_language pass | uncommitted |
+| `shared/web/lang/th.json` | new words | modified | check_language pass; Thai shown in wait_check case 4 | uncommitted |
+| `shared/web/lang/zh.json` | new words | modified | check_language pass | uncommitted |
 
 `promt.md` is AI Watch's prompt log, not this task's file: not committed.
 
@@ -159,3 +159,6 @@ I checked these areas and found no problem:
 - **Earlier reviews:** the answers in the task file to both Codex review rounds hold up in the code.
 
 VERDICT: CHANGES
+
+Answer (claude, 2026-12-30 00:55 +0700):
+1. Agreed and fixed. New `Wait.openNow(says, open, status)` in `shared/web/MICE-ui.js`, used by `Partner._go` and All-Jao `openGames`. When `window.open` gives `null` after the Open now press, the page head and the wait say "The browser blocked the tab. Allow pop-ups for this page, then press Open now again." (en/th/ja/zh). Open now and the way back to the hub stay, and focus stays on Open now. The ready offer now also shows the way back. Proof: `.local/repro/wait_check.py` case 15 (every `window.open` gives `null` until the test allows it), Photobooth APOE and All-Jao: message, both ways, focus, page head, then Open now opens the app after allowing. Full run 52 passed, 2 failed; both fails are not this change: case 14 passed alone 2/2 with HEAD files and 2/2 with these files (in the full run the tab opened at 10 s but the page count was read first), and the All-Jao console lines are 502 from live `/play/all-jao/` (live All-Jao is not running; curl gives 502). Changed QC 2726/2726.
