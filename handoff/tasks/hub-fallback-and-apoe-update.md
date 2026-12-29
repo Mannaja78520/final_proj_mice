@@ -1,0 +1,60 @@
+# Hub customizable 404/unavailable page + Photobooth-APOE afterUpdate/stop
+
+<!-- header lines are written by the program (new / claim / renew / sync); add no other line or field here -->
+Owner: gemini
+ETA: 2026-12-28 22:00
+Left: Add Photobooth-APOE stop+afterUpdate in partners.json, customizable 404/unavailable page + Hub Settings card, QC, browser check, PR & merge
+ETA-why: User requested fixing Photobooth-APOE Hub update/restart and adding customizable 404/unavailable page
+Kind: project
+Conversation: f25335ce-fd2b-4103-baf7-3c2007cdae82
+Lease-until: 2026-12-29 13:04 +0700
+Status: doing
+Waiting-for:
+Updated: 2026-12-29 12:19 +0700
+Branch: gemini/hub-fallback-and-apoe-update
+Last commit: 7ed78127
+Plan: -
+
+## Goal
+1. Make MICE Hub's Update and Stop buttons cleanly stop, rebuild, and restart `Photobooth APOE` (`config/partners.json` `stop` + `afterUpdate`).
+2. Serve a friendly customizable 404 / app-unavailable fallback page (default Thai message: `ขณะนี้ไม่สามารถใช้งานได้กรุณาติดต่อ staff ของงาน`) with text, color, background/transparent, border, text outline, size, width, and optional scrolling ticker — editable right inside MICE Hub Settings.
+
+## Requirements and decisions
+- User chat, 2026-12-28: after NUC update troubleshooting, add Photobooth-APOE `stop` + `afterUpdate` so Hub Update automatically rebuilds/restarts it; show `ขณะนี้ไม่สามารถใช้งานได้กรุณาติดต่อ staff ของงาน` on 404 / unavailable browser pages; make it easily customizable in MICE Hub Settings (including scrolling text & styling similar to Photobooth Start screen notice).
+- Keep API/JSON and static asset 404 responses unchanged; serve HTML fallback only for browser HTML page requests (`Accept: text/html`) and `/fallback` preview.
+
+## Doing now
+1. Add `stop` and `afterUpdate` steps for `photobooth-apoe` in `config/partners.json`.
+2. Add `config/hub_fallback.default.json` and `main_python/hub_fallback.py` (load/validate/save to `.local/hub_fallback.json`, render Chrome 93+ responsive HTML with optional GPU-composited marquee + `prefers-reduced-motion`).
+3. Wire `GET/POST /api/fallback`, `GET /fallback`, and HTML 404 / partner-unavailable fallback in `main_python/main.py` and `main_python/hub_api_apps.py`.
+4. Add collapsible `Unavailable / 404 screen` settings card with live preview in `main_python/web/home/parts/settings.html` + `fallback_settings.js`, update 4-language translations and Help, rebuild `hub.html`/`help.html`, register new files in `docs/systems.json` (`tools/systems.py build`), add QC check (`qc/checks/check_hub_fallback.py`), add changelog, run `python qc/run_qc.py --changed --quiet`, verify in real browser + `web_look.py`, open PR with `auto-merge` and follow through merge.
+
+## File status
+Baseline: `7ed78127`
+
+| File | Change | State | Verification | Commit |
+| --- | --- | --- | --- | --- |
+| `handoff/tasks/hub-fallback-and-apoe-update.md` | Task plan & evidence | in_progress | not run | this checkpoint |
+| `config/partners.json` | Add `stop` and `afterUpdate` for `photobooth-apoe` | pending | not run | uncommitted |
+| `config/hub_fallback.default.json` | Factory default fallback screen settings | pending | not run | uncommitted |
+| `main_python/hub_fallback.py` | Load/validate/save + render HTML fallback page | pending | not run | uncommitted |
+| `main_python/main.py` | Serve HTML fallback on browser 404 & `/fallback` | pending | not run | uncommitted |
+| `main_python/hub_api_apps.py` | Add `GET/POST /api/fallback` routes | pending | not run | uncommitted |
+| `main_python/web/home/parts/settings.html` | Add Unavailable/404 screen settings disclosure | pending | not run | uncommitted |
+| `main_python/web/home/parts/fallback_settings.js` | Settings form, live preview, save/reset logic | pending | not run | uncommitted |
+| `tools/web_build.json` | Register `fallback_settings.js` | pending | not run | uncommitted |
+| `main_python/web/hub.html` | Built Hub page (`tools/build_web.py`) | pending | not run | uncommitted |
+| `docs/systems.json` | Register `hub_fallback.py`, `hub_fallback.default.json`, `fallback_settings.js`, `check_hub_fallback.py` | pending | not run | uncommitted |
+| `qc/checks/check_hub_fallback.py` | Automated tests for fallback config, HTML render, API, and `photobooth-apoe` `afterUpdate` | pending | not run | uncommitted |
+
+## Facts found
+- <file:line - what it does / why it matters; so the next AI does not read it again>
+
+## Done
+- <what landed, with PR or commit and how it was verified>
+
+## Next
+1. <the next concrete step, with the command if there is one>
+
+## Blocked
+- <what it waits on: robot, user account, a person, a decision; or "nothing">
