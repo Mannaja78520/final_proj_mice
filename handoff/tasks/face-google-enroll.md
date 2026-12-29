@@ -3,12 +3,12 @@
 Owner: codex
 Late: missed 2026-12-28 10:24: Shard 7 failed check_plan_first on enroll_jpeg_decoder.gs; measured local changed QC is 175s and GitHub Full QC is 169s (was left: Commit reviewed browser evidence, rerun changed QC and push the draft) / missed 2026-12-28 12:55: Public Apps Script Version 4 already exists; review capacity and exact installed revision need verification (was left: Add Admin sheet config, real name, PDF rules link, 2-part PDPA, cool unique aliases, remove solo/group, verify browser + QC)
 ETA: unknown
-Left: Rerun four affected QC gates, push draft, then independent review, exact Google and backup proof, and Hub cutover
+Left: Repeat clean changed QC and push draft; independent review, exact Google and backup proof, and Hub cutover
 ETA-why: Focused, disposable FaceReg, visual and packaged checks pass. Review availability and exact Google validation timing remain unknown.
-Last commit: 5228e1c9
+Last commit: 6234c233
 Queue-reason: review_fix
 Priority: urgent
-Updated: 2026-12-29 18:55 +0700
+Updated: 2026-12-29 18:57 +0700
 Queue: auto
 Conversation: auto-20261229175852
 Lease-until: 2026-12-29 19:50 +0700
@@ -73,7 +73,7 @@ Baseline: 7ed78127
 | `docs/friend/reconize_help_package/help/zh.html` | Mirror 4-language Help updates | modified | Help parity | 71e381b1 |
 | `docs/system_integral.html` | Plan handoff for draft re-review, CI and deployment pause | modified | plan.py handoff passed | 5228e1c9 |
 | `docs/system_integral_state.js` | Generated plan state for the review handoff | modified | plan.py handoff passed | 5228e1c9 |
-| `docs/systems/app-faces.md` | Register the decoder and list PublicationJournal in the generated Faces header | modified | systems.py build | uncommitted |
+| `docs/systems/app-faces.md` | Register the decoder and list PublicationJournal in the generated Faces header | modified | systems.py build and verify | 6234c233 |
 | `docs/systems/qc.md` | Generated QC system header | modified | check_systems green | e876bc49 |
 | `main_python/api_index.json` | Regenerated Hub API index with `/api/faces/enroll/config` and `/random` | modified | check_api_index | 71021ac2 |
 | `main_python/hub_api_faces.py` | Add `/api/faces/enroll/config` and `/api/faces/enroll/random` | modified | check_face_enroll + check_faces_sight_log | f33ce292 |
@@ -84,14 +84,13 @@ Baseline: 7ed78127
 ## Facts found
 - GitHub full QC at `ee92edd6` failed only the task length gate in Linux shard 8 (3,073 passed, one failed). Consolidated the history from that commit here to fit under 150 lines; its original evidence remains in Git.
 - `tools/escalate.py:166` reads committed attempts, so modifying the working copy or removing the task cannot resolve the gate. The restored output (`.local/ai-scratch/wait_for_nqmd6tb4.log`) caught all five mutations and ended green. `tools/ai_advisor.py` can record a genuine other-provider answer after it sees the open attempts.
-- apps/faces/enroll.html has all four languages and uses file capture, compatible with the Apps Script HTML iframe. Apps Script web apps cannot use a bound script's active Sheet functions at runtime. Open private storage by configured ID.
-- Friend FaceReg backend app/api/people.py:67,155 and models/models.py:29 accept, search and uniquely enforce participant_id. app/api/pdpa.py:35,107 allows recording and exact per-person consent verification. No friend source change required.
+- apps/faces/enroll.html has all four languages and uses file capture, compatible with the Apps Script HTML iframe. Apps Script web apps cannot use a bound script's active Sheet functions at runtime. Open private storage by configured ID. Friend FaceReg backend app/api/people.py:67,155 and models/models.py:29 accept, search and uniquely enforce participant_id. app/api/pdpa.py:35,107 allows recording and exact per-person consent verification. No friend source change required.
 - apps/faces/service.py:1133 and :1419 cover both Hub-started and standalone watcher. main_python/hub_api_faces.py:219 owns the QR link. Existing backup template is POST-only, and the private configured backup URL exists. The backup deployment was inspected only.
 - Gemini advisor, configured high advisor route, completed 2026-12-28 01:27 +0700 in 67.6s. Private evidence: .local/ai-scratch/wait_for_96q7ei60.log. Adopted expiring claims, strict secret and consent checks, bounded intake, public-safe errors, and retry classification. Keep affirmative consent evidence in the queue if the FaceReg mirror call fails, and retry it without acking or deleting the person. A private rotating code adds no barrier once included in the shared public link. The queue uses cryptographically random receipts and hard admission limits.
 - 2026-12-28 10:20 +0700: changed QC first run 2,046 passed, one failed in 175.2 s (`wait_for_97m7uqyn.log`), plus LAN discovery shutdown noise. The web gate read old HEAD digests with new proof on disk. Committed matching screens and review at 76663392; the focused gate passed 65/65 in 13.1 s. Gemini confirmed the recovery with a fresh changed QC and no unstaged product or review edits (`wait_for_qwvsnn0s.log`); its first request was denied filesystem access and yielded no answer (`wait_for_dc2_0soc.log`).
 - Apps Script owner view reconfirmed 2026-12-29: both FaceReg projects are owned by the signed-in account; Public Check-in active Version 4 is dated Dec 28 13:53 ICT, executes as owner, and allows Anyone. Prior fresh anonymous browser opened TH, EN, ZH and JA. Version 1 was also active in the earlier check. No deployment edits made; current storage ACL and exact repaired revision remain unverified.
 - Anonymous Version 4 rejected malformed and oversized photos with `photo`, rejected a valid synthetic JPEG without consent with `consent`, and returned `missing` for its receipt. This matches the candidate's private-store gate before the consent check. Independently confirm deployed source and owners before treating it as direct ACL evidence. Playwright used a fake camera and synthetic gradient, never a guest photo. 27.6 s, `.local/ai-scratch/wait_for_2vunu4no.log`.
-- Final candidate deep changed QC: 3,833 passed, four failed in 374.3 s (`wait_for_ych28j0d.log`). The detached replay could not attribute three skill reads, committed plan missed Help CSS, the Faces system header needed regeneration, and the RGB dev-link check measured no Hub link on its first frame. Rerun those checks with the real writer worktree or the regenerated files as appropriate. Earlier deployment-evidence QC 2,109/2,109 in 256.3 s (`wait_for_t1q8zsgu.log`).
+- Final candidate deep changed QC: 3,833 passed, four failed in 374.3 s (`wait_for_ych28j0d.log`). The detached replay could not attribute three skill reads, committed plan missed Help CSS, the Faces system header needed regeneration, and the RGB dev-link check measured no Hub link on its first frame. The writer worktree passed both web skill and plan gates, 93/93 in 122.4 s (`wait_for_h3wgloc0.log`). Regenerated system map verified sound. Isolated RGB rerun passed 19/19 in 31.0 s (`wait_for_wrsrvd67.log`), with no RGB product/test files in the branch diff. Earlier deployment-evidence QC 2,109/2,109 in 256.3 s (`wait_for_t1q8zsgu.log`).
 - Disposable real FaceReg `2051d122c835` with the local Apps Script queue harness accepted one offline synthetic receipt, synced one participant after a lost acknowledgement, and cleaned staging. It reported `consented` after a `declined` choice in both Google and Wi-Fi paths. FaceReg photo processing uses `/api/pdpa` and ignores `pub_no`. Before-fix witness 25.9 s in `wait_for_j8hgojnw.log`; first harness run used an unpaginated list as an envelope, corrected in `wait_for_wogzv6v8.log` follow-up.
 - Gemini advisor confirmed the false-consent retry hazard at 19:20 ICT. The first advisory attempt hit headless read permission (`wait_for_lo024s6n.log`); a self-contained prompt worked (`wait_for_9g8rgmk7.log`). Followed the privacy-safe retry choice while preserving admin and later decisions.
 - Fixed candidate against the same disposable real FaceReg: publication `declined` in both Google queue and Wi-Fi, one participant and backup request after lost ACK, staged photo cleaned, then a fresh station check-in recognized the declined participant. The Apps Script queue and backup receiver were isolated harnesses. Evidence `wait_for_wuudbi8r.log`; focused QC 130/130 in 8.0 s (`wait_for_jmndlavk.log`); post-`5430a418` changed QC 2,116/2,116 passed in 250.6 s (`wait_for_z7jvekpu.log`).
@@ -128,6 +127,7 @@ Public Google /exec renders all four languages in a clean anonymous session and 
 - Tried 2026-12-28 12:29:13 gemini (architect): a code change - failed: still red: check_face_enroll
 - Tried 2026-12-28 12:29:41 gemini (architect): a code change - failed: still red: check_face_enroll
 - Stronger 2026-12-28 12:40:38 codex (hard): Codex independent review (2026-12-28 12:36) audited enroll_google_script.gs, enroll.py, enroll_cloud.py, enroll_backup_script.gs and enroll.html; all 6 code findings fixed (explicit biometric opt-in, syncAliases ACL + alias-only scope + atomic grid write, startup/periodic alias sync, legacy Wi-Fi compat, append-only backup columns).
+- Tried 2026-12-29 18:54:58 codex (architect): Run branch-wide changed QC from a detached checkout at 5228e1c9 - failed: 3833 passed, four failed. Writer skill reads were not attributed in detached context, plan missed Help CSS in committed task, Faces header needed regeneration, and RGB dev link was missing on first frame. Scoped RGB rerun passed 19/19.
 
 ## Plan review
 Plan decision: codex - All round 1 & 2 plan findings resolved and preserved in git history (`ee92edd6`, `76663392`).
