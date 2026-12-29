@@ -24,6 +24,8 @@ def run(hub, out=OUT):
     cams = json.loads(get(hub + "/api/cameras")).get("cameras") or []
     rows = []
     out.mkdir(parents=True, exist_ok=True)
+    from gemini_guard import PHONE
+    cams = [c for c in cams if not PHONE.search(str(c.get("name")) + " " + str(c.get("dev")))]   # never wake a phone
     for n, cam in enumerate(cams, 1):
         row = {"name": cam.get("name"), "dev": str(cam.get("dev", "")).split(":")[0]}
         start = time.perf_counter()

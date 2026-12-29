@@ -13,7 +13,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import systems  # noqa: E402
 
 EXT = (".py", ".js", ".mjs", ".jsx", ".ts", ".tsx")
-SKIP = ("node_modules/", "dist/", "build/", ".venv/", "vendor/", "__pycache__/")
+SKIP = (".agents/", "node_modules/", "dist/", "build/", ".venv/", "vendor/", "__pycache__/")
 
 
 def tracked(repo):

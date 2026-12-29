@@ -194,6 +194,9 @@ def _on_off(t, ai_watch):
         cfg = json.loads((F.CODE / "config" / "ai_watch.json").read_text(encoding="utf-8"))
         cfg["providers"] = {}  # never read the real ~/.codex or ~/.claude from a check
         cfg["control"]["desktop_dir"] = str(tmp / "desk")
+        # The watcher runs at idle priority, so with every QC lane busy one tick can take over the usual
+        # 20 s and "stop" then kills it. Wait longer here: the check is about a clean stop, not speed.
+        cfg["control"]["stop_wait_seconds"] = 80
         (tmp / "cfg.json").write_text(json.dumps(cfg), encoding="utf-8")
         out = tmp / "out"
         common = ["--config", str(tmp / "cfg.json"), "--out", str(out)]

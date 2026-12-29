@@ -34,7 +34,10 @@ async function refreshAuth(){
   setAuthed(a.data.authed);
   // The hub says so only to a browser on the hub PC itself, and only while a
   // shipped login still works: a stranger on the WiFi is never told it exists.
-  $('loginFirstRun').hidden = !(a.data.shippedHint && !a.data.authed);
+  const first = !!(a.data.shippedHint && !a.data.authed), fr = $('loginFirstRun');
+  fr.style.visibility = '';        // top.html may have kept its room invisible until now
+  fr.hidden = !first;
+  try { localStorage.setItem('mice.hub.firstrun', first ? '1' : '0'); } catch (e) { /* private mode */ }
   if (a.data.locked_for > 0) showLock(a.data.locked_for);
 }
 

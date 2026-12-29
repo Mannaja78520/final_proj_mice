@@ -37,7 +37,7 @@
          padding-top:var(--sp-4);border-top:1px solid var(--line)}
 button{padding:var(--sp-2) var(--sp-4)}
 button.secondary{background:var(--btn);color:var(--txt)}
-input,select{background:var(--card)}
+input,select,textarea{background:var(--card)}
 /* Their Badge: a soft pill in the state colour, with the words inside. */
 .statline.ok,.statline.warn,.statline.err{display:inline-block;font-weight:500;
   border-radius:var(--r-pill);padding:var(--sp-1) var(--sp-3)}
@@ -45,8 +45,19 @@ input,select{background:var(--card)}
 .statline.warn{color:var(--warn);background:var(--warn-soft)}
 .statline.err{color:var(--err);background:var(--err-soft)}
 p.warn{color:var(--warn)}
+#sList{list-style:none;margin:var(--sp-3) 0 0;padding:0;display:grid;gap:var(--sp-4);
+       grid-template-columns:repeat(auto-fill,minmax(min(16rem,100%),1fr))}
+#sList li{min-width:0;overflow-wrap:anywhere}
+.shot{position:relative;display:block;aspect-ratio:16/9;background:var(--btn);
+      border:1px solid var(--line);border-radius:var(--r-md);overflow:hidden}
+.shot .fit{position:relative;height:100%;aspect-ratio:16/9;max-width:100%;margin:0 auto}
+.shot img{display:block;width:100%;height:100%;object-fit:fill}
+.shot .face{position:absolute;border:2px solid var(--acc);pointer-events:none}
+.shot .none{display:flex;height:100%;align-items:center;justify-content:center}
 .visitor .tabbed{display:none}
 #rWords>p.mini{margin-top:var(--sp-3);font-weight:600;color:var(--txt)}
+.says{flex:1 1 100%;min-width:0}
+.says textarea{display:block;width:100%;max-width:40rem;margin-top:var(--sp-1);resize:vertical;font:inherit}
 #rCams>.row,#rMiles>.row,#rPeople>.row{padding:var(--sp-2) 0;
   border-bottom:1px solid var(--line)}
 </style>
@@ -94,12 +105,48 @@ p.warn{color:var(--warn)}
   <div class="row" id="wStartRow" hidden>
     <button class="primary" id="wStart" onclick="startBoth()">Start following Reconize</button>
   </div>
+  <!-- Off for every camera until an admin ticks it: the face app keeps nothing. -->
+  <div id="kBox" style="margin-top:var(--sp-4)" hidden>
+    <h3>Face pictures from these cameras</h3>
+    <p class="mini">Off: the face app looks and keeps no picture. On: it may keep pictures of the faces it sees, and each sighting in the log gets a picture.</p>
+    <p class="mini">Who was seen, where and when is always written on this PC, in the folder <b>cctv/activity</b>.</p>
+    <div id="kList"></div>
+    <span class="statline" id="kStat" role="status" aria-live="polite"></span>
+  </div>
+  <!-- Empty = this PC only. A Drive for desktop folder = Google uploads the copy. -->
+  <div id="lBox" style="margin-top:var(--sp-4)">
+    <h3>Where the sighting log is kept</h3>
+    <p class="mini">It is always written on this PC first. To keep a second copy, paste a folder here, for example one inside Google Drive for desktop. Empty means this PC only. Nothing is deleted. Do not share that folder.</p>
+    <div class="row" style="flex-wrap:wrap">
+      <label for="lTo">Copy to folder</label>
+      <input type="text" id="lTo" autocomplete="off" style="flex:1 1 14rem;min-width:0">
+      <button id="lSave" disabled onclick="saveLogStore()">Save folder</button>
+    </div>
+    <span class="statline" id="lStat" role="status" aria-live="polite">Reading…</span>
+    <div id="lCams" style="margin-top:var(--sp-4)" hidden>
+      <h3>Who counts as stopping to look</h3>
+      <p class="mini">Somebody stops to look when a camera sees their face without a break for the seconds you set. Their file ends in <b>_engaged</b>. This works for cameras that MICE looks through itself.</p>
+      <div id="lList"></div>
+      <span class="statline" id="lRule" role="status" hidden></span>
+    </div>
+  </div>
   <div id="wSrcs" class="tech" style="margin-top:var(--sp-4)" hidden>
     <p class="mini">What each source can report:</p>
     <ul class="mini" id="wSrcList" style="list-style:inside; margin-top:var(--sp-2)"></ul>
   </div>
 </div>
 
+
+<!-- The sighting log, to look at: did the face app get the right person? -->
+<div class="card" data-tab="seen">
+  <h2>Who was seen</h2>
+  <p class="mini">The newest first. The outline marks the face. Press a picture to see it large. Pictures exist only for cameras that have <b>Face pictures</b> switched on.</p>
+  <div class="row">
+    <button id="sReload" onclick="loadSeen()">Show the newest</button>
+    <span class="statline" id="sStat" role="status" aria-live="polite">Reading…</span>
+  </div>
+  <ul id="sList"></ul>
+</div>
 
 <!-- What the rig says (A8-1). Every word the greeter uses is here, saved by
      the watcher (the one writer of apps/faces/rules.json) through the hub,
@@ -113,6 +160,12 @@ p.warn{color:var(--warn)}
   <div class="row"><span class="statline" id="rStat" role="status" aria-live="polite">loading…</span></div>
   <div id="rBody" hidden>
     <div class="row"><label><input type="checkbox" id="rGreet"> Greet people the face app sees</label></div>
+    <div class="row"><label><input type="checkbox" id="rFront"> Call only the person in front</label></div>
+    <div class="row">
+      <label>Close enough: face height at least <input id="rFrontSize" type="number" min="0" max="100" style="width:5em"> % of the picture</label>
+      <label>Middle of the picture: <input id="rFrontWidth" type="number" min="5" max="100" style="width:5em"> % of its width</label>
+    </div>
+    <p class="mini">Only one person is called: the biggest face that is close enough and near the middle. A person it does not know is not named; the words for somebody it does not know are used. A face 15% high is about 2 m away.</p>
     <div class="row">
       <label>Polite word before a name <input id="rTitle" size="8"></label>
       <label>Speaker <select id="rTo"></select></label>
@@ -126,6 +179,7 @@ p.warn{color:var(--warn)}
     </div>
     <p class="mini">In the words, <b>{title}</b> becomes the polite word and <b>{name}</b> the
       person's name. Somebody it does not know has no name, so only {title} works there.</p>
+    <p class="mini">One greeting per line. One is picked each time, never the same line twice in a row.</p>
     <div id="rWords"></div>
     <h3>Cameras</h3>
     <div id="rCams"></div>
@@ -237,11 +291,75 @@ async function showVersion(){
   line.appendChild(el("span", {className: "tech mini", text: " " + t.filter(Boolean).join(" · ")}));
 }
 
-function showFrame(where){
+// Their picture sign-in cookie is SameSite=Strict: a frame on "localhost" inside
+// a hub page on its number address is another site, and every face picture fails.
+// Use the hub's own name for them when they answer there.
+async function sameSite(where){
+  const u = new URL(where, location.href), loop = h => h === "localhost" || h.startsWith("127.");
+  if (u.hostname === location.hostname || !loop(u.hostname)
+      || !loop(location.hostname)) return where;
+  u.hostname = location.hostname;
+  try {
+    await fetch(u.href, {mode: "no-cors", signal: AbortSignal.timeout ? AbortSignal.timeout(2000) : undefined});
+    return u.href;
+  } catch (e) { return where; }
+}
+// The Open button must sign in on the same name the frame uses.
+const door = recon.door.bind(recon);
+recon.door = async (which, where) => sameSite(await door(which, where));
+async function showFrame(where){
+  where = await sameSite(where);
   if (MICE.Visitor.on()) return MICE.Stage.show(where, "Reconize");
   const frame = document.getElementById("reconFrame");
   if (frame.src === "about:blank") frame.src = where;
   document.getElementById("frameCard").hidden = false;
+}
+
+// ---- the sighting log, to look at -----------------------------------
+async function loadSeen(){
+  const a = await MICE.Api.get("/api/faces/sightings");
+  const list = document.getElementById("sList");
+  if (!a.ok) return line("sStat", "The face helper is not running on this PC.", "warn");
+  if (a.data.hidden) { list.textContent = ""; return line("sStat", "Sign in on the hub page first.", "warn"); }
+  list.textContent = "";
+  for (const s of a.data.items) {
+    const li = document.createElement("li");
+    const url = "/api/faces/sightings/picture?id=" + encodeURIComponent(s.id);
+    const shot = document.createElement(s.picture ? "a" : "div");
+    shot.className = "shot";
+    if (s.picture) {
+      shot.href = url;
+      shot.target = "_blank";
+      const img = el("img", {src: url, alt: s.label, loading: "lazy"});
+      // The card keeps one size; the picture and its outline fit inside it.
+      const fit = el("div", {className: "fit"});
+      img.onload = () => {
+        const r = img.naturalWidth / img.naturalHeight;
+        fit.style.cssText = (r > 16 / 9 ? "width:100%;height:auto;" : "") + "aspect-ratio:" + r;
+      };
+      fit.append(img);
+      shot.append(fit);
+      if (s.box && Math.max(...s.box) <= 1.5) {   // pixel boxes cannot be placed
+        const face = el("span", {className: "face"});
+        const [x, y, r, b] = s.box.map(v => Math.min(1, Math.max(0, v)) * 100);
+        face.style.cssText = `left:${x}%;top:${y}%;width:${r - x}%;height:${b - y}%`;
+        fit.append(face);
+      }
+    } else {
+      shot.append(el("span", {className: "none mini", text: "No picture"}));
+    }
+    const nobody = !s.known && s.label === "unknown";   // the log's folder name, not a word for the screen
+    const who = el("div", {text: nobody ? "Not recognised" : s.label});
+    who.style.fontWeight = "600";
+    li.append(shot, who,
+      el("div", {className: "mini", text: s.time + " · " + s.camera}));
+    const tags = el("div", {className: "mini"});
+    if (!nobody) tags.append(el("span", {text: s.known ? "Recognised" : "Not recognised"}));
+    if (s.engaged) tags.append(nobody ? "" : " · ", el("span", {text: "Stopped to look"}));
+    li.append(tags);
+    list.append(li);
+  }
+  line("sStat", a.data.items.length ? "" : "Nothing yet. Stand in front of a camera that MICE looks through.");
 }
 
 // What the rig's watcher sees, asked THROUGH THE HUB (A41-2): the watcher
@@ -259,6 +377,8 @@ async function pollWatcher() {
       : "Not yet - the rig is not seeing anybody arrive.";
     el.className = state.watching ? "statline ok" : "statline warn";
     document.getElementById("wStartRow").hidden = true;
+    loadKeep(state.look || []); // a camera may have been added since the page opened
+    loadLogStore(); // a copy may start failing, or the disk fill, while the page is open
 
     // What their payloads really carried (A9-2). Only tells; nothing turns off.
     const ct = document.getElementById("wContract");
@@ -332,6 +452,24 @@ function textBox(value, set, size){
   i.addEventListener("input", () => set(i.value));
   return i;
 }
+// The greetings for one kind of person, one per line.
+function linesBox(kind, value, set){
+  const box = el("textarea", {value: value || "", rows: Math.max(2, (value || "").split("\n").length)});
+  // Grow to fit wrapped lines on narrow screens (and when the tab becomes visible).
+  const fit = () => {
+    if (!box.offsetParent) return;
+    box.style.height = "auto";
+    box.style.height = (box.scrollHeight + 4) + "px";
+  };
+  let lastW = 0;
+  if (window.ResizeObserver) {
+    new ResizeObserver(() => {
+      if (box.clientWidth && box.clientWidth !== lastW) { lastW = box.clientWidth; fit(); }
+    }).observe(box);
+  }
+  box.addEventListener("input", () => { set(box.value); fit(); });
+  return el("div", {className: "row"}, [el("label", {className: "says", text: KIND_WORDS[kind]}, [box])]);
+}
 function moveAndRobot(obj){
   return [el("label", {text: "Move "}, [pick(lists.moves, obj.move, v => obj.move = v, "none")]),
           el("label", {text: " on "}, [pick(lists.robots, obj.module, v => obj.module = v, "no robot")])];
@@ -376,6 +514,14 @@ function drawRules(camsSeen){
   };
   bind("rGreet", "greet"); bind("rTitle", "title"); bind("rBusy", "whenBusy");
   bind("rCool", "cooldownMinutes", true); bind("rStrange", "strangerCooldownSeconds", true);
+  const front = R.front = R.front || {on: false, minSize: 0.15, centerWidth: 0.6};
+  const fOn = document.getElementById("rFront");
+  fOn.checked = !!front.on; fOn.onchange = () => front.on = fOn.checked;
+  for (const [id, key] of [["rFrontSize", "minSize"], ["rFrontWidth", "centerWidth"]]){
+    const i = document.getElementById(id);
+    i.value = Math.round((front[key] || 0) * 100);
+    i.oninput = i.onchange = () => front[key] = Number(i.value) / 100;
+  }
   const to = document.getElementById("rTo");
   to.replaceWith(Object.assign(pick(lists.speakers, R.to, v => R.to = v, "the usual speaker"), {id: "rTo"}));
   const un = document.getElementById("rUnlisted");
@@ -390,8 +536,7 @@ function drawRules(camsSeen){
     const w = R.wording[when] = R.wording[when] || {};
     words.appendChild(el("p", {className: "mini", text: WHEN_WORDS[when]}));
     for (const kind in KIND_WORDS)
-      words.appendChild(el("div", {className: "row"}, [el("label", {text: KIND_WORDS[kind] + " "},
-          [textBox(w[kind], v => w[kind] = v)])]));
+      words.appendChild(linesBox(kind, w[kind], v => w[kind] = v));
   }
 
   // Cameras: the ones set up, plus any the face app has reported - one click.
@@ -416,9 +561,9 @@ function drawRules(camsSeen){
     const more = el("details", {}, [el("summary", {className: "mini",
         text: "Its own words (empty uses the words above)"})]);
     for (const kind in KIND_WORDS)
-      more.appendChild(el("div", {className: "row"}, [el("label", {text: KIND_WORDS[kind] + " "},
-          [textBox(own[kind], v => { ensure().wording = c.wording = Object.assign(c.wording || {}, {[kind]: v});
-                                     if (!v) delete c.wording[kind]; })])]));
+      more.appendChild(linesBox(kind, own[kind], v => {
+        ensure().wording = c.wording = Object.assign(c.wording || {}, {[kind]: v});
+        if (!v.trim()) delete c.wording[kind]; }));
     row.appendChild(more);
     cams.appendChild(row);
   });
@@ -486,6 +631,158 @@ function showBackup(got){
   line("bStat", got.on ? "The copy is on." : got.urlSet ? "The copy is off." : "The copy is not set up yet.",
        got.on ? "ok" : "warn");
 }
+// logHold: saving, or a failed save still on screen. A background reload waits.
+let logLoaded = false, logHold = false;
+function showLogStore(d, saved){
+  if (d.hidden) return line("lStat", "Sign in on the hub page first.", "warn");
+  const box = document.getElementById("lTo");
+  document.getElementById("lSave").disabled = false;
+  if (saved || (!logLoaded && document.activeElement !== box)) box.value = d.copyTo || "";
+  logLoaded = true;
+  if (d.cameras) { logRules = d; drawLogCams(); }
+  if (d.copyError) return line("lStat", "The copy is failing; it is tried again every minute.", "err");
+  if (d.error) return line("lStat", "The disk is nearly full or cannot be written.", "err");
+  line("lStat", d.copyTo ? "A second copy goes to that folder." : "This PC only.", "ok");
+}
+// The cameras come with the picture switches, what each one writes with the log.
+let logNames = [], logRules = null, logDrawn = "";
+function drawLogCams(){
+  if (!logNames.length) document.getElementById("lCams").hidden = true;
+  if (!logRules || !logNames.length) return;
+  const drawn = JSON.stringify([logNames, logRules]);
+  const list = document.getElementById("lList");
+  document.getElementById("lCams").hidden = false;
+  if (drawn === logDrawn || list.contains(document.activeElement)) return;
+  logDrawn = drawn;
+  list.textContent = "";
+  const select = (pairs, value) => {
+    const s = document.createElement("select");
+    for (const [v, words] of pairs) s.add(new Option(words, v));
+    if (!pairs.some(p => String(p[0]) === String(value))) s.add(new Option(String(value), value));
+    s.value = String(value);
+    return s;
+  };
+  const field = (words, input) => {
+    const label = document.createElement("label");
+    label.style.cssText = "display:flex;flex-direction:column;gap:var(--sp-1);min-width:0;max-width:100%";
+    const span = document.createElement("span");
+    span.className = "mini";
+    span.textContent = words;
+    input.style.maxWidth = "100%";
+    label.append(span, input);
+    return label;
+  };
+  for (const name of logNames) {
+    const rule = {...logRules.defaults, ...logRules.cameras[name]};
+    const set = document.createElement("fieldset");
+    set.style.cssText = "border:0;padding:0;margin:var(--sp-2) 0 0;min-width:0";
+    const cam = document.createElement("legend");
+    cam.style.cssText = "font-weight:600;overflow-wrap:anywhere";
+    cam.textContent = name;
+    const mode = select([["all", "Everyone"], ["tag", "Everyone, and mark who stops to look"],
+                         ["only", "Only who stops to look"]], rule.mode);
+    const seconds = document.createElement("input");
+    seconds.type = "number";
+    seconds.min = 1;
+    seconds.max = 60;
+    seconds.value = rule.seconds;
+    seconds.style.width = "6rem";
+    const size = select([[0, "Any distance"], [0.15, "Close to the camera"],
+                         [0.3, "Very close to the camera"]], rule.size);
+    const save = async () => {
+      const a = await MICE.Api.post("/api/faces/log-store", {camera: name, mode: mode.value,
+        seconds: Number(seconds.value), size: Number(size.value)});
+      if (a.ok) {
+        logRules = a.data;
+        return line("lRule", "Saved.", "ok");
+      }
+      line("lRule", a.needLogin ? "Sign in on the hub page first."
+           : "Not saved: use 1 to 60 seconds, and check that the face helper is running.", "warn");
+    };
+    mode.onchange = seconds.onchange = size.onchange = save;
+    const row = document.createElement("div");
+    row.className = "row";
+    row.style.flexWrap = "wrap";
+    row.append(field("What to write down", mode), field("Seconds", seconds), field("How close", size));
+    set.append(cam, row);
+    list.append(set);
+  }
+  document.getElementById("lCams").hidden = false;
+}
+async function loadLogStore(){
+  if (logHold) return;
+  const a = await MICE.Api.get("/api/faces/log-store");
+  if (logHold) return;
+  if (a.ok) return showLogStore(a.data);
+  line("lStat", "The face helper is not running on this PC.", "warn");
+}
+async function saveLogStore(){
+  const btn = document.getElementById("lSave");
+  btn.disabled = true;
+  logHold = true;
+  const a = await MICE.Api.post("/api/faces/log-store", {copyTo: document.getElementById("lTo").value});
+  btn.disabled = false;
+  if (a.ok) {
+    logHold = false;
+    return showLogStore(a.data, true);
+  }
+  document.getElementById("lTo").oninput = () => { logHold = false; };
+  line("lStat", a.needLogin ? "Sign in on the hub page first." : "Not saved: that folder is not on this PC, or the face helper is not running.", "warn");
+}
+let keepDrawn = "";
+async function loadKeep(look){
+  const k = await MICE.Api.get("/api/faces/keep");
+  if (!k.ok) return;
+  if (!look) {
+    const s = await MICE.Api.get("/api/faces/state");
+    look = (s.ok && s.data.look) || [];
+  }
+  const on = k.data.cameras || [];
+  const names = [...new Set([...look.map(c => c.camera), ...on])];
+  logNames = names;
+  drawLogCams();
+  const drawn = JSON.stringify(names);
+  if (drawn === keepDrawn) {
+    // Same cameras: only move the ticks. Redrawing would take the focus away.
+    document.querySelectorAll("#kList input").forEach((box, i) => {
+      if (!box.disabled) box.checked = on.includes(names[i]);
+    });
+    return;
+  }
+  keepDrawn = drawn;
+  const list = document.getElementById("kList");
+  list.textContent = "";
+  for (const name of names) {
+    const row = document.createElement("div");
+    row.className = "row";
+    const label = document.createElement("label");
+    label.style.cssText = "display:flex;gap:var(--sp-2);align-items:flex-start;min-width:0";
+    const box = document.createElement("input");
+    box.type = "checkbox";
+    box.style.cssText = "flex:none;width:18px;height:18px;margin:2px 0 0";
+    box.checked = on.includes(name);
+    box.onchange = () => saveKeep(name, box);
+    const text = document.createElement("span");
+    text.style.cssText = "min-width:0;overflow-wrap:anywhere";
+    const who = document.createElement("span");
+    who.textContent = "Let the face app keep pictures from";
+    const cam = document.createElement("b");
+    cam.textContent = name;
+    text.append(who, " ", cam);
+    label.append(box, text);
+    row.append(label);
+    list.append(row);
+  }
+  document.getElementById("kBox").hidden = !names.length;
+}
+async function saveKeep(camera, box){
+  box.disabled = true;
+  const a = await MICE.Api.post("/api/faces/keep", {camera, on: box.checked});
+  box.disabled = false;
+  if (a.ok) return line("kStat", "Saved.", "ok");
+  box.checked = !box.checked;
+  line("kStat", a.needLogin ? "Sign in on the hub page first." : "Not saved: the face helper is not running.", "warn");
+}
 async function loadBackup(){
   const a = await MICE.Api.get("/api/faces/backup");
   if (a.ok) return showBackup(a.data);
@@ -516,11 +813,14 @@ class FacesApp extends MICE.App {
     this.tabs = new MICE.Tabs("tabs", [
       {id: "open", label: "Open it", icon: "👁"},
       {id: "follow", label: "Is the rig following it?", icon: "🔗"},
+      {id: "seen", label: "Who was seen", icon: "🕘", load: () => loadSeen()},
       {id: "say", label: "What the rig says", icon: "💬"},
       {id: "join", label: "Sign up a face", icon: "📝"}
     ]);
     loadJoin();
     loadBackup();
+    loadKeep();
+    loadLogStore();
     await loadRules();
   }
 
@@ -557,6 +857,7 @@ class FacesApp extends MICE.App {
     if (got.need_login) return rSay("Sign in on the hub page first: changing what the rig says to guests needs it.", "warn");
     if (!got.ok) return rSay("Not saved: " + (got.error || "the face helper refused it."), "err", got.detail);
     R = got.rules || R;
+    drawRules(window._camsSeen || []);
     rSay("Saved. The next person the rig sees gets these words.", "ok");
   }
 }

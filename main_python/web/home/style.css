@@ -171,6 +171,9 @@ body.page { font-family: "MICE Thai", "MICE Emoji", "MICE Signs", "MICE Names", 
 #homeSum{text-wrap:balance}   /* no single word alone on the last line */
 /* A single grid preserves registry order without empty category columns. */
 .js-tools{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(260px,100%),1fr));gap:var(--sp-3);margin-top:var(--sp-4)}
+/* Keep the tools card's room while /api/apps loads so "Your modules" does not jump down (2026-12-24). */
+#homeTools[aria-busy="true"]{min-height:430px}
+@media (max-width:700px){#homeTools[aria-busy="true"]{min-height:360px}}
 .mod.tool-tile{display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto 1fr auto;padding:var(--sp-4);margin:0;gap:var(--sp-2);min-width:0}
 body:not(.adv) .mod.tool-tile.tech{display:none}
 /* The way to the visitor screen: the one filled button of the page, with the TV's own picture. */

@@ -185,7 +185,7 @@ def _answers(t, svc):
         t.ok(not hit or not hit.get("move"),
              "a substantive question cannot accidentally launch a greeting move", repr(hit))
     hit, score = b.match_faq("วันนี้งานเปิดถึงกี่โมง", lang="th")
-    t.ok(hit and "17:00" in hit.get("answer", ""),
+    t.ok(hit and "ห้าโมงเย็น" in hit.get("answer", ""),
          "the closing-hours paraphrase uses verified saved hours, not invented time", repr((score, hit)))
     for text, lang, key in (
         ("could you tell me what time u open and close?", "en", "answer_en"),

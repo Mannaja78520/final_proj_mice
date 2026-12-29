@@ -5,7 +5,7 @@
                 title="what the Connect button adds — WiFi and USB can BOTH be connected at the same time; commands take the cable when open, WiFi otherwise, file transfer prefers WiFi">
           <option value="wifi">+ WiFi</option>
           <option value="usb">+ USB / RS485 (shared)</option>
-          <option value="serial">+ USB direct (Web Serial, exclusive)</option>
+          <option value="serial">+ USB direct (only this tab can use it)</option>
         </select>
         <!-- typed addresses are technical detail: behind the switch (A21-2).
              The wrappers carry the hide - app.js flips display on the inputs
@@ -20,7 +20,7 @@
         <button id="usbRescan" onclick="loadPorts()" style="display:none"
                 title="rescan the PC's USB serial ports">⟳</button>
         <span class="tech" style="width:76px">
-          <input id="busId" type="number" min="1" max="247" placeholder="bus id"
+          <input id="busId" type="number" min="1" max="247" placeholder="module number"
                  title="RS485 address: leave empty when the cable goes straight into the nong module's USB. Set the module id when using a USB-RS485 dongle, or to reach the nong through ANOTHER module's USB port (commands are sent as #id ... on the bus)."
                  style="width:100%">
         </span>
@@ -86,7 +86,7 @@
         </select>
         <button id="dummyRescan" onclick="dummyLoadPorts()" title="rescan the PC's USB ports">⟳</button>
         <span class="tech" id="dummyBusWrap" style="width:76px">
-          <input id="dummyBus" type="number" min="1" max="247" placeholder="bus id"
+          <input id="dummyBus" type="number" min="1" max="247" placeholder="module number"
                  title="the dummy's RS485 address (its module id). Leave empty when the cable goes straight into the dummy's own USB." style="width:100%">
         </span>
         <span class="tech" id="dummyIpWrap" style="flex:1;display:none">

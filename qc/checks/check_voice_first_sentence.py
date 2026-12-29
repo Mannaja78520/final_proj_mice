@@ -129,6 +129,7 @@ def server_part(t):
                     "stt": {"enabled": False}, "scenario": ""})
         cfg.setdefault("use", {})["think"] = ["ollama"]      # its entry is swapped for the fake below
         cfg["tts"].update({"preSpeak": True, "speakFirstSentence": True, "oneVoice": "", "mixedVoice": ""})
+        cfg["tts"]["voices"]["th"] = "th-TH-PremwadeeNeural"   # this check fakes the online voice
         (tmp / "voice.json").write_text(json.dumps(cfg, ensure_ascii=False), encoding="utf-8")
         (tmp / "qa.json").write_text(json.dumps({"faqs": []}), encoding="utf-8")
         b = svc.Brain(str(tmp / "voice.json"), str(tmp / "qa.json"))

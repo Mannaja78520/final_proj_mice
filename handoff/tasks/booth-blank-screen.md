@@ -1,0 +1,48 @@
+# Play screen shows a blank page when the booth TV listener is off
+
+<!-- header lines are written by the program (new / claim / renew / sync); add no other line or field here -->
+Owner: claude
+Kind: project
+Conversation:
+Lease-until:
+Status: doing
+Waiting-for:
+Updated: 2026-12-25 16:50 +0700
+Branch: claude/booth-blank-screen
+Last commit: -
+Plan: -
+
+## Goal
+Why can't the user open Photobooth APOE from the play screen on their laptop (and why admin/admin123 fails).
+
+## Requirements and decisions
+- 2026-12-25 (thread): fix both on the laptop; do not restart the Hub without checking.
+- Open: may the booth be restarted, and should its admin password become the default one (asked in thread).
+
+## Doing now
+QC, commit, PR.
+
+## File status
+<!-- written by tools/handoff.py sync; you write only the Change and Verification cells -->
+Baseline: <starting SHA; reconcile owned commits, working diff and untracked files>
+
+| File | Change | State | Verification | Commit |
+| --- | --- | --- | --- | --- |
+| `<repo/relative/path>` | <short change> | pending | not run | uncommitted |
+
+<One latest row per owned source/generated/test/config/doc file, including additions,
+deletions and renames. Use exact paths; link evidence and label quick/full or
+simulated/hardware. Do not attribute other owners' edits. No edits: say so.
+For this handoff file itself, Commit may be `this checkpoint`.>
+
+## Facts found
+- <file:line - what it does / why it matters; so the next AI does not read it again>
+
+## Done
+- <what landed, with PR or commit and how it was verified>
+
+## Next
+1. <the next concrete step, with the command if there is one>
+
+## Blocked
+- <what it waits on: robot, user account, a person, a decision; or "nothing">

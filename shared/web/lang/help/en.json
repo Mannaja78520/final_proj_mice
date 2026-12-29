@@ -1,6 +1,7 @@
 {
   "name": "en",
   "strings": {
+    "In Problem reports, a signed-in person on a PC that has Prasan can open a report and press Send to AI to fix. Read and edit the words first, because they go to GitHub, which everyone can read. The AI opens a draft pull request. A person merges it; it never merges by itself and never moves a real robot.": "In Problem reports, a signed-in person on a PC that has Prasan can open a report and press Send to AI to fix. Read and edit the words first, because they go to GitHub, which everyone can read. The AI opens a draft pull request. A person merges it; it never merges by itself and never moves a real robot.",
     "แอปในเครื่องนี้": "Apps on this PC",
     "เพิ่มแอป…": "Add app…",
     "เพื่อเลือกโฟลเดอร์แอปใหม่ ในแต่ละแถวมีปุ่ม": "to choose a new app folder. Each row has",

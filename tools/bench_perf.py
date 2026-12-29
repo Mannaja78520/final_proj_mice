@@ -13,8 +13,13 @@ port while it runs. Limits the verdict uses are in LIMITS below.
 import re
 import sys
 import time
+import urllib.parse
+from pathlib import Path
 
 import serial
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import board_login                                         # noqa: E402
 
 LIMITS = {"loop_max_us": 20000,   # one servo frame; longer = a frame can slip
           "frame_max_ms": 30,     # 50 Hz is 20 ms; 30 is a visible stutter
@@ -32,49 +37,20 @@ def open_port(name):
 
 
 class Wifi:
-    """The board's own /api/cmd, logged in with the shipped accounts."""
-    LOGINS = [("admin", "admin123"), ("super_admin", "admin123"),
-              ("manny", "12345678")]
+    """The board's own /api/cmd, with the login saved on this PC."""
 
     def __init__(self, ip):
-        import urllib.error
-        import urllib.parse
-        import urllib.request
-        self.ip, self.u, self.cookie = ip, urllib, ""
-        for user, pwd in self.LOGINS:
-            req = urllib.request.Request(
-                "http://%s/api/login" % ip, method="POST",
-                data=urllib.parse.urlencode({"user": user, "pass": pwd}).encode())
-            try:
-                with urllib.request.urlopen(req, timeout=10) as r:
-                    c = r.headers.get("Set-Cookie") or ""
-                    m = re.search(r"mice_board=([^;]+)", c)
-                    if m:
-                        self.cookie = m.group(1)
-                        return
-            except urllib.error.HTTPError as e:
-                if e.code == 404:          # firmware with no login at all
-                    return
-        sys.exit("%s refused every shipped login" % ip)
+        try:
+            self.s = board_login.login(ip)
+        except board_login.LoginProblem as e:
+            sys.exit(str(e))
 
     def get(self, path):
-        req = self.u.request.Request("http://%s%s" % (self.ip, path),
-                                     headers={"Cookie": "mice_board=" + self.cookie})
-        try:
-            with self.u.request.urlopen(req, timeout=10) as r:
-                return len(r.read())
-        except Exception:                  # noqa: BLE001
-            return 0
+        return len(self.s.get(path, timeout=10)[1])
 
     def ask(self, line, timeout):
-        req = self.u.request.Request(
-            "http://%s/api/cmd?c=%s" % (self.ip, self.u.parse.quote(line)),
-            headers={"Cookie": "mice_board=" + self.cookie})
-        try:
-            with self.u.request.urlopen(req, timeout=max(timeout, 3)) as r:
-                return r.read().decode(errors="replace")
-        except Exception as e:             # noqa: BLE001 - a hang is a result
-            return "ERR %s" % e
+        status, text = self.s.get("/api/cmd?c=" + urllib.parse.quote(line), timeout=max(timeout, 3))
+        return text if status == 200 else "ERR %s %s" % (status, text)     # a hang is a result
 
 
 def ask(s, line, wait=1.5, want=None):

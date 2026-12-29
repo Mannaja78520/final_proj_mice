@@ -32,8 +32,20 @@ class CameraStreamService:
     def _pc_cfg(self):
         return self._hub.hub_api_faces.pc_camera()
 
+    def _private(self, handler, dev):
+        """Another device's camera shows a person: someone on the network logs
+        in first. This PC (its pages, the face watcher) needs no login."""
+        if (not dev.startswith("web:") or self._hub.is_self(handler.client_address[0])
+                or handler.logged_in()):
+            return False
+        handler.send_bytes(json.dumps({"ok": False, "need_login": True,
+                                       "error": "log in to see this camera"}).encode(), code=401)
+        return True
+
     def serve_stream(self, handler, dev, q):
         """Stream MJPEG frames for a PC webcam, added link, or WiFi ESP32-CAM."""
+        if self._private(handler, dev):
+            return None
         if cam_sources.is_hub_read(dev):
             stream = (q.get("stream") or [""])[0]
             relay, why = cam_sources.relay_for(dev, self._pc_cfg(), stream=stream)
@@ -88,6 +100,8 @@ class CameraStreamService:
 
     def serve_jpg(self, handler, dev, q):
         """Return one JPEG frame from the shared relay or WiFi ESP32-CAM."""
+        if self._private(handler, dev):
+            return None
         if cam_sources.is_hub_read(dev):
             stream = (q.get("stream") or [""])[0]
             relay, why = cam_sources.relay_for(dev, self._pc_cfg(), stream=stream)

@@ -4271,7 +4271,7 @@ Setup: nong id 67, PC hotspot, commands over /api/cmd. Joint and show pass on bu
 - RS485: FAIL. COM9 sends `#67 PING` 3 times: no reply. Nong sends `#99 PING`: COM9 receives nothing. Cause not determined.
 - Verdict: motion, shows, sequences, audio status and the crash fix pass; RS485 open. Second board, gachapon, ears and eyes not on the bench.
 
-## 2026-12-24 Windows 11 VM full deploy test (three runs, claude)
+## 2026-12-24 Windows 11 VM full deploy test (four runs, claude)
 
 Setup: same laptop and base VM as Run 10c (`mice-win11-test`, 6 GB RAM, 4 vCPUs), `python tools/deploy_qc.py run --level full --wait`, kind of PC picked by itself.
 
@@ -4280,8 +4280,566 @@ Setup: same laptop and base VM as Run 10c (`mice-win11-test`, 6 GB RAM, 4 vCPUs)
 | 1 (`20261224-0639`) | 06:39 | 136 | **fail** at install step 16 (check): the face app of the friend program answered "connection refused" on 127.0.0.1:8000. Photobooth was not installed (the installer looked for the new `Sandbox/app` folders), All-Jao Games could not be downloaded, the virtual camera driver was not installed (no answer to the y/N question). The installer part was changed in PR 663. |
 | 2 (`mice-deploy-1224-095814`) | 09:58 | 45 | **not finished**: the PC was shut down at 10:56. |
 | 3 (`mice-deploy-1224-124228`) | 12:42 | 165 | **not finished**: the test PC froze at 15:00 while Ollama was at 30% (526 MB). Seven freezes in total; the first two went away with pause and resume. The last one did not go away with pause and resume (2 s and 25 s) nor with save state and start. The test PC used 3 processor cores and no disk while frozen. |
+| 4 (`20261224-152116`, `--cpus 2`) | 15:21 | 25 | **fail** before any install step: Windows in the test PC did not reach its desktop in 15 minutes. |
 
-Verdict: a full pass of the 24 December version is **not proven yet**. The freeze is the known VirtualBox 7.2 one (see 2026-12-20). Next: run 4 with `--cpus 2`, to see whether fewer processors avoid the freeze.
+Verdict: a full pass of the 24 December version is **not proven yet**. The freeze is the known VirtualBox 7.2 one (see 2026-12-20). Run 4 with `--cpus 2` did not avoid the trouble (cause of run 4 not proven). Next: the same steps on a throw-away Windows of GitHub (`.github/workflows/install-test.yml`).
+
+### The same steps on GitHub's Windows (Windows Server 2025, 10.0.26100)
+
+| Run | Level | Minutes | Result |
+| --- | --- | --- | --- |
+| 1 (`51553356857`) | quick | 2.3 | **pass**: install 1.7, check 0.1, uninstall 0.4, nothing left behind. |
+| 2 (`51554037939`) | full | 15.0 | **fail**: install 12.6 (friend apps 499 s, optional packages 62 s, speech model 40 s, Python packages 37 s, Ollama 25 s, AI models 25 s) and all 11 checks passed, 12 GB used, uninstall 0.7. Repeat failed: 7.9 GB free, 8 GB asked. Left behind: two Mozilla folders. Both Photobooth apps did not install (Node 22 on the PC; `Get-FileHash` missing). |
+| 3 (`51559477120`, commit `f031135d`) | full | 23.9 | **pass**: install 17.2 (friend apps 765 s, optional packages 62 s, Python packages 42 s, speech model 41 s, Ollama 26 s, AI models 23 s, FFmpeg 17 s, final check 11 s), two checks 0.4 and 0.2, repeat install 4.9, check 0.2, uninstall 1.0, nothing left behind. Both Photobooth apps and the face app installed. 34.4 GB free at the start. |
+
+Verdict: the full install, repeat and uninstall of the 24 December version **pass** on GitHub's Windows after the fixes of run 2. Not covered there: a restart of the PC, a Windows without Git and Python, a real graphics card, the virtual camera driver (needs a person to answer y) and All-Jao Games (private repo, not downloaded). The VirtualBox runs above stay incomplete.
+
+## 2026-12-24 Layout shift on load, Gacha / Lab test / Photobooth (claude, web-audit-jump-1218)
+
+- Setup: demo hub (tools/visual/serve_hub.py) on the laptop, headless Chrome via Playwright, cache off, Slow 4G (562 ms, 1.6/0.75 Mbps x0.9), CPU x4 on phone, layout-shift observer summed over load + 3 s, one run per cell. Widths 390 and 1440.
+- Before / after (390 | 1440): Gacha 0.384 / 0.001 | 0.068-0.307 / 0.004; Lab test 0.198 / 0.000 | 0.007 / 0.007; Photobooth 0.177 / 0.010 | 0.009 / 0.001; Camera 0.001 | 0.001 (unchanged); Voice 0.084 | 0.036 / 0.001 (the 390 value is unchanged, an apps menu row arrives late, not fixed here).
+- Hub home stays 0.06-0.07: the first-run password banner (shown on this PC only, default password) arrives with /api/login and grows the login card; no space is reserved because it shows rarely.
+- Verdict: causes were the 1.5 s hold timer (shorter than a slow phone's script load), the status line wrapping to its own row, `.mlogin` margin added by script, the Gacha tab list drawn by script, and a prize select that grew and wrapped the row below.
+
+## 2026-12-24 Shared PC camera frame rate, 10 vs 30 (claude, cam-smooth)
+
+- Setup: this PC, ffmpeg test source (testsrc2, real time) -> hub relay -> virtual camera pump with a stand-in camera paced at 30 (no real camera, no driver), 3 s warm-up then 20 s, one run per cell. CPU is percent of one core; ffmpeg CPU includes drawing the test picture.
+- 1280x720, limit 10: 10.0 new pictures/s, hub Python 6%, ffmpeg 7%. Limit 30: 30.0/s, Python 21%, ffmpeg 16%.
+- 3840x2160, limit 10: 10.0/s, Python 73%, ffmpeg 30%. Limit 30: 13.1/s, Python 97%, ffmpeg 110%.
+- Real FHD Camera on the running hub with the old limit of 10: two viewers 10.1 fps each, a program reading "Unity Video Capture" got about 6 new pictures/s (cause of the gap to 10 not found). The new limit is not yet measured on the real camera.
+- Anti-flicker: the camera was set to 60 Hz; changed to 50 Hz. No grey bands could be captured before or after.
+- Verdict: 30 for modes up to 1920 wide, 4K stays at 10.
+
+## 2026-12-24 Layout shift on load, Hub home and Voice (gemini, web-jump-rest-1224)
+
+- Setup: demo hub (`tools/visual/serve_hub.py`, throwaway auth with default password) on the laptop, headless Chrome via Playwright, cache off, Slow 4G (562.5 ms, 1.6/0.75 Mbps x0.9), CPU x4 on phone, `PerformanceObserver({type:'layout-shift', buffered:true})` computed as Chrome session-window CLS over load + `networkidle` + 3 s, one run per cell. Widths 390x844 and 1440x900.
+- Before / after (390 | 1440):
+  - Hub home `/`: `0.06-0.07` (prior record; `0.0424` when `mice.hub.firstrun=0` unreserved) / **`0.0123`** | `0.051` (this run before `#homeTools` hold) / **`0.0016`**.
+  - Voice `/app/voice/`: `0.084` (prior record) / **`0.0020`** | `0.036` (prior record) / **`0.0007`**.
+- Console errors: `0` on all 4 cells. Horizontal overflow: `False` on all 4 cells.
+- Causes fixed: (1) Hub home `#loginFirstRun` reserves its space from first paint on localhost until `/api/login` responds and caches `mice.hub.firstrun`; (2) Hub home `#homeTools[aria-busy="true"]` reserves `min-height: 430px` (`360px` <= 700px) while `/api/apps` loads so "Your modules" does not jump down; (3) Voice phone `.tabbed > .tabs` uses a two-column grid (`grid-template-columns: repeat(2, minmax(0, 1fr))`) so late-arriving translated tab labels do not re-pack rows.
+- Verdict: both pages are now well under the `0.02` target at both 390 px and 1440 px. Remaining Hub 390 shift (`0.0123`) is `#tabs` height (`19 -> 64 px`) before `style.css` arrives; remaining Hub 1440 shift (`0.0016`) is `#loginPass`/`#loginBtn` width shift; Voice 390 (`0.0020`) is minor header subtitle/title adjustment.
+
+## 2026-12-24 shared camera on the real FHD Camera (after PR 684)
+
+- Setup: merged main (PR 684), `cam_relay.pc_relay(pcCamera, "FHD Camera")` read directly on the lab laptop at home, 20 s after 3 s warm-up, no hub and no virtual camera.
+- Raw: 30.1 frames/s, 1280x720 yuyv422, ffmpeg 23% and python 1% of one core.
+- Verdict: the real camera delivers 30 fps through the relay. Virtual camera consumer not measured here.
+
+## 2026-12-24/25 Voice on the laptop: Edge voices, playful manner, feeling voice
+- Setup: laptop (RTX 5070 Ti 12 GB), voice helper from branch claude/voice-laptop-checks-1224, temporary copy of voice.json.
+- Edge, 5 Thai lines each: Premwadee 0/5 (NoAudioReceived, 2.7-3.0 s), Niwat 5/5 (0.8-1.3 s), Ava 0.6-0.8 s, Emma 0.7-0.9 s, Andrew 6.3 s then 0.7-1.0 s, Brian 0.6-0.9 s.
+- Playful manner, typhoon25-4b, 3 wordings x 13 questions: no wording shipped (hardly teases, or invents memories, or copies examples / loops). Model answers 0.3-0.8 s warm.
+- Feeling voice (SparkTTS-Thai-Emotion-Control) on CPU: 25-42 s a line.
+- Verdict: ears decide the voice; not judged by machine.
+- 2026-12-25 cause of CPU: cold GPU query (nvidia-smi after 90 s idle) took 2.29 s, warm 0.04-0.9 s; the probe stopped at 1.5 s. Limit now 5 s.
+- 2026-12-25 after, helper on cuda:0, seed 1, seconds to make / seconds of audio: man-1 4.06/1.83 (first call), 2.42/4.73, 5.08/10.23; woman-1 1.02/2.07, 2.80/5.81, 5.18/10.53; man-3 0.85/1.77, 1.99/4.29, 3.60/7.45.
+- 2026-12-25 through the voice service, one line, 6 saved voices + own voice: 1.07-1.57 s each, all spoken by the feeling voice.
+
+## 2026-12-25 Voice teasing: prepared lines on unseen questions (claude, voice-teasing-lines)
+
+- **Setup:** owner's laptop, playful manner, Thai. Flow as the voice app runs it:
+  saved answers, then the prepared lines (`config/voice_teasing.json`), then the
+  4B model. The questions were written by the local 4B model, not by the author
+  of the lines: three sets of 10 small-talk and 10 information questions.
+- **Set 1** (seed 7, first version of the lines): small talk 0 matched, 10 fell
+  through (sentences over the 45-character limit, compliments not covered).
+  Information 10/10 fell through. Wrong matches 0.
+- **Set 2** (seed 99, temperature 1.0, lines unchanged): small talk 1 matched,
+  9 fell through. Information 10/10 fell through. Wrong matches 0.
+- **Change after sets 1 and 2:** limit 45 to 80 characters, compliment and stress
+  topics added, more blocked words.
+- **Set 3** (seed 2026, fresh): small talk 3 matched (sing, play, human, the last
+  one loosely), 7 fell through. Information 10/10 fell through. Wrong matches 0.
+- **Times, set 3:** prepared lines 3 answers, median 0.01 s; 4B 17 answers, median
+  0.39 s, maximum 3.63 s (first answer, model load).
+- **Verdict:** the matcher does not take information questions, but most
+  free-form small talk still reaches the 4B model. Its small-talk replies often
+  repeat the question, and some of its information replies state facts that are
+  not in the saved answers (a room location, parking, registration).
+
+## 2026-12-25 Voice teasing: 4B model vs 30B model vs prepared lines (claude)
+
+- Question: can visitors be teased better than the current 4B model does.
+- Setup: lab laptop, same voice prompt (manner playful), temperature 0, 10 questions, each without a name and with one made-up registered name (20 answers per arm). Nothing turned on.
+- 4B: Typhoon 2.5 4B Q4 on Ollama. Answer time median 0.38 s, max 0.70 s; ready plus first answer 19.1 s; GPU about 2.8 GB. Often echoes the question; weak teasing; never judged looks.
+- 30B: typhoon2.5-qwen3-30b-a3b Q3_K_M on llama-server CUDA (first GPU test of this quant). Median 1.00 s, max 1.38 s; load plus first answer 94.4 s; GPU about 8.9 GB. More playful, but judged looks in 2 of 20 answers (breaks the rule); one hours answer dropped the weekdays.
+- Prepared lines (keyword chosen; factual questions = 4B answer plus a tag with no facts): 0.00 s for chat, up to 0.42 s for facts. Most teasing, never about looks. Caveat: the lines were written knowing the 10 questions, so unseen topics are not measured.
+- Verdict: 30B not suitable as default (rule break, memory, load time). Prepared lines for chat plus 4B for facts is the candidate; the user decides.
+- Raw answers, on the lab laptop only: `.local/teasing-trial-2026-12-25/`.
+
+## 2026-12-25 Voice samples read back to find wrong words (claude, voice-persona)
+
+- Setup: 7 local voices x 7 lines (feeling voice, playful), transcribed with Thaweewat/whisper-th-medium-ct2 on CPU. Character error rate (CER) against the written line. The speech-to-text model makes mistakes of its own, so a number is a pointer to listen, not proof.
+- Mean CER per line: greeting with "ไมซ์" 7.3 (heard as "ไม่"), "เขินเลยอะ มอเตอร์..." 21.2, "...เปิดพัดลม..." 5.3, "...กินแต่ไฟ...เดี๋ยวสะดุ้ง" 17.8, "ร้องก่อนเลย..." 11.1, "ยินดีมากเลย..." 1.2, "บ๊ายบาย..." 7.0.
+- Words wrong in nearly every voice: มอเตอร์ (heard มาเตอร์ / มาเตะ), สะดุ้ง, เขิน.
+- Spelling trial (3 male voices, one round): มอเต้อ, มอ เตอร์, สะ ดุ้ง, เขิ่น, อายจัง: 0 of 3 each. ตกใจ in place of สะดุ้ง: 3 of 3.
+- Verdict: respelling does not help. The line now says เดี๋ยวตกใจ. มอเตอร์ and เขิน are unchanged and need a listener. Files (this PC only): .local/voice_samples/persona-1225/readback.json and word-tests/.
+- Under load: the camera work was testing on the same PC, so no timing is recorded.
+
+## 2026-12-25 Feeling voice runaway takes (claude, voice-persona)
+
+- One 30-letter line made 60.5 s of sound in 32.9 s; the Hub fell back to the Windows voice. With the sound capped by line length (150 + 10 per character) and a retry on the next seed: 3.8 s of sound, 9.3 s including the retries and first load; other lines 1.4-1.7 s.
+
+## 2026-12-25 Local F5-TTS-THAI voice cloning trial (claude, voice-persona)
+
+- Question: can a local model copy a voice from a short clip well enough to use for the robot.
+- Setup: lab laptop, F5-TTS-THAI base and v1 weights, reference clips of a few seconds, 7 lines per clip, read back with the Thai speech-to-text model (character error rate, CER).
+- Speed: about 1.3-1.5 s per line, first line 5.6 s. GPU memory about 2 GB.
+- CER with good reference clips: mostly under 7%, worst 26.5%. With a poor reference clip: up to 24.4%.
+- Licence: the base weights are CC BY-NC (no commercial use); the model card says cc-by-4.0. Treat as non-commercial until checked.
+- Verdict: works for a trial. Not made the default and not wired into the app. Audio stays on this PC (.local/voice_samples/persona-1225/f5-clone/); nothing listened to by a person yet.
+
+## 2026-12-25 Gacha drum on the real machine (claude, gacha-bench)
+
+- Question: does the drum stop on the hall magnet with the back-and-forth firmware, and does a game win give a prize through the Hub.
+- Setup: gacha-1 over WiFi, 4 magnets, 4 slots, speed 500, first_speed 320, center_speed 260, pause 5000 ms. New build md5 de37d490bfed8badf1464238aacc6403 (OTA). Nobody watched the machine, so balls dropping is not confirmed. Proof of turning = hall magnet counted.
+- Old build md5 d4d5ad5c: seq 17 counted the magnet at 0.91 s, ended at_hall (STOP sent by the test script during the pause, not a fault); seq 18 done, 8504 ms, 2 seek slips. The jam of 2026-12-24 did not repeat (user: power dropped then).
+
+| Run | How sent | Board ms | Magnets counted | Seek slips | Result |
+| --- | --- | --- | --- | --- | --- |
+| 19 | GDISPENSE | 8428 | 1 | 1 | done, at_hall |
+| 20 | GDISPENSE | 8480 | 1 | 2 | done, at_hall |
+| 21 | GDISPENSE | 7956 | 1 | 1 | done, at_hall |
+| 22 | GDISPENSE | 8482 | 1 | 2 | done, at_hall |
+| 23 | GDISPENSE | 8459 | 1 | 2 | done, at_hall |
+| - | GNUDGE -380 300, then GHOME | - | 1 | 2 | found magnet, at_hall |
+| - | GNUDGE 380 300, then GHOME | - | 1 | 2 | found magnet, at_hall |
+| 24 | POST /api/gacha/game | 8087 | 1 | 1 | done, at_hall |
+| 25 | POST /api/gacha/game | 8504 | 1 | 2 | done, at_hall |
+| 26 | POST /api/gacha/game | 8454 | 1 | 2 | done, at_hall |
+
+- Verdict: 8 of 8 dispenses on the new build ended on the magnet, one magnet each, no jam, stall push never needed. Every arrival goes past the magnet first and then comes back (1-2 slips): works, but the braking can be tuned. Not exercised: first prize turning 2 slots (board already primed), stall push. Raw log: `.local/gacha-bench-1225.jsonl` on the lab PC.
+
+Added later the same day: run 27 (`GDISPENSE`, user asked for one more): 8463 ms, 1 magnet counted, stopped on the Hall, `seek_slips` 2, result done.
+
+## 2026-12-25 One wait call instead of repeated status checks (claude, wait-for-1225)
+
+- Question: does `tools/wait_for.py` cut the turns spent asking "done yet?".
+- Before: one studied long RL case spent about 13% of its tokens on waiting and check turns (estimate from local logs, one case, not a mean).
+- First real uses: 2 waits on a pull request's checks (PR 711), one wake each, and both results were right (a red check, then the merge).
+- Not measured yet: the effect on total tokens. Compare after 2 weeks of use: share of calls that only check a running job, from the Claude session logs.
+- Way back: delete `tools/wait_for.py`, its check and the rule sentence.
+
+## 2026-12-25 Decision: short "Lean code" rule for all AIs (Ponytail idea), baseline
+
+- User decision 2026-12-25: adopt even for a 0.5-1% gain if quality is not worse, or if some spots are worse but the total is better. Replaces the 8-10% bar of the 2026-12-09 Ponytail trial (above).
+- Applied: one bullet in `docs/ai_rules/start_here.md`. NOT the tested 2,860-byte text: the effect of this short line is **not measured**.
+- Baseline (origin/main at 837c9596, `git log --no-merges -50 --numstat`, without `docs/`, `handoff/`, legacy web files): median added lines per commit = 88 (mean 180, 50 commits); change-log entries of kind fixed added by those commits = 25 of 54. Task mix changes this number a lot, so it is a hint, not proof.
+- Check after 50 more commits. Roll back if the user reports worse quality, or fixed entries rise while added lines did not fall: delete the bullet, `python tools/build_ai_rules.py`, `python tools/share_rules.py confirm`.
+
+## 2026-12-25 Baseline: tokens per merged pull request (claude, task-cost-1225)
+
+- Command: `python tools/task_cost.py --split 2026-12-25` (newest 100 merged PRs, this PC's Claude logs).
+- Before 2026-12-25 (90 PRs): median added code lines 105.5, commits 5, weighted tokens 2288k (60 PRs with logs).
+- From 2026-12-25 (10 PRs): lines 134, commits 8, tokens 1087k (8 PRs). Too few and too new to compare; most of them started before the new rules.
+- Limits: only 15% of all logged tokens can be tied to a merged PR (57% are in chats that never touched a task folder). Codex and Gemini are not counted. Tasks differ, so this is a hint, not proof.
+- Next: run again when 50 more PRs are merged.
+
+## 2026-12-25 One large feature built twice, with and without the "Lean code" rule (claude, token-trial-1225)
+
+- Question: does the one-line "Lean code" rule change code size or tokens on a large real task?
+- Setup: two throwaway copies of the repo at 92b72b70 (the commit before the "who is playing" picker of PR 701), same short prompt with the interface named, `claude -p --model sonnet`, run side by side. A had the rule added to CLAUDE.md, B did not. One run each.
+
+| | A (with rule) | B (without) |
+| --- | --- | --- |
+| Added code lines (no lang, help, docs, tests) | 202 | 317 |
+| Added lines in its own QC check | 182 | 158 |
+| Output tokens | 19,679 | 26,075 |
+| All tokens (input, output, cache) | 2.56M | 3.75M |
+| Cost reported by the CLI (list price) | $0.89 | $1.09 |
+| Its own check plus the existing codename check | 51 pass | 53 pass |
+
+- The check shipped with PR 701 could not grade either copy: it expects that PR's own setting and field names, which the prompt did not give. Both failed it at the same first step. So quality was not compared by an outside test, and no person used either page.
+- B also put the admin switch in the Hub and in a new file, which explains part of the size gap. A ran part of its QC with `--no-lock`, which the repo rules do not allow (throwaway copy, nothing pushed).
+- Verdict: A was smaller (36% fewer code lines, 32% fewer tokens), but one run per side cannot separate the rule from ordinary run-to-run difference. Keep the rule; judge it on the 50-commit and `tools/task_cost.py` comparisons already planned.
+
+## 2026-12-25 Gacha drum: PR 681 firmware on the real gacha-1 (claude)
+
+Setup: gacha-1 (4 magnets, 4 pockets, speed 500), WiFi, build md5 b906e6b0 sent over OTA. Hub on this PC was older than PR 722 code, with `busy_wait_s` 15 in its live config.
+
+| run | how | ms | magnets | seek_slips | result |
+|---|---|---|---|---|---|
+| GHOME | board, unaligned at start | 7930 (watch time) | 1 | 0 | done, on Hall |
+| 42 | GDISPENSE | 7832 | 1 | 0 | done |
+| 43 | GDISPENSE | 8550 | 1 | 2 | done |
+| 44 | GDISPENSE | 8205 | 1 | 1 | done |
+| 45, 46 | two Hub dispenses 0.5 s apart | 46: 7826 | 2 in all | 46: 0 | both accepted and done; second answered after 7.37 s |
+| 47 | POST /api/gacha/game (wheel win) | 8497 | 1 | 2 | done |
+
+- Verdict: 6 of 6 dispenses and 1 GHOME ended on the magnet, no jam. The older Hub logged run 45 as done under the next person's name; PR 722 keeps each turn's own name (regression test). Ball drop not watched.
+
+## 2026-12-25 Face recognition on a mirrored picture
+
+- Setup: test copy of the face data (126 people, one stored photo each), simulated camera shots, no real camera. Same shots run not mirrored and flipped left-right.
+- Not mirrored: right person 374/375, mean score 0.865, wrong match at 0.65 or higher 0.
+- Mirrored: right person 375/375, mean score 0.848, wrong match at 0.65 or higher 0.
+- Verdict: mirroring the source does not hurt recognition in this simulation. Not proven on a real camera.
+- Evidence: task camera-mirror, PR 727.
+
+## 2026-12-25 Voice: how to write an English word so the Thai voice says it whole (claude)
+
+Setup: Thai feeling voice (SparkTTS-Thai-Emotion-Control, `raw`), emotion happy, temperature 0.3, seeds 11/22/33, sentence "วันนี้หนูจะพาไปดู X นะคะ". Read back with `Thaweewat/whisper-th-medium-ct2` on CPU. The number is how many of 3 takes read back as the word (same sound counted, tone and final consonant included). No person listened.
+
+| word | written in English | written in Thai | used |
+|---|---|---|---|
+| MICE | 0/3 ("ใหม่") | ไมซ์ 0/3 (no s); มายซ์ 3/3 had an s; ม้ายส์ 2/3; ไมส 0/3; ไมซึ 0/3 (added vowel) | มายซ์ |
+| motor | 0/3 ("โมเดิร์น") | มอเตอร์ 2/3 | มอเตอร์ |
+| Photobooth | 0/3 | โฟโต้บูธ 3/3; โฟ โต้ บูธ 1/3 | โฟโต้บูธ |
+| Hub | 0/3 ("หก", "ฮอบ") | ฮับ 2/3 (heard หับ: tone off) | ฮับ |
+| AI | 3/3 | เอไอ 0/3; เอ.ไอ 0/3; เอไอย์ 0/3 | AI (pair only for หุ่นยนต์เอไอ; alone it is inside เอไอเอส) |
+| sorry | 3/3 had ซอร์ | ซอรี่ 0/3 | no pair: ซอรี่ is inside แอคเซสซอรี่ |
+| update | 3/3 | อัปเดต 3/3 | no pair |
+| Wi-Fi | 3/3 | ไวไฟ 3/3 | no pair |
+| OK | 3/3 | โอเค 3/3 | no pair |
+| Google | 2/3 | กูเกิล 0/3 | no pair |
+| check in | 2/3 | เช็กอิน 2/3 | no pair |
+| bye bye | 2/3 | บ๊ายบาย 2/3; บ๊าย บาย 1/3 | no pair |
+| robot | 0/3 ("โรบอร์ด", near) | โรบอต 0/3 (the same) | no pair |
+| APOE | 1/3 | เอโป 0/3; เอ พี โอ อี 0/3 | no pair, still open |
+
+- Spaces around a word gave byte-for-byte the same text to the model, so spacing is no fix.
+- 4 of 192 takes ran on with extra sounds ("ฮ่า ฮ่า", a stray sentence). Not part of this change.
+- Verdict: no single rule. Thai letters help some words and hurt others, so each word needs its own pair in `config/voice_say.json`. Stopped after 2 rounds.
+
+## 2026-12-25 Voice: other ready voices for Thai with English words (claude)
+
+Setup: laptop, 6 fixed sentences with no personal names (Thai chat; 3 Thai with English words, 8 such words; 1 English; 1 Japanese). Voices: current Thai feeling voice through `/say`, and `edge_tts` voices. Read back with faster-whisper `medium` (int8, CPU). "Thai" is the character match of the chat sentence after spaces and punctuation are removed; "words" is how many of the 8 foreign words read back. No person listened, and no model judged naturalness.
+
+| voice | chat | mixed (3 sentences) | words | English | Japanese | seconds per line |
+|---|---|---|---|---|---|---|
+| current feeling voice | 1.00 | 0.80, 0.81, 0.73 | 3/8 | not run (Thai only) | not run | 2.3-15.5 |
+| en-US-EmmaMultilingualNeural, plain | 0.95 | 0.96, 0.82, 0.93 | 4/8 | 1.00 | 0.92 | 1.7-6.3 |
+| en-US-EmmaMultilingualNeural, 4 words respelled | (plain) | 0.96, 0.86, 0.96 | 6/8 | (plain) | (plain) | 1.8-3.8 |
+| en-US-AvaMultilingualNeural, plain | 0.87 | 0.89, 0.73, 0.93 | 4/8 | 0.96 | 0.92 | 1.7-3.2 |
+| en-US-AvaMultilingualNeural, 4 words respelled | (plain) | 0.96, 0.89, 0.88 | 5/8 | (plain) | (plain) | 2.1 |
+| th-TH-NiwatNeural | 1.00 | 0.93, 0.74, 0.93 | 2/8 | 1.00 | no audio | 1.0-1.9 |
+
+- Respelled: MICE as ไมซ์, APOE as A P O E, sorry as ซอรี่, Photobooth as โฟโต้บูธ.
+- Emma respelled: MICE read back as "ไม่", Photobooth as "โฟโตบูต". Both are counted as missed.
+- de-DE-Seraphina and fr-FR-Vivienne multilingual drop Thai words (mixed sentences 0.00-0.20). th-TH-PremwadeeNeural returned no audio in any try (2 runs).
+- Not run: VoxCPM2 and Wayu-Paxa-TTS-Edge (not installed), OpenJaiTTS (gated), cloud services that need a key.
+
+## 2026-12-25 Voice: local Wayu-Paxa and VoxCPM2 on the same sentences (claude)
+
+Setup: same 6 sentences and read-back check as the section above. Both models installed in their own folder on D: (venv 1.2 GB plus system torch, model files 5.0 GB), run on the laptop CPU because the GPU had 4.8 GB free and was left to its owner. Wayu-Paxa-TTS-Edge preset voices f_young_clear / warm / bright, seed 11. VoxCPM2 with a designed voice (text description, no recording of any person), later sentences referring to its own first output, 10 steps. No person listened.
+
+| voice | chat | mixed (3 sentences) | words | English | Japanese | seconds per line |
+|---|---|---|---|---|---|---|
+| Wayu f_young_clear | 1.00 | 0.86, 0.93, 1.00 | 5/8 | 0.99 | cannot | 0.6-0.9 (first 7-8) |
+| Wayu f_young_warm | 1.00 | 0.88, 0.89, 1.00 | 5/8 | 0.99 | cannot | 0.6-0.9 |
+| Wayu f_young_bright | 1.00 | 0.86, 0.82, 1.00 | 4/8 | 0.99 | cannot | 0.6-1.0 |
+| Wayu, 4 words respelled | (plain) | 0.82-0.96 | 2-4/8 | (plain) | (plain) | 0.9-1.0 |
+| VoxCPM2 | 0.95 | 0.81, 0.70, 1.00 | 3/8 | 1.00 | 0.92 | 15-27 |
+| VoxCPM2, 4 words respelled | (plain) | 0.71, 0.76, 1.00 | 3/8 | (plain) | (plain) | 16-21 |
+
+- MICE read back wrong in every run of both models. Respelling did not help.
+- Verdict: neither passes all English words inside Thai. VoxCPM2 on CPU is too slow for live talk. Wayu is fast enough but its licence forbids commercial use. Not connected to the Hub.
+- Audio and transcripts stay in `.local/voice_samples/natural-1225/` (not in git).
+
+## 2026-12-25 - what one `claude -p` helper call loads (lean ping)
+
+Setup: Claude Code 2.1.346, Haiku, Windows PC, run from the repo root, two calls per variant, prompt "ok" (last four rows: "Do not use any tool. Reply with only: ok"). Number is input + cache write + cache read tokens of the call.
+
+| Flags | Call 1 | Call 2 |
+| --- | --- | --- |
+| none (old ping; call 1 ran tools) | 138155 | 66580 |
+| `--safe-mode` | 39062 | 39062 |
+| hooks off, `--strict-mcp-config --tools "" --disable-slash-commands` | 14732 | 14732 |
+| safe mode, no MCP, no tools, one-line system prompt | 939 | 939 |
+| hooks off only | 57515 | 57515 |
+| + `--strict-mcp-config` | 57249 | 57249 |
+| + `--strict-mcp-config --tools` with 8 tools | 34923 | 34923 |
+| + `--strict-mcp-config --tools "Read,Grep,Glob"` | 17479 | 17479 |
+
+Verdict: the built-in tool list is the largest part of a helper's start-up load. The ping now uses the 939 form. Worker dispatch is unchanged. Pings were about 0.6% of 15 days of Claude usage, so the saving is real but small.
+
+## 2026-12-26 Claude worker: limited tool list (same real task, one run per arm)
+
+Setup: task = the bug fixed by commit e5a5fb09 ("Hub: stop sweeping this PC for boards"), repo copy at parent 7e7ca12ff, `claude -p --model sonnet --permission-mode auto`, full project rules, memory and connectors kept. Context tokens = input + cache write + cache read, summed over the run. Grade = the original hidden test `scan_sticky`.
+
+| Arm | Tools | Turns | Context tokens | Cache write | Output | API-price USD | Seconds | Hidden test |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| a | all (production before) | 13 | 620,637 | 75,653 | 2,917 | 0.386 | 36 | 20/0 |
+| b | Read,Grep,Glob,Edit,Write,Bash,PowerShell,Skill,WebSearch,WebFetch | 13 | 1,463,583 | 187,325 | 2,696 | 0.904 | 36 | 20/0 |
+| c | b + ToolSearch | 13 | 437,373 | 44,044 | 2,958 | 0.245 | 38 | 20/0 |
+| d | c + `--strict-mcp-config` | 15 | 366,600 | 48,763 | 3,321 | 0.26 | 37 | 20/0 |
+| e | final: c + NotebookEdit,Agent,TodoWrite,TaskStop,Monitor | 15 | 347,870 | 54,962 | 3,107 | 0.28 | 33 | 20/0 |
+
+Verdict: adopt e (context -44%, price -27%, quality equal). b is rejected: without ToolSearch the context grew 2.4x (cause inferred: connector tool schemas load up front). d is rejected because it removes connectors. Limits: one sample per arm, one small task; price depends on cache warmth more than context tokens do.
+
+## 2026-12-26 Voice: OmniVoice, pronunciation search, and speed (claude)
+
+Setup: same 6 sentences as the 2026-12-25 voice records, no personal names. Judges: faster-whisper `medium`, and for Thai also a Thai Whisper `medium` model. A take passes when both hear every word and the Thai character match is 0.9 or more. Takes were searched over spellings, seeds and speed, so a pass describes the kept file, not live speech. OmniVoice (`k2-fsa/OmniVoice`, 0.6B, weights CC BY-NC) ran on the laptop GPU (4.7 GB was free) and cloned one synthetic Wayu clip, so no recording of a person was used. No person listened.
+
+| voice | words, plain text (first judge) | words, searched (first / both judges) | seconds per line | time to first sound |
+|---|---|---|---|---|
+| current feeling voice | 3/8 | not searched | 2.2-3.3 new, 0.07 repeated | same as the whole line |
+| Wayu-Paxa-TTS-Edge (CPU) | 4-5/8 | 8/8 / 7/8 | 0.6-1.0 (first 7-8) | same as the whole line |
+| OmniVoice (GPU) | 2/8 | 8/8 / 7/8 | 1.0-1.3 (first 14-21) | same as the whole line |
+
+- Both new voices: the second judge hears "sorry" as "โซรี" or "โซรี่" in every kept take. Wayu stopped after 120 takes, OmniVoice after 80 plus 60.
+- Searched spellings that passed: Wayu "MICE," at speed 0.75 with motor as มอเตอร์; OmniVoice "[M AY1 S S]," with ฮับ and มอเตอร์, and APOE as "[EY1] [P IY1] [OW1] [IY1]" (CMU sounds in brackets). OmniVoice needed 4 takes for the MICE line after 80 failed with the first spelling list.
+- OmniVoice: peak GPU memory 2.1 GB, model files 3.1 GB, load 13 s once downloaded. English sentence 1.00, Japanese 0.917.
+- Not tried (need an account or key, and the text leaves the PC). From their pages on 2026-12-26: Google Chirp 3 HD has th-TH and streaming, USD 30 per million characters with 1 million free, no custom pronunciation for Thai; Paxa TTS Flash v2 is THB 329 per million characters, about 10,000 free once for personal use, states first audio from 90 ms; Gemini TTS free tier differs between Google's two price pages.
+- Verdict: OmniVoice and Wayu are fast enough for live talk and read far more of the English words once spellings are chosen. Neither is connected to the Hub. Files: `.local/voice_samples/fixed-1226/` (not in git).
+
+## 2026-12-26 Voice: live speech on unseen lines (claude)
+
+Setup: 10 new lines written like chat answers, fixed before the first run, 7 English words in them, no personal names. One take per line, no searching. Judges: faster-whisper `medium` and a Thai Whisper `medium`. A line passes when both hear every English word and the Thai character match is 0.9 or more. Lab laptop, GPU with 4.7 GB free. The synthetic voices are clips the model made itself from a text description, so no recording of a person was used. "Thai words" means a fixed list, written before the first run, turned each English word into Thai letters. Seconds are voice synthesis only, without the chat model. No person listened, so naturalness is not judged.
+
+| setup | lines passed | English words (both judges) | median / worst seconds |
+|---|---|---|---|
+| current feeling voice | 6/10 | 6/7 | 2.0 / 8.4 |
+| OmniVoice, synthetic Wayu clip, as before | 5/10 | 5/7 | 1.1 / 2.2 |
+| the same plus `language="th"` | 5/10 | 5/7 | 1.1 / 1.4 |
+| the same plus Thai words | 6/10 | 5/7 | 1.1 / 1.2 |
+| the same, 16 steps | 6/10 | 5/7 | 0.6 / 0.7 |
+| OmniVoice, own synthetic voice, moderate pitch, Thai words | 8/10 | 7/7 | 1.1 / 1.2 |
+| OmniVoice, own synthetic voice, high pitch, Thai words | 8/10 | 7/7 | 1.2 / 1.5 |
+| the same, English words left in English | 7/10 | 5/7 | 1.1 / 1.2 |
+| high pitch, up to 3 takes picked by the Thai judge | 8/10 | 7/7 | 1.9 / 6.1 |
+| F5-TTS-THAI base, moderate / high pitch clip, Thai words | 5/10, 6/10 | 6/7, 5/7 | 1.1 / 3.3 |
+
+- F5-TTS-THAI: the `v1` model setting with this checkpoint gives unreadable audio; use `F5TTS_Base`. Peak GPU memory 2.0 GB, OmniVoice 3.2 GB. F5 base weights are CC BY-NC.
+- Picking among takes added about 0.7 s for the check and passed no more lines than one take.
+- VoxCPM2 with the Thai LoRA `dubbing-ai/SiangTTS-VoxCPM2-Thai-LoRA` (CC BY-SA 4.0) ran out of GPU memory while loading under a 4.4 GB limit. Not measured.
+- The two lines OmniVoice high pitch did not pass each passed one judge: one judge wrote the word for booth another way, and matched less well on the QR line while the other matched it fully.
+- Not solved: Thai letters for an English word that is not in the list.
+- Verdict: OmniVoice with its own synthetic voice and Thai words is the best measured for live speech here, about 1.1-1.5 s per line. It is not connected to the Hub. Files: `.local/voice_samples/live-1226/` (not in git).
+
+## 2026-12-26 local model summarising a long chat for a Prasan handoff (one trial)
+
+### Setup
+- RTX 5070 Ti Laptop 12 GB with the voice services loaded (7,196 MiB used before the model).
+- Qwen3.5-4B UD-Q4_K_XL, llama.cpp b13712 `llama-server -ngl 99 -c 32768 --reasoning off`, temperature 0, 1,500 answer tokens per part.
+- Input: one real Claude Code chat from this PC (20 text messages, tool results left out), built with Prasan `build_handoff`. All but the last 8 messages summarised in 3 parts; the last 8 kept word for word. Script and outputs: `.scratch/magnitude/bench/prasan_sum.*` (not in git).
+
+### Result (one run)
+| | before | after |
+| --- | --- | --- |
+| characters | 136,950 | 60,834 |
+| tokens (model's own tokenizer) | 39,147 | 17,276 |
+
+- Time 16.9 s. Peak GPU memory 11,561 MiB (+4,365), peak GPU use 98%. The server stayed up.
+- 14 of 14 chosen keywords survived. This check is weak: reading the summary, it states finished work as not started ("No files edited yet", "Next steps"), so an AI continuing from it could redo work.
+- 60,834 characters is still over Prasan's default `context_handoff_chars` of 48,000.
+- Waited 120 s for free memory; a first try gave up after 3 hours while another voice job used the card.
+- Not measured: effect on voice reply time, a second run, Claude's own token count, an AI actually continuing from the summary.
+- Verdict: not worth wiring into Prasan as is. It saves 56% of the text but loses the order of events, and it needs 4.4 GB of GPU memory next to voice.
+
+## 2026-12-26 Voice: drawn-out endings and reply time (claude)
+
+Setup: OmniVoice with its own synthetic high-pitch clip, lab laptop RTX 5070 Ti Laptop, model warm, 8 lines (greeting, teasing, normal, English words, long). Gates: median pitch 225-360 Hz with no 1 s window under 200 Hz, and the last 40 ms before padding under -40 dB; up to 4 seeds. Added length 0.45 s (0.25 s for lines under 16 characters), own silence trim keeping 0.25 s after the last sound. No person listened after this change.
+
+Failures found on the way: added length made one short greeting flip to a male pitch (118 Hz) and another squeak (388 Hz); one farewell line still cut at the end on the first seed. The gates catch all three.
+
+| lines (8 each) | held last sound, mean s | heard vs text said (2 judges) | voice s |
+| --- | --- | --- | --- |
+| before (model default trim, 32 steps) | 0.18 | 0.92 | about 1.05 |
+| added length, plain text | 0.19 | 0.92 | 1.0-1.2 |
+| stretched spelling | 0.29 | 0.87 | 1.0-1.3 |
+| stretched spelling and punctuation | 0.29 | 0.86 | 1.1-1.3 (3.4 with 3 takes) |
+| stretched spelling, 20 steps | - | 0.85 | 0.64-0.79 |
+
+The judge score squashes repeated letters. It counts English written in Latin letters as a mismatch.
+
+Reply time, 10 questions, Qwen2.5-0.5B, question text already known (speech recognition not included):
+
+| part | seconds |
+| --- | --- |
+| saved FAQ answer | about 0.01 |
+| model answer, GPU / CPU | 0.24-0.40 / 0.21-0.41 |
+| voice, 32 / 20 / 16 steps | 1.0-1.3 / 0.63-0.74 / 0.50-0.58 |
+| voice on CPU only, 16 / 8 steps | 10-14 / 5.5-7.2 |
+
+- Voice time barely depends on answer length (1.7-4.9 s of audio), so splitting into clauses would not help here.
+- At 20 and 16 steps one of the 10 real answers failed a gate on the first seed.
+- Weaker GPUs: not measured.
+- The 0.5B model answered "have you eaten" with a food shop on floor 1, which no saved answer says.
+- Not connected to the Hub. Files: `.local/voice_samples/lively-1226/` (not in git).
+
+## 2026-12-26 Voice: OmniVoice as the app's default voice (claude)
+
+- Setup: the owner's laptop, RTX GPU, OmniVoice 0.2.1 behind apps/voice/tts_omni on 127.0.0.1, synthetic reference clip, 8 event lines, warm model, another voice helper also on the card (total used about 3.0 GB during the app test).
+- Seconds per line by diffusion steps (mean): 10 = 0.35, 12 = 0.41, 16 = 0.55, 20 = 0.68.
+- Seconds per line, 12 steps, speed 1.2: 0.50-1.02 (mostly 0.50-0.65). Speed 1.4: 0.51-1.64. 20 steps, speed 1.2: 0.86-1.81. A slow line is a retry after a failed check.
+- Speech to text, two judges, 12 steps at speed 1.2 and 1.4: match 0.947-1.0; one judge missed the last word of line 06 at 1.2. The 20-step set was not checked this way.
+- Longest silence inside a line: 0.08-0.11 s on the line that had been split at เยี่ยมชม; 0.18-0.20 s on a line whose text has a space.
+- Through the app: new line 1.73 s, repeated line 0.03 s, helper unreachable and not installed: stand-in voice in 3.76 s.
+- Not measured: how natural it sounds (the owner judges by ear), a room speaker, weaker GPUs.
+- Verdict: made the default, with the previous feeling voice as the automatic stand-in. 12 steps.
+
+
+## 2026-12-26 local chat summary for a handoff: better prompt, second pass, bigger models
+
+### Setup
+- Follow-up to the one trial above, whose summary reported finished work as not started.
+- Same PC, llama.cpp b13712 `llama-server`, **CPU only** (`CUDA_VISIBLE_DEVICES=-1 -ngl 0 -t 8 -c 32768 --reasoning off`, temperature 0, 1,800 answer tokens per call, below-normal priority). Voice services kept the GPU; they were not touched.
+- Input: a later, longer copy of the same private chat, frozen once: 52 entries, 160,612 characters, including the progress checklists and the chat's own compaction summaries. The last 8 entries (17,993 characters) stay word for word; only the older part is summarised (41,375 Qwen tokens, 44,327 Gemma tokens), in chunks of 30,000 characters.
+- Methods: `base` = the first trial's prompt, each chunk alone. `prompt` = fixed headings DONE / OPEN / REQUIREMENTS / FILES and "finished is never OPEN". `twopass` = `prompt`, then one merge call. `rolling` = each chunk rewrites the notes so far.
+- Scripts and outputs: `.scratch/magnitude/bench/sum2.py`, `facts2.py`, `sum2/` (not in git).
+
+### Result (one run each, one chat)
+Facts: 10 statements true at the end of the summarised part (finished items, open items, user requirements), written down before reading any output. Scored by hand by the same AI that ran the trial. Stale = finished work listed again as still to do.
+
+| model | method | facts found | stale lines | seconds (CPU) | notes tokens |
+| --- | --- | --- | --- | --- | --- |
+| Qwen3.5-4B Q4_K_XL | base | 5/10 | more than 10 | 787 | 2,274 |
+| Qwen3.5-4B | prompt | 10/10 | more than 10, contradicts itself | 880 | 3,377 |
+| Qwen3.5-4B | twopass | 9/10 | 3 | 1,368 | 1,119 |
+| Qwen3.5-4B | rolling | 8/10 | about 0 | 1,320 | 1,800 |
+| Gemma 4 E4B | twopass | 9/10 | 5 | 1,034 | 1,796 |
+| Gemma 4 12B QAT q4_0 | twopass | 6/10, one requirement reversed | 7 | 2,849 | 1,397 |
+| **Qwen3.5-9B Q4_K_M** | **twopass** | **10/10** | **0** | **1,573** | **1,111** |
+
+- Extra GPU memory: 0 (CPU run).
+- Qwen3.5-9B still gave one pull request number (`#25`) that is nowhere in the input.
+- Size with Qwen3.5-9B: notes 3,882 characters + 17,993 kept = 21,875 characters, under half of Prasan's default `context_handoff_chars` of 48,000.
+- Facts collected by code instead of the model (last progress checklist + every pull request link with its state from `gh pr view`), put in front of the notes: 903 characters, 2.6 s, no model, no GPU. It gives the merged state of each linked pull request correctly; it does not remove stale lines inside the notes.
+
+### Verdict
+- Fixed for this input with Qwen3.5-9B and two passes: no finished work reported as still to do.
+- Not wired into Prasan: 26 minutes on CPU is too slow to run while handing off.
+- Not measured: GPU time and memory for these runs (about 3.4 GB was free; the 9B file alone is 5.7 GB), RAM use, a second run, a second chat, an AI actually continuing from the notes.
+
+
+## 2026-12-26 Codex availability ping context
+
+- Setup: gpt-6-luna, prompt `ok`; repo-folder baseline launched a board command and was stopped before completion. No rollout token count was recorded. The token thread reported about 57k tokens; this figure was not re-measured.
+- Empty temporary folder with `--ignore-user-config --ignore-rules --sandbox read-only`: answered once; rollout token_count input 12,274, cached 6,272, output 15. A separate empty-folder call recorded input 15,150, cached 11,520, output 5; its exact flags were not recorded.
+- Verdict: isolated folder avoids the observed repo-instruction behavior; a measured before/after reduction cannot be established from these runs.
+
+## 2026-12-27 Voice: why the default voice sounds unnatural (claude)
+
+- Report: the owner listened to one test file of the default OmniVoice voice and said it is not natural. The file was made by calling the helper directly: 12 steps, speed 1.0, a formal announcement line. The sample the owner had liked before was 20 steps with everyday spoken lines, same reference clip.
+- Setup: same laptop and model, helper functions of apps/voice/tts_omni, 4 lines (formal, spoken, teasing, guiding), 3 fixed seeds each, so 12 files per row. One factor changed per row against "20 steps". Pitch spread = standard deviation in semitones inside a file (from the helper's own pitch tracker); pause = total quiet over 0.1 s.
+
+| changed | speech s | median pitch Hz | pitch spread | pause s | make s | tries |
+| --- | --- | --- | --- | --- | --- | --- |
+| 20 steps (base) | 2.61 | 263 | 2.20 | 0.05 | 1.09 | 1.00 |
+| 12 steps (as reported) | 2.58 | 262 | 2.30 | 0.02 | 0.36 | 1.00 |
+| 32 steps | 2.59 | 266 | 2.25 | 0.03 | 1.24 | 1.08 |
+| 12 steps, speed 1.2 | 2.44 | 260 | 2.34 | 0.00 | 0.56 | 1.42 |
+| speed 0.85 | 2.81 | 274 | 2.12 | 0.14 | 0.63 | 1.00 |
+| commas for spaces | 2.68 | 266 | 2.35 | 0.02 | 0.74 | 1.17 |
+| guidance 1.3 | 2.62 | 263 | 2.16 | 0.06 | 0.83 | 1.08 |
+| guidance 3.0 | 2.67 | 270 | 2.35 | 0.08 | 1.04 | 1.08 |
+| new reference ya_mod_1 | 2.79 | 253 | 2.85 | 0.19 | 1.05 | 1.00 |
+| new reference ya_mod_3 | 2.77 | 246 | 2.62 | 0.04 | 1.46 | 1.17 |
+| new reference teen_mod_1 | 2.69 | 247 | 2.67 | 0.09 | 1.66 | 1.42 |
+| new reference teen_mod_3 | 2.78 | 263 | 2.72 | 0.09 | 1.73 | 1.42 |
+
+- The make times are not comparable: two jobs shared the graphics card.
+- The current reference clip is itself flat: pitch spread 1.6. The 16 new references (synthetic, made from a description with a chatty line, no real person) spread 2.0-3.0.
+- On the formal line alone: 1.9-2.4 with the current reference at 12 steps, 3.1-3.4 with ya_mod_1.
+- Speech to text, one judge, 48 files (12 steps and three new references): match 0.94-1.0; one guiding line heard a wrong word for "booth" with ya_mod_3.
+- Verdict: steps, speed, commas and guidance hardly change how flat the voice is; the reference clip does. Whether flatness is what the owner heard is NOT proven until the owner listens.
+- Not run: listening by a person, a room speaker, the new references through the app, the other eight condition sets through speech to text.
+- Files: `.local/voice_samples/natural2-1227/` with make.py and judge.py (not in git).
+
+### Follow-up the same day: the wording was the problem, not only the clip
+
+- Owner's ear, 2026-12-27 14:12: sample B (teen_mod_3) good, sample 0 (current clip) also good, "but the words are still not that natural", naming the formal welcome line. So the flat clip was NOT the main cause.
+- Setup: voice B, helper functions, Thai whisper medium reads each file back. Match = letters in common, 1.0 is identical. One judge, no person.
+- Welcome and other lines, 10 lines x 2 seeds, 20 steps, speed 1.0: 20 of 20 made in 1 try, match 0.93-1.0. Pitch spread: formal welcome 2.77/2.89; spoken welcomes 2.53/2.16, 2.77/2.54, 3.53/2.63; "back again" 3.19/3.33; cannot-answer old 3.29/3.09, new 3.51/3.71. Pitch spread does not separate old from new wording.
+- Whisper heard one extra polite word at the end of 3 of those 20 files.
+- Repeat sign: "กลับดีๆ" heard as "กลับดี" 4 of 4; written out "ดีดี" heard in full 2 of 2. Fixed in the helper (say_repeats).
+- Digits: "Welcome2024" heard wrong 5 of 5 (12 steps, speed 1.2); number written in Thai words heard right 4 of 4, and 3 of 3 through the fixed helper. "8:00 - 17:30" and "1,521" right 2 of 2 each. Fixed in the helper (say_numbers).
+- All 30 real saved lines (23 answers, cannot-answer, 6 face greetings) at the app's 12 steps and speed 1.2: 27 of 30 in 1 try, the rest 2-3 tries, no faults left; match 0.91-1.0 except the WiFi line 0.77 (the digits above).
+- Weak spots left: the robot's name is heard as ไมซ์, ไมค์, ไม้ or Mays, both when written MICE and ไมซ์ (8 takes each); a better spelling was found later the same day, see "The robot's name" below. "มีค่ะ น้ำดื่ม" was slurred in 3 of 3 and was reworded. The lift line heard "พี่เจ้าหน้าที่" wrong with the app's own seed, right with 4 other seeds.
+- Real helper over HTTP with the new clip, 7 lines: 0.37-1.12 s each on the laptop graphics card.
+- Not run: a person judging the 30 lines, a room speaker, the whole voice app with a microphone.
+- Files: `.local/voice_samples/wording-1227/` (not in git).
+
+
+### The robot's name, more spellings (2026-12-27, evening)
+
+- Question: OmniVoice drops the last s of the name, so it sounds like ไม้. Does another spelling keep it?
+- Setup: laptop graphics card, synthetic reference clip B, 12 steps, speed 1.2, 4 or 6 seeds. Two judges: whisper-th-medium reads the clip back; a measure of the hiss after the vowel (s counted from 40 ms). Whisper alone is weak here, ไม้ is a real word.
+- Round 1, 56 clips, 7 spellings, 2 lines, heard with an s: ไมซ์ 8/8, มายซ์ 7/8, MICE 5/8, mice 5/8, ไมส์ 2/8, มายส์ 0/8, ม้ายส์ 0/8. These short lines looked better than real ones.
+- Round 2, 96 clips, 4 real sentences, with and without spaces, 6 seeds, name heard right: มายซ์ (what the app said until now) 8/48, ไมซ์ 19/48. In "น้อง … อยู่ตรงนี้" both 0/12.
+- Round 3, 132 clips, 11 spellings, 2 lines, 6 seeds, hiss of 40 ms or more: มายซ์, มายส์, ไมส์ 0/12, ไมซ์ 1/12, ไมซ 6/12, mysse 6/12, MICE, Mice, มายซ์ส, ไมซ์ส์ 7/12, มายสึ 12/12. Not used: มายสึ (heard as an extra syllable) and ไมซ (heard as ไมโซ or ไม่ซอ). ไมซ์ส์ was read back right 10/12.
+- Round 4, 48 clips, ไมซ์ส์ in the round 2 sentences: 39/48 (6/12, 10/12, 11/12, 12/12 by sentence; with spaces 21/24, without 18/24).
+- Verdict: the OmniVoice helper now writes ไมซ์ส์ (say_name). The weak place left is "น้อง … อยู่ตรงนี้", 6/12. The other feeling voice keeps มายซ์ (right 3/3 on 2026-12-25) and was not tried with the new spelling.
+- Live try on the laptop after the merge (17:42, rebuilt MiceHub.exe, cameras kept off): two camera-style greetings and one line with the name went through the Hub queue and ended done (9.3 s for the first line while the model loaded, then 2.6 and 3.6 s with the playing time). The voice helper alone: 0.48-1.12 s for a new line, 0.03-0.04 s for a repeated one. Four of four lines read back right, ครับ became ค่ะ / คะ, the visitor name จ้า stayed.
+- Not run: a person listening, a room speaker.
+- Files: `.local/voice_samples/wording-1227/real/` (not in git).
+
+## 2026-12-27 Face station: detector size and which chip (claude)
+
+### Setup
+- Windows laptop, Core Ultra 9 275HX, RTX 5070 Ti Laptop, Intel iGPU (GPU.0), Intel NPU; openvino 2026.5.0; InsightFace buffalo_l. No camera was opened: recorded clips and the bench gallery only.
+- Friend app at the code of ChocolateOwO/Face_Regonize PR 15 for the clip runs. Bench: `tools/face_ov_bench.py`, 125 registered people, 640x360 frames.
+
+### Detector size on a clip of people walking past (browser, iGPU detect + NPU recognise forced, runs interleaved)
+| size | visible face without a box, each run % | stray boxes, each run % | scans per second | server ms |
+| --- | --- | --- | --- | --- |
+| 320 | 26.3 / 28.4 / 29.2 / 28.4 | 3.2 / 3.7 / 5.3 / 2.2 | 17.4-22.3 | 12-16 |
+| 384 | 19.2 / 20.2 / 20.9 / 17.7 | 4.8 / 7.3 / 6.6 / 5.1 | 16.4-18.9 | 25-27 |
+| 512 (3 runs) | 18.6 / 19.2 / 19.5 | 9.2-9.6 | 14.3-15.9 | 30-34 |
+
+- Sitting clip: 320 and 384 both 18.4 scans per second, box more than 25 % off 1.3 / 1.4 %, no missing or extra box.
+
+### Bench `size`: faces found of 125 / right / wrong
+| engine, size | 16 px | 20 px | 24 px | 32 px | 48 px | step p50 / p95 ms |
+| --- | --- | --- | --- | --- | --- | --- |
+| CUDA 320 | 28 found | 67/66/1 | 72/71/1 | 109/108/1 | 123/122/1 | 9.7 / 14.3 |
+| CUDA 384 | 66 found | 93/91/1 | 107/106/1 | 121/120/1 | 123/122/1 | 10.6 / 15.8 |
+| iGPU+NPU 320 | 30/30/0 | 67/66/1 | 72/71/1 | 110/109/1 | 123/122/1 | 12.8 / 15.9 |
+| iGPU+NPU 384 | 66/64/0 | 93/91/1 | 107/106/1 | 121/120/1 | 123/122/1 | 17.1 / 20.7 |
+| iGPU+NPU 448 | 82/81/0 | 102/100/1 | 120/119/1 | 123/122/1 | 123/122/1 | 20.7 / 24.0 |
+| iGPU+NPU 512 | 104/102/1 | 115/114/1 | 121/120/1 | 123/122/1 | 123/122/1 | 24.0 / 26.6 |
+
+### Bench `auto`, size 320, 40 s under load
+| engine for both steps | p95 ms | same person % | faces lost |
+| --- | --- | --- | --- |
+| CUDA (used until now) | 42.6 | 99.21 | 0 |
+| OpenVINO iGPU | 22.1 | 99.21 | 0 |
+| OpenVINO NPU | 64.1 | 99.21 | 0 |
+| OpenVINO CPU | 91.7 | 99.21 | 0 |
+| onnxruntime CPU | 998.3 | 99.21 | 0 |
+
+- Then two rounds, step p95 / p99: iGPU+NPU 29.8 / 33.1 and 26.6 / 33.2 ms; iGPU alone 26.3 / 29.7 and 23.9 / 26.9 ms. Late steps 0 of 400 in all four. Package power swung between runs (43.5-66.1 W), so no power verdict.
+- Windows' own `Windows.Media.FaceAnalysis.FaceDetector` on the same clips: 45 of 70 walking faces, 101 of 101 sitting, 0 false of 25 empty pictures, p50 11.3 ms, about 14.7 ms of CPU time per picture. It finds faces but gives no names.
+
+### Verdict
+- iGPU for both steps, size 320: passes the accuracy tolerance and is the fastest under load. Saved as this PC's verdict and checked by starting the engine without forcing: both steps on GPU.0. Deleting `.local/face/face_openvino.json` goes back to CUDA.
+- Size 384 is the best trade-off for walking people (about 28 to 20 % missing, stray boxes about 4 to 6 %) but stays opt-in. A verdict holds for one size only: at 384 the engine started on CUDA.
+- Not measured: a real camera with the new code, eight real cameras, the NUC, `auto` at 384.
+
+## 2026-12-27 Camera greetings: คะ vs ค่ะ endings (claude, recorded by gemini)
+
+### Setup
+- Voice B (OmniVoice), clips generated locally and read back by Thai Whisper.
+- Raw data on this PC only: `.local/voice_samples/wording-1227/real/kha/` (`lines_heard.json`, `lines2_heard.json`, `lines.json`, `p0..p3_{q,s}_{1..5}.wav`).
+
+### Trial 1: initial greeting lines (`lines_heard.json`)
+- 17 lines x 3 seeds = 51 clips: 49/51 exact particle endings as asked.
+- Miss 1 (`entry-known-1_2`): said `อ้าว คุณแมน มาแล้วหรอคะ สวัสดีค่ะ`, heard `อ้าว คุณแมนมาแล้วเหรอคะ` (last words lost; want `['คะ', 'ค่ะ']`, got `['คะ']`, match 0.81).
+- Miss 2 (`exit-known-1_0`): said `อ้าว คุณแมน จะกลับแล้วหรอคะ ไว้เจอกันใหม่นะคะ`, heard `คุณแมนจะกลับแล้ว เราค่าไว้เจอกันใหม่นะคะ` (want `['คะ', 'คะ']`, got `['คะ']`, match 0.86).
+
+### Trial 2: replacement wordings (`lines2_heard.json`)
+6 wordings x 3 names (`แมน`, `ฟ้า`, `กิตติ`) x 2 seeds = 36 clips: 33/36 exact particle endings as asked.
+
+| ID | Wording pattern | Exact endings | Misses |
+| --- | --- | --- | --- |
+| `w1` | `อ้าว คุณ… มาแล้วหรอคะ ยินดีต้อนรับนะคะ` | 5/6 | `w1_1_0` heard `ยินดีต้อนรับนะฮะ` |
+| `w2` | `คุณ… มาแล้วหรอคะ ดีใจจังเลยค่ะ` | 6/6 | none |
+| `w3` | `อ้าว คุณ… มาแล้วหรอคะ` | 6/6 | none |
+| `g1` | `จะกลับแล้วหรอคะ คุณ… ไว้เจอกันใหม่นะคะ` | 4/6 | `g1_0_0`, `g1_2_1` heard `จะกลับแล้วหรอกค่ะ` |
+| `g2` | `เดินทางกลับดีๆ นะคะ คุณ…` | 6/6 | none |
+| `g3` | `กลับบ้านดีๆ นะคะ คุณ…` | 6/6 | none |
+
+### Pitch check (40 clips, `p0..p3_{q,s}_{1..5}.wav`)
+- 4 lines x 5 seeds x 2 endings, last third of the last syllable against the line median:
+  - `คะ`: -1.2 to +3.7 semitones (6 readings near +15 are pitch-tracker errors).
+  - `ค่ะ`: -5.3 to -10.0 semitones in 18 of 20 clips; the other 2 were -0.5 and -1.2.
+- The later whole-line pitch run cut phrases wrongly in places and is not used here.
+
+### Verdict
+- Shipped `apps/faces/rules.json` uses the clean wordings; `config/voice.json` `answer.askWords` / `tellWords` drive `apps/voice/speaker.py` `one_particle` (`ค่ะ` -> `คะ` for questions and `นะ`).
+- Not run: human listening test, room speaker.
 
 ## 2026-12-24 Face on the NPU under a live CCTV load (Face_Regonize `feature/visitor-codename`, same PC as 2026-12-02, claude)
 

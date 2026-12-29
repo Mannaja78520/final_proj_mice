@@ -174,6 +174,24 @@ def run(t):
         t.ok(up.get("ok") and "updated lucky draw" in up.get("output", ""),
              "update runs the app's own update command in its folder", up)
         t.ok(not E.update("gacha").get("ok"), "an app with no known way to update says so", "")
+
+        # Failed update must include an error reason (not empty -> "the hub said no (200)")
+        _write(up_clone / "a.txt", "local-edit")
+        git(up_clone, "commit", "-qam", "local diverge")
+        bad_git = E.update("x", {"folder": str(up_clone)})
+        t.ok(not bad_git.get("ok") and bad_git.get("error") and "own changes" in bad_git.get("error", ""),
+             "a diverged git update returns a plain-language error instead of no error", bad_git)
+        t.ok(bool(bad_git.get("detail")), "failed git update exposes raw detail for tech view", bad_git)
+
+        broken = box / "BrokenApp"
+        _write(broken / X.MANIFEST, json.dumps({
+            "id": "broken-app", "name": "Broken app", "kind": "app", "entry": "index.html",
+            "update": [sys.executable, "-c", "import sys; print('boom reason', file=sys.stderr); sys.exit(2)"]}))
+        _write(broken / "index.html", "<h1>broken</h1>")
+        E.add(str(broken))
+        bad_cmd = E.update("broken-app")
+        t.ok(not bad_cmd.get("ok") and "boom reason" in bad_cmd.get("error", ""),
+             "a failing custom update command reports its error message", bad_cmd)
     finally:
         shutil.rmtree(box, ignore_errors=True)
 

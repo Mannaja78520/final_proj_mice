@@ -866,7 +866,7 @@ class VoiceApp extends (typeof MICE !== 'undefined' && MICE.App ? MICE.App : Obj
       badge.className = "badge";
       const srcText = meta.source === "faq"
         ? "from saved answers · instant"
-        : (meta.source === "error" ? "error" : "from local model");
+        : (meta.source === "lines" ? "prepared line" : meta.source === "error" ? "error" : "from local model");
       badge.textContent = (meta.flag ? meta.flag + " · " : "") + srcText;
       hdr.appendChild(badge);
     }
@@ -1195,7 +1195,7 @@ class VoiceApp extends (typeof MICE !== 'undefined' && MICE.App ? MICE.App : Obj
     const flag = langFlags[a.lang || ""] || "";
     this.$("source").textContent = (a.source === "faq"
       ? "from the saved answers · instant"
-      : "from the local model") + (flag ? " · " + flag : "");
+      : a.source === "lines" ? "prepared line" : "from the local model") + (flag ? " · " + flag : "");
 
     // 5. Speak and move concurrently (do not wait for speech to finish before moving)
     const tasks = [];
@@ -1217,7 +1217,7 @@ class VoiceApp extends (typeof MICE !== 'undefined' && MICE.App ? MICE.App : Obj
       tasks.push(this.doMove(a, signal));
     } else {
       // not awaited: the next question never waits for an arm (it rests itself)
-      this.doGestures(a.answer, a.lang || detectedLang, signal).catch(() => {});
+      this.doGestures(a.answer, a.lang || detectedLang, signal, a.gesture).catch(() => {});
     }
     if (this.$("sound").checked) {
       const convSpeakLang = speakLangOf(a.lang);
@@ -1342,7 +1342,7 @@ class VoiceApp extends (typeof MICE !== 'undefined' && MICE.App ? MICE.App : Obj
       const flag = langFlags[r.lang || ""] || "";
       this.$("source").textContent = (r.source === "faq"
         ? "from the saved answers · instant"
-        : "from the local model") + (flag ? " · " + flag : "");
+        : r.source === "lines" ? "prepared line" : "from the local model") + (flag ? " · " + flag : "");
 
       // Update conversation history
       this.convHistory.push({role:"user", content:text});
@@ -1370,7 +1370,7 @@ class VoiceApp extends (typeof MICE !== 'undefined' && MICE.App ? MICE.App : Obj
         }
         tasks.push(this.doMove(r));
       } else {
-        this.doGestures(r.answer, r.lang || explicitLang || detectedLang).catch(() => {});
+        this.doGestures(r.answer, r.lang || explicitLang || detectedLang, undefined, r.gesture).catch(() => {});
       }
       if (this.$("sound").checked) {
         const speakLang = this.autoDetect ? (r.lang || explicitLang || detectedLang) : this.askLang;
@@ -1513,6 +1513,7 @@ class VoiceApp extends (typeof MICE !== 'undefined' && MICE.App ? MICE.App : Obj
   deviceVoice(text, lang, explicitVoice){
   const t = this.cfg?.tts || {};
   const chain = this.svc?.use?.speak || this.cfg?.use?.speak || [];
+  if (chain[0] === "gemini") return null;          // one talk, one voice (Google)
   const scenario = this.scenarioList().find(s => s.name === this.cfg?.scenario);
   if (t.fastDeviceVoice === false || t.enabled === false || explicitVoice || t.oneVoice || t.mixedVoice
       || t.style || this.styleNow || scenario?.style   // A45-25: it would drop the manner (default too)
@@ -1709,7 +1710,7 @@ class VoiceApp extends (typeof MICE !== 'undefined' && MICE.App ? MICE.App : Obj
   const rt = bot && live(bot);
   return rt ? {name: bot.name, dev: rt.dev} : null;
 }
-  async doGestures(text, lang, signal){
+  async doGestures(text, lang, signal, gesture){
   if (!text || !this.$("gestOn") || !this.$("gestOn").checked) return;
   let started = null;
   const ls = this.lastSpoke, fp = this.firstPart;
@@ -1732,7 +1733,7 @@ class VoiceApp extends (typeof MICE !== 'undefined' && MICE.App ? MICE.App : Obj
   const p = await fetch("/api/gestures/play", {
     method: "POST", headers: {"Content-Type": "application/json"},
     body: JSON.stringify({dev: bot.dev, text, lang: lang || "", manner, event: this.cfg?.scenario || "",
-                          ms: Number.isFinite(sec) ? Math.round(sec * 1000) : 0}),
+                          ms: Number.isFinite(sec) ? Math.round(sec * 1000) : 0, gesture: gesture || ""}),
   }).then(x => x.json()).catch(() => null);
   const box = this.$("gestOn").parentElement || {};
   box.title = p && p.ok ? "Moving with: " + p.picks.map(x => x.label).join(", ")
@@ -2067,6 +2068,8 @@ static langName(code){
     fetch("/api/list?kind=sequences").then(x => x.json()).catch(() => null),
   ]);
   if (!c || !c.ok) return;                 // the down-card already explains
+  this.resetImport();                      // added voices belong to one character
+  this.sayTyped = false; this.sayDrafts = {};   // so do words typed and not saved
   const snapshot = profiles?.config ? profiles : c;
   this.cfg = snapshot.config;
   if (this.$("gestOn") && this.cfg.gestures) this.$("gestOn").checked = this.cfg.gestures.on !== false;
@@ -2080,6 +2083,9 @@ static langName(code){
   // 2026-10-15) and EVERY settings box stayed empty until it came back - the
   // page looked broken. The boxes fill now; the robot lists catch up.
   this.loadRobots();
+  clearTimeout(this.gvTimer);      // the Google box shows this character's choices
+  this.$("gvStat").textContent = "";
+  this.loadGoogle();
   this.profileDirty = false;
 }
 
@@ -2097,7 +2103,7 @@ static langName(code){
   async profileAction(action, extra = {}){
     const stat = this.$("profileStat");
     if ((action === "select" || action === "create") &&
-        (this.profileDirty || this.sheet.some(row => row.dirty) || this.removedRows)) {
+        (this.profileDirty || this.unsavedSay() || this.sheet.some(row => row.dirty) || this.removedRows)) {
       stat.textContent = "Save your edits first, or reload the saved character."; return false;
     }
     if (this.convActive || this.mvBtn || this.$("speakingNow")?.hidden === false) {
@@ -2129,7 +2135,7 @@ static langName(code){
   }
 
   async reloadProfile(){
-    if ((this.profileDirty || this.sheet.some(row => row.dirty) || this.removedRows) &&
+    if ((this.profileDirty || this.unsavedSay() || this.sheet.some(row => row.dirty) || this.removedRows) &&
         !confirm("Reload saved values and discard the edits on this page?")) return;
     await this.loadStores();
   }
@@ -2598,7 +2604,7 @@ static langName(code){
 
 // ---- Voice: how it sounds -------------------------------------------
 static SAMPLES = {
-  th: "สวัสดีครับ ผมคือหุ่นยนต์น้อง MICE",
+  th: "สวัสดีครับ ผมชื่อน้อง MICE ครับ ยินดีที่ได้เจอนะครับ",
   en: "Hello, I am the MICE robot",
   ja: "こんにちは、MICE ロボットです",
   zh: "你好，我是 MICE 机器人"
@@ -2739,14 +2745,22 @@ static SAMPLES = {
   b.appendChild(name);
   if (o.small) { const s = document.createElement("small"); s.textContent = o.small; b.appendChild(s); }
   if (o.on) { const n = document.createElement("span"); n.className = "now"; n.textContent = "✓ in use"; b.appendChild(n); }
-  b.onclick = o.pick;
+  b.onclick = () => { t.classList.add("busy"); o.pick(); };
   t.appendChild(b);
   if (o.tryIt) {
     const p = document.createElement("button");
     p.type = "button"; p.className = "try-it"; p.textContent = "▶";
     p.title = "Play " + o.label;
     p.setAttribute("aria-label", "Play " + o.label);
-    p.onclick = o.tryIt;
+    // Pressed at once: a first-time sound takes seconds to make, and a button
+    // that shows nothing gets clicked again (user 2026-12-25).
+    p.onclick = () => {
+      // a second click would end the first and show ▶ while still making
+      if (p.classList.contains("busy")) return;
+      p.classList.add("busy"); p.textContent = "…"; p.setAttribute("aria-busy", "true");
+      const done = () => { p.classList.remove("busy"); p.textContent = "▶"; p.setAttribute("aria-busy", "false"); };
+      Promise.resolve(o.tryIt()).then(done, done);
+    };
     t.appendChild(p);
   }
   box.appendChild(t);
@@ -2761,6 +2775,11 @@ static SAMPLES = {
 
   // Plays the Thai sample as a quick choice would sound, before it is saved.
   quickTry(over){
+  const q = this.quickBody(over);
+  return this.speak(q.text, q.lang, q.t);
+}
+
+  quickBody(over){
   const lang = over.lang || "th";
   const own = ((this.langVoice || {})[lang] || {}).sel;
   // agree: the helper says the sample with THAT voice's ending (ครับ / ค่ะ).
@@ -2770,7 +2789,44 @@ static SAMPLES = {
   if (voice && voice !== "-") t.voice = voice;
   const style = over.style != null ? over.style : ((this.$("ttsStyle") || {}).value || "");
   if (style || this.styleNow) t.style = style;
-  this.speak(VoiceApp.SAMPLES[lang] || VoiceApp.SAMPLES.en, lang, t);
+  return {text: VoiceApp.SAMPLES[lang] || VoiceApp.SAMPLES.en, lang, t};
+}
+
+  // Makes the samples before anybody presses ▶, one at a time and silently: the
+  // helper keeps each sound, so the press then plays at once.
+  warmQuick(overs){
+  this.warmed = this.warmed || {};
+  // Only once the tiles are really on screen: a page opened to talk must not
+  // make samples (and start the feeling voice on the GPU) nobody will press.
+  const box = this.$("toneTiles");
+  if (box && window.IntersectionObserver && !this.seenTiles) {
+    (this.warmPending = this.warmPending || []).push(...overs);
+    if (!this.warmWatch) {
+      this.warmWatch = new IntersectionObserver(seen => {
+        if (!seen.some(e => e.isIntersecting)) return;
+        this.seenTiles = true;
+        this.warmWatch.disconnect();
+        this.warmQuick(this.warmPending.splice(0));
+      });
+      this.warmWatch.observe(box);
+    }
+    return;
+  }
+  overs.forEach(over => {
+    // this PC's own voices are warmed only while their program is running:
+    // making a sample must not start it on the GPU
+    if (over.voice && !Object.values(this.styleUp || {}).some(Boolean)) return;
+    const q = this.quickBody(over);
+    // prebuild: a sample made ahead never spends a small daily allowance
+    const body = JSON.stringify(Object.assign({text: q.text, lang: q.lang, prebuild: true}, q.t));
+    if (this.warmed[body]) return;
+    this.warmed[body] = true;
+    this.warming = (this.warming || Promise.resolve()).then(() => !this.warmOff && fetch("/api/voice/say", {
+      method: "POST", headers: {"Content-Type": "application/json"}, body,
+    }).then(r => { if (r.status === 401) this.warmOff = true;   // not logged in: ask no more
+                  if (!r.ok) delete this.warmed[body]; return r.blob(); })
+      .catch(() => { delete this.warmed[body]; }));
+  });
 }
 
   async quickSave(said){
@@ -2790,10 +2846,131 @@ static SAMPLES = {
   sel.value = value;
 }
 
+  // ---- a voice added from a file (voice_import.py) ----
+  resetImport(){
+    this.voicesLoaded = false;
+    this.importId = null;
+    if (!this.$("addVoice")) return;
+    this.$("importReview").hidden = true;
+    this.$("importStat").textContent = "";
+    this.listImports();
+  }
+
+  importWhy(code, said){
+    return ({
+      login: "Sign in first.", unreadable: "This file could not be read as sound.",
+      too_big: "Choose a file smaller than 64 MB.", too_short: "There is not enough clear speech. Use at least 10 seconds.",
+      no_speech: "No clear voice was found in this file.", no_ffmpeg: "This PC needs ffmpeg to read sound files.",
+      no_character: "Choose a character first.", not_installed: "The voice made on this PC is not installed here.",
+      make_failed: "The voice could not be made. The file is still here; try Save again.",
+      no_consent: "Tick the box first.", need_names: "Write a name for the voice and whose voice it is.",
+      need_gender: "Choose how its words end.", not_found: "That file is gone. Check it again.",
+      this_pc_only: "This works only through the hub on this PC.",
+      default_character: "Default is kept safe. Choose another character first.",
+    })[code] || said || "That did not work.";
+  }
+
+  async importCall(url, options){
+    try {
+      const res = await fetch(url, options);
+      const data = await res.json();
+      if (!data.ok && (res.status === 401 || res.status === 403) && !data.code) data.code = "login";
+      return data;
+    } catch(e) {
+      return {ok: false};
+    }
+  }
+
+  async checkImport(){
+    const file = this.$("voiceFile").files[0], stat = this.$("importStat");
+    this.$("importReview").hidden = true;
+    if (!file) { stat.textContent = "Choose a sound file first."; return; }
+    if (file.size > 64 * 1048576) { stat.textContent = this.importWhy("too_big"); return; }
+    stat.textContent = "Listening to the file…";
+    const r = await this.importCall("/api/voice/import?step=check", {method: "POST", body: file,
+                                    headers: {"Content-Type": "application/octet-stream"}});
+    if (!r.ok) { stat.textContent = this.importWhy(r.code, r.error); return; }
+    this.importId = r.id;
+    stat.textContent = "";
+    this.$("importPreview").src = "/api/voice/import/preview?id=" + encodeURIComponent(r.id);
+    const list = this.$("importWarn");
+    list.textContent = "";
+    const notes = {two_voices: "There may be more than one person. Only the voice heard most was kept.",
+                   noisy: "There may be music or noise behind the voice."};
+    (r.warnings || []).forEach(w => {
+      const li = document.createElement("li");
+      li.textContent = notes[w] || w;
+      list.appendChild(li);
+    });
+    this.$("importConsent").checked = false;      // never ticked for anyone
+    this.$("importName").value = this.$("importOwner").value = this.$("importGender").value = "";
+    this.$("importReview").hidden = false;
+    this.importReady();
+  }
+
+  importReady(){ this.$("importSave").disabled = !this.$("importConsent").checked; }
+
+  async saveImport(){
+    const stat = this.$("importStat"), button = this.$("importSave");
+    button.disabled = true;
+    stat.textContent = "Making the voice. This can take a minute…";
+    const r = await this.importCall("/api/voice/import?step=save", {method: "POST",
+      headers: {"Content-Type": "application/json"},
+      body: JSON.stringify({id: this.importId, name: this.$("importName").value,
+                            owner: this.$("importOwner").value, gender: this.$("importGender").value,
+                            consent: this.$("importConsent").checked})});
+    this.importReady();
+    if (!r.ok) { stat.textContent = this.importWhy(r.code, r.error); return; }
+    stat.textContent = "Saved. The new voice is in the list above.";
+    this.$("importReview").hidden = true;
+    this.$("voiceFile").value = "";
+    this.voicesChanged();
+  }
+
+  async listImports(){
+    const list = this.$("importList");
+    if (!this.$("addVoice").open) return;
+    const r = await this.importCall("/api/voice/import");
+    list.textContent = "";
+    const line = text => {
+      const li = document.createElement("li");
+      li.className = "mini";
+      li.textContent = text;
+      list.appendChild(li);
+      return li;
+    };
+    if (!r.ok) { line(this.importWhy(r.code, r.error)); return; }
+    if (!r.voices.length) line("No voice has been added yet.");
+    r.voices.forEach(v => {
+      const li = line("");
+      const name = document.createElement("span");
+      name.textContent = v.says + " · " + v.owner + " · " + v.date;
+      const del = document.createElement("button");
+      del.textContent = "Delete";
+      del.onclick = () => this.deleteImport(v);
+      li.append(name, del);
+    });
+  }
+
+  async deleteImport(voice){
+    if (!confirm("Delete this voice and its sound from this PC?")) return;
+    const r = await this.importCall("/api/voice/import?step=delete", {method: "POST",
+      headers: {"Content-Type": "application/json"}, body: JSON.stringify({id: voice.id})});
+    if (!r.ok) this.$("importStat").textContent = this.importWhy(r.code, r.error);
+    this.voicesChanged();
+  }
+
+  voicesChanged(){
+    this.voicesLoaded = false;
+    this.listImports();
+    this.fillOneVoice().then(() => this.fillQuick());
+  }
+
   fillQuick(){
   const tones = this.$("toneTiles"), speeds = this.$("speedTiles"), voices = this.$("voiceTiles");
   if (!tones) return;
   const q = this.styleQuick || null;
+  const warm = [];
   if (!q) {
     this.quickNote(tones, "The tones could not be read - the voice helper may be off.");
     this.quickNote(speeds, "");
@@ -2806,6 +2983,7 @@ static SAMPLES = {
         small: key === q.recommended ? "recommended" : "",
         pick: () => { this.$("ttsStyle").value = key; this.showStyleNote(); this.quickSave("Tone: " + (s.says || key)); },
         tryIt: () => this.quickTry({style: key})});
+      warm.push({style: key});
     });
     if (!tones.children.length) this.quickNote(tones, "No tones are picked for here yet (featured in voice_styles.json).");
     speeds.textContent = "";
@@ -2814,11 +2992,15 @@ static SAMPLES = {
       this.quickTile(speeds, {label: sp.says || key, on: rate === sp.rate,
         pick: () => { this.quickSet(this.$("ttsRate"), sp.rate); this.quickSave("Speed: " + (sp.says || key)); },
         tryIt: () => this.quickTry({rate: sp.rate})});
+      warm.push({rate: sp.rate});
     });
     const sc = this.scenarioNow && this.scenarioNow();
     if (sc && sc.style) this.$("quickStat").textContent = "The event “" + sc.name
       + "” has a tone of its own, so that one is used there. Change it on Personality.";
   }
+  this.fillQuality();
+  this.fillSayWords();
+  if (this.voicesReady) this.warmQuick(warm);
   if (!voices) return;
   if (!this.voicesReady) return;                 // still reading: keep "Reading the voices…"
   // Every language the store speaks (user 2026-10-22: *เอาภาษาอื่นด้วย*).
@@ -2837,7 +3019,8 @@ static SAMPLES = {
   // English alone has dozens of voices: show the chosen voice's country
   // (en-US, en-GB...) - the full list stays in the box below.
   const cur = list.find(v => sel && v.name === sel.value);
-  const near = v => v.own || !cur || !cur.locale || v.locale === cur.locale;
+  // A voice of this PC carries only "th": it names no country, so it hides none.
+  const near = v => v.own || !cur || !/-/.test(cur.locale || "") || v.locale === cur.locale;
   [["Female", "Women"], ["Male", "Men"]].forEach(([g, head]) => {
     const mine = list.filter(v => v.gender === g && near(v)).sort((a, b) => (b.own ? 1 : 0) - (a.own ? 1 : 0));
     if (!mine.length) return;
@@ -2848,6 +3031,7 @@ static SAMPLES = {
     box.className = "tiles";
     box.setAttribute("role", "radiogroup"); box.setAttribute("aria-label", head + " voices");
     voices.appendChild(box);
+    this.warmQuick(mine.filter(v => v.own).map(v => ({voice: v.name, lang})));
     mine.forEach(v => this.quickTile(box, {label: v.says || v.name,
       small: v.own ? "This PC" + (v.note ? " · " + v.note : "") : "Microsoft online · " + (v.locale || ""),
       on: !one && sel && sel.value === v.name,
@@ -2860,6 +3044,98 @@ static SAMPLES = {
   });
 }
 
+
+  // OmniVoice only: how many passes make one sentence (tts.omniSteps).
+  fillQuality(){
+  const box = this.$("omniQuality"), tiles = this.$("stepTiles");
+  if (!box || !tiles) return;
+  const one = (this.$("oneVoice") || {}).value || "";
+  const mine = Object.values(this.voicesByLang || {}).flat();
+  const chosen = one ? [one]
+    : Object.values(this.langVoice || {}).map(v => v.sel && v.sel.value);
+  box.hidden = !mine.some(v => v.engine === "omni" && chosen.includes(v.name));
+  tiles.textContent = "";
+  if (box.hidden) return;
+  const now = Number((this.cfg.tts || {}).omniSteps) || 12;
+  [[12, "Quick"], [20, "More care"]].forEach(([steps, label]) => this.quickTile(tiles, {
+    label, on: now === steps,
+    pick: () => { this.cfg.tts = Object.assign(this.cfg.tts || {}, {omniSteps: steps}); this.quickSave("Sound quality saved"); }}));
+}
+
+  // The character's own "say it like this" pairs (voice.json say.<language>),
+  // used before the shipped list in config/voice_say.json.
+  sayLang(){ return (this.$("quickLang") || {}).value || "th"; }
+
+  fillSayWords(){
+  const rows = this.$("sayRows");
+  if (!rows) return;
+  const lang = this.sayLang();
+  // A redraw of the tiles must not throw away words still being typed.
+  if (rows.dataset.lang === lang && this.sayTyped) return;
+  // Words typed but not saved wait here while another language is shown.
+  this.sayDrafts = this.sayDrafts || {};
+  if (this.sayTyped) this.sayDrafts[rows.dataset.lang] = this.sayRowPairs();
+  const draft = this.sayDrafts[lang];
+  rows.dataset.lang = lang;
+  this.sayTyped = !!draft;
+  rows.textContent = "";
+  (draft || ((this.cfg.say || {})[lang]) || []).forEach(pair => this.addSayWord(pair));
+}
+
+  unsavedSay(){ return this.sayTyped || Object.keys(this.sayDrafts || {}).length > 0; }
+
+  sayRowPairs(){
+  return [...this.$("sayRows").children].map(row =>
+    [...row.querySelectorAll("input")].map(i => i.value.trim()));
+}
+
+  addSayWord(pair){
+  const rows = this.$("sayRows");
+  const row = document.createElement("div");
+  row.className = "say-row";
+  const inputs = ["Written", "Said as"].map((label, i) => {
+    const input = document.createElement("input");
+    input.type = "text"; input.maxLength = 80;
+    input.placeholder = label; input.setAttribute("aria-label", label);
+    input.value = pair ? pair[i] : "";
+    input.oninput = () => { this.sayTyped = true; };
+    const field = document.createElement("label");
+    const name = document.createElement("span");
+    name.className = "mini"; name.textContent = label;
+    field.append(name, input);
+    row.appendChild(field);
+    return input;
+  });
+  const button = (text, label, run) => {
+    const b = document.createElement("button");
+    b.type = "button"; b.textContent = text; b.title = label;
+    b.setAttribute("aria-label", label);
+    b.onclick = run;
+    row.appendChild(b);
+  };
+  button("▶", "Play it", () => {
+    const said = inputs[1].value.trim() || inputs[0].value.trim();
+    if (!said) return;
+    const q = this.quickBody({lang: this.sayLang()});
+    this.speak(said, q.lang, Object.assign(q.t, {agree: false}));
+  });
+  button("×", "Remove this word", () => { this.sayTyped = true; row.remove(); });
+  rows.appendChild(row);
+  if (!pair){ this.sayTyped = true; inputs[0].focus(); }
+}
+
+  async saveSayWords(){
+  // Words typed for another language are saved too.
+  const typed = Object.assign({}, this.sayDrafts, {[this.sayLang()]: this.sayRowPairs()});
+  const say = Object.assign({}, this.cfg.say);
+  Object.keys(typed).forEach(lang => { say[lang] = typed[lang].filter(p => p[0] && p[1]); });
+  this.cfg.say = say;
+  if (await this.postConfig("sayStat")) {
+    this.sayTyped = false;
+    this.sayDrafts = {};
+    this.$("sayStat").textContent = "Saved.";
+  }
+}
 
   // One row per language: its own voice, used when no one voice is chosen.
   fillLangVoices(){
@@ -2884,6 +3160,7 @@ static SAMPLES = {
     const b = document.createElement("button");
     b.type = "button"; b.textContent = "▶ Try";
     b.onclick = () => this.tryVoice(lang, sel.value || "");
+    sel.onchange = () => this.fillQuality();
     f.appendChild(lab); f.appendChild(sel); f.appendChild(b);
     box.appendChild(f);
     this.langVoice[lang] = {sel, f, b};
@@ -2897,6 +3174,7 @@ static SAMPLES = {
     s.disabled = b.disabled = on;
     f.classList.toggle("off", on);
   });
+  this.fillQuality();
   // A scenario with a voice of its own wins over this tab: say so here, or
   // a change on this tab seems to do nothing.
   const note = this.$("voiceNote");
@@ -3312,6 +3590,103 @@ static SAMPLES = {
   this.svc = got;
   this.fillServices();
 }
+// ---- Google AI Studio voice (optional) --------------------------------
+  async googleCall(body){
+  const r = await fetch("/api/voice/google", body ? {method: "POST",
+    headers: {"Content-Type": "application/json"}, body: JSON.stringify(body)} : {})
+    .catch(() => null);
+  if (!r) return {ok: false, code: "no_helper"};
+  if (r.status === 401) return {ok: false, code: "login"};
+  if (r.status === 503) return {ok: false, code: "no_helper"};
+  if (r.status === 503) return {ok: false, code: "no_helper"};
+  if (r.ok && (r.headers.get("Content-Type") || "").indexOf("audio") === 0)
+    return {ok: true, sound: await r.blob()};
+  return await r.json().catch(() => ({ok: false, code: "bad"}));
+}
+  googleWhy(got){
+  if (got.code === "login") return MICELogin.required("This needs a login — log in at the top of this page.");
+  if (got.code === "no_helper") return "The voice helper is not answering.";
+  if (got.code === "no_key") return "Save a Gemini key under Keys first.";
+  if (got.code === "already_running") return "The lines are already being made.";
+  if (got.code === "refused") return got.why || "That did not save — try again.";
+  if (got.code === "google_said_no") return "Google did not make the sound: " + (got.why || "");
+  return "That did not work — try again.";
+}
+  async loadGoogle(){
+  if (!this.$("gvoice").open) return;
+  const got = await this.googleCall();
+  // No list means nothing to choose: the buttons would only fail.
+  this.$("gvoice").querySelectorAll("select, input, button").forEach(x => x.disabled = !got.ok);
+  if (!got.ok) {
+    this.$("gvStat").textContent = got.code === "no_helper"
+      ? "No voice list: the voice helper is not answering." : this.googleWhy(got);
+    return;
+  }
+  this.showGoogle(got, true);
+}
+  showGoogle(got, fill){
+  const s = got.settings, p = got.progress || {};
+  if (fill) {
+    const pick = this.$("gvVoice");
+    pick.textContent = "";
+    got.voices.forEach(([name, how]) => {
+      const o = document.createElement("option");
+      o.value = name;
+      addText(o, name + " — " + how);
+      pick.appendChild(o);
+    });
+    pick.value = s.voice;
+    this.$("gvGender").value = s.gender;
+    this.$("gvStyle").value = s.style;
+    this.$("gvLive").checked = s.live;
+    this.$("gvNames").checked = s.names;
+    this.$("gvPaid").checked = s.paid;
+    this.$("gvHow").textContent = got.chosen ? ""
+      : "To use it, pick Google for speaking above and press Save choices.";
+  }
+  this.$("gvStop").hidden = !p.running;
+  if (p.total) this.$("gvStat").textContent = (p.running ? "Making lines: " : "Lines made: ")
+    + p.done + " / " + p.total + (p.failed ? " — " + p.why : "");
+  clearTimeout(this.gvTimer);
+  if (p.running) this.gvTimer = setTimeout(async () => {
+    const next = await this.googleCall();
+    if (next.ok) this.showGoogle(next, false);
+  }, 3000);
+}
+  googleSettings(){
+  return {voice: this.$("gvVoice").value, gender: this.$("gvGender").value,
+    style: this.$("gvStyle").value.trim(), live: this.$("gvLive").checked,
+    names: this.$("gvNames").checked, paid: this.$("gvPaid").checked};
+}
+  async googleDo(action){
+  const stat = this.$("gvStat");
+  // Listening and making use what is on screen, so save that first.
+  if (action !== "stop") {
+    stat.textContent = "saving…";
+    const saved = await this.googleCall({action: "save", settings: this.googleSettings(),
+      revision: this.profileRevision});
+    if (!saved.ok) { stat.textContent = this.googleWhy(saved); return; }
+    this.cfg.google = saved.settings;      // so another Save keeps it
+    this.profileRevision = saved.revision || this.profileRevision;
+    stat.textContent = "Saved.";
+    if (action === "save") return;
+  }
+  if (action === "try") stat.textContent = "Asking Google…";
+  const got = await this.googleCall({action});
+  if (!got.ok) { stat.textContent = this.googleWhy(got); return; }
+  if (got.sound) {
+    stat.textContent = "";
+    const url = URL.createObjectURL(got.sound);
+    const player = new Audio(url);
+    const freeUrl = () => URL.revokeObjectURL(url);
+    player.addEventListener("ended", freeUrl);
+    player.addEventListener("error", freeUrl);
+    try { await player.play(); }
+    catch (e) { freeUrl(); stat.textContent = "The sound could not play."; }
+    return;
+  }
+  this.showGoogle(got, false);
+}
   fillServices(){
   const g = this.svc;
   const box = this.$("svcJobs");
@@ -3319,7 +3694,8 @@ static SAMPLES = {
   box.textContent = "";
   this.svcPick = {};
   Object.entries(g.jobs || {}).forEach(([job, j]) => {
-    const can = Object.entries(g.providers).filter(([, p]) => job in (p.jobs || {}));
+    // "omni" speaks only its own saved voice: it is picked as a voice, not as the speaker.
+    const can = Object.entries(g.providers).filter(([, p]) => job in (p.jobs || {}) && p.kind !== "omni");
     const use = (g.use || {})[job] || [];
     const row = document.createElement("div");
     row.className = "field";
@@ -3458,6 +3834,7 @@ static SAMPLES = {
     this.initialized = true;
     document.addEventListener("input", event => {
       const pane = event.target.closest?.("[data-pane]");
+      if (event.target.closest?.("#addVoice, #gvoice")) return;   // saved by their own buttons
       if (pane && pane.dataset.pane !== "answers" && !event.target.id?.startsWith("profile")) this.profileDirty = true;
     });
     const keep = (key, fallback) => {

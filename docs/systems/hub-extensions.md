@@ -35,7 +35,7 @@ This PC's apps as extensions (A51-2): which apps are installed here and where, a
 - [hub-themes](hub-themes.md)
 - [installer](installer.md)
 
-## Checks that test it (13)
+## Checks that test it (14)
 
 - `check_alone_apps`
 - `check_api_index`
@@ -46,9 +46,10 @@ This PC's apps as extensions (A51-2): which apps are installed here and where, a
 - `check_machine_paths`
 - `check_no_visible_browser`
 - `check_rebrand`
+- `check_share_rules`
 - `check_split_app`
 - `check_theme_packs`
 - `check_uninstall`
 - `check_ways_in`
 
-Run them: `python qc/run_qc.py --no-build check_alone_apps check_api_index check_app_help check_app_update check_extensions check_installer check_machine_paths check_no_visible_browser check_rebrand check_split_app check_theme_packs check_uninstall check_ways_in`
+Run them: `python qc/run_qc.py --no-build check_alone_apps check_api_index check_app_help check_app_update check_extensions check_installer check_machine_paths check_no_visible_browser check_rebrand check_share_rules check_split_app check_theme_packs check_uninstall check_ways_in`

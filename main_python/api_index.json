@@ -91,6 +91,27 @@
    "file": "hub_api_cameras.py"
   },
   {
+   "path": "/api/cameras/mirror",
+   "method": "GET",
+   "what": "",
+   "params": [],
+   "file": "hub_api_cameras.py"
+  },
+  {
+   "path": "/api/cameras/people",
+   "method": "GET",
+   "what": "",
+   "params": [],
+   "file": "hub_api_cameras.py"
+  },
+  {
+   "path": "/api/cameras/push",
+   "method": "POST",
+   "what": "",
+   "params": [],
+   "file": "hub_api_cameras.py"
+  },
+  {
    "path": "/api/cameras/remove",
    "method": "GET",
    "what": "",
@@ -113,6 +134,13 @@
   },
   {
    "path": "/api/cameras/virtual",
+   "method": "GET",
+   "what": "",
+   "params": [],
+   "file": "hub_api_cameras.py"
+  },
+  {
+   "path": "/api/cameras/web",
    "method": "GET",
    "what": "",
    "params": [],
@@ -235,10 +263,40 @@
    "file": "hub_api_faces.py"
   },
   {
+   "path": "/api/faces/keep",
+   "method": "GET",
+   "what": "",
+   "params": [],
+   "file": "hub_api_faces.py"
+  },
+  {
+   "path": "/api/faces/log-store",
+   "method": "GET",
+   "what": "",
+   "params": [],
+   "file": "hub_api_faces.py"
+  },
+  {
    "path": "/api/faces/present",
    "method": "GET",
    "what": "",
    "params": [],
+   "file": "hub_api_faces.py"
+  },
+  {
+   "path": "/api/faces/sightings",
+   "method": "GET",
+   "what": "",
+   "params": [],
+   "file": "hub_api_faces.py"
+  },
+  {
+   "path": "/api/faces/sightings/picture",
+   "method": "GET",
+   "what": "",
+   "params": [
+    "id"
+   ],
    "file": "hub_api_faces.py"
   },
   {
@@ -252,6 +310,13 @@
   },
   {
    "path": "/api/faces/state",
+   "method": "GET",
+   "what": "",
+   "params": [],
+   "file": "hub_api_faces.py"
+  },
+  {
+   "path": "/api/faces/zones",
    "method": "GET",
    "what": "",
    "params": [],
@@ -813,6 +878,13 @@
    "file": "hub_api_support.py"
   },
   {
+   "path": "/api/report/fix",
+   "method": "GET",
+   "what": "",
+   "params": [],
+   "file": "hub_api_support.py"
+  },
+  {
    "path": "/api/report/image",
    "method": "GET",
    "what": "",
@@ -1070,6 +1142,13 @@
    "what": "",
    "params": [],
    "file": "hub_api_play.py"
+  },
+  {
+   "path": "/api/tech-room",
+   "method": "GET",
+   "what": "",
+   "params": [],
+   "file": "hub_api_apps.py"
   },
   {
    "path": "/api/themes",

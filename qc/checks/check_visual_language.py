@@ -96,7 +96,18 @@ def _run(t):
     with open(dead, "w", encoding="utf-8") as f:
         f.write('{"service": "http://127.0.0.1:9"}')
     os.environ["MICE_VOICE_CONFIG"] = dead
-    base, _main = F.start_hub()
+    base, hub = F.start_hub()
+    # Real boards on this network (gacha-1, gacha-2 on 2026-12-24) would show on home, and their names
+    # are not UI text. Only the fake cable counts here, the same way check_no_shift does it.
+    real_scan = hub.scan_modules
+    hub.scan_modules = lambda force=False: []
+    try:
+        _scan_pages(t, base)
+    finally:
+        hub.scan_modules = real_scan
+
+
+def _scan_pages(t, base):
     cfg = json.loads((HERE / "pages.json").read_text(encoding="utf-8"))
     pages = [{"id": p["id"], "url": p["url"], "wait": p.get("wait"),
               "latin": p.get("latin", True), "tabs": [None] + [s["steps"][0]["eval"] for s in p.get("states", [])

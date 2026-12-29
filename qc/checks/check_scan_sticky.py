@@ -176,7 +176,8 @@ def run(t):
     # 192.168.137.109, and the sweep walked only the first /24.
     HOT = "192.168.137.109"
     real_probe3, real_lan3 = main.probe_module, main.lan_ip
-    main.probe_module = lambda ip, timeout=0.6: (
+    asked = set()
+    main.probe_module = lambda ip, timeout=0.6: asked.add(ip) or (
         {"ip": ip, "id": 67, "name": "nong", "type": "nong", "sd": False}
         if ip == HOT else None)
     main.lan_ip = lambda: SUBNET + ".4"
@@ -188,6 +189,9 @@ def run(t):
         t.ok(any(m.get("ip") == HOT for m in mods),
              "a board on the PC's second network (its hotspot) is found by the sweep",
              "only the first /24 was swept: %r" % (mods,))
+        mine = asked & {SUBNET + ".4", "192.168.137.1"}
+        t.ok(not mine, "the sweep never asks this PC itself for a board (its own "
+             "port 80 is the hub, which answered 404)", sorted(mine))
     finally:
         main.probe_module, main.lan_ip = real_probe3, real_lan3
         main.lan_ips = real_lans

@@ -7,6 +7,9 @@
   * events: an event name -> a clip played as it is, instead of the speak
     voice. A name with no file, or `events.enabled` false = the speak voice.
 
+`<voice folder>/own_voice.json` {"reference": {...}} overrides `reference` on
+one PC, so switching the voice on changes no file in Git.
+
 The clips, speaker.json and transcripts live in the character's `voice/` folder
 (config/voice_profiles.json assets.voice) under the data folder: never in Git.
 """
@@ -16,6 +19,7 @@ from pathlib import Path
 import registry
 
 PERSON = "user-voice"
+LOCAL = "own_voice.json"
 
 
 class UserVoice:
@@ -25,7 +29,7 @@ class UserVoice:
     def settings(self):
         try:
             return registry.load(self.config_path)
-        except (OSError, ValueError):
+        except (OSError, ValueError, registry.RegistryError):
             return {}
 
     @staticmethod
@@ -45,8 +49,14 @@ class UserVoice:
 
     def person(self, folder):
         """The saved-voice entry for the reference set, or None (off, or no speaker.json yet)."""
-        ref = self.settings().get("reference") or {}
-        if not ref.get("enabled") or folder is None:
+        if folder is None:
+            return None
+        ref = dict(self.settings().get("reference") or {})
+        try:                                    # this PC's own switch, beside its recordings
+            ref.update(registry.load(Path(folder) / LOCAL).get("reference") or {})
+        except (OSError, ValueError, AttributeError, TypeError, registry.RegistryError):
+            pass
+        if not ref.get("enabled"):
             return None
         try:
             tokens = json.loads((Path(folder) / "speaker.json").read_text(encoding="utf-8"))["speaker"]

@@ -39,6 +39,10 @@ def _good(value, rule):
         return value in rule["values"]
     if rule.get("format") == "stamp":
         return L.parse_stamp(value) is not None
+    if rule.get("format") == "eta":
+        sys.path.append(str(CODE / "main_python"))
+        import ai_status
+        return value == "unknown" or ai_status.eta_end(value) is not None
     if rule.get("format") == "sha":
         return re.fullmatch(r"[0-9a-f]{7,40}", value) is not None
     return True

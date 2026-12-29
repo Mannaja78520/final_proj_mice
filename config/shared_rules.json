@@ -1,0 +1,58 @@
+{
+  // WHICH REPOS GET THE NEWEST RULES AND SKILLS (user 2026-12-24: "use the latest; why was it not sent along?").
+  // Read by tools/share_rules.py from origin/main. A new repo is one line here, no code.
+  //   kind   friend = the short friend rules, entry files only when missing; prasan = its own rule file;
+  //          split = one app of MICE in its own repo: the full rules, its QC script and its workflows ("app" = id in split_apps.json)
+  //   quiet_hours     wait until nothing shared changed for this long, so a busy day is one pull request, not ten
+  //   max_wait_hours  but never hold a change back longer than this
+  "enabled": true,
+  "every_minutes": 60,
+  "retry_minutes": 30,
+  "quiet_hours": 2,
+  "max_wait_hours": 24,
+  "branch": "mice-sync/rules",
+  "label": "auto-merge",
+  "skills": ["webapp-design", "impeccable", "frontend-design", "agent-browser", "break-ui", "fix-layout-shift",
+             "animate", "review-animations", "animation-performance", "caveman", "plain-speak", "token-thrift",
+             "AGENT-BROWSER-LICENSE", "EMIL-LICENSE", "IMPECCABLE-LICENSE"],
+  "kinds": {
+    "friend": {
+      "files": { "MICE_AI_RULES.md": "tools/shared_rules/friend_rules.md" },
+      "if_missing": { "AGENTS.md": "tools/shared_rules/friend_AGENTS.md", "CLAUDE.md": "tools/shared_rules/friend_CLAUDE.md",
+                      "GEMINI.md": "tools/shared_rules/friend_GEMINI.md" }
+    },
+    "prasan": {
+      "files": { "AGENTS.md": "tools/shared_rules/prasan_AGENTS.md", "CLAUDE.md": "tools/shared_rules/prasan_CLAUDE.md",
+                 "GEMINI.md": "tools/shared_rules/prasan_GEMINI.md" }
+    },
+    "split": {
+      "files": { "AI_RULES.md": "AI_RULES.md", "qc/run_qc.py": "tools/split_template/run_qc.py",
+                 ".github/workflows/qc.yml": "tools/split_template/.github/workflows/qc.yml",
+                 ".github/workflows/auto-merge.yml": "tools/split_template/.github/workflows/auto-merge.yml" }
+    }
+  },
+  "repos": [
+    { "repo": "Kittifirst/APOE", "kind": "friend" },
+    { "repo": "Kittifirst/All-Jao-Games", "kind": "friend" },
+    { "repo": "Kittifirst/Photobooth-APOE", "kind": "friend" },
+    { "repo": "ChocolateOwO/Face_Regonize", "kind": "friend" },
+    { "repo": "ChocolateOwO/Photobooth", "kind": "friend" },
+    { "repo": "Mannaja78520/prasan", "kind": "prasan" },
+    { "repo": "Mannaja78520/mice-app-ai-status", "kind": "split", "app": "ai-status" },
+    { "repo": "Mannaja78520/mice-app-tv", "kind": "split", "app": "tv" },
+    { "repo": "Mannaja78520/mice-app-camera", "kind": "split", "app": "camera" },
+    { "repo": "Mannaja78520/mice-app-lab-test", "kind": "split", "app": "lab-test" },
+    { "repo": "Mannaja78520/mice-app-gacha", "kind": "split", "app": "gacha" },
+    { "repo": "Mannaja78520/mice-app-faces", "kind": "split", "app": "faces" },
+    { "repo": "Mannaja78520/mice-app-voice", "kind": "split", "app": "voice" }
+  ],
+  // git blob ids of texts sent by hand before this tool existed: they are ours to update
+  "earlier": [
+    "5f147f05f427806153b95c387186476fda27c5fd",
+    "a8ee72bcbedb41517ef74391a1a42b786139e39b", "e6dd0d142a9325ef37a02bfdda712e2bbed490fc",
+    "7a900cd753bbe46106fab68949bfaa743e8a106d",
+    "5d7ca4549f19dd00e1aec6e51c7b214c67639fcd", "9d1d1da41dc6c6ecbcec3a4d538be19f4fd9e7ec", "fe92a65dbbc8b408af41c23ee18470b90748112e",
+    "ddac38a06394e3f73a4ae6c369de89ca3489ed82", "613f62df38df5464c67c4d8cac0d050d095bc015", "09bba4b4dcca38b1425504fc7da7571dd75dcd8c",
+    "d4b6428a854e7c28d4e721a4aca42b032d96aa30"
+  ]
+}

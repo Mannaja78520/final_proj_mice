@@ -43,6 +43,7 @@ if _MAIN_PYTHON.is_dir() and str(_MAIN_PYTHON) not in sys.path:
 import cam_identity                                        # noqa: E402
 import cam_relay                                           # noqa: E402
 import camera_share                                        # noqa: E402
+import cam_web                                             # noqa: E402
 import peers                                               # noqa: E402
 
 _hub = None
@@ -250,6 +251,16 @@ def set_turn(dev, deg):
     return True
 
 
+def set_mirror(dev, on):
+    """Keep whether this PC flips a camera's picture left to right; a running
+    reader restarts."""
+    set_pref(dev, "mirror", bool(on))
+    with cam_relay.CamRelay._all_lock:
+        relay = cam_relay.CamRelay._all.get(dev)
+    if relay is not None:
+        relay.mirror = bool(on)
+
+
 def use_old(dev, old):
     """Give a camera never seen before the settings of one that is gone (the
     same model moved to another USB port). -> False if that is not so."""
@@ -266,12 +277,14 @@ def use_old(dev, old):
 
 
 def _turn_of(dev, got):
-    """Set the saved turn on a reader (a face stream's turn is its parent's)."""
+    """Set the saved turn and mirror on a reader (a face stream uses its parent's)."""
     relay = got[0]
     if relay is not None:
         data = load()
         entry = data["cams"].get(key_of(dev, data)) or {}
-        getattr(relay, "parent", relay).turn = entry.get("turn") or data["turn"].get(dev, 0)
+        reader = getattr(relay, "parent", relay)
+        reader.turn = entry.get("turn") or data["turn"].get(dev, 0)
+        reader.mirror = bool(entry.get("mirror"))
     return got
 
 
@@ -298,6 +311,9 @@ def relay_for(dev, pc_cfg=None, stream=""):
         if not src or not spec:
             return None, "no camera is added with that name"
         return _turn_of(dev, (UrlCamRelay.get(dev, run=_expand(spec, src.get("value", ""))), ""))
+    if dev.startswith("web:"):
+        relay = cam_web.get(dev)
+        return (relay, "") if relay else (None, "that device is not sending its camera now")
     return None, "not a camera the hub reads itself"
 
 
@@ -334,11 +350,14 @@ def _pc_or_peer(dev, pc_cfg, stream=""):
 
 
 def is_hub_read(dev):
-    return dev.startswith("pc:") or dev.startswith("cam:")
+    return dev.startswith(("pc:", "cam:", "web:"))
 
 
 # ------------------------------------------------------------ the list
 def _viewers(dev):
+    if dev.startswith("web:"):
+        relay = cam_web.get(dev)
+        return relay.viewers if relay else 0
     key = dev[5:] if dev.startswith("wifi:") else dev
     with cam_relay.CamRelay._all_lock:
         r = cam_relay.CamRelay._all.get(key)
@@ -356,6 +375,8 @@ def listing(boards, pc_names):
               "where": b["dev"].split(":", 1)[-1]}) for b in boards]
     for n in pc_names:
         rows.append(("pc:" + n, n, "usb", None, {"where": "this PC"}))
+    rows += [("web:" + sid, name, "web", "web:" + sid, {"where": "another device's browser"})
+             for sid, name, _v in cam_web.rows()]
     kinds = config().get("kinds") or {}
     with _lock:
         data = load()
@@ -388,7 +409,8 @@ def listing(boards, pc_names):
         d = {"dev": dev, "name": name, "kind": kind, "key": key,
              "viewers": _viewers(dev), "face": bool(kept.get("face")),
              "keepLive": bool(kept.get("live")), "share": bool(kept.get("share")),
-             "live": True, "removable": False, "turn": kept.get("turn", 0)}
+             "live": True, "removable": False, "turn": kept.get("turn", 0),
+             "mirror": bool(kept.get("mirror"))}
         model = cam_identity.model_of(key)
         if model and not kept:
             d["previous"] = [{"key": k, "name": c.get("name") or "camera"}

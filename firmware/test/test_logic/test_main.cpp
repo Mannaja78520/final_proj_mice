@@ -651,6 +651,14 @@ void test_gacha_a_bounce_is_not_a_pass() {
     TEST_ASSERT_FALSE(h.stable);
 }
 
+void test_gacha_ramp_goes_from_one_speed_to_the_other() {
+    TEST_ASSERT_EQUAL(260, gachamath::ramp(0, 300, 260, 500));
+    TEST_ASSERT_EQUAL(380, gachamath::ramp(150, 300, 260, 500));
+    TEST_ASSERT_EQUAL(500, gachamath::ramp(900, 300, 260, 500));
+    TEST_ASSERT_EQUAL(380, gachamath::ramp(125, 250, 500, 260));
+    TEST_ASSERT_EQUAL(500, gachamath::ramp(0, 0, 260, 500));
+}
+
 void test_gacha_passes_per_slot_needs_a_whole_number() {
     TEST_ASSERT_EQUAL(1, gachamath::passesPerSlot(4, 4));
     TEST_ASSERT_EQUAL(2, gachamath::passesPerSlot(8, 4));
@@ -907,6 +915,7 @@ int main(int, char **) {
     RUN_TEST(test_gacha_one_arrival_is_one_pass_after_debounce);
     RUN_TEST(test_gacha_a_bounce_is_not_a_pass);
     RUN_TEST(test_gacha_passes_per_slot_needs_a_whole_number);
+    RUN_TEST(test_gacha_ramp_goes_from_one_speed_to_the_other);
     RUN_TEST(test_gacha_refusals_and_force);
     RUN_TEST(test_a_new_pose_mid_move_keeps_the_speed);
     RUN_TEST(test_a_carried_speed_never_leaves_the_two_poses);

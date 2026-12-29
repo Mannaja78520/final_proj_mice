@@ -113,6 +113,8 @@ class IdleUnloader:
         """True when there is something in memory to free. A brain without the usual fields
         (a test double) counts as holding models."""
         b = self.brain
+        if getattr(b, "helper_held", lambda: False)():     # OmniVoice, in its own process
+            return True
         if not any(hasattr(b, n) for n in ("_llm_loaded_model", "_stt_loaded_model", "_stt_own", "_llm")):
             return True
         return bool(getattr(b, "_llm_loaded_model", None) or getattr(b, "_stt_loaded_model", None)

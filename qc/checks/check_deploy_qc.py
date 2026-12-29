@@ -13,6 +13,7 @@ import subprocess
 import sys
 import tempfile
 from pathlib import Path
+from unittest import mock
 
 import qc as F
 
@@ -166,6 +167,53 @@ def check_install_end(t, guest):
     t.ok("cut off" in got.get("cut", ""), "an install log without its last line was cut off", r.stdout + r.stderr)
 
 
+def check_on_github(t, real):
+    """The same test on GitHub's Windows: only when asked, never on a person's PC, same leftover rule."""
+    from deploy_vm import on_github as G
+    flow = (F.CODE / ".github" / "workflows" / "install-test.yml").read_text(encoding="utf-8")
+    on = flow.split("\non:\n", 1)[1].split("\npermissions:", 1)[0]
+    t.eq(re.findall(r"(?m)^  (\w+):", on), ["workflow_dispatch", "pull_request"], "GitHub's install test starts by hand or by a label on a PR")
+    when = flow.split("    if: >-", 1)[1].split("runs-on:", 1)[0]
+    t.eq(re.findall(r"label\.name == '([^']+)'", when), ["install-test", "install-test-full"], "only the two exact labels start it")
+    t.ok("types: [labeled]" in on and "startsWith" not in when, "a push or another label never starts it")
+    t.ok("contents: read" in flow and "secrets." not in flow, "it can only read the repo and gets no secrets")
+    t.ok(not G.allowed({}) and not G.allowed({"GITHUB_ACTIONS": "true"}) and not G.allowed({"GITHUB_ACTIONS": "true", "RUNNER_ENVIRONMENT": "self-hosted"})
+         and G.allowed({"GITHUB_ACTIONS": "true", "RUNNER_ENVIRONMENT": "github-hosted"}), "it refuses every PC that is not GitHub's own")
+    t.eq(G.main({}), 2, "on this PC it stops before it touches anything")
+    s = G.settings(real, "quick", "auto", "b/x", "abc")
+    t.ok(s["installUrl"].endswith("/abc/install.ps1") and s["env"]["MICE_BRANCH"] == "b/x" and s["env"]["MICE_OPTIONAL"] == "none", "it installs the asked commit with the level's options", repr(s))
+
+    def play(level, **answers):
+        asked = []
+
+        def ask(phase, name, minutes):
+            asked.append(phase)
+            return dict({"ok": True, "problems": [], "state": list(CLEAN)}, **answers.get(phase, {}))
+        return G.run_level(real, level, ask, say=lambda s: None, sleep=lambda s: None), asked
+    t.ok("ref: ${{ env.INSTALL_SHA }}" in flow, "the test program and the installer come from the same commit")
+    r, asked = play("full")
+    t.eq([s["step"] for s in r["steps"]], ["install", "check", "repeat", "check", "uninstall", "leftovers"], "without the restart the two checks around it are one")
+    t.ok(r["ok"] and r["skipped"] == ["reboot"] and asked.count("install") == 2 and "reboot" not in asked, "full runs every step but the restart, and says so", repr(asked))
+    r, asked = play("quick", install={"ok": False, "problems": ["x"]})
+    t.ok(not r["ok"] and asked == ["baseline", "install"], "a failed install stops the run and is a failure", repr(asked))
+    r, asked = play("quick", state={"state": CLEAN + ["folder C:\\MICE"]})
+    t.ok(not r["ok"] and r["steps"][-1]["new"] == ["folder C:\\MICE"] and asked.count("state") == 2, "a leftover is looked at twice and fails the run", repr(r["steps"][-1]))
+    fox, made = "folder C:\\Program Files\\Mozilla Firefox", "folder C:\\Users\\r\\AppData\\Local\\Mozilla"
+    r, asked = play("quick", baseline={"state": CLEAN + [fox]}, state={"state": CLEAN + [fox, made]})
+    t.ok(r["ok"], "the folders of a Firefox that was there before are not a leftover", repr(r["steps"][-1]))
+    r, asked = play("quick", state={"state": CLEAN + [made]})
+    t.ok(not r["ok"], "without Firefox the same folder is a leftover")
+    box, given = Path(tempfile.mkdtemp()), []
+    with mock.patch.dict(os.environ, {"PSModulePath": "C:/7/Modules"}):
+        G.phase("install", "x", 1, box, lambda *a, **k: given.append(k["env"]))
+    t.ok(given and "PSMODULEPATH" not in {k.upper() for k in given[0]}, "the install starts without the module path of PowerShell 7, like on a person's PC")
+
+    def hang(cmd, timeout, **kw):
+        raise subprocess.TimeoutExpired(cmd, timeout)
+    t.ok(not G.phase("install", "x", 1, box, hang)["ok"] and not G.phase("install", "x", 1, box, lambda *a, **k: None)["ok"], "a step that hangs or gives no answer is a problem, not a pass")
+    shutil.rmtree(str(box), ignore_errors=True)
+
+
 def run(t):
     sys.path.insert(0, str(F.CODE / "tools"))
     import registry
@@ -177,9 +225,10 @@ def run(t):
 
     # ---- only when asked -------------------------------------------------------------------------------------
     users = [p for pat in ("qc/*.py", "qc/lib/*.py", "qc/checks/*.py", ".github/workflows/*.yml", "main_python/*.py", "main_python/launchers/*.bat", "tools/*.py", "config/*.json")
-             for p in F.CODE.glob(pat) if p.name not in ("check_deploy_qc.py", "deploy_qc.py", "deploy_qc.json", "layout.json")]
+             for p in F.CODE.glob(pat) if p.name not in ("check_deploy_qc.py", "deploy_qc.py", "deploy_qc.json", "layout.json", "install-test.yml")]
     called = [str(p.relative_to(F.CODE)) for p in users if re.search(r"deploy_qc\.py|import deploy_qc|deploy_vm", p.read_text(encoding="utf-8", errors="replace"))]
     t.ok(not called, "nothing starts the deploy test by itself: not run_qc.py, not CI, not the hub", repr(called))
+    check_on_github(t, real)
     guest = (F.CODE / "tools" / "deploy_vm" / "guest.ps1").read_bytes()
     check_install_end(t, guest)
     check_shortcuts(t, guest, registry.load(F.CODE / "config/install.json"),
@@ -226,7 +275,9 @@ def run(t):
         fake = fake or FakeVBox()
         fake.home = box
         clock, said = Clock(), []
-        test = S.DeployTest(cfg, box / "code", box / name, VBox(cfg, run=fake), host or FakeHost(), said.append, clock.sleep, clock.time)
+        vbox = VBox(cfg, run=fake)
+        vbox.retry = 0                                       # no real VirtualBox, so no real waiting between tries
+        test = S.DeployTest(cfg, box / "code", box / name, vbox, host or FakeHost(), said.append, clock.sleep, clock.time)
         return test.run(**kw), fake, "\n".join(said)
 
     def untouched(fake):

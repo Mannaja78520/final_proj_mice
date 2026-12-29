@@ -29,6 +29,8 @@
   // `python tools/voice_clips.py speaker`) listed as the voice "person:user-voice".
   // text: what the clips say (kept for models that read it). backup: an Edge voice
   // that speaks while the feeling voice is off; gender: female or male, or empty.
+  // One PC only: put {"reference": {"enabled": true}} in voice/own_voice.json
+  // instead of editing this file.
   "reference": {"enabled": false, "clips": [], "text": "", "says": "Own voice (recorded)",
                 "gender": "", "backup": ""},
 

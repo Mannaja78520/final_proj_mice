@@ -29,14 +29,15 @@ Theme packs (2026-11-23): colours + pictures installed like extensions, light/da
 
 - nothing
 
-## Checks that test it (7)
+## Checks that test it (8)
 
 - `check_dark_images`
 - `check_rebrand`
 - `check_stop_chooser`
 - `check_theme_contrast`
+- `check_theme_first_paint`
 - `check_theme_packs`
 - `check_themes`
 - `check_tv_remote`
 
-Run them: `python qc/run_qc.py --no-build check_dark_images check_rebrand check_stop_chooser check_theme_contrast check_theme_packs check_themes check_tv_remote`
+Run them: `python qc/run_qc.py --no-build check_dark_images check_rebrand check_stop_chooser check_theme_contrast check_theme_first_paint check_theme_packs check_themes check_tv_remote`

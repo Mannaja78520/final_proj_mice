@@ -5,12 +5,13 @@
  * 1. Create a Google Sheet -> Extensions -> Apps Script -> paste this file.
  * 2. Run setupSheetAndFolder() once to create the header row & Drive photo folder.
  * 3. Deploy -> New deployment -> Web app -> Execute as: Me, Who has access: Anyone.
- * 4. Copy the /exec URL into config/faces.json -> "enroll": { "sheetBackupUrl": "<url>" }.
+ * 4. Faces page -> Copy to Google Sheet and Drive: paste the /exec URL and the secret, tick the
+ *    box and save. They stay in .local/ on that PC; never write them in config/ (public repo).
  */
 
 var SHEET_NAME = 'FaceEnrollLog';
 var FOLDER_NAME = 'MICE_Face_Enroll_Photos';
-var SHARED_SECRET = ''; // Optional: match config/faces.json -> enroll.sheetBackupSecret
+var SHARED_SECRET = ''; // Set a long random one and type the same on the Faces page; never commit it
 
 function setupSheetAndFolder() {
   var ss = SpreadsheetApp.getActiveSpreadsheet();

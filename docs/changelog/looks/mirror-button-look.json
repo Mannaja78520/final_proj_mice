@@ -1,0 +1,47 @@
+{
+ "taken": "2026-12-26T00:16:48+07:00",
+ "screens": {
+  "apps/camera/watch.html": "2ecf0c00466bb048"
+ },
+ "shots": [
+  {
+   "name": "p1-phone",
+   "page": "/app/camera/watch.html?dev=pc%3A&name=PC%20camera|click:#mirror",
+   "w": 390,
+   "sha": "be988be14b4c8722",
+   "overflow": false,
+   "blank": false,
+   "errors": [
+    "console: Failed to load resource: the server responded with a status of 404 (Not Found)"
+   ]
+  },
+  {
+   "name": "p1-desk",
+   "page": "/app/camera/watch.html?dev=pc%3A&name=PC%20camera|click:#mirror",
+   "w": 1280,
+   "sha": "2012a59bbc28455c",
+   "overflow": false,
+   "blank": false,
+   "errors": [
+    "console: Failed to load resource: the server responded with a status of 404 (Not Found)"
+   ]
+  }
+ ],
+ "machine": [
+  "p1-phone: console: Failed to load resource: the server responded with a status of 404 (Not Found)",
+  "p1-desk: console: Failed to load resource: the server responded with a status of 404 (Not Found)"
+ ],
+ "answers": {
+  "p1-phone: console: Failed to load resource: the server responded with a status of 404 (Not Found)": "the demo server used for the picture has no favicon.ico; the real Hub serves one, the page itself loads",
+  "p1-desk: console: Failed to load resource: the server responded with a status of 404 (Not Found)": "the demo server used for the picture has no favicon.ico; the real Hub serves one, the page itself loads"
+ },
+ "look": {
+  "by": "gemini",
+  "author": "claude",
+  "verdict": "GOOD",
+  "notes": [],
+  "shots": "c82debf3ce3451ee",
+  "at": "2026-12-26T00:17:17+07:00"
+ },
+ "rounds": 1
+}

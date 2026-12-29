@@ -194,8 +194,8 @@
    "en": "Hub login works"
   },
   "need.login.no": {
-   "th": "ล็อกอินฮับไม่ได้ – รหัสผ่านถูกเปลี่ยน? ใช้ tools/hub_reset_password.py",
-   "en": "Cannot log in - password changed? use tools/hub_reset_password.py"
+   "th": "ล็อกอินฮับไม่ได้",
+   "en": "Cannot log in to the hub."
   },
   "pre.fixing": {
    "th": "กำลังแก้ให้อัตโนมัติ",

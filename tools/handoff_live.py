@@ -18,6 +18,9 @@ import re
 import subprocess
 import sys
 
+sys.path.append(str(pathlib.Path(__file__).resolve().parent.parent / "main_python"))
+
+import ai_status
 import handoff_lease as L
 import handoff_tidy
 import registry
@@ -25,6 +28,7 @@ import skill_updates
 from limitwatch.agents import AgentRegistry
 from limitwatch.calibration import QuotaCalibrator
 from limitwatch.failover import FailoverPolicy
+from limitwatch.late_challenge import answer_for
 from limitwatch.pinger import AgentPinger
 from limitwatch.quota import QuotaReader
 from limitwatch.worktrees import list_worktrees, main_worktree
@@ -106,6 +110,7 @@ _REPO = """r%d: repository(owner: "%s", name: "%s") {
     number title headRefName headRefOid isDraft mergeable updatedAt labels(first: 10) { nodes { name } }
     commits(last: 1) { nodes { commit { """ + _CHECKS + """ } } } } }
   merged: pullRequests(states: MERGED, first: %d, orderBy: {field: UPDATED_AT, direction: DESC}) { nodes { headRefName headRefOid mergedAt } }
+  closed: pullRequests(states: CLOSED, first: 50, orderBy: {field: UPDATED_AT, direction: DESC}) { nodes { headRefName } }
   refs(refPrefix: "refs/heads/", first: 50, orderBy: {field: TAG_COMMIT_DATE, direction: DESC}) { nodes {
     name target { ... on Commit { committedDate } } } }
 }"""
@@ -439,6 +444,17 @@ def newest(copies):
     return max(copies, key=lambda c: _updated(c["text"]) or OLDEST)
 
 
+def _started_from_queue(task, copy):
+    return bool(task.owner and task.branch and copy.get("branch") == task.branch and task.status == "doing"
+                and task.f.get("Queue") == "auto")
+
+
+def _only_queued(task, copy):
+    """Queued text that nobody ever worked on, lying outside the task's own branch."""
+    return bool(not task.owner and task.branch and copy.get("branch") != task.branch and task.status == "doing"
+                and task.f.get("Queue") == "auto" and not task.f.get("Last commit", "").strip(" -"))
+
+
 def resolve_copy(name, copies):
     """(copy, unsure_reason): newest copy by Updated across all branches/worktrees; flags missing/tied conflicts."""
     if len(copies) == 1:
@@ -448,6 +464,10 @@ def resolve_copy(name, copies):
     if best_ts is None:
         return best, "multiple copies without Updated timestamp"
     tied = [c for c in copies if _updated(c["text"]) == best_ts]
+    # Queued and started within one minute: the claim on the task's own branch came after the queued text elsewhere.
+    if any(_started_from_queue(L.Task(name, c["text"]), c) for c in tied):
+        tied = [c for c in tied if not _only_queued(L.Task(name, c["text"]), c)]
+        best = tied[0]
     sigs = set()
     for c in tied:
         t = L.Task(name, c["text"])
@@ -642,7 +662,7 @@ def unpublished_count(root, ref, merged_heads):
 def collect(root, now, brief=False):
     """Everything render() / brief() need, read now. brief skips what its 5 lines do not print."""
     repos = repo_list(root)
-    data = {"now": now, "repos": repos, "fetch_error": fetch(root)}
+    data = {"now": now, "repos": repos, "fetch_error": fetch(root), "root": main_worktree(root)}
     config = registry.load(pathlib.Path(root) / CLOUD_CONFIG, {})
     data["cloud_items"] = config.get("items", []) if isinstance(config, dict) else []
     data["cloud_selection"] = config.get("selection", {}) if isinstance(config, dict) else {}
@@ -732,18 +752,32 @@ def digest(data):
         for branch in {task.f.get("Branch", ""), copy["branch"]} - {"", "main"}:
             by_branch.setdefault(branch, []).append(name)
         row = L.board_line(task, now).split(" | ", 1)[1] + " | on " + copy["source"]
+        eta, late = task.f.get("ETA", ""), task.f.get("Late", "")
+        due = ai_status.eta_end(eta)
+        overdue = bool(due and task.status != "done" and not done_branch and now.timestamp() > due)
+        if eta:
+            row += " | ETA %s%s%s" % (eta, " LATE" if overdue else "", " | why: " + late if late else "")
+            row += "".join(" | %s: %s" % (word, task.f[key]) for word, key in (("left", "Left"), ("because", "ETA-why")) if task.f.get(key))
+        answer = answer_for(data["root"], name, eta, late, now) if live and eta and data.get("root") else None
+        asked = "%s challenged it: handoff.py check %s --agent <you>" % (answer["agent"], name) if answer else ""
+        if asked and not overdue:
+            row += " | missed %s, %s" % (answer["eta"], asked)
+        if overdue and live:        # an older reason in Late does not cover the time that passed now
+            problems.append("LATE task %s: past ETA %s and no new time (handoff.py eta %s <new time> --left ... --why ...)%s" % (
+                name, eta, name, "; " + asked if asked else ""))
         end = task.lease_end()
         if done_branch:
             merged_rows.append("%s | PR of branch %s merged; task file still open (handoff.py tidy) | on %s" % (name, done_branch, copy["source"]))
             problems.append("MERGED task file still open, task %s: PR of branch %s merged" % (name, done_branch))
         elif live:
-            working.append(row)
+            working.insert(0 if overdue else len(working), row)      # late ones on top
             running.append("%s (%s)" % (name, L.vendor(task.owner)))
         elif task.status != "done" and task.f.get("Queue", "").strip().lower() == "auto":
             tier = task.f.get("Tier", "").strip() or "simple"
             reason = task.f.get("Queue-reason", "").strip() or "queued"
-            queued.append("%s | tier %s | reason: %s | %s | on %s" % (
-                name, tier, reason, L.next_step(task.text), copy["source"]))
+            queued.append("%s | tier %s | reason: %s | %s | on %s%s" % (
+                name, tier, reason, L.next_step(task.text), copy["source"],
+                " | ETA %s%s%s" % (eta, " LATE" if overdue else "", " | why: " + late if late else "") if eta else ""))
         elif task.lost(now):
             age = now - end.astimezone()
             age_note = " (expired over %d days)" % RECENT_DAYS if age > datetime.timedelta(days=RECENT_DAYS) else ""
@@ -851,6 +885,8 @@ def render(data, show_all=False):
             len(cands["eligible"]), len(cands["blocked"]), len(cands["unknown"])))
         out += [c["brief"] for c in cands["eligible"]]
         out += ["UNKNOWN: " + u for u in cands["unknown"][:3]]
+    if not show_all:   # the MERGED section below already counts these; one line each made a quarter of the board (tokens)
+        problems = [p for p in problems if not p.startswith("MERGED task file still open")]
     for title, rows in (("PROBLEMS", problems), ("WORKING NOW (live lease): task | owner | until | sha | next | source", working),
                         ("QUEUED (auto-dispatch): task | tier | reason | next | source", queued),
                         ("OPEN PRS", prs), ("REPOS", summary)):

@@ -266,7 +266,8 @@ class Profiles:
             self.confined(path)
         temp = Path(tempfile.mkdtemp(prefix=".copy-", dir=self.root))
         try:
-            shutil.copytree(origin, temp, dirs_exist_ok=True)
+            # `_pending` is a sound file still waiting for its consent tick: never copied
+            shutil.copytree(origin, temp, dirs_exist_ok=True, ignore=shutil.ignore_patterns("_pending"))
             temp.rename(dest)
         finally:
             if temp.exists():

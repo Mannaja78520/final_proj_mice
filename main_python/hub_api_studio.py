@@ -118,7 +118,8 @@ class StudioRoutes:
             got = gestures.plan(lib, mine.get("fit"), data.get("text"), data.get("lang") or "",
                                 data.get("manner") or "", data.get("event") or "",
                                 data.get("ms") or 0, data.get("seed"),
-                                data.get("extra") if path.endswith("/plan") else None)
+                                data.get("extra") if path.endswith("/plan") else None,
+                                first=str(data.get("gesture") or ""))
             if path.endswith("/plan") or not got.get("ok"):
                 return self.send_json(got)
             dev = str(data.get("dev") or "")

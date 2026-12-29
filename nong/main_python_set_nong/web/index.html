@@ -211,9 +211,9 @@
       <div class="row">
         <select id="dragPlane" style="flex:1" onchange="viewForPlane(this.value)">
           <option value="cam">screen (free 3D)</option>
-          <option value="xy">front — XY (left/right + up/down)</option>
-          <option value="yz">side — YZ (forward + up/down)</option>
-          <option value="xz">top — XZ (left/right + forward)</option>
+          <option value="xy">front (left/right + up/down)</option>
+          <option value="yz">side (forward + up/down)</option>
+          <option value="xz">top (left/right + forward)</option>
         </select>
       </div>
       <div class="mini">or use the view buttons at the top-right of the 3D
@@ -454,7 +454,7 @@
                 title="what the Connect button adds — WiFi and USB can BOTH be connected at the same time; commands take the cable when open, WiFi otherwise, file transfer prefers WiFi">
           <option value="wifi">+ WiFi</option>
           <option value="usb">+ USB / RS485 (shared)</option>
-          <option value="serial">+ USB direct (Web Serial, exclusive)</option>
+          <option value="serial">+ USB direct (only this tab can use it)</option>
         </select>
         <!-- typed addresses are technical detail: behind the switch (A21-2).
              The wrappers carry the hide - app.js flips display on the inputs
@@ -469,7 +469,7 @@
         <button id="usbRescan" onclick="loadPorts()" style="display:none"
                 title="rescan the PC's USB serial ports">⟳</button>
         <span class="tech" style="width:76px">
-          <input id="busId" type="number" min="1" max="247" placeholder="bus id"
+          <input id="busId" type="number" min="1" max="247" placeholder="module number"
                  title="RS485 address: leave empty when the cable goes straight into the nong module's USB. Set the module id when using a USB-RS485 dongle, or to reach the nong through ANOTHER module's USB port (commands are sent as #id ... on the bus)."
                  style="width:100%">
         </span>
@@ -535,7 +535,7 @@
         </select>
         <button id="dummyRescan" onclick="dummyLoadPorts()" title="rescan the PC's USB ports">⟳</button>
         <span class="tech" id="dummyBusWrap" style="width:76px">
-          <input id="dummyBus" type="number" min="1" max="247" placeholder="bus id"
+          <input id="dummyBus" type="number" min="1" max="247" placeholder="module number"
                  title="the dummy's RS485 address (its module id). Leave empty when the cable goes straight into the dummy's own USB." style="width:100%">
         </span>
         <span class="tech" id="dummyIpWrap" style="flex:1;display:none">
@@ -868,7 +868,7 @@
     <button onclick="moveKey(-1)" title="move the selected keyframe one place earlier" aria-label="move earlier">◀</button>
     <button onclick="moveKey(1)" title="move the selected keyframe one place later" aria-label="move later">▶</button>
     <span class="sep"></span>
-    <button onclick="checkCollisions(true)">⚠ Check crash</button>
+    <button onclick="checkCollisions(true)">⚠ Check for collisions</button>
     <button class="primary" id="playBtn" onclick="togglePlay()"
             title="Previews here in the browser, and pauses while this page is hidden. Run on robot hands it to the module instead.">▶ Play</button>
     <label><input type="checkbox" id="loopChk"> loop</label>

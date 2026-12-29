@@ -27,6 +27,7 @@ import subprocess
 import sys
 import tempfile
 from pathlib import Path
+from unittest.mock import patch
 
 import qc as F
 
@@ -110,6 +111,7 @@ def _check_ping(t, reg, ResetClock):
         state = {}
         events = []
         seen_argvs = []
+        seen_cwds = {}
         responses = {
             "claude": (0, "You've hit your limit · resets 11:00am (Asia/Bangkok)"),
             "codex": (0, "ok"),
@@ -124,6 +126,7 @@ def _check_ping(t, reg, ResetClock):
 
         def popen(argv, **kw):
             seen_argvs.append(list(argv))
+            seen_cwds[_aid_for(argv)] = (Path(kw["cwd"]), list(Path(kw["cwd"]).iterdir()))
             rc, out = responses[_aid_for(argv)]
             return FakeProc(rc=rc, out=out)
 
@@ -134,8 +137,30 @@ def _check_ping(t, reg, ResetClock):
         by_aid = {_aid_for(a): a for a in seen_argvs}
         t.ok("haiku" in by_aid["claude"] and by_aid["claude"][-1] == "ok",
              "claude ping uses cheap model haiku and tiny prompt", repr(by_aid.get("claude")))
+        lean = {"--safe-mode", "--strict-mcp-config", "--no-session-persistence", "--system-prompt", "--tools"}
+        c = by_aid["claude"]
+        t.ok(lean <= set(c) and c[c.index("--tools") + 1] == "",
+             "claude ping loads no rules, memory, connectors or tools", repr(c))
         t.ok("gpt-6-luna" in by_aid["codex"] and "model_reasoning_effort=low" in by_aid["codex"],
              "codex ping uses cheap model and low effort", repr(by_aid.get("codex")))
+        t.ok(seen_cwds["codex"][0] != tmp and not seen_cwds["codex"][1] and not seen_cwds["codex"][0].exists(),
+             "codex ping uses and cleans an empty isolated folder", repr(seen_cwds["codex"]))
+        t.ok(all(seen_cwds[a][0] == tmp for a in ("claude", "gemini", "claude_agy")),
+             "other agents retain the repo working folder", repr(seen_cwds))
+        t.ok({"--ignore-user-config", "--ignore-rules", "--sandbox", "read-only"} <= set(by_aid["codex"]),
+             "codex ping ignores rules and user config", repr(by_aid["codex"]))
+        with patch("limitwatch.pinger.tempfile.TemporaryDirectory", side_effect=OSError("scratch unavailable")):
+            error_state = {}
+            AgentPinger(reg, ResetClock({}), tmp, error_state, now=clk, popen_fn=popen).tick()
+        t.ok(error_state["availability"]["codex"]["status"] == "unknown"
+             and "gemini" in error_state["availability"],
+             "scratch failure is unknown and other pings continue", repr(error_state))
+        responses["codex"] = (1, "usage_limit_exceeded")
+        limited = pinger.ping("codex")
+        t.ok(limited["status"] == "unavailable" and "codex" in state["limited"],
+             "isolated codex ping still detects usage limits", repr(limited))
+        responses["codex"] = (0, "ok")
+        pinger.ping("codex")
         t.ok("gemini-helium-low" in by_aid["gemini"] and "low" in by_aid["gemini"],
              "gemini ping uses cheap model and low effort", repr(by_aid.get("gemini")))
         t.ok("claude-sonnet-5-5-low" in by_aid["claude_agy"] and "low" in by_aid["claude_agy"],
@@ -265,7 +290,7 @@ def _check_reassign_and_return(t, reg, ResetClock):
         actions = disp.tick()
         body = task_path.read_text(encoding="utf-8")
         t.ok(actions == [("reassign", "demo")], "limited owner triggers reassign", repr(actions))
-        t.ok("Owner: codex:ai-watch" in body and "Conversation: codex dispatch" in body,
+        t.ok("Owner: codex:ai-watch" in body and "Conversation: auto-20" in body,
              "reassign writes new Owner and Conversation to task file", body[:300])
         t.ok(len(dispatched) == 1 and any(a.endswith("tools/codex_dispatch.py") for a in dispatched[0]),
              "codex dispatch invokes tools/codex_dispatch.py", repr(dispatched))
@@ -296,6 +321,15 @@ def _check_reassign_and_return(t, reg, ResetClock):
              "after fallback lease expires, task returns to original AI", repr((actions, body[:220])))
         t.ok(len(dispatched) == 1 and dispatched[0][0] == "claude" and "handoff/tasks/demo.md" in dispatched[0][-1],
              "return dispatches original AI (claude CLI) with short prompt", repr(dispatched))
+        sent = dispatched[0] if dispatched else []
+        t.ok("--tools" in sent and "ToolSearch" in sent[sent.index("--tools") + 1].split(",")
+             and sent.index("--tools") + 2 == sent.index("--output-format"),
+             "launched Claude worker gets the limited tool list, ToolSearch kept", repr(sent))
+        claude_cfg = reg.get("claude") or {}
+        for sec in ("tier_dispatch", "dispatch", "fresh_dispatch"):
+            argv = claude_cfg.get(sec, {}).get("argv", [])
+            t.ok("--tools" in argv and argv.index("--tools") + 2 == argv.index("--output-format"),
+                 "claude %s limits tools, list sits before --output-format" % sec, repr(argv))
 
         # 6. Fallback chain: if both claude and codex are unavailable, dispatch gemini via gemini_dispatch.py
         dispatched.clear()

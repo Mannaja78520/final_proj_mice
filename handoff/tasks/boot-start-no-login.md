@@ -78,6 +78,15 @@ Baseline: 4215ae9b
 2. `python tools/boot_probe.py --as-boot --sound` (the user clicks Yes): is the tone on the loopback in session 0?
 3. NUC, 00:00-08:00 only, no reboot without the user's word.
 
+## NUC install, waiting for a person at the screen (2026-12-25)
+- The user is at home, not at the lab (relayed 2026-12-25 00:34). Do not raise the admin prompt until the user says they are at the NUC screen.
+- Scripts are on the NUC only, in `_backup/nuc-boot-1225/` under the folder that holds the MICE checkout: `boot-start.ps1` (MICE Hub and APOE Photobooth), `undo.ps1`, XML copies of both tasks.
+- Run (one Yes on the NUC screen), from that folder: `Start-Process powershell -Verb RunAs -ArgumentList '-NoProfile -ExecutionPolicy Bypass -File "boot-start.ps1"'`. Use the full path of the file, the elevated window does not keep the folder.
+- Result: `boot-start.log` says `OK` or holds the error; installer output is in `installer.log`.
+- Undo: run `undo.ps1` the same way.
+- Then the person presses Restart (never an AI). Check without signing in: hub, `/guest/`, booth `/api/health`, and the camera picture. Camera in a no-sign-in start is untested on the NUC; if it fails, run the undo.
+- A Claude session on the NUC may not come back until someone signs in.
+
 ## Blocked
 - NUC as-boot probe: someone has to click Allow on the NUC.
 

@@ -19,9 +19,11 @@ import registry
 import local_ai
 import think_speed
 import intents
+import teasing
 from face_link import short_person_name
 from speaker import one_particle, one_pronoun
 from langs import DEF_PARTICLES, DEF_PRONOUNS, detect_lang, scripts_in, drop_ghosts, drop_repeats
+import google_voice
 
 CODE = Path(__file__).resolve().parents[2]
 
@@ -47,6 +49,7 @@ def format_multi_person(person, lang="th", address=("คุณ",)):
     p_str = str(person).strip()
     if not p_str:
         return ""
+    google_voice.remember(p_str)        # so it can be taken out of what Google gets
     raw_names = [n.strip() for n in re.split(r'\s+(?:และ|and)\s+|,\s*', p_str) if n.strip()]
     if not raw_names:
         return ""
@@ -290,9 +293,46 @@ class Answerer:
         except Exception:                            # noqa: BLE001 - unknown = not fast (wait longer)
             return False
 
+    def teasing_line(self, question, person, lang):
+        """A prepared line for small talk, or "" (config/voice_teasing.json).
+        Thai, and only under a manner whose `answer.lines` is on."""
+        _key, sty = self.style_choice()
+        if lang != "th" or not (sty.get("answer") or {}).get("lines"):
+            return ""
+        topic = teasing.topic_of(question)
+        if not topic:
+            return ""
+        keep, me, _w = self.manner_answer("th")
+        name = ""
+        if person and not google_voice.lines_only(self):
+            name = format_multi_person(person, lang="th", address=self.address_words())
+        if not hasattr(self, "_teased"):
+            self._teased = {}
+        return teasing.line_for(topic, me, keep, name=name, last=self._teased)
+
+    def lines_to_make(self):
+        """(text, lang) of every line that can be made ahead: saved answers and
+        the prepared teasing lines, both without a name. While only made lines
+        can be spoken, replies leave the name out (_named), so these match."""
+        out = []
+        for item in self.faqs():
+            for lang, key in (("th", "answer"), ("en", "answer_en"),
+                              ("ja", "answer_ja"), ("zh", "answer_zh")):
+                ans = (item.get(key) or "").strip()
+                if ans:
+                    out.append((self.manner_saved(ans, lang), lang))
+        _key, sty = self.style_choice()
+        if (sty.get("answer") or {}).get("lines"):
+            keep, me, _w = self.manner_answer("th")
+            for topic in teasing.table().get("topics") or []:
+                for line in topic.get("lines") or []:
+                    one = {"id": topic.get("id"), "lines": [line]}
+                    out.append((teasing.line_for(one, me, keep, name=""), "th"))
+        return list(dict.fromkeys(out))
+
     def _named(self, reply, person, lang):
         """The visitor's name added, in the manner's own ending."""
-        if not person:
+        if not person or google_voice.lines_only(self):
             return reply
         reply = personalize_answer(reply, person, lang=lang, address=self.address_words())
         # the name is added with ครับ; a woman's voice must not say it
@@ -457,7 +497,7 @@ class Answerer:
             elif lang == "zh":
                 person_hint = f"\n向你提问的用户已被识别为「{s_name}」。请礼貌地称呼其名字回答。\n"
             else:
-                thai_title = s_name if s_name.startswith("คุณ") else f"คุณ{s_name}"
+                thai_title = s_name if s_name.startswith(tuple(self.address_words())) else f"คุณ{s_name}"
                 person_hint = f"\nผู้ใช้ที่กำลังคุยกับคุณได้รับการระบุชื่อคือ '{thai_title}' จงกล่าวทักทายหรือเรียกชื่อ{thai_title}อย่างสุภาพในคำตอบด้วย\n"
         is_verse = bool(re.search(r'(กลอน|บทกลอน|กาพย์|โคลง|ฉันท์|กวี|คำประพันธ์|verse|poem|poetry|rhyme)', last_q, re.I) or
                         (scenario and re.search(r'(กลอน|บทกลอน|กาพย์|โคลง|ฉันท์|กวี|verse|poem|poetry)', scenario, re.I)))
@@ -580,6 +620,9 @@ class Answerer:
     def ask_words(self):
         return tuple(self.answer_cfg().get("askWords") or ())
 
+    def tell_words(self):
+        return tuple(self.answer_cfg().get("tellWords") or ())
+
     def pronouns(self):
         a = self.answer_cfg()
         return tuple(a.get("politePronouns") or DEF_PRONOUNS)
@@ -588,7 +631,7 @@ class Answerer:
         """What the robot says when it has nothing whole to say."""
         said = (self.answer_cfg().get("cannotAnswer") or {})
         got = (said.get(lang) or said.get("th")
-               or "ขออภัยครับ ผมยังไม่เข้าใจคำถามนี้ ลองถามใหม่อีกครั้งได้ไหมครับ")
+               or "อุ๊ย ข้อนี้ผมยังไม่รู้เลยครับ ลองถามอีกแบบได้ไหมครับ หรือถามพี่เจ้าหน้าที่ก็ได้นะ")
         # saved in the male ending: a female voice says it with its own
         return self.manner_saved(got, lang) if lang in said or lang == "th" else got
 
@@ -604,7 +647,7 @@ class Answerer:
             return ""
         if lang == "th":
             keep, me, _w = self.manner_answer("th")
-            reply = one_particle(reply, keep, self.particles(), self.ask_words())
+            reply = one_particle(reply, keep, self.particles(), self.ask_words(), self.tell_words())
             reply = one_pronoun(reply, me, self.pronouns())
         # A verse is lines, not sentences - trimming it to a particle would eat
         # the poem. Its budget is larger for the same reason.

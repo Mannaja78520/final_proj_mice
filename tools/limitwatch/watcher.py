@@ -127,6 +127,8 @@ class Watcher:
             return True
         if self.dispatcher and (self.state.get("auto_jobs") or any(self.dispatcher.completion.inbox().glob("*.json"))):
             return True              # a job stays ours until its task is done, even while every AI is limited
+        if self.dispatcher and self.dispatcher.late.outstanding():
+            return True              # stopping now would leave that AI running without its time limit
         if self.dispatcher:
             entries = self.dispatcher.discover_tasks(now)
             if self.dispatcher._unsure_reason:
@@ -138,6 +140,9 @@ class Watcher:
                 continue
             if task.status == "done" and (not self.dispatcher or "One-shot" in task.f):
                 continue
+            if self.dispatcher and (self.dispatcher.closed_by_person(task.branch) or
+                                    (self.dispatcher.waits_for_person(task.branch) and not task.live(now))):
+                continue          # a healthy or closed draft-report PR: a person's turn, not ours
             if task.live(now) or task.f.get("Queue", "").strip().lower() == "auto":
                 return True
         return False

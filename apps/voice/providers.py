@@ -274,18 +274,18 @@ def gemini_hear(prov, key, job, audio, lang, timeout):
 
 
 def gemini_speak(prov, key, job, text, lang, voice, timeout, style=""):
-    sc = {"voice": voice or job.get("voice") or "Kore"}
-    if lang:
-        sc["language"] = lang
     part = {"type": "text", "text": text}
     if style:
         # A45-25: the manner rides as a speech_metadata annotation (Gemini
-        # speech docs, read 2026-10-21). NOT yet heard: no key on this PC.
+        # speech docs, read 2026-10-21 and again 2026-12-25: one voice is a
+        # LIST in speech_config and there is no language field, the model
+        # hears it from the text). NOT yet heard: no key on this PC.
         part["annotations"] = [{"type": "speech_metadata", "style": style}]
     got = _gemini(prov, key, {"model": job["model"],
-                              "input": [part],
+                              "input": [{"type": "user_input", "content": [part]}],
                               "response_format": {"type": "audio"},
-                              "generation_config": {"speech_config": sc}}, timeout)
+                              "generation_config": {"speech_config": [
+                                  {"voice": voice or job.get("voice") or "Kore"}]}}, timeout)
     data, mime, rate = _gemini_audio(got)
     if not data:
         return None, "it sent back no sound"
@@ -395,10 +395,22 @@ def feeling_speak(prov, key, job, text, lang, voice, timeout, style="", emotion=
     return (got, None) if len(got) > 100 else (None, "it sent back no sound")
 
 
+def omni_speak(prov, key, job, text, lang, voice, timeout, style="", tempo=1.0, steps=None):
+    """The OmniVoice helper (apps/voice/tts_omni): the page's speed and its
+    "how carefully" choice (`steps`) travel with the line."""
+    base = (job.get("base") or prov.get("base") or "").rstrip("/")
+    body = dict(job.get("tune") or {}, text=text, speed=round(float(tempo), 3))
+    if steps:
+        body["steps"] = int(steps)
+    got = _call(base + "/speak", body, timeout=timeout, raw=True)
+    return (got, None) if len(got) > 100 else (None, "it sent back no sound")
+
+
 # kind -> job -> function. A kind missing a job simply cannot do it.
 WIRES = {
     "gemini": {"think": gemini_think, "hear": gemini_hear, "speak": gemini_speak},
     "openai": {"think": openai_think, "hear": openai_hear, "speak": openai_speak},
     "azure": {"speak": azure_speak},
     "feeling": {"speak": feeling_speak},
+    "omni": {"speak": omni_speak},
 }

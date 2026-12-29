@@ -118,6 +118,7 @@ function openComplaintDetail(rep){
       btns.appendChild(b);
     });
     actions.insertBefore(btns, actions.firstChild);
+    offerAiFix(rep, actions, btns);
   }
   // Pictures sent with the report (one tap opens it full size in a new tab)
   var bar = document.getElementById('reportPicBar');
@@ -138,6 +139,74 @@ function openComplaintDetail(rep){
     }
   }
   m.hidden = false;
+}
+
+// "Send to AI to fix" (user 2026-12-24): shown only when the hub says so (signed in, on a PC that has
+// Prasan). The first tap only opens the words for editing; they go to a public repository.
+async function offerAiFix(rep, actions, box){
+  var old = actions.querySelector('.ai-fix');
+  if(old) old.remove();
+  var wrap = document.createElement('div');
+  wrap.className = 'ai-fix';
+  var mine = rep.id;
+  actions.dataset.report = mine;
+  var show = false;
+  try{ show = (await (await fetch('/api/report/fix')).json()).show === true; }catch(e){ return; }
+  // Another report may have been opened while the hub answered.
+  if(!show || actions.dataset.report !== mine || !box.isConnected) return;
+  var said = document.createElement('div');
+  said.className = 'mini';
+  said.setAttribute('role', 'status');
+  if(rep.sent){
+    said.textContent = 'Sent to AI. A person merges its draft pull request.';
+    var name = document.createElement('div');
+    name.className = 'mini tech';
+    name.textContent = rep.sent;
+    wrap.appendChild(said);
+    wrap.appendChild(name);
+    actions.insertBefore(wrap, box.nextSibling);
+    return;
+  }
+  var go = document.createElement('button');
+  go.className = 'secondary';
+  go.textContent = '🤖 Send to AI to fix';
+  var armed = false;
+  go.onclick = async function(){
+    var t = document.getElementById('reportText');
+    if(!armed){
+      armed = true;
+      t.value = rep.text_en && rep.text_en !== '(translation unavailable)' ? rep.text_en : (rep.text || '');
+      t.readOnly = false;
+      said.textContent = 'These words go to GitHub, which everyone can read. Remove names and private details, then send.';
+      go.textContent = 'Send these words to AI';
+      go.className = 'primary';
+      t.focus();
+      return;
+    }
+    go.disabled = true;
+    said.textContent = 'Sending…';
+    try{
+      var r = await fetch('/api/report/fix', {method: 'POST', headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({id: mine, text: t.value})});
+      var back = await r.json().catch(function(){ return {}; });
+      if(r.ok && back.ok){
+        rep.sent = back.name;
+        // Another report may be open by now: leave its box alone.
+        if(actions.dataset.report !== mine || !box.isConnected) return;
+        t.readOnly = true;
+        offerAiFix(rep, actions, box);
+        return;
+      }
+      said.textContent = back.need_login ? 'log in first — the button at the top right — then set it again'
+        : (back.error || 'the hub would not change it');
+    }catch(e){
+      said.textContent = 'the hub is not answering. Check it is still running, then try again.';
+    }
+    go.disabled = false;
+  };
+  wrap.appendChild(go);
+  wrap.appendChild(said);
+  actions.insertBefore(wrap, box.nextSibling);
 }
 
 async function setComplaintStatus(id, status){
@@ -211,6 +280,9 @@ function closeReport(){
   if(actions){
     var btns = actions.querySelector('.status-btns');
     if(btns) btns.remove();
+    var fix = actions.querySelector('.ai-fix');
+    if(fix) fix.remove();
+    delete actions.dataset.report;
   }
 }
 onTab('complaints', loadComplaints);

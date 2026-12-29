@@ -1,0 +1,112 @@
+{
+ "taken": "2026-12-25T01:03:11+07:00",
+ "screens": {
+  "apps/faces/help/en.html": "98c889c93550567a",
+  "apps/faces/help/ja.html": "92637e9b2f89e82a",
+  "apps/faces/help/th.html": "44c0de4a9a813a96",
+  "apps/faces/help/zh.html": "92fa544c593b34d3"
+ },
+ "shots": [
+  {
+   "name": "p1-phone",
+   "page": "/help|wait:4000|eval:(async()=>{var t=await (await fetch('/app/faces/help/th.html')).text();var d=new DOMParser().parseFromString(t,'text/html');var s=document.getElementById('faces')??document.querySelector('main');s.innerHTML=(d.querySelector('section')??d.body).innerHTML;s.querySelectorAll('figure').forEach(f=>f.remove());var c=Array.from(s.querySelectorAll('code')).find(c=>c.textContent.includes('zone='));c.closest('.f').scrollIntoView({block:'center'})})()|wait:1200",
+   "w": 390,
+   "sha": "e022281a5f7ec1a9",
+   "overflow": false,
+   "blank": false,
+   "errors": []
+  },
+  {
+   "name": "p1-desk",
+   "page": "/help|wait:4000|eval:(async()=>{var t=await (await fetch('/app/faces/help/th.html')).text();var d=new DOMParser().parseFromString(t,'text/html');var s=document.getElementById('faces')??document.querySelector('main');s.innerHTML=(d.querySelector('section')??d.body).innerHTML;s.querySelectorAll('figure').forEach(f=>f.remove());var c=Array.from(s.querySelectorAll('code')).find(c=>c.textContent.includes('zone='));c.closest('.f').scrollIntoView({block:'center'})})()|wait:1200",
+   "w": 1280,
+   "sha": "c0e47698d3b154e6",
+   "overflow": false,
+   "blank": false,
+   "errors": []
+  },
+  {
+   "name": "p2-phone",
+   "page": "/help|wait:4000|eval:(async()=>{var t=await (await fetch('/app/faces/help/en.html')).text();var d=new DOMParser().parseFromString(t,'text/html');var s=document.getElementById('faces')??document.querySelector('main');s.innerHTML=(d.querySelector('section')??d.body).innerHTML;s.querySelectorAll('figure').forEach(f=>f.remove());var c=Array.from(s.querySelectorAll('code')).find(c=>c.textContent.includes('zone='));c.closest('.f').scrollIntoView({block:'center'})})()|wait:1200",
+   "w": 390,
+   "sha": "bd9d253f4abe5c15",
+   "overflow": false,
+   "blank": false,
+   "errors": []
+  },
+  {
+   "name": "p2-desk",
+   "page": "/help|wait:4000|eval:(async()=>{var t=await (await fetch('/app/faces/help/en.html')).text();var d=new DOMParser().parseFromString(t,'text/html');var s=document.getElementById('faces')??document.querySelector('main');s.innerHTML=(d.querySelector('section')??d.body).innerHTML;s.querySelectorAll('figure').forEach(f=>f.remove());var c=Array.from(s.querySelectorAll('code')).find(c=>c.textContent.includes('zone='));c.closest('.f').scrollIntoView({block:'center'})})()|wait:1200",
+   "w": 1280,
+   "sha": "bf1e6c95931d780e",
+   "overflow": false,
+   "blank": false,
+   "errors": []
+  },
+  {
+   "name": "p3-phone",
+   "page": "/help|wait:4000|eval:(async()=>{var t=await (await fetch('/app/faces/help/ja.html')).text();var d=new DOMParser().parseFromString(t,'text/html');var s=document.getElementById('faces')??document.querySelector('main');s.innerHTML=(d.querySelector('section')??d.body).innerHTML;s.querySelectorAll('figure').forEach(f=>f.remove());var c=Array.from(s.querySelectorAll('code')).find(c=>c.textContent.includes('zone='));c.closest('.f').scrollIntoView({block:'center'})})()|wait:1200",
+   "w": 390,
+   "sha": "051a5dfb3d3b8921",
+   "overflow": false,
+   "blank": false,
+   "errors": []
+  },
+  {
+   "name": "p3-desk",
+   "page": "/help|wait:4000|eval:(async()=>{var t=await (await fetch('/app/faces/help/ja.html')).text();var d=new DOMParser().parseFromString(t,'text/html');var s=document.getElementById('faces')??document.querySelector('main');s.innerHTML=(d.querySelector('section')??d.body).innerHTML;s.querySelectorAll('figure').forEach(f=>f.remove());var c=Array.from(s.querySelectorAll('code')).find(c=>c.textContent.includes('zone='));c.closest('.f').scrollIntoView({block:'center'})})()|wait:1200",
+   "w": 1280,
+   "sha": "8167d1eb0e73ab2f",
+   "overflow": false,
+   "blank": false,
+   "errors": []
+  },
+  {
+   "name": "p4-phone",
+   "page": "/help|wait:4000|eval:(async()=>{var t=await (await fetch('/app/faces/help/zh.html')).text();var d=new DOMParser().parseFromString(t,'text/html');var s=document.getElementById('faces')??document.querySelector('main');s.innerHTML=(d.querySelector('section')??d.body).innerHTML;s.querySelectorAll('figure').forEach(f=>f.remove());var c=Array.from(s.querySelectorAll('code')).find(c=>c.textContent.includes('zone='));c.closest('.f').scrollIntoView({block:'center'})})()|wait:1200",
+   "w": 390,
+   "sha": "084db961f4be8de9",
+   "overflow": false,
+   "blank": false,
+   "errors": []
+  },
+  {
+   "name": "p4-desk",
+   "page": "/help|wait:4000|eval:(async()=>{var t=await (await fetch('/app/faces/help/zh.html')).text();var d=new DOMParser().parseFromString(t,'text/html');var s=document.getElementById('faces')??document.querySelector('main');s.innerHTML=(d.querySelector('section')??d.body).innerHTML;s.querySelectorAll('figure').forEach(f=>f.remove());var c=Array.from(s.querySelectorAll('code')).find(c=>c.textContent.includes('zone='));c.closest('.f').scrollIntoView({block:'center'})})()|wait:1200",
+   "w": 1280,
+   "sha": "9a55df4df433c449",
+   "overflow": false,
+   "blank": false,
+   "errors": []
+  }
+ ],
+ "machine": [],
+ "answers": {
+  "p2-desk.png: The entire left navigation menu is in Thai, the badge on every visible English card (including \"Games and photobooths at one place\") is in Thai (\"ใหม่\"), the top two cards mix Thai phrases (\"กด ส่งออก Excel\", \"กด นำเข้าไฟล์\", \"กด นำเข้าตามนี้\", \"ย้อนการนำเข้าครั้งล่าสุด\", \"เปิด\") into English sentences, and in the last card \"?zone=Central%20hall\" splits across two lines right after \"?\".": "Artefact of the pictures only: the hub page stayed in Thai while one section's text was swapped to this language; the real page sets the whole Help to one language. The zone example is one inline code token and may wrap on a narrow line, as other code in Help does.",
+  "p2-phone.png: The badge next to the English card headings \"Running alone or sharing a camera\" and \"Games and photobooths at one place\" is in Thai (\"ใหม่\") instead of English.": "Artefact of the pictures only: the hub page stayed in Thai while one section's text was swapped to this language; the real page sets the whole Help to one language. The zone example is one inline code token and may wrap on a narrow line, as other code in Help does.",
+  "p3-desk.png: The entire left navigation menu is in Thai, and the badge next to every visible Japanese card heading (including the last card) is in Thai (\"ใหม่\").": "Artefact of the pictures only: the hub page stayed in Thai while one section's text was swapped to this language; the real page sets the whole Help to one language. The zone example is one inline code token and may wrap on a narrow line, as other code in Help does.",
+  "p3-phone.png: The badge next to the Japanese card headings (including the last card) is in Thai (\"ใหม่\") instead of Japanese, and on the middle card it wraps onto its own line beneath the heading.": "Artefact of the pictures only: the hub page stayed in Thai while one section's text was swapped to this language; the real page sets the whole Help to one language. The zone example is one inline code token and may wrap on a narrow line, as other code in Help does.",
+  "p4-desk.png: The entire left navigation menu is in Thai, and the badge next to every visible Chinese card heading (including the last card) is in Thai (\"ใหม่\").": "Artefact of the pictures only: the hub page stayed in Thai while one section's text was swapped to this language; the real page sets the whole Help to one language. The zone example is one inline code token and may wrap on a narrow line, as other code in Help does.",
+  "p4-phone.png: The badge next to the Chinese card headings (including the last card) is in Thai (\"ใหม่\"), and in the last card \"?zone=Central%20hall\" splits across two lines right after \"?\".": "Artefact of the pictures only: the hub page stayed in Thai while one section's text was swapped to this language; the real page sets the whole Help to one language. The zone example is one inline code token and may wrap on a narrow line, as other code in Help does.",
+  "p1-desk.png: In the last card, \"?zone=Central%20hall\" breaks across two lines right after \"?\", leaving \"?\" stranded at the end of the first line.": "One inline code example wrapping at a line end is normal and stays readable; same as other code in Help.",
+  "p1-phone.png: In the last card, the heading reference \"Places and linked apps\" is shown only in English with no Thai wording, unlike the card above which gives Thai wording with English in parentheses.": "Places and linked apps is the exact English label on the Reconize screen, so the reader can find it; the Reconize UI is English."
+ },
+ "look": {
+  "by": "gemini",
+  "author": "claude",
+  "verdict": "FIX",
+  "notes": [
+   "p2-desk.png: The entire left navigation menu is in Thai, the badge on every visible English card (including \"Games and photobooths at one place\") is in Thai (\"ใหม่\"), the top two cards mix Thai phrases (\"กด ส่งออก Excel\", \"กด นำเข้าไฟล์\", \"กด นำเข้าตามนี้\", \"ย้อนการนำเข้าครั้งล่าสุด\", \"เปิด\") into English sentences, and in the last card \"?zone=Central%20hall\" splits across two lines right after \"?\".",
+   "p2-phone.png: The badge next to the English card headings \"Running alone or sharing a camera\" and \"Games and photobooths at one place\" is in Thai (\"ใหม่\") instead of English.",
+   "p3-desk.png: The entire left navigation menu is in Thai, and the badge next to every visible Japanese card heading (including the last card) is in Thai (\"ใหม่\").",
+   "p3-phone.png: The badge next to the Japanese card headings (including the last card) is in Thai (\"ใหม่\") instead of Japanese, and on the middle card it wraps onto its own line beneath the heading.",
+   "p4-desk.png: The entire left navigation menu is in Thai, and the badge next to every visible Chinese card heading (including the last card) is in Thai (\"ใหม่\").",
+   "p4-phone.png: The badge next to the Chinese card headings (including the last card) is in Thai (\"ใหม่\"), and in the last card \"?zone=Central%20hall\" splits across two lines right after \"?\".",
+   "p1-desk.png: In the last card, \"?zone=Central%20hall\" breaks across two lines right after \"?\", leaving \"?\" stranded at the end of the first line.",
+   "p1-phone.png: In the last card, the heading reference \"Places and linked apps\" is shown only in English with no Thai wording, unlike the card above which gives Thai wording with English in parentheses."
+  ],
+  "shots": "d7cbcd91f2191cfe",
+  "at": "2026-12-25T01:04:32+07:00"
+ },
+ "rounds": 2
+}

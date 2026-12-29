@@ -679,7 +679,7 @@
       const a = await Api.post("/api/partners/enter?id=" + encodeURIComponent(this.id) +
                                "&to=" + encodeURIComponent(which || "open"));
       const got = a.data || {};
-      if (a.ok && got.open) { this.home = got.home || ""; return got.open; }
+      if (a.ok && got.open) { this.home = got.home || ""; this.screenUp = !!got.screen_up; return got.open; }
       if (got.only_here && got.screen && (!which || which === "open" || which === "guest")) return here(got.screen);
       if (got.only_here)
         throw [this.name + " opens on the PC that has its camera. Use that PC's screen."];
@@ -755,7 +755,7 @@
           return location.replace(p.home + location.pathname + "?from=guest");
         // The NUC's own Guest screen uses the booth's TV listener too. It renews the
         // Guest credentials at entry, including when the browser has lost its device key.
-        const localScreen = p.home === location.origin && p.links.screen;
+        const localScreen = p.home === location.origin && p.screenUp && p.links.screen;
         const destination = localScreen || url;
         const screen = new URL(destination, location.href);
         if (!p.home && screen.pathname === "/tv" && screen.hostname !== location.hostname) {

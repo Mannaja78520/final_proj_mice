@@ -25,7 +25,7 @@
           {
             "type": "command",
             "shell": "powershell",
-            "command": "$s=Join-Path $env:CLAUDE_PROJECT_DIR 'tools\\gemini_guard.py'; if($env:CLAUDE_PROJECT_DIR -and (Test-Path $s)){ python $s reboot }"
+            "command": "$s=Join-Path $env:CLAUDE_PROJECT_DIR 'tools\\gemini_guard.py'; if($env:CLAUDE_PROJECT_DIR -and (Test-Path $s)){ python $s claude }"
           }
         ]
       }

@@ -32,6 +32,7 @@ THE TWO FAILURES IT IS BUILT AROUND
   picture that has quietly stopped being now.
 """
 import http.client
+import io
 import json
 import os
 import socket
@@ -290,6 +291,16 @@ def _relist(cfg, key):
         _list_lock.release()
 
 
+# This hub's own shared picture is a "camera" to Windows. Watching it feeds the
+# output back into itself (user 2026-12-24). faces.json pcCamera.hide wins; this
+# default matches the driver label in config/virtual_camera.json (QC checks it).
+OWN_OUTPUT = ["Unity Video Capture"]
+
+
+def own_output(cfg, name):
+    return name in (cfg.get("hide", OWN_OUTPUT) or [])
+
+
 def _list_now(cfg, key):
     """Run the `list` command now and remember what it named."""
     try:
@@ -298,7 +309,7 @@ def _list_now(cfg, key):
         text = (r.stdout + r.stderr).decode("utf-8", "replace")
     except (OSError, subprocess.SubprocessError, ValueError):
         return []
-    devices = cam_caps.DShowParser.parse_devices(text)
+    devices = [d for d in cam_caps.DShowParser.parse_devices(text) if not own_output(cfg, d.name)]
     skip = [w.lower() for w in cfg.get("skip") or []]
     devices = sorted(devices, key=lambda d: any(w in d.name.lower() for w in skip))
     names = [d.name for d in devices]
@@ -351,6 +362,13 @@ def build_pc_run(cfg, device, job=None, caps=None, uvc=None, face_sink=None):
         run = [str(a).replace("{device}", dev.input_name) for a in run_template if str(a) != "{mode_args}"]
         plan = None
 
+    # A mode this large cannot be re-encoded at the full rate (3840x2160 reached
+    # 13 fps on two cores, measured 2026-12-24), so it keeps a lower rate.
+    large = cfg.get("largeModeFps") or {}
+    mode = getattr(plan, "mode", None)
+    if large and mode is not None and mode.width > int(large.get("overWidth", 0)) and "-vf" in run:
+        run[run.index("-vf") + 1] = "fps=%d" % int(large["fps"])
+
     if dual_on:
         sink = face_sink or "tcp://127.0.0.1:{face_port}"
         run = cam_caps.DualOutputBuilder.build(
@@ -375,6 +393,8 @@ def pc_relay(cfg, name="", job=None, caps=None, stream="", uvc=None):
         if not found:
             return None, "no camera was found on this PC"
         name = found[0]
+    if own_output(cfg, name):
+        return None, "that is this hub's own shared picture, not a camera"
     dev = pc_device_info(cfg, name)
     use_uvc = uvc if uvc is not None else (_uvc if cfg.get("probe") else None)
     run, plan = build_pc_run(cfg, dev, job=job, caps=caps, uvc=use_uvc)
@@ -407,6 +427,71 @@ def extract_jpegs(buf):
             return frames, buf[start:]
         frames.append(buf[start:end + 2])
         buf = buf[end + 2:]
+
+
+# A webcam now and then hands over a picture with a flat grey bar across it
+# (user 2026-12-26). The bars are already there in what Windows' own camera API
+# delivers, so they are mended here: the bar is painted over with the same strip
+# of the picture before.
+BAR_RUN = 8             # this many flat grey 8x8 blocks in a row make a bar
+BAR_PART = 4            # a picture with over 1/4 of its lines grey is left alone
+BAR_REPEAT = 3          # a line grey for longer than this is part of the room
+
+
+def grey_lines(jpeg):
+    """(rows, columns) of 8x8 blocks holding a run of flat mid grey.
+
+    A lost block decodes to exactly 128, 128, 128. A real grey wall is near that
+    but not exact eight blocks in a row (measured on this PC: 62 bar lines of 62
+    found, none wrong, where "126 to 130" also marked 462 lines of wall)."""
+    from PIL import Image
+    with Image.open(io.BytesIO(jpeg)) as img:
+        img.draft("YCbCr", (img.width // 8, img.height // 8))   # one pixel a block: cheap
+        planes = img.convert("YCbCr").split()
+    mask = [bytearray(p.point([1 if v == 128 else 0 for v in range(256)]).tobytes())
+            for p in planes]
+    w, h = planes[0].size
+    flat = bytes(y & u & v for y, u, v in zip(*mask))
+    run = b"\x01" * BAR_RUN
+    return ({r for r in range(h) if run in flat[r * w:(r + 1) * w]},
+            {c for c in range(w) if run in flat[c::w]})
+
+
+class Mender:
+    """Paints a passing grey bar over with the picture before; one per stream."""
+
+    def __init__(self):
+        self.last = None                    # the picture last shown
+        self.seen = ({}, {})                # pictures in a row each line has been grey
+
+    def mend(self, jpeg):
+        try:
+            from PIL import Image
+            rows, cols = grey_lines(jpeg)
+            self.seen = tuple({n: seen.get(n, 0) + 1 for n in now}
+                              for seen, now in zip(self.seen, (rows, cols)))
+            new_rows, new_cols = ([n for n, times in seen.items() if times <= BAR_REPEAT]
+                                  for seen in self.seen)
+            out = jpeg
+            if self.last is not None and (new_rows or new_cols):
+                with Image.open(io.BytesIO(jpeg)) as img, Image.open(io.BytesIO(self.last)) as old:
+                    w, h = img.size
+                    boxes = [(0, r * 8, w, min(h, r * 8 + 8)) for r in new_rows
+                             if len(rows) * 8 * BAR_PART <= h]
+                    boxes += [(c * 8, 0, min(w, c * 8 + 8), h) for c in new_cols
+                              if len(cols) * 8 * BAR_PART <= w]
+                    if boxes and old.size == img.size:
+                        fixed = img.convert("RGB")
+                        before = old.convert("RGB")
+                        for box in boxes:
+                            fixed.paste(before.crop(box), box)
+                        buf = io.BytesIO()
+                        fixed.save(buf, "JPEG", quality=92, subsampling=1)
+                        out = buf.getvalue()
+            self.last = out
+            return out
+        except Exception:                                    # noqa: BLE001 - no PIL, odd bytes
+            return jpeg
 
 
 class FaceStreamChannel:
@@ -466,12 +551,18 @@ class FaceStreamChannel:
 TURNS = {90: "transpose=1", 180: "hflip,vflip", 270: "transpose=2"}
 
 
-def turned(run, deg):
-    """`run` (an ffmpeg command) with every -vf output turned `deg` degrees."""
-    how = TURNS.get(deg)
+def turned(run, deg, mirror=False):
+    """`run` (an ffmpeg command) with every output turned `deg` degrees, then
+    flipped left to right when `mirror` (user 2026-12-25). It is done here, at
+    the one reader, so the views, the face boxes and saved pictures agree."""
+    how = ",".join(f for f in (TURNS.get(deg), "hflip" if mirror else None) if f)
     if not how:
         return list(run)
     out = list(run)
+    if "-filter_complex" in out:       # tiled face stream: change its one input
+        at = out.index("-filter_complex") + 1
+        out[at] = out[at].replace("[0:v]", "[0:v]%s," % how, 1)
+        return out
     spots = [i + 1 for i, a in enumerate(out[:-1]) if a == "-vf"]
     for i in spots:
         out[i] = "%s,%s" % (out[i], how)
@@ -493,8 +584,10 @@ class PcCamRelay(CamRelay):
         self.plan = plan
         self.face_stream = str(face_stream or "")
         self.face_channel = FaceStreamChannel(self) if self.face_stream else None
+        self.menders = {"main": Mender(), "face": Mender()}
         self.uvc = uvc
         self.turn = 0                  # degrees clockwise (cam_sources sets it)
+        self.mirror = False            # left to right (cam_sources sets it)
         self.got_at = 0.0
         self.fails = 0                 # starts in a row that gave no picture
         self.failed_at = 0.0
@@ -572,7 +665,7 @@ class PcCamRelay(CamRelay):
                     for jpeg in frames:
                         self.got_at = time.time()
                         self.fails = 0
-                        self.face_channel._publish(jpeg)
+                        self.face_channel._publish(self.menders["face"].mend(jpeg))
                     if len(buf) > 8 * 1024 * 1024:
                         buf = b""
             finally:
@@ -593,8 +686,8 @@ class PcCamRelay(CamRelay):
             time.sleep(wait)
         self._apply_uvc_safe()
         stop = threading.Event()
-        turn = self.turn
-        cmd = turned(self.run, turn)
+        turn, mirror = self.turn, self.mirror
+        cmd = turned(self.run, turn, mirror)
         face_srv = None
         face_holder = {}
         if self.face_channel is not None:
@@ -626,7 +719,7 @@ class PcCamRelay(CamRelay):
                         idle_since = time.time()
                     elif time.time() - idle_since > IDLE_CLOSE:
                         return                 # nobody watching: let the webcam go
-                if self.turn != turn:
+                if self.turn != turn or self.mirror != mirror:
                     self.fails = 0
                     return                 # _pull starts it again, turned
                 chunk = proc.stdout.read1(65536)
@@ -662,5 +755,5 @@ class PcCamRelay(CamRelay):
         for jpeg in frames:
             self.got_at = time.time()
             self.fails = 0
-            self._publish(jpeg)
+            self._publish(self.menders["main"].mend(jpeg))
         return tail

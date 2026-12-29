@@ -1,0 +1,78 @@
+{
+ "taken": "2026-12-24T20:27:15+07:00",
+ "screens": {
+  "apps/voice/index.html": "bff7b0c8a46d12a1",
+  "apps/voice/style.css": "bff7b0c8a46d12a1",
+  "main_python/web/home/parts/login.js": "3acf1cc828f543e3",
+  "main_python/web/home/parts/top.html": "3b1817d4c61fc310",
+  "main_python/web/home/style.css": "ad9a508d2f46c3bd",
+  "main_python/web/hub.html": "b12eeef7715c54a0"
+ },
+ "shots": [
+  {
+   "name": "p1-phone",
+   "page": "/",
+   "w": 390,
+   "sha": "2c7fb31f1e9d92f3",
+   "overflow": false,
+   "blank": false,
+   "errors": []
+  },
+  {
+   "name": "p1-desk",
+   "page": "/",
+   "w": 1280,
+   "sha": "22c858d91168484c",
+   "overflow": false,
+   "blank": false,
+   "errors": []
+  },
+  {
+   "name": "p2-phone",
+   "page": "/app/voice/",
+   "w": 390,
+   "sha": "96f62283c14d399b",
+   "overflow": false,
+   "blank": false,
+   "errors": []
+  },
+  {
+   "name": "p2-desk",
+   "page": "/app/voice/",
+   "w": 1280,
+   "sha": "eb39f5543f12bb92",
+   "overflow": false,
+   "blank": false,
+   "errors": []
+  }
+ ],
+ "machine": [],
+ "answers": {
+  "p2-phone: the orange warning box is in English (\"Speaking with this PC's backup voice…\"), but the rest of the page is Thai. It also ends with a doubled mark: \"is this PC online?.\"": "Pre-existing Voice helper warning text outside this layout-shift task; separate copy/i18n fix.",
+  "p2-desk: the same orange warning is in English on a Thai page, and it has the same \"online?.\" ending.": "Same pre-existing Voice helper warning text as item 1; outside this layout-shift task.",
+  "p1-phone: the tab row is cut at the right edge. The last tab shows as \"เฟิร์มแวร\" with its end missing, and nothing shows that more tabs are there.": "Intentional single-line scrollable tab row with right-edge fade (UX audit 2026-11-22, A41-3); outside this task.",
+  "p1-desk: the \"เฟิร์มแวร์…\" buttons on the gacha-1 and gacha-2 rows have cut labels that end in \"…\".": "Pre-existing hub module button label (ellipsis indicates dialog); outside this layout-shift task.",
+  "p2-desk: the login box has a big empty space under the \"ออกจากระบบ\" and \"บัญชีของฉัน\" buttons.": "Intentional reserved min-height on #loginHere (shared/web/MICE.css) to prevent layout shift before login state arrives.",
+  "p2-phone: the \"บัญชีของฉัน\" button drops to a second line by itself inside the login box. This leaves empty space next to it.": "Pre-existing shared MICELogin button wrap on 390px phones; outside this layout-shift task.",
+  "p2-phone / p2-desk: the 9-dot square button near the top has no label, so its purpose is unclear. On desk it also sits alone in the middle of the header.": "Pre-existing shared TopBar.apps icon button (has title/sr-only label 'Apps') to keep header compact; outside this task.",
+  "p1-phone / p1-desk: one tool is named \"Reconize\". This looks like a spelling mistake for \"Recognize\".": "Pre-existing app name from the Face_Regonize friend app registry; outside this layout-shift task."
+ },
+ "look": {
+  "by": "claude",
+  "author": "gemini",
+  "verdict": "FIX",
+  "notes": [
+   "p2-phone: the orange warning box is in English (\"Speaking with this PC's backup voice…\"), but the rest of the page is Thai. It also ends with a doubled mark: \"is this PC online?.\"",
+   "p2-desk: the same orange warning is in English on a Thai page, and it has the same \"online?.\" ending.",
+   "p1-phone: the tab row is cut at the right edge. The last tab shows as \"เฟิร์มแวร\" with its end missing, and nothing shows that more tabs are there.",
+   "p1-desk: the \"เฟิร์มแวร์…\" buttons on the gacha-1 and gacha-2 rows have cut labels that end in \"…\".",
+   "p2-desk: the login box has a big empty space under the \"ออกจากระบบ\" and \"บัญชีของฉัน\" buttons.",
+   "p2-phone: the \"บัญชีของฉัน\" button drops to a second line by itself inside the login box. This leaves empty space next to it.",
+   "p2-phone / p2-desk: the 9-dot square button near the top has no label, so its purpose is unclear. On desk it also sits alone in the middle of the header.",
+   "p1-phone / p1-desk: one tool is named \"Reconize\". This looks like a spelling mistake for \"Recognize\"."
+  ],
+  "shots": "d172fbf0febb9908",
+  "at": "2026-12-24T20:28:03+07:00"
+ },
+ "rounds": 1
+}

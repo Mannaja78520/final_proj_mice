@@ -28,7 +28,7 @@
 
   // Where every download comes from. Pinned where a version matters.
   "downloads": {
-    "node":      { "url": "https://nodejs.org/dist/v24.22.3/node-v24.22.3-win-x64.zip", "minVersion": [22, 12] },   // Reconize frontend build needs Node 22.12+ (its setup script, 2026-12-02)
+    "node":      { "url": "https://nodejs.org/dist/v24.22.3/node-v24.22.3-win-x64.zip", "major": 24 },   // both Photobooth apps refuse any other major (">=24 <25" in their package.json; a real install on Node 22 failed 2026-12-24)
     "ollama":    { "url": "https://ollama.com/download/ollama-windows-amd64.zip" },
     "ollamaAmd": { "url": "https://ollama.com/download/ollama-windows-amd64-rocm.zip" },
     // Reconize's setup only accepts `py -3.13` (64-bit); the bootstrap installs the same one
@@ -139,7 +139,9 @@
   "keepAwake": { "standbyMinutesAc": 0, "hibernateMinutesAc": 0, "monitorMinutesAc": 0 },
 
   // Start the hub at Windows sign-in and bring it back if it ever stops.
-  "autostart": { "taskName": "MICE Hub", "delaySeconds": 30 },
+  // openPath: the page opened in the browser at every sign-in (the guest screen of a booth PC); "" = open nothing.
+  // Change it later with: python tools/install_mice.py --only autostart --open-path /guest/   (or --open-path none)
+  "autostart": { "taskName": "MICE Hub", "delaySeconds": 30, "openPath": "/guest/" },
 
   // Shortcuts (names are what a person sees).
   // ONE desktop icon (user 2026-12-02: three looked cluttered); Update and Stop MICE are buttons in the hub's Settings.

@@ -8,6 +8,7 @@ main.<name> reaches this code too.
 import hub_lifecycle
 import stop_chooser
 import json
+import report_fix
 import report_images
 import socket
 import threading
@@ -179,6 +180,21 @@ class SupportRoutes:
             if not got:
                 return self.send_json({"ok": False, "error": "no such picture"}, 404)
             return self.send_bytes(got[1], got[0])
+        if path == "/api/report/fix":
+            # Send a report to the AI queue. POST is login-gated (hub_auth.GATED_POST) and only the hub's own
+            # page may ask: a website has another Origin and a bare program has none.
+            if method != "POST":
+                return self.send_json({"ok": True, "show": bool(self.logged_in() and report_fix.ready(_hub.HERE))})
+            if not (self.headers.get("Origin") and self.origin_is_hub() and self.logged_in()):
+                self.drain()
+                return self.send_err("Sign in on the Hub page to send this.", 403)
+            try:
+                data = json.loads(self.body(65536).decode("utf-8") or "{}")
+                rid, words = str(data.get("id") or ""), str(data.get("text") or "")
+            except (ValueError, AttributeError):
+                return self.send_json({"ok": False, "error": "bad json"})
+            return self.send_json(report_fix.send(_hub.HERE, _hub.REPORTS, _hub._reports_lock,
+                                                  _hub.write_atomic, rid, words))
         if path == "/api/reports" and method == "GET":
             # LIST reports for the complaints screen — no login, anyone can see.
             # Returns: [ {id, time, text, text_en, page, module, build, status, ...} ]
@@ -203,6 +219,7 @@ class SupportRoutes:
                     # A closed report keeps its file so the next person finds it.
                     out.append({
                         "id": data.get("id"),
+                        "sent": data.get("sent") or "",
                         "time": data.get("time"),
                         "text": data.get("text") or "",
                         "text_en": data.get("text_en") or "",

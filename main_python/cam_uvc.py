@@ -165,6 +165,7 @@ class DirectShowUvcBackend:
         except OSError:
             co_inited = False
 
+        enum = base_filter = ifaces = None
         try:
             enum = SystemDeviceEnum()
             names = enum.get_available_filters(DeviceCategories.VideoInputDevice)
@@ -183,6 +184,11 @@ class DirectShowUvcBackend:
         except Exception:                                    # noqa: BLE001
             yield None
         finally:
+            # A pointer let go after CoUninitialize calls into an unloaded driver
+            # DLL: access violation, the whole hub gone (2026-12-24).
+            if ifaces:
+                ifaces.clear()
+            enum = base_filter = None
             if co_inited:
                 try:
                     comtypes.CoUninitialize()

@@ -15,6 +15,7 @@ at odd places) and the fake ESP32-CAM:
     then stops a Looker for it, with no restart;
   * removing a camera lets it go.
 """
+import io
 import json
 import os
 import sys
@@ -108,6 +109,9 @@ def run(t):
         # ---- adding needs the login ------------------------------------
         code, _ = _post(base, "/api/cameras/add", {"name": "Door", "kind": "demo"})
         t.ok(code == 401, "adding a camera needs the login", code)
+        for path in ("/api/cameras/turn", "/api/cameras/mirror"):
+            code, _ = _post(base, path, {"dev": "pc:x", "deg": 90, "on": True})
+            t.ok(code == 401, path + " needs the login", code)
         F.login(base)
 
         # ---- what is refused -------------------------------------------
@@ -195,7 +199,58 @@ def run(t):
              "a turned camera is read turned, and the list says so", log.read_text()[-200:])
         t.ok(sys.modules["cam_relay"].turned(["x", "-vf", "a", "-f", "p", "-"], 90)[2] == "a,transpose=1",
              "the turn joins the filter the command already has")
+
+        # ---- a passing grey bar is painted over (user 2026-12-26) --------
+        from PIL import Image
+        relay_mod = sys.modules["cam_relay"]
+
+        def jpg(box=None):
+            img = Image.new("RGB", (640, 480), (40, 90, 160))
+            if box:
+                img.paste((128, 128, 128), box)
+            out = io.BytesIO()
+            img.save(out, "JPEG", quality=92)
+            return out.getvalue()
+
+        def blue(data, at):
+            return Image.open(io.BytesIO(data)).convert("RGB").getpixel(at)[2] > 150
+        for box, at, label in (((0, 304, 640, 312), (320, 308), "across"),
+                               ((300, 304, 640, 312), (500, 308), "part of the way across"),
+                               ((304, 0, 312, 480), (308, 240), "down, on a turned camera")):
+            mender = relay_mod.Mender()
+            first = mender.mend(jpg())
+            fixed = mender.mend(jpg(box))
+            t.ok(first == jpg() and blue(fixed, at), "a grey bar %s is painted over" % label)
+        mender = relay_mod.Mender()
+        mender.mend(jpg())
+        for _ in range(3):
+            mender.mend(jpg((100, 100, 400, 300)))
+        t.ok(not blue(mender.mend(jpg((100, 100, 400, 300))), (200, 200)),
+             "a grey thing that stays comes through after three pictures")
+        mender = relay_mod.Mender()
+        mender.mend(jpg())
+        t.ok(not blue(mender.mend(jpg((0, 0, 640, 480))), (200, 200)),
+             "a picture that is all grey is left alone")
         _post(base, "/api/cameras/turn", {"dev": demo["dev"], "deg": 0})
+
+        # ---- mirrored at the source (user 2026-12-25) --------------------
+        code, _ = _post(base, "/api/cameras/mirror", {"dev": demo["dev"], "on": True})
+        with urllib.request.urlopen(base + "/api/dev/cam.stream?dev=" + demo["dev"], timeout=20) as r:
+            r.read(2000)
+            end = time.time() + 10
+            while "-vf hflip" not in log.read_text() and time.time() < end:
+                r.read(200)
+        rows = json.loads(F.get(base + "/api/cameras")[1]).get("cameras", [])
+        t.ok(code == 200 and "-vf hflip" in log.read_text()
+             and [r["mirror"] for r in rows if r["dev"] == demo["dev"]] == [True],
+             "a mirrored camera is read flipped, and the list says so", log.read_text()[-200:])
+        turned = sys.modules["cam_relay"].turned
+        t.eq(turned(["x", "-vf", "a", "-f", "p", "-"], 90, True)[2], "a,transpose=1,hflip",
+             "turned first, then mirrored")
+        t.eq(turned(["x", "-filter_complex", "[0:v]split=2[p][f]", "-f", "p"], 0, True)[2],
+             "[0:v]hflip,split=2[p][f]", "the tiled face stream is mirrored at its one input")
+        t.eq(turned(["x", "-vf", "a"], 0, False), ["x", "-vf", "a"], "off changes nothing")
+        _post(base, "/api/cameras/mirror", {"dev": demo["dev"], "on": False})
 
         # ---- faces: marked, listed, followed, unmarked, let go ---------
         code, _ = _post(base, "/api/cameras/face", {"dev": demo["dev"], "on": True})
@@ -229,6 +284,15 @@ def run(t):
             _post(base, "/api/cameras/face", {"dev": demo["dev"], "on": False})
             once()
             t.ok(st.lookers == [], "switched off, the watcher lets it go", st.lookers)
+            # faces.json "pc:" already opens the first PC camera: switching that
+            # camera on too must not send every frame a second time.
+            st.look = {"perSecond": 20, "cameras": [{"name": "PC camera", "dev": "pc:"}]}
+            del started[:]
+            two = [{"name": "Front", "dev": "pc:Front", "first": True},
+                   {"name": "Side", "dev": "pc:Side", "first": False}]
+            L.sync(st, base, every=3600, ask=lambda _hub: two)()
+            t.ok(started == ["Side"], "the camera \"pc:\" opens is not looked at twice", started)
+            del st.lookers[:]
         finally:
             L.Looker = real
 

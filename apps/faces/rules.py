@@ -20,6 +20,7 @@ THE FOUR PROMISES, each one a check in qc/checks/check_faces_greet.py:
 """
 import json
 import os
+import random
 import re
 import sys
 import threading
@@ -100,6 +101,14 @@ def check(r):
             return "%s must be a number" % key
     if r.get("unlistedCamera", "watch") not in ROLES:
         return "unlistedCamera is entry, exit or watch"
+    front = r.get("front")
+    if front is not None:
+        if not isinstance(front, dict) or not isinstance(front.get("on"), bool):
+            return "front needs on: true or false"
+        for key, low in (("minSize", 0.0), ("centerWidth", 0.05)):
+            v = front.get(key)
+            if isinstance(v, bool) or not isinstance(v, (int, float)) or not low <= v <= 1:
+                return "front.%s must be a number from %s to 1" % (key, low)
     sets = [("wording", r.get("wording") or {})]
     for cam, c in (r.get("cameras") or {}).items():
         if not isinstance(c, dict):
@@ -130,11 +139,12 @@ def _fill(text, title, name):
                     .replace("{name}", name).split())
 
 
-def decide(event, rules, memory, now=None):
+def decide(event, rules, memory, now=None, choose=random.choice):
     """(greeting or None, why). Pure: nothing is said and nothing remembered.
 
     `memory` holds what has been greeted: {"people": {key: time}, "cameras":
     {camera: time}, "today": {key: date}}. `now` is seconds since the epoch.
+    The words may hold several greetings, one per line: `choose` picks one.
     """
     now = time.time() if now is None else now
     if not rules:
@@ -171,8 +181,10 @@ def decide(event, rules, memory, now=None):
 
     own = cam.get("wording") or {}
     text = own.get(kind) or ((rules.get("wording") or {}).get(role) or {}).get(kind) or ""
-    if not text:
+    lines = [line for line in text.splitlines() if line.strip()]
+    if not lines:
         return None, "there are no %s words for %s at camera %s" % (kind, role, camera)
+    text = choose(lines)
     title = rules.get("title") or ""
     name = event.get("who") if known else ""
     if known:
@@ -188,6 +200,10 @@ def decide(event, rules, memory, now=None):
                 "to": cam.get("to") or rules.get("to") or "",
                 "move": cam.get("move") or "", "module": cam.get("module") or "",
                 "whenBusy": rules.get("whenBusy") or "skip"}
+    if known and "{name}" in text:
+        # Whose name the words carry, so the voice helper can keep it from an
+        # online voice that must not get names.
+        greeting["person"] = ", ".join(str(x) for x in (event.get("who"), event.get("callAs")) if x)
     return greeting, "%s at camera %s (%s)" % (kind, camera, role)
 
 
@@ -205,12 +221,13 @@ class Greeter:
         self.lock = threading.Lock()
         self.memory = {"people": {}, "cameras": {}, "today": {}}
         self.recent = []
+        self.last_line = ""
         self.error = ""
         self.post = post or self._post
 
     def _post(self, greeting):
         """(state, why) from the hub's speaking queue."""
-        body = json.dumps(dict(greeting, **{"from": "the face watcher"})).encode("utf-8")
+        body = json.dumps(dict(greeting, **{"from": "the face watcher", "source": "faces"})).encode("utf-8")
         base = peers.where(self.hub, "speak") if peers else self.hub
         req = urllib.request.Request(base + "/api/speak", data=body,
                                      headers={"Content-Type": "application/json"})
@@ -227,14 +244,29 @@ class Greeter:
             return "failed", "the hub is not answering (%s)" % e
         return got.get("state") or "failed", got.get("why") or got.get("error") or ""
 
+    def _choose(self, lines, remember=True):
+        """Any of the lines, but not the one picked last time."""
+        line = random.choice([x for x in lines if x != self.last_line] or lines)
+        if remember:
+            self.last_line = line
+        return line
+
     def consider(self, event, now=None):
         """Greet this arrival if the rules say so. Returns what happened."""
         now = time.time() if now is None else now
         rules, why = load(self.rules_path)
         self.error = why
+        picked = []
         with self.lock:
-            greeting, said = decide(event, rules, self.memory, now)
+            prev_line = self.last_line
+            greeting, said = decide(
+                event, rules, self.memory, now,
+                lambda lines: picked.append(self._choose(lines, remember=False)) or picked[-1],
+            )
             if greeting:
+                if picked:
+                    # Reserve while this call is in flight so a concurrent guest picks a different line.
+                    self.last_line = picked[0]
                 key = str(event.get("id") or event.get("who") or "")
                 known = bool(event.get("known") and event.get("who"))
                 slot = ("people", key) if known else ("cameras", str(event.get("camera")))
@@ -249,12 +281,15 @@ class Greeter:
             if state == "queued":
                 if known:
                     self.memory["today"][key] = datetime.fromtimestamp(now).date().isoformat()
-            elif self.memory[slot[0]].get(slot[1]) == now:
-                # Not said (rig busy, hub down): they may be greeted next time.
-                if before is None:
-                    self.memory[slot[0]].pop(slot[1], None)
-                else:
-                    self.memory[slot[0]][slot[1]] = before
+            else:
+                if picked and self.last_line == picked[0]:
+                    self.last_line = prev_line
+                if self.memory[slot[0]].get(slot[1]) == now:
+                    # Not said (rig busy, hub down): they may be greeted next time.
+                    if before is None:
+                        self.memory[slot[0]].pop(slot[1], None)
+                    else:
+                        self.memory[slot[0]][slot[1]] = before
         return self._log(event, "said" if state == "queued" else state,
                          why or said, greeting.get("text"))
 

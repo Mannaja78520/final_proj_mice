@@ -7,6 +7,7 @@ At the limit: nearly finished = go on until done, moving = back to the queue, no
 import datetime as dt
 import json
 from pathlib import Path
+from statistics import median_high
 
 DEFAULTS = {"weights": {"new": 1, "out": 5, "reread": 0.1},
             "start": {"simple": 500_000, "normal": 1_500_000, "hard": 3_000_000, "architect": 4_000_000},
@@ -71,6 +72,25 @@ def total(rows, s, task, since="", live=None):
                (("new", 0), ("reread", 0), ("out", 0)))
     out.update(units=sum(units(g, s) for g in known), rounds=len(got), unknown=len(got) - len(known))
     return out
+
+
+def round_tokens(rows, agent, tier, min_samples=3):
+    """P75 of typical rounds from distinct tasks for this AI and tier, or None with too few tasks.
+
+    Each task contributes its upper median round. Quota calibration and this estimate both use raw totals.
+    """
+    by_task = {}
+    for row in rows:
+        task = row.get("task")
+        if not task or row.get("agent") != agent or row.get("tier") != tier:
+            continue
+        tokens = sum(split(row.get("usage")) or ())
+        if tokens > 0:
+            by_task.setdefault(task, []).append(tokens)
+    if len(by_task) < min_samples:
+        return None
+    past = sorted(median_high(rounds) for rounds in by_task.values())
+    return past[min(len(past) - 1, int(0.75 * len(past)))]
 
 
 def finished(states):

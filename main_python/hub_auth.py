@@ -51,6 +51,8 @@ import hub_recovery
 # deleted, firmware is replaced, a port is taken. Anything not here is readable
 # without logging in.
 GATED = {
+    # A voice made from a sound file of a real person: signed-in people only, looking included.
+    "/api/voice/import", "/api/voice/import/preview", "/api/voice/google",
     # the robot moves
     "/api/usb/cmd", "/api/robot/cmd", "/api/dev/cmd",
     # firmware is replaced — not undoable, and the board may be in someone's hand
@@ -123,6 +125,8 @@ GATED_POST = {
     # importing a table from CSV / Excel, and undoing it (hub_api_tables.py)
     "/api/tables/preview", "/api/tables/apply", "/api/tables/undo",
     "/api/resources",
+    # A problem report sent to an AI (hub_api_support.py): signed in only.
+    "/api/report/fix",
     # The Hub's starting language and the apps locked to one language (2026-12-13): anyone may
     # read them (every page asks), only a logged-in person may change them for the whole PC.
     "/api/lang/settings",
@@ -132,6 +136,7 @@ GATED_POST = {
     # carry a password, and what the face watcher reads is a privacy choice
     "/api/cameras/add", "/api/cameras/remove", "/api/cameras/face",
     "/api/cameras/virtual", "/api/cameras/live", "/api/cameras/use-old",
+    "/api/cameras/push", "/api/cameras/turn", "/api/cameras/mirror",
     "/api/settings",      # GET reads the shared settings, POST writes them
     "/api/play",          # GET reports the show, POST starts it
     "/api/play/home",     # epoch-fenced selected-robot HOME
@@ -149,6 +154,10 @@ GATED_POST = {
     "/api/faces/rules",
     # Where guests' face photos are copied to (Sheet/Drive backup): admin only.
     "/api/faces/backup",
+    # Whether the face app may keep pictures from a camera: privacy, admin only.
+    "/api/faces/keep",
+    # Where the sighting log (and its pictures) is copied to: admin only.
+    "/api/faces/log-store",
     "/api/flash",         # GET reports progress, POST starts a reflash
     # Voice endpoints: asked 2026-09-14 to require login first before doing anything
     "/api/voice/start",

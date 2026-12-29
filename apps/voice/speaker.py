@@ -3,6 +3,7 @@
 Brain inherits Speaker. Uses from Brain: cfg, service(), chain(), run_job(), faqs(), _resources,
 _tts_lock, and the scenario/voice helpers defined here.
 """
+import contextlib
 import hashlib
 import itertools
 import json
@@ -18,8 +19,11 @@ import unicodedata
 from pathlib import Path
 
 import providers
+import google_voice
 import registry
 import friend_api
+import spoken_form
+import voice_import
 from langs import DEF_PARTICLES, DEF_PRONOUNS, detect_lang, scripts_in
 from user_voice import UserVoice, PERSON as USER_PERSON
 
@@ -31,6 +35,7 @@ import itertools                                      # noqa: E402
 NO_WINDOW = getattr(subprocess, "CREATE_NO_WINDOW", 0) if os.name == "nt" else 0
 _tmp_seq = itertools.count()                        # one temp name per writer
 _VOICE_DOWN = {}      # Edge voice -> when a stand-in last had to speak for it
+_as_google = threading.local()   # .on: writing words for Google's voice
 _STAND_IN = threading.local()   # .spoke: this thread's last line was a stand-in's
 # A stand-in's line is not cached as the chosen voice, but kept here briefly:
 # /say right after /ask's pre-speak made it twice without this (2026-12-01).
@@ -40,7 +45,7 @@ RATE_RE = re.compile(r"^[+-]\d{1,3}%$")
 PITCH_RE = re.compile(r"^[+-]\d{1,3}Hz$")
 
 
-def one_particle(text, keep, particles=None, ask_words=None):
+def one_particle(text, keep, particles=None, ask_words=None, tell_words=None):
     """One voice, one polite particle.
 
     The robot is one character, and the saved answers all end in ครับ. The
@@ -67,7 +72,11 @@ def one_particle(text, keep, particles=None, ask_words=None):
     if keep == "ค่ะ" and ask_words:
         # A woman says คะ after นะ / ไหม / อะไร, not ค่ะ (PC test 2026-11-04 found
         # "นะค่ะ", "ไหมค่ะ"). The words are DATA: answer.askWords in voice.json.
-        out = re.sub("(%s)ค่ะ" % "|".join(re.escape(w) for w in ask_words), r"\1คะ", out)
+        # answer.tellWords end like one of them but are statements (ชนะค่ะ, ไม่มีอะไรค่ะ);
+        # each starts further left, so the search meets it first.
+        tell = tuple(tell_words or ())
+        out = re.sub("(%s)ค่ะ" % "|".join(re.escape(w) for w in tell + tuple(ask_words)),
+                     lambda m: m.group(0) if m.group(1) in tell else m.group(1) + "คะ", out)
     return out
 
 
@@ -170,8 +179,9 @@ class Speaker:
         # whole sentence, so the choice is a voice, not a language.
         # The scenario's own voice first, then the one-voice-for-everything,
         # then the per-language map.
-        one = (self.active_scenario().get("voice")
-               or str(tcfg.get("oneVoice") or "").strip())
+        # A saved voice that is gone (deleted, or switched off) is not chosen.
+        gone = lambda n: n.startswith("person:") and not self.person(n)
+        one = self.chosen_voice()
         if one:
             return one, one
         # Nobody chose one, but this line is in two languages at once. A voice
@@ -193,7 +203,17 @@ class Speaker:
             return None, ("no voice named for language %r - add one under "
                           "tts in config/voice.json" % (lang or "?"))
         name = str(voices[lang]).strip()
+        if gone(name):
+            name = voice_import.BACKUP["female"] if lang == "th" else ""
         return (name or "<windows default %s>" % lang), name
+
+    def chosen_voice(self):
+        """The one voice picked for every language and still there, or ""."""
+        for name in (self.active_scenario().get("voice"), (self.cfg.get("tts") or {}).get("oneVoice")):
+            name = str(name or "").strip()
+            if name and (not name.startswith("person:") or self.person(name)):
+                return name
+        return ""
 
     def split_voice(self, lang, first):
         """(ok, voice) for an answer said in two parts that starts with `first`.
@@ -205,7 +225,7 @@ class Speaker:
         two languages, the whole does too: ok, and that voice, which the rest
         must be said in; else the rest could still change it: not ok."""
         tcfg = self.cfg.get("tts") or {}
-        if self.active_scenario().get("voice") or str(tcfg.get("oneVoice") or "").strip():
+        if self.chosen_voice():
             return True, ""
         own, _name = self.resolve_voice(lang)
         mixed = self.mixed_voice((lang or "").strip() or self.main_language())
@@ -332,12 +352,24 @@ class Speaker:
                 if l in out:
                     out[l].append({"name": "person:" + pid, "says": p.get("says") or pid,
                                    "gender": {"female": "Female", "male": "Male"}.get(p.get("gender"), ""),
-                                   "locale": l, "own": True, "note": p.get("note") or ""})
+                                   "locale": l, "own": True, "note": p.get("note") or "",
+                                   "engine": p.get("engine") or ""})
         for v in self._edge_voices():
             loc = str(v.get("Locale") or "")
             for l in langs:
                 if loc.split("-")[0].lower() == l.lower():
                     out[l].append(self._voice_row(v))
+        # Voices of another country that also speak a language, as listed in
+        # the edge speak job's `alsoSpeaks` (only ones heard to speak it).
+        also = ((self.service("edge").get("jobs") or {}).get("speak") or {}).get("alsoSpeaks") or {}
+        by_name = {str(v.get("ShortName") or ""): v for v in self._edge_voices()}
+        for l, names in also.items():
+            have = {r["name"] for r in out.get(l, ())}
+            # Listed under the language's own locale ("th-TH"): the page's quick
+            # tiles show only the chosen voice's country.
+            loc = next((r["locale"] for r in out.get(l, ()) if "-" in r["locale"]), l)
+            out.get(l, []).extend(dict(self._voice_row(by_name[n]), also=True, locale=loc)
+                                  for n in names if n in by_name and n not in have)
         return out
 
     def tts_status(self):
@@ -413,7 +445,8 @@ class Speaker:
             return None        # an empty sound kept by an older helper: build again
         return got
 
-    def say(self, text, lang="", voice="", rate=None, pitch=None, prebuild=False, style=None):
+    def say(self, text, lang="", voice="", rate=None, pitch=None, prebuild=False, style=None,
+            keep=False):
         """Text -> sound bytes, or (None, why-not) in plain words.
 
         rate / pitch given (the page's "Try it", A42-1) win over the store,
@@ -421,7 +454,8 @@ class Speaker:
         chain (A45-1); each service's sound is cached under its own name, so
         a backup's line is never played as if the chosen voice said it.
         `prebuild` = the start-up sweep of saved answers, which skips services
-        with a small daily allowance.
+        with a small daily allowance. `keep` = a line made ahead with Google
+        (google_voice.py): made only by Google and never tidied away.
         """
         tcfg = self.cfg.get("tts", {})
         if not tcfg.get("enabled"):
@@ -429,6 +463,9 @@ class Speaker:
         text = EMOJI_RE.sub("", text or "").strip()
         if not text:
             return None, "there was nothing to speak"
+        # This character's own word list first (Voice page), then the shipped one.
+        text = spoken_form.spoken(text, lang or main_lang(text), self.cfg.get("say") or {})
+        text = spoken_form.spoken(text, lang or main_lang(text))
         if voice:
             ident, named = voice, voice
         else:
@@ -449,11 +486,26 @@ class Speaker:
         skey, sty = self.style_choice(style)
         if not prebuild:                    # a sweep or pre-speak never changes what the page shows
             self._style_done = {"style": skey, "how": "", "by": ""}
-        order = self.speak_order(skey, who)
+        prebuild = prebuild or keep
+        order = [google_voice.PROVIDER] if keep else self.speak_order(skey, who)
+        # Google chosen: a manner's preferred voice never takes its lines. Only
+        # a saved voice asked for by name (its "listen") still speaks itself.
+        if google_voice.chosen(self) and not (voice and who):
+            order = [google_voice.PROVIDER]
+        # One talk, one voice: with Google chosen (also behind a saved voice's
+        # own service) nothing further down the list stands in.
+        if order[:1] == [google_voice.PROVIDER] or google_voice.chosen(self):
+            order = order[:1]
+            if not keep and order == [google_voice.PROVIDER]:
+                got = self._google_ready(text, sty)
+                if got:
+                    return got, None
+
+        asked = []                                  # OmniVoice wanted for this line
 
         def one(pid, prov):
             kind = prov.get("kind")
-            if prebuild and prov.get("prebuild") is False:
+            if prebuild and not keep and prov.get("prebuild") is False:
                 return None, "not used to pre-speak saved answers"
             sjob = (prov.get("jobs") or {}).get("speak") or {}
             can = sjob.get("styles") or "none"
@@ -481,26 +533,70 @@ class Speaker:
                                     lambda: providers.azure_speak(
                                         prov, self.key_for(pid), prov["jobs"]["speak"], text,
                                         lang, named, timeout=10, rate=r, pitch=p))
+            if kind == "omni":
+                if not who or who.get("engine") != "omni":
+                    return None, "it speaks only its own saved voice"
+                tempo = self.tempo_of(rate)
+                steps = tcfg.get("omniSteps") or (sjob.get("tune") or {}).get("steps")
+                ident_o = "%s:%s|steps=%s|tempo=%.2f%s" % (pid, who["id"], steps, tempo,
+                                                           self.clip_stamp(sjob.get("start") or {}))
+                path = self._cache_path(ident_o, text, rate="", pitch="")
+                # A line made before plays at once, with the helper still closed.
+                if not (self._cached(path, ident_o) or _recent(path)):
+                    if not prebuild:
+                        self.helpers_state()["off"] = False
+                    elif self.helpers_state()["off"]:
+                        return None, "it was unloaded"
+                    asked.append(pid)
+                    if not self.feeling_ready(pid, prov):
+                        return None, getattr(self, "_feeling_why", {}).get(pid) or "it is starting"
+                return self._spoken(ident_o, text, "", "",
+                                    lambda: providers.omni_speak(
+                                        prov, "", sjob, text, lang, "",
+                                        timeout=float(sjob.get("timeoutSeconds") or 20),
+                                        tempo=tempo, steps=steps))
             if kind == "feeling":
+                # An OmniVoice voice has no speaker numbers: its `fallback`
+                # voice of this service stands in.
+                mine = who
+                if who and who.get("engine") == "omni":
+                    mine = self.person("person:%s" % who.get("fallback"))
+                    if not mine:
+                        return None, "it has no stand-in for that voice"
+                if any(self._helper_alive(p) for p in asked):     # live lines too:
+                    return None, "the chosen voice holds the card"   # two models do not fit
+                if prebuild and self.helpers_state()["off"]:     # nor a stand-in's model
+                    return None, "it was unloaded"
                 if not self.feeling_ready(pid, prov):
                     return None, getattr(self, "_feeling_why", {}).get(pid) or "it is starting"
                 feel = (sty.get("emotion") if skey else "") or "neutral"
                 # New clarity settings = new sound: never replay a clip cut by the old ones (A45-26).
                 tune = ("|tune=" + json.dumps(sjob["tune"], sort_keys=True)) if sjob.get("tune") else ""
                 tempo = self.tempo_of(rate)
-                tune += ("|person=%s" % who["id"]) if who else ""
+                tune += ("|person=%s" % mine["id"]) if mine else ""
                 tune += ("|tempo=%.2f" % tempo) if abs(tempo - 1) >= 0.01 else ""
                 return self._spoken("%s:%s%s%s" % (pid, feel, tag, tune), text, "", "",
                                     lambda: providers.feeling_speak(
                                         prov, "", sjob, text, lang, "",
                                         timeout=float(sjob.get("timeoutSeconds") or 20), emotion=feel,
-                                        person=who, tempo=tempo))
+                                        person=mine, tempo=tempo))
             wire = providers.WIRES.get(kind, {}).get("speak")
             if not wire:
                 return None, "it cannot speak"
             job = prov["jobs"]["speak"]
             # Its own voices, not Microsoft's names; speed and pitch do not apply.
             told = sty.get("instruct", "") if how == "instruct" else ""
+            if kind == "gemini":
+                job, sent, told, ident_g = google_voice.request(self.cfg, job, text, told)
+
+                def ask():
+                    return wire(prov, self.key_for(pid), job, sent, lang or main_lang(text), "",
+                                timeout=20, **({"style": told} if told else {}))
+                if keep:
+                    return self._google_keep(ident_g, sent, ask)
+                if not google_voice.settings(self.cfg)["live"]:
+                    return None, google_voice.LIVE_OFF
+                return self._spoken(ident_g, sent, "", "", ask)
             return self._spoken("%s:%s:%s%s" % (pid, job.get("model"), job.get("voice"), tag),
                                 text, "", "",
                                 lambda: wire(prov, self.key_for(pid), job, text,
@@ -521,6 +617,32 @@ class Speaker:
                 self._heard = {"natural": False, "why": "this PC's own voice is chosen"}
         return got, why
 
+    def _cache_folder(self):
+        return getattr(self, "cache_dir", self._m().CODE / "apps" / "voice" / "tts_cache")
+
+    def _google_ready(self, text, sty):
+        """A line already made ahead: it plays with no key, no net, no wait."""
+        prov = self.service(google_voice.PROVIDER)
+        job = (prov.get("jobs") or {}).get("speak") or {}
+        told = sty.get("instruct", "") if job.get("styles") == "instruct" else ""
+        _job, sent, _style, ident = google_voice.request(self.cfg, job, text, told)
+        return self._cached(google_voice.kept_path(self._cache_folder(), ident, sent), ident)
+
+    def _google_keep(self, ident, text, ask):
+        path = google_voice.kept_path(self._cache_folder(), ident, text)
+        got = self._cached(path, ident)
+        self._made.asked = not got
+        if got:
+            return got, None
+        data, why = ask()
+        if not data or providers.silent(data):
+            return None, why or "it gave back an empty sound"
+        path.parent.mkdir(parents=True, exist_ok=True)
+        tmp = path.with_suffix(".part%d" % next(_tmp_seq))
+        tmp.write_bytes(data)
+        os.replace(tmp, path)
+        return data, None
+
     def pre_speak(self, text, lang="", clip=None, voice=""):
         """Start making the sound of an answer the moment it exists.
 
@@ -534,6 +656,8 @@ class Speaker:
         tcfg = self.cfg.get("tts") or {}
         if clip or not (text or "").strip() or not tcfg.get("enabled") or not tcfg.get("preSpeak"):
             return False
+
+        self.helpers_state()["off"] = False     # a real answer: it may start again
 
         def run():
             try:
@@ -576,8 +700,11 @@ class Speaker:
             self._people = got
         mine = self.user_voice_folder()
         extra = UserVoice(self._m().CODE / "config" / "voice_clips.json").person(mine)
+        added = voice_import.people(mine)            # voices added from a file on the Voice page
         if extra:                                    # the user's own recorded voice, if switched on
-            return dict(got[1], people=dict(got[1].get("people") or {}, **{USER_PERSON: extra}))
+            added[USER_PERSON] = extra
+        if added:
+            return dict(got[1], people=dict(got[1].get("people") or {}, **added))
         return got[1]
 
     def user_voice_folder(self):
@@ -608,13 +735,16 @@ class Speaker:
 
     def style_extra(self, key):
         """A key a character's snapshot may predate (`featured`, `speeds`,
-        A45-29): the character's own voice_styles, else the shipped one."""
+        A45-29): the character's own voice_styles, else the shipped one.
+        `speeds` adds up: a speed shipped later must show on an old snapshot
+        too, and the character's own entry of the same name still wins."""
         got = self.styles().get(key)
-        if got is None:
+        if got is None or key == "speeds":
             try:
-                got = (registry.load(self._m().CODE / "config" / "voice_styles.json") or {}).get(key)
+                shipped = (registry.load(self._m().CODE / "config" / "voice_styles.json") or {}).get(key)
             except (OSError, ValueError):
-                got = None
+                shipped = None
+            got = {**(shipped or {}), **(got or {})} if key == "speeds" else shipped
         return got
 
     def style_choice(self, style=None):
@@ -626,17 +756,35 @@ class Speaker:
         key = style or ""
         key = str(key or "").strip()
         entry = (self.styles().get("styles") or {}).get(key)
-        return (key, entry) if entry else ("", {})
+        if not entry:
+            return "", {}
+        # A character's snapshot may predate the manner's `answer` (found
+        # 2026-12-25: the playful wording never reached this PC). An "answer": {}
+        # of its own still switches it off; one with only some keys gets the rest.
+        own = entry.get("answer")
+        if own != {}:
+            try:
+                shipped = registry.load(self._m().CODE / "config" / "voice_styles.json") or {}
+            except (OSError, ValueError):
+                shipped = {}
+            got = ((shipped.get("styles") or {}).get(key) or {}).get("answer")
+            if got:
+                newer = {k: v for k, v in got.items() if k in ("lines", "pronounByGender")}
+                entry = dict(entry, answer=dict(newer, **own) if own else got)
+        return key, entry
 
     def speak_order(self, skey, who=None):
         """The speak chain, with a manner's preferred services first (voice_styles
         `prefer`) - the chosen order stays as the backup, so a line is never
         left unsaid when the feeling voice is off or still starting. A saved
         voice (`who`) puts the feeling services first."""
-        chain = self.chain("speak")
         known = self.services().get("providers") or {}
+        # OmniVoice speaks only its own saved voice, so it is never a shared
+        # speaker: saved as one it would leave every other voice silent.
+        chain = [p for p in self.chain("speak") if (known.get(p) or {}).get("kind") != "omni"]
         if who:
-            first = [p for p, v in known.items() if v.get("kind") == "feeling"
+            kinds = ("omni", "feeling") if who.get("engine") == "omni" else ("feeling",)
+            first = [p for k in kinds for p, v in known.items() if v.get("kind") == k
                      and "speak" in (v.get("jobs") or {}) and p not in chain]
             return first + chain
         if not skey:
@@ -649,43 +797,158 @@ class Speaker:
                  if p in known and "speak" in (known[p].get("jobs") or {}) and p not in chain]
         return first + chain
 
+    def helpers_state(self):
+        """Shared with every copy of this brain (the saved-answer sweep works on
+        one): the start lock, what was started, and whether Unload closed it."""
+        state = self.__dict__.get("_helpers")
+        if state is None:
+            state = self.__dict__.setdefault("_helpers", {
+                "lock": threading.Lock(), "off": False, "up": {},
+                "proc": {}, "why": {}, "at": {}})
+        return state
+
+    def _helper_alive(self, pid):
+        """Loading or up: one we started still runs, or one found up from before."""
+        state = self.helpers_state()
+        proc = state["proc"].get(pid)
+        return proc.poll() is None if proc is not None else pid in state["up"]
+
+    def helper_held(self):
+        """True while an OmniVoice helper may hold graphics memory (idle unload)."""
+        return bool(self.helpers_state()["up"])
+
     def feeling_ready(self, pid, prov):
         """Is the feeling server up? If not and it is installed, start it in the
         background and say so; this line goes to the next service meanwhile.
         Never blocks a visitor on a 20 s model load."""
+        with self.helpers_state()["lock"]:     # two lines at once start one helper
+            up = self._helper_ready(pid, prov)
+            proc = self._feeling_proc.get(pid)
+            if prov.get("kind") == "omni":
+                held = self.helpers_state()["up"]
+                if up or (proc is not None and proc.poll() is None):
+                    held[pid] = (prov.get("base") or "").rstrip("/")
+                else:
+                    held.pop(pid, None)
+            return up
+
+    def _helper_ready(self, pid, prov):
         if not hasattr(self, "_feeling_why"):
-            self._feeling_why, self._feeling_proc = {}, {}
+            # One record for every copy: the watcher works on a copy of the brain.
+            state = self.helpers_state()
+            self._feeling_why, self._feeling_proc, self._feeling_at = state["why"], state["proc"], state["at"]
         job = (prov.get("jobs") or {}).get("speak") or {}
         base = (prov.get("base") or "").rstrip("/")
         try:
             with urllib.request.urlopen(base + "/health", timeout=0.5) as r:
-                if json.loads(r.read()).get("ok"):
-                    return True
+                said = json.loads(r.read())
         except Exception:                           # noqa: BLE001
-            pass
+            said = {}
         st = job.get("start") or {}
+        if said.get("ok"):
+            # A helper left over from before an update still answers: it is
+            # asked to close, and the next line starts the new one.
+            stamp = self.helper_stamp(st)
+            if not (said.get("code") and stamp and said["code"] != stamp and self.helper_python(st)):
+                return True
+            self.quit_helper(base)
+            self._feeling_proc.pop(pid, None)
+            self._feeling_why[pid] = "an older one is closing"
+            return False
         proc = self._feeling_proc.get(pid)
         if proc is not None and proc.poll() is None:
             self._feeling_why[pid] = "it is still starting"
             return False
-        pys = st.get("python") or []
-        py = next((self._m().CODE / x for x in (pys if isinstance(pys, list) else [pys]) if (self._m().CODE / x).exists()), None)
+        # A helper that stopped (card full, broken install) is not started
+        # again for every line a visitor hears.
+        if proc is not None and time.time() - self._feeling_at.get(pid, 0) < 300:
+            self._feeling_why[pid] = "it stopped while starting - see .local/%s/server.log" % self.helper_folder(st)
+            return False
+        py = self.helper_python(st)
         if not py or not st.get("script"):
-            self._feeling_why[pid] = "it is not installed (python apps/voice/tts_spark/setup.py)"
+            self._feeling_why[pid] = "it is not installed (see %s)" % Path(str(st.get("script") or "")).parent.as_posix()
             return False
         env = dict(os.environ, **{k: str(self._m().CODE / v) for k, v in (st.get("env") or {}).items()})
-        logs = self._m().CODE / ".local" / "tts_spark"
+        logs = self._m().CODE / ".local" / self.helper_folder(st)
         logs.mkdir(parents=True, exist_ok=True)
         with open(logs / "server.log", "ab") as log:
             self._feeling_proc[pid] = self._m().subprocess.Popen(
                 [str(py), "-u", str(self._m().CODE / st["script"])] + [str(a) for a in st.get("args") or []],
                 cwd=str(self._m().CODE), env=env, stdout=log, stderr=self._m().subprocess.STDOUT, creationflags=NO_WINDOW)
+        self._feeling_at[pid] = time.time()
         self._feeling_why[pid] = "it was asleep and is starting now"
         return False
 
+    def helper_python(self, start):
+        """The helper's own Python on this PC, or None (= not installed)."""
+        pys = start.get("python") or []
+        return next((self._m().CODE / x for x in (pys if isinstance(pys, list) else [pys])
+                     if (self._m().CODE / x).exists()), None)
+
+    def helper_stamp(self, start):
+        """The code a new helper would run ("" = unknown), as its /health says it."""
+        try:
+            return hashlib.sha1((self._m().CODE / start["script"]).read_bytes()).hexdigest()[:12]
+        except (OSError, KeyError):
+            return ""
+
+    @staticmethod
+    def quit_helper(base):
+        try:
+            urllib.request.urlopen(urllib.request.Request(base + "/quit", data=b"{}", method="POST"),
+                                   timeout=2).close()
+            return True
+        except Exception:                           # noqa: BLE001
+            return False                            # already gone, or still loading
+
+    def quit_helpers(self):
+        """Unload: the OmniVoice helper gives its graphics memory back too (only
+        where it is installed, so it can be started again). It then stays closed
+        until a line is really asked for: the saved-answer watcher must not
+        start it again."""
+        state = self.helpers_state()
+        with state["lock"]:
+            state["off"] = True
+            for pid in (self.services().get("providers") or {}):
+                prov = self.service(pid)
+                start = ((prov.get("jobs") or {}).get("speak") or {}).get("start") or {}
+                if prov.get("kind") == "omni" and self.helper_python(start):
+                    proc = state["proc"].pop(pid, None)
+                    if not self.quit_helper((prov.get("base") or "").rstrip("/")) \
+                            and proc is not None and proc.poll() is None:
+                        proc.terminate()        # still loading: it cannot be asked yet
+                state["up"].pop(pid, None)
+
+    @staticmethod
+    def helper_folder(start):
+        """.local folder of a helper, from its script's folder (apps/voice/tts_omni)."""
+        return Path(str(start.get("script") or "tts_spark")).parent.name or "tts_spark"
+
+    def clip_stamp(self, start):
+        """Which reference clip the helper copies, for the cache name: a new
+        clip is a new voice, so an old line is never played in the old one.
+        Raise `say` when the helper's text fixes change how a line sounds."""
+        try:
+            s = (self._m().CODE / ".local" / self.helper_folder(start) / "reference.wav").stat()
+        except OSError:
+            return ""
+        return "|clip=%d-%d|say=2" % (s.st_size, s.st_mtime_ns)
+
     def feeling_up(self):
         """Are the manner's preferred feeling services up? Starts them if not
-        (so the model loads at boot, not at the first visitor)."""
+        (so the model loads at boot, not at the first visitor). With an
+        OmniVoice voice chosen only that helper is started: two models do not
+        fit a busy card, and the stand-in starts when it is first needed."""
+        try:
+            who = self.person(self.resolve_voice("")[1])
+        except Exception:                               # noqa: BLE001
+            who = None
+        if who and who.get("engine") == "omni":
+            if self.helpers_state()["off"]:          # Unload closed it on purpose
+                return False
+            return any(self.feeling_ready(pid, self.service(pid))
+                       for pid in self.speak_order("", who)
+                       if self.service(pid).get("kind") == "omni")
         skey, _ = self.style_choice()
         if not skey:
             return False
@@ -706,13 +969,27 @@ class Speaker:
         # A45-29 (user 2026-10-22: *เสียงไทยชายหญิงมีลงท้ายต่างกัน ครับ/ค่ะ*): the
         # voice's gender sets the ending and self-word; a manner's own wins.
         g = self.gender_words("th")
+        by = own.get("pronounByGender")
+        mine = by.get(self.voice_gender("th")) if by else None
         return (own.get("particle") or g.get("particle") or a.get("politeParticle") or "ครับ",
-                own.get("pronoun") or g.get("pronoun") or a.get("politePronoun") or "ผม",
+                own.get("pronoun") or mine or g.get("pronoun") or a.get("politePronoun") or "ผม",
                 ((own.get("wording") or {}).get(lang) or "").strip())
+
+    @contextlib.contextmanager
+    def as_google(self):
+        """Words written here are for Google's voice, chosen or not yet."""
+        _as_google.on = True
+        try:
+            yield
+        finally:
+            _as_google.on = False
 
     def voice_gender(self, lang):
         """"female" / "male" / "" - the gender of the voice that speaks `lang`:
-        a saved voice says it, an Edge voice from Microsoft's own list."""
+        a saved voice says it, an Edge voice from Microsoft's own list, a
+        Google voice what was picked for it."""
+        if getattr(_as_google, "on", False) or google_voice.chosen(self):
+            return google_voice.settings(self.cfg)["gender"]
         try:
             ident, named = self.resolve_voice(lang)
         except Exception:                               # noqa: BLE001
@@ -735,9 +1012,10 @@ class Speaker:
             return {}
         return agree.get(self.voice_gender(lang) if gender is None else gender) or {}
 
-    def agree_text(self, text, lang, voice=""):
-        """The page's Try (`agree`): a sample said with the ending and self-word
-        of THAT voice's gender, so a man's voice never tries ค่ะ."""
+    def agree_text(self, text, lang, voice="", style=None, person=""):
+        """The page's Try and the camera greeting (`agree`): a line said with the
+        ending and self-word of THAT voice's gender, so a man's voice never tries
+        ค่ะ. `person` = the names in the line, never changed (จ้า is a nickname too)."""
         if lang != "th":
             return text
         g = ""
@@ -747,11 +1025,37 @@ class Speaker:
         elif voice:
             g = next((str(v.get("Gender") or "").lower() for v in self._edge_voices()
                       if v.get("ShortName") == voice), "")
-        w = self.gender_words("th", g if voice else None)
+        g = g if voice else self.voice_gender("th")
+        w = self.gender_words("th", g)
         if not w:
             return text
-        text = one_particle(text, w.get("particle") or "", self.particles(), self.ask_words())
-        return one_pronoun(text, w.get("pronoun") or "", self.pronouns())
+        # the manner's own self-word (น้อง MICE says หนู), as a real answer would
+        by = (self.style_choice(style)[1].get("answer") or {}).get("pronounByGender") or {}
+        w = dict(w, pronoun=by.get(g) or w.get("pronoun"))
+
+        def fix(part):
+            part = one_particle(part, w.get("particle") or "", self.particles(),
+                                self.ask_words(), self.tell_words())
+            return one_pronoun(part, w.get("pronoun") or "", self.pronouns())
+        names = "|".join(re.escape(n) for n in str(person).split(", ") if n)
+        if not names:
+            return fix(text)
+        parts = re.split("(%s)" % names, text)
+        out = []
+        keep, asks, tells = w.get("particle") or "", self.ask_words(), self.tell_words()
+        for i, p in enumerate(parts):
+            if i % 2:
+                out.append(p)
+                continue
+            q = fix(p)
+            # If a guest name splits right before ครับ (e.g. name "ไหม" inside "ใช่ไหมครับ"),
+            # still check the question word just before the particle.
+            if i and keep == "ค่ะ" and q.startswith("ค่ะ"):
+                before = "".join(out[-2:])
+                if any(before.endswith(aw) for aw in asks) and not any(before.endswith(tw) for tw in tells):
+                    q = "คะ" + q[len("ค่ะ"):]
+            out.append(q)
+        return "".join(out)
 
     def manner_saved(self, text, lang):
         """A saved Thai answer in the manner's own ending and self-word, ONLY
@@ -761,7 +1065,7 @@ class Speaker:
         if lang != "th" or not ((sty.get("answer") or {}).get("saved") or self.gender_words("th")):
             return text
         keep, me, _w = self.manner_answer("th")
-        text = one_particle(text, keep, self.particles(), self.ask_words())
+        text = one_particle(text, keep, self.particles(), self.ask_words(), self.tell_words())
         return one_pronoun(text, me, self.pronouns())
 
     def style_steps(self, rate, pitch, sty):
@@ -903,7 +1207,10 @@ class Speaker:
         alt_after = float(job.get("fallbackAfterSeconds") or 0)
         down_for = float(job.get("voiceDownSeconds") or 0)
         alts = (self.cfg.get("tts") or {}).get("fallbackVoices") or {}
-        alt = next((v for v in alts.get(voice.split("-")[0], ()) if v != voice and v not in _tried), None)
+        # A many-language voice is backed up in the LINE's language: an English
+        # stand-in says nothing for a Thai line read by en-US-Ava.
+        said = (main_lang(clean) if "Multilingual" in voice else "") or voice.split("-")[0]
+        alt = next((v for v in alts.get(said, ()) if v != voice and v not in _tried), None)
         down = bool(alt and down_for and time.time() - _VOICE_DOWN.get(voice, -1e18) < down_for)
         # (start after s, voice): the chosen voice and one spare of it, then the stand-in.
         if not alt or not alt_after:
@@ -962,7 +1269,7 @@ class Speaker:
         # the same text and edge-tts 7.3.1). A line in another voice of the same
         # language beats silence; the list is data (config/voice.json tts.fallbackVoices).
         tried = tuple(_tried) + (voice,)
-        for alt in alts.get(voice.split("-")[0], ()):
+        for alt in alts.get(said, ()):
             if alt not in tried:
                 got2, why2 = self._edge_speak(alt, text, rate, pitch, tried)
                 if got2:

@@ -1,0 +1,51 @@
+# Install MICE for real on a throw-away Windows PC of GitHub, check it, remove it, look for leftovers.
+# ONLY when somebody asks (user 2026-12-03): start it by hand (Actions, Install test, Run workflow), or put the label
+# "install-test" (quick) or "install-test-full" (AI models and friend apps too, hours) on a PR. A push never starts it.
+# To run it again on the same PR, take the label off and put it back.
+name: Install test
+on:
+  workflow_dispatch:
+    inputs:
+      level:
+        description: "quick: the program only. full: AI models and friend apps too"
+        type: choice
+        options: [quick, full]
+        default: quick
+  pull_request:
+    types: [labeled]
+permissions:
+  contents: read
+concurrency:
+  group: install-test-${{ github.ref }}-${{ github.event.label.name || inputs.level }}
+jobs:
+  windows:
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      ((github.event.label.name == 'install-test' || github.event.label.name == 'install-test-full') &&
+      github.event.pull_request.head.repo.full_name == github.repository)
+    runs-on: windows-latest
+    timeout-minutes: 350
+    env:
+      PYTHONUTF8: "1"
+      INSTALL_LEVEL: ${{ inputs.level || (github.event.label.name == 'install-test-full' && 'full') || 'quick' }}
+      INSTALL_REF: ${{ github.head_ref || github.ref_name }}
+      INSTALL_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          ref: ${{ env.INSTALL_SHA }}          # the same commit the installer is taken from, not GitHub's trial merge
+      # GitHub's PC is nearly full (7.9 GB left after a full install, 2026-12-24); the Android tools on it are not used here
+      - if: env.INSTALL_LEVEL == 'full'
+        shell: cmd
+        run: |
+          for %%d in ("C:\Android" "C:\Program Files (x86)\Android" "C:\Program Files\Android") do if exist %%d rmdir /s /q %%d
+          fsutil volume diskfree C:
+          exit /b 0
+      - run: python tools/deploy_vm/on_github.py
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: install-test-${{ env.INSTALL_LEVEL }}
+          path: C:\qc
+          retention-days: 30

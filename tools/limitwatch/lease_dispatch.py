@@ -21,16 +21,20 @@ from pathlib import Path
 TOOLS_DIR = Path(__file__).resolve().parent.parent
 if str(TOOLS_DIR) not in sys.path:
     sys.path.insert(0, str(TOOLS_DIR))
+import escalate  # noqa: E402
 import handoff_lease as L  # noqa: E402
 import plan_gate  # noqa: E402
 from . import one_shot, owner_proof, share  # noqa: E402
+from . import token_budget as TB  # noqa: E402
+from .calibration import QuotaCalibrator  # noqa: E402
 from .completion import CompletionTracker  # noqa: E402
-from .direct_gate import PASS_ENV, pass_for  # noqa: E402
+from .direct_gate import PASS_ENV, heavy_busy, one_at_a_time, pass_for  # noqa: E402
 from .failover import FailoverPolicy  # noqa: E402
 from .jobs import NO_WINDOW, pid_alive, session_running  # noqa: E402
+from .late_challenge import LateChallenge  # noqa: E402
 from .pinger import _resolve_exe  # noqa: E402
 from .roles import Roles  # noqa: E402
-from .worktrees import ensure_worktree, is_git_repo, is_protected_branch, main_worktree  # noqa: E402
+from .worktrees import branch_known, ensure_worktree, is_git_repo, is_protected_branch, main_worktree  # noqa: E402
 
 UTC = dt.timezone.utc
 STARTS = ("reassign", "return", "fresh_resume")   # prompts that begin work; a status question never asks for a plan
@@ -81,6 +85,7 @@ class LeaseDispatcher:
         self.now = now or (lambda: dt.datetime.now(UTC))
         self.popen_fn = popen_fn or subprocess.Popen
         self.git_fn = git_fn or self._default_git
+        self._made = {}                          # worktree -> branch that this run made for queued work
         self.session_alive_fn = session_alive_fn or session_running
         self.event = event_fn or (lambda msg: None)
         self.pid_alive_fn = pid_alive_fn or pid_alive
@@ -100,7 +105,10 @@ class LeaseDispatcher:
         self.state.setdefault("reassigned", {})
         self.state.setdefault("status_asked", {})
         self.completion = CompletionTracker(self)
+        self.late = LateChallenge(self)
         self._quotas = None
+        self._round = (None, {}, {})     # one pass: (now, usual round per AI, percent already handed out)
+        self._oversized_rounds = {}
         self._capacity_entries = []
 
     def _default_git(self, *args, cwd=None):
@@ -181,6 +189,7 @@ class LeaseDispatcher:
                 self._merged_oids = {n["headRefOid"] for n in merged if n.get("headRefOid")}
                 self._open_prs = {n["headRefName"]: n for n in (record.get("open") or {}).get("nodes") or [] if n.get("headRefName")}
                 self._merged_branches.difference_update(self._open_prs)
+                self._note_closed_drafts((record.get("closed") or {}).get("nodes") or [])
             else:
                 m_branches, m_oids, gh_err = (self.merged_prs_fn or HL.merged_prs)(self.repo_root)
                 self._merged_branches = set(m_branches or ())
@@ -207,20 +216,38 @@ class LeaseDispatcher:
             found.append((path.stem, task, copy))
         return found
 
-    def _resolve_task_target(self, task, copy):
-        """Return (worktree_path, task_path, branch) for a job, creating a worktree if needed; never main."""
+    @staticmethod
+    def _never_started(task):
+        """Queued work with no owner and no commit yet: its branch may be made now. A task that has commits
+        but lost its branch stays an error, so nobody restarts it from nothing."""
+        return (task.f.get("Queue", "").strip().lower() == "auto" and not task.owner
+                and task.status == "doing" and not task.f.get("Last commit", "").strip(" -"))
+
+    def _resolve_task_target(self, task, copy, create=False):
+        """Return (worktree_path, task_path, branch) for a job, creating a worktree if needed; never main.
+
+        Only a real start passes `create`: it may make the branch of a queued task that never started."""
         branch = (task.branch or "").strip() or (copy.get("branch") or "").strip()
         if is_protected_branch(branch):
             self.event("SKIP_MAIN %s: refusing to run job on %s" % (task.name, branch or "main"))
             return None, None, branch
         if not self._custom_git and is_git_repo(self.repo_root):
-            wt_fn = self.worktree_fn or ensure_worktree
-            wt_path, err = wt_fn(self.repo_root, branch)
+            made = (create and bool(copy.get("text")) and self._never_started(task)
+                    and not branch_known(self.repo_root, branch))
+            if self.worktree_fn:
+                wt_path, err = self.worktree_fn(self.repo_root, branch)
+            else:
+                wt_path, err = ensure_worktree(self.repo_root, branch, start="origin/main" if made else None)
             if err or not wt_path:
                 self.event("WORKTREE_ERROR %s (%s): %s" % (task.name, branch, err or "unknown"))
                 return None, None, branch
             wt_path = Path(wt_path)
             task_path = wt_path / "handoff" / "tasks" / (task.name + ".md")
+            if made:
+                self._made[str(wt_path)] = branch
+                # main may hold no copy of the queued file, or an older one
+                task_path.parent.mkdir(parents=True, exist_ok=True)
+                task_path.write_bytes(copy["text"].replace("\r\n", "\n").encode("utf-8"))
             if not task_path.is_file():
                 self.event("WORKTREE_ERROR %s (%s): task file missing in %s" % (task.name, branch, wt_path))
                 return None, None, branch
@@ -228,6 +255,19 @@ class LeaseDispatcher:
         task_path = Path(copy["path"]) if copy.get("path") else (self.tasks_dir / (task.name + ".md"))
         wt_path = Path(copy["worktree"]) if copy.get("worktree") else self.repo_root
         return wt_path, task_path, branch
+
+    def _undo_start(self, wt_path, path):
+        """The first claim of a branch we just made failed: remove both, so the next try starts from the queued text.
+        Only when they hold nothing but that text."""
+        branch = self._made.pop(str(wt_path), None)
+        if not branch:
+            return
+        rc, ahead, _ = self._default_git("rev-list", "--count", "origin/main..HEAD", cwd=wt_path)
+        rc2, dirty, _ = self._default_git("status", "--porcelain", "--untracked-files=all", cwd=wt_path)
+        if rc or rc2 or ahead.strip() != "0" or any(not x.endswith("/" + path.name) for x in dirty.splitlines()):
+            return
+        self._default_git("worktree", "remove", "--force", str(wt_path), cwd=self.repo_root)
+        self._default_git("branch", "-D", branch, cwd=self.repo_root)
 
     def tick(self, now=None, observe_only=False):
         now = now or self.now()
@@ -263,6 +303,9 @@ class LeaseDispatcher:
                 continue
             if copy.get("unsure"):
                 self.event("UNSURE %s: %s (skip)" % (task.name, copy["unsure"]))
+                continue
+            if self.closed_by_person(task.branch) or (self.waits_for_person(task.branch) and not task.live(now)):
+                self.state["reassigned"].pop(task.name, None)   # healthy draft: never handed back to any AI
                 continue
             if self._try_return(task, copy, now):
                 actions.append(("return", task.name))
@@ -323,35 +366,40 @@ class LeaseDispatcher:
             return local
         return authoritative
 
+    def _refuse(self, cwd, path, why):
+        """A claim that did not happen: a branch made for it goes away again."""
+        self._undo_start(cwd, path)
+        return False, why
+
     def _claim_and_push(self, path, new_owner, conversation, now, force_release_limited=False, cwd=None, tier=None, authoritative=None):
         """handoff.py claim --push semantics: create-exclusive lock + push; refused push rolls back."""
         local = L.Task(path.stem, path.read_text(encoding="utf-8"))
         task = self._queued_copy(path, local, authoritative, now, cwd)
         if task.owner and not self.owner_stopped(task, task.owner, self._quotas, now):
-            return False, "owner termination is unverified"
+            return self._refuse(cwd, path, "owner termination is unverified")
         done = self.is_done(task) if task.status == "done" else None
         if done:
-            return False, "already done on origin"
+            return self._refuse(cwd, path, "already done on origin")
         if not force_release_limited:
             code, why = task.verdict(new_owner, now, done_on_origin=done)
             if code not in ("CLAIM", "CONTINUE"):
-                return False, "%s - %s" % (code, why)
+                return self._refuse(cwd, path, "%s - %s" % (code, why))
         lock = self.repo_root / ".local" / "handoff_locks" / (path.stem + ".lock")
         lock.parent.mkdir(parents=True, exist_ok=True)
         try:
             fd = os.open(str(lock), os.O_CREAT | os.O_EXCL | os.O_WRONLY)
         except FileExistsError:
-            return False, "lock held"
+            return False, "lock held"          # another program is claiming it right now: its folder stays
         try:
             old = path.read_text(encoding="utf-8")
             current = self._queued_copy(path, L.Task(path.stem, old), authoritative, now, cwd)
             if current.f.get("Queue") == "paused" or (current.owner and not self.owner_stopped(current, current.owner, self._quotas, now)):
-                return False, "task paused or ownership changed"
+                return self._refuse(cwd, path, "task paused or ownership changed")
             if self.is_done(current):
-                return False, "already delivered"
+                return self._refuse(cwd, path, "already delivered")
             updated = L.claim(current.text, new_owner, now, conversation, self.registry.lease_minutes)
             if tier in self.registry.tiers:
-                updated = L.set_field(updated, "Tier", tier)
+                updated = L.set_field(updated, "Tier", escalate.keep_tier(updated, tier))
             if current.f.get("Kind", "project") == "project" and tier in self.registry.tiers:
                 updated = L.set_field(L.set_field(updated, "Kind", "project"), "Queue", "auto")
             path.write_bytes(updated.encode("utf-8"))
@@ -359,12 +407,13 @@ class LeaseDispatcher:
             if self._git_rc("commit", "-m", "claim %s for %s" % (path.stem, new_owner), "--only", "--", str(path), cwd=cwd) != 0:
                 self._git_rc("reset", "HEAD", "--", str(path), cwd=cwd)
                 path.write_bytes(old.encode("utf-8"))
-                return False, "commit failed"
+                return self._refuse(cwd, path, "commit failed")
             if self._git_rc("push", "-u", "origin", "HEAD", cwd=cwd) != 0:
                 self._git_rc("reset", "--soft", "HEAD~1", cwd=cwd)
                 self._git_rc("reset", "HEAD", "--", str(path), cwd=cwd)
                 path.write_bytes(old.encode("utf-8"))
-                return False, "push refused"
+                return self._refuse(cwd, path, "push refused")
+            self._made.pop(str(cwd), None)       # it is a started task now, never undone
             return True, "claimed"
         finally:
             os.close(fd)
@@ -447,8 +496,8 @@ class LeaseDispatcher:
         return owner_proof.stopped(self.repo_root, task.name, task.owner, task.f.get("Lease-until", ""))[0]
 
     def _try_reassign(self, task, copy, owner_agent, now):
-        if self._busy(task.name):
-            return False             # the completion tracker owns this job
+        if self._busy(task.name) or self.closed_by_person(task.branch):
+            return False             # the completion tracker owns this job, or a person closed its PR
         if task.owner and not self.owner_stopped(task, owner_agent, self._quotas, now):
             return False
         empty = self._out_of_quota(task, owner_agent, now)
@@ -461,6 +510,7 @@ class LeaseDispatcher:
             return False
         # The process is gone. The same AI knows the task best, so it goes first when it is free.
         order = ([owner_agent] if back else []) + self.registry.fallback_candidates(exclude=[owner_agent])
+        order = escalate.order(task.text, order, tier, self.registry)      # after a failed try a stronger one goes first
         candidates = [c for c in order
                       if self._is_ready(c, now, self._quotas) and self.has_capacity(c, now, self._quotas, task.name, tier)
                       and self.registry.takes(c, task.f.get("Role"), task.f.get("Written-by"))]
@@ -472,7 +522,7 @@ class LeaseDispatcher:
             return False
         target = candidates[0]
         new_owner = "%s:ai-watch" % target
-        conv = "%s %s" % (self.registry.get(target).get("cli", target), "dispatch")
+        conv = escalate.start_id("auto", now)
         ok, why = self._claim_and_push(path, new_owner, conv, now, force_release_limited=True, cwd=wt_path, tier=tier)
         if not ok:
             self.event("BACKOFF %s: claim for %s failed (%s)" % (task.name, target, why))
@@ -500,7 +550,8 @@ class LeaseDispatcher:
         if not self.task_tier(task) or task.f.get("Queue") == "paused":
             return False
         if (self._busy(task.name) or not self._is_ready(orig, now, self._quotas)
-                or not self.has_capacity(orig, now, self._quotas, task.name, self.task_tier(task))):
+                or not self.has_capacity(orig, now, self._quotas, task.name, self.task_tier(task),
+                                         check_round="One-shot" not in task.f)):
             return False
         if task.live(now):
             return False  # Rule 3: never return while a live lease exists
@@ -574,7 +625,7 @@ class LeaseDispatcher:
             if copy.get("unsure") or self.is_done(task, copy) or task.live(now) or not self._in_flight(task, now):
                 continue
             pr = self._open_prs.get(task.branch)
-            if self._busy(task.name) or not self.deps_met(task, entries) or (pr and not self.pr_needs_repair(pr)):
+            if self._busy(task.name) or not self.deps_met(task, entries) or (pr and not self.pr_needs_repair(pr)) or (not pr and self.waits_for_person(task.branch)):
                 continue
             if task.owner and not self.owner_stopped(task, self.registry.resolve(task.owner), quotas, now):
                 continue
@@ -587,16 +638,13 @@ class LeaseDispatcher:
             owner_agent = self.registry.resolve(task.owner)
             role, wrote = task.f.get("Role"), task.f.get("Written-by")
             tier = self.task_tier(task)
-            if (owner_agent and self.registry.takes(owner_agent, role, wrote) and self._is_ready(owner_agent, now, quotas)
-                    and self.has_capacity(owner_agent, now, quotas, task.name, tier)):
-                target = owner_agent
-            else:
-                cands = [c for c in self.registry.fallback_candidates(exclude=[owner_agent] if owner_agent else ())
-                         if self._is_ready(c, now, quotas) and self.has_capacity(c, now, quotas, task.name, tier)
-                         and self.registry.takes(c, role, wrote)]
-                if not cands:
-                    continue
-                target = cands[0]
+            order = ([owner_agent] if owner_agent else []) + self.registry.fallback_candidates(
+                exclude=[owner_agent] if owner_agent else ())
+            target = next((c for c in escalate.order(task.text, order, tier, self.registry)
+                           if self.registry.takes(c, role, wrote) and self._is_ready(c, now, quotas)
+                           and self.has_capacity(c, now, quotas, task.name, tier)), None)
+            if not target:
+                continue
             board_line = L.board([task], now, verify=self.is_done).splitlines()[-1]
             rel = "handoff/tasks/%s.md" % task.name
             prompt = self.task_prompt("fresh_resume", task, task=task.name, task_file=rel,
@@ -605,7 +653,7 @@ class LeaseDispatcher:
             )
             spec = self.registry.get(target) or {}
             section = "fresh_dispatch" if "fresh_dispatch" in spec else "dispatch"
-            claimed, why = self._claim_and_push(path, target, "resume-%s" % now.strftime("%Y%m%d%H%M"), now, cwd=wt_path, tier=tier)
+            claimed, why = self._claim_and_push(path, target, escalate.start_id("resume", now), now, cwd=wt_path, tier=tier)
             if not claimed:
                 self.event("RESUME_REFUSED %s: %s" % (task.name, why))
                 continue
@@ -625,7 +673,8 @@ class LeaseDispatcher:
         """The configured prompt, plus the role text and minimal review brief for reviewers."""
         prompt = self.roles.add_to(self.registry.prompt(key, **values), row)
         gate = getattr(getattr(self, "completion", None), "review", None)
-        if gate and gate.wanted(self.task_tier(row), row.f.get("Role")):
+        from .draft_only import is_draft_only          # its task text already says: draft, a person merges
+        if gate and not is_draft_only(row.branch) and gate.wanted(self.task_tier(row), row.f.get("Role")):
             prompt = "%s %s" % (prompt, self.registry.prompt("review_hold"))
         missing = key in STARTS and plan_gate.gap(row.text)
         if missing:                      # never left waiting: the worker writes the plan, QC checks it
@@ -644,6 +693,7 @@ class LeaseDispatcher:
 
     def task_tier(self, task):
         tier = (task.f.get("Tier") or "").strip().lower() or self.roles.tier(task)
+        tier = escalate.keep_tier(task.text, tier) if tier else tier
         return tier if tier in self.registry.tiers else None
 
     def _is_ready(self, agent_id, now, quotas=None):
@@ -676,7 +726,7 @@ class LeaseDispatcher:
             text = L.release(text, now, done=False)
         text = L.set_field(L.set_field(text, "Queue", queue), "Queue-reason", reason)
         if tier in self.registry.tiers:
-            text = L.set_field(text, "Tier", tier)
+            text = L.set_field(text, "Tier", escalate.keep_tier(text, tier))
         path.write_bytes(text.encode("utf-8"))
         return True
 
@@ -684,7 +734,7 @@ class LeaseDispatcher:
         job_cwd = Path(cwd) if cwd else self.repo_root
         if not tier or task.f.get("Queue") == "paused" or not self.registry.enabled(target):
             return None
-        ok, why = self._claim_and_push(path, target, "auto-%s" % now.strftime("%Y%m%d%H%M"), now,
+        ok, why = self._claim_and_push(path, target, escalate.start_id("auto", now), now,
                                        cwd=job_cwd, tier=tier, authoritative=task)
         if not ok:
             self.event("AUTO_SKIP %s -> %s: %s" % (task.name, target, why))
@@ -719,6 +769,7 @@ class LeaseDispatcher:
         self.completion.start_record(job, now)
         jobs[task.name] = job
         self._note_holder(task.name, job)
+        self.hold_round(agent, tier, now)
 
     def _note_holder(self, name, job):
         """Tie the lease just written to the process just launched, so its end can be proven later."""
@@ -770,7 +821,7 @@ class LeaseDispatcher:
                 counts[agent] = counts.get(agent, 0) + 1
         return counts
 
-    def has_capacity(self, agent, now, quotas=None, exclude=None, tier=None):
+    def has_capacity(self, agent, now, quotas=None, exclude=None, tier=None, check_round=True):
         """Account once for running tracked jobs and live leases; never stop existing work."""
         active = {}
         jobs = self.state["auto_jobs"] | self.completion.incoming_jobs()
@@ -783,13 +834,20 @@ class LeaseDispatcher:
             review = job.get("review") or {}
             if review.get("pid") and review.get("agent") == agent and self.completion.procs.alive(review, self._procs.get(name + "-review")):
                 active[name + "-review"] = "normal"
+        active.update(("@late/" + name, "normal") for name in self.late.running_on(agent))
         for name, task, copy in self._capacity_entries:
             if name == exclude or name in active or self.registry.resolve(task.owner) != agent:
                 continue
             # Merged work uses no AI, and `release` refuses it: its lease must not block others.
             if task.live(now) and not self.is_done(task, copy):
                 active[name] = task.f.get("Tier") or self.task_tier(task)
+        if one_at_a_time(agent, tier) and (
+            any(one_at_a_time(agent, held) for held in active.values()) or heavy_busy(agent, tier)
+        ):
+            return False
         quota = (quotas or {}).get(agent)
+        if check_round and not self.round_fits(agent, tier, quota, now):
+            return False
         budget = self.registry.quota_parallel(agent, quota, now)
         weight = self.registry.tier_weight(tier)
         # A legacy handoff can cover several tasks and has no individual tier.
@@ -802,6 +860,56 @@ class LeaseDispatcher:
         # One difficult task may run alone even when the remaining budget is small.
         return (budget > 0 and len(active) + legacy < self.registry.max_parallel(agent)
                 and load + weight <= max(budget, weight))
+
+    def round_need(self, agent, tier, now):
+        """{window: percent of quota one usual round takes}; empty when tokens or calibration are unknown."""
+        needs = self._pass(now)[1]
+        key = (agent, tier)
+        if key not in needs:                   # the files are read once per AI and tier in one pass
+            tokens = TB.round_tokens(TB.read_rows(Path(self.repo_root) / ".local" / "ai_watch" / "token_usage.jsonl"),
+                                     agent, tier)
+            per = QuotaCalibrator(self.repo_root, now=lambda: now).tokens_per_percent(agent) if tokens else {}
+            need = needs[key] = {window: tokens / one for window, one in per.items()}
+            oversized = {window for window, percent in need.items() if percent + self.registry.min_left_percent > 100}
+            if oversized and oversized != self._oversized_rounds.get(key):
+                amounts = "/".join("%.1f%% of %s" % (p, w) for w, p in sorted(need.items()))
+                self.event("QUOTA_ESTIMATE_OVERSIZED %s %s: %s; forecast plus the quota floor exceeds a full %s window"
+                           % (agent, tier, amounts, "/".join(sorted(oversized))))
+            if oversized:
+                self._oversized_rounds[key] = oversized
+            else:
+                self._oversized_rounds.pop(key, None)
+        return needs[key]
+
+    def _pass(self, now):
+        if self._round[0] != now:
+            self._round = (now, {}, {})
+        return self._round
+
+    def round_fits(self, agent, tier, quota, now):
+        """Can the quota still hold a usual round, after the rounds already started in this pass?"""
+        return not any(self.round_blockers(agent, tier, quota, now))
+
+    def round_blockers(self, agent, tier, quota, now):
+        if quota is not None and tier:
+            yield from share.blocking_windows(quota, self.round_need(agent, tier, now),
+                                              self.registry.min_left_percent, now, held=self._pass(now)[2].get(agent))
+
+    def report_quota_wait(self, name, state, quota_blocks, candidate):
+        if not quota_blocks or state.get("quota_wait_reported"):
+            return
+        detail = ", ".join("%s %s needs %.1f%% plus the quota floor, %.1f%% available" % (agent, window, want, left)
+                           for agent, windows in quota_blocks.items() for window, want, left in windows)
+        self.event("WAIT_QUOTA %s: %s; no %s fits the current quota" % (name, detail, candidate))
+        state["quota_wait_reported"] = True
+
+    def hold_round(self, agent, tier, now):
+        """A round starts: the quota reading is older than it, so count its share by hand."""
+        if not tier:
+            return
+        held = self._pass(now)[2].setdefault(agent, {})
+        for window, percent in self.round_need(agent, tier, now).items():
+            held[window] = held.get(window, 0.0) + percent
 
     def legacy_has_capacity(self, provider, now):
         agent = self.registry.resolve(provider)
@@ -837,14 +945,44 @@ class LeaseDispatcher:
                     return False
         return True
 
+    def waits_for_person(self, branch):
+        """A draft-report branch whose PR is healthy, or was closed by a person: nothing for any AI to do."""
+        from .draft_only import is_draft_only
+        pr = self._open_prs.get(branch)
+        if self.closed_by_person(branch):
+            return True
+        if not (pr and is_draft_only(branch) and pr.get("isDraft") and pr.get("mergeable") == "MERGEABLE"):
+            return False
+        import handoff_live as HL
+        commits = (pr.get("commits") or {}).get("nodes") or []
+        return bool(commits) and HL.ci_state(commits[-1].get("commit"), HL.REQUIRED)[0] == "GREEN"
+
+    def closed_by_person(self, branch):
+        """A draft-report PR a person closed and has not reopened: no AI starts, resumes or takes over that job."""
+        return branch not in self._open_prs and branch in self.state.get("closed_drafts", ())
+
+    def _note_closed_drafts(self, closed):
+        """A person closed a draft-report PR. Kept in state: it drops out of GitHub's newest 50 later."""
+        from .draft_only import is_draft_only
+        seen = set(self.state.get("closed_drafts", ()))
+        seen.update(n["headRefName"] for n in closed if is_draft_only(n.get("headRefName")))
+        self.state["closed_drafts"] = sorted(seen - set(self._open_prs))     # reopened: work again
+
     @staticmethod
     def pr_needs_repair(pr):
         """A red or conflicting open PR needs a fresh repair; pending CI waits."""
         import handoff_live as HL
+        from .draft_only import is_draft_only
         commits = (pr.get("commits") or {}).get("nodes") or []
         commit = (commits[-1].get("commit") or {}) if commits else {}
         # Explicit label removal can mean a pause; do not automatically re-add it.
-        return pr.get("mergeable") == "CONFLICTING" or HL.ci_state(commit)[0] == "RED" or bool(pr.get("isDraft"))
+        return pr.get("mergeable") == "CONFLICTING" or HL.ci_state(commit)[0] == "RED" or (bool(pr.get("isDraft")) and not is_draft_only(pr.get("headRefName")))
+
+    def _late(self, act, *args):
+        try:
+            act(*args)
+        except (OSError, ValueError, KeyError) as e:          # a challenge is extra: it never stops the dispatch
+            self.event("LATE_CHALLENGE_ERROR %s" % e)
 
     def auto_dispatch(self, now=None):
         if not self.registry.auto_dispatch:
@@ -852,6 +990,7 @@ class LeaseDispatcher:
         now = now or self.now()
         quotas = self.quota_reader.read_all(now) if self.quota_reader else None
         self._quotas = quotas
+        self._late(self.late.reap, now)          # also when GitHub is away and this round starts nothing
         entries = self.discover_tasks(now, do_fetch=True)
         self._capacity_entries = entries
         if self._unsure_reason:
@@ -882,12 +1021,12 @@ class LeaseDispatcher:
                 continue                     # only queued tasks start without a person (handoff.py queue)
             if one_shot.finished(task):
                 continue
-            if copy.get("unsure") or task.name in jobs or task.live(now) or task.status == "blocked" or task.f.get("Waiting-for", "").strip().lower() == "person" or self.is_done(task, copy):
+            if copy.get("unsure") or task.name in jobs or task.live(now) or task.status == "blocked" or task.f.get("Waiting-for", "").strip() or self.is_done(task, copy):
                 continue
             if not self.deps_met(task, entries):
                 continue
             pr = self._open_prs.get(task.branch)
-            if pr and not self.pr_needs_repair(pr):
+            if (pr and not self.pr_needs_repair(pr)) or (not pr and self.waits_for_person(task.branch)):
                 continue
             tier = self.task_tier(task)
             if not tier:
@@ -899,7 +1038,8 @@ class LeaseDispatcher:
                 one = one_shot.parse(task.text)
                 order = [one[0]] if one else []
             free = [a for a in order if self.registry.takes(a, task.f.get("Role"), task.f.get("Written-by"))
-                    and self._is_ready(a, now, quotas) and self.has_capacity(a, now, quotas, task.name, tier)]
+                    and self._is_ready(a, now, quotas)
+                    and self.has_capacity(a, now, quotas, task.name, tier, check_round=False)]
             if not free and "One-shot" in task.f:
                 one_shot.expire(self, task, copy, now)
                 continue
@@ -909,7 +1049,17 @@ class LeaseDispatcher:
                     self.event("NO_INDEPENDENT_REVIEW %s: no AI of another vendor than %s is free; "
                                "it waits, or send the brief to Claude Duet by hand" % (task.name, task.f.get("Written-by")))
                 continue
-            wt_path, path, branch = self._resolve_task_target(task, copy)
+            if "One-shot" not in task.f:             # a one-shot is a person's order for that AI
+                fit = [a for a in free if self.round_fits(a, tier, (quotas or {}).get(a), now)]
+                if not fit:
+                    need = {agent: self.round_need(agent, tier, now) for agent in free}
+                    self.event("WAIT_QUOTA %s: a usual %s round needs %s; no candidate fits the current quota" % (
+                        task.name, tier, ", ".join("%s %s" % (a, "/".join(
+                            "%.1f%% of %s" % (p, w) for w, p in sorted(windows.items()))) for a, windows in need.items())))
+                    continue
+                free = fit
+                free = [a for a in free if escalate.better(task.text, a, tier, self.registry)] or free
+            wt_path, path, branch = self._resolve_task_target(task, copy, create=True)
             if not path:
                 continue
             target = min(free, key=lambda agent: share.rank(agent, (quotas or {}).get(agent), counts, now))
@@ -923,4 +1073,5 @@ class LeaseDispatcher:
             if self._dispatch_task(path, task, target, tier, now, jobs, counts, cwd=wt_path, branch=branch, note=note):
                 actions.append(("auto_dispatch", task.name, target, tier))
                 self.event("AUTO_DISPATCH %s -> %s (%s)" % (task.name, target, tier))
+        self._late(self.late.step, entries, now, quotas)
         return actions

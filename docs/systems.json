@@ -9,6 +9,7 @@
     ".claude/",
     ".agents/",
     "dist/",
+    "cctv/",
     "build/",
     "patches/",
     "patches_code/",
@@ -362,11 +363,13 @@
         "config/app_modes.json",
         "apps/room/",
         "main_python/command_room.py", "qc/checks/check_command_room.py",
+        "main_python/tech_room.py",
         "config/room.json"
       ],
       "names": [
         "/api/apps",
         "/api/room",
+        "/api/tech-room",
         "/api/ai-status",
         "/api/access",
         "/api/partners",
@@ -392,6 +395,7 @@
       "files": [
         "main_python/hub_api_support.py",
         "main_python/report_images.py",
+        "main_python/report_fix.py",
         "main_python/hub_update.py"
       ],
       "names": [
@@ -403,6 +407,9 @@
         "diagnostics",
         "update_state",
         "do_update"
+      ],
+      "checks": [
+        "check_report_fix"
       ],
       "depends": []
     },
@@ -448,6 +455,8 @@
         "main_python/hub_recovery.py",
         "main_python/hub_login.default.json",
         "tools/hub_reset_password.py",
+        "tools/board_login.py",
+        "qc/checks/check_board_login.py",
         "shared/web/MICE-password.js",
         "main_python/hub_questions.py",
         "config/security_questions.json",
@@ -508,6 +517,7 @@
         "main_python/stream_audio.py",
         "main_python/hub_cam.py",
         "main_python/hub_api_cameras.py",
+        "main_python/hub_https.py",
         "config/cameras.json",
         "main_python/cam_ir.py",
         "tools/cam_mode_bench.py"
@@ -699,6 +709,7 @@
         "check_ai_roles",
         "check_review_brief",
         "check_review_gate",
+        "check_late_challenge",
         "check_run_usage",
         "check_token_budget",
         "check_quota_share",
@@ -717,6 +728,8 @@
         "config/voice_intents.json",
         "config/voice_providers.json",
         "config/voice_styles.json",
+        "config/voice_teasing.json",
+        "config/voice_say.json",
         "config/voice_profiles.json",
         "config/voice_profiles/",
         "config/voice_people.json",
@@ -828,6 +841,7 @@
       "checks": [
         "check_camera_hub",
         "check_cam*",
+        "check_camera_need_login",
         "check_pc_camera",
         "check_virtual_cam",
         "check_friend_camera_turn"
@@ -977,7 +991,7 @@
         "tools/visual/",
         "tools/land.py",
         "tools/batch_land.py",
-        "tools/ci_qc.py",
+        "tools/ci_qc.py", "tools/task_cost.py", "tools/wait_for.py",
         "config/batch_qc.json",
         "tools/snapshot.py",
         "tools/save_code_patch.py",
@@ -1061,6 +1075,9 @@
         "tools/split_app.py",
         "tools/publish_split.py",
         "tools/split_template/",
+        "tools/share_rules.py",
+        "tools/shared_rules/",
+        "config/shared_rules.json",
         "config/split_apps.json",
         "CLAUDE.md",
         "AGENTS.md",
@@ -1094,6 +1111,8 @@
         "handoff/",
         "tools/handoff_brief.py",
         "tools/worked.py",
+        "tools/escalate.py",
+        "tools/ai_report.py",
         "tools/new_job.py",
         "config/cloud_board.json"
       ],
@@ -1104,6 +1123,7 @@
         "check_handoff_tidy",
         "check_handoff_fields",
         "check_new_job",
+        "check_escalate",
         "check_web_skills",
         "check_web_look",
         "check_skill_use",
@@ -1111,7 +1131,8 @@
         "check_skill_updates",
         "check_ai_failover",
         "check_end_guard",
-        "check_worked"
+        "check_worked",
+        "check_ai_report"
       ],
       "depends": []
     },

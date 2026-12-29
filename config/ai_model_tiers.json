@@ -1,6 +1,10 @@
 {
   "codex": {
     "default_tier": "normal",
+    "session": {
+      "model_auto_compact_token_limit": 120000,
+      "background_terminal_max_timeout": 900000
+    },
     "tiers": {
       "simple": {
         "model": "gpt-6-luna",

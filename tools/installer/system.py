@@ -18,6 +18,13 @@ from .context import CODE
 NO_WINDOW = getattr(subprocess, "CREATE_NO_WINDOW", 0) if os.name == "nt" else 0
 
 
+def child_env(env=None):
+    """The environment for a program we start. Without PSModulePath: when the installer was started from PowerShell 7, Windows
+    PowerShell 5.1 would look in the folders of 7 and lose its own commands (Get-FileHash in a friend's setup, 2026-12-24)."""
+    env = os.environ if env is None else env
+    return {k: v for k, v in env.items() if k.upper() != "PSMODULEPATH"}
+
+
 class Result:
     def __init__(self, code, out):
         self.code, self.out = code, out
@@ -38,7 +45,7 @@ class Runner:
         self._hide = [h for h in hide if h]
         self._note("$ " + " ".join(str(c) for c in cmd))
         try:
-            p = subprocess.Popen([str(c) for c in cmd], cwd=str(cwd) if cwd else None, env=env,
+            p = subprocess.Popen([str(c) for c in cmd], cwd=str(cwd) if cwd else None, env=child_env(env),
                                  stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
                                  stdin=subprocess.PIPE if stdin_text is not None else subprocess.DEVNULL,
                                  creationflags=NO_WINDOW if hidden else 0)
@@ -97,7 +104,7 @@ class Runner:
     def spawn(self, cmd, cwd=None, env=None):
         """Start a helper the installer will stop itself (a temporary Ollama server)."""
         self._note("$ (background) " + " ".join(str(c) for c in cmd))
-        return subprocess.Popen([str(c) for c in cmd], cwd=str(cwd) if cwd else None, env=env,
+        return subprocess.Popen([str(c) for c in cmd], cwd=str(cwd) if cwd else None, env=child_env(env),
                                 stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
                                 creationflags=NO_WINDOW)
 
@@ -112,7 +119,7 @@ class Runner:
         flags = 0
         if os.name == "nt":
             flags = 0x00000200 | NO_WINDOW        # NEW_PROCESS_GROUP, hidden console (DETACHED would let its children open windows)
-        subprocess.Popen([str(c) for c in cmd], cwd=str(cwd) if cwd else None, env=env,
+        subprocess.Popen([str(c) for c in cmd], cwd=str(cwd) if cwd else None, env=child_env(env),
                          stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
                          creationflags=flags, close_fds=True)
 
@@ -229,7 +236,7 @@ class Net:
             subprocess.run(["powershell", "-NoProfile", "-Command",
                             "try { Invoke-WebRequest -Uri '%s' -Method Head -UseBasicParsing -TimeoutSec 10 | Out-Null } catch { }"
                             % u.replace("'", "''")],
-                           capture_output=True, timeout=15, creationflags=NO_WINDOW)
+                           capture_output=True, timeout=15, creationflags=NO_WINDOW, env=child_env())
             return True
         except (OSError, subprocess.SubprocessError):
             return False
@@ -252,7 +259,7 @@ class Hardware:
     def _powershell(expr):
         try:
             out = subprocess.run(["powershell", "-NoProfile", "-Command", expr], capture_output=True, text=True,
-                                 timeout=20, creationflags=NO_WINDOW).stdout
+                                 timeout=20, creationflags=NO_WINDOW, env=child_env()).stdout
         except (OSError, subprocess.SubprocessError):
             return []
         return [l.strip() for l in out.splitlines() if l.strip()]

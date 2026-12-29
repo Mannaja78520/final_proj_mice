@@ -127,6 +127,7 @@ import children                                            # noqa: E402
 import extensions                                          # noqa: E402
 import web_apps                                            # noqa: E402
 import hub_auth                                            # noqa: E402
+import hub_https                                           # noqa: E402
 import hub_pair                                            # noqa: E402
 import hub_questions                                       # noqa: E402
 import partner_launch
@@ -729,7 +730,10 @@ HUBS = discovery.Finder("hubs", lambda ip: probe_hub(ip),
 # and the sweep runs behind it; only a page idle longer than that waits.
 MODULES = discovery.Finder("modules", lambda ip: probe_module(ip),
                            patient=lambda ip: _probe_patiently(ip),
-                           ttl=10, key=lambda m: m["id"], grace=45, serve_stale=60)
+                           ttl=10, key=lambda m: m["id"], grace=45, serve_stale=60,
+                           # This PC is never a board: its port 80 redirects to the hub,
+                           # which logged a 404 for /api/status on every sweep.
+                           skip_self=True)
 
 
 def lan_ips():
@@ -1847,10 +1851,37 @@ class Handler(hub_api_scheduler.SchedulerRoutes, hub_api_resources.ResourceRoute
                 return self.send_err("that file could not be read", 400)
             if length < 0 or length > 3 * 1024 * 1024:
                 return self.send_err("choose a file smaller than 2 MB", 400)
+        wait = 180
+        if path.startswith("/api/voice/import"):
+            # someone's voice is added, heard and deleted only at this PC
+            who = self.client_address[0]
+            if not (who.startswith("127.") or who == "::1" or who in lan_ips()) or not self.origin_is_hub():
+                self.close_connection = True
+                self.drain()
+                return self.send_json({"ok": False, "code": "this_pc_only",
+                                       "error": "do this on the PC that runs the hub"}, code=403)
+            wait = 960                  # longer than the helper's own decode + voice-making limits
+        if method == "POST" and path == "/api/voice/import":
+            try:
+                length = int(self.headers.get("Content-Length") or 0)
+            except ValueError:
+                return self.send_err("that file could not be read", 400)
+            if length < 0 or length > 64 * 1048576:
+                self.close_connection = True
+                self.drain()
+                return self.send_json({"ok": False, "code": "too_big",
+                                       "error": "choose a sound file smaller than 64 MB"}, code=400)
         base, why_not = voice_service_url()
         if not base:
             return self.send_err(
                 "the voice helper has no address - %s" % why_not, 500)
+        if path.startswith("/api/voice/import") and (
+                urllib.parse.urlsplit(base).hostname not in ("127.0.0.1", "localhost", "::1")):
+            # voice.json may point the helper at another computer: a person's voice does not go there
+            self.close_connection = True
+            self.drain()
+            return self.send_json({"ok": False, "code": "this_pc_only",
+                                   "error": "the voice helper is on another computer"}, code=403)
         try:
             target = base + (path[len("/api/voice"):] or "/")
             flat = {k: v[0] for k, v in q.items() if v}
@@ -1864,7 +1895,7 @@ class Handler(hub_api_scheduler.SchedulerRoutes, hub_api_resources.ResourceRoute
             def forward():
                 req = urllib.request.Request(target, data=sent, method=method)
                 req.add_header("Content-Type", ctype)
-                with urllib.request.urlopen(req, timeout=180) as r:
+                with urllib.request.urlopen(req, timeout=wait) as r:
                     return r.read(), r.headers.get("Content-Type")
             try:
                 got, kind = forward()
@@ -1906,8 +1937,9 @@ class Handler(hub_api_scheduler.SchedulerRoutes, hub_api_resources.ResourceRoute
                 # Three minutes gone is NOT the same as nobody listening:
                 # sending someone to start the helper would be the wrong fix.
                 return self.send_err(
-                    "the voice helper did not answer within three minutes - "
-                    "it may still be loading a model. Try again in a moment.",
+                    "the voice helper did not answer within %d minutes - "
+                    "it may still be loading a model. Try again in a moment."
+                    % (wait // 60),
                     504)
             return self.send_err(
                 "the voice helper is not running on this PC (%s). Press Start "
@@ -3484,6 +3516,14 @@ def main():
         # type an address that reaches the OTHER machine.
         print("  short name    -> http://%s/   (no port to type)"
               % NAME_SERVER[0].name)
+    # HTTPS, only so another device's browser may use its camera (send.html). The
+    # real hub, or a check that names a port: a QC hub must not take 8443.
+    https_port = hub_https.port_for(os.environ.get("MICE_HTTPS_PORT"), os.environ.get("MICE_HUB_AUTH"),
+                                    mode.app["id"] if mode else "", PORT)
+    if https_port:
+        why = hub_https.start(HOST, https_port, Handler, Path(DATA) / ".local" / "https",
+                              [NAME_SERVER[0].name] if NAME_SERVER[0] else [], lan_ips)
+        print("  camera page   -> %s" % (hub_https.sender_url() or "not available: " + why))
     if mode:
         print("%s is running by itself (no hub needed) - other apps that run on this PC "
               "are found and joined automatically." % mode.app["name"])

@@ -24,7 +24,7 @@ One smoothing stage for every move (A54-1): pass through keyframes instead of st
 
 - nothing
 
-## Checks that test it (273)
+## Checks that test it (284)
 
 - `check_accounts`
 - `check_accounts_firmware`
@@ -35,6 +35,7 @@ One smoothing stage for every move (A54-1): pass through keyframes instead of st
 - `check_ai_failover`
 - `check_ai_fallback`
 - `check_ai_jobs`
+- `check_ai_report`
 - `check_ai_roles`
 - `check_ai_watch`
 - `check_ai_watch_lease`
@@ -45,6 +46,7 @@ One smoothing stage for every move (A54-1): pass through keyframes instead of st
 - `check_bench_nongpins`
 - `check_board_auth`
 - `check_board_frame`
+- `check_board_login`
 - `check_board_login_sync`
 - `check_board_password`
 - `check_boot_noise`
@@ -78,11 +80,13 @@ One smoothing stage for every move (A54-1): pass through keyframes instead of st
 - `check_direct_gate`
 - `check_discovery`
 - `check_driver_waits`
+- `check_escalate`
 - `check_face_enroll`
 - `check_face_openvino`
 - `check_face_ov_pipeline`
 - `check_face_photos`
 - `check_faces_app`
+- `check_faces_codename`
 - `check_faces_concurrency`
 - `check_faces_count`
 - `check_faces_cursor`
@@ -91,6 +95,7 @@ One smoothing stage for every move (A54-1): pass through keyframes instead of st
 - `check_faces_login_default`
 - `check_faces_loopback`
 - `check_faces_poll`
+- `check_faces_sight_log`
 - `check_faces_standalone`
 - `check_faces_ws`
 - `check_firmware_build`
@@ -114,6 +119,7 @@ One smoothing stage for every move (A54-1): pass through keyframes instead of st
 - `check_guards_armed`
 - `check_handler_scope`
 - `check_handoff_fields`
+- `check_handoff_live`
 - `check_handoff_split`
 - `check_hub_auth`
 - `check_hub_clock`
@@ -133,6 +139,7 @@ One smoothing stage for every move (A54-1): pass through keyframes instead of st
 - `check_key_click`
 - `check_keyboard_only`
 - `check_lab_noncam`
+- `check_late_challenge`
 - `check_latency`
 - `check_lift_motion`
 - `check_light_lane`
@@ -207,6 +214,7 @@ One smoothing stage for every move (A54-1): pass through keyframes instead of st
 - `check_pr_body`
 - `check_promote_pipeline`
 - `check_qc_parallel`
+- `check_qc_passcache`
 - `check_qc_probe_integrity`
 - `check_qc_quiet`
 - `check_qc_reports`
@@ -280,9 +288,11 @@ One smoothing stage for every move (A54-1): pass through keyframes instead of st
 - `check_voice_guard`
 - `check_voice_helper`
 - `check_voice_identify`
+- `check_voice_import`
 - `check_voice_intents`
 - `check_voice_move`
 - `check_voice_multi`
+- `check_voice_people`
 - `check_voice_profiles`
 - `check_voice_services`
 - `check_voice_settings`
@@ -292,6 +302,7 @@ One smoothing stage for every move (A54-1): pass through keyframes instead of st
 - `check_voice_styles`
 - `check_voice_think_wait`
 - `check_voice_tts`
+- `check_wait_for`
 - `check_ways_in`
 - `check_web_apps`
 - `check_web_look`
@@ -300,4 +311,4 @@ One smoothing stage for every move (A54-1): pass through keyframes instead of st
 - `check_windows_paths`
 - `check_zero_lock`
 
-Run them: `python qc/run_qc.py --no-build check_accounts check_accounts_firmware check_adapter_fast_fail check_advanced check_ai_completion check_ai_dispatch check_ai_failover check_ai_fallback check_ai_jobs check_ai_roles check_ai_watch check_ai_watch_lease check_app_lifecycle check_app_window check_auto_merge_rules check_batch_land check_bench_nongpins check_board_auth check_board_frame check_board_login_sync check_board_password check_boot_noise check_branch check_build_split check_bus_dongle check_bus_flash check_bus_group check_bus_wifi_path check_cam_boards_data check_cam_controls check_cam_ir check_cam_lab check_cam_liveness check_cam_range_sim check_camera check_camera_hub check_camera_standalone check_cast_mix check_changelog check_chatty_board`
+Run them: `python qc/run_qc.py --no-build check_accounts check_accounts_firmware check_adapter_fast_fail check_advanced check_ai_completion check_ai_dispatch check_ai_failover check_ai_fallback check_ai_jobs check_ai_report check_ai_roles check_ai_watch check_ai_watch_lease check_app_lifecycle check_app_window check_auto_merge_rules check_batch_land check_bench_nongpins check_board_auth check_board_frame check_board_login check_board_login_sync check_board_password check_boot_noise check_branch check_build_split check_bus_dongle check_bus_flash check_bus_group check_bus_wifi_path check_cam_boards_data check_cam_controls check_cam_ir check_cam_lab check_cam_liveness check_cam_range_sim check_camera check_camera_hub check_camera_standalone check_cast_mix`

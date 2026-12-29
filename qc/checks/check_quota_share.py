@@ -19,6 +19,7 @@ import shutil
 import sys
 import tempfile
 from pathlib import Path
+from unittest.mock import patch
 
 import qc as F
 
@@ -399,8 +400,177 @@ def _check_promos_and_calibration(t):
              repr((got_entries, entry_logs)))
 
 
+def _check_round_fits(t, now):
+    from limitwatch import share, token_budget as TB
+    from limitwatch.agents import AgentRegistry
+    from limitwatch.lease_dispatch import LeaseDispatcher
+    from limitwatch.pinger import AgentPinger
+    from limitwatch.quota import AgentQuota, QuotaBucket
+    from limitwatch.reset_time import ResetClock
+
+    def usage(new):
+        return {"status": "reported", "source": "agy_json", "input_tokens": new,
+                "cached_input_tokens": 0, "output_tokens": 0}
+
+    rows = [{"task": "old%d" % n, "agent": "gemini", "tier": "normal", "usage": usage(2_000_000)} for n in range(3)]
+    t.eq(TB.round_tokens(rows, "gemini", "normal"), 2_000_000, "a usual round comes from recorded tokens")
+    t.eq(TB.round_tokens(rows[:2], "gemini", "normal"), None, "too little history gives no estimate")
+    t.eq(TB.round_tokens(rows, "codex", "normal"), None, "another AI's history is not used")
+    codex_rows = [
+        {"task": "repeated", "agent": "codex", "tier": "hard", "usage": {
+            **usage(new + cached), "source": "codex_rollout", "cached_input_tokens": cached, "output_tokens": out}}
+        for new, cached, out in ((55_078, 1_043_724, 5_722), (164_835, 19_356_018, 46_134), (123_381, 7_113_508, 22_592))
+    ]
+    diverse_rows = codex_rows + codex_rows[:2] + [
+        dict(codex_rows[0], task=task) for task in ("independent1", "independent2")
+    ]
+    t.eq(TB.round_tokens(diverse_rows, "codex", "hard"), 7_259_481,
+         "repeated rounds contribute one typical round for their task")
+
+    low = AgentQuota("gemini", "ok", [QuotaBucket("5h", 30.0, now + dt.timedelta(hours=2))], observed_at=now)
+    t.ok(not share.fits(low, {"5h": 40.0}, 3.0, now), "a round bigger than what is left does not fit")
+    t.ok(share.fits(low, {"5h": 10.0}, 3.0, now), "a small round fits")
+    t.ok(share.fits(low, {}, 3.0, now) and share.fits(None, {"5h": 40.0}, 3.0, now), "unknown data never blocks")
+    full = AgentQuota("gemini", "ok", [QuotaBucket("5h", 95.0, now + dt.timedelta(hours=2))], observed_at=now)
+    t.ok(share.fits(full, {"5h": 140.0}, 3.0, now), "an almost full window starts even a very big round")
+
+    cfg = json.loads((F.CODE / "config" / "ai_agents.json").read_text(encoding="utf-8"))
+    with tempfile.TemporaryDirectory(prefix="qc_share_fit_") as d:
+        root = Path(d)
+        (root / "handoff" / "tasks").mkdir(parents=True)
+        (root / "handoff" / "tasks" / "t1.md").write_text(
+            "# t1\n\nOwner: \nStatus: doing\nQueue: auto\nTier: normal\nUpdated: 2026-12-24 02:00 +0700\n"
+            "Branch: claude/t1\nLast commit: aaaa1111\n\n## Next\n1. go\n", encoding="utf-8")
+        reg = AgentRegistry(cfg)
+        state = {"limited": {}}
+        order = [a for a in reg.prefer_order("normal")]
+        qmap = {a: AgentQuota(a, "ok", [QuotaBucket("5h", 30.0, now + dt.timedelta(hours=1))], observed_at=now)
+                for a in order}
+
+        class FakeQR:
+            def read_all(self, _at=None):
+                return qmap
+
+        events = []
+        disp = LeaseDispatcher(
+            reg, AgentPinger(reg, ResetClock({}), root, state, now=lambda: now), root, state, now=lambda: now,
+            quota_reader=FakeQR(), popen_fn=lambda argv, **kw: _FakeProc(), event_fn=events.append,
+            git_fn=lambda *a: (1, "", "") if a[:2] == ("merge-base", "--is-ancestor") else (0, "", ""))
+        disp.round_need = lambda agent, tier, at: {"5h": 50.0}
+        t.eq(disp.auto_dispatch(now), [], "no AI can hold the round: the task waits")
+        t.ok(any(s.startswith("WAIT_QUOTA t1:") for s in events), "ordinary wait is reported")
+        disp.round_need = lambda agent, tier, at: {"5h": 50.0} if agent != order[-1] else {"5h": 5.0}
+        got = disp.auto_dispatch(now)
+        t.eq([(g[1], g[2]) for g in got], [("t1", order[-1])], "the task goes to the AI that can hold the round")
+
+    # The real round_need, from files on disk; only one AI and no history of its launch is faked.
+    with tempfile.TemporaryDirectory(prefix="qc_share_need_") as d:
+        root = Path(d)
+        local = root / ".local" / "ai_watch"
+        local.mkdir(parents=True)
+        usage = local / "token_usage.jsonl"
+        usage.write_text("".join(json.dumps(r) + "\n" for r in rows + codex_rows), encoding="utf-8")
+        events = []
+        disp = LeaseDispatcher(
+            AgentRegistry(cfg), AgentPinger(AgentRegistry(cfg), ResetClock({}), root, {"limited": {}}, now=lambda: now),
+            root, {"limited": {}}, now=lambda: now, popen_fn=lambda argv, **kw: _FakeProc(),
+            git_fn=lambda *a: (0, "", ""), event_fn=events.append)
+        fits = {
+            "gemini": {"5h": {"normal": {"tokens_per_percent": 100_000, "n": 5}},
+                       "week": {"normal": {"tokens_per_percent": 1_000_000, "n": 5}}},
+            "codex": {"5h": {"normal": {"tokens_per_percent": 152_654, "n": 94}},
+                      "week": {"normal": {"tokens_per_percent": 215_355, "n": 14}}},
+        }
+        (local / "calibration.json").write_text(json.dumps({"fits_by_kind": fits}), encoding="utf-8")
+        t.eq(disp.round_need("gemini", "normal", now), {"5h": 20.0, "week": 2.0},
+             "the need comes from recorded tokens and calibration")
+        codex_quota = AgentQuota("codex", "ok", [QuotaBucket("5h", 100.0, now + dt.timedelta(hours=5)),
+                                                 QuotaBucket("week", 89.0, now + dt.timedelta(days=2))], observed_at=now)
+        t.eq(disp.round_need("codex", "hard", now), {}, "three rounds from one task do not support a tier estimate")
+        t.ok(disp.round_fits("codex", "hard", codex_quota, now),
+             "repeated hard-task history does not block a usable post-reset window")
+
+        with usage.open("a", encoding="utf-8") as f:
+            for task in ("independent1", "independent2"):
+                f.write(json.dumps(dict(codex_rows[1], task=task)) + "\n")
+        next_pass = now + dt.timedelta(seconds=1)
+        tasks = root / "handoff" / "tasks"
+        tasks.mkdir(parents=True)
+        for name in ("t2", "t3"):
+            (tasks / (name + ".md")).write_text(
+                "# %s\n\nOwner: \nStatus: doing\nQueue: auto\nTier: hard\n\n## Next\n1. go\n" % name,
+                encoding="utf-8")
+        ready = {"codex"}
+        disp._is_ready = lambda agent, at, quotas=None: agent in ready
+        jobs = disp.state["auto_jobs"]
+        hard_job = {"task": "t2", "agent": "codex", "tier": "hard"}
+        jobs["t2"] = hard_job
+        quotas = {"codex": codex_quota}
+        with patch("limitwatch.lease_dispatch.heavy_busy", return_value=False):
+            codex_quota.buckets[1].left_percent = 100.0
+            t.eq(disp.completion._start_next("t2", hard_job, "codex", next_pass, quotas, "RESEND"),
+                 [("resend", "t2", "codex", "hard")], "the near-full exception still starts a tracked round")
+            disp._procs.pop("t2", None)
+            jobs["t2"]["pid"] = None
+            codex_quota.buckets[1].left_percent = 89.0
+            ready.clear()
+            t.eq(disp.completion._start_next("t2", jobs["t2"], "codex",
+                 next_pass + dt.timedelta(seconds=1), quotas, "WAKE"), [],
+                 "a prior availability wait can precede a quota wait")
+            ready.add("codex")
+            for seconds in (2, 3):
+                t.eq(disp.completion._start_next("t2", jobs["t2"], "codex",
+                     next_pass + dt.timedelta(seconds=seconds), quotas, "WAKE"), [],
+                     "a supported estimate can still hold a follow-up after the short reset")
+            waits = [e for e in events if e.startswith("WAIT_QUOTA t2:")]
+            t.eq(len(waits), 1, "report the task's forecast wait once, even after an earlier advisory")
+            t.ok(bool(waits) and "week" in waits[0] and "89.0%" in waits[0] and "5h" not in waits[0],
+                 "the wait names the blocking weekly window, not the near-full short window")
+        t.ok(any(e.startswith("QUOTA_ESTIMATE_OVERSIZED codex hard:") and "128.2% of 5h/90.9% of week" in e for e in events),
+             "a successful launch still exposes the oversized forecast and both windows")
+        t.eq(sum(e.startswith("QUOTA_ESTIMATE_OVERSIZED codex hard:") for e in events), 1,
+             "the same oversized windows produce one advisory across passes")
+
+        def quota(five, week):
+            return AgentQuota("gemini", "ok", [QuotaBucket("5h", five, now + dt.timedelta(hours=1)),
+                                               QuotaBucket("week", week, now + dt.timedelta(days=2))], observed_at=now)
+
+        def capacity(q, **kw):
+            return disp.has_capacity("gemini", now, {"gemini": q}, tier="normal", **kw)
+
+        t.ok(capacity(quota(30.0, 50.0)), "a later round that fits may start")
+        t.ok(not capacity(quota(30.0, 4.0)), "one full window blocks even when the other has room")
+        t.ok(capacity(quota(30.0, 4.0), check_round=False), "a person's one-shot order skips the size check")
+        job = {"task": "t1", "tier": "normal"}
+        disp._is_ready = lambda agent, at, quotas=None: True
+        t.ok(not disp.completion._free("gemini", job, now, {"gemini": quota(15.0, 50.0)}),
+             "a follow-up round waits when it does not fit")
+        t.ok(disp.completion._free("gemini", dict(job, one_shot=["gemini"]), now, {"gemini": quota(15.0, 50.0)}),
+             "a one-shot follow-up is not held back")
+        disp.hold_round("gemini", "normal", now)
+        t.ok(not capacity(quota(30.0, 50.0)), "the same pass does not give one quota to two rounds")
+        later = now + dt.timedelta(minutes=1)
+        t.ok(disp.round_fits("gemini", "normal", quota(30.0, 50.0), later), "the next pass reads the quota again")
+        t.ok(not disp.round_fits("gemini", "normal", quota(15.0, 50.0), later), "the next pass still knows the need")
+        fits["gemini"]["5h"]["normal"]["tokens_per_percent"] = 20_408
+        (local / "calibration.json").write_text(json.dumps({"fits_by_kind": fits}), encoding="utf-8")
+        disp.round_need("gemini", "normal", later + dt.timedelta(seconds=1))
+        t.ok(any(e.startswith("QUOTA_ESTIMATE_OVERSIZED gemini normal: 98.0% of 5h") for e in events),
+             "a forecast can exceed the full window once it includes the quota floor")
+        ready.add("gemini")
+        disp._is_ready = lambda agent, at, quotas=None: agent in ready
+        jobs["t3"] = dict(hard_job, task="t3")
+        with patch("limitwatch.lease_dispatch.heavy_busy", return_value=False):
+            t.eq(disp.completion._start_next("t3", jobs["t3"], "codex",
+                 later + dt.timedelta(seconds=2), quotas, "WAKE"),
+                 [("wake", "t3", "gemini", "hard")], "a fitting fallback still starts")
+        t.ok(not any(e.startswith("WAIT_QUOTA t3:") for e in events),
+             "a successful fallback emits no quota wait")
+
+
 def run(t):
     now = dt.datetime(2026, 12, 24, 3, 0, tzinfo=BKK)
+    _check_round_fits(t, now)
     _check_surplus_and_rank(t, now)
     _check_claude_agy_and_vendor_rules(t, now)
     _check_promos_and_calibration(t)

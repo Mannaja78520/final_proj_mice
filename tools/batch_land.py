@@ -33,6 +33,9 @@ import sys
 import time
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from limitwatch.draft_only import is_draft_only  # noqa: E402
+
 ROOT = Path(__file__).resolve().parent.parent
 CFG = ROOT / "config" / "batch_qc.json"
 
@@ -252,7 +255,7 @@ def gh(*a):
 def ready_prs(cfg):
     out = []
     for p in gh("--paginate", "repos/{owner}/{repo}/pulls?state=open&per_page=100"):
-        if p["draft"] or p["base"]["ref"] != "main" or not p["head"]["repo"] or p["head"]["repo"]["fork"]:
+        if p["draft"] or p["base"]["ref"] != "main" or not p["head"]["repo"] or p["head"]["repo"]["fork"] or is_draft_only(p["head"]["ref"]):
             continue
         if any(l["name"] == cfg["readyLabel"] for l in p["labels"]):
             out.append(p["number"])
