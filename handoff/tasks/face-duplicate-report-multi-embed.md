@@ -7,12 +7,12 @@ ETA-why: Review found alert contention and an incomplete rollback. #758 is a sep
 Queue-reason: escalate
 Priority: urgent
 Conversation: auto-20261229111717
-Lease-until: 2026-12-29 12:05 +0700
+Lease-until: 2026-12-29 12:14 +0700
 Status: doing
 Waiting-for:
-Updated: 2026-12-29 11:23 +0700
+Updated: 2026-12-29 11:29 +0700
 Branch: claude/face-duplicate-report-multi-embed
-Last commit: d72524fd
+Last commit: aa34eb07
 Plan: FACE-DUPLICATE
 Kind: project
 Tier: architect
@@ -33,12 +33,14 @@ Detect very similar faces during enrollment without exposing other guests' photo
 3. Two draft PRs with `auto-merge` for distinct repositories. Verify the public, admin, enrollment retry and old-data paths using isolated data. Keep this task accountable for both PRs and integration evidence.
 
 ## Doing now
-- 2026-12-29, Codex: address the three #759 review findings. Isolate alert polling from signup claim/finish in `apps/faces/enroll_cloud.py`, examine Apps Script lock contention in `apps/faces/enroll_google_script.gs`, and prove both in `qc/checks/check_face_enroll.py`. Update the drain procedure in `apps/faces/README.md`.
+- 2026-12-29, Codex: address #759 review findings. Isolate alert polling from claim/finish in `apps/faces/enroll_cloud.py` + `apps/faces/service.py`, shrink the alert lock in `apps/faces/enroll_google_script.gs`, and prove behavior in `qc/checks/check_face_enroll.py`. Update the drain procedure in `apps/faces/README.md`.
 - Before delivery, integrate #758's consent fix and verify alert and declined-publication assertions together. #758 is owned by Gemini and currently conflicts with main. Once it merges, preserve branch history and compare #759's retargeted diff against the merged base. AI Watch owns review and draft readiness.
 - Acceptance check before work: preserve guest privacy and staff review, eliminate relay latency on signup, require an empty private outbox before rollback, and keep the patch limited to the relay, its tests and its operator instructions. Production rollout remains paused.
 
 ## Facts found
 - 2026-12-29 11:19 ICT: `check` reported `NEWER_HEAD` from `115b9b49`; fetched `d72524fd`, then `CONTINUE`. Pre-existing generated web changes excluded. Debugging, contract-check, verification and token-thrift skills loaded. Signup `step()` currently calls alert HTTP before `claim`; the Apps Script alert handler also holds the signup script lock.
+- Gemini hard advisor (`.local/ai-scratch/wait_for_bizukgbf.log`) confirmed the need to preserve cross-caller dedupe. Apps Script documents `getUserLock()` per current user, so retain the script lock for tab writes and flush, validate private storage outside it, and defer alert delivery if the lock is busy.
+- 2026-12-29 11:28 ICT: focused Face enrollment QC green before and after restoring the fix. Sabotage put alert delivery back before claim, and only the stalled-alert assertion failed (1/1 caught, 143 s elapsed, `.local/ai-scratch/wait_for_ex4bqwu5.log`).
 - 2026-12-28 19:34 ICT (Gemini independent review of Codex changes): MICE #759 (`115b9b49`) failed `quick-qc` only for missing `Not run:` in PR body and `Full QC` `linux (2)` only for `check_handoff_fields` (`unknown header field 'PR'`); all other 8 shards passed. Audit of MICE #759 (`enroll_cloud.py`, `enroll_google_script.gs`, `check_face_enroll.py`) and FaceReg #18 (`06aead6`, 26 files) found 0 blocking defects; re-ran `test_person_links.py` (10/10 passed in 22.593 s). Posted `VERDICT: APPROVE` on FaceReg #18, marked ready, and merged via auto-merge (`5cf1f3df`, 2026-12-28T12:34:52Z).
 - 2026-12-28 14:45 ICT: [MICE #759](https://github.com/Mannaja78520/final_proj_mice/pull/759), implementation checkpoint 9e9f3875, and [FaceReg #18](https://github.com/ChocolateOwO/Face_Regonize/pull/18), head 06aead6, are open drafts with auto-merge. GitHub queued MICE quick-QC and Full QC on 9e9f3875. The prerequisite MICE #758 is still draft at 71021ac2.
 - FaceReg PR #14 is already on main as `1062537`. `person_links.py` keeps original records and consent/history. `index.py` matches each original vector then resolves the linked participant to the chosen primary. Extend that behavior for explicit photo additions.
@@ -59,12 +61,12 @@ Baseline: c74604e7
 
 | File | Change | State | Verification | Commit |
 | --- | --- | --- | --- | --- |
-| `apps/faces/README.md` | Document private duplicate alerts and version prerequisites | modified | Changed QC 2115/2115 | 9e9f3875 |
+| `apps/faces/README.md` | Document private duplicate alerts and require an empty outbox before rollback | modified | not run | uncommitted |
 | `apps/faces/enroll.html` | - | modified | not run | f33ce292 |
 | `apps/faces/enroll.py` | - | modified | not run | f33ce292 |
 | `apps/faces/enroll_backup_script.gs` | - | modified | not run | f33ce292 |
-| `apps/faces/enroll_cloud.py` | Relay and acknowledge bounded private FaceReg alerts | added | Changed QC 2115/2115 | 9e9f3875 |
-| `apps/faces/enroll_google_script.gs` | Write authenticated idempotent alert rows to a dedicated private tab | added | Changed QC 2115/2115 | 9e9f3875 |
+| `apps/faces/enroll_cloud.py` | Relay and acknowledge private FaceReg alerts outside the signup worker | added | not run | uncommitted |
+| `apps/faces/enroll_google_script.gs` | Write idempotent private alerts and defer when the script lock is busy | added | not run | uncommitted |
 | `apps/faces/enroll_jpeg_decoder.gs` | - | added | not run | 76663392 |
 | `apps/faces/help/en.html` | - | modified | not run | f33ce292 |
 | `apps/faces/help/ja.html` | - | modified | not run | f33ce292 |
@@ -75,7 +77,7 @@ Baseline: c74604e7
 | `apps/faces/lang/ja.json` | - | modified | not run | e876bc49 |
 | `apps/faces/lang/th.json` | - | modified | not run | e876bc49 |
 | `apps/faces/lang/zh.json` | - | modified | not run | e876bc49 |
-| `apps/faces/service.py` | - | modified | not run | f33ce292 |
+| `apps/faces/service.py` | Start both bounded polling loops through CloudEnrollment | modified | not run | uncommitted |
 | `config/faces.json` | - | modified | not run | f33ce292 |
 | `docs/CHANGELOG.md` | Generate the duplicate review release note | modified | Generated by changelog.py | 9e9f3875 |
 | `docs/HUB_API.md` | - | modified | not run | 71021ac2 |
@@ -95,7 +97,7 @@ Baseline: c74604e7
 | `handoff/tasks/face-google-enroll.md` | - | added | not run | 71021ac2 |
 | `main_python/api_index.json` | - | modified | not run | 71021ac2 |
 | `main_python/hub_api_faces.py` | - | modified | not run | f33ce292 |
-| `qc/checks/check_face_enroll.py` | Exercise exact acknowledgement after a lost Sheet response | modified | Changed QC 2115/2115 | 9e9f3875 |
+| `qc/checks/check_face_enroll.py` | Exercise lost-response retry, lock contention and signup during a stalled alert | modified | not run | uncommitted |
 
 ## FaceReg file status
 
@@ -145,6 +147,7 @@ Baseline: Face_Regonize `2051d12`. Source PR [#18](https://github.com/ChocolateO
 - Tried 2026-12-28 14:31:46 codex (architect): First focused fake Google Sheet retry QC - failed: 127 passed, 2 failed: new handler used waitLock which the existing adapter does not provide. Reused the established tryLock busy protocol and reran changed QC.
 - Stronger 2026-12-28 14:33:58 gemini (hard): gemini answered as advisor, model gemini-4-neon-high
 - Tried 2026-12-29 11:17:17 codex (hard): a round of work by the program - failed: over its token limit and nothing changed: 3.4M of 3.0M units (start value), nothing ticked off
+- Stronger 2026-12-29 11:23:42 gemini (hard): gemini answered as advisor, model gemini-4-neon-high
 
 ## Review findings
 By codex, 2026-12-29 11:15 +0700. Fix each one, or write here why it is wrong.
