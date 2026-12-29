@@ -5,13 +5,13 @@ Late: missed 2026-12-28 14:40-15:10: Previous worker left an unwired checkpoint 
 ETA: 2026-12-29 21:25-21:50
 Left: Merge origin/main into PR 763, preserve newest timestamped Facts found in handoff_brief, pass changed QC, add PR Not run line, and verify GitHub CI
 ETA-why: 4-commit main conflict in CHANGELOG/systems/experiment-records blocks GitHub CI and AI Watch ReviewGate
-Last commit: d872cbc2
+Last commit: e9f8beaa
 Queue-reason: waiting for Gemini trial capacity
 Priority: urgent
-Updated: 2026-12-29 21:23 +0700
+Updated: 2026-12-29 21:35 +0700
 Queue: auto
 Conversation: auto-20261229211022
-Lease-until: 2026-12-29 22:08 +0700
+Lease-until: 2026-12-29 22:20 +0700
 Status: doing
 Waiting-for:
 Branch: claude/watch-worker-checkpoints
@@ -42,7 +42,7 @@ The stop, checkpoint, and post-claim brief path passed the replay and mutation c
 
 ## File status
 <!-- written by tools/handoff.py sync; you write only the Change and Verification cells -->
-Baseline: c74604e7
+Baseline: 66369893
 
 | File | Change | State | Verification | Commit |
 | --- | --- | --- | --- | --- |
@@ -59,11 +59,11 @@ Baseline: c74604e7
 | `qc/checks/check_ai_completion.py` | Isolate live heavy-slot capacity from disposable fixtures | modified | scoped QC | fbed7be8 |
 | `qc/checks/check_ai_dispatch.py` | Isolate the fake CLI from the parent worktree's live lease | modified | 50 focused assertions and changed-file QC | 4d347b0d |
 | `qc/checks/check_token_budget.py` | Test progress from worktrees beneath `.local` | modified | changed-file QC | fbed7be8 |
-| `qc/checks/check_worker_checkpoints.py` | Replay provider activity and checkpoint publication | added | scoped QC and caught mutation | fbed7be8 |
+| `qc/checks/check_worker_checkpoints.py` | Replay provider activity and checkpoint publication | added | scoped QC and caught mutation | e9f8beaa |
 | `tools/ai_watch.py` | Show safe managed-worker activity in status | modified | scoped QC | fbed7be8 |
 | `tools/gemini_dispatch.py` | Stamped allowlisted `<log>.activity.json` and step `<log>.usage.json` | modified | activity replay and changed-file QC; native trial pending | fbed7be8 |
 | `tools/handoff.py` | Prepare the managed launch from its claimed checkout | modified | scoped QC | fbed7be8 |
-| `tools/handoff_brief.py` | Tail-prioritize `Facts found` and redact secret lines | modified | bounded brief replay and changed-file QC | fbed7be8 |
+| `tools/handoff_brief.py` | Tail-prioritize `Facts found` and redact secret lines | modified | bounded brief replay and changed-file QC | e9f8beaa |
 | `tools/limitwatch/activity.py` | Allowlisted 3-CLI activity, timeout judge, checkpoint store | added | three CLI log format replays and changed-file QC | fbed7be8 |
 | `tools/limitwatch/completion.py` | Save a stopped attempt before retry or transfer | modified | scoped QC and caught mutation | fbed7be8 |
 | `tools/limitwatch/failover.py` | Fixed `"usage limit"` persisted reason; raw text kept in memory only | modified | changed-file QC | f86d70b5 |
