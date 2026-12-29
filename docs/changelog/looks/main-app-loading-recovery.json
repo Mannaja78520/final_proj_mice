@@ -1,18 +1,18 @@
 {
- "taken": "2026-12-29T23:06:56+07:00",
+ "taken": "2026-12-30T00:13:05+07:00",
  "screens": {
-  "apps/all-jao/index.html": "46ba76dad16ebeb2",
+  "apps/all-jao/index.html": "63a93a1dbd152f15",
   "main_python/web/help.html": "696a5fc6f4fa3f61",
   "main_python/web/help/parts/hub.html": "696a5fc6f4fa3f61",
   "shared/web/MICE-lang.js": "d4be6514a273cd8b",
-  "shared/web/MICE-ui.js": "5198ab18a2718bb2"
+  "shared/web/MICE-ui.js": "a4f0ac384be0d876"
  },
  "shots": [
   {
    "name": "p1-phone",
    "page": "/app/photobooth-apoe/|click:#boothBtn",
    "w": 390,
-   "sha": "3b0bcc215fc7bf8d",
+   "sha": "691eb7f5ae4ee42e",
    "overflow": false,
    "blank": false,
    "errors": []
@@ -21,7 +21,7 @@
    "name": "p1-desk",
    "page": "/app/photobooth-apoe/|click:#boothBtn",
    "w": 1280,
-   "sha": "2a4cbaa00c6095df",
+   "sha": "c4e725ad7831a686",
    "overflow": false,
    "blank": false,
    "errors": []
@@ -30,7 +30,7 @@
    "name": "p2-phone",
    "page": "/app/all-jao/|click:#openBtn",
    "w": 390,
-   "sha": "fc6605a2b4dc9604",
+   "sha": "f3321b847fdf3406",
    "overflow": false,
    "blank": false,
    "errors": []
@@ -39,7 +39,7 @@
    "name": "p2-desk",
    "page": "/app/all-jao/|click:#openBtn",
    "w": 1280,
-   "sha": "5cd226160ee27441",
+   "sha": "25c9076bcf55773a",
    "overflow": false,
    "blank": false,
    "errors": []
@@ -88,24 +88,30 @@
   "p1-desk.png: In the top header bar, the status text (\"กำลังเปิด Photobooth APOE... อาจใช้เวลาราว 20 วินาที\") is crowded next to the title and wraps awkwardly onto two lines.": "Not from this branch: header status layout is unchanged; the wait box next to the button carries the waiting",
   "p3-desk.png: Mixed language in Thai Help paragraphs — the overview card refers to \"Voice\" in English instead of \"เสียง\" (used in the sidebar and app list), and the installed-apps card uses \"Help\" instead of \"ช่วยเหลือ\".": "Not from this branch: those two Help cards are unchanged on origin/main; this branch's Help step has no English word",
   "p3-phone.png: The second header row (language selector and technical-details checkbox) is pushed to the right with an empty gap on the left, leaving it misaligned with the subtitle directly below it.": "Not from this branch: the page head rows (MICE.TopBar) are unchanged on origin/main",
-  "p3-desk.png: A plain muted-text error line under the search box says some app manuals could not be loaded and asks to reload (\"โหลดคู่มือบางแอปไม่ได้ โหลดหน้านี้ใหม่เพื่อลองอีกครั้ง\"), making the Help page look partly broken.": "Same as 3: Help loader and its message are unchanged on origin/main"
+  "p3-desk.png: A plain muted-text error line under the search box says some app manuals could not be loaded and asks to reload (\"โหลดคู่มือบางแอปไม่ได้ โหลดหน้านี้ใหม่เพื่อลองอีกครั้ง\"), making the Help page look partly broken.": "Same as 3: Help loader and its message are unchanged on origin/main",
+  "p3-desk.png: Below the search bar, an error message (\"โหลดคู่มือบางแอปไม่ได้ โหลดหน้านี้ใหม่เพื่อลองอีกครั้ง\") tells the visitor that some app manuals failed to load and to reload, shown as plain text.": "Not from this branch: the demo hub has no partner app folders, so their guides cannot load; Help loader and message unchanged on origin/main",
+  "p3-phone.png: Below the search bar, the same error message (\"โหลดคู่มือบางแอปไม่ได้ โหลดหน้านี้ใหม่เพื่อลองอีกครั้ง\") appears on first view saying some app manuals failed to load.": "Same as 1: Help loader and its message are unchanged on origin/main",
+  "p2-phone.png: Inside the \"เล่นเกม\" card, the second sentence mixes English into Thai by ending with \"...ตู้จ่ายรางวัล page.\".": "Not from this branch: that All-Jao card sentence is unchanged on origin/main",
+  "p2-desk.png: Inside the \"เล่นเกม\" card, the second sentence has the same mixed-language ending (\"...ตู้จ่ายรางวัล page.\").": "Same as 3, unchanged text",
+  "p1-desk.png: In the top header bar, the status line (\"กำลังเปิด Photobooth APOE... อาจใช้เวลาราว 20 วินาที\") wraps tightly onto two lines between the title and the grid icon, crowding the header.": "Not from this branch: header status layout is unchanged; the wait box next to the button carries the waiting",
+  "p3-phone.png: In the top header, the second row (\"ไทย\" language selector and \"แสดงรายละเอียดทางเทคนิค\" checkbox) is offset to the right with an empty gap on the left instead of aligning to the left edge.": "Not from this branch: the page head rows (MICE.TopBar) are unchanged on origin/main",
+  "p3-desk.png: Inside the \"ทำความรู้จักหน้าต่างๆ\" card, the copy mixes English \"Voice\" with Thai (\"กล้อง Voice Reconize...\") while the sidebar calls it \"เสียง\", and repeats a word with missing spacing (\"ในแท็บ ลำดับ แท็บ ใต้ เปิด YAML ที่บันทึกไว้...บนมือถือ\").": "Not from this branch: those Help cards are unchanged on origin/main; this branch's Help step has no English word"
  },
  "look": {
   "by": "gemini",
   "author": "claude",
   "verdict": "FIX",
   "notes": [
-   "p2-phone.png: Mixed language in the card description — the Thai sentence ends with the stray English word \"page.\" right after the \"ตู้จ่ายรางวัล\" link.",
-   "p2-desk.png: Mixed language in the card description — the Thai sentence ends with the stray English word \"page.\" right after the \"ตู้จ่ายรางวัล\" link.",
-   "p3-phone.png: A plain muted-text error line under the search box says some app manuals could not be loaded and asks to reload (\"โหลดคู่มือบางแอปไม่ได้ โหลดหน้านี้ใหม่เพื่อลองอีกครั้ง\"), making the Help page look partly broken.",
-   "p3-desk.png: A plain muted-text error line under the search box says some app manuals could not be loaded and asks to reload (\"โหลดคู่มือบางแอปไม่ได้ โหลดหน้านี้ใหม่เพื่อลองอีกครั้ง\"), making the Help page look partly broken.",
-   "p3-phone.png: Placeholder text inside the search input is cut off mid-word on the right (\"หรือ \\\"เ...\").",
-   "p1-desk.png: In the top header bar, the status text (\"กำลังเปิด Photobooth APOE... อาจใช้เวลาราว 20 วินาที\") is crowded next to the title and wraps awkwardly onto two lines.",
-   "p3-desk.png: Mixed language in Thai Help paragraphs — the overview card refers to \"Voice\" in English instead of \"เสียง\" (used in the sidebar and app list), and the installed-apps card uses \"Help\" instead of \"ช่วยเหลือ\".",
-   "p3-phone.png: The second header row (language selector and technical-details checkbox) is pushed to the right with an empty gap on the left, leaving it misaligned with the subtitle directly below it."
+   "p3-desk.png: Below the search bar, an error message (\"โหลดคู่มือบางแอปไม่ได้ โหลดหน้านี้ใหม่เพื่อลองอีกครั้ง\") tells the visitor that some app manuals failed to load and to reload, shown as plain text.",
+   "p3-phone.png: Below the search bar, the same error message (\"โหลดคู่มือบางแอปไม่ได้ โหลดหน้านี้ใหม่เพื่อลองอีกครั้ง\") appears on first view saying some app manuals failed to load.",
+   "p2-phone.png: Inside the \"เล่นเกม\" card, the second sentence mixes English into Thai by ending with \"...ตู้จ่ายรางวัล page.\".",
+   "p2-desk.png: Inside the \"เล่นเกม\" card, the second sentence has the same mixed-language ending (\"...ตู้จ่ายรางวัล page.\").",
+   "p1-desk.png: In the top header bar, the status line (\"กำลังเปิด Photobooth APOE... อาจใช้เวลาราว 20 วินาที\") wraps tightly onto two lines between the title and the grid icon, crowding the header.",
+   "p3-phone.png: In the top header, the second row (\"ไทย\" language selector and \"แสดงรายละเอียดทางเทคนิค\" checkbox) is offset to the right with an empty gap on the left instead of aligning to the left edge.",
+   "p3-desk.png: Inside the \"ทำความรู้จักหน้าต่างๆ\" card, the copy mixes English \"Voice\" with Thai (\"กล้อง Voice Reconize...\") while the sidebar calls it \"เสียง\", and repeats a word with missing spacing (\"ในแท็บ ลำดับ แท็บ ใต้ เปิด YAML ที่บันทึกไว้...บนมือถือ\")."
   ],
-  "shots": "6c680479c14d567c",
-  "at": "2026-12-29T23:08:26+07:00"
+  "shots": "dccf02b9554c1175",
+  "at": "2026-12-30T00:14:56+07:00"
  },
- "rounds": 4
+ "rounds": 5
 }
