@@ -764,9 +764,10 @@ class LeaseDispatcher:
             _, brief_note = self.completion.checkpoints.prepare_worktree_brief(task.name, path, cwd, branch=branch)
         prompt = self.task_prompt(key, held, task=task.name, task_file="handoff/tasks/%s.md" % task.name,
                                   board_line=L.board_line(held, now), agent=held.owner, head=head, brief_cwd=cwd)
-        attempt = capture_pre_launch(cwd, log, now=now)
         if agent != "codex":  # Claude and agy replace their logs; Codex appends.
-            attempt.update(log_offset=0, err_offset=0)
+            Path(log).unlink(missing_ok=True)
+            Path(log + ".err").unlink(missing_ok=True)
+        attempt = capture_pre_launch(cwd, log, now=now)
         attempt["conversation"] = held.f.get("Conversation", "")
         return " ".join(filter(None, (note, prompt, brief_note))), attempt
 

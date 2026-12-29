@@ -16,6 +16,8 @@ import re
 import subprocess
 from pathlib import Path
 
+from memory import SECRET as MEMORY_SECRET
+
 UTC = dt.timezone.utc
 NO_WINDOW = getattr(subprocess, "CREATE_NO_WINDOW", 0)
 
@@ -82,11 +84,12 @@ def iso_utc(value):
 
 
 def redact_text(text, max_len=240):
-    """Strip credentials, tokens, URL userinfo, and personal OS paths from diagnostic text."""
+    """Strip credentials, tokens, contact addresses, and personal OS paths from diagnostic text."""
     s = " ".join(str(text or "").split())
     if not s:
         return ""
     s = SECRET_RE.sub("[REDACTED]", s)
+    s = MEMORY_SECRET.sub("[REDACTED]", s)
     s = USER_PATH_RE.sub("[USER_PATH]", s)
     return s[:max_len]
 

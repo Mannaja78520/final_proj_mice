@@ -22,8 +22,9 @@ import escalate
 import handoff_lease as L
 
 from . import one_shot as OS
+from . import owner_proof
 from . import token_budget as TB
-from .activity import CheckpointStore, drop_cached_job, in_test_grace, judge_read_loop, observe_job, write_atomic_json
+from .activity import CheckpointStore, drop_cached_job, in_test_grace, judge_read_loop, observe_job, parse_ts, write_atomic_json
 from .burn import BurnRate
 from .direct_gate import BUSY_CODE, BUSY_MSG
 from .review_gate import ReviewGate
@@ -389,6 +390,19 @@ class CompletionTracker:
                                             git=lambda *a: self.d._default_git(*a, cwd=job["cwd"])[0]))
 
     # ---- WIP ----------------------------------------------------------------------
+    def _legacy_lease_matches(self, job, task):
+        """Bind a tracked job without a conversation field to its original lease."""
+        conversation = task.f.get("Conversation", "")
+        kind = conversation.partition("-")[0]
+        if kind in ("auto", "send", "resume"):
+            launched = parse_ts(job.get("at"))
+            return launched is not None and escalate.start_id(kind, launched) == conversation
+        rec = owner_proof.read(self.d.repo_root, task.name) or {}
+        pid, born = job.get("pid"), job.get("born")
+        return bool(pid and born and not rec.get("unknown") and rec.get("machine") == owner_proof.machine()
+                    and rec.get("owner") == task.owner and rec.get("lease_until") == task.f.get("Lease-until")
+                    and rec.get("procs") == [[pid, born]])
+
     def _checkpoint_owner(self, job, task_path):
         """Only the current attempt on the intended branch may publish worker edits."""
         branch = job.get("branch", "")
@@ -399,7 +413,12 @@ class CompletionTracker:
             return False
         local = L.Task(task_path.stem, task_path.read_text(encoding="utf-8"))
         conversation = local.f.get("Conversation", "")
-        if self.d.registry.resolve(local.owner) != job["agent"] or conversation != job.get("conversation", conversation):
+        if self.d.registry.resolve(local.owner) != job["agent"]:
+            return False
+        expected = job.get("conversation")
+        if expected and conversation != expected:
+            return False
+        if not expected and not self._legacy_lease_matches(job, local):
             return False
         ref = "refs/heads/" + branch
         rc, out, _ = self.d._default_git("ls-remote", "--exit-code", "origin", ref, cwd=cwd)
@@ -415,11 +434,13 @@ class CompletionTracker:
     def checkpoint(self, job, now, reason, update_task=None):
         """Preserve an attempt before its lease changes and record what a fresh session can use."""
         try:
-            if self.d.has_git and (not job.get("conversation") or not isinstance(job.get("pre_dirty"), list)):
+            task_only = self.d.has_git and (not job.get("conversation") or not isinstance(job.get("pre_dirty"), list))
+            if task_only:
                 self.d.event("WIP_LOCAL %s: no verified pre-launch snapshot" % job["task"])
-                return
-            result = self.save_wip(job, update_task=update_task)
-            if result is not None or not self.d.has_git:
+                if update_task is None:
+                    return
+            result = self.save_wip(job, update_task=update_task, task_only=task_only)
+            if not task_only and (result is not None or not self.d.has_git):
                 job["activity"] = observe_job(job, now=now)
                 self.checkpoints.save(job["task"], job, now, reason, wip_info=result)
         except OSError:
@@ -427,7 +448,7 @@ class CompletionTracker:
         finally:
             drop_cached_job(job)
 
-    def save_wip(self, job, update_task=None):
+    def save_wip(self, job, update_task=None, task_only=False):
         """Checkpoint only owned task files; retain unrelated staged and local work."""
         cwd = job.get("cwd")
         if not (self.d.has_git and cwd) or is_protected_branch(job.get("branch", "")):
@@ -443,11 +464,12 @@ class CompletionTracker:
         if update_task is not None:
             update_task(task_path)
         import handoff_fields as HF
-        body = task_path.read_text(encoding="utf-8")
-        table = body.split("## File status", 1)[1].split("\n## ", 1)[0] if "## File status" in body else ""
-        owned = {name for name, (change, _) in HF._written(table).items()
-                 if change.strip() and not any(word in change.casefold() for word in ("other-owned", "unowned", "unrelated"))}
-        owned.add(relative_task)
+        owned = {relative_task}
+        if not task_only:
+            body = task_path.read_text(encoding="utf-8")
+            table = body.split("## File status", 1)[1].split("\n## ", 1)[0] if "## File status" in body else ""
+            owned.update(name for name, (change, _) in HF._written(table).items()
+                         if change.strip() and not any(word in change.casefold() for word in ("other-owned", "unowned", "unrelated")))
         rc, tracked, _ = self.d._default_git("diff", "--no-renames", "--name-only", "-z", "HEAD", cwd=cwd)
         rc_new, untracked, _ = self.d._default_git("ls-files", "--others", "--exclude-standard", "-z", cwd=cwd)
         if rc or rc_new:

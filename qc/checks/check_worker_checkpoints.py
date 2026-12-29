@@ -4,10 +4,10 @@ import datetime as dt
 import json
 from pathlib import Path
 from tempfile import TemporaryDirectory
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 from check_ai_completion import NOW, World, _git
-from handoff_lease import set_field
+from handoff_lease import fields, set_field
 
 AREA = "tools"
 TITLE = "Worker checkpoints retain owned work and carry safe evidence into the next attempt"
@@ -116,11 +116,91 @@ def _provider_replay(t, folder):
     t.ok("newest appended" in c_clip and "sk-1234567890abcdef" not in c_clip
          and "newest prepended" in r_clip and "old sweep" not in r_clip,
          "Facts found brief clipping retains newest dated evidence in both orders and redacts secrets")
+    address = "worker" + "@example.org"
+    key_header = "-----BEGIN " + "OPENSSH PRIVATE KEY-----"
+    clipped = HB._clip_section("Facts found", "- Contact " + address + "\n- Key " + key_header)
+    t.ok(address not in clipped and key_header not in clipped and clipped.count("[REDACTED]") == 2,
+         "resume brief redacts the shared email and private-key patterns")
+
+
+def _review_replay(t, tmp):
+    import handoff_lease as L
+    from limitwatch.watcher import Watcher
+
+    w = World(tmp, "review-replay")
+    c = w.d.completion
+    watcher = Watcher({"providers": {}}, w.repo / ".local/out", str(w.repo), dispatcher=w.d)
+    with patch.object(w.d, "discover_tasks", return_value=[]):
+        before = watcher.has_active_work(NOW)
+        c.request({"task": "demo", "agent": "gemini", "cwd": str(w.repo)})
+        t.ok(not before and watcher.has_active_work(NOW),
+             "a send request keeps the watcher on even without a lease or a running job")
+    (c.inbox() / "requests" / "demo.json").unlink()
+
+    w.task.write_bytes(w.task.read_bytes() + b"\n## File status\n"
+                       b"| File | Change | State | Verification | Commit |\n"
+                       b"| --- | --- | --- | --- | --- |\n"
+                       b"| half.py | Owned edit | pending | not run | uncommitted |\n")
+    _git(w.repo, "commit", "-qam", "declare file ownership")
+    _git(w.repo, "push", "-q")
+    first = w.start("mute", "gemini")
+    try:
+        job = w.jobs["demo"]
+        job["one_shot"] = ["gemini", 600000, 40]
+        c.stall_minutes = 10
+        activity = {"active_kind": "test", "test_started_at": NOW.isoformat(),
+                    "last_event_at": NOW.isoformat(), "counts": {}}
+        late = NOW + dt.timedelta(minutes=11)
+        with patch("limitwatch.completion.observe_job", return_value=activity), patch.object(c, "_stop", return_value=False) as stop:
+            c._check_running("demo", job, first, late, {})
+            t.ok(not stop.called, "one-shot quiet tests survive the normal stall deadline during test grace")
+
+        # Simulate the live state reloaded from the older watcher. Its task lease
+        # still needs to end even though its source-file ownership is unverified.
+        job.pop("conversation")
+        job.pop("pre_dirty")
+        (w.repo / "half.py").write_text("pending = True\n")
+        _git(w.repo, "add", "half.py")
+        stale = dict(job, at=(NOW - dt.timedelta(seconds=1)).isoformat())
+        close = Mock()
+        c.checkpoint(stale, late, "IDLE_END", update_task=close)
+        t.ok(not close.called, "a legacy stop cannot update a newer lease from the same provider")
+
+        # Prime the signature with the edit so the reads are all after the last
+        # work, just as on an actual watcher's subsequent tick.
+        job["work"] = c.work_signature(job)
+        activity["counts"] = {"reads": 65, "repeat_reads": 19}
+        with patch("limitwatch.completion.observe_job", return_value=activity):
+            fired = c._check_running("demo", job, first, late, {})
+        published = _git(w.repo, "show", "origin/claude/demo:handoff/tasks/demo.md")
+        t.ok(fired and fired[0][0] == "idle_end" and "read-only loop" in published,
+             "one-shot read loops stop and publish their reason even during test grace")
+        ended = fields(published)
+        t.ok(not ended.get("Owner") and not ended.get("Queue") and ended.get("Waiting-for") == "idle run"
+             and _git(w.repo, "diff", "--cached", "--name-only").strip() == "half.py"
+             and "half.py" not in _git(w.repo, "ls-tree", "--name-only", "origin/claude/demo"),
+             "legacy lifecycle update reaches origin with its staged source kept local")
+
+        # Stop before the Gemini wrapper can truncate these previous-attempt logs.
+        log = Path(job["log"])
+        err = log.with_suffix(log.suffix + ".err")
+        log.write_text("previous attempt stdout")
+        err.write_text("previous attempt stderr")
+        task = L.Task("demo", w.task.read_text())
+        _, attempt = w.d.prepare_launch(task, w.repo, str(log), "gemini", task.branch, late)
+        retry = dict(job, **attempt)
+        c.start_record(retry, late)
+        _, output, _ = c._how_it_ended(retry, 1)
+        t.ok(retry["check_size"] == 0 and not output.strip(),
+             "Gemini stopped before wrapper startup has no log growth or error from the prior attempt")
+    finally:
+        w.stop_all()
 
 
 def run(t):
     with TemporaryDirectory(ignore_cleanup_errors=True) as tmp:
         _provider_replay(t, tmp)
+        _review_replay(t, tmp)
         w = World(tmp, "checkpoint")
         w.d.now = lambda: NOW
         w.task.write_text(w.task.read_text() + "\n## File status\n"

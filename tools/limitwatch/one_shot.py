@@ -10,6 +10,7 @@ from pathlib import Path
 import handoff_lease as L
 
 from . import token_budget as TB
+from .activity import in_test_grace, judge_read_loop
 
 ENDED = "idle run"
 FIELD = re.compile(r"^One-shot:[ \t]*(\S+)[ \t]+(\d+)[ \t]+(\d+)[ \t]*$", re.M)
@@ -59,10 +60,15 @@ def step(c, name, job, popen, now, quotas):
         why = "its AI is near its own limit"
         d.state.setdefault("limited", {})[agent] = reset.astimezone(dt.timezone.utc).isoformat()
     if not why:
-        why = c.looping(job, now)
+        moved = c.progressed(job, now)
+        activity = job.get("activity")
+        testing = in_test_grace(activity, now, c.test_grace)
+        why = judge_read_loop(job, activity, c.activity_settings)
+        if not why and not testing:
+            why = c.looping(job, now)
         failed = bool(why)
-    if not why and not c.progressed(job, now) and c.stalled(job, now):
-        why = "no progress since %s" % job.get("progress_at")
+        if not why and not testing and not moved and c.stalled(job, now):
+            why = "no progress since %s" % job.get("progress_at")
     if not why or not c._stop(job, popen, now):
         return []
     return end(c, name, job, now, why, failed)

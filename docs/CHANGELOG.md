@@ -12,6 +12,13 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Method:* Added `stop` and `afterUpdate` steps for `photobooth-apoe` in `config/partners.json`; added `main_python/hub_fallback.py`, `config/hub_fallback.default.json`, `/api/fallback`, `/fallback`, HTML 404/502 fallback rendering, and a Hub Settings editor card with live preview and scrolling ticker support.
   - *By:* 2026-12-29 12:25 gemini - Customizable 404/unavailable screen in Hub Settings and Photobooth-APOE auto-rebuild on update
 
+**Fixed**
+
+- AI Watch keeps worker state consistent across retries (#763) — `tools`
+  - *Problem:* Quiet one-shot tests could stop early, and retries could inherit stale logs or leave a stopped worker's lease in place.
+  - *Method:* Respect test grace and read-loop limits, isolate retry logs, preserve verified legacy task updates, and recognize queued sends. Redact contact addresses and key headers in resume briefs.
+  - *By:* 2026-12-29 23:30 codex - AI Watch keeps worker state consistent across retries
+
 ## 2026-12-28
 
 **Fixed**
