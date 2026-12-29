@@ -1598,7 +1598,7 @@ def main(argv=None):
     httpd = ThreadingHTTPServer((host, port), Handler)
     from apps.faces.enroll_cloud import CloudEnrollment
     cloud_enrollment = CloudEnrollment(state.enroller)
-    threading.Thread(target=cloud_enrollment.run, name="face-enroll-cloud", daemon=True).start()
+    cloud_enrollment.start()
     try:
         peers.announce("faces", port, caps=["faces"], name="Faces",
                        alone=not bool(camera_share.hub_peer(skip_port=port)))

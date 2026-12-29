@@ -569,6 +569,12 @@ def _duplicate_alert_delivery(t, exec_url, control_url, secret):
     _post_json(control_url, {"sheetAccess": "PRIVATE"})
     t.eq(_post_json(exec_url, {**request, "secret": secret, "alerts": [{"id": "=1+1", "created_at": created_at}]}),
          {"status": "invalid"}, "duplicate alert rejects unsafe cell inputs")
+    _post_json(control_url, {"lockBusy": True})
+    try:
+        t.eq(_post_json(exec_url, {**request, "secret": secret}), {"status": "busy"},
+             "duplicate alert retries when the signup script lock is busy")
+    finally:
+        _post_json(control_url, {"lockBusy": False})
 
     acknowledgements = []
 
@@ -594,11 +600,46 @@ def _duplicate_alert_delivery(t, exec_url, control_url, secret):
         except OSError:
             pass
     t.eq(acknowledgements, [], "lost Sheet response leaves FaceReg alert pending")
-    worker._duplicate_sync_at = 0
     worker.sync_duplicate_alerts(exec_url, secret, enroller)
     t.eq(acknowledgements, [alert_id], "retry acknowledges the exact saved ID")
     t.eq(_post_json(control_url, {})["duplicateAlerts"], [[alert_id, created_at, "Possible duplicate enrollment"]],
          "retry writes one private alert row with only ID, UTC time and type")
+
+
+def _signup_while_alert_waits(t):
+    alert_started = threading.Event()
+    release_alert = threading.Event()
+    signup_finished = threading.Event()
+    alert = {"id": "02" * 16, "created_at": "2026-12-28T07:30:00+00:00"}
+    receipt, claim = "r" + "03" * 16, "l" + "04" * 16
+    enroller = SimpleNamespace(
+        config=SimpleNamespace(enabled=True),
+        _req_json=lambda *args, **kwargs: ([alert], 200),
+        taken_aliases=lambda: ([], None),
+        enroll_queued=lambda *args: ("synced", "Guest"),
+    )
+    worker = CloudEnrollment(lambda: enroller, settings=lambda: ("fake", "secret"))
+
+    def post(_url, _secret, action, **fields):
+        if action == "duplicateAlerts":
+            alert_started.set()
+            release_alert.wait(10)
+            return {"status": "busy"}
+        if action == "claim" and alert_started.wait(5):
+            return {"status": "claimed", "receipt": receipt, "claim": claim, "request": {}}
+        if action == "finish" and fields == {"receipt": receipt, "claim": claim, "state": "synced", "alias": "Guest"}:
+            signup_finished.set()
+            return {"status": "acknowledged"}
+        return {"status": "synced"}
+
+    worker._post = post
+    try:
+        worker.start()
+        t.ok(signup_finished.wait(5) and not release_alert.is_set(),
+             "watcher claims and finishes a signup while alert delivery waits")
+    finally:
+        worker.stop.set()
+        release_alert.set()
 
 
 def _google_queue_and_recovery(t, recon_base):
@@ -626,6 +667,7 @@ def _google_queue_and_recovery(t, recon_base):
             g_base = "http://127.0.0.1:%d" % port
             exec_url = g_base + "/exec"
             _duplicate_alert_delivery(t, exec_url, g_base + "/admin/control", secret)
+            _signup_while_alert_waits(t)
 
             # 1. doGet renders enroll.html with viewport meta (and no solo/group party mode)
             with urllib.request.urlopen(exec_url, timeout=10) as r:

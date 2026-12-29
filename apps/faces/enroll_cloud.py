@@ -61,7 +61,10 @@ class CloudEnrollment:
         self._active_until = 0.0
         self._alias_sync_at = 0.0
         self._alias_digest = None
-        self._duplicate_sync_at = 0.0
+
+    def start(self):
+        threading.Thread(target=self.run, name="face-enroll-cloud", daemon=True).start()
+        threading.Thread(target=self._run_duplicate_alerts, name="face-duplicate-alerts", daemon=True).start()
 
     def sync_taken_aliases(self, url, secret, enroller, force=False):
         now = time.monotonic()
@@ -95,10 +98,6 @@ class CloudEnrollment:
 
     def sync_duplicate_alerts(self, url, secret, enroller):
         """Forward only opaque event IDs and UTC dates to the private Sheet."""
-        now = time.monotonic()
-        if now < self._duplicate_sync_at:
-            return
-        self._duplicate_sync_at = now + POLL_SECS
         rows, code = enroller._req_json("GET", _DUPLICATE_OUTBOX, timeout=3.0)
         if code != 200 or not isinstance(rows, list):
             return
@@ -119,6 +118,18 @@ class CloudEnrollment:
             if confirmed:
                 enroller._req_json("POST", _DUPLICATE_OUTBOX + "/delivered", {"ids": confirmed}, timeout=3.0)
 
+    def _run_duplicate_alerts(self):
+        while not self.stop.is_set():
+            try:
+                url, secret = self.settings()
+                if url:
+                    enroller = self.enroller()
+                    if enroller.config.enabled:
+                        self.sync_duplicate_alerts(url, secret, enroller)
+            except (OSError, ValueError, http.client.HTTPException):
+                pass  # Unacknowledged alerts remain in the FaceReg outbox.
+            self.stop.wait(POLL_SECS)
+
     def step(self):
         url, secret = self.settings()
         if not url:
@@ -126,10 +137,6 @@ class CloudEnrollment:
         enroller = self.enroller()
         if not enroller.config.enabled:
             return "disabled"
-        try:
-            self.sync_duplicate_alerts(url, secret, enroller)
-        except (OSError, ValueError, http.client.HTTPException):
-            pass
         try:
             self.sync_taken_aliases(url, secret, enroller)
         except (OSError, ValueError, http.client.HTTPException):

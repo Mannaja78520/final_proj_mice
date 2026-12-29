@@ -35,7 +35,8 @@ With an updated FaceReg backend and Apps Script deployment, possible duplicate e
 
 1. Set the enrollment Apps Script property `INTAKE_PAUSED` to `true`. Shared Google links stop taking new signups, and guests can still check existing receipts. Point new guests to **Local Wi-Fi fallback** during the drain.
 2. Keep the watcher running until the private `FaceEnrollQueue` tab has no `queued` or `staging` rows and its `Drive file` column is empty. The watcher checks an interrupted upload after its ten-minute reservation expires. A remaining file reference means staging or cleanup is still pending.
-3. Set `"on": false` in `.local/faces_enroll_cloud.json` (or remove the file). The MICE Hub primary QR reverts to venue Wi-Fi enrollment at `/app/faces/enroll.html`. Standalone `/enroll` is for the MICE PC itself. The optional **Copy to Google Sheet and Drive** deployment is separate.
+3. If the duplicate alert relay is deployed, briefly pause Wi-Fi enrollments at cutover and let any in-progress Wi-Fi submissions finish. Keep the watcher running until the authenticated FaceReg admin request `GET /api/duplicates/sheet-alerts` returns HTTP 200 with an empty list. That confirms alerts from the final signups were acknowledged. A request failure or nonempty list means the relay still needs to run.
+4. Set `"on": false` in `.local/faces_enroll_cloud.json` (or remove the file). Resume venue Wi-Fi enrollment at `/app/faces/enroll.html`, now the MICE Hub primary QR. Standalone `/enroll` is for the MICE PC itself. With the relay off, staff review new alerts in **Reports → Duplicate review**. The optional **Copy to Google Sheet and Drive** deployment is separate.
 
 ## Connected Apps & Integration
 

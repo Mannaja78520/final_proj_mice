@@ -659,11 +659,12 @@ function appendDuplicateAlerts_(payload) {
       /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{6})?\+00:00$/.test(alert.created_at);
   })) return { status: 'invalid' };
 
+  var store = signupStore_();
+  requirePrivateStore_(store);
+  // Serialize Sheet writes across callers. Leave a busy lock to the signup queue.
   var lock = LockService.getScriptLock();
-  if (!lock.tryLock(8000)) return { status: 'busy' };
+  if (!lock.tryLock(0)) return { status: 'busy' };
   try {
-    var store = signupStore_();
-    requirePrivateStore_(store);
     var tab = store.book.getSheetByName(DUPLICATE_ALERT_TAB) || store.book.insertSheet(DUPLICATE_ALERT_TAB);
     if (tab.getLastRow() === 0) {
       tab.appendRow(['Alert ID', 'Enrolled at (UTC)', 'Event']);
