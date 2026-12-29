@@ -1,17 +1,18 @@
 {
- "taken": "2026-12-29T21:48:38+07:00",
+ "taken": "2026-12-29T22:28:01+07:00",
  "screens": {
   "apps/all-jao/index.html": "95c37121ade331e9",
   "main_python/web/help.html": "696a5fc6f4fa3f61",
   "main_python/web/help/parts/hub.html": "696a5fc6f4fa3f61",
-  "shared/web/MICE-ui.js": "91a1908f77070cb4"
+  "shared/web/MICE-lang.js": "d4be6514a273cd8b",
+  "shared/web/MICE-ui.js": "3bfe4ecf30489aca"
  },
  "shots": [
   {
    "name": "p1-phone",
    "page": "/app/photobooth-apoe/|click:#boothBtn",
    "w": 390,
-   "sha": "3b0bcc215fc7bf8d",
+   "sha": "9812172a94dbdb96",
    "overflow": false,
    "blank": false,
    "errors": []
@@ -29,7 +30,7 @@
    "name": "p2-phone",
    "page": "/app/all-jao/|click:#openBtn",
    "w": 390,
-   "sha": "9b76ca622fbbbce5",
+   "sha": "f3321b847fdf3406",
    "overflow": false,
    "blank": false,
    "errors": []
@@ -72,24 +73,30 @@
   "p1-desk.png: The header status line (\"กำลังเปิด Photobooth APOE... อาจใช้เวลาราว 20 วินาที\") sits tightly against the title and app-switcher button and wraps awkwardly onto two lines.": "Not from this branch: header status layout is unchanged; the wait box below now carries the waiting",
   "p3-desk.png: In the \"ทำความรู้จักหน้าต่างๆ\" card, one paragraph duplicates \"แท็บ\" (\"ในแท็บ ลำดับ แท็บ\") with no space after \"...\" before \"บนมือถือ\", and the next paragraph uses English \"Voice\" while the sidebar and app list call it \"เสียง\".": "Not from this branch: that card text is unchanged on origin/main",
   "p1-phone.png: The page subtitle (\"ตู้ถ่ายภาพ APOE...\") is placed below the status line and toolbar controls instead of under the page title.": "Not from this branch: page head layout (MICE.TopBar) is unchanged",
-  "p2-phone.png: The page subtitle (\"เกมของงาน...\") is separated from the title by the status line and toolbar, and the title/body say \"All-Jao Games\" while the status and wait box say \"เกม All-Jao\".": "Not from this branch: the app name is translated by the existing th.json key for All-Jao Games inside status lines; the title was never translated"
+  "p2-phone.png: The page subtitle (\"เกมของงาน...\") is separated from the title by the status line and toolbar, and the title/body say \"All-Jao Games\" while the status and wait box say \"เกม All-Jao\".": "Not from this branch: the app name is translated by the existing th.json key for All-Jao Games inside status lines; the title was never translated",
+  "p2-phone.png: Mixed language in the main card under \"เล่นเกม\", where the Thai sentence ends with the English word \"page.\" (\"...ตู้จ่ายรางวัล page.\").": "Not from this branch: that All-Jao card sentence is unchanged on origin/main",
+  "p2-desk.png: Same mixed language in the main card under \"เล่นเกม\", where the Thai sentence ends with the English word \"page.\" (\"...ตู้จ่ายรางวัล page.\").": "Same as 1, unchanged text",
+  "p3-desk.png: An unstyled load error (\"โหลดคู่มือบางแอปไม่ได้ โหลดหน้านี้ใหม่เพื่อลองอีกครั้ง\") appears directly below the search box with no warning icon or reload button.": "Not from this branch: the demo hub has no partner app folders, so their guides cannot load; Help loader and message unchanged on origin/main",
+  "p3-phone.png: The same unstyled load error appears below the search box, and the search input placeholder text is cut off mid-word at the right edge (\"...หรือ \\\"เ...\").": "Same as 3; the search placeholder is also unchanged on origin/main",
+  "p1-desk.png: In the top header bar, the status message (\"กำลังเปิด Photobooth APOE... อาจใช้เวลาราว 20 วินาที\") wraps onto two cramped lines squeezed between the page title and the app-grid button.": "Not from this branch: header status layout is unchanged; the wait box next to the button now carries the waiting",
+  "p1-phone.png: The loading text (\"กำลังเปิด Photobooth APOE...\") is repeated at the same time in both the top header and the wait box inside the card (same duplication appears in p1-desk.png, p2-phone.png, and p2-desk.png).": "Kept on purpose: the head status line is the standing status every MICE page has (it adds the about-20-seconds hint and the technical log), and the wait box sits next to the pressed button; the status text is written only when it changes, so a screen reader hears it once",
+  "p3-desk.png: Minor mixed English words appear in Thai guide text (\"Voice\" in the \"ทำความรู้จักหน้าต่างๆ\" card instead of \"เสียง\", and \"Help\" in the \"ใช้แอปที่ติดตั้งไว้\" card instead of \"ช่วยเหลือ\").": "Not from this branch: those two cards are unchanged on origin/main; this branch's Help step has no English word"
  },
  "look": {
   "by": "gemini",
   "author": "claude",
   "verdict": "FIX",
   "notes": [
-   "p2-phone.png: Mixed Thai and English inside the main card description, where the Thai sentence ends with the untranslated English word \"page.\" (\"...ได้อะไรที่ ตู้จ่ายรางวัล page.\").",
-   "p2-desk.png: Same mixed Thai and English inside the main card description (\"...ได้อะไรที่ ตู้จ่ายรางวัล page.\").",
-   "p3-desk.png: A plain error message (\"โหลดคู่มือบางแอปไม่ได้ โหลดหน้านี้ใหม่เพื่อลองอีกครั้ง\") appears right below the search bar without saying which app failed, making the Help page look broken on first visit.",
-   "p3-phone.png: The same plain error message appears below the search bar, and the search input placeholder text is cut off mid-word (\"...หรือ \\\"เ...\").",
-   "p1-desk.png: The header status line (\"กำลังเปิด Photobooth APOE... อาจใช้เวลาราว 20 วินาที\") sits tightly against the title and app-switcher button and wraps awkwardly onto two lines.",
-   "p3-desk.png: In the \"ทำความรู้จักหน้าต่างๆ\" card, one paragraph duplicates \"แท็บ\" (\"ในแท็บ ลำดับ แท็บ\") with no space after \"...\" before \"บนมือถือ\", and the next paragraph uses English \"Voice\" while the sidebar and app list call it \"เสียง\".",
-   "p1-phone.png: The page subtitle (\"ตู้ถ่ายภาพ APOE...\") is placed below the status line and toolbar controls instead of under the page title.",
-   "p2-phone.png: The page subtitle (\"เกมของงาน...\") is separated from the title by the status line and toolbar, and the title/body say \"All-Jao Games\" while the status and wait box say \"เกม All-Jao\"."
+   "p2-phone.png: Mixed language in the main card under \"เล่นเกม\", where the Thai sentence ends with the English word \"page.\" (\"...ตู้จ่ายรางวัล page.\").",
+   "p2-desk.png: Same mixed language in the main card under \"เล่นเกม\", where the Thai sentence ends with the English word \"page.\" (\"...ตู้จ่ายรางวัล page.\").",
+   "p3-desk.png: An unstyled load error (\"โหลดคู่มือบางแอปไม่ได้ โหลดหน้านี้ใหม่เพื่อลองอีกครั้ง\") appears directly below the search box with no warning icon or reload button.",
+   "p3-phone.png: The same unstyled load error appears below the search box, and the search input placeholder text is cut off mid-word at the right edge (\"...หรือ \\\"เ...\").",
+   "p1-desk.png: In the top header bar, the status message (\"กำลังเปิด Photobooth APOE... อาจใช้เวลาราว 20 วินาที\") wraps onto two cramped lines squeezed between the page title and the app-grid button.",
+   "p1-phone.png: The loading text (\"กำลังเปิด Photobooth APOE...\") is repeated at the same time in both the top header and the wait box inside the card (same duplication appears in p1-desk.png, p2-phone.png, and p2-desk.png).",
+   "p3-desk.png: Minor mixed English words appear in Thai guide text (\"Voice\" in the \"ทำความรู้จักหน้าต่างๆ\" card instead of \"เสียง\", and \"Help\" in the \"ใช้แอปที่ติดตั้งไว้\" card instead of \"ช่วยเหลือ\")."
   ],
-  "shots": "2944bea29456ea9c",
-  "at": "2026-12-29T21:50:15+07:00"
+  "shots": "28f1ab42c7a9c2b9",
+  "at": "2026-12-29T22:29:44+07:00"
  },
- "rounds": 2
+ "rounds": 3
 }

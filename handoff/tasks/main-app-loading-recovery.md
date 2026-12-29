@@ -11,13 +11,13 @@ Queue: auto
 Tier: hard
 Kind: project
 Conversation: auto-20261229222142
-Lease-until: 2026-12-29 23:06 +0700
+Lease-until: 2026-12-29 23:08 +0700
 Status: doing
 Waiting-for:
 After:
-Updated: 2026-12-29 22:21 +0700
+Updated: 2026-12-29 22:23 +0700
 Branch: claude/main-app-loading-recovery
-Last commit: 4e7b69d2
+Last commit: d00a3585
 Plan: main-app-loading-recovery
 
 ## Goal
@@ -35,6 +35,7 @@ Keep Main usable during app launch, fix the verified cause of blank screens, and
 
 Files, why, how each is checked:
 - `shared/web/MICE-ui.js`: new `MICE.Wait`, `Partner.open` without a blank tab, `restart`, `PartnerPage.admin/visit`, `Stage.box`. Checked by .local/repro/wait_check.py (28 cases), real_open.py, worst.py, shift.py, check_partner_launch, check_faces_app, check_old_browser.
+- `shared/web/MICE-lang.js`: `node()` writes a `{}` status text only when it changed; the 8 identity English entries made the wait's status line re-translate itself every tick and crash the tab. Checked by .local/repro/probe2.py (crash with old file, none with new) and wait_check.py 28/28.
 - `apps/all-jao/index.html`: `openGames` and the guest `look` use the same wait. Checked by wait_check.py case 8 and web_look.
 - `main_python/partner_launch.py`: `forget(pids)`, so the Stop list does not leave dead process records. Checked by check_stop_chooser (fails with the call switched off).
 - `main_python/stop_chooser.py`: `choose()` calls `forget` for the stopped apps. Checked by check_stop_chooser.
@@ -77,9 +78,9 @@ Baseline: 66369893
 | `main_python/web/help/parts/hub.html` | - | modified | not run | 4e7b69d2 |
 | `promt.md` | - | modified | not run | uncommitted |
 | `qc/checks/check_stop_chooser.py` | stopped app is forgotten | modified | pass on, fail off | 4e7b69d2 |
-| `shared/web/MICE-lang.js` | node(): write a {} status text only when it changes (identity en entries crashed the tab) | modified | probe2.py crash with old file, none with new; wait_check.py 28/28 | uncommitted |
-| `shared/web/MICE-ui.js` | MICE.Wait; Partner.open/_go/_again/_send; restart; PartnerPage admin/visit; Stage.box | modified | wait_check.py 28/28; real_open.py 18.5 s; worst/shift; check_partner_launch, check_faces_app, check_old_browser | uncommitted |
-| `shared/web/lang/en.json` | 8 identity entries for check_ui_needs_lang | modified | wait_check.py 28/28 | uncommitted |
+| `shared/web/MICE-lang.js` | node(): write a {} status text only when it changes (identity en entries crashed the tab) | modified | probe2.py crash with old file, none with new; wait_check.py 28/28 | 1d1052c2 |
+| `shared/web/MICE-ui.js` | MICE.Wait; Partner.open/_go/_again/_send; restart; PartnerPage admin/visit; Stage.box | modified | wait_check.py 28/28; real_open.py 18.5 s; worst/shift; check_partner_launch, check_faces_app, check_old_browser | 1d1052c2 |
+| `shared/web/lang/en.json` | 8 identity entries for check_ui_needs_lang | modified | wait_check.py 28/28 | 1d1052c2 |
 | `shared/web/lang/help/en.json` | - | modified | not run | 4e7b69d2 |
 | `shared/web/lang/help/ja.json` | - | modified | not run | 4e7b69d2 |
 | `shared/web/lang/help/zh.json` | - | modified | not run | 4e7b69d2 |
