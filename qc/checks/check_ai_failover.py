@@ -846,7 +846,7 @@ def _check_worktree_end_to_end(t, ai_watch, Watcher, LeaseDispatcher, AgentRegis
             log = main_repo / ".local" / "ai_watch" / "codex-task-send-log.log"
             log.parent.mkdir(parents=True, exist_ok=True)
             log.write_bytes(b"earlier attempt\n")
-            fixture_path = main_repo / "config" / "ai_agents.json"
+            fixture_path = linked / "config" / "ai_agents.json"
             fixture_original = fixture_path.read_text(encoding="utf-8")
             fixture_cfg = json.loads(fixture_original)
             fixture_cfg["agents"]["codex"]["max_parallel"] = 12

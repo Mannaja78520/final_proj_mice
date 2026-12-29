@@ -64,7 +64,8 @@ Baseline: 66369893
 | `docs/systems/qc.md` | Register the worker checkpoint check in the generated index | modified | systems build and check_systems | fbed7be8 |
 | `qc/checks/check_ai_completion.py` | Isolate fixture capacity and replay tracked send, private errors, and PR quota exits | modified | final repair not run | 8dca5f02 |
 | `qc/checks/check_ai_dispatch.py` | Isolate the fake CLI from the parent worktree's live lease | modified | 50 focused assertions and changed-file QC | 4d347b0d |
-| `qc/checks/check_ai_failover.py` | Exercise canonical Codex logging from a linked worktree | modified | isolated capacity rerun pending | 8dca5f02 |
+| `qc/checks/check_ai_failover.py` | Exercise canonical Codex logging with capacity isolated in the sending worktree | modified | not run | uncommitted |
+| `qc/checks/check_report_fix.py` | Initialize the draft-only completion test's in-memory error cache | modified | not run | uncommitted |
 | `qc/checks/check_token_budget.py` | Test progress from worktrees beneath `.local` | modified | changed-file QC (2,592/0) | fbed7be8 |
 | `qc/checks/check_worker_checkpoints.py` | Replay activity, checkpoints, and yielded Codex QC using a fixed deadline | added | final repair not run | 8dca5f02 |
 | `tools/ai_watch.py` | Show safe managed-worker activity in status | modified | changed-file QC (2,592/0) | fbed7be8 |
