@@ -28,7 +28,7 @@ Plan: -
 1. Add `stop` and `afterUpdate` steps for `photobooth-apoe` in `config/partners.json`.
 2. Add `config/hub_fallback.default.json` and `main_python/hub_fallback.py` (load/validate/save to `.local/hub_fallback.json`, render Chrome 93+ responsive HTML with optional GPU-composited marquee + `prefers-reduced-motion`).
 3. Wire `GET/POST /api/fallback`, `GET /fallback`, and HTML 404 / partner-unavailable fallback in `main_python/main.py` and `main_python/hub_api_apps.py`.
-4. Add collapsible `Unavailable / 404 screen` settings card with live preview in `main_python/web/home/parts/settings.html` + `fallback_settings.js`, update 4-language translations and Help, rebuild `hub.html`/`help.html`, register new files in `docs/systems.json` (`tools/systems.py build`), add QC check (`qc/checks/check_hub_fallback.py`), add changelog, run `python qc/run_qc.py --changed --quiet`, verify in real browser + `web_look.py`, open PR with `auto-merge` and follow through merge.
+4. Add collapsible `Unavailable / 404 screen` settings card with live preview in `main_python/web/home/parts/settings.html`, `main_python/web/home/parts/fallback_settings.js`, `main_python/web/home/style.css`, and `tools/web_build.json`; update 4-language translations in `shared/web/lang/en.json`, `shared/web/lang/th.json`, `shared/web/lang/ja.json`, and `shared/web/lang/zh.json`; rebuild `main_python/web/hub.html`, register new files in `docs/systems.json` (`tools/systems.py build`), add QC check (`qc/checks/check_hub_fallback.py`), add changelog, run `python qc/run_qc.py --changed --quiet`, verify in real browser + `web_look.py`, open PR with `auto-merge` and follow through merge.
 
 ## File status
 Baseline: `7ed78127`
