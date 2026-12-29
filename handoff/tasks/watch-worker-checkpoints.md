@@ -3,15 +3,15 @@
 Owner: codex
 Late: missed 2026-12-28 14:40-15:10: Previous worker left an unwired checkpoint module; Claude weekly quota is exhausted (was left: Codex advisor challenge, 3-provider safe activity + read-loop/test classifier + evidence-led resume, FaceReg replay + low-budget live trials, QC + draft PR)
 ETA: unknown
-Left: AI Watch ReviewGate independent approval, GitHub quick-qc + full-qc merge of PR 763, and post-merge watcher verification
-ETA-why: Merge conflict, brief fix, sabotage proof, and changed QC (2,592/0) are complete; independent AI review and GitHub 8-shard full-qc run asynchronously
-Last commit: c9215de4
+Left: Five independent review findings, GitHub machine-path check, changed QC, fresh independent review and merge, watcher verification
+ETA-why: Review found attempt ownership, raw stderr, canonical log, quota exit, and yielded-test gaps; latest full QC failed the machine-path check; review and CI timings are unknown
+Last commit: 4a3df8c8
 Queue-reason: wake
 Priority: urgent
-Updated: 2026-12-29 22:12 +0700
+Updated: 2026-12-29 22:19 +0700
 Queue: auto
 Conversation: auto-20261229221236
-Lease-until: 2026-12-29 22:57 +0700
+Lease-until: 2026-12-29 23:04 +0700
 Status: doing
 Waiting-for:
 Branch: claude/watch-worker-checkpoints
@@ -29,6 +29,10 @@ Make AI Watch show what Gemini, Codex and Claude workers are doing and prevent r
 - Treat shared task evidence and the verified branch/checkpoint SHA as authoritative, including when provider changes. Profile current provider resume behavior before choosing native same-session resume versus a fresh bounded prompt. Make retries consume previous findings and require a different next action. Do not introduce an unbounded resume loop.
 
 ## Doing now
+2026-12-29 22:19 +0700, managed Codex continuation at `4a3df8c8`. Independent Codex review returned `CHANGES`: retain the original owned attempt during a queued send, keep stderr text out of persisted state, use a canonical launch log, checkpoint quota exits before following an open PR, and retain Codex test grace through a yielded command. GitHub quick QC passed in 43s. Full QC failed on Linux shard 3 (2,229 passed, one failure) because `check_machine_paths` matched the inline regex flag in `activity.py:38–39` as a drive prefix. The other shards and Windows passed.
+
+Review repair plan: preserve the active job and its dirty snapshot, keep raw error comparisons process-local, share one log path with `handoff.py send`, save a limited exit before PR tracking, and correlate yielded test waits with the original deadline. Reproduce each boundary in `qc/checks/check_ai_completion.py`, `qc/checks/check_worker_checkpoints.py`, and `qc/checks/check_ai_dispatch.py` where applicable. Verify the machine-path check with the flag moved to the compiled regex. These changes use existing acceptance and ownership. Keep the draft and its label for a new AI Watch review and CI.
+
 The stop, checkpoint, and post-claim brief path passed the replay and mutation check, following the Codex advisor's replay-first recommendation. The ownership and push-rejection checks and the matched Codex pair are recorded. Changed-file QC passed on `4d347b0d`. Keep the work in one PR because stop ownership, checkpoint validity, and launch accounting share the same attempt identity.
 
 1. Add `tools/limitwatch/activity.py` (under `ai-watch` in `docs/systems.json` / `docs/systems/ai-watch.md`):
@@ -48,10 +52,10 @@ Baseline: 66369893
 | --- | --- | --- | --- | --- |
 | `config/ai_agents.json` | Add read-loop and test-grace thresholds under completion | modified | changed-file QC | fbed7be8 |
 | `docs/CHANGELOG.md` | Regenerate the changelog after merging origin/main | modified | changelog build and changed-file QC | fbed7be8 |
-| `docs/PLAN.html` | Register A53-3 in STATE | modified | plan.py add and changed-file QC; runtime banner is local | uncommitted |
+| `docs/PLAN.html` | Register A53-3 in STATE | modified | plan.py add and changed-file QC; runtime banner is local | fbed7be8 |
 | `docs/changelog/entries/2026-12-28-watch-worker-checkpoints.md` | Record the worker checkpoint fix | added | changelog build and changed-file QC | fbed7be8 |
 | `docs/experiments/experiment-records.md` | Record the replay and matched live Codex, Gemini, and Claude metrics | modified | all three provider pairs answered all six fields correctly | fe83f306 |
-| `docs/plan_state.js` | Publish A53-3 in the plan mirror | modified | plan.py add and changed-file QC; runtime banner is local | uncommitted |
+| `docs/plan_state.js` | Publish A53-3 in the plan mirror | modified | plan.py add and changed-file QC; runtime banner is local | fbed7be8 |
 | `docs/systems.json` | Add `check_worker_checkpoints` to `ai-watch` checks | modified | systems build, check_systems, and changed-file QC | f86d70b5 |
 | `docs/systems/agents.md` | Regenerate the agents system header | modified | systems build and check_systems | fbed7be8 |
 | `docs/systems/ai-watch.md` | Regenerate the AI Watch system header | modified | systems build and check_systems | fbed7be8 |
@@ -99,6 +103,7 @@ Baseline: 66369893
 Prove safe observable activity for three CLI formats, detection of repeated reads without treating them as progress, checkpoint preservation on quiet/stalled/limited workers, and evidence-led restart on both same and different providers. Demonstrate reduced repeated reads and actual measured tokens in a matched comparison, report each provider independently, verify QC, review, merge, and deployed watcher.
 
 ## Next
+0. Address the five review findings and the GitHub path check above. Run focused tests, changed QC, and check the exact new head before handing back to ReviewGate.
 1. Draft PR #763 is conflict-free against `origin/main` (`66369893`), carries a filled `Not run:` line, is labeled `auto-merge`, and passed changed-file QC (2,592/0). Leave PR #763 as a draft for AI Watch `ReviewGate` independent approval and GitHub `quick-qc` + `full-qc`. After merge, update and verify the running watcher on `main`.
 2. Answer to 2026-12-28 14:40-15:10 Codex challenge: all five items are implemented and verified in `fbed7be8`, `4d347b0d`, `fe83f306`, and `e9f8beaa` (save-before-retry checkpoint, post-claim worktree brief, 17-assertion FaceReg + brief replay with 2 caught `sabotage.py` mutations, all 3 matched native CLI trials, and post-merge changed QC 2,592/0).
 
