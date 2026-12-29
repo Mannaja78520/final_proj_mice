@@ -11,13 +11,13 @@ Queue: auto
 Tier: hard
 Kind: project
 Conversation: auto-20261229222142
-Lease-until: 2026-12-30 00:01 +0700
+Lease-until: 2026-12-30 00:11 +0700
 Status: doing
 Waiting-for:
 After:
 Updated: 2026-12-29 23:26 +0700
 Branch: claude/main-app-loading-recovery
-Last commit: 12fdabb9
+Last commit: 3f969a9a
 Plan: main-app-loading-recovery
 
 ## Goal
@@ -31,7 +31,7 @@ Keep Main usable during app launch, fix the verified cause of blank screens, and
 - Share the loading UI with Main waits and relevant related apps. Identify compatible existing entry points and shared assets before selecting consumers. Keep readiness and retry behavior under the owning operation.
 
 ## Doing now
-1. 2026-12-29 23:55 claude: both Codex plan rounds answered (8 fixes with proofs, 2 follow-ups), look complete, changed QC 2686/2686 pass. Next: push, draft PR labelled auto-merge, track CI; AI Watch has another AI review it.
+1. 2026-12-30 00:15 claude: draft PR #764 (label auto-merge) at 3f969a9a, every GitHub check green (full-qc, quick-qc, linux 1-8, windows). CI first failed on an old All-Jao fixture (blank tab asserted) and a stale API index; both fixed. Next: AI Watch has another AI review the draft, then marks it ready; auto-merge squashes; then verify the merge on origin/main.
 
 Files, why, how each is checked:
 - `shared/web/MICE-ui.js`: new `MICE.Wait`, `Partner.open` without a blank tab, `restart`, `PartnerPage.admin/visit`, `Stage.box`. Checked by .local/repro/wait_check.py (28 cases), real_open.py, worst.py, shift.py, check_partner_launch, check_faces_app, check_old_browser.
@@ -71,12 +71,12 @@ Baseline: 66369893
 | --- | --- | --- | --- | --- |
 | `apps/all-jao/index.html` | openGames/look use MICE.Wait, no blank tab; playHere gives up after 5 s | modified | wait_check.py 42/42 (cases 8, 11, 14); web_look complete; changed QC pass | d455425e |
 | `docs/CHANGELOG.md` | built from the entry | modified | changelog check in changed QC pass | d455425e |
-| `docs/HUB_API.md` | - | modified | not run | uncommitted |
+| `docs/HUB_API.md` | - | modified | not run | 3f969a9a |
 | `docs/PLAN.html` | QC status line written by run_qc (not committed) | modified | not committed | uncommitted |
 | `docs/changelog/entries/2026-12-29-main-app-loading-recovery.md` | change-log entry | added | changelog check in changed QC pass | d455425e |
 | `docs/changelog/looks/main-app-loading-recovery.json` | look record | added | web_look status complete | 4bf937ac |
 | `docs/plan_state.js` | QC status line written by run_qc (not committed) | modified | not committed | uncommitted |
-| `main_python/api_index.json` | - | modified | not run | uncommitted |
+| `main_python/api_index.json` | - | modified | not run | 3f969a9a |
 | `main_python/hub_api_apps.py` | /api/partners/start passes try to start() | modified | check_stop_chooser 25/25; wait_check.py 42/42 | d455425e |
 | `main_python/partner_launch.py` | forget(pids) keeps live parts, halts the stopped attempt; start(attempt) | modified | check_stop_chooser 25/25 (fails with fix off) | d455425e |
 | `main_python/stop_chooser.py` | choose() calls partner_launch.forget | modified | check_stop_chooser | 4e7b69d2 |
@@ -84,7 +84,7 @@ Baseline: 66369893
 | `main_python/web/help/parts/hub.html` | one Help step | modified | help_texts; changed QC pass | 4e7b69d2 |
 | `promt.md` | AI Watch prompt log, not this task's file | modified | not committed | uncommitted |
 | `qc/checks/check_stop_chooser.py` | stopped app is forgotten | modified | pass on, fail off | d455425e |
-| `qc/data/usability_apps.js` | - | modified | not run | uncommitted |
+| `qc/data/usability_apps.js` | - | modified | not run | 3f969a9a |
 | `shared/web/MICE-lang.js` | node(): write a {} status text only when it changes (identity en entries crashed the tab) | modified | probe2.py crash with old file, none with new; wait_check.py 28/28 | 1d1052c2 |
 | `shared/web/MICE-ui.js` | MICE.Wait; Partner.open/_go/_again/_send (no blank tab, stale presses dropped, Open now inside the click); restart; try id; PartnerPage admin/visit; Stage.box | modified | wait_check.py 42/42; agent-browser click-through; web_look complete; changed QC 2686/2686 | d455425e |
 | `shared/web/lang/en.json` | identity entries for new words | modified | check_language, check_ui_needs_lang pass | d455425e |
@@ -98,7 +98,7 @@ Baseline: 66369893
 `promt.md` is AI Watch's prompt log, not this task's file: not committed.
 
 ## Next
-Changed QC, push, draft PR labelled auto-merge (AI Watch has it reviewed), track CI to merge. Follow-ups, not in this PR:
+Independent review of draft PR #764 (AI Watch), ready, merge, verify on origin/main. Follow-ups, not in this PR:
 - MiceHub.exe rebuild and a packaged smoke test of the Stop fix (installed Main gets the Python change at its next install).
 - Faces' page-load `ensure()` (apps/faces/index.html) to use MICE.Wait with slow state and Try again.
 - A repo QC browser check for MICE.Wait: the 36 cases live in .local/repro/wait_check.py (Playwright, live Main with routes); the repo browser harness (qc/lib/browser.py) has no route mocking.
