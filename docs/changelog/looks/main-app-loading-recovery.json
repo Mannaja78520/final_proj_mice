@@ -87,7 +87,8 @@
   "p3-phone.png: Placeholder text inside the search input is cut off mid-word on the right (\"หรือ \\\"เ...\").": "Not from this branch: the Help search placeholder is unchanged on origin/main",
   "p1-desk.png: In the top header bar, the status text (\"กำลังเปิด Photobooth APOE... อาจใช้เวลาราว 20 วินาที\") is crowded next to the title and wraps awkwardly onto two lines.": "Not from this branch: header status layout is unchanged; the wait box next to the button carries the waiting",
   "p3-desk.png: Mixed language in Thai Help paragraphs — the overview card refers to \"Voice\" in English instead of \"เสียง\" (used in the sidebar and app list), and the installed-apps card uses \"Help\" instead of \"ช่วยเหลือ\".": "Not from this branch: those two Help cards are unchanged on origin/main; this branch's Help step has no English word",
-  "p3-phone.png: The second header row (language selector and technical-details checkbox) is pushed to the right with an empty gap on the left, leaving it misaligned with the subtitle directly below it.": "Not from this branch: the page head rows (MICE.TopBar) are unchanged on origin/main"
+  "p3-phone.png: The second header row (language selector and technical-details checkbox) is pushed to the right with an empty gap on the left, leaving it misaligned with the subtitle directly below it.": "Not from this branch: the page head rows (MICE.TopBar) are unchanged on origin/main",
+  "p3-desk.png: A plain muted-text error line under the search box says some app manuals could not be loaded and asks to reload (\"โหลดคู่มือบางแอปไม่ได้ โหลดหน้านี้ใหม่เพื่อลองอีกครั้ง\"), making the Help page look partly broken.": "Same as 3: Help loader and its message are unchanged on origin/main"
  },
  "look": {
   "by": "gemini",
