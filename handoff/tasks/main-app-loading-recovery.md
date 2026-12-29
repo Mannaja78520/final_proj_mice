@@ -1,7 +1,7 @@
 # Recover Main app launches and share animated loading UI
 
 <!-- header lines are written by the program (new / claim / renew / sync); add no other line or field here -->
-Owner:
+Owner: claude
 ETA: 2026-12-29 23:30
 Left: shared Wait UI in MICE-ui.js, Partner open/retry rewrite, stop forgets process, words in 4 languages, Help, tests, QC, draft PR
 ETA-why: cause proven by browser repro; one shared file plus a server fix, similar UI tasks took 2 to 2.5 h
@@ -10,12 +10,12 @@ Priority: urgent
 Queue: auto
 Tier: hard
 Kind: project
-Conversation: auto-20261229205525
-Lease-until:
+Conversation: auto-20261229222142
+Lease-until: 2026-12-29 23:06 +0700
 Status: doing
 Waiting-for:
 After:
-Updated: 2026-12-29 22:20 +0700
+Updated: 2026-12-29 22:21 +0700
 Branch: claude/main-app-loading-recovery
 Last commit: 4e7b69d2
 Plan: main-app-loading-recovery
