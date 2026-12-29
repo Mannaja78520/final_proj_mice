@@ -7,7 +7,7 @@ LeaseDispatcher.auto_dispatch) claims the next unclaimed task from the board, re
 `Tier:` line (simple|hard, config/ai_agents.json default_tier), and starts a fresh lean
 session through the vendor dispatcher with --tier. A per-AI max_parallel cap holds;
 DONE tasks and tasks under another AI's live lease are never started.
-Fakes only: clock, ping state, Popen, git, pid liveness. No AI is called.
+Fakes only: clock, ping state, Popen, git, pid liveness, PC-wide Codex slot. No AI is called.
 """
 import datetime as dt
 import json
@@ -40,8 +40,9 @@ class Proc:
         self.pid = Proc.n
 
 
-@patch("limitwatch.lease_dispatch.heavy_busy", new=lambda *_: False)
-def run(t):
+@patch("limitwatch.lease_dispatch.heavy_busy", return_value=False)
+def run(t, _machine_slot):
+    # Managed QC can hold the actual slot. This fixture models capacity from its own jobs and leases.
     from limitwatch.agents import AgentRegistry
     from limitwatch.lease_dispatch import LeaseDispatcher
     from limitwatch.pinger import AgentPinger
@@ -265,7 +266,7 @@ def run(t):
 
     with tempfile.TemporaryDirectory() as tmp:
         root = Path(tmp)
-        marked = now - dt.timedelta(minutes=2)
+        marked = now - dt.timedelta(seconds=reg.unavailable_recheck + 1)
         rollout = root / ".codex" / "sessions" / "rollout-limited.jsonl"
         rollout.parent.mkdir(parents=True)
         rollout.write_text(json.dumps({"timestamp": marked.isoformat(), "payload": {"rate_limits": {
@@ -289,6 +290,13 @@ def run(t):
                                  "quota_recovery": [snapshot, sender.state["availability"]["codex"]]})
         tick = now + dt.timedelta(seconds=1)
         t.eq(reader.read("codex", tick).min_left_percent(tick), 0, "before adoption RPC outage falls back to 0%")
+        from limitwatch.pinger import TIMED_OUT
+        with patch.object(pinger, "quota_fn", side_effect=reader.read), patch.object(
+            pinger, "_run", return_value=(-1, TIMED_OUT)
+        ):
+            result = pinger.tick(tick)["codex"]
+        t.eq(result["status"], "unknown", "a timed-out ping cannot confirm cached exhaustion")
+        t.eq(pinger.limit_snapshot("codex"), snapshot, "cached exhaustion must not invalidate a recovery receipt")
         with patch.object(disp.completion.procs, "stop", return_value=False) as stop:
             disp.auto_dispatch(tick)
             t.eq(stop.call_count, 0, "receipt adoption keeps the newly sent Codex worker alive")

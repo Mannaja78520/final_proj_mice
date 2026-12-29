@@ -10,7 +10,7 @@ HEAD_BYTES = 16 * 1024
 DEFAULT_STALE_HOURS = 6
 TITLE = re.compile(r"^#\s+(.+)$", re.M)
 SECTION = re.compile(r"^##\s+([^\n]+)\s*$", re.M)
-FIELD = re.compile(r"^(Owner|Model|Updated|Status|State|Branch|Last commit|ETA|Late):[ \t]*(.*)$", re.M | re.I)
+FIELD = re.compile(r"^(Owner|Model|Updated|Status|State|Branch|Last commit|ETA|Late|Left|ETA-why):[ \t]*(.*)$", re.M | re.I)
 SHA = re.compile(r"[a-f0-9]{7,40}\b", re.I)
 BRANCH = re.compile(r"[\w.-]+(?:/[\w.-]+)*", re.ASCII)
 SECRET = re.compile(
@@ -28,8 +28,8 @@ MODELS = re.compile(r"\b(?:gpt-\d[\w.-]*(?: (?:sol|luna|astra|terra))?|"
                     r"claude (?:opus|sonnet|haiku)(?: [\d.]+)?)\b", re.I)
 
 
-def eta_end(value):
-    """When an `ETA:` line says the work should be finished (the later end of a range), or None.
+def eta_times(value):
+    """(first, last) moment of an `ETA:` line, the same one twice when it is no range, or None.
 
     Reads "2026-12-26 01:00", "2026-12-25 23:30-01:00" (past midnight) and an optional Z, UTC or +07:00 zone.
     Anything else on the line is refused, so a wrong time is never read as a right one.
@@ -44,11 +44,17 @@ def eta_end(value):
         zone = timezone(timedelta(minutes=offset))
         first = datetime(int(year), int(month), int(day), int(hour), int(minute), tzinfo=zone)
         if end_hour is None:
-            return first.timestamp()
+            return first.timestamp(), first.timestamp()
         last = first.replace(hour=int(end_hour), minute=int(end_minute))
-        return (last + timedelta(days=1 if last < first else 0)).timestamp()
+        return first.timestamp(), (last + timedelta(days=1 if last < first else 0)).timestamp()
     except (ValueError, OverflowError, OSError):
         return None
+
+
+def eta_end(value):
+    """When an `ETA:` line says the work should be finished (the later end of a range), or None."""
+    times = eta_times(value)
+    return times[1] if times else None
 
 
 class AiStatus:
@@ -183,6 +189,8 @@ class AiStatus:
             "state": state,
             "eta": self._plain(fields.get("eta", ""), 60),
             "late": self._plain(fields.get("late", ""), 300),
+            "left": self._plain(fields.get("left", ""), 200),
+            "eta_why": self._plain(fields.get("eta-why", ""), 200),
             "overdue": bool(due and state != "done" and now > due),
             "updated": int(updated),
             "branch": self._plain(recorded_branch, 110) if BRANCH.fullmatch(recorded_branch) else "",

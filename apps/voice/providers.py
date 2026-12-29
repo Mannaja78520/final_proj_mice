@@ -395,10 +395,22 @@ def feeling_speak(prov, key, job, text, lang, voice, timeout, style="", emotion=
     return (got, None) if len(got) > 100 else (None, "it sent back no sound")
 
 
+def omni_speak(prov, key, job, text, lang, voice, timeout, style="", tempo=1.0, steps=None):
+    """The OmniVoice helper (apps/voice/tts_omni): the page's speed and its
+    "how carefully" choice (`steps`) travel with the line."""
+    base = (job.get("base") or prov.get("base") or "").rstrip("/")
+    body = dict(job.get("tune") or {}, text=text, speed=round(float(tempo), 3))
+    if steps:
+        body["steps"] = int(steps)
+    got = _call(base + "/speak", body, timeout=timeout, raw=True)
+    return (got, None) if len(got) > 100 else (None, "it sent back no sound")
+
+
 # kind -> job -> function. A kind missing a job simply cannot do it.
 WIRES = {
     "gemini": {"think": gemini_think, "hear": gemini_hear, "speak": gemini_speak},
     "openai": {"think": openai_think, "hear": openai_hear, "speak": openai_speak},
     "azure": {"speak": azure_speak},
     "feeling": {"speak": feeling_speak},
+    "omni": {"speak": omni_speak},
 }

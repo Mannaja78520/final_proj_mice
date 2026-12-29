@@ -360,7 +360,7 @@ def _check_reassign_and_return(t, reg, ResetClock):
         actions = disp.tick()
         body = task_path.read_text(encoding="utf-8")
         t.ok(actions == [("reassign", "demo")], "limited owner triggers reassign", repr(actions))
-        t.ok("Owner: codex:ai-watch" in body and "Conversation: codex dispatch" in body,
+        t.ok("Owner: codex:ai-watch" in body and "Conversation: auto-20" in body,
              "reassign writes new Owner and Conversation to task file", body[:300])
         t.ok(len(dispatched) == 1 and any(a.endswith("tools/codex_dispatch.py") for a in dispatched[0]),
              "codex dispatch invokes tools/codex_dispatch.py", repr(dispatched))

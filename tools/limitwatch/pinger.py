@@ -321,15 +321,17 @@ class AgentPinger:
         if quota is not None and quota.status == "ok":
             least = float(self.registry.min_left_percent)
             low = [b for b in quota.active_buckets(now) if b.left_percent < least]
-            if low:
+            age = (now - quota.observed_at).total_seconds() if quota.observed_at else None
+            limit = float(self.registry.cfg.get("quota_parallel", {}).get("max_age_minutes", 30)) * 60
+            fresh = age is not None and 0 <= age <= limit
+            already_limited = self.has_limit(agent_id, now)
+            # Cached exhaustion cannot invalidate a recovery receipt from another process.
+            if low and fresh and (not already_limited or (quota.live and quota.observed_at == now)):
                 resets = [b.reset_at for b in low if b.reset_at]
                 until = max(resets) if resets else now + dt.timedelta(minutes=self.registry.unknown_retry_minutes)
                 return {"status": "unavailable", "unavailable_until": _iso(until), "last_ping": _iso(now),
                         "reason": "quota %d%% left" % round(min(b.left_percent for b in low))}
-            age = (now - quota.observed_at).total_seconds() if quota.observed_at else None
-            limit = float(self.registry.cfg.get("quota_parallel", {}).get("max_age_minutes", 30)) * 60
-            if (output == TIMED_OUT and not self.has_limit(agent_id, now) and quota.active_buckets(now)
-                    and age is not None and 0 <= age <= limit):
+            if output == TIMED_OUT and not already_limited and quota.active_buckets(now) and fresh:
                 return {"status": "available", "unavailable_until": None, "last_ping": _iso(now), "last_ok": _iso(now),
                         "reason": "slow ping, quota %d%% left" % round(quota.min_left_percent(now))}
         old = self.state["availability"].get(agent_id, {})

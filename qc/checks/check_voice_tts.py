@@ -195,8 +195,8 @@ def run(t):
         }, ensure_ascii=False), encoding="utf-8")
         if proc:
             proc.terminate()
+            proc.wait(30)                          # the port is free only once it left
             proc = None
-            time.sleep(0.5)
         os.environ["MICE_VOICE_CONFIG"] = str(off)
         proc = boot_helper(off, tmp)
         if t.ok(proc is not None, "the switched-off helper came up"):

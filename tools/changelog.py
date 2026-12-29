@@ -37,6 +37,9 @@ BY_FROM = "2026-12-05"
 BY = re.compile(r"^By:[ \t]*(.*)$", re.M)
 BY_LINE = re.compile(r"(\d{4}-\d{2}-\d{2} \d{2}:\d{2}) ([a-z0-9-]+) - (\S.*)")
 HEAD = re.compile(r"\A---\ndate: (\d{4}-\d{2}-\d{2})\nkind: (new|improved|fixed)\nprs: ([^\n]*)\narea: ([a-z0-9-]+)\ntitle: ([^\n]+)\n---\n", re.S)
+FIXED_FROM = "2026-12-28"       # user 2026-12-27: a fix that did not hold must count as a failed try
+FIXED = re.compile(r"^Fixed before:[ \t]*(.*)$", re.M)
+FIXED_LINE = re.compile(r"#\d+(?:, ?#\d+)* - \S.{14,}")
 SECRET = re.compile(r"(sk-[A-Za-z0-9]{20,}|AIza[0-9A-Za-z_-]{30,}|ghp_[A-Za-z0-9]{30,}|-----BEGIN [A-Z ]*PRIVATE KEY)")
 TEMPLATE = """---
 date: {date}
@@ -79,6 +82,21 @@ def by_problems(e, known):
     return bad
 
 
+def fixed_before(text):
+    """(the pull requests that already tried to fix this, the words of the line)."""
+    m = FIXED.search(text.replace("\r\n", "\n"))
+    words = m.group(1).strip() if m else ""
+    return (re.findall(r"#(\d+)", words.split(" - ")[0]) if FIXED_LINE.fullmatch(words) else []), words
+
+
+def fixed_problems(e):
+    if e["kind"] != "fixed" or e["date"] < FIXED_FROM:
+        return []
+    prs, words = fixed_before(e["text"])
+    return [] if prs or words == "no" else [
+        "say whether this was fixed before: 'Fixed before: no', or 'Fixed before: #<PR>, #<PR> - <what still went wrong>'"]
+
+
 def sign(path, who, what):
     """Add one line at the end: the order in the file is the order it happened."""
     now = datetime.datetime.now().strftime("%Y-%m-%d %H:%M")
@@ -94,7 +112,7 @@ def parse(path):
     body = text[m.end():]
     fields = {}
     for name in FIELDS:
-        f = re.search(r"^%s:[ \t]*(.*?)(?=^(?:%s):|\Z)" % (name, "|".join(FIELDS + ("Late plan", "By"))), body, re.S | re.M)
+        f = re.search(r"^%s:[ \t]*(.*?)(?=^(?:%s):|\Z)" % (name, "|".join(FIELDS + ("Fixed before", "Late plan", "By"))), body, re.S | re.M)
         if f:
             fields[name] = f.group(1).strip()
     prs = [p.strip().lstrip("#") for p in m.group(3).split(",") if p.strip() and p.strip() != "-"]
@@ -124,7 +142,7 @@ def problems():
         for name, val in e["fields"].items():
             if val.startswith("(optional"):
                 bad.append("%s: delete or fill the '%s:' placeholder" % (p.name, name))
-        bad += ["%s: %s" % (p.name, b) for b in by_problems(e, known)]
+        bad += ["%s: %s" % (p.name, b) for b in by_problems(e, known) + fixed_problems(e)]
         if SECRET.search(e["text"]):
             bad.append("%s: looks like a secret (public repo)" % p.name)
     if PAGE.exists() and PAGE.read_text(encoding="utf-8").replace("\r\n", "\n") != render():
@@ -203,7 +221,14 @@ def main(argv):
     date = datetime.date.today().isoformat()
     path = ENTRIES / ("%s-%s.md" % (date, slugify(argv[1])))
     ENTRIES.mkdir(parents=True, exist_ok=True)
-    path.write_text(TEMPLATE.format(date=date, kind=kind, pr=pr, area=area, title=argv[2], by=by,
+    template = TEMPLATE
+    if kind == "fixed":
+        template = TEMPLATE.replace("By: {now}", "Fixed before: (write 'no', or '#<PR>, #<PR> - <what still went wrong>')\nBy: {now}")
+        last = [e for _, e in entries() if e and e["kind"] == "fixed" and e["area"] == area][-5:]
+        if last:
+            print("the last fixes in %s; was one of them meant to fix this too?" % area)
+            print("\n".join("  %s %s %s" % (e["date"], ", ".join("#" + p for p in e["prs"]) or "-", e["title"]) for e in last))
+    path.write_text(template.format(date=date, kind=kind, pr=pr, area=area, title=argv[2], by=by,
                                     now=datetime.datetime.now().strftime("%Y-%m-%d %H:%M")), encoding="utf-8", newline="\n")
     print("created", path.relative_to(ROOT), "- fill it in, then run: python tools/changelog.py build")
     return 0

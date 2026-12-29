@@ -29,6 +29,8 @@ User 2026-12-26 (project chat): Codex quota came back before the announced time;
 - 2026-12-27, Gemini diff review and Codex fix: after saved Codex recovery, refresh old rollout readings through app-server. During an outage, a superseded rollout yields unknown quota and the existing conservative capacity. A newer exhausted rollout remains actionable.
 
 ## Doing now
+
+- 2026-12-29, user chat: resume PR #744, retain pre-existing local edits, resolve the upstream fixture conflict, reproduce the newest Gemini finding, and verify before review and merge. Own the quota pinger and auto-dispatch fixture already listed below. Keep both the upstream quota estimator tests and the receipt-adoption checks.
 Managed Codex `auto-202612261933` fixed and verified the review finding. Changed QC is green at `035d09b7`. Release the branch for AI Watch review with PR #744 still a draft and labeled `auto-merge`. Skills: mice-debugging, mice-contract-check, mice-verification and token-thrift.
 
 ## Plan and ownership
@@ -60,7 +62,7 @@ Baseline: e194839e
 | `qc/checks/check_ai_failover.py` | verify cold send and board, rollout and RPC precedence, receipt and watcher liveness | modified | changed QC and merged-base focused QC passed | ce56580a |
 | `qc/checks/check_ai_watch.py` | verify interrupted read-only request report | modified | changed QC and GitHub full QC at `67e6643d` | ee9b03ee |
 | `qc/checks/check_ai_watch_lease.py` | verify watcher recovery and fallback cadence | modified | changed QC and GitHub full QC at `67e6643d` | 3dce0a8d |
-| `qc/checks/check_auto_dispatch.py` | isolate the heavy-worker lock and cover first-pass send receipt adoption during RPC outage | modified | 63 focused assertions, sabotage and changed QC passed | 035d09b7 |
+| `qc/checks/check_auto_dispatch.py` | retain upstream fixture isolation and cover receipt adoption after a timed-out ping | modified | 65 focused assertions, 5 reproduce without the fix | uncommitted |
 | `qc/checks/check_handoff_live.py` | keep the saved-state board fixture offline | modified | changed QC and GitHub full QC at `67e6643d` | 12c906b2 |
 | `tools/handoff.py` | use saved quota recovery during send | modified | focused QC passed | ce56580a |
 | `tools/handoff_live.py` | use saved quota recovery for board status | modified | focused QC passed | ce56580a |
@@ -68,7 +70,7 @@ Baseline: e194839e
 | `tools/limitwatch/completion.py` | refresh this pass's quota after adopting sender proof and before job checks | modified | focused regression, sabotage and changed QC passed | d6e04f23 |
 | `tools/limitwatch/failover.py` | record limit observation time | modified | changed QC and GitHub full QC at `67e6643d` | ee9b03ee |
 | `tools/limitwatch/one_shot.py` | keep the exact forecast windows in one-shot rounds | modified | changed QC and GitHub full QC at `67e6643d` | 3dce0a8d |
-| `tools/limitwatch/pinger.py` | report whether a recovery receipt was accepted | modified | focused regression and changed QC passed | d6e04f23 |
+| `tools/limitwatch/pinger.py` | report receipt adoption and prevent cached exhaustion from invalidating a receipt | modified | focused regression passed | uncommitted |
 | `tools/limitwatch/quota.py` | refresh missing, old or exhausted Codex rollouts and honor newer successful evidence | modified | focused QC passed | ce56580a |
 | `tools/limitwatch/watcher.py` | reconcile limits and share recovery records with the watcher quota reader | modified | focused QC passed | ce56580a |
 
@@ -144,3 +146,13 @@ By gemini, 2026-12-27 02:33 +0700. Fix each one, or write here why it is wrong.
 VERDICT: CHANGES
 
 Resolution (Codex): Accepted. `adopt_recovery()` reports success, and the tracker rereads each recovered agent into the shared quota map before burn tracking and job checks. Regression reproduces the stop attempt and the stale reading on the old code.
+
+## Follow-up review
+
+By gemini, 2026-12-27 03:10 +0700. Fix each one, or write here why it is wrong.
+
+- [tools/limitwatch/pinger.py:296-304](file:///E:/final_proj/MICE/mice_system/.staging/quota-early-reset/tools/limitwatch/pinger.py#L296-L304) + [tools/limitwatch/watcher.py:201-207](file:///E:/final_proj/MICE/mice_system/.staging/quota-early-reset/tools/limitwatch/watcher.py#L201-L207): `_unclear()` marks an agent `"unavailable"` with `last_ping = now` from any low `status == "ok"` quota without checking freshness or `quota.live`, so when a `handoff.py send` recovery runs >= `unavailable_recheck` (15m) after a limit mark and the watcher's first `_tick()` hits a Codex outage (RPC falls back to the pre-recovery `0%` rollout and the fallback ping times out/fails unclearly), `pinger.tick()` runs before `auto_dispatch()`/`adopt()`, stamps `last_ping = now` from the stale non-live rollout, advances `_blocked_at()`/`limit_snapshot()`, causes `adopt_recovery()` to reject the valid receipt, leaves `quotas["codex"]` at `0%`, and kills the newly launched worker — in `_unclear()` compute `age` against `max_age_minutes` before the `low` branch and require a fresh reading (`age is not None and 0 <= age <= limit`) plus `quota.live and quota.observed_at == now` when `self.has_limit(agent_id, now)` is already true (otherwise fall through to `"unknown"` so `state["limited"]` and `_blocked_at()` stay intact), and add a regression in [qc/checks/check_auto_dispatch.py](file:///E:/final_proj/MICE/mice_system/.staging/quota-early-reset/qc/checks/check_auto_dispatch.py) or [qc/checks/check_ai_watch_lease.py](file:///E:/final_proj/MICE/mice_system/.staging/quota-early-reset/qc/checks/check_ai_watch_lease.py) running `pinger.tick()` (with an unclear/timed-out ping >= 15m after the mark during a Codex RPC outage) before `auto_dispatch()` adopts the `send` receipt.
+
+VERDICT: CHANGES
+
+Resolution (Codex, 2026-12-29): integrated origin/main at 7ed78127. Its heavy-slot fixture and both branches' quota assertions are retained. Extended the receipt fixture to run the timed-out pinger first. Before the fix, auto_dispatch reported 60 passed and 5 failed in 67.3s, including one attempted stop of the new worker. After the fix the focused auto_dispatch check passed 65 assertions in 0.8s. Changed QC and independent review follow.

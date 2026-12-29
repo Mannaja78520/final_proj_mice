@@ -94,6 +94,13 @@ def _choice(t, brain):
     t.eq(brain.style_choice("shouty")[0], "", "an unknown manner is none, never a silent voice")
     brain.cfg.pop("scenario", None)
     brain.cfg["tts"].pop("style", None)
+    # A profile's older copy of the file must still offer a speed shipped later.
+    old = brain.styles
+    brain.styles = lambda: {"speeds": {"fast": {"says": "mine", "rate": "+15%"}}}
+    got = brain.style_extra("speeds")
+    brain.styles = old
+    t.ok("faster" in got and got["fast"]["rate"] == "+15%",
+         "an old copy still shows newer speeds, and its own entry wins", got)
     # Expected values come from the data (manner speeds were retuned 2026-10-22).
     fr, pl = styles["friendly"]["prosody"], styles["playful"]["prosody"]
     t.eq(brain.style_steps("+5%", "+0Hz", styles["friendly"]),
@@ -248,7 +255,7 @@ def _feeling(t, brain, svc, tmp):
         again = svc.Brain.feeling_ready(brain, "feeling", prov)
         t.ok(not again and len(started) == 1, "and not started twice while it loads")
         job["start"] = dict(job["start"], python=[str(tmp / "no-such-python.exe")])
-        brain._feeling_proc = {}
+        brain._feeling_proc, brain._feeling_at = {}, {}
         svc.Brain.feeling_ready(brain, "feeling", prov)
         t.ok("not installed" in brain._feeling_why.get("feeling", ""),
              "not installed says how to install it", brain._feeling_why)

@@ -2069,6 +2069,7 @@ static langName(code){
   ]);
   if (!c || !c.ok) return;                 // the down-card already explains
   this.resetImport();                      // added voices belong to one character
+  this.sayTyped = false; this.sayDrafts = {};   // so do words typed and not saved
   const snapshot = profiles?.config ? profiles : c;
   this.cfg = snapshot.config;
   if (this.$("gestOn") && this.cfg.gestures) this.$("gestOn").checked = this.cfg.gestures.on !== false;
@@ -2102,7 +2103,7 @@ static langName(code){
   async profileAction(action, extra = {}){
     const stat = this.$("profileStat");
     if ((action === "select" || action === "create") &&
-        (this.profileDirty || this.sheet.some(row => row.dirty) || this.removedRows)) {
+        (this.profileDirty || this.unsavedSay() || this.sheet.some(row => row.dirty) || this.removedRows)) {
       stat.textContent = "Save your edits first, or reload the saved character."; return false;
     }
     if (this.convActive || this.mvBtn || this.$("speakingNow")?.hidden === false) {
@@ -2134,7 +2135,7 @@ static langName(code){
   }
 
   async reloadProfile(){
-    if ((this.profileDirty || this.sheet.some(row => row.dirty) || this.removedRows) &&
+    if ((this.profileDirty || this.unsavedSay() || this.sheet.some(row => row.dirty) || this.removedRows) &&
         !confirm("Reload saved values and discard the edits on this page?")) return;
     await this.loadStores();
   }
@@ -2997,6 +2998,8 @@ static SAMPLES = {
     if (sc && sc.style) this.$("quickStat").textContent = "The event “" + sc.name
       + "” has a tone of its own, so that one is used there. Change it on Personality.";
   }
+  this.fillQuality();
+  this.fillSayWords();
   if (this.voicesReady) this.warmQuick(warm);
   if (!voices) return;
   if (!this.voicesReady) return;                 // still reading: keep "Reading the voices…"
@@ -3016,7 +3019,8 @@ static SAMPLES = {
   // English alone has dozens of voices: show the chosen voice's country
   // (en-US, en-GB...) - the full list stays in the box below.
   const cur = list.find(v => sel && v.name === sel.value);
-  const near = v => v.own || !cur || !cur.locale || v.locale === cur.locale;
+  // A voice of this PC carries only "th": it names no country, so it hides none.
+  const near = v => v.own || !cur || !/-/.test(cur.locale || "") || v.locale === cur.locale;
   [["Female", "Women"], ["Male", "Men"]].forEach(([g, head]) => {
     const mine = list.filter(v => v.gender === g && near(v)).sort((a, b) => (b.own ? 1 : 0) - (a.own ? 1 : 0));
     if (!mine.length) return;
@@ -3041,6 +3045,98 @@ static SAMPLES = {
 }
 
 
+  // OmniVoice only: how many passes make one sentence (tts.omniSteps).
+  fillQuality(){
+  const box = this.$("omniQuality"), tiles = this.$("stepTiles");
+  if (!box || !tiles) return;
+  const one = (this.$("oneVoice") || {}).value || "";
+  const mine = Object.values(this.voicesByLang || {}).flat();
+  const chosen = one ? [one]
+    : Object.values(this.langVoice || {}).map(v => v.sel && v.sel.value);
+  box.hidden = !mine.some(v => v.engine === "omni" && chosen.includes(v.name));
+  tiles.textContent = "";
+  if (box.hidden) return;
+  const now = Number((this.cfg.tts || {}).omniSteps) || 12;
+  [[12, "Quick"], [20, "More care"]].forEach(([steps, label]) => this.quickTile(tiles, {
+    label, on: now === steps,
+    pick: () => { this.cfg.tts = Object.assign(this.cfg.tts || {}, {omniSteps: steps}); this.quickSave("Sound quality saved"); }}));
+}
+
+  // The character's own "say it like this" pairs (voice.json say.<language>),
+  // used before the shipped list in config/voice_say.json.
+  sayLang(){ return (this.$("quickLang") || {}).value || "th"; }
+
+  fillSayWords(){
+  const rows = this.$("sayRows");
+  if (!rows) return;
+  const lang = this.sayLang();
+  // A redraw of the tiles must not throw away words still being typed.
+  if (rows.dataset.lang === lang && this.sayTyped) return;
+  // Words typed but not saved wait here while another language is shown.
+  this.sayDrafts = this.sayDrafts || {};
+  if (this.sayTyped) this.sayDrafts[rows.dataset.lang] = this.sayRowPairs();
+  const draft = this.sayDrafts[lang];
+  rows.dataset.lang = lang;
+  this.sayTyped = !!draft;
+  rows.textContent = "";
+  (draft || ((this.cfg.say || {})[lang]) || []).forEach(pair => this.addSayWord(pair));
+}
+
+  unsavedSay(){ return this.sayTyped || Object.keys(this.sayDrafts || {}).length > 0; }
+
+  sayRowPairs(){
+  return [...this.$("sayRows").children].map(row =>
+    [...row.querySelectorAll("input")].map(i => i.value.trim()));
+}
+
+  addSayWord(pair){
+  const rows = this.$("sayRows");
+  const row = document.createElement("div");
+  row.className = "say-row";
+  const inputs = ["Written", "Said as"].map((label, i) => {
+    const input = document.createElement("input");
+    input.type = "text"; input.maxLength = 80;
+    input.placeholder = label; input.setAttribute("aria-label", label);
+    input.value = pair ? pair[i] : "";
+    input.oninput = () => { this.sayTyped = true; };
+    const field = document.createElement("label");
+    const name = document.createElement("span");
+    name.className = "mini"; name.textContent = label;
+    field.append(name, input);
+    row.appendChild(field);
+    return input;
+  });
+  const button = (text, label, run) => {
+    const b = document.createElement("button");
+    b.type = "button"; b.textContent = text; b.title = label;
+    b.setAttribute("aria-label", label);
+    b.onclick = run;
+    row.appendChild(b);
+  };
+  button("▶", "Play it", () => {
+    const said = inputs[1].value.trim() || inputs[0].value.trim();
+    if (!said) return;
+    const q = this.quickBody({lang: this.sayLang()});
+    this.speak(said, q.lang, Object.assign(q.t, {agree: false}));
+  });
+  button("×", "Remove this word", () => { this.sayTyped = true; row.remove(); });
+  rows.appendChild(row);
+  if (!pair){ this.sayTyped = true; inputs[0].focus(); }
+}
+
+  async saveSayWords(){
+  // Words typed for another language are saved too.
+  const typed = Object.assign({}, this.sayDrafts, {[this.sayLang()]: this.sayRowPairs()});
+  const say = Object.assign({}, this.cfg.say);
+  Object.keys(typed).forEach(lang => { say[lang] = typed[lang].filter(p => p[0] && p[1]); });
+  this.cfg.say = say;
+  if (await this.postConfig("sayStat")) {
+    this.sayTyped = false;
+    this.sayDrafts = {};
+    this.$("sayStat").textContent = "Saved.";
+  }
+}
+
   // One row per language: its own voice, used when no one voice is chosen.
   fillLangVoices(){
   const box = this.$("langVoices");
@@ -3064,6 +3160,7 @@ static SAMPLES = {
     const b = document.createElement("button");
     b.type = "button"; b.textContent = "▶ Try";
     b.onclick = () => this.tryVoice(lang, sel.value || "");
+    sel.onchange = () => this.fillQuality();
     f.appendChild(lab); f.appendChild(sel); f.appendChild(b);
     box.appendChild(f);
     this.langVoice[lang] = {sel, f, b};
@@ -3077,6 +3174,7 @@ static SAMPLES = {
     s.disabled = b.disabled = on;
     f.classList.toggle("off", on);
   });
+  this.fillQuality();
   // A scenario with a voice of its own wins over this tab: say so here, or
   // a change on this tab seems to do nothing.
   const note = this.$("voiceNote");
@@ -3596,7 +3694,8 @@ static SAMPLES = {
   box.textContent = "";
   this.svcPick = {};
   Object.entries(g.jobs || {}).forEach(([job, j]) => {
-    const can = Object.entries(g.providers).filter(([, p]) => job in (p.jobs || {}));
+    // "omni" speaks only its own saved voice: it is picked as a voice, not as the speaker.
+    const can = Object.entries(g.providers).filter(([, p]) => job in (p.jobs || {}) && p.kind !== "omni");
     const use = (g.use || {})[job] || [];
     const row = document.createElement("div");
     row.className = "field";

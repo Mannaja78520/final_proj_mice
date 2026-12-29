@@ -21,6 +21,7 @@ from pathlib import Path
 TOOLS_DIR = Path(__file__).resolve().parent.parent
 if str(TOOLS_DIR) not in sys.path:
     sys.path.insert(0, str(TOOLS_DIR))
+import escalate  # noqa: E402
 import handoff_lease as L  # noqa: E402
 import plan_gate  # noqa: E402
 from . import one_shot, owner_proof, share  # noqa: E402
@@ -30,6 +31,7 @@ from .completion import CompletionTracker  # noqa: E402
 from .direct_gate import PASS_ENV, heavy_busy, one_at_a_time, pass_for  # noqa: E402
 from .failover import FailoverPolicy  # noqa: E402
 from .jobs import NO_WINDOW, pid_alive, session_running  # noqa: E402
+from .late_challenge import LateChallenge  # noqa: E402
 from .pinger import _resolve_exe  # noqa: E402
 from .roles import Roles  # noqa: E402
 from .worktrees import branch_known, ensure_worktree, is_git_repo, is_protected_branch, main_worktree  # noqa: E402
@@ -103,8 +105,10 @@ class LeaseDispatcher:
         self.state.setdefault("reassigned", {})
         self.state.setdefault("status_asked", {})
         self.completion = CompletionTracker(self)
+        self.late = LateChallenge(self)
         self._quotas = None
         self._round = (None, {}, {})     # one pass: (now, usual round per AI, percent already handed out)
+        self._oversized_rounds = {}
         self._capacity_entries = []
 
     def _default_git(self, *args, cwd=None):
@@ -395,7 +399,7 @@ class LeaseDispatcher:
                 return self._refuse(cwd, path, "already delivered")
             updated = L.claim(current.text, new_owner, now, conversation, self.registry.lease_minutes)
             if tier in self.registry.tiers:
-                updated = L.set_field(updated, "Tier", tier)
+                updated = L.set_field(updated, "Tier", escalate.keep_tier(updated, tier))
             if current.f.get("Kind", "project") == "project" and tier in self.registry.tiers:
                 updated = L.set_field(L.set_field(updated, "Kind", "project"), "Queue", "auto")
             path.write_bytes(updated.encode("utf-8"))
@@ -506,6 +510,7 @@ class LeaseDispatcher:
             return False
         # The process is gone. The same AI knows the task best, so it goes first when it is free.
         order = ([owner_agent] if back else []) + self.registry.fallback_candidates(exclude=[owner_agent])
+        order = escalate.order(task.text, order, tier, self.registry)      # after a failed try a stronger one goes first
         candidates = [c for c in order
                       if self._is_ready(c, now, self._quotas) and self.has_capacity(c, now, self._quotas, task.name, tier)
                       and self.registry.takes(c, task.f.get("Role"), task.f.get("Written-by"))]
@@ -517,7 +522,7 @@ class LeaseDispatcher:
             return False
         target = candidates[0]
         new_owner = "%s:ai-watch" % target
-        conv = "%s %s" % (self.registry.get(target).get("cli", target), "dispatch")
+        conv = escalate.start_id("auto", now)
         ok, why = self._claim_and_push(path, new_owner, conv, now, force_release_limited=True, cwd=wt_path, tier=tier)
         if not ok:
             self.event("BACKOFF %s: claim for %s failed (%s)" % (task.name, target, why))
@@ -633,16 +638,13 @@ class LeaseDispatcher:
             owner_agent = self.registry.resolve(task.owner)
             role, wrote = task.f.get("Role"), task.f.get("Written-by")
             tier = self.task_tier(task)
-            if (owner_agent and self.registry.takes(owner_agent, role, wrote) and self._is_ready(owner_agent, now, quotas)
-                    and self.has_capacity(owner_agent, now, quotas, task.name, tier)):
-                target = owner_agent
-            else:
-                cands = [c for c in self.registry.fallback_candidates(exclude=[owner_agent] if owner_agent else ())
-                         if self._is_ready(c, now, quotas) and self.has_capacity(c, now, quotas, task.name, tier)
-                         and self.registry.takes(c, role, wrote)]
-                if not cands:
-                    continue
-                target = cands[0]
+            order = ([owner_agent] if owner_agent else []) + self.registry.fallback_candidates(
+                exclude=[owner_agent] if owner_agent else ())
+            target = next((c for c in escalate.order(task.text, order, tier, self.registry)
+                           if self.registry.takes(c, role, wrote) and self._is_ready(c, now, quotas)
+                           and self.has_capacity(c, now, quotas, task.name, tier)), None)
+            if not target:
+                continue
             board_line = L.board([task], now, verify=self.is_done).splitlines()[-1]
             rel = "handoff/tasks/%s.md" % task.name
             prompt = self.task_prompt("fresh_resume", task, task=task.name, task_file=rel,
@@ -651,7 +653,7 @@ class LeaseDispatcher:
             )
             spec = self.registry.get(target) or {}
             section = "fresh_dispatch" if "fresh_dispatch" in spec else "dispatch"
-            claimed, why = self._claim_and_push(path, target, "resume-%s" % now.strftime("%Y%m%d%H%M"), now, cwd=wt_path, tier=tier)
+            claimed, why = self._claim_and_push(path, target, escalate.start_id("resume", now), now, cwd=wt_path, tier=tier)
             if not claimed:
                 self.event("RESUME_REFUSED %s: %s" % (task.name, why))
                 continue
@@ -691,6 +693,7 @@ class LeaseDispatcher:
 
     def task_tier(self, task):
         tier = (task.f.get("Tier") or "").strip().lower() or self.roles.tier(task)
+        tier = escalate.keep_tier(task.text, tier) if tier else tier
         return tier if tier in self.registry.tiers else None
 
     def _is_ready(self, agent_id, now, quotas=None):
@@ -723,7 +726,7 @@ class LeaseDispatcher:
             text = L.release(text, now, done=False)
         text = L.set_field(L.set_field(text, "Queue", queue), "Queue-reason", reason)
         if tier in self.registry.tiers:
-            text = L.set_field(text, "Tier", tier)
+            text = L.set_field(text, "Tier", escalate.keep_tier(text, tier))
         path.write_bytes(text.encode("utf-8"))
         return True
 
@@ -731,7 +734,7 @@ class LeaseDispatcher:
         job_cwd = Path(cwd) if cwd else self.repo_root
         if not tier or task.f.get("Queue") == "paused" or not self.registry.enabled(target):
             return None
-        ok, why = self._claim_and_push(path, target, "auto-%s" % now.strftime("%Y%m%d%H%M"), now,
+        ok, why = self._claim_and_push(path, target, escalate.start_id("auto", now), now,
                                        cwd=job_cwd, tier=tier, authoritative=task)
         if not ok:
             self.event("AUTO_SKIP %s -> %s: %s" % (task.name, target, why))
@@ -831,6 +834,7 @@ class LeaseDispatcher:
             review = job.get("review") or {}
             if review.get("pid") and review.get("agent") == agent and self.completion.procs.alive(review, self._procs.get(name + "-review")):
                 active[name + "-review"] = "normal"
+        active.update(("@late/" + name, "normal") for name in self.late.running_on(agent))
         for name, task, copy in self._capacity_entries:
             if name == exclude or name in active or self.registry.resolve(task.owner) != agent:
                 continue
@@ -860,12 +864,22 @@ class LeaseDispatcher:
     def round_need(self, agent, tier, now):
         """{window: percent of quota one usual round takes}; empty when tokens or calibration are unknown."""
         needs = self._pass(now)[1]
-        if (agent, tier) not in needs:          # the files are read once per AI and tier in one pass
+        key = (agent, tier)
+        if key not in needs:                   # the files are read once per AI and tier in one pass
             tokens = TB.round_tokens(TB.read_rows(Path(self.repo_root) / ".local" / "ai_watch" / "token_usage.jsonl"),
                                      agent, tier)
             per = QuotaCalibrator(self.repo_root, now=lambda: now).tokens_per_percent(agent) if tokens else {}
-            needs[(agent, tier)] = {window: tokens / one for window, one in per.items()}
-        return needs[(agent, tier)]
+            need = needs[key] = {window: tokens / one for window, one in per.items()}
+            oversized = {window for window, percent in need.items() if percent + self.registry.min_left_percent > 100}
+            if oversized and oversized != self._oversized_rounds.get(key):
+                amounts = "/".join("%.1f%% of %s" % (p, w) for w, p in sorted(need.items()))
+                self.event("QUOTA_ESTIMATE_OVERSIZED %s %s: %s; forecast plus the quota floor exceeds a full %s window"
+                           % (agent, tier, amounts, "/".join(sorted(oversized))))
+            if oversized:
+                self._oversized_rounds[key] = oversized
+            else:
+                self._oversized_rounds.pop(key, None)
+        return needs[key]
 
     def _pass(self, now):
         if self._round[0] != now:
@@ -874,10 +888,20 @@ class LeaseDispatcher:
 
     def round_fits(self, agent, tier, quota, now):
         """Can the quota still hold a usual round, after the rounds already started in this pass?"""
-        if quota is None or not tier:
-            return True
-        return share.fits(quota, self.round_need(agent, tier, now), self.registry.min_left_percent, now,
-                          held=self._pass(now)[2].get(agent))
+        return not any(self.round_blockers(agent, tier, quota, now))
+
+    def round_blockers(self, agent, tier, quota, now):
+        if quota is not None and tier:
+            yield from share.blocking_windows(quota, self.round_need(agent, tier, now),
+                                              self.registry.min_left_percent, now, held=self._pass(now)[2].get(agent))
+
+    def report_quota_wait(self, name, state, quota_blocks, candidate):
+        if not quota_blocks or state.get("quota_wait_reported"):
+            return
+        detail = ", ".join("%s %s needs %.1f%% plus the quota floor, %.1f%% available" % (agent, window, want, left)
+                           for agent, windows in quota_blocks.items() for window, want, left in windows)
+        self.event("WAIT_QUOTA %s: %s; no %s fits the current quota" % (name, detail, candidate))
+        state["quota_wait_reported"] = True
 
     def hold_round(self, agent, tier, now):
         """A round starts: the quota reading is older than it, so count its share by hand."""
@@ -954,12 +978,19 @@ class LeaseDispatcher:
         # Explicit label removal can mean a pause; do not automatically re-add it.
         return pr.get("mergeable") == "CONFLICTING" or HL.ci_state(commit)[0] == "RED" or (bool(pr.get("isDraft")) and not is_draft_only(pr.get("headRefName")))
 
+    def _late(self, act, *args):
+        try:
+            act(*args)
+        except (OSError, ValueError, KeyError) as e:          # a challenge is extra: it never stops the dispatch
+            self.event("LATE_CHALLENGE_ERROR %s" % e)
+
     def auto_dispatch(self, now=None):
         if not self.registry.auto_dispatch:
             return []
         now = now or self.now()
         quotas = self.quota_reader.read_all(now) if self.quota_reader else None
         self._quotas = quotas
+        self._late(self.late.reap, now)          # also when GitHub is away and this round starts nothing
         entries = self.discover_tasks(now, do_fetch=True)
         self._capacity_entries = entries
         if self._unsure_reason:
@@ -1019,14 +1050,15 @@ class LeaseDispatcher:
                                "it waits, or send the brief to Claude Duet by hand" % (task.name, task.f.get("Written-by")))
                 continue
             if "One-shot" not in task.f:             # a one-shot is a person's order for that AI
-                need = {agent: self.round_need(agent, tier, now) for agent in free}
                 fit = [a for a in free if self.round_fits(a, tier, (quotas or {}).get(a), now)]
                 if not fit:
-                    self.event("WAIT_QUOTA %s: a usual %s round needs %s; it waits for a reset" % (
+                    need = {agent: self.round_need(agent, tier, now) for agent in free}
+                    self.event("WAIT_QUOTA %s: a usual %s round needs %s; no candidate fits the current quota" % (
                         task.name, tier, ", ".join("%s %s" % (a, "/".join(
-                            "%.1f%% of %s" % (p, w) for w, p in sorted(need[a].items()))) for a in free)))
+                            "%.1f%% of %s" % (p, w) for w, p in sorted(windows.items()))) for a, windows in need.items())))
                     continue
                 free = fit
+                free = [a for a in free if escalate.better(task.text, a, tier, self.registry)] or free
             wt_path, path, branch = self._resolve_task_target(task, copy, create=True)
             if not path:
                 continue
@@ -1041,4 +1073,5 @@ class LeaseDispatcher:
             if self._dispatch_task(path, task, target, tier, now, jobs, counts, cwd=wt_path, branch=branch, note=note):
                 actions.append(("auto_dispatch", task.name, target, tier))
                 self.event("AUTO_DISPATCH %s -> %s (%s)" % (task.name, target, tier))
+        self._late(self.late.step, entries, now, quotas)
         return actions

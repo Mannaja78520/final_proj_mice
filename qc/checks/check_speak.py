@@ -464,6 +464,11 @@ def run(t):
                  "speaker's own voice", json.dumps(got))
             t.ok(ek.get("state") == "done" and times("K"),
                  "and what it made reached the board", json.dumps(ek))
+            t.ok("agree" not in got, "a line somebody wrote is said as written", json.dumps(got))
+            g, _ = speak_now({"text": "K greeting", "to": "nong", "source": "faces"})
+            wait_end(g)
+            t.ok(asked[-1].get("agree") is True,
+                 "a camera greeting is said with the ending of the voice that speaks", json.dumps(asked[-1]))
             e, _ = speak_now({"text": "ERR words", "to": "nong"})
             ee = wait_end(e)
             t.ok(ee.get("state") == "failed" and ee.get("why") == "qc voice says no",

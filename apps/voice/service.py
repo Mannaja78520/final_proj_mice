@@ -172,6 +172,7 @@ class Brain(FaceLink, Translator, Listener, Speaker, Faq, LocalLlm, Answerer):
         self._stt_batches = {}
         self._preload_thread = None
         self._tts_lock = threading.Lock()   # protects per-line synthesis slots
+        self.helpers_state()         # made here so every copy of this brain shares it
         self.faq_err = ""            # why the answers file could not be read
         # One GPU, shared by priority (tools/jobsched.py, config/scheduler.json):
         # a live question jumps ahead of translation/helper/warm-up work.
@@ -363,7 +364,7 @@ class Brain(FaceLink, Translator, Listener, Speaker, Faq, LocalLlm, Answerer):
                 got, why = one(pid, prov)
             except providers.Refused as e:
                 got, why = None, str(e)
-                if "429" in why:
+                if "429" in why or "(503" in why:      # used up, or no room on the card
                     rest[pid] = time.time()
             except (OSError, ValueError, KeyError, IndexError, TypeError) as e:
                 got, why = None, "%s: %s" % (e.__class__.__name__, e)
@@ -394,6 +395,7 @@ class Brain(FaceLink, Translator, Listener, Speaker, Faq, LocalLlm, Answerer):
         for pid in (reg.get("providers") or {}):
             prov = self.service(pid)
             out[pid] = {"says": prov.get("says") or pid, "free": prov.get("free") or "",
+                        "kind": prov.get("kind") or "",
                         "jobs": {j: (v.get("model") or "") for j, v in prov["jobs"].items()},
                         "needsKey": providers.needs_key(prov),
                         "hasKey": bool(self.key_for(pid)) if providers.needs_key(prov) else True,
@@ -1257,8 +1259,8 @@ class VoiceHandler(BaseHTTPRequestHandler):
         try:
             voice_name = str(req.get("voice") or "").strip()
             if req.get("agree"):
-                text = self.brain.agree_text(text, req.get("lang") or "", voice_name,
-                                                 style=req.get("style"))
+                text = self.brain.agree_text(text, req.get("lang") or detect_lang(text), voice_name,
+                                                 style=req.get("style"), person=req.get("person") or "")
             # "speed" / "pitch": the page's Try it, heard before saving.
             # Not "rate" - that is the robot speaker's sample rate below.
             folder = getattr(self.brain, "user_voice_folder", lambda: None)()
