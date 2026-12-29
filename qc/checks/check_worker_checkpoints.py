@@ -75,6 +75,17 @@ def _provider_replay(t, folder):
          and parse_token_usage("gemini", log_path=log, since=NOW)["status"] == "unreported",
          "an older Gemini attempt cannot supply the new attempt's activity or usage")
 
+    import handoff_brief as HB
+
+    filler = "- " + ("x" * 260)
+    chrono = "\n".join(["- 2026-12-28 17:00: old sweep", filler, "- 2026-12-28 18:54: newest appended sk-1234567890abcdef"])
+    rev_chrono = "\n".join(["- 2026-12-28 18:54: newest prepended", filler, "- 2026-12-28 17:00: old sweep"])
+    c_clip = HB._clip_section("Facts found", chrono, budget=180)
+    r_clip = HB._clip_section("Facts found", rev_chrono, budget=180)
+    t.ok("newest appended" in c_clip and "sk-1234567890abcdef" not in c_clip
+         and "newest prepended" in r_clip and "old sweep" not in r_clip,
+         "Facts found brief clipping retains newest dated evidence in both orders and redacts secrets")
+
 
 def run(t):
     with TemporaryDirectory(ignore_cleanup_errors=True) as tmp:

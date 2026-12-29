@@ -107,6 +107,9 @@ def worked_advice(root, text):
         return "worked memory not read: %s" % e
 
 
+_FACT_STAMP_RE = re.compile(r"^\s*[-*]?\s*(20\d\d-\d\d-\d\d(?:[ T]\d\d:\d\d(?::\d\d)?)?)\b")
+
+
 def _clip_section(sec, val, budget=450):
     """Sanitize secrets and clip section text; keep the newest bullets of Facts found so resume evidence survives."""
     from limitwatch.activity import SECRET_RE, USER_PATH_RE, redact_text
@@ -119,14 +122,22 @@ def _clip_section(sec, val, budget=450):
     if len(joined) <= budget:
         return joined
     if sec == "Facts found":
+        stamps = [(i, m.group(1)) for i, ln in enumerate(cleaned) if (m := _FACT_STAMP_RE.match(ln))]
+        newest_first = (
+            stamps[0][1] > stamps[-1][1]
+            if len(stamps) >= 2
+            else (bool(stamps) and stamps[0][0] == 0 and len(cleaned) > 1)
+        )
         kept = []
         used = 0
-        for ln in reversed(cleaned):
+        for ln in (cleaned if newest_first else reversed(cleaned)):
             cost = len(ln) + (1 if kept else 0)
-            if kept and used + cost > budget - 16:
+            if kept and used + cost > budget - 18:
                 break
-            kept.append(ln[: max(40, budget - 16)])
+            kept.append(ln[: max(40, budget - 18)])
             used += cost
+        if newest_first:
+            return "\n".join(kept) + "\n...(earlier facts)"
         kept.reverse()
         return "...(earlier facts)\n" + "\n".join(kept)
     return joined[: budget - 3].rstrip() + "..."
