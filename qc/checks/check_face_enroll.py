@@ -72,11 +72,10 @@ class _FakeReconize(BaseHTTPRequestHandler):
                                "page": page, "page_size": page_size})
         if parsed.path.startswith("/api/pdpa/status/"):
             pid = urllib.parse.unquote(parsed.path.rsplit("/", 1)[-1])
-            choice = "pending"
-            for rec in self.consents:
-                if pid in (rec.get("person_ids") or []):
-                    choice = rec.get("choice") or "pending"
-            return self._send({"person_id": pid, "status": choice})
+            history = [rec for rec in reversed(self.consents) if pid in rec.get("person_ids", [])]
+            current = history[0] if history else {}
+            return self._send({"person_id": pid, "status": current.get("choice", "pending"),
+                               "source": current.get("source"), "history": history})
         return self._send({"detail": "not found"}, 404)
 
     def do_POST(self):                                       # noqa: N802
@@ -831,6 +830,8 @@ def _google_queue_and_recovery(t, recon_base):
                  and len(matching_people) == 1 and ctrl_after["files"][0]["trashed"] is True,
                  "expired lease recovers existing FaceReg person once, verifies PDPA, ACKs, and trashes Drive photo",
                  (step2, st_after, matching_people, ctrl_after))
+            t.eq(_FakeReconize.consents[-1]["choice"], "declined",
+                 "a Google publication refusal reaches FaceReg without preventing sync")
 
             count_before = _post_json(g_base + "/admin/control", {})
             unknown = _post_json(g_base + "/rpc/status", {"receipt": "r" + "09" * 16})
@@ -853,12 +854,28 @@ def _google_queue_and_recovery(t, recon_base):
             t.eq(worker.step(), "delivered", "existing FaceReg person gets consent even after the photo is lost")
             recovered = [p for p in _FakeReconize.people if p["participant_id"] == "QR-G-" + lost_after_person[1:]]
             t.eq(len(recovered), 1, "lost photo recovery leaves exactly one FaceReg participant")
-            consent_count = sum(recovered[0]["id"] in item["person_ids"] and item["choice"] == "consented"
+            consent_count = sum(recovered[0]["id"] in item["person_ids"] and item["choice"] == "declined"
                                 for item in _FakeReconize.consents) if recovered else 0
             t.eq(consent_count,
                  1, "the recovered person has one consent record")
             t.eq(_post_json(g_base + "/rpc/status", {"receipt": lost_after_person}),
                  {"status": "synced", "alias": "RecoverConsent"}, "guest receives synced instead of a replacement request")
+
+            refusal = {"consent": True, "publish_consent": "declined", "photo_missing": True}
+            for receipt, source in (("r" + "63" * 16, "kiosk"), ("r" + "76" * 16, "admin")):
+                legacy_id = "id-" + receipt
+                _FakeReconize.people.append({"id": legacy_id, "participant_id": "QR-G-" + receipt[1:],
+                                             "first_name": "ConsentRetry" + source})
+                previous = {"person_ids": [legacy_id], "choice": "consented", "source": source}
+                _FakeReconize.consents.append(previous)
+                t.eq(enr.enroll_queued(receipt, refusal)[0], "synced", "publication repair never blocks enrollment")
+                expected = "declined" if source == "kiosk" else "consented"
+                t.eq(_FakeReconize.consents[-1]["choice"], expected,
+                     "publication retry repairs the old kiosk default and honors admin decisions")
+                if source == "kiosk":
+                    _FakeReconize.consents.append(previous)
+                    t.eq(enr.enroll_queued(receipt, refusal)[0], "synced", "the receipt remains valid after a new decision")
+                    t.eq(_FakeReconize.consents[-1], previous, "the retry preserves a later kiosk decision")
 
             # The running worker must consume a second reply after a broken HTTP frame.
             _post_json(g_base + "/admin/control", {"truncateReply": True})
@@ -1132,8 +1149,8 @@ def run(t):
         t.ok(ok_code == 200 and ok_r.get("ok") and ok_r.get("consent_recorded")
              and ok_r.get("real_name") == "Nong MICE" and ok_r.get("publish_consent") == "declined",
              "valid enrollment succeeds with optional real name and declined publish consent", (ok_code, ok_r))
-        t.ok(len(_FakeReconize.consents) == 1 and _FakeReconize.consents[0].get("choice") == "consented",
-             "PDPA consent record sent to Face_Regonize", _FakeReconize.consents)
+        t.ok(len(_FakeReconize.consents) == 1 and _FakeReconize.consents[0].get("choice") == "declined",
+             "Wi-Fi publication refusal reaches FaceReg without blocking enrollment", _FakeReconize.consents)
 
         for _ in range(20):
             if _FakeReconize.backups:

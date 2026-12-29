@@ -14,6 +14,13 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
 - Review possible duplicate face enrollments — `faces`
   - *By:* 2026-12-28 14:28 codex - Review possible duplicate face enrollments
 
+**Fixed**
+
+- Respect photo publication choices in FaceReg enrollment (#758) — `faces`
+  - *Problem:* FaceReg received photo publication approval even when a guest declined on the Google or local Wi-Fi form.
+  - *Method:* Record the publication choice separately from permission to enroll and preserve later FaceReg decisions during queue retries.
+  - *By:* 2026-12-28 19:22 codex - Respect photo publication choices in FaceReg enrollment
+
 ## 2026-12-27
 
 **Improved**
