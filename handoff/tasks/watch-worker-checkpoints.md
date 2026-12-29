@@ -1,17 +1,17 @@
 # Track AI worker activity and resume from compact checkpoints
 
-Owner: gemini
+Owner:
 Late: missed 2026-12-28 14:40-15:10: Previous worker left an unwired checkpoint module; Claude weekly quota is exhausted (was left: Codex advisor challenge, 3-provider safe activity + read-loop/test classifier + evidence-led resume, FaceReg replay + low-budget live trials, QC + draft PR)
-ETA: 2026-12-29 21:50-22:15
-Left: Rerun changed QC clean after 90% CPU load spike in check_job_scheduler, update PR 763 Not run line, and push conflict-free draft
-ETA-why: 2,591/2,592 assertions passed; check_job_scheduler saw 3/4 concurrent threads during 90% PC CPU contention
-Last commit: 1fde237b
+ETA: unknown
+Left: AI Watch ReviewGate independent approval, GitHub quick-qc + full-qc merge of PR 763, and post-merge watcher verification
+ETA-why: Merge conflict, brief fix, sabotage proof, and changed QC (2,592/0) are complete; independent AI review and GitHub 8-shard full-qc run asynchronously
+Last commit: c9215de4
 Queue-reason: waiting for Gemini trial capacity
 Priority: urgent
-Updated: 2026-12-29 21:46 +0700
+Updated: 2026-12-29 22:05 +0700
 Queue: auto
 Conversation: auto-20261229211022
-Lease-until: 2026-12-29 22:31 +0700
+Lease-until:
 Status: doing
 Waiting-for:
 Branch: claude/watch-worker-checkpoints
@@ -47,23 +47,23 @@ Baseline: 66369893
 | File | Change | State | Verification | Commit |
 | --- | --- | --- | --- | --- |
 | `config/ai_agents.json` | Add read-loop and test-grace thresholds under completion | modified | changed-file QC | fbed7be8 |
-| `docs/CHANGELOG.md` | Regenerate the changelog | modified | changelog build | fbed7be8 |
+| `docs/CHANGELOG.md` | Regenerate the changelog after merging origin/main | modified | changelog build and changed-file QC | fbed7be8 |
 | `docs/PLAN.html` | Register A53-3 in STATE | modified | plan.py add and changed-file QC; runtime banner is local | uncommitted |
-| `docs/changelog/entries/2026-12-28-watch-worker-checkpoints.md` | Record the worker checkpoint fix | added | changelog build | fbed7be8 |
-| `docs/experiments/experiment-records.md` | Record the replay and matched live Codex metrics | modified | both Codex arms answered all six fields correctly | fe83f306 |
+| `docs/changelog/entries/2026-12-28-watch-worker-checkpoints.md` | Record the worker checkpoint fix | added | changelog build and changed-file QC | fbed7be8 |
+| `docs/experiments/experiment-records.md` | Record the replay and matched live Codex, Gemini, and Claude metrics | modified | all three provider pairs answered all six fields correctly | fe83f306 |
 | `docs/plan_state.js` | Publish A53-3 in the plan mirror | modified | plan.py add and changed-file QC; runtime banner is local | uncommitted |
-| `docs/systems.json` | Add `check_worker_checkpoints` to `ai-watch` checks | modified | systems build and changed-file QC | f86d70b5 |
-| `docs/systems/agents.md` | Regenerate the agents system header | modified | systems build | fbed7be8 |
-| `docs/systems/ai-watch.md` | Regenerate the AI Watch system header | modified | systems build | fbed7be8 |
-| `docs/systems/qc.md` | Register the worker checkpoint check in the generated index | modified | systems build | fbed7be8 |
-| `qc/checks/check_ai_completion.py` | Isolate live heavy-slot capacity from disposable fixtures | modified | scoped QC | fbed7be8 |
+| `docs/systems.json` | Add `check_worker_checkpoints` to `ai-watch` checks | modified | systems build, check_systems, and changed-file QC | f86d70b5 |
+| `docs/systems/agents.md` | Regenerate the agents system header | modified | systems build and check_systems | fbed7be8 |
+| `docs/systems/ai-watch.md` | Regenerate the AI Watch system header | modified | systems build and check_systems | fbed7be8 |
+| `docs/systems/qc.md` | Register the worker checkpoint check in the generated index | modified | systems build and check_systems | fbed7be8 |
+| `qc/checks/check_ai_completion.py` | Isolate live heavy-slot capacity from disposable fixtures | modified | changed-file QC (2,592/0) | fbed7be8 |
 | `qc/checks/check_ai_dispatch.py` | Isolate the fake CLI from the parent worktree's live lease | modified | 50 focused assertions and changed-file QC | 4d347b0d |
-| `qc/checks/check_token_budget.py` | Test progress from worktrees beneath `.local` | modified | changed-file QC | fbed7be8 |
-| `qc/checks/check_worker_checkpoints.py` | Replay provider activity and checkpoint publication | added | scoped QC and caught mutation | e9f8beaa |
-| `tools/ai_watch.py` | Show safe managed-worker activity in status | modified | scoped QC | fbed7be8 |
-| `tools/gemini_dispatch.py` | Stamped allowlisted `<log>.activity.json` and step `<log>.usage.json` | modified | activity replay and changed-file QC; native trial pending | fbed7be8 |
-| `tools/handoff.py` | Prepare the managed launch from its claimed checkout | modified | scoped QC | fbed7be8 |
-| `tools/handoff_brief.py` | Tail-prioritize `Facts found` and redact secret lines | modified | bounded brief replay and changed-file QC | e9f8beaa |
+| `qc/checks/check_token_budget.py` | Test progress from worktrees beneath `.local` | modified | changed-file QC (2,592/0) | fbed7be8 |
+| `qc/checks/check_worker_checkpoints.py` | Replay provider activity, brief ordering, and checkpoint publication | added | changed-file QC (2,592/0) and 2 caught sabotage mutations | e9f8beaa |
+| `tools/ai_watch.py` | Show safe managed-worker activity in status | modified | changed-file QC (2,592/0) | fbed7be8 |
+| `tools/gemini_dispatch.py` | Stamped allowlisted `<log>.activity.json` and step `<log>.usage.json` | modified | activity replay, matched native Gemini trial, and changed-file QC | fbed7be8 |
+| `tools/handoff.py` | Prepare the managed launch from its claimed checkout | modified | changed-file QC (2,592/0) | fbed7be8 |
+| `tools/handoff_brief.py` | Preserve newest dated `Facts found` in both orders and redact secrets | modified | sabotage proof (1/1 caught) and changed-file QC (2,592/0) | e9f8beaa |
 | `tools/limitwatch/activity.py` | Allowlisted 3-CLI activity, timeout judge, checkpoint store | added | three CLI log format replays and changed-file QC | fbed7be8 |
 | `tools/limitwatch/completion.py` | Save a stopped attempt before retry or transfer | modified | scoped QC and caught mutation | fbed7be8 |
 | `tools/limitwatch/failover.py` | Fixed `"usage limit"` persisted reason; raw text kept in memory only | modified | changed-file QC | f86d70b5 |
@@ -72,6 +72,7 @@ Baseline: 66369893
 | `tools/limitwatch/one_shot.py` | Save the one-shot lease release and owned work together | modified | idle-improve check and changed-file QC | fbed7be8 |
 
 ## Facts found
+- 2026-12-29 22:00 +0700: Merged `origin/main` (`66369893`) cleanly into `claude/watch-worker-checkpoints` (`99cfca85`) across `docs/CHANGELOG.md`, `docs/systems.json`/`docs/systems/qc.md`, and `docs/experiments/experiment-records.md` to clear PR #763's merge conflict. Fixed reverse-chronological `Facts found` clipping in `tools/handoff_brief.py` (`e9f8beaa`, proven by `sabotage.py --check check_worker_checkpoints`: 1/1 caught). Light CI checks passed 901/0 (161.2s), and post-merge `qc/run_qc.py --changed --quiet` passed 2,592/0 in 599.0s (one earlier run hit 2,591/2,592 during a 90% CPU spike on unrelated `check_job_scheduler`, which passed 27/0 alone and in the full rerun). Added required `Not run:` line to draft PR #763.
 - 2026-12-28 18:54 +0700: Both provider switches are ON. The board's native Gemini reading was fresh from `agy usage`, displayed as 3% weekly with `[LOW <3%]`, and resets 2026-12-31 01:35 +0700. `Quota.format_summary()` rounds the display but uses the unrounded value to flag low. Claude `/usage` reported 0% weekly, resetting 2026-12-29 20:00 +0700. Neither native trial was started. This is a quota blocker and no pause was requested.
 - 2026-12-28 18:53 +0700: Changed-file QC passed 2,583 assertions with zero failures in 503.7 seconds on `4d347b0d`. The plan gate, fake CLI, lease enforcement, adopted checkpoint path, and `.local` worktree progress regression are green. Output: `.local/ai-scratch/wait_for_y0w046zj.log`, `qc/last_run.log`. Git fetch verified `origin/main` at `c74604e7` and the remote task branch at `d2d49df5`; the task check returned CONTINUE on this session's lease.
 - 2026-12-28 18:45 +0700: Committed the plan amendment alone as `09e61bd0`. `python tools/plan_gate.py` returned `plan: ok`. The isolated fake CLI fixture is `4d347b0d`. Started changed-file QC on that head.
@@ -98,8 +99,8 @@ Baseline: 66369893
 Prove safe observable activity for three CLI formats, detection of repeated reads without treating them as progress, checkpoint preservation on quiet/stalled/limited workers, and evidence-led restart on both same and different providers. Demonstrate reduced repeated reads and actual measured tokens in a matched comparison, report each provider independently, verify QC, review, merge, and deployed watcher.
 
 ## Next
-1. Matched native trials complete for all three providers. Run changed QC, open the draft with auto-merge, and wait for AI Watch independent approval and green CI before merge. Verify the running watcher on the merged revision.
-2. The older late-time challenge predates fbed7be8 and 4d347b0d. The recorded 16-assertion replay already exercises save-before-retry and checkpoint brief handoff. Retain those checks and rerun the changed gate.
+1. Draft PR #763 is conflict-free against `origin/main` (`66369893`), carries a filled `Not run:` line, is labeled `auto-merge`, and passed changed-file QC (2,592/0). Leave PR #763 as a draft for AI Watch `ReviewGate` independent approval and GitHub `quick-qc` + `full-qc`. After merge, update and verify the running watcher on `main`.
+2. Answer to 2026-12-28 14:40-15:10 Codex challenge: all five items are implemented and verified in `fbed7be8`, `4d347b0d`, `fe83f306`, and `e9f8beaa` (save-before-retry checkpoint, post-claim worktree brief, 17-assertion FaceReg + brief replay with 2 caught `sabotage.py` mutations, all 3 matched native CLI trials, and post-merge changed QC 2,592/0).
 
 ## Matched trials complete
 - 2026-12-29: Gemini uncached input 52420 to 15205, cache-read 79842 to 59584, output 956 to 615, 17.48 to 13.81 seconds. Both arms accepted. Initial baseline tried a disallowed shell command, then both measured arms used the same read-only prompt without shell.
