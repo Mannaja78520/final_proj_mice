@@ -325,8 +325,9 @@ class AgentPinger:
             limit = float(self.registry.cfg.get("quota_parallel", {}).get("max_age_minutes", 30)) * 60
             fresh = age is not None and 0 <= age <= limit
             already_limited = self.has_limit(agent_id, now)
-            # Cached exhaustion cannot invalidate a recovery receipt from another process.
-            if low and fresh and (not already_limited or (quota.live and quota.observed_at == now)):
+            # Keep the original reset for an initial low reading, but require live
+            # evidence to strengthen an existing limit and invalidate older receipts.
+            if low and (not already_limited or (quota.live and quota.observed_at == now)):
                 resets = [b.reset_at for b in low if b.reset_at]
                 until = max(resets) if resets else now + dt.timedelta(minutes=self.registry.unknown_retry_minutes)
                 return {"status": "unavailable", "unavailable_until": _iso(until), "last_ping": _iso(now),
