@@ -1,17 +1,17 @@
 # Notice an early quota reset and resume waiting work, for every AI
 
 <!-- header lines are written by the program (new / claim / renew / sync); add no other line or field here -->
-Owner: codex
+Owner: codex:ai-watch
 Queue-reason: review_fix
 Late: missed 2026-12-26 17:15-18:15: Resumed after the computer move. CI and independent review timing is unknown.
 ETA: unknown
 Queue: auto
 Kind: project
-Conversation: 01a2c03c-d804-7ab0-91f3-4e4c98b4cded
-Lease-until: 2026-12-29 14:03 +0700
+Conversation: auto-20261229161051
+Lease-until: 2026-12-29 16:55 +0700
 Status: doing
 Waiting-for:
-Updated: 2026-12-29 12:33 +0700
+Updated: 2026-12-29 16:10 +0700
 Branch: claude/quota-early-reset
 Tier: hard
 Last commit: 035d09b7
