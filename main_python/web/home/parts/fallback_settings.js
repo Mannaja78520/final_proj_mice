@@ -17,9 +17,14 @@
   function el(id) { return document.getElementById(id); }
 
   function renderPreview() {
+    var boxWrap = el('fallbackBox');
     var stage = el('fbPrevStage');
     var box = el('fbPrevBox');
     if (!stage || !box) return;
+    if (boxWrap && !boxWrap.open) {
+      box.textContent = '';
+      return;
+    }
     var text = (state.text || '').trim() || 'ขณะนี้ไม่สามารถใช้งานได้กรุณาติดต่อ staff ของงาน';
     stage.style.background = state.bg_transparent ? '#0f172a' : state.bg_color;
     box.style.color = state.color;
@@ -73,7 +78,7 @@
     el('fbSize').value = String(state.size || 28);
     el('fbSizeVal').textContent = String(state.size || 28);
     el('fbWidth').value = String(state.width_pct || 0);
-    el('fbWidthVal').textContent = state.width_pct > 0 ? (state.width_pct + '%') : 'Auto';
+    el('fbWidthVal').textContent = (state.width_pct || 0) + '%';
     renderPreview();
   }
 
@@ -95,7 +100,7 @@
     el('fbBorderWrap').hidden = !el('fbBorderOn').checked;
     el('fbOutlineWrap').hidden = !el('fbOutlineOn').checked;
     el('fbSizeVal').textContent = String(state.size);
-    el('fbWidthVal').textContent = state.width_pct > 0 ? (state.width_pct + '%') : 'Auto';
+    el('fbWidthVal').textContent = (state.width_pct || 0) + '%';
     renderPreview();
   }
 
@@ -111,6 +116,8 @@
   function bindFallback() {
     if (loaded || !el('fbText')) return;
     loaded = true;
+    var boxWrap = el('fallbackBox');
+    if (boxWrap) boxWrap.addEventListener('toggle', renderPreview);
     ['fbText', 'fbColor', 'fbBg', 'fbBgTrans', 'fbBorderOn', 'fbBorder',
       'fbOutlineOn', 'fbOutline', 'fbScroll', 'fbSize', 'fbWidth'].forEach(function (id) {
       var node = el(id);
