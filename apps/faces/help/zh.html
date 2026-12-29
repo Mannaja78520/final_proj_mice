@@ -210,7 +210,7 @@
     <p><b>切回本地报名</b></p>
     <ol style="padding-inline-start: 2.25em">
       <li>将 Apps Script 的 <code>INTAKE_PAUSED</code> 属性设为 <code>true</code>，引导新访客使用本地 Wi-Fi 备用入口。</li>
-      <li>在私有电子表格中打开 <code>FaceEnrollQueue</code> 工作表。保持 MICE Hub（或独立运行的 Faces 监视程序）开启，直到没有待同步记录，且保存照片文件编号的 <code>Drive file</code> 列为空。</li>
+      <li>在私有电子表格中打开 <code>FaceEnrollQueue</code> 工作表。保持 MICE Hub（或独立运行的 Faces 监视程序）开启，直到没有状态为 <code>queued</code> 或 <code>staging</code> 的记录，且保存照片文件编号的 <code>Drive file</code> 列为空。</li>
       <li>如果已启用将重复人脸提醒发送到电子表格，请暂停本地 Wi&#8209;Fi 新登记，等待正在处理的登记完成。保持监视程序运行，直到 FaceReg 管理员发送 <code>GET /api/duplicates/<wbr>sheet-alerts</code> 请求并收到 HTTP 200 和空列表（<code>[]</code>）。</li>
       <li>将 <code>.local/faces_enroll_cloud.json</code> 中的 <code>on</code> 设为 <code>false</code>，让 MICE Hub 的主二维码切回本地 Wi&#8209;Fi，然后恢复本地登记。</li>
     </ol>

@@ -206,7 +206,7 @@
     <p><b>Return to local sign-up</b></p>
     <ol style="padding-inline-start: 2.25em">
       <li>Set the Apps Script property <code>INTAKE_PAUSED</code> to <code>true</code> and direct new guests to <b>Local Wi-Fi fallback</b>.</li>
-      <li>In the private spreadsheet, open the <code>FaceEnrollQueue</code> tab. Keep MICE Hub running (or the Faces watcher in standalone mode) until no rows are queued and the <code>Drive file</code> column is empty.</li>
+      <li>In the private spreadsheet, open the <code>FaceEnrollQueue</code> tab. Keep MICE Hub running (or the Faces watcher in standalone mode) until no rows are <code>queued</code> or <code>staging</code> and the <code>Drive file</code> column is empty.</li>
       <li>If duplicate alerts are sent to the Sheet, briefly pause local Wi-Fi signups and let current signups finish. Keep the watcher running until a FaceReg admin requests <code>GET /api/duplicates/<wbr>sheet-alerts</code> and receives HTTP 200 with an empty list (<code>[]</code>).</li>
       <li>Set <code>on</code> to <code>false</code> in <code>.local/faces_enroll_cloud.json</code> to return the Hub's primary QR to local Wi-Fi. Resume local Wi-Fi signups.</li>
     </ol>

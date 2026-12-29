@@ -1,0 +1,150 @@
+{
+ "taken": "2026-12-29T12:26:32+07:00",
+ "screens": {
+  "apps/faces/enroll.html": "b9fcb374ce7d2501",
+  "apps/faces/help/en.html": "91bb59450c395211",
+  "apps/faces/help/ja.html": "61476db5eb7c8ecd",
+  "apps/faces/help/th.html": "14414bc6927cfd1a",
+  "apps/faces/help/zh.html": "825c9749b180bd22",
+  "apps/faces/index.html": "d40142518606797f"
+ },
+ "shots": [
+  {
+   "name": "p1-phone",
+   "page": "/app/faces/enroll.html",
+   "w": 390,
+   "sha": "4297004835b1d1a1",
+   "overflow": false,
+   "blank": false,
+   "errors": []
+  },
+  {
+   "name": "p1-desk",
+   "page": "/app/faces/enroll.html",
+   "w": 1280,
+   "sha": "c50506b87c142be6",
+   "overflow": false,
+   "blank": false,
+   "errors": []
+  },
+  {
+   "name": "p2-phone",
+   "page": "/app/faces/",
+   "w": 390,
+   "sha": "5c5ce55f9d07c959",
+   "overflow": false,
+   "blank": false,
+   "errors": []
+  },
+  {
+   "name": "p2-desk",
+   "page": "/app/faces/",
+   "w": 1280,
+   "sha": "3d27f8ac405e752e",
+   "overflow": false,
+   "blank": false,
+   "errors": []
+  },
+  {
+   "name": "p3-phone",
+   "page": "/help?proof_lang=en#faces|eval:async () => { for (let i=0; i<30; i++) { const step = Array.from(document.querySelectorAll(\"#faces li\")).find(e => e.textContent.includes(\"sheet-alerts\")); if (step && step.closest(\"section\").lang === \"en\") { step.scrollIntoView({block:\"center\"}); return; } await new Promise(r=>setTimeout(r,200)); } throw Error(JSON.stringify([\"Faces language\", document.querySelector(\"#faces\")?.lang])); }",
+   "w": 390,
+   "sha": "7a1012d071b1d6f6",
+   "overflow": false,
+   "blank": false,
+   "errors": []
+  },
+  {
+   "name": "p3-desk",
+   "page": "/help?proof_lang=en#faces|eval:async () => { for (let i=0; i<30; i++) { const step = Array.from(document.querySelectorAll(\"#faces li\")).find(e => e.textContent.includes(\"sheet-alerts\")); if (step && step.closest(\"section\").lang === \"en\") { step.scrollIntoView({block:\"center\"}); return; } await new Promise(r=>setTimeout(r,200)); } throw Error(JSON.stringify([\"Faces language\", document.querySelector(\"#faces\")?.lang])); }",
+   "w": 1280,
+   "sha": "6cd47ad7fc37df6e",
+   "overflow": false,
+   "blank": false,
+   "errors": []
+  },
+  {
+   "name": "p4-phone",
+   "page": "/help?proof_lang=th#faces|eval:async () => { for (let i=0; i<30; i++) { const step = Array.from(document.querySelectorAll(\"#faces li\")).find(e => e.textContent.includes(\"sheet-alerts\")); if (step && step.closest(\"section\").lang === \"th\") { step.scrollIntoView({block:\"center\"}); return; } await new Promise(r=>setTimeout(r,200)); } throw Error(JSON.stringify([\"Faces language\", document.querySelector(\"#faces\")?.lang])); }",
+   "w": 390,
+   "sha": "ecbf7928d0622d78",
+   "overflow": false,
+   "blank": false,
+   "errors": []
+  },
+  {
+   "name": "p4-desk",
+   "page": "/help?proof_lang=th#faces|eval:async () => { for (let i=0; i<30; i++) { const step = Array.from(document.querySelectorAll(\"#faces li\")).find(e => e.textContent.includes(\"sheet-alerts\")); if (step && step.closest(\"section\").lang === \"th\") { step.scrollIntoView({block:\"center\"}); return; } await new Promise(r=>setTimeout(r,200)); } throw Error(JSON.stringify([\"Faces language\", document.querySelector(\"#faces\")?.lang])); }",
+   "w": 1280,
+   "sha": "6dff3c14fde0c78a",
+   "overflow": false,
+   "blank": false,
+   "errors": []
+  },
+  {
+   "name": "p5-phone",
+   "page": "/help?proof_lang=ja#faces|eval:async () => { for (let i=0; i<30; i++) { const step = Array.from(document.querySelectorAll(\"#faces li\")).find(e => e.textContent.includes(\"sheet-alerts\")); if (step && step.closest(\"section\").lang === \"ja\") { step.scrollIntoView({block:\"center\"}); return; } await new Promise(r=>setTimeout(r,200)); } throw Error(JSON.stringify([\"Faces language\", document.querySelector(\"#faces\")?.lang])); }",
+   "w": 390,
+   "sha": "f01e3f78ed1f6c3c",
+   "overflow": false,
+   "blank": false,
+   "errors": []
+  },
+  {
+   "name": "p5-desk",
+   "page": "/help?proof_lang=ja#faces|eval:async () => { for (let i=0; i<30; i++) { const step = Array.from(document.querySelectorAll(\"#faces li\")).find(e => e.textContent.includes(\"sheet-alerts\")); if (step && step.closest(\"section\").lang === \"ja\") { step.scrollIntoView({block:\"center\"}); return; } await new Promise(r=>setTimeout(r,200)); } throw Error(JSON.stringify([\"Faces language\", document.querySelector(\"#faces\")?.lang])); }",
+   "w": 1280,
+   "sha": "cf85560153a42666",
+   "overflow": false,
+   "blank": false,
+   "errors": []
+  },
+  {
+   "name": "p6-phone",
+   "page": "/help?proof_lang=zh#faces|eval:async () => { for (let i=0; i<30; i++) { const step = Array.from(document.querySelectorAll(\"#faces li\")).find(e => e.textContent.includes(\"sheet-alerts\")); if (step && step.closest(\"section\").lang === \"zh\") { step.scrollIntoView({block:\"center\"}); return; } await new Promise(r=>setTimeout(r,200)); } throw Error(JSON.stringify([\"Faces language\", document.querySelector(\"#faces\")?.lang])); }",
+   "w": 390,
+   "sha": "3c0e7c850e450639",
+   "overflow": false,
+   "blank": false,
+   "errors": []
+  },
+  {
+   "name": "p6-desk",
+   "page": "/help?proof_lang=zh#faces|eval:async () => { for (let i=0; i<30; i++) { const step = Array.from(document.querySelectorAll(\"#faces li\")).find(e => e.textContent.includes(\"sheet-alerts\")); if (step && step.closest(\"section\").lang === \"zh\") { step.scrollIntoView({block:\"center\"}); return; } await new Promise(r=>setTimeout(r,200)); } throw Error(JSON.stringify([\"Faces language\", document.querySelector(\"#faces\")?.lang])); }",
+   "w": 1280,
+   "sha": "64695610dee5964a",
+   "overflow": false,
+   "blank": false,
+   "errors": []
+  }
+ ],
+ "machine": [],
+ "answers": {
+  "p3-phone.png: The numbered list markers (1. to 4.) under \"Return to local sign-up\" protrude left of the text column and nearly touch the card's left border; the heading above them is dimmer gray than the bright white steps, and the paragraph after step 4 starts immediately below it with no vertical gap.": "The same Hub Help paragraph and ordered-list markup existed before this change. The heading uses the existing secondary text color. The marker and step text remain readable with no clipping or overflow. Shared Help spacing is outside this rollback fix.",
+  "p3-desk.png: The numbered markers (1. to 4.) under \"Return to local sign-up\" protrude left of the text column nearly against the card's left border, and there is no vertical gap between step 4 and the paragraph below it (\"To keep an automatic copy...\").": "The same Hub Help paragraph and ordered-list markup existed before this change. The list and following paragraph retain the existing margins. The marker and step text remain readable with no clipping or overflow. Shared Help spacing is outside this rollback fix.",
+  "p4-phone.png: The numbered markers (1. to 4.) nearly touch the card's left border, the Thai subheading above them is dimmer gray than the bright white steps, and the paragraph after step 4 has no vertical gap separating it from step 4.": "The same Hub Help paragraph and ordered-list markup existed before this change. The heading uses the existing secondary text color. The marker and step text remain readable with no clipping or overflow. Shared Help spacing is outside this rollback fix.",
+  "p4-desk.png: The numbered markers (1. to 4.) stick out left of the text column almost to the card's left border, and the paragraph after step 4 sits directly below it without a paragraph gap.": "The same Hub Help paragraph and ordered-list markup existed before this change. The list and following paragraph retain the existing margins. The marker and step text remain readable with no clipping or overflow. Shared Help spacing is outside this rollback fix.",
+  "p5-phone.png: The numbered markers (1. to 4.) nearly touch the card's left border, the Japanese subheading above them is dimmer gray than the bright white steps, and there is no vertical gap between step 4 and the paragraph below it.": "The same Hub Help paragraph and ordered-list markup existed before this change. The heading uses the existing secondary text color. The marker and step text remain readable with no clipping or overflow. Shared Help spacing is outside this rollback fix.",
+  "p5-desk.png: The numbered markers (1. to 4.) stick out left of the text column almost to the card's left border, and the paragraph below step 4 sits directly against it with no vertical gap.": "The same Hub Help paragraph and ordered-list markup existed before this change. The list and following paragraph retain the existing margins. The marker and step text remain readable with no clipping or overflow. Shared Help spacing is outside this rollback fix.",
+  "p6-phone.png: The numbered markers (1. to 4.) nearly touch the card's left border, the Chinese subheading above them is dimmer gray than the bright white steps, and there is no vertical gap between step 4 and the paragraph below it.": "The same Hub Help paragraph and ordered-list markup existed before this change. The heading uses the existing secondary text color. The marker and step text remain readable with no clipping or overflow. Shared Help spacing is outside this rollback fix.",
+  "p6-desk.png: The numbered markers (1. to 4.) stick out left of the text column almost to the card's left border, and the paragraph below step 4 sits directly against it with no vertical gap.": "The same Hub Help paragraph and ordered-list markup existed before this change. The list and following paragraph retain the existing margins. The marker and step text remain readable with no clipping or overflow. Shared Help spacing is outside this rollback fix."
+ },
+ "look": {
+  "by": "gemini",
+  "author": "codex",
+  "verdict": "FIX",
+  "notes": [
+   "p3-phone.png: The numbered list markers (1. to 4.) under \"Return to local sign-up\" protrude left of the text column and nearly touch the card's left border; the heading above them is dimmer gray than the bright white steps, and the paragraph after step 4 starts immediately below it with no vertical gap.",
+   "p3-desk.png: The numbered markers (1. to 4.) under \"Return to local sign-up\" protrude left of the text column nearly against the card's left border, and there is no vertical gap between step 4 and the paragraph below it (\"To keep an automatic copy...\").",
+   "p4-phone.png: The numbered markers (1. to 4.) nearly touch the card's left border, the Thai subheading above them is dimmer gray than the bright white steps, and the paragraph after step 4 has no vertical gap separating it from step 4.",
+   "p4-desk.png: The numbered markers (1. to 4.) stick out left of the text column almost to the card's left border, and the paragraph after step 4 sits directly below it without a paragraph gap.",
+   "p5-phone.png: The numbered markers (1. to 4.) nearly touch the card's left border, the Japanese subheading above them is dimmer gray than the bright white steps, and there is no vertical gap between step 4 and the paragraph below it.",
+   "p5-desk.png: The numbered markers (1. to 4.) stick out left of the text column almost to the card's left border, and the paragraph below step 4 sits directly against it with no vertical gap.",
+   "p6-phone.png: The numbered markers (1. to 4.) nearly touch the card's left border, the Chinese subheading above them is dimmer gray than the bright white steps, and there is no vertical gap between step 4 and the paragraph below it.",
+   "p6-desk.png: The numbered markers (1. to 4.) stick out left of the text column almost to the card's left border, and the paragraph below step 4 sits directly against it with no vertical gap."
+  ],
+  "shots": "421c0de364b47c95",
+  "at": "2026-12-29T12:28:53+07:00"
+ },
+ "rounds": 2
+}
