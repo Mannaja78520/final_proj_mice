@@ -1,18 +1,18 @@
 # Admin duplicate-face report, Sheet alert, and FaceReg multi-embedding
 
-Owner: codex
+Owner:
 ETA: unknown
-Left: Review repairs, local verification, then AI Watch review and merge of #758 and #759
-ETA-why: FaceReg auth and Apps Script locking cross deployment boundaries. #758 still draft.
+Left: AI Watch review and exact-head CI on #759, #758 and #759 merges, and FaceReg #19 readiness
+ETA-why: #758 is still draft and review and merge times are unknown.
 Queue-reason: review_fix
 Priority: urgent
 Conversation: auto-20261229120051
-Lease-until: 2026-12-29 13:13 +0700
+Lease-until:
 Status: doing
 Waiting-for:
-Updated: 2026-12-29 12:28 +0700
+Updated: 2026-12-29 12:42 +0700
 Branch: claude/face-duplicate-report-multi-embed
-Last commit: 0d9d537d
+Last commit: c880220f
 Plan: FACE-DUPLICATE
 Kind: project
 Tier: architect
@@ -32,10 +32,10 @@ FaceReg first (`../wt_face_report_reconize`, `codex/face-duplicate-report-multi-
 
 ## Doing now
 - 2026-12-29 follow-up review repair (architect): add an outbox-only credential in FaceReg `../wt_face_duplicate_sheet_relay` from merged #18 (`5cf1f3df`); own `backend/app/api/duplicates.py`, `backend/app/config.py`, `.env.example` and `backend/tests/test_person_links.py`. MICE owns relay settings/transport (`apps/faces/enroll_cloud.py`, `enroll.py`), alert writer lease (`enroll_google_script.gs`), retry and concurrency proof (`qc/checks/check_face_enroll.py`), README and four Help translations plus packaged copies, changelog and Help proof. Keep these changes together across dependent drafts.
-- Accept only opaque alert delivery via dedicated bearer, successful drain with QR signup off, claim and finish during stalled Sheet append, overlapping-alert dedupe and retry recovery, and an empty outbox before rollback. Targeted checks passed. Next verify rendered Help, test sensitivity and changed QC. Gemini owns #758. AI Watch owns review and readiness. Production rollout remains paused.
+- Accept only opaque alert delivery via dedicated bearer, successful drain with QR signup off, claim and finish during stalled Sheet append, overlapping-alert dedupe and retry recovery, and an empty outbox before rollback. Targeted checks passed. Focused checks, sabotage and rendered Help are complete. Gemini owns #758. AI Watch owns #759 review and readiness; its current dispatcher only sees the MICE origin. Production rollout remains paused.
 
 ## Facts found
-- 2026-12-29 repair: FaceReg `fcccdf6` [#19](https://github.com/ChocolateOwO/Face_Regonize/pull/19) draft with `auto-merge`, 10/10 in 24.481 s (`wait_for_xucpn3fc.log`). MICE face check 155/155 in 8.7 s (`wait_for_01fhmmvg.log`): tested real relay HTTP with QR disabled, denied token and failed ack, lost Sheet reply, claimed/acknowledged signup during `setValues`, competing alert busy, expiry after uncertain flush, and dedupe. Sabotage caught 2/2 regressions and the restored focused check passed (`wait_for_zgo9le8l.log`). Rendered both app routes and four localized Help sections at 390/1280 px, no overflow or console errors (`wait_for_xhs8tqau.log`). Gemini visual review (`wait_for_d_04rapp.log`) noted existing list spacing and heading contrast; answered all eight observations in the web proof. A capture using the installed partner returned old Help; the demo mounted the updated fragments through the real Help API paths for the final check. Not run: live Google/FaceReg, real camera, rollout.
+- 2026-12-29 repair: FaceReg `fcccdf6` [#19](https://github.com/ChocolateOwO/Face_Regonize/pull/19) draft with `auto-merge`, 10/10 in 24.481 s (`wait_for_xucpn3fc.log`), separately approved by Gemini (`wait_for_4tjkrs5z.log`; first CLI transport failed to pass the quoted diff, fixed by passing an argument list from Python). MICE face check 155/155 in 8.7 s (`wait_for_01fhmmvg.log`): tested real relay HTTP with QR disabled, denied token and failed ack, lost Sheet reply, claimed/acknowledged signup during `setValues`, competing alert busy, expiry after uncertain flush, and dedupe. Sabotage caught 2/2 regressions and the restored focused check passed (`wait_for_zgo9le8l.log`). Rendered both app routes and four localized Help sections at 390/1280 px, no overflow or console errors (`wait_for_xhs8tqau.log`). Gemini visual review (`wait_for_d_04rapp.log`) noted existing list spacing and heading contrast; answered all eight observations in the web proof. A capture using the installed partner returned old Help; the demo mounted the updated fragments through the real Help API paths for the final check. First changed QC was 2,139 passed / 1 failed in 248.5 s (`wait_for_p65ba24h.log`): the isolated checkout had no recorded webapp-design open. Opening the skill in that checkout passed the scoped gate 17/17 (`wait_for_ohl5vj5b.log`); repeated changed QC passed 2,140/2,140 in 182.7 s (`wait_for_86qbdqon.log`). Not run: live Google/FaceReg, real camera, rollout.
 - 2026-12-29: fetched `d72524fd` after `NEWER_HEAD` from `115b9b49`, then `CONTINUE`. Excluded existing generated web changes. Used debugging, contract-check, verification and token-thrift skills. Gemini hard advisor (`.local/ai-scratch/wait_for_bizukgbf.log`) confirmed keeping the script lock for cross-caller dedupe. Moved storage validation outside the lock and alert HTTP outside signup. Focused Face enrollment passed before/after sabotage (1/1 caught in 143 s, `wait_for_ex4bqwu5.log`). Changed QC `a75ca035` passed 2,124/2,124 in 275.6 s (`wait_for_11mntwas.log`), including alert retry and Wi-Fi/Google publication refusal on #758 `3582c36f`. The discovery sweep printed an interpreter-shutdown exception despite exit 0.
 - Previous #759 CI failed on missing `Not run:` and unknown header `PR` at `115b9b49`. Fixed both. At `aa34eb07` quick QC passed and Full QC shard 8 failed only `check_handoff_first` (task >150 lines, run `52448284936`). Condensed the task to 146 lines and passed the scoped gate 183/183 in 6.3 s (`wait_for_ifqghco5.log`).
 - 2026-12-29 11:50 ICT: Quick QC `52450999025` and Full QC `52450999023` passed at `39f72a08` while stacked. GitHub warned about Node 20 actions. Recorded the existing #758 dependency for AI Watch and released Codex's architect lease to free reviewer capacity while monitoring #758.
@@ -48,17 +48,17 @@ Baseline: c74604e7
 
 | File | Change | State | Verification | Commit |
 | --- | --- | --- | --- | --- |
-| `apps/faces/README.md` | Configure the dedicated relay credential and drain its outbox before rollback | modified | Review and changed QC pending | 0d9d537d |
+| `apps/faces/README.md` | Configure the dedicated relay credential and drain its outbox before rollback | modified | Changed QC 2,140/2,140 | 0d9d537d |
 | `apps/faces/enroll.html` | - | modified | not run | f33ce292 |
 | `apps/faces/enroll.py` | Allow the FaceReg relay to supply its own bearer without using signup login | modified | Face enrollment check 155/155 | 0d9d537d |
 | `apps/faces/enroll_backup_script.gs` | - | modified | not run | f33ce292 |
 | `apps/faces/enroll_cloud.py` | Relay private alerts independently of signup enablement and report failures | added | Face enrollment check 155/155 | 0d9d537d |
 | `apps/faces/enroll_google_script.gs` | Serialize alert writes with an expiring writer lease | added | Face enrollment check 155/155 | 0d9d537d |
 | `apps/faces/enroll_jpeg_decoder.gs` | - | added | not run | 76663392 |
-| `apps/faces/help/en.html` | Confirm outbox drain before disabling sync | modified | Hub Help at 390/1280 px, no errors or overflow | uncommitted |
-| `apps/faces/help/ja.html` | Confirm outbox drain before disabling sync | modified | Hub Help at 390/1280 px, no errors or overflow | uncommitted |
-| `apps/faces/help/th.html` | Confirm outbox drain before disabling sync | modified | Hub Help at 390/1280 px, no errors or overflow | uncommitted |
-| `apps/faces/help/zh.html` | Confirm outbox drain before disabling sync | modified | Hub Help at 390/1280 px, no errors or overflow | uncommitted |
+| `apps/faces/help/en.html` | Confirm outbox drain before disabling sync | modified | Hub Help at 390/1280 px, no errors or overflow | e893ef9d |
+| `apps/faces/help/ja.html` | Confirm outbox drain before disabling sync | modified | Hub Help at 390/1280 px, no errors or overflow | e893ef9d |
+| `apps/faces/help/th.html` | Confirm outbox drain before disabling sync | modified | Hub Help at 390/1280 px, no errors or overflow | e893ef9d |
+| `apps/faces/help/zh.html` | Confirm outbox drain before disabling sync | modified | Hub Help at 390/1280 px, no errors or overflow | e893ef9d |
 | `apps/faces/index.html` | - | modified | not run | e876bc49 |
 | `apps/faces/lang/en.json` | - | modified | not run | e876bc49 |
 | `apps/faces/lang/ja.json` | - | modified | not run | e876bc49 |
@@ -72,16 +72,16 @@ Baseline: c74604e7
 | `docs/changelog/entries/2026-12-28-face-duplicate-review.md` | Record admin review and Sheet alerts | added | Changed QC 2115/2115 | 9e9f3875 |
 | `docs/changelog/entries/2026-12-28-face-enroll-publication-consent.md` | - | added | not run | 5430a418 |
 | `docs/changelog/entries/2026-12-28-face-google-enroll.md` | - | added | not run | f33ce292 |
-| `docs/changelog/entries/2026-12-29-face-duplicate-alert-delivery.md` | Record the relay, lock and rollback repair | added | Changelog rebuilt and visual evidence linked | uncommitted |
-| `docs/changelog/looks/face-duplicate-report-multi-embed.json` | Capture four localized rollback procedures and document visual review | added | 12 captures; no errors or overflow; eight observations answered | uncommitted |
+| `docs/changelog/entries/2026-12-29-face-duplicate-alert-delivery.md` | Record the relay, lock and rollback repair | added | Changelog rebuilt and visual evidence linked | e893ef9d |
+| `docs/changelog/looks/face-duplicate-report-multi-embed.json` | Capture four localized rollback procedures and document visual review | added | 12 captures; no errors or overflow; eight observations answered | e893ef9d |
 | `docs/changelog/looks/face-google-enroll.json` | - | added | not run | f33ce292 |
-| `docs/friend/reconize_help_package/help/en.html` | Mirror the rollback procedure | modified | Byte-for-byte source match | uncommitted |
-| `docs/friend/reconize_help_package/help/ja.html` | Mirror the rollback procedure | modified | Byte-for-byte source match | uncommitted |
-| `docs/friend/reconize_help_package/help/th.html` | Mirror the rollback procedure | modified | Byte-for-byte source match | uncommitted |
-| `docs/friend/reconize_help_package/help/zh.html` | Mirror the rollback procedure | modified | Byte-for-byte source match | uncommitted |
+| `docs/friend/reconize_help_package/help/en.html` | Mirror the rollback procedure | modified | Byte-for-byte source match | e893ef9d |
+| `docs/friend/reconize_help_package/help/ja.html` | Mirror the rollback procedure | modified | Byte-for-byte source match | e893ef9d |
+| `docs/friend/reconize_help_package/help/th.html` | Mirror the rollback procedure | modified | Byte-for-byte source match | e893ef9d |
+| `docs/friend/reconize_help_package/help/zh.html` | Mirror the rollback procedure | modified | Byte-for-byte source match | e893ef9d |
 | `docs/plan_state.js` | Publish the current changed QC result | modified | Generated by changed QC | 39f72a08 |
-| `docs/system_integral.html` | Register FACE-DUPLICATE and record both draft PRs and their dependencies | modified | Handoff row inspected | uncommitted |
-| `docs/system_integral_state.js` | Regenerate system plan state for the review handoff | modified | Generated by plan.py | uncommitted |
+| `docs/system_integral.html` | Register FACE-DUPLICATE and record both draft PRs and their dependencies | modified | Handoff row inspected | c880220f |
+| `docs/system_integral_state.js` | Regenerate system plan state for the review handoff | modified | Generated by plan.py | c880220f |
 | `docs/systems/app-faces.md` | - | modified | not run | 76663392 |
 | `docs/systems/qc.md` | - | modified | not run | e876bc49 |
 | `handoff/tasks/face-google-enroll.md` | - | added | not run | 3582c36f |
@@ -124,7 +124,7 @@ Baseline: Face_Regonize `2051d12`. Source PR [#18](https://github.com/ChocolateO
 | `FaceReg/help/th.html` | Describe admin review and reference photos | committed | Production build | 7abf547 |
 | `FaceReg/help/zh.html` | Describe admin review and reference photos | committed | Production build | 7abf547 |
 ## Next
-- Finish changed QC, then push [MICE #759](https://github.com/Mannaja78520/final_proj_mice/pull/759) draft with `auto-merge`. AI Watch independently reviews #759 and FaceReg #19. After [#758](https://github.com/Mannaja78520/final_proj_mice/pull/758) merges, verify duplicate-only diff, exact-head CI, independent approval and both repair merges. FaceReg #18 is already merged (`5cf1f3df`). Production rollout remains paused.
+- Confirm exact-head GitHub QC and review on draft [MICE #759](https://github.com/Mannaja78520/final_proj_mice/pull/759) with `auto-merge`. AI Watch independently reviews #759. FaceReg #19 has separate Gemini approval and stays draft; the MICE watcher only reads its own origin. Verify its readiness separately. After [#758](https://github.com/Mannaja78520/final_proj_mice/pull/758) merges, verify duplicate-only diff, exact-head CI, independent approval and both repair merges. FaceReg #18 is already merged (`5cf1f3df`). Production rollout remains paused, including private relay config, Apps Script and packaged partner Help activation.
 ## Acceptance
 - Public enrollment page never exposes another person's photo or alias on duplicate face.
 - Very similar face enrollment creates an Admin Report / Duplicate Review item in FaceReg (with both photos visible only after admin login) and logs an alert in the private Google Sheet.
