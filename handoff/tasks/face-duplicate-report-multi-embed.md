@@ -1,18 +1,18 @@
 # Admin duplicate-face report, Sheet alert, and FaceReg multi-embedding
 
-Owner: gemini
+Owner:
 ETA: unknown
-Left: AI Watch review and exact-head CI on #759, #758 and #759 merges, and FaceReg #19 readiness
-ETA-why: #758 is still draft and review and merge times are unknown.
+Left: AI Watch review on #759, then #758 and #759 merges
+ETA-why: #758 and #759 remain drafts awaiting AI Watch review and merge; FaceReg #18 and #19 are merged
 Queue-reason: wake
 Priority: urgent
 Conversation: auto-20261229161051
-Lease-until: 2026-12-29 16:55 +0700
+Lease-until:
 Status: doing
 Waiting-for:
-Updated: 2026-12-29 16:10 +0700
+Updated: 2026-12-29 16:38 +0700
 Branch: claude/face-duplicate-report-multi-embed
-Last commit: c880220f
+Last commit: 485ca6a7
 Plan: FACE-DUPLICATE
 Kind: project
 Tier: architect
@@ -31,11 +31,11 @@ Detect very similar faces during enrollment without exposing other guests' photo
 FaceReg first (`../wt_face_report_reconize`, `codex/face-duplicate-report-multi-embed`, base `2051d12`): reuse reversible merge and matching, add reference photos and enrollment comparison, and enforce admin review. MICE second (stacked on #758): relay alerts using server-side sync authorization with retry by alert ID. Two draft `auto-merge` PRs, with isolated public, admin, retry and old-data verification.
 
 ## Doing now
-- 2026-12-29 follow-up review repair (architect): add an outbox-only credential in FaceReg `../wt_face_duplicate_sheet_relay` from merged #18 (`5cf1f3df`); own `backend/app/api/duplicates.py`, `backend/app/config.py`, `.env.example` and `backend/tests/test_person_links.py`. MICE owns relay settings/transport (`apps/faces/enroll_cloud.py`, `enroll.py`), alert writer lease (`enroll_google_script.gs`), retry and concurrency proof (`qc/checks/check_face_enroll.py`), README and four Help translations plus packaged copies, changelog and Help proof. Keep these changes together across dependent drafts.
-- Accept only opaque alert delivery via dedicated bearer, successful drain with QR signup off, claim and finish during stalled Sheet append, overlapping-alert dedupe and retry recovery, and an empty outbox before rollback. Targeted checks passed. Focused checks, sabotage and rendered Help are complete. Gemini owns #758. AI Watch owns #759 review and readiness; its current dispatcher only sees the MICE origin. Production rollout remains paused.
+- 2026-12-29 follow-up review repair (architect): added an outbox-only credential in FaceReg `../wt_face_duplicate_sheet_relay` from merged #18 (`5cf1f3df`); owned `backend/app/api/duplicates.py`, `backend/app/config.py`, `.env.example` and `backend/tests/test_person_links.py` (merged as #19 `c847debd`). MICE owns relay settings/transport (`apps/faces/enroll_cloud.py`, `enroll.py`), alert writer lease (`enroll_google_script.gs`), retry and concurrency proof (`qc/checks/check_face_enroll.py`), README and four Help translations plus packaged copies, changelog and Help proof.
+- Accept only opaque alert delivery via dedicated bearer, successful drain with QR signup off, claim and finish during stalled Sheet append, overlapping-alert dedupe and retry recovery, and an empty outbox before rollback. Focused checks, sabotage, rendered Help, FaceReg #19 independent review/merge (`c847debd`), and MICE #759 exact-head GitHub QC (`485ca6a7`) are complete. AI Watch owns #758 and #759 independent review and readiness. Production rollout remains paused.
 
 ## Facts found
-- 2026-12-29 repair: FaceReg `fcccdf6` [#19](https://github.com/ChocolateOwO/Face_Regonize/pull/19) draft with `auto-merge`, 10/10 in 24.481 s (`wait_for_xucpn3fc.log`), separately approved by Gemini (`wait_for_4tjkrs5z.log`; first CLI transport failed to pass the quoted diff, fixed by passing an argument list from Python). MICE face check 155/155 in 8.7 s (`wait_for_01fhmmvg.log`): tested real relay HTTP with QR disabled, denied token and failed ack, lost Sheet reply, claimed/acknowledged signup during `setValues`, competing alert busy, expiry after uncertain flush, and dedupe. Sabotage caught 2/2 regressions and the restored focused check passed (`wait_for_zgo9le8l.log`). Rendered both app routes and four localized Help sections at 390/1280 px, no overflow or console errors (`wait_for_xhs8tqau.log`). Gemini visual review (`wait_for_d_04rapp.log`) noted existing list spacing and heading contrast; answered all eight observations in the web proof. A capture using the installed partner returned old Help; the demo mounted the updated fragments through the real Help API paths for the final check. First changed QC was 2,139 passed / 1 failed in 248.5 s (`wait_for_p65ba24h.log`): the isolated checkout had no recorded webapp-design open. Opening the skill in that checkout passed the scoped gate 17/17 (`wait_for_ohl5vj5b.log`); repeated changed QC passed 2,140/2,140 in 182.7 s (`wait_for_86qbdqon.log`). Not run: live Google/FaceReg, real camera, rollout.
+- 2026-12-29 repair: FaceReg `fcccdf6` [#19](https://github.com/ChocolateOwO/Face_Regonize/pull/19) passed 10/10 in 24.481 s (`wait_for_xucpn3fc.log`), approved by Gemini advisor (`wait_for_4tjkrs5z.log`), then re-audited in fresh Gemini session at 16:26 ICT (10/10 `test_person_links.py` in 35.917 s, [#19 comment](https://github.com/ChocolateOwO/Face_Regonize/pull/19#issuecomment-8180904426) `VERDICT: APPROVE`, marked ready and squash-merged via auto-merge `52490912819` as `c847debd` at 09:26:20Z). MICE face check 155/155 in 8.7 s (`wait_for_01fhmmvg.log`): tested real relay HTTP with QR disabled, denied token and failed ack, lost Sheet reply, claimed/acknowledged signup during `setValues`, competing alert busy, expiry after uncertain flush, and dedupe. Sabotage caught 2/2 regressions and restored check passed (`wait_for_zgo9le8l.log`). Rendered both app routes and four localized Help sections at 390/1280 px, 0 console errors or overflow (`wait_for_xhs8tqau.log`); answered all eight Gemini visual observations (`wait_for_d_04rapp.log`). First changed QC 2,139/2,140 in 248.5 s (`wait_for_p65ba24h.log`, unopened `webapp-design` in isolated checkout); after opening skill, scoped gate passed 17/17 (`wait_for_ohl5vj5b.log`) and changed QC passed 2,140/2,140 in 182.7 s (`wait_for_86qbdqon.log`). GitHub `quick-qc` `52488732136` and `full-qc` `52488732099` passed on #759 `485ca6a7`. Not run: live Google/FaceReg, real camera, rollout.
 - 2026-12-29: fetched `d72524fd` after `NEWER_HEAD` from `115b9b49`, then `CONTINUE`. Excluded existing generated web changes. Used debugging, contract-check, verification and token-thrift skills. Gemini hard advisor (`.local/ai-scratch/wait_for_bizukgbf.log`) confirmed keeping the script lock for cross-caller dedupe. Moved storage validation outside the lock and alert HTTP outside signup. Focused Face enrollment passed before/after sabotage (1/1 caught in 143 s, `wait_for_ex4bqwu5.log`). Changed QC `a75ca035` passed 2,124/2,124 in 275.6 s (`wait_for_11mntwas.log`), including alert retry and Wi-Fi/Google publication refusal on #758 `3582c36f`. The discovery sweep printed an interpreter-shutdown exception despite exit 0.
 - Previous #759 CI failed on missing `Not run:` and unknown header `PR` at `115b9b49`. Fixed both. At `aa34eb07` quick QC passed and Full QC shard 8 failed only `check_handoff_first` (task >150 lines, run `52448284936`). Condensed the task to 146 lines and passed the scoped gate 183/183 in 6.3 s (`wait_for_ifqghco5.log`).
 - 2026-12-29 11:50 ICT: Quick QC `52450999025` and Full QC `52450999023` passed at `39f72a08` while stacked. GitHub warned about Node 20 actions. Recorded the existing #758 dependency for AI Watch and released Codex's architect lease to free reviewer capacity while monitoring #758.
@@ -90,8 +90,7 @@ Baseline: c74604e7
 | `qc/checks/check_face_enroll.py` | Exercise credential scope, retries and signup during a stalled Sheet write | modified | Face enrollment check 155/155; sabotage 2/2 caught | 0d9d537d |
 
 ## FaceReg file status
-
-Baseline: Face_Regonize `2051d12`. Source PR [#18](https://github.com/ChocolateOwO/Face_Regonize/pull/18).
+Baseline: Face_Regonize `2051d12`. Merged PRs [#18](https://github.com/ChocolateOwO/Face_Regonize/pull/18) (`5cf1f3df`), [#19](https://github.com/ChocolateOwO/Face_Regonize/pull/19) (`c847debd`).
 
 | File | Change | State | Verification | Commit |
 | --- | --- | --- | --- | --- |
@@ -124,7 +123,7 @@ Baseline: Face_Regonize `2051d12`. Source PR [#18](https://github.com/ChocolateO
 | `FaceReg/help/th.html` | Describe admin review and reference photos | committed | Production build | 7abf547 |
 | `FaceReg/help/zh.html` | Describe admin review and reference photos | committed | Production build | 7abf547 |
 ## Next
-- Confirm exact-head GitHub QC and review on draft [MICE #759](https://github.com/Mannaja78520/final_proj_mice/pull/759) with `auto-merge`. AI Watch independently reviews #759. FaceReg #19 has separate Gemini approval and stays draft; the MICE watcher only reads its own origin. Verify its readiness separately. After [#758](https://github.com/Mannaja78520/final_proj_mice/pull/758) merges, verify duplicate-only diff, exact-head CI, independent approval and both repair merges. FaceReg #18 is already merged (`5cf1f3df`). Production rollout remains paused, including private relay config, Apps Script and packaged partner Help activation.
+- Keep draft [MICE #759](https://github.com/Mannaja78520/final_proj_mice/pull/759) labeled `auto-merge` for AI Watch independent review and readiness. Both FaceReg PRs are independently reviewed by Gemini and merged on `ChocolateOwO/Face_Regonize` `main` ([#18](https://github.com/ChocolateOwO/Face_Regonize/pull/18) `5cf1f3df`, [#19](https://github.com/ChocolateOwO/Face_Regonize/pull/19) `c847debd`). After [#758](https://github.com/Mannaja78520/final_proj_mice/pull/758) merges to `main`, verify duplicate-only diff, exact-head CI, independent approval and #759 squash-merge. Production rollout remains paused, including private relay config, Apps Script and packaged partner Help activation.
 ## Acceptance
 - Public enrollment page never exposes another person's photo or alias on duplicate face.
 - Very similar face enrollment creates an Admin Report / Duplicate Review item in FaceReg (with both photos visible only after admin login) and logs an alert in the private Google Sheet.
@@ -135,6 +134,7 @@ Baseline: Face_Regonize `2051d12`. Source PR [#18](https://github.com/ChocolateO
 - Stronger 2026-12-28 14:33:58 gemini (hard): gemini answered as advisor, model gemini-4-neon-high
 - Tried 2026-12-29 11:17:17 codex (hard): a round of work by the program - failed: over its token limit and nothing changed: 3.4M of 3.0M units (start value), nothing ticked off
 - Stronger 2026-12-29: Gemini advised at 11:23:42 and on this repair (`wait_for__sbf3dwy.log`); select a short script-lock transaction around a shared writer lease and a route-local dedicated relay token. First repair advisor attempt hit denied `read_file` (`wait_for_lliu4qn7.log`); raw brief succeeded.
+- Stronger 2026-12-29 16:38:11 gemini (architect): gemini works on it now, model gemini-4-carbon-high, effort high
 
 ## Review findings
 By codex, 2026-12-29 12:00 +0700. Fix each one, or write here why it is wrong.
