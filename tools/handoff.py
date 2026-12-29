@@ -868,7 +868,7 @@ def _send(a, popen_fn, git_fn, quota_reader):
         "fresh_resume", task, task=task.name, task_file="handoff/tasks/%s.md" % task.name,
         board_line=board_line, agent=chosen, head=task.last_commit or "HEAD",
     )
-    log = str(ROOT / ".local" / "ai_watch" / ("%s-%s.log" % (chosen, task.name)))
+    log = dispatcher.log_path(chosen, task.name)
     argv_out = registry.format_argv(
         chosen, section, cwd=str(work), log=log, prompt=prompt,
         tier=tier, tier_model=registry.tier_model(chosen, tier),

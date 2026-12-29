@@ -61,6 +61,37 @@ def _provider_replay(t, folder):
     public = codex.to_public_dict()
     t.ok(public["active_kind"] != "test" and public["counts"]["reads"] == 1 and marker not in json.dumps(public),
          "unrelated waits earn no grace and repeated completion events count once")
+
+    codex = ActivityTracker("codex_rollout", NOW)
+
+    def codex_event(minute, kind, cid, **payload):
+        codex.feed_obj({"type": "response_item", "payload": {"type": kind, "call_id": cid, **payload}},
+                       ts=NOW + dt.timedelta(minutes=minute))
+
+    codex_event(0, "custom_tool_call", "qc", name="exec",
+                input='text(await tools.exec_command({cmd:"python qc/run_qc.py"}))')
+    codex_event(1, "custom_tool_call_output", "qc", output="Script running with cell ID 8")
+    codex_event(5, "function_call", "unrelated", name="wait", arguments='{"cell_id":"9"}')
+    codex_event(6, "function_call_output", "unrelated", output="Script completed")
+    t.ok(in_test_grace(codex.to_public_dict(), NOW + dt.timedelta(minutes=19), 20),
+         "a yielded QC cell remains active through an unrelated wait")
+    codex_event(19, "function_call", "qc-cell-1", name="wait", arguments='{"cell_id":"8"}')
+    codex_event(21, "function_call_output", "qc-cell-1", output="Script running with cell ID 8")
+    codex_event(22, "function_call", "qc-cell-2", name="wait", arguments='{"cell_id":"8"}')
+    codex_event(23, "function_call_output", "qc-cell-2", output=[
+        {"type": "text", "text": "Script completed\nOutput:"},
+        {"type": "text", "text": json.dumps({"chunk_id": "c3", "session_id": 42, "output": marker})},
+    ])
+    active = codex.to_public_dict()
+    t.ok(active["active_kind"] == "test" and not in_test_grace(active, NOW + dt.timedelta(minutes=23), 20)
+         and marker not in json.dumps(active), "repeated cell yields and the shell session keep the original test deadline")
+    codex_event(24, "custom_tool_call", "qc-shell", name="exec",
+                input='text(await tools.write_stdin({session_id:42,chars:"",yield_time_ms:60000}))')
+    codex_event(25, "custom_tool_call_output", "qc-shell", output=[
+        {"type": "text", "text": "Script completed\nOutput:"},
+        {"type": "text", "text": json.dumps({"chunk_id": "c4", "exit_code": 0, "output": marker})},
+    ])
+    t.ok(codex.to_public_dict()["active_kind"] != "test", "final shell result closes the correlated QC call")
     t.ok(classify_command("Get-Content qc/run_qc.py")[0] == "read"
          and classify_command("python tools/wait_for.py --pr 42")[0] == "command",
          "reading test code and waiting for a PR are not test runs")

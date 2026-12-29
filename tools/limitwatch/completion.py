@@ -23,7 +23,7 @@ import handoff_lease as L
 
 from . import one_shot as OS
 from . import token_budget as TB
-from .activity import CheckpointStore, drop_cached_job, in_test_grace, judge_read_loop, observe_job
+from .activity import CheckpointStore, drop_cached_job, in_test_grace, judge_read_loop, observe_job, write_atomic_json
 from .burn import BurnRate
 from .direct_gate import BUSY_CODE, BUSY_MSG
 from .review_gate import ReviewGate
@@ -141,6 +141,7 @@ class CompletionTracker:
         self.checkpoint_minutes = float(cfg.get("checkpoint_minutes", 20))
         self.max_flat = int(cfg.get("max_flat_checkpoints", 2))
         self.max_same_error = int(cfg.get("max_same_error", 2))
+        self._last_errors = {}
         self.token_budget = int(cfg.get("output_token_budget", 0))
         self.activity_settings = cfg
         self.test_grace = float(cfg.get("test_grace_minutes", 45))
@@ -414,6 +415,9 @@ class CompletionTracker:
     def checkpoint(self, job, now, reason, update_task=None):
         """Preserve an attempt before its lease changes and record what a fresh session can use."""
         try:
+            if self.d.has_git and (not job.get("conversation") or not isinstance(job.get("pre_dirty"), list)):
+                self.d.event("WIP_LOCAL %s: no verified pre-launch snapshot" % job["task"])
+                return
             result = self.save_wip(job, update_task=update_task)
             if result is not None or not self.d.has_git:
                 job["activity"] = observe_job(job, now=now)
@@ -489,14 +493,12 @@ class CompletionTracker:
         """Called by the sender process: the watcher adopts the job on its next pass (no state.json race)."""
         job["born"] = self.procs.born(job.get("pid"))
         self.d._note_holder(job["task"], job)
-        self.inbox().mkdir(parents=True, exist_ok=True)
-        (self.inbox() / (job["task"] + ".json")).write_text(json.dumps(job), encoding="utf-8")
+        write_atomic_json(self.inbox() / (job["task"] + ".json"), job)
 
     def request(self, job):
         """A send for a task another AI still holds: the watcher keeps it until that AI lets go or hits its limit."""
         job.update(after=True, pid=None)
-        self.inbox().mkdir(parents=True, exist_ok=True)
-        (self.inbox() / (job["task"] + ".json")).write_text(json.dumps(job), encoding="utf-8")
+        write_atomic_json(self.inbox() / "requests" / (job["task"] + ".json"), job)
 
     def _take_when_free(self, name, job, now, quotas):
         d = self.d
@@ -510,15 +512,21 @@ class CompletionTracker:
             if not d.owner_stopped(task, owner, quotas, now):
                 return []             # quota or lease expiry does not prove termination
             d.event("OWNER_STOPPED %s: %s stopped; %s takes over" % (name, owner, job["agent"]))
-            self.save_wip(dict(job, agent=owner))
+            # A send request has no dirty snapshot from the previous attempt.
         job.pop("after", None)
         job["agent"], wanted = owner or job["agent"], job["agent"]
         return self._start_next(name, job, wanted, now, quotas, "TAKEOVER")
 
     def adopt(self, jobs, now):
-        for f in sorted(self.inbox().glob("*.json")) if self.inbox().is_dir() else []:
+        inbox = self.inbox()
+        for f in sorted(inbox.glob("*.json")) + sorted((inbox / "requests").glob("*.json")):
             try:
                 job = json.loads(f.read_text(encoding="utf-8"))
+                tracked = jobs.get(job["task"])
+                if job.get("after") and tracked is not None and not tracked.get("after"):
+                    tracked["pending_send"] = {"agent": job["agent"], "tier": job.get("tier")}
+                    self.d.event("TRACK_SEND %s (%s)" % (job["task"], job["agent"]))
+                    continue
                 born = job.get("born")
                 if not job.get("after"):
                     self.start_record(job, now)
@@ -527,17 +535,20 @@ class CompletionTracker:
                 self.d.event("TRACK %s (%s)" % (job["task"], job["agent"]))
             except (OSError, ValueError, KeyError) as e:
                 self.d.event("TRACK_ERROR %s %r" % (f.name, e))
-            f.unlink(missing_ok=True)
+            finally:
+                f.unlink(missing_ok=True)
 
     # ---- one pass -------------------------------------------------------------------
     def check(self, now, quotas=None):
         d = self.d
         jobs = d.state.setdefault("auto_jobs", {})
         self.adopt(jobs, now)
+        self._last_errors = {name: error for name, error in self._last_errors.items() if name in jobs}
         self.burn.note(quotas, now)
         actions = []
         for name, job in list(jobs.items()):
             job.setdefault("task", name)
+            job.pop("error", None)  # older watcher versions stored a stderr line here
             # A closed PR ends the job before any repair, rescue or takeover path; a running worker ends first.
             if d.closed_by_person(job.get("branch", "")) and not self.procs.alive(job, d._procs.get(name)):
                 self.budget_done(name, now, ours=False)
@@ -785,11 +796,12 @@ class CompletionTracker:
             return False
         err = _tail("%s.err" % job.get("log"), offset=job.get("err_offset", 0))
         lines = [ln.strip() for ln in err.splitlines() if ln.strip()]
-        from .activity import redact_text
-
-        error = redact_text(lines[-1], max_len=300) if (rc not in (0, None) or (rc is None and not worked)) and lines else ""
-        job["same_error"] = int(job.get("same_error") or 0) + 1 if error and error == job.get("error") else 1
-        job["error"] = error
+        error = lines[-1] if (rc not in (0, None) or (rc is None and not worked)) and lines else ""
+        previous = self._last_errors.pop(name, None)
+        if error:
+            self._last_errors[name] = error
+        job["error_kind"] = kind if kind in ("error", "transient") else ""
+        job["same_error"] = int(job.get("same_error") or 0) + 1 if error and error == previous else 1
         if not error or job["same_error"] < self.max_same_error or kind == "transient":
             return False
         self.d.event("SAME_ERROR %s: %s failed the same way %d times" % (name, job["agent"], job["same_error"]))
@@ -804,6 +816,8 @@ class CompletionTracker:
         jobs = d.state["auto_jobs"]
         path = Path(job.get("cwd") or d.repo_root) / "handoff" / "tasks" / (name + ".md")
         if rc == BUSY_CODE or (rc is None and BUSY_MSG in _tail("%s.err" % job.get("log"), offset=job.get("err_offset", 0))):
+            if job.get("pending_send"):
+                return self._start_next(name, job, agent, now, quotas, "TAKEOVER")
             jobs.pop(name, None)
             d._requeue_task(path, agent, "waiting for heavy Codex slot", now, tier=job.get("tier"))
             d.event("AUTO_DEFER %s: %s (heavy Codex slot busy)" % (name, agent))
@@ -814,9 +828,17 @@ class CompletionTracker:
             if path.is_file() and L.Task(name, path.read_text(encoding="utf-8")).f.get("Queue") == "paused":
                 jobs.pop(name, None)
                 return []
-            if d.pr_needs_repair(dict(d._open_prs[branch], isDraft=False)):     # it was sent to repair this pull request
-                worked, _, kind = self._how_it_ended(job, rc)
+            worked, output, kind = self._how_it_ended(job, rc)
+            if kind == "limit":
+                d.failover.record_outcome(agent, name, rc, output, now, tier=job.get("tier"))
+                d.event("LIMIT_HIT %s: %s" % (name, agent))
+                self.checkpoint(job, now, "LIMIT_HIT")
+            elif d.pr_needs_repair(dict(d._open_prs[branch], isDraft=False)):     # it was sent to repair this pull request
                 self._same_error(name, job, rc, worked and path.is_file(), kind, now)   # removing its task file is no work
+            if job.get("pending_send") and path.is_file():
+                if kind != "limit":
+                    self.checkpoint(job, now, "TAKEOVER")
+                return self._start_next(name, job, agent, now, quotas, "TAKEOVER")
             job.update(awaiting_merge=True, pid=None)
             return self._follow_merge(name, job, now, quotas)
         if not path.is_file():
@@ -862,6 +884,9 @@ class CompletionTracker:
             d.event("LIMIT_HIT %s: %s" % (name, agent))
             self.checkpoint(job, now, "LIMIT_HIT")
             return self._start_next(name, job, res.get("next_agent") or agent, now, quotas, "FAILOVER")
+        if job.get("pending_send"):
+            self.checkpoint(job, now, "TAKEOVER")
+            return self._start_next(name, job, agent, now, quotas, "TAKEOVER")
         repeated = self._same_error(name, job, rc, worked, kind, now)
         if repeated:
             res, worked = None, False
@@ -939,7 +964,7 @@ class CompletionTracker:
         attempted = ", ".join(job.get("hard_failed") or ()) or "recorded attempts"
         why = ("ai_watch exhausted evaluated approaches after %d round(s), %d without progress; "
                "task is unfinished; attempted %s; last error: %s; review evidence and change approach before restarting"
-               % (job["rounds"], job["strikes"], attempted, job.get("error") or "no new progress"))
+               % (job["rounds"], job["strikes"], attempted, job.get("error_kind") or "no new progress"))
         path = Path(job.get("cwd") or self.d.repo_root) / "handoff" / "tasks" / (name + ".md")
         if path.is_file():
             text = path.read_text(encoding="utf-8")
@@ -997,6 +1022,11 @@ class CompletionTracker:
             return []
         if job.get("one_shot"):
             return OS.end(self, name, job, now, "it would have to start again (%s)" % tag.lower())
+        pending = job.get("pending_send")
+        if pending:
+            agent, tag = pending["agent"], "TAKEOVER"
+            if pending.get("tier"):
+                job["tier"] = escalate.higher(job.get("tier") or d.registry.default_tier, pending["tier"])
         role, wrote = fields.get("Role", ""), fields.get("Written-by", "")
         quota_blocks = {}
 
@@ -1041,7 +1071,7 @@ class CompletionTracker:
             jobs.pop(name, None)
             return []
         old = job["agent"]
-        keep = {k: job[k] for k in ("rounds", "strikes", "error", "same_error", "hard_failed", "hard_rescue_used",
+        keep = {k: job[k] for k in ("rounds", "strikes", "same_error", "error_kind", "hard_failed", "hard_rescue_used",
                                   "review", "quota_wait_reported") if k in job}
         keep["writers"] = list(dict.fromkeys((job.get("writers") or []) + [old]))
         proc = d._dispatch_task(path, task, agent, job.get("tier") or d.registry.default_tier, now, jobs, {},

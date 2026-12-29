@@ -420,11 +420,14 @@ class LeaseDispatcher:
             os.close(fd)
             lock.unlink(missing_ok=True)
 
+    def log_path(self, agent_id, task_name):
+        return str(self.repo_root / ".local" / "ai_watch" / ("%s-%s.log" % (agent_id, task_name)))
+
     def _launch(self, agent_id, task_name, prompt, section="dispatch", cwd=None, attempt_start=None, **extra):
         if not self.registry.enabled(agent_id):
             raise PermissionError("%s is disabled by the user" % agent_id)
         job_cwd = str(cwd or self.repo_root)
-        log = str(self.repo_root / ".local" / "ai_watch" / ("%s-%s.log" % (agent_id, task_name)))
+        log = self.log_path(agent_id, task_name)
         Path(log).parent.mkdir(parents=True, exist_ok=True)
         argv = self.registry.format_argv(
             agent_id, section,
@@ -732,7 +735,7 @@ class LeaseDispatcher:
             return None
         spec = self.registry.get(target) or {}
         section = "tier_dispatch" if "tier_dispatch" in spec else "dispatch"
-        log = str(self.repo_root / ".local" / "ai_watch" / ("%s-%s.log" % (target, task.name)))
+        log = self.log_path(target, task.name)
         try:
             prompt, attempt = self.prepare_launch(task, job_cwd, log, target, branch or task.branch, now, note=note)
             proc = self._launch(target, task.name, prompt, section=section, cwd=job_cwd, tier=tier,
@@ -794,7 +797,7 @@ class LeaseDispatcher:
 
     def _start_tracked(self, agent, task, key, cwd, now, section="dispatch"):
         """Launch a hand-over and keep owning it until the task is done."""
-        log = str(self.repo_root / ".local" / "ai_watch" / ("%s-%s.log" % (agent, task.name)))
+        log = self.log_path(agent, task.name)
         tier = self.task_tier(task)
         # Fresh sessions and returns must honor the task tier just like new dispatches.
         spec = self.registry.get(agent) or {}

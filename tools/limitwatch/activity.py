@@ -35,8 +35,8 @@ SECRET_RE = re.compile(
     r"(?:sk-[A-Za-z0-9_-]{12,}|gh[pousr]_[A-Za-z0-9_]{12,}|github_pat_[A-Za-z0-9_]{12,}|"
     r"AKIA[0-9A-Z]{16}|AIza[0-9A-Za-z_-]{20,}|xox[baprs]-[A-Za-z0-9-]{10,}|"
     r"eyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}|"
-    r"(?i:\b(?:api[_-]?key|secret|password|passwd|token|authorization|bearer|cookie)\b\s*[:=]\s*\S+)|"
-    r"(?i:\bbearer\s+[A-Za-z0-9._~+/=-]{8,})|"
+    r"(?i:" r"\b(?:api[_-]?key|secret|password|passwd|token|authorization|bearer|cookie)\b\s*[:=]\s*\S+)|"
+    r"(?i:" r"\bbearer\s+[A-Za-z0-9._~+/=-]{8,})|"
     r"https?://[^\s/@]+:[^\s/@]+@[^\s]+)"
 )
 USER_PATH_RE = re.compile(
@@ -48,6 +48,9 @@ _CMD_TOKEN_RE = re.compile(r'''"([^"]*)"|'([^']*)'|([^\s"';|&]+)''')
 _PYTHON_TESTS = {"run_qc.py", "sabotage.py", "full_test.py", "deploy_qc.py", "pytest", "unittest", "pyinstaller"}
 _SHELL_TESTS = {("pio", "run"), ("platformio", "run"), ("npm", "test"), ("cargo", "test"), ("go", "test")}
 _JS_COMMAND_RE = re.compile(r'\btools\.exec_command\s*\(\s*\{\s*cmd\s*:\s*("(?:\\.|[^"\\])*")')
+_JS_STDIN_RE = re.compile(r"\btools\.write_stdin\s*\(\s*\{\s*session_id\s*:\s*(\d+)")
+_CODEX_CELL_RE = re.compile(r"^Script running with cell ID ([\w-]+)")
+_CODEX_SHELL_RE = re.compile(r"(?:^|\n)Process running with session ID (\d+)")
 _EDIT_CMD_RE = re.compile(r"\b(?:apply_patch|Set-Content|Add-Content|Out-File)\b", re.I)
 _SEARCH_CMD_RE = re.compile(
     r"\b(?:rg|grep|Select-String|Get-ChildItem|findstr|systems\.py\s+(?:find|which)|"
@@ -231,6 +234,7 @@ class ActivityTracker:
         self._seen = set()
         self._file_intervals = {}  # sha256(norm_path)[:16] -> [(start, end), ...] in RAM only
         self._active = {}          # call_key -> (kind, started_dt)
+        self._codex_calls = {}     # in-flight call ID -> (active key, allowed result envelopes)
 
     def _now(self, ts=None):
         parsed = parse_ts(ts)
@@ -290,6 +294,7 @@ class ActivityTracker:
 
     def _clear_active(self):
         self._active.clear()
+        self._codex_calls.clear()
 
     def _active_summary(self):
         if not self._active:
@@ -537,12 +542,12 @@ class ActivityTracker:
                     # The native completion item accounts for shell commands and file changes.
                     if name in ("read_file", "view_file"):
                         self._record_kind(tkind, target)
-                    self._start_active("cx:%s" % cid, tkind, when)
-                    self.phase = tkind
+                    self._start_codex_call(cid, name, raw_in, tkind, when)
+                    self.phase = self._active_summary()[0] or tkind
             elif pt in ("custom_tool_call_output", "function_call_output"):
                 cid = pl.get("call_id") or pl.get("id")
                 if cid:
-                    self._end_active("cx:%s" % cid)
+                    self._finish_codex_call(cid, pl.get("output"))
                 self.phase = self._active_summary()[0] or "thinking"
             return True
         if rtype == "event_msg":
@@ -577,6 +582,68 @@ class ActivityTracker:
                 self.phase = "error"
             return True
         return True
+
+    def _start_codex_call(self, cid, name, raw_in, kind, when):
+        key = "cx:%s" % cid
+        args = raw_in
+        if name in ("wait", "write_stdin") and isinstance(args, str):
+            try:
+                args = json.loads(args)
+            except ValueError:
+                args = {}
+        wait_key = None
+        envelopes = ()
+        if name == "wait" and isinstance(args, dict) and args.get("cell_id") is not None:
+            wait_key = "cell:%s" % args["cell_id"]
+            envelopes = ("cell", "nested")
+        elif name == "write_stdin" and isinstance(args, dict) and args.get("session_id") is not None:
+            wait_key = "shell:%s" % args["session_id"]
+            envelopes = ("shell",)
+        elif name == "exec" and isinstance(raw_in, str):
+            stdin = _JS_STDIN_RE.findall(raw_in)
+            commands = _JS_COMMAND_RE.findall(raw_in)
+            if len(stdin) == 1 and not commands:
+                wait_key = "shell:%s" % stdin[0]
+            envelopes = ("cell", "nested") if len(stdin) + len(commands) == 1 else ("cell",)
+        elif name == "exec_command":
+            envelopes = ("shell",)
+        if wait_key in self._active:
+            self._codex_calls[cid] = (wait_key, envelopes)
+        else:
+            self._start_active(key, kind, when)
+            if kind == "test":
+                self._codex_calls[cid] = (key, envelopes)
+
+    def _finish_codex_call(self, cid, output):
+        key, envelopes = self._codex_calls.pop(cid, ("cx:%s" % cid, ()))
+        active = self._active.pop(key, None)
+        if not active or active[0] != "test":
+            return
+        if isinstance(output, list):
+            items = [item["text"] for item in output if isinstance(item, dict) and isinstance(item.get("text"), str)]
+        else:
+            items = [output] if isinstance(output, str) else []
+        if not items:
+            return
+        header = items[0]
+        cell = _CODEX_CELL_RE.match(header) if "cell" in envelopes else None
+        # The shell tool announces its session before the command's output.
+        shell = _CODEX_SHELL_RE.search(header.split("\nOutput:", 1)[0]) if "shell" in envelopes else None
+        if cell:
+            self._active["cell:%s" % cell[1]] = active
+        elif shell:
+            self._active["shell:%s" % shell[1]] = active
+        elif "nested" in envelopes and header.startswith("Script completed"):
+            tail = header.partition("\nOutput:\n")[2]
+            results = items[1:] or [tail]
+            if len(results) == 1:
+                try:
+                    result = json.loads(results[0])
+                except ValueError:
+                    return
+                if (isinstance(result, dict) and "chunk_id" in result
+                        and type(result.get("session_id")) is int and result.get("exit_code") is None):
+                    self._active["shell:%s" % result["session_id"]] = active
 
     def _record_codex_cmd_item(self, item):
         parsed = item.get("parsed_cmd") if isinstance(item.get("parsed_cmd"), list) else []
