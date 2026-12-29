@@ -2,17 +2,17 @@
 
 Owner: codex
 ETA: unknown
-Left: Verify MICE #759 green CI, AI Watch review, and stacked merge after #758
-ETA-why: FaceReg #18 merged (5cf1f3df); MICE #759 awaits green CI, AI Watch independent review, and prerequisite MICE #758 merge
+Left: Fix and verify alert isolation and rollback, integrate #758, then obtain exact-head CI and AI Watch review
+ETA-why: Review found alert contention and an incomplete rollback. #758 is a separate draft with a merge conflict
 Queue-reason: escalate
 Priority: urgent
 Conversation: auto-20261229111717
-Lease-until: 2026-12-29 12:02 +0700
+Lease-until: 2026-12-29 12:05 +0700
 Status: doing
 Waiting-for:
-Updated: 2026-12-29 11:17 +0700
+Updated: 2026-12-29 11:23 +0700
 Branch: claude/face-duplicate-report-multi-embed
-Last commit: 115b9b49
+Last commit: d72524fd
 Plan: FACE-DUPLICATE
 Kind: project
 Tier: architect
@@ -33,9 +33,12 @@ Detect very similar faces during enrollment without exposing other guests' photo
 3. Two draft PRs with `auto-merge` for distinct repositories. Verify the public, admin, enrollment retry and old-data paths using isolated data. Keep this task accountable for both PRs and integration evidence.
 
 ## Doing now
-- Fixed MICE #759 CI blockers (`Not run:` in PR body, removed unknown `PR:` header field). Independently reviewed and merged [FaceReg #18](https://github.com/ChocolateOwO/Face_Regonize/pull/18) (`5cf1f3df`); running QC before pushing MICE #759 for AI Watch review.
+- 2026-12-29, Codex: address the three #759 review findings. Isolate alert polling from signup claim/finish in `apps/faces/enroll_cloud.py`, examine Apps Script lock contention in `apps/faces/enroll_google_script.gs`, and prove both in `qc/checks/check_face_enroll.py`. Update the drain procedure in `apps/faces/README.md`.
+- Before delivery, integrate #758's consent fix and verify alert and declined-publication assertions together. #758 is owned by Gemini and currently conflicts with main. Once it merges, preserve branch history and compare #759's retargeted diff against the merged base. AI Watch owns review and draft readiness.
+- Acceptance check before work: preserve guest privacy and staff review, eliminate relay latency on signup, require an empty private outbox before rollback, and keep the patch limited to the relay, its tests and its operator instructions. Production rollout remains paused.
 
 ## Facts found
+- 2026-12-29 11:19 ICT: `check` reported `NEWER_HEAD` from `115b9b49`; fetched `d72524fd`, then `CONTINUE`. Pre-existing generated web changes excluded. Debugging, contract-check, verification and token-thrift skills loaded. Signup `step()` currently calls alert HTTP before `claim`; the Apps Script alert handler also holds the signup script lock.
 - 2026-12-28 19:34 ICT (Gemini independent review of Codex changes): MICE #759 (`115b9b49`) failed `quick-qc` only for missing `Not run:` in PR body and `Full QC` `linux (2)` only for `check_handoff_fields` (`unknown header field 'PR'`); all other 8 shards passed. Audit of MICE #759 (`enroll_cloud.py`, `enroll_google_script.gs`, `check_face_enroll.py`) and FaceReg #18 (`06aead6`, 26 files) found 0 blocking defects; re-ran `test_person_links.py` (10/10 passed in 22.593 s). Posted `VERDICT: APPROVE` on FaceReg #18, marked ready, and merged via auto-merge (`5cf1f3df`, 2026-12-28T12:34:52Z).
 - 2026-12-28 14:45 ICT: [MICE #759](https://github.com/Mannaja78520/final_proj_mice/pull/759), implementation checkpoint 9e9f3875, and [FaceReg #18](https://github.com/ChocolateOwO/Face_Regonize/pull/18), head 06aead6, are open drafts with auto-merge. GitHub queued MICE quick-QC and Full QC on 9e9f3875. The prerequisite MICE #758 is still draft at 71021ac2.
 - FaceReg PR #14 is already on main as `1062537`. `person_links.py` keeps original records and consent/history. `index.py` matches each original vector then resolves the linked participant to the chosen primary. Extend that behavior for explicit photo additions.
