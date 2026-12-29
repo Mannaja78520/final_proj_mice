@@ -926,10 +926,10 @@
           if (run.done) return "";
           const answer = this.links.pair ? where : await this.door(which, where);
           // A browser lets a page open a tab only just after a click.
-          const tab = window.open("about:blank", "_blank");
-          if (tab && !await this._send(tab, which, where, run)) return "";   // it said why
-          if (!tab) wait.offer(this.name + " is ready.", [{text: "Open now ↗", primary: true,
-            run: () => { const t = window.open("about:blank", "_blank"); if (t) this._send(t, which, where, run); }}]);
+          const sent = await this._send(which, where, run);
+          if (sent === null) return "";                    // dropped, or it said why
+          if (!sent) wait.offer(this.name + " is ready.", [{text: "Open now ↗", primary: true,
+            run: () => this._send(which, where, run)}]);
           this.status.ready(this.name + " is running.", answer);
           return answer;
         } catch (err) {
@@ -949,23 +949,26 @@
       run.done = true;
       return this._go(run.which, btn, true);
     }
-    // Into the open tab. A paired app's door is asked for now, not earlier:
-    // its one-time address lasts a minute and the person may click later.
-    // Resolves true when the tab went there.
-    async _send(tab, which, where, run) {
+    // A tab straight at the app, never a blank one. A paired app's door is
+    // asked for now, not earlier: its one-time address lasts a minute and the
+    // person may click later. Resolves true when the tab opened, false when the
+    // browser blocked it, null when a newer press took over or it said why.
+    async _send(which, where, run) {
+      const old = () => run.done || this.going !== run;
       try {
         const target = await this.door(which, where);
-        if (!tab.closed) tab.location.href = target;
+        if (old()) return null;
+        if (!window.open(target, "_blank")) return false;
         run.done = true;
-        if (this.going === run) this.wait.hide();
+        this.wait.hide();
         return true;
       } catch (err) {
-        if (!tab.closed) tab.close();
+        if (old()) return null;
         const [words, detail] = Array.isArray(err) ? err : [this.name + " could not be opened.", String(err)];
         this.status.error(words, detail);
         this.wait.fail(words, detail, [{text: "Try again", primary: true, run: () => this._again(run)},
                                        {text: Wait.home().text, href: Wait.home().href}]);
-        return false;
+        return null;
       }
     }
   }
@@ -989,19 +992,28 @@
       await p.check();
     }
     // Admin by its bookmarked address: this page waits, then becomes Admin.
+    // again: a Try again press, which drops the wait in progress.
     async admin(again) {
-      const p = this.partner, wait = p.waitBox(), home = Wait.home();
+      const p = this.partner, wait = p.waitBox(), home = Wait.home(), run = this.admining = {};
+      const ways = () => [{text: "Try again", primary: true, run: () => this.admin(true)},
+                          {text: home.text, href: home.href}];
       p.status.loading("Opening admin…");
       wait.run("Opening admin…");
+      const slow = setTimeout(() => {
+        if (this.admining === run) wait.slow(p.name + " is taking longer than usual. You can keep waiting.", ways());
+      }, 30000);
       try {
         // A hidden card can still have a running booth and a bookmarked Admin URL.
         const where = !again && await p.running() ? p.url("open") : await (again ? p.restart() : p.ensure());
-        location.replace(await p.door("admin", where));
+        const admin = await p.door("admin", where);
+        if (this.admining === run) location.replace(admin);
       } catch (err) {
+        if (this.admining !== run) return;
         const [words, detail] = Array.isArray(err) ? err : ["Admin could not be opened.", String(err)];
         p.status.error(words, detail);
-        wait.fail(words, detail, [{text: "Try again", primary: true, run: () => this.admin(true)},
-                                  {text: home.text, href: home.href}]);
+        wait.fail(words, detail, ways());
+      } finally {
+        clearTimeout(slow);
       }
     }
     // A visitor sees the same wait, big, where the app is about to appear.

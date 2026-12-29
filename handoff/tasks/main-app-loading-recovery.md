@@ -2,22 +2,22 @@
 
 <!-- header lines are written by the program (new / claim / renew / sync); add no other line or field here -->
 Owner: claude
-ETA: 2026-12-29 23:30
-Left: shared Wait UI in MICE-ui.js, Partner open/retry rewrite, stop forgets process, words in 4 languages, Help, tests, QC, draft PR
-ETA-why: cause proven by browser repro; one shared file plus a server fix, similar UI tasks took 2 to 2.5 h
+ETA: 2026-12-30 00:30
+Left: plan review round 2, retake look, changed QC, push, draft PR, CI
+ETA-why: Codex plan review found 4 real gaps; fixed and re-proven 36/36, remaining steps took about 45 min last round
 Queue-reason: token limit, turn 2
 Priority: urgent
 Queue: auto
 Tier: hard
 Kind: project
 Conversation: auto-20261229222142
-Lease-until: 2026-12-29 23:08 +0700
+Lease-until: 2026-12-29 23:34 +0700
 Status: doing
 Waiting-for:
 After:
-Updated: 2026-12-29 22:23 +0700
+Updated: 2026-12-29 22:55 +0700
 Branch: claude/main-app-loading-recovery
-Last commit: d00a3585
+Last commit: 912fef03
 Plan: main-app-loading-recovery
 
 ## Goal
@@ -57,7 +57,7 @@ Files, why, how each is checked:
 1. Server: partner_launch.forget(keys); stop_chooser.choose calls it for the apps it stopped. Test in qc.
 2. Shared `MICE.Wait` in MICE-ui.js: app or operation name, small looping animation, elapsed seconds, optional real progress, role=status, reduced motion, Try again and Back to Main slots.
 3. Partner.open(): no blank tab. Main stays visible with Wait. One attempt per Partner: a repeated click reuses it and its elapsed time. Slow (30 s) shows Try again and Back to Main; failure shows them too. Try again starts a new attempt; the old result is ignored. When ready: open the tab; if the browser blocks the pop-up (no click for over 5 s), show one "Open {} ↗" button.
-4. Consumers: Photobooth, Photobooth APOE (PartnerPage, admin entry), guest Stage.say, Faces, All-Jao keep their contract (open() resolves to the address or "").
+4. Consumers: Photobooth, Photobooth APOE (PartnerPage, admin entry), guest Stage.say, All-Jao keep their contract (open() resolves to the address or ""). Faces keeps the same open() contract, but its page-load `ensure()` (apps/faces/index.html) shows Reconize inside the page with its status line, not in a tab: no blank tab there, and moving it to MICE.Wait is a follow-up, not this PR.
 5. Words in en/th/ja/zh, Help for photobooth pages, changelog, changed QC, browser check 360/768/1440, keyboard, reduced motion, draft PR.
 
 ## File status
@@ -66,20 +66,20 @@ Baseline: 66369893
 
 | File | Change | State | Verification | Commit |
 | --- | --- | --- | --- | --- |
-| `apps/all-jao/index.html` | openGames/look use MICE.Wait, no blank tab | modified | wait_check.py case 8; web_look | 4e7b69d2 |
-| `docs/CHANGELOG.md` | - | modified | not run | uncommitted |
+| `apps/all-jao/index.html` | openGames/look use MICE.Wait, no blank tab | modified | wait_check.py case 8; web_look | uncommitted |
+| `docs/CHANGELOG.md` | - | modified | not run | 912fef03 |
 | `docs/PLAN.html` | - | modified | not run | uncommitted |
-| `docs/changelog/entries/2026-12-29-main-app-loading-recovery.md` | - | added | not run | uncommitted |
-| `docs/changelog/looks/main-app-loading-recovery.json` | look record | added | web_look status complete | 4e7b69d2 |
+| `docs/changelog/entries/2026-12-29-main-app-loading-recovery.md` | - | added | not run | 912fef03 |
+| `docs/changelog/looks/main-app-loading-recovery.json` | look record | added | web_look status complete | 912fef03 |
 | `docs/plan_state.js` | - | modified | not run | uncommitted |
-| `main_python/partner_launch.py` | forget(pids) | modified | check_stop_chooser (fails with fix off) | 4e7b69d2 |
+| `main_python/partner_launch.py` | forget(pids) | modified | check_stop_chooser (fails with fix off) | uncommitted |
 | `main_python/stop_chooser.py` | choose() calls partner_launch.forget | modified | check_stop_chooser | 4e7b69d2 |
 | `main_python/web/help.html` | - | modified | not run | 4e7b69d2 |
 | `main_python/web/help/parts/hub.html` | - | modified | not run | 4e7b69d2 |
 | `promt.md` | - | modified | not run | uncommitted |
-| `qc/checks/check_stop_chooser.py` | stopped app is forgotten | modified | pass on, fail off | 4e7b69d2 |
+| `qc/checks/check_stop_chooser.py` | stopped app is forgotten | modified | pass on, fail off | uncommitted |
 | `shared/web/MICE-lang.js` | node(): write a {} status text only when it changes (identity en entries crashed the tab) | modified | probe2.py crash with old file, none with new; wait_check.py 28/28 | 1d1052c2 |
-| `shared/web/MICE-ui.js` | MICE.Wait; Partner.open/_go/_again/_send; restart; PartnerPage admin/visit; Stage.box | modified | wait_check.py 28/28; real_open.py 18.5 s; worst/shift; check_partner_launch, check_faces_app, check_old_browser | 1d1052c2 |
+| `shared/web/MICE-ui.js` | MICE.Wait; Partner.open/_go/_again/_send; restart; PartnerPage admin/visit; Stage.box | modified | wait_check.py 28/28; real_open.py 18.5 s; worst/shift; check_partner_launch, check_faces_app, check_old_browser | uncommitted |
 | `shared/web/lang/en.json` | 8 identity entries for check_ui_needs_lang | modified | wait_check.py 28/28 | 1d1052c2 |
 | `shared/web/lang/help/en.json` | - | modified | not run | 4e7b69d2 |
 | `shared/web/lang/help/ja.json` | - | modified | not run | 4e7b69d2 |
@@ -92,6 +92,8 @@ Baseline: 66369893
 
 ## Next
 Changed QC, push, draft PR labelled auto-merge (AI Watch has it reviewed), track CI to merge. Follow-ups, not in this PR:
+- Faces' page-load `ensure()` (apps/faces/index.html) to use MICE.Wait with slow state and Try again.
+- A repo QC browser check for MICE.Wait: the 36 cases live in .local/repro/wait_check.py (Playwright, live Main with routes); the repo browser harness (qc/lib/browser.py) has no route mocking.
 - apps/voice/app.js openReconize still opens about:blank first (asserted by qc/checks/check_voice_reconize.py).
 - The page head #stat line does not wrap a very long unbroken error (864 px sideways at 360 px; same on origin/main; MICE.css lives in board flash).
 - One measured 150 s white tab on 2026-12-29 was not explained and did not repeat.
@@ -99,3 +101,17 @@ Changed QC, push, draft PR labelled auto-merge (AI Watch has it reviewed), track
 
 ## Blocked
 None.
+
+## Plan review
+- Round 1, codex: CHANGES
+  - Paired booths still open `about:blank` before `/api/partners/enter` returns. Wait for the entry URL before opening the tab. [MICE-ui.js](/E:/final_proj/MICE/wt_claude-main-app-loading-recovery/shared/web/MICE-ui.js:925)
+  - `_send()` ignores whether its attempt was superseded. A delayed booth reply can open the old destination or replace the newer admin wait with an error. Test switching buttons while `/enter` is pending. [MICE-ui.js](/E:/final_proj/MICE/wt_claude-main-app-loading-recovery/shared/web/MICE-ui.js:955)
+  - Bookmarked Admin and All-Jao show recovery actions only after failure. Add a slow-state check that verifies Try again and Back to Main appear while the request is pending. [Admin](/E:/final_proj/MICE/wt_claude-main-app-loading-recovery/shared/web/MICE-ui.js:992), [All-Jao](/E:/final_proj/MICE/wt_claude-main-app-loading-recovery/apps/all-jao/index.html:85)
+  - Faces starts Reconize on page load through `ensure()`, bypassing the shared wait and recovery UI. Cover that entry point or narrow the plan’s claim. [Faces](/E:/final_proj/MICE/wt_claude-main-app-loading-recovery/apps/faces/index.html:244)
+  - Stop forgets every selected process record even if termination fails. Keep live records so the next Open cannot start a duplicate, and test both successful and failed stops. [Stop chooser](/E:/final_proj/MICE/wt_claude-main-app-loading-recovery/main_python/stop_chooser.py:98), [launch guard](/E:/final_proj/MICE/wt_claude-main-app-loading-recovery/main_python/partner_launch.py:296)
+- Answer to round 1 (claude, 2026-12-29 23:20):
+  1. Agreed. `_send(which, where, run)` now asks the door first and calls `window.open(target)`, so no tab ever starts at `about:blank`; a blocked tab still gets Open now, which asks the door again. Proof: wait_check.py case 9 records every `window.open` address.
+  2. Agreed. `_send` returns null without opening or writing an error when its attempt is done or no longer `this.going`. Proof: case 10 (door delayed 3 s, Open booth then Open admin: one tab, at admin, no error).
+  3. Agreed for Admin: `admin()` now has the 30 s slow state with Try again and back to the hub, and a run token so a dropped attempt cannot `location.replace` later. Proof: case 11. All-Jao needs no change: its start gives up at 15 s (`startWait: 15000`) with Try again and back to the hub, before the 30 s mark; case 11 checks that path.
+  4. Narrowed: plan step 4 no longer claims Faces' page-load start; follow-up listed under ## Next.
+  5. Agreed. `forget()` drops only parts that ended (waits up to 2 s for a killed tree); a part still alive keeps its record. Proof: check_stop_chooser has both a stopped and a still-running part.

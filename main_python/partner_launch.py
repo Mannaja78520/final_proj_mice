@@ -261,10 +261,20 @@ def forget(pids):
 
     A killed part left here made the next Open fail at once with "stopped on
     its own" (user 2026-12-28, measured 2026-12-29: Photobooth APOE).
+    A part that is still alive (the stop failed or is slow) keeps its record,
+    so the next Open waits for it instead of starting a second copy.
     """
     with _lock:
-        for key in [k for k in _procs if k[0] in pids]:
-            _procs.pop(key, None)
+        mine = [(k, p) for k, p in _procs.items() if k[0] in pids]
+    for key, proc in mine:
+        if proc.poll() is None:
+            try:
+                proc.wait(timeout=2)        # a killed tree takes a moment to end
+            except subprocess.TimeoutExpired:
+                continue
+        with _lock:
+            if _procs.get(key) is proc:
+                _procs.pop(key, None)
 
 
 def start(pid, entry):
