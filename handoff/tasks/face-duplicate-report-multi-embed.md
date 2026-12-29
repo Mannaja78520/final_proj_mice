@@ -1,22 +1,23 @@
 # Admin duplicate-face report, Sheet alert, and FaceReg multi-embedding
 
-Owner: codex
+Owner:
 ETA: unknown
-Left: Verify exact-head CI and review, then integrate #758 after merge
-ETA-why: Relay and consent checks passed. #758 is a separately managed draft
+Left: After #758 merges, integrate with main and verify CI and independent review again
+ETA-why: #758 and #759 have green CI. AI Watch reported no review slot for #758 at 11:44 ICT
 Queue-reason: escalate
 Priority: urgent
 Conversation: auto-20261229111717
-Lease-until: 2026-12-29 12:26 +0700
+Lease-until:
 Status: doing
 Waiting-for:
-Updated: 2026-12-29 11:42 +0700
+Updated: 2026-12-29 11:52 +0700
 Branch: claude/face-duplicate-report-multi-embed
 Last commit: a75ca035
 Plan: FACE-DUPLICATE
 Kind: project
 Tier: architect
 Queue: auto
+After: face-google-enroll
 
 ## Goal
 Detect very similar faces during enrollment without exposing other guests' photos on the public page, alert Admin/Staff on a dedicated FaceReg Report / Duplicate Review page plus Google Sheet alert log, and support multi-embedding per participant in Face_Regonize for higher recognition accuracy.
@@ -37,6 +38,7 @@ FaceReg first (`../wt_face_report_reconize`, `codex/face-duplicate-report-multi-
 ## Facts found
 - 2026-12-29: fetched `d72524fd` after `NEWER_HEAD` from `115b9b49`, then `CONTINUE`. Excluded existing generated web changes. Used debugging, contract-check, verification and token-thrift skills. Gemini hard advisor (`.local/ai-scratch/wait_for_bizukgbf.log`) confirmed keeping the script lock for cross-caller dedupe. Moved storage validation outside the lock and alert HTTP outside signup. Focused Face enrollment passed before/after sabotage (1/1 caught in 143 s, `wait_for_ex4bqwu5.log`). Changed QC `a75ca035` passed 2,124/2,124 in 275.6 s (`wait_for_11mntwas.log`), including alert retry and Wi-Fi/Google publication refusal on #758 `3582c36f`. The discovery sweep printed an interpreter-shutdown exception despite exit 0.
 - Previous #759 CI failed on missing `Not run:` and unknown header `PR` at `115b9b49`. Fixed both. At `aa34eb07` quick QC passed and Full QC shard 8 failed only `check_handoff_first` (task >150 lines, run `52448284936`). Condensed the task to 146 lines and passed the scoped gate 183/183 in 6.3 s (`wait_for_ifqghco5.log`).
+- 2026-12-29 11:50 ICT: Quick QC `52450999025` and Full QC `52450999023` passed at `39f72a08` while stacked. GitHub warned about Node 20 actions. Recorded the existing #758 dependency for AI Watch and released Codex's architect lease to free reviewer capacity while monitoring #758.
 - 2026-12-28: opened #759 (`9e9f3875`) and FaceReg #18 (`06aead6`) as `auto-merge` drafts. Gemini review found 0 blockers in both diffs at that stage, reran `test_person_links.py` 10/10 in 22.593 s, approved #18 and merged `5cf1f3df` at 12:34:52Z. #758 (`71021ac2`) defined stable receipts and authenticated polling. FaceReg #14 (`1062537`) retains source records, consent/history and vectors through `person_links.py`/`index.py`. Switched duplicate report and photos to admin access. Isolated worktree left FaceReg main's user files intact. Used synthetic data.
 - Earlier Gemini headless `read_file` failed (`wait_for_iwbaaz9x.log`). Scoped Codex advisor (`wait_for_ci7r24ex.log`) confirmed serialization of enrollment comparison/write, retaining source reference ownership and opaque event IDs for retry. Initial focused MICE QC 127 passed, 2 failed on `waitLock`; reused `tryLock` and passed 2,115 in 193.5 s (`wait_for_7w__stbk.log`, `wait_for_cxrapnzt.log`, `wait_for_00kibu6j.log`). All named logs are under `.local/ai-scratch/`.
 - FaceReg isolated backend 1,161 passed in 637.826 s before final node/concurrency changes. Final targeted 10/10 in 24.450 s proved exact acknowledgement, retained references after link/rebuild/rename/undo, concurrent enrollment and upload/delete, and changed node snapshot at the same version. Frontend 107/120 initially, then 115/120 after fixing eight context harness errors, with five matching baseline failures in `photo-batch-download.test.mjs` (`wait_for_vvucmpg4.log`, `wait_for_3ctj1i5k.log`). Build passed in 1.14 s with Vite chunk warning. Fake-media browser checks showed both photos, merge/undo/keep separate and upload, viewer denial with zero photos/no Reports link, and aligned controls without overflow at 390 px (`face-review-{desktop,mobile}.png`).
