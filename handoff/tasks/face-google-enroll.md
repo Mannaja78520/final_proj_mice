@@ -1,17 +1,17 @@
 # Deploy four-language FaceReg enrollment to Google
 
-Owner: gemini
+Owner: codex
 Late: missed 2026-12-28 10:24: Shard 7 failed check_plan_first on enroll_jpeg_decoder.gs; measured local changed QC is 175s and GitHub Full QC is 169s (was left: Commit reviewed browser evidence, rerun changed QC and push the draft) / missed 2026-12-28 12:55: Public Apps Script Version 4 already exists; review capacity and exact installed revision need verification (was left: Add Admin sheet config, real name, PDF rules link, 2-part PDPA, cool unique aliases, remove solo/group, verify browser + QC)
 ETA: unknown
 Left: AI Watch draft review, ready/squash-merge, then live Google queue + merged Hub cutover on mice_system
 ETA-why: Merged origin/main (7ed78127), smoke-checked isolated MiceHub.exe (6 pages/6 routes), and passed changed QC 2,119/2,119 in 272.2 s; awaiting AI Watch review/merge
 Last commit: 0d3f20c1
-Queue-reason: wake
+Queue-reason: review_fix
 Priority: urgent
-Updated: 2026-12-29 11:38 +0700
+Updated: 2026-12-29 17:58 +0700
 Queue: auto
-Conversation: auto-20261229110926
-Lease-until: 2026-12-29 12:23 +0700
+Conversation: auto-20261229175852
+Lease-until: 2026-12-29 18:43 +0700
 Status: doing
 Waiting-for:
 Branch: claude/face-google-enroll
@@ -134,15 +134,14 @@ Plan decision: codex - All round 1 & 2 plan findings resolved and preserved in g
 - Round 2, codex: CHANGES (all 4 gaps addressed and preserved in git history `76663392`)
 
 ## Review findings
-By codex, 2026-12-28 12:36 +0700. Fix each one, or write here why it is wrong.
+By codex, 2026-12-29 17:58 +0700. Fix each one, or write here why it is wrong.
 
-- `apps/faces/enroll.html:796`: Fixed — biometric consent checkbox is always visible and requires explicit opt-in (`consentBox.checked === true`) before staging or enrolling.
-- `apps/faces/enroll_google_script.gs:225`: Fixed — `syncAliases_` calls `requirePrivateStore_(store)` and `taken_aliases()` mirrors only `first_name` and `call_as` (no `participant_id`).
-- `apps/faces/enroll_cloud.py:100`: Fixed — `step()` calls throttled `sync_taken_aliases` on startup and periodically when changed, not only after delivery.
-- `apps/faces/enroll_google_script.gs:235`: Fixed — `syncAliases_` expands grid rows if needed and writes replacement values before clearing trailing rows.
-- `apps/faces/enroll.py:461`: Fixed — local Wi-Fi fallback defaults omitted `publish_consent` to `declined` and preserves random alias generation for legacy callers.
-- `apps/faces/enroll_backup_script.gs:58`: Fixed — kept original 8 columns intact and appended `Real Name` (col 9) and `Publish Consent` (col 10).
-- `.local/review/face-google-enroll.md:3`: Regenerated on next push/review cycle with exact committed revision.
-- Live anonymous Version 4 was found after the earlier review. Accepted offline registration, exact FaceReg delivery, and cleanup remain unverified.
+apps/faces/enroll.py:547 — Wi-Fi enrollment reports success even when FaceReg fails to record a publication refusal. Persist and retry the choice against the existing participant until FaceReg confirms it, and cover this path with a transient-failure test.  
+apps/faces/enroll.html:474 — An Admin label can replace the only biometric consent disclosure, and the event consent visibility and requiredness settings have no effect. Keep the biometric disclosure mandatory and apply those settings to a separate event consent field.  
+apps/faces/enroll.html:613 — The Promise callback reads its own `arguments`, so Google’s random alias request drops the selected language and defaults to Thai. Forward the RPC arguments explicitly and test Chinese and Japanese through the page.  
+apps/faces/enroll.html:701 — A lost upload reply hides **Check registration status** even when Google may have saved the photo. Keep status checking available for the saved receipt until Google confirms whether the guest needs to resubmit.  
+apps/faces/enroll_cloud.py:70 — The alias mirror silently drops names after 5,000, and Unicode-heavy snapshots can exceed the Apps Script request limit before that. Publish complete snapshots in size-bounded batches.  
+apps/faces/enroll_backup_script.gs:58 — The backup web app uses an active spreadsheet binding unavailable to web-app requests, so it can upload the photo and then fail to write the row. Open the configured spreadsheet by ID and verify the deployed backup with synthetic data.  
+handoff/tasks/face-google-enroll.md:108 — Live evidence covers rendering and rejection. Before Hub cutover, verify owner-only storage and use one synthetic receipt on the exact deployed revision to prove offline queueing, exactly-once FaceReg delivery, and staging cleanup.
 
-VERDICT: FIXED
+VERDICT: CHANGES
