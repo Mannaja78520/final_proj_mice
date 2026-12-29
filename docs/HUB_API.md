@@ -64,6 +64,9 @@ A `-` in the table means the code has no comment for that URL yet.
 | GET | `/api/faces/start` | - | only | hub_api_faces.py |
 | GET | `/api/faces/state` | - | - | hub_api_faces.py |
 | GET | `/api/faces/zones` | - | - | hub_api_faces.py |
+| GET | `/api/fallback` | - | - | hub_api_apps.py |
+| POST | `/api/fallback` | - | - | hub_api_apps.py |
+| POST | `/api/fallback/reset` | - | - | hub_api_apps.py |
 | GET | `/api/flash` | - | - | hub_api_flash.py |
 | POST | `/api/flash` | - | port, type | hub_api_flash.py |
 | GET | `/api/flash/at` | flashing a board over its own cable (see Flasher) GET  /api/flash/images   what this PC could flash, and what  | ip | hub_api_flash.py |

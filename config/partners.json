@@ -127,6 +127,11 @@
     "health": "/api/health",
     "folder": "{parent}/Photobooth-APOE",
     "detect": ["mice-app.json", "scripts/start-studio.ps1"],
+    "afterUpdate": [
+      { "name": "rebuild & restart studio", "when": ["frontend/**", "backend/**", "scripts/**"], "cwd": "",
+        "run": ["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass",
+                "-File", "scripts\\start-studio.ps1", "-NoBrowser"] }
+    ],
     "launch": [
       { "name": "booth", "cwd": "",
         "run": ["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass",
