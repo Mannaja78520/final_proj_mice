@@ -3,6 +3,7 @@
   "strings": {
     "Opening {}…": "Opening {}…",
     "{} is taking longer than usual. You can keep waiting.": "{} is taking longer than usual. You can keep waiting.",
+    "{} was stopped from the Stop list.": "{} was stopped from the Stop list.",
     "This is taking longer than usual. You can keep waiting.": "This is taking longer than usual. You can keep waiting.",
     "{} is ready.": "{} is ready.",
     "Open now ↗": "Open now ↗",

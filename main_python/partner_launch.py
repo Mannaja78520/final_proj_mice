@@ -35,6 +35,8 @@ import children
 
 _lock = threading.Lock()
 _procs = {}          # (partner id, command) -> Popen
+_attempts = {}       # partner id -> the Open attempt (`try`) that launched its parts
+_halted = {}         # partner id -> the attempt the Stop list ended: its polls must not start again
 # This hub's own address, for `env` values written as "{hub}". main.py sets
 # the real port once it knows it (the hub may not be on 8642).
 _hub_url = ["http://127.0.0.1:8642"]
@@ -265,6 +267,9 @@ def forget(pids):
     so the next Open waits for it instead of starting a second copy.
     """
     with _lock:
+        for pid in pids:
+            if pid in _attempts:
+                _halted[pid] = _attempts.pop(pid)
         mine = [(k, p) for k, p in _procs.items() if k[0] in pids]
     for key, proc in mine:
         if proc.poll() is None:
@@ -277,9 +282,14 @@ def forget(pids):
                 _procs.pop(key, None)
 
 
-def start(pid, entry):
-    """Start whatever part is silent. Returns {ok, up, starting, ready, open, ...}."""
+def start(pid, entry, attempt=""):
+    """Start whatever part is silent. Returns {ok, up, starting, ready, open, ...}.
+
+    attempt: the page's Open attempt (`try`); one the Stop list ended starts nothing.
+    """
     name = entry.get("name") or pid
+    if attempt and _halted.get(pid) == attempt:
+        return {"ok": False, "up": [], "error": "%s was stopped from the Stop list." % name}
     folder = Path(entry.get("folder") or "")
     bad = refused(folder, entry.get("refuseFolders"))
     if bad:
@@ -333,6 +343,8 @@ def start(pid, entry):
                         stdin=subprocess.DEVNULL, creationflags=flags,
                         env=child_env(entry), **children.session_flags())
                 children.CHILDREN.adopt("%s %s" % (pid, label), _procs[key])
+                if attempt:
+                    _attempts[pid] = attempt
             except Exception as e:                           # noqa: BLE001
                 return {"ok": False, "up": up,
                         "error": "could not start the %s part of %s (%s)" % (label, name, e)}

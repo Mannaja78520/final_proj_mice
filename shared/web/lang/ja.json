@@ -3,6 +3,7 @@
   "strings": {
     "Opening {}…": "{}を開いています…",
     "{} is taking longer than usual. You can keep waiting.": "{}はいつもより時間がかかっています。このまま待てます。",
+    "{} was stopped from the Stop list.": "{}は停止リストから停止されました。",
     "This is taking longer than usual. You can keep waiting.": "いつもより時間がかかっています。このまま待てます。",
     "{} is ready.": "{}の準備ができました。",
     "Open now ↗": "今すぐ開く ↗",

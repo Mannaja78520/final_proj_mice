@@ -837,8 +837,10 @@
     }
     async _start(guest, round) {
       const until = Date.now() + (this.opts.startWait || 120000);
+      // try: this attempt, so a Stop from the Stop list ends it instead of the
+      // next poll starting the app again.
       const path = this.opts.startPath || "/api/partners/start?id=" + encodeURIComponent(this.id) +
-                   (guest ? "&view=guest" : "");
+                   (guest ? "&view=guest" : "") + "&try=" + Date.now().toString(36) + round;
       for (;;) {
         if (round !== (this.round || 0)) return this.ensure(guest);   // follow the newest attempt
         const a = await Api.post(path);
@@ -928,8 +930,10 @@
           // A browser lets a page open a tab only just after a click.
           const sent = await this._send(which, where, run);
           if (sent === null) return "";                    // dropped, or it said why
+          // Open now opens its tab inside the click, before the door answers,
+          // so a slow door cannot use up the click (user activation lasts ~5 s).
           if (!sent) wait.offer(this.name + " is ready.", [{text: "Open now ↗", primary: true,
-            run: () => this._send(which, where, run)}]);
+            run: () => { const tab = window.open("about:blank", "_blank"); if (tab) this._send(which, where, run, tab); }}]);
           this.status.ready(this.name + " is running.", answer);
           return answer;
         } catch (err) {
@@ -953,16 +957,19 @@
     // asked for now, not earlier: its one-time address lasts a minute and the
     // person may click later. Resolves true when the tab opened, false when the
     // browser blocked it, null when a newer press took over or it said why.
-    async _send(which, where, run) {
+    // tab: one an Open now press already opened.
+    async _send(which, where, run, tab) {
       const old = () => run.done || this.going !== run;
       try {
         const target = await this.door(which, where);
-        if (old()) return null;
-        if (!window.open(target, "_blank")) return false;
+        if (old()) { if (tab && !tab.closed) tab.close(); return null; }
+        if (tab) { if (!tab.closed) tab.location.href = target; }
+        else if (!window.open(target, "_blank")) return false;
         run.done = true;
         this.wait.hide();
         return true;
       } catch (err) {
+        if (tab && !tab.closed) tab.close();
         if (old()) return null;
         const [words, detail] = Array.isArray(err) ? err : [this.name + " could not be opened.", String(err)];
         this.status.error(words, detail);
@@ -992,23 +999,27 @@
       await p.check();
     }
     // Admin by its bookmarked address: this page waits, then becomes Admin.
-    // again: a Try again press, which drops the wait in progress.
+    // again: a Try again press, which drops the wait in progress. The page's
+    // own buttons share its attempt (`going`), so pressing one drops this wait.
     async admin(again) {
-      const p = this.partner, wait = p.waitBox(), home = Wait.home(), run = this.admining = {};
+      const p = this.partner, wait = p.waitBox(), home = Wait.home();
+      if (p.going) p.going.done = true;
+      const run = p.going = {which: "admin page", began: Date.now(), done: false};
+      const old = () => run.done || p.going !== run;
       const ways = () => [{text: "Try again", primary: true, run: () => this.admin(true)},
                           {text: home.text, href: home.href}];
       p.status.loading("Opening admin…");
       wait.run("Opening admin…");
       const slow = setTimeout(() => {
-        if (this.admining === run) wait.slow(p.name + " is taking longer than usual. You can keep waiting.", ways());
+        if (!old()) wait.slow(p.name + " is taking longer than usual. You can keep waiting.", ways());
       }, 30000);
       try {
         // A hidden card can still have a running booth and a bookmarked Admin URL.
         const where = !again && await p.running() ? p.url("open") : await (again ? p.restart() : p.ensure());
         const admin = await p.door("admin", where);
-        if (this.admining === run) location.replace(admin);
+        if (!old()) location.replace(admin);
       } catch (err) {
-        if (this.admining !== run) return;
+        if (old()) return;
         const [words, detail] = Array.isArray(err) ? err : ["Admin could not be opened.", String(err)];
         p.status.error(words, detail);
         wait.fail(words, detail, ways());

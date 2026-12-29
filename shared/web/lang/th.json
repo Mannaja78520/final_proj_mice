@@ -3,6 +3,7 @@
   "strings": {
     "Opening {}…": "กำลังเปิด {}…",
     "{} is taking longer than usual. You can keep waiting.": "{} ใช้เวลานานกว่าปกติ รอต่อได้เลย",
+    "{} was stopped from the Stop list.": "{} ถูกหยุดจากรายการหยุดแล้ว",
     "This is taking longer than usual. You can keep waiting.": "ใช้เวลานานกว่าปกติ รอต่อได้เลย",
     "{} is ready.": "{} พร้อมแล้ว",
     "Open now ↗": "เปิดเลย ↗",

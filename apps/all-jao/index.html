@@ -63,11 +63,15 @@ class AllJaoApp extends MICE.App {
     if (container) container.hidden = false;
   }
 
+  // At most 5 s: a stalled answer must not keep the wait from its Try again.
   async playHere() {
+    const stop = new AbortController(), late = setTimeout(() => stop.abort(), 5000);
     try {
-      return (await fetch(this.playPath, {method: "GET", cache: "no-store"})).ok;
+      return (await fetch(this.playPath, {method: "GET", cache: "no-store", signal: stop.signal})).ok;
     } catch (e) {
       return false;
+    } finally {
+      clearTimeout(late);
     }
   }
 

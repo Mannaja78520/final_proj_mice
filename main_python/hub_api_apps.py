@@ -235,7 +235,7 @@ class AppRoutes:
             entry, error = _hub.read_partner(pid)
             if not entry:
                 return self.send_json({"ok": False, "error": error})
-            return self.send_json(_hub.partner_launch.start(pid, entry))
+            return self.send_json(_hub.partner_launch.start(pid, entry, (q.get("try") or [""])[0]))
 
         if path == "/api/partners/enter":
             # An app that only lets paired browsers in (partner_enter.py). Who

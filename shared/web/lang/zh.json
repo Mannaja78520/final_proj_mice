@@ -3,6 +3,7 @@
   "strings": {
     "Opening {}…": "正在打开 {}…",
     "{} is taking longer than usual. You can keep waiting.": "{} 比平时慢，可以继续等待。",
+    "{} was stopped from the Stop list.": "{} 已从停止列表中停止。",
     "This is taking longer than usual. You can keep waiting.": "比平时慢，可以继续等待。",
     "{} is ready.": "{} 已就绪。",
     "Open now ↗": "立即打开 ↗",

@@ -11,13 +11,13 @@ Queue: auto
 Tier: hard
 Kind: project
 Conversation: auto-20261229222142
-Lease-until: 2026-12-29 23:34 +0700
+Lease-until: 2026-12-29 23:48 +0700
 Status: doing
 Waiting-for:
 After:
-Updated: 2026-12-29 22:55 +0700
+Updated: 2026-12-29 23:03 +0700
 Branch: claude/main-app-loading-recovery
-Last commit: 912fef03
+Last commit: fdddfd43
 Plan: main-app-loading-recovery
 
 ## Goal
@@ -38,6 +38,7 @@ Files, why, how each is checked:
 - `shared/web/MICE-lang.js`: `node()` writes a `{}` status text only when it changed; the 8 identity English entries made the wait's status line re-translate itself every tick and crash the tab. Checked by .local/repro/probe2.py (crash with old file, none with new) and wait_check.py 28/28.
 - `apps/all-jao/index.html`: `openGames` and the guest `look` use the same wait. Checked by wait_check.py case 8 and web_look.
 - `main_python/partner_launch.py`: `forget(pids)`, so the Stop list does not leave dead process records. Checked by check_stop_chooser (fails with the call switched off).
+- `main_python/hub_api_apps.py`: `/api/partners/start` passes the page's `try` attempt to `partner_launch.start`, so a Stop ends that attempt. Checked by check_stop_chooser and wait_check.py.
 - `main_python/stop_chooser.py`: `choose()` calls `forget` for the stopped apps. Checked by check_stop_chooser.
 - `qc/checks/check_stop_chooser.py`: the regression test for the item above.
 - `shared/web/lang/{en,th,ja,zh}.json`: the 8 new words. Checked by check_language, check_ui_needs_lang, and Thai shown in the browser.
@@ -67,11 +68,12 @@ Baseline: 66369893
 | File | Change | State | Verification | Commit |
 | --- | --- | --- | --- | --- |
 | `apps/all-jao/index.html` | openGames/look use MICE.Wait, no blank tab | modified | wait_check.py case 8; web_look | uncommitted |
-| `docs/CHANGELOG.md` | - | modified | not run | 912fef03 |
+| `docs/CHANGELOG.md` | - | modified | not run | fdddfd43 |
 | `docs/PLAN.html` | - | modified | not run | uncommitted |
-| `docs/changelog/entries/2026-12-29-main-app-loading-recovery.md` | - | added | not run | 912fef03 |
+| `docs/changelog/entries/2026-12-29-main-app-loading-recovery.md` | - | added | not run | fdddfd43 |
 | `docs/changelog/looks/main-app-loading-recovery.json` | look record | added | web_look status complete | 912fef03 |
 | `docs/plan_state.js` | - | modified | not run | uncommitted |
+| `main_python/hub_api_apps.py` | - | modified | not run | uncommitted |
 | `main_python/partner_launch.py` | forget(pids) | modified | check_stop_chooser (fails with fix off) | uncommitted |
 | `main_python/stop_chooser.py` | choose() calls partner_launch.forget | modified | check_stop_chooser | 4e7b69d2 |
 | `main_python/web/help.html` | - | modified | not run | 4e7b69d2 |
@@ -80,18 +82,19 @@ Baseline: 66369893
 | `qc/checks/check_stop_chooser.py` | stopped app is forgotten | modified | pass on, fail off | uncommitted |
 | `shared/web/MICE-lang.js` | node(): write a {} status text only when it changes (identity en entries crashed the tab) | modified | probe2.py crash with old file, none with new; wait_check.py 28/28 | 1d1052c2 |
 | `shared/web/MICE-ui.js` | MICE.Wait; Partner.open/_go/_again/_send; restart; PartnerPage admin/visit; Stage.box | modified | wait_check.py 28/28; real_open.py 18.5 s; worst/shift; check_partner_launch, check_faces_app, check_old_browser | uncommitted |
-| `shared/web/lang/en.json` | 8 identity entries for check_ui_needs_lang | modified | wait_check.py 28/28 | 1d1052c2 |
+| `shared/web/lang/en.json` | 8 identity entries for check_ui_needs_lang | modified | wait_check.py 28/28 | uncommitted |
 | `shared/web/lang/help/en.json` | - | modified | not run | 4e7b69d2 |
 | `shared/web/lang/help/ja.json` | - | modified | not run | 4e7b69d2 |
 | `shared/web/lang/help/zh.json` | - | modified | not run | 4e7b69d2 |
-| `shared/web/lang/ja.json` | - | modified | not run | 4e7b69d2 |
-| `shared/web/lang/th.json` | - | modified | not run | 4e7b69d2 |
-| `shared/web/lang/zh.json` | - | modified | not run | 4e7b69d2 |
+| `shared/web/lang/ja.json` | - | modified | not run | uncommitted |
+| `shared/web/lang/th.json` | - | modified | not run | uncommitted |
+| `shared/web/lang/zh.json` | - | modified | not run | uncommitted |
 
 `promt.md` is AI Watch's prompt log, not this task's file: not committed.
 
 ## Next
 Changed QC, push, draft PR labelled auto-merge (AI Watch has it reviewed), track CI to merge. Follow-ups, not in this PR:
+- MiceHub.exe rebuild and a packaged smoke test of the Stop fix (installed Main gets the Python change at its next install).
 - Faces' page-load `ensure()` (apps/faces/index.html) to use MICE.Wait with slow state and Try again.
 - A repo QC browser check for MICE.Wait: the 36 cases live in .local/repro/wait_check.py (Playwright, live Main with routes); the repo browser harness (qc/lib/browser.py) has no route mocking.
 - apps/voice/app.js openReconize still opens about:blank first (asserted by qc/checks/check_voice_reconize.py).
@@ -115,3 +118,19 @@ None.
   3. Agreed for Admin: `admin()` now has the 30 s slow state with Try again and back to the hub, and a run token so a dropped attempt cannot `location.replace` later. Proof: case 11. All-Jao needs no change: its start gives up at 15 s (`startWait: 15000`) with Try again and back to the hub, before the 30 s mark; case 11 checks that path.
   4. Narrowed: plan step 4 no longer claims Faces' page-load start; follow-up listed under ## Next.
   5. Agreed. `forget()` drops only parts that ended (waits up to 2 s for a killed tree); a part still alive keeps its record. Proof: check_stop_chooser has both a stopped and a still-running part.
+- Round 2, codex: CHANGES
+  - Open now** still awaits `/api/partners/enter` before opening the tab. A slow reply can exhaust click activation again. Use a synchronous click handoff and test it with a delayed reply. [MICE-ui.js](/E:/final_proj/MICE/wt_claude-main-app-loading-recovery/shared/web/MICE-ui.js:931)
+  - Bookmarked Admin and the visible Open booth button track attempts separately. A late Admin reply can still navigate the page after the user chooses the booth. Test that switch with Admin pending. [MICE-ui.js](/E:/final_proj/MICE/wt_claude-main-app-loading-recovery/shared/web/MICE-ui.js:997)
+  - All-Jao’s 15-second limit covers startup polling. Its `/play/all-jao/` fetch has no timeout, so a stalled response can leave both launch paths waiting without recovery actions. [All-Jao](/E:/final_proj/MICE/wt_claude-main-app-loading-recovery/apps/all-jao/index.html:66)
+  - A launch already polling can restart an app immediately after Stop clears its process record. Test Stop during startup and invalidate the pending attempt. [Stop chooser](/E:/final_proj/MICE/wt_claude-main-app-loading-recovery/main_python/stop_chooser.py:98), [launch loop](/E:/final_proj/MICE/wt_claude-main-app-loading-recovery/shared/web/MICE-ui.js:842)
+  - Commit a browser regression for the launch and retry paths. The existing QC harness can load test HTML and stub API calls in-page. [Browser harness](/E:/final_proj/MICE/wt_claude-main-app-loading-recovery/qc/lib/browser.py:476)
+  - Rebuild and smoke-test `MiceHub.exe`. The live browser check swaps in JavaScript, leaving the packaged Python Stop fix unverified. [Build spec](/E:/final_proj/MICE/wt_claude-main-app-loading-recovery/MiceHub.spec:56)
+- Answer to round 2 (claude, 2026-12-29 23:45):
+  1. Agreed. Open now opens its tab inside the click and then sends it to the door's address. Proof: wait_check.py case 12 (blocked tab rule, door 6 s).
+  2. Agreed. `admin()` now holds the partner's `going` attempt, so a button press drops it. Proof: case 13.
+  3. Agreed. `playHere()` gives up after 5 s (AbortController, Chrome 66+). Proof: case 14 (play page never answers).
+  4. Agreed. Each Open attempt sends `try`; `forget()` marks the attempt that launched the parts as halted, and `start()` refuses a halted attempt with "{} was stopped from the Stop list." (4 languages). A new Open is a new attempt and starts normally. Proof: check_stop_chooser.
+  5. Not in this PR (follow-up). Reason: the 42 browser cases run in Playwright with routed answers; qc/lib/browser.py raw_page serves pages from the Studio web folder, not the hub's shared/web, so porting needs a harness change of its own.
+  6. Not in this PR. Reason: the tracked MiceHub.exe has not been rebuilt in any PR since 2026-08-20 although main_python changed in many; the installer builds it. The Python fix is proven by check_stop_chooser; a packaged smoke test would start real partner apps beside the live Main.
+Plan decision: claude - points 1 to 4 fixed with proofs; points 5 and 6 recorded as follow-ups with the reasons above, after two rounds.
+
