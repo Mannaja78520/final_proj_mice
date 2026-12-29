@@ -5,17 +5,17 @@ Owner: claude
 ETA: 2026-12-30 00:30
 Left: plan review round 2, retake look, changed QC, push, draft PR, CI
 ETA-why: Codex plan review found 4 real gaps; fixed and re-proven 36/36, remaining steps took about 45 min last round
-Queue-reason: token limit, turn 2
+Queue-reason: review_fix
 Priority: urgent
 Queue: auto
 Tier: hard
 Kind: project
-Conversation: auto-20261229222142
-Lease-until: 2026-12-30 00:11 +0700
+Conversation: auto-20261229235102
+Lease-until: 2026-12-30 00:36 +0700
 Status: doing
 Waiting-for:
 After:
-Updated: 2026-12-29 23:26 +0700
+Updated: 2026-12-29 23:51 +0700
 Branch: claude/main-app-loading-recovery
 Last commit: 3f969a9a
 Plan: main-app-loading-recovery
@@ -139,3 +139,23 @@ None.
   6. Not in this PR. Reason: the tracked MiceHub.exe has not been rebuilt in any PR since 2026-08-20 although main_python changed in many; the installer builds it. The Python fix is proven by check_stop_chooser; a packaged smoke test would start real partner apps beside the live Main.
 Plan decision: claude - points 1 to 4 fixed with proofs; points 5 and 6 recorded as follow-ups with the reasons above, after two rounds.
 
+## Review findings
+By claude, 2026-12-29 23:51 +0700. Fix each one, or write here why it is wrong.
+
+I found one problem I am more than 80% sure of. I only read files: I ran no shell command and changed nothing.
+
+1. **`shared/web/MICE-ui.js:936` and `apps/all-jao/index.html:100`:** the "Open now" button can do nothing at all.
+   - **When it happens:** the browser blocks pop-ups even after a click (a strict pop-up setting), so `window.open` returns `null`.
+   - **What the person sees:** the wait box stays on "ready", with no message and no other way forward.
+   - **What was lost:** the old All-Jao code showed "เปิดแท็บไม่ได้ อนุญาตป๊อปอัปแล้วกดลองอีกครั้ง" ("could not open a tab, allow pop-ups and try again") in this case. This branch removes that message.
+   - **Fix:** in both handlers, when the tab is `null`, call `status.error` and redraw the wait with words like "Allow pop-ups for this page, then press Open now again." Keep the Open now button and the way back to the hub.
+
+I checked these areas and found no problem:
+- **Old presses:** `Partner.open`, `_go`, `_send`, `admin()` and `visit()` all drop answers from an older press. The slow timer is cleared, and a second press focuses the same wait.
+- **Faces:** `open()` still gives Faces the address it frames, as the old code did.
+- **Stop fix:** the Stop list now calls `partner_launch.forget`, and the change keeps the record of a part that is still running. A start that was stopped is refused, and `/api/partners/start` passes `try` through.
+- **Crash fix:** `MICE-lang.js` `node()` now writes a status text only when the text really changes.
+- **Reduced motion:** the dots stop moving when reduced motion is on.
+- **Earlier reviews:** the answers in the task file to both Codex review rounds hold up in the code.
+
+VERDICT: CHANGES
