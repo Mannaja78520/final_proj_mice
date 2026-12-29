@@ -1,17 +1,17 @@
 # Track AI worker activity and resume from compact checkpoints
 
-Owner: codex
+Owner:
 Late: missed 2026-12-28 14:40-15:10: Previous worker left an unwired checkpoint module; Claude weekly quota is exhausted (was left: Codex advisor challenge, 3-provider safe activity + read-loop/test classifier + evidence-led resume, FaceReg replay + low-budget live trials, QC + draft PR)
 ETA: unknown
-Left: Resolve Gemini round 2, changed-file QC, fresh CI/review, squash merge, and running watcher verification
-ETA-why: Prior changed-file QC took 495.7s. Fresh review, merge, and a safe watcher restart have unknown timing.
-Last commit: 8d769507
+Left: Verify exact-head CI, independent review, squash merge, and running watcher
+ETA-why: Local QC passed. Fresh CI, independent review and a safe watcher restart depend on the managed delivery gate.
+Last commit: 7db01cd8
 Queue-reason: review_fix
 Priority: urgent
-Updated: 2026-12-29 23:27 +0700
+Updated: 2026-12-30 00:10 +0700
 Queue: auto
 Conversation: auto-20261229232055
-Lease-until: 2026-12-30 00:12 +0700
+Lease-until:
 Status: doing
 Waiting-for:
 Branch: claude/watch-worker-checkpoints
@@ -41,28 +41,28 @@ Baseline: 66369893
 | --- | --- | --- | --- | --- |
 | `config/ai_agents.json` | Add read-loop and test-grace thresholds under completion | modified | changed-file QC | fbed7be8 |
 | `docs/CHANGELOG.md` | Regenerate for the review fixes | modified | changelog build | cde9f287 |
-| `docs/PLAN.html` | Register A53-3 in STATE | modified | plan.py add and changed-file QC; runtime banner is local | ca716390 |
+| `docs/PLAN.html` | Record A53-3 delivery handoff | modified | plan state and scoped staged diff | this checkpoint |
 | `docs/changelog/entries/2026-12-28-watch-worker-checkpoints.md` | Record the worker checkpoint fix | added | changelog build and changed-file QC | fbed7be8 |
 | `docs/changelog/entries/2026-12-29-watch-worker-checkpoints-review.md` | Record review fixes | added | changelog build | cde9f287 |
 | `docs/experiments/experiment-records.md` | Record the replay and matched live Codex, Gemini, and Claude metrics | modified | all three provider pairs answered all six fields correctly | fe83f306 |
-| `docs/plan_state.js` | Publish A53-3 in the plan mirror | modified | plan.py add and changed-file QC; runtime banner is local | ca716390 |
+| `docs/plan_state.js` | Publish A53-3 delivery handoff | modified | plan state and scoped staged diff | this checkpoint |
 | `docs/systems.json` | Add `check_worker_checkpoints` to `ai-watch` checks | modified | systems build, check_systems, and changed-file QC | f86d70b5 |
 | `docs/systems/agents.md` | Regenerate the agents system header | modified | systems build and check_systems | fbed7be8 |
 | `docs/systems/ai-watch.md` | Regenerate the AI Watch system header | modified | systems build and check_systems | fbed7be8 |
 | `docs/systems/qc.md` | Register the worker checkpoint check in the generated index | modified | systems build and check_systems | fbed7be8 |
-| `handoff/tasks/watch-worker-checkpoints.md` | Record review plan, fixes, and verification | modified | not run | uncommitted |
+| `handoff/tasks/watch-worker-checkpoints.md` | Record review repairs and verification | modified | plan gate and changed-file QC | this checkpoint |
 | `qc/checks/check_ai_completion.py` | Isolate fixture capacity and replay tracked send, private errors, and PR quota exits | modified | focused 81/0; repaired changed-file QC | 8dca5f02 |
 | `qc/checks/check_ai_dispatch.py` | Isolate the fake CLI from the parent worktree's live lease | modified | 50 focused assertions and changed-file QC | 4d347b0d |
 | `qc/checks/check_ai_failover.py` | Exercise canonical Codex logging with capacity isolated in the sending worktree | modified | repaired changed-file QC | f5c0a4da |
 | `qc/checks/check_report_fix.py` | Initialize the draft-only completion test's in-memory error cache | modified | repaired changed-file QC | f5c0a4da |
 | `qc/checks/check_token_budget.py` | Test progress from worktrees beneath `.local` | modified | changed-file QC (2,592/0) | fbed7be8 |
-| `qc/checks/check_worked.py` | End the fake writer before simulating its merge | modified | Windows lock reproduced and cleared by stopping it | uncommitted |
-| `qc/checks/check_worker_checkpoints.py` | Replay all five review boundaries with disposable Git and worker state | modified | 7/7 mutations caught and restored | cde9f287 |
+| `qc/checks/check_worked.py` | End the fake writer before simulating its merge | modified | Windows lock reproduced and cleared by stopping it | 7db01cd8 |
+| `qc/checks/check_worker_checkpoints.py` | Replay all five review boundaries with disposable Git and worker state | added | 7/7 mutations caught and restored | 7db01cd8 |
 | `tools/ai_watch.py` | Show safe managed-worker activity in status | modified | changed-file QC (2,592/0) | fbed7be8 |
 | `tools/gemini_dispatch.py` | Stamped allowlisted `<log>.activity.json` and step `<log>.usage.json` | modified | activity replay, matched native Gemini trial, and changed-file QC | fbed7be8 |
 | `tools/handoff.py` | Prepare managed launch from the claimed checkout and canonical log | modified | repaired changed-file QC | 8dca5f02 |
 | `tools/handoff_brief.py` | Preserve newest dated `Facts found` in both orders and redact secrets | modified | sabotage proof (1/1 caught) and changed-file QC (2,592/0) | e9f8beaa |
-| `tools/limitwatch/activity.py` | Redact shared secret patterns before clipping text | modified | shared-pattern mutation caught | cde9f287 |
+| `tools/limitwatch/activity.py` | Redact shared secret patterns before clipping text | added | shared-pattern mutation caught | cde9f287 |
 | `tools/limitwatch/completion.py` | Save only lifecycle updates for owner-checked legacy jobs | modified | legacy replay and narrow guard mutation | cde9f287 |
 | `tools/limitwatch/failover.py` | Fixed `"usage limit"` persisted reason; raw text kept in memory only | modified | changed-file QC | f86d70b5 |
 | `tools/limitwatch/jobs.py` | Attempt-bound Gemini sidecar check and Codex byte-offset rollout lookup | modified | activity replay and changed-file QC | fbed7be8 |
@@ -71,6 +71,8 @@ Baseline: 66369893
 | `tools/limitwatch/watcher.py` | Keep pending send requests active | modified | request-inbox mutation caught | cde9f287 |
 
 ## Facts found
+- 2026-12-30: Changed-file QC passed 2,995/0 in 657.1s on `7db01cd8`, including the corrected fixture, checkpoint replay, systems, plan, and escalation gates. Runner exited 0 with invalid-escape warnings. Logs: `qc/last_run.log`, `.local/ai-scratch/wait_for_h6le9xsg.log`.
+- The earlier ETA challenge is satisfied by verified stop-to-resume and post-claim brief replays, the three recorded matched trials, and the QC records in `8d769507`. A transient GitHub DNS failure at 23:57 cleared and the managed lease renewed until 00:44 +0700.
 - Windows lock toggle: with the fake worker still running, reopening produced WinError 32 and no second job. After stopping that worker, reopening launched successfully. The worked-memory fixture now ends its fake writer before simulating post-exit merge tracking. Truncating an open log would allow a late write from the earlier attempt. Reworded the test label that falsely matched the unrelated hub system.
 - Gemini advisor traced the fixture crash to reopening after a simulated merge with the first fake worker still holding its Windows log. It also found a substring match to the hub system name in a test label. Restored the accepted plan markers and classified the six saved failed-try rows as deliberate mutations. Advisor: `.local/ai-scratch/wait_for__tuxiu7j.log`.
 - 2026-12-29 23:51 +0700: Changed-file QC on `cde9f287` passed 2,962 and failed four in 406.6s. Worker checkpoints passed 27/0. Failures: deliberate mutation runs auto-recorded six failed tries; task compaction omitted the machine-readable plan review; worked-memory fixture raised KeyError demo; the systems check reported the untouched hub-always-on header. Log: `.local/ai-scratch/wait_for_ivhyhjr3.log`.
@@ -85,7 +87,7 @@ Baseline: 66369893
 Prove safe observable activity for three CLI formats, detection of repeated reads without treating them as progress, checkpoint preservation on quiet/stalled/limited workers, and evidence-led restart on both same and different providers. Demonstrate reduced repeated reads and actual measured tokens in a matched comparison, report each provider independently, verify QC, review, merge, and deployed watcher.
 
 ## Next
-1. Finish changed-file QC on `cde9f287` and push PR #763 as a labeled draft. Verify the fresh quick/full CI and leave AI Watch to run independent review and mark ready after this managed writer exits.
+1. Verify quick/full CI at the pushed draft head of PR #763. This managed writer must exit before AI Watch runs its next independent review and marks it ready.
 2. Verify squash merge, then reconcile unrelated main-checkout work before safely restarting the watcher currently running from `bd34f704`. Confirm the running revision. Preserve local tracked and untracked work.
 
 ## Matched trials complete
