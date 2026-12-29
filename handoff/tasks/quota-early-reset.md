@@ -1,19 +1,19 @@
 # Notice an early quota reset and resume waiting work, for every AI
 
 <!-- header lines are written by the program (new / claim / renew / sync); add no other line or field here -->
-Owner:
+Owner: claude
 Left: GitHub QC, independent review, and squash merge of PR #744
 ETA-why: Changed QC passed; AI Watch starts review after this managed writer exits and GitHub QC passes
-Queue-reason: resend
+Queue-reason: wake
 Late: missed 2026-12-26 17:15-18:15: Resumed after the computer move. CI and independent review timing is unknown.
 ETA: unknown
 Queue: auto
 Kind: project
-Conversation: auto-20261229165857
-Lease-until:
+Conversation: auto-20261229200038
+Lease-until: 2026-12-29 20:45 +0700
 Status: doing
 Waiting-for:
-Updated: 2026-12-29 17:49 +0700
+Updated: 2026-12-29 20:00 +0700
 Branch: claude/quota-early-reset
 Tier: architect
 Last commit: 5edc88fa
@@ -135,11 +135,6 @@ Baseline: 7ed78127
 
 Plan decision: Codex accepted all four second-round findings. Forecast only the windows BurnRate identifies, anchor backoff at the first denial while tracking the latest separately, keep the watcher on for availability records that confirm quota exhaustion, and require the stopped-watcher receipt in QC. The code still requires independent review on PR #744.
 
-## Review findings
-By gemini, 2026-12-27 02:33 +0700. Fix each one, or write here why it is wrong.
-- [tools/limitwatch/completion.py:446-488](file:///E:/final_proj/MICE/mice_system/.staging/quota-early-reset/tools/limitwatch/completion.py#L446-L488) + [tools/limitwatch/lease_dispatch.py:990-996](file:///E:/final_proj/MICE/mice_system/.staging/quota-early-reset/tools/limitwatch/lease_dispatch.py#L990-L996): `auto_dispatch()` calls `quota_reader.read_all(now)` before `check_auto_jobs()` runs `completion.adopt()`, so when `handoff.py send` launches Codex with a `quota_recovery` receipt and the next watcher tick hits a Codex app-server RPC outage (the exact case where `pinger.tick()` could not recover Codex itself), `quotas["codex"]` still holds the unsuperseded pre-recovery `0%` rollout; `adopt()` clears the limit and writes `last_quota_recovery`, then `check()` immediately feeds that stale `0%` rollout into `burn.note()` and `_check_running()`, killing the freshly launched Codex worker via `near_limit()` and re-marking Codex limited (and keeping Codex `is_low` for the rest of `auto_dispatch()`) — make `AgentPinger.adopt_recovery()` return whether it applied recovery, return recovered agents from `CompletionTracker.adopt()`, refresh `quotas[agent] = d.quota_reader.read(agent, now)` before `burn.note()` and `_check_running()` when `quotas is not None` and `d.quota_reader` is present, and add a regression check in [qc/checks/check_auto_dispatch.py](file:///E:/final_proj/MICE/mice_system/.staging/quota-early-reset/qc/checks/check_auto_dispatch.py) or [qc/checks/check_ai_failover.py](file:///E:/final_proj/MICE/mice_system/.staging/quota-early-reset/qc/checks/check_ai_failover.py) exercising `auto_dispatch()` adopting a `send` `quota_recovery` inbox receipt over a `0%` rollout during an RPC outage.
-VERDICT: CHANGES
-Resolution (Codex): Accepted. `adopt_recovery()` reports success, and the tracker rereads each recovered agent into the shared quota map before burn tracking and job checks. Regression reproduces the stop attempt and the stale reading on the old code.
 ## Follow-up review
 By gemini, 2026-12-27 03:10 +0700. Fix each one, or write here why it is wrong.
 - [tools/limitwatch/pinger.py:296-304](file:///E:/final_proj/MICE/mice_system/.staging/quota-early-reset/tools/limitwatch/pinger.py#L296-L304) + [tools/limitwatch/watcher.py:201-207](file:///E:/final_proj/MICE/mice_system/.staging/quota-early-reset/tools/limitwatch/watcher.py#L201-L207): `_unclear()` marks an agent `"unavailable"` with `last_ping = now` from any low `status == "ok"` quota without checking freshness or `quota.live`, so when a `handoff.py send` recovery runs >= `unavailable_recheck` (15m) after a limit mark and the watcher's first `_tick()` hits a Codex outage (RPC falls back to the pre-recovery `0%` rollout and the fallback ping times out/fails unclearly), `pinger.tick()` runs before `auto_dispatch()`/`adopt()`, stamps `last_ping = now` from the stale non-live rollout, advances `_blocked_at()`/`limit_snapshot()`, causes `adopt_recovery()` to reject the valid receipt, leaves `quotas["codex"]` at `0%`, and kills the newly launched worker — in `_unclear()` compute `age` against `max_age_minutes` before the `low` branch and require a fresh reading (`age is not None and 0 <= age <= limit`) plus `quota.live and quota.observed_at == now` when `self.has_limit(agent_id, now)` is already true (otherwise fall through to `"unknown"` so `state["limited"]` and `_blocked_at()` stay intact), and add a regression in [qc/checks/check_auto_dispatch.py](file:///E:/final_proj/MICE/mice_system/.staging/quota-early-reset/qc/checks/check_auto_dispatch.py) or [qc/checks/check_ai_watch_lease.py](file:///E:/final_proj/MICE/mice_system/.staging/quota-early-reset/qc/checks/check_ai_watch_lease.py) running `pinger.tick()` (with an unclear/timed-out ping >= 15m after the mark during a Codex RPC outage) before `auto_dispatch()` adopts the `send` receipt.
@@ -148,3 +143,10 @@ Resolution (Codex, 2026-12-29): integrated origin/main at 7ed78127. Its heavy-sl
 
 ## Tried
 - Tried 2026-12-29 16:32:06 codex:ai-watch (hard): Run changed QC with the managed worker temporary directory - failed: Fake launch timed out and token-budget checks lost progress: Python resolved TMPDIR to the excluded .local/ai-scratch directory
+
+## Review findings
+By gemini, 2026-12-29 18:01 +0700. Fix each one, or write here why it is wrong.
+
+- [tools/limitwatch/pinger.py:123-131](file:///E:/final_proj/MICE/mice_system/.staging/quota-early-reset/tools/limitwatch/pinger.py#L123-L131) + [tools/limitwatch/pinger.py:191-193](file:///E:/final_proj/MICE/mice_system/.staging/quota-early-reset/tools/limitwatch/pinger.py#L191-L193) + [tools/limitwatch/pinger.py:319-330](file:///E:/final_proj/MICE/mice_system/.staging/quota-early-reset/tools/limitwatch/pinger.py#L319-L330): `_unclear()` marks an agent `"unavailable"` from low quota without calling `mark_limit()`, so when a later fallback ping times out during a Codex RPC outage (or any provider outage), `_unclear()` overwrites `availability[agent]` to `"unknown"` with `last_ping = now` while `state["limited"]` has no future entry — this flips `has_limit()` to `False` (disabling future `reconcile_quota()`/`read_live()` early recovery and letting `watcher.has_active_work()` auto-stop) and mutates `_blocked_at()`/`limit_snapshot()`, causing `adopt_recovery()` to reject a valid `send` recovery receipt and `completion._check_running()` to stop the newly launched worker on the stale `0%` rollout; fix by calling `mark_limit(self.state, agent_id, until, now)` when `_unclear()` returns `"unavailable"` (keeping predicted holds intact), using the active non-`NOT_FOUND` `unavailable_until` as the fallback deadline in `limit_snapshot()`, preserving any existing availability-only `"unavailable"` `(unavailable_until, last_ping)` into `mark_limit()` before `_unclear()` returns `"unknown"` while `already_limited` is true, and adding a regression case for an `_unclear()`-created limit in [qc/checks/check_auto_dispatch.py](file:///E:/final_proj/MICE/mice_system/.staging/quota-early-reset/qc/checks/check_auto_dispatch.py).
+
+VERDICT: CHANGES
