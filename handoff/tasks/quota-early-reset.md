@@ -10,13 +10,13 @@ ETA: unknown
 Queue: auto
 Kind: project
 Conversation: auto-20261229200038
-Lease-until: 2026-12-29 20:45 +0700
+Lease-until: 2026-12-29 21:43 +0700
 Status: doing
 Waiting-for:
-Updated: 2026-12-29 20:00 +0700
+Updated: 2026-12-29 20:13 +0700
 Branch: claude/quota-early-reset
 Tier: architect
-Last commit: 5edc88fa
+Last commit: f76d8b04
 Plan: -
 
 ## Goal
@@ -31,7 +31,7 @@ User 2026-12-26 (project chat): Codex quota came back before the announced time;
 
 ## Doing now
 
-- 2026-12-29 20:15 +0700, claude: fixed the 18:01 gemini review finding in `tools/limitwatch/pinger.py` with a regression in `qc/checks/check_auto_dispatch.py`. Run changed QC with Windows temp, push, keep PR #744 draft for AI Watch review. Skills: token-thrift.
+- 2026-12-29 20:15 +0700, claude: fixed the 18:01 gemini review finding in `tools/limitwatch/pinger.py` with a regression in `qc/checks/check_auto_dispatch.py`. Run changed QC with Windows temp, push, keep PR #744 draft for AI Watch review. Skills: token-thrift. The eight generated web edits in this worktree are outside task ownership and stay uncommitted.
 
 ## Plan and ownership
 1. state["limited"] and state["availability"] are cleared when a reading taken after the mark shows every window above min_left_percent. An old reading must not clear it.
@@ -56,14 +56,13 @@ Baseline: 7ed78127
 | File | Change | State | Verification | Commit |
 | --- | --- | --- | --- | --- |
 | `config/ai_agents.json` | configure quota probe and fallback cadence | modified | changed QC and GitHub full QC at `67e6643d` | ee9b03ee |
-| `docs/CHANGELOG.md` | generated change log | modified | regenerated, changed QC passed | d6e04f23 |
-| `docs/changelog/entries/2026-12-26-quota-early-reset.md` | log the refresh after send-receipt adoption | added | changed QC passed | d6e04f23 |
-| `handoff/tasks/quota-early-reset.md` | record verified patch, live ownership and delivery gates | added | scope and task size checked | this checkpoint |
+| `docs/CHANGELOG.md` | generated change log | modified | regenerated, changed QC passed | f76d8b04 |
+| `docs/changelog/entries/2026-12-26-quota-early-reset.md` | log the refresh after send-receipt adoption | added | changed QC passed | f76d8b04 |
 | `qc/checks/check_ai_completion.py` | isolate the PC's heavy-worker slot in fake completion scenarios | modified | changed QC passed | 035d09b7 |
 | `qc/checks/check_ai_failover.py` | verify cold send and board, rollout and RPC precedence, receipt and watcher liveness | modified | changed QC and merged-base focused QC passed | ce56580a |
 | `qc/checks/check_ai_watch.py` | verify interrupted read-only request report | modified | changed QC and GitHub full QC at `67e6643d` | ee9b03ee |
 | `qc/checks/check_ai_watch_lease.py` | verify watcher recovery and fallback cadence | modified | changed QC and GitHub full QC at `67e6643d` | 3dce0a8d |
-| `qc/checks/check_auto_dispatch.py` | retain upstream fixture isolation and cover receipt adoption after a timed-out ping | modified | 65 focused assertions, 5 reproduce without the fix | 035d09b7 |
+| `qc/checks/check_auto_dispatch.py` | retain upstream fixture isolation and cover receipt adoption after a timed-out ping | modified | 65 focused assertions, 5 reproduce without the fix | f76d8b04 |
 | `qc/checks/check_handoff_live.py` | keep the saved-state board fixture offline | modified | changed QC and GitHub full QC at `67e6643d` | 12c906b2 |
 | `tools/handoff.py` | use saved quota recovery during send | modified | focused QC passed | ce56580a |
 | `tools/handoff_live.py` | use saved quota recovery for board status | modified | focused QC passed | ce56580a |
@@ -71,7 +70,7 @@ Baseline: 7ed78127
 | `tools/limitwatch/completion.py` | refresh this pass's quota after adopting sender proof and before job checks | modified | focused regression, sabotage and changed QC passed | d6e04f23 |
 | `tools/limitwatch/failover.py` | record limit observation time | modified | changed QC and GitHub full QC at `67e6643d` | ee9b03ee |
 | `tools/limitwatch/one_shot.py` | keep the exact forecast windows in one-shot rounds | modified | changed QC and GitHub full QC at `67e6643d` | 3dce0a8d |
-| `tools/limitwatch/pinger.py` | preserve the initial low-quota reset and prevent cached exhaustion from invalidating a receipt | modified | isolated A/B: draft 80 passed, 1 failed, candidate 81 passed, 0 failed. Changed QC: 2,957 passed, 0 failed. | 5edc88fa |
+| `tools/limitwatch/pinger.py` | preserve the initial low-quota reset and prevent cached exhaustion from invalidating a receipt | modified | isolated A/B: draft 80 passed, 1 failed, candidate 81 passed, 0 failed. Changed QC: 2,957 passed, 0 failed. | f76d8b04 |
 | `tools/limitwatch/quota.py` | refresh missing, old or exhausted Codex rollouts and honor newer successful evidence | modified | focused QC passed | ce56580a |
 | `tools/limitwatch/watcher.py` | reconcile limits and share recovery records with the watcher quota reader | modified | focused QC passed | ce56580a |
 
@@ -84,30 +83,19 @@ Baseline: 7ed78127
 
 ## Done
 - 16:30 +0700: isolated changed QC passed 2,895 and failed 6 in 670.8s with temp under `.local/ai-scratch`. At 16:43 all 6 passed with Windows temp. That run had 2,956 passes and one camera health timeout in 620.9s. Isolated camera health passed 12/12 in 16.3s. At 17:09 a rerun timed out building assets. The next timed out after passing completion (78), failover (144), watcher leases (64) and dispatch (65). At 17:45, isolated `--changed --quiet --again --jobs 2` on the exact `5edc88fa` source and Windows temp passed 2,957 assertions in 1,345.3s. Direct-worker gate passed 38/38, dispatch 65/65, failover 144/144 and camera health 12/12.
-- 02:37: first regression run stopped before the new case (40 passed, 7 failed in 56.8s). The fake dispatcher consulted the PC's real heavy Codex slot, which is held by this managed job. Isolate the slot in this fixture and rerun against unpatched code.
-- Isolated regression on unpatched source: 61 passed, 2 failed in 0.47s. The watcher accepted the receipt and cleared the saved limit, but applied the pre-adoption 0% sample and attempted to stop the worker once.
-- Fixed source passed all 63 dispatch assertions in 0.40s. The same quota map now reaches burn tracking, running job checks and later admission with the old 0% sample replaced by unknown.
+- 02:37 receipt regression: the fake dispatcher first used the PC's real heavy Codex slot (40 passed, 7 failed), so the slot was isolated. Unpatched: 61 passed, 2 failed; the watcher applied the pre-adoption 0% sample and tried to stop the worker once. Fixed: 63 passed; the old 0% sample is replaced by unknown for the whole pass.
 - `tools/sabotage.py --check auto_dispatch` caught both failures when the quota refresh was disabled and passed after restoration (1 of 1). The first wrapper attempt passed the spec on stdin, which the waiter drops. Using a temporary spec file fixed that invocation.
-- Changed QC on `d6e04f23`: 2,771 passed, 4 failed in 464.8s. Three completion scenarios selected a fallback because the real heavy Codex slot was occupied. The motion system map matched the new dispatch assertion's wording. The first preflight command also hit PowerShell's native quoting before QC started, then the stdin version confirmed Windows temp. QC reported an OpenVINO GPU plugin warning and two Python escape warnings.
-- Isolated heavy-slot admission in the completion fixture and renamed the matching assertion. `python tools/systems.py verify` passed and all eight pre-QC web files were byte-identical.
-- Changed QC on `035d09b7`: 2,775 passed, 0 failed in 463.9s (`qc/last_run.log`). Warnings covered a media fixture, isolated rules-age notices, Python escape syntax, an empty worked-memory fixture and an unavailable OpenVINO GPU plugin. All eight unrelated web files still matched their pre-QC bytes. Quota recovery and the RPC outage were simulated.
-- Claimed on `claude/quota-early-reset` and checked live Codex app-server. The worktree board reported Codex free from the read-only quota RPC despite the saved future deadline.
-- Claude reviews found stale-hit reporting, partial Antigravity data, forecast holds, stale launch receipts after a newer live denial, and overly frequent retries after a missing CLI. Fixed each case. Final review pending.
-- Smoke check passed stale/fresh samples for all four providers. `compileall`, change-log validation and whitespace checks passed. Comparison with origin/main confirmed the Codex ping command is identical and no excluded paths have tracked changes.
-- Local regression, sabotage and changed QC are queued behind the machine QC lock. The holder reported available memory below its 6 GB threshold. Push the scoped checkpoint and run the same code on GitHub while the local queue waits.
-- First GitHub full QC run 51925709138 found plan-path coverage, a watcher idle fixture without a pinger, and a Codex slot already occupied by a preceding fixture. Listed the paths and fixed both fixture interactions. Also verified forecast refill, repeat-limit backoff, and model-only Claude exhaustion in an isolated smoke test.
-- Second GitHub full QC run 51926422180 on 6c70eed4: 1 failure of 2622, the missing plan review by another AI. Plan review round 1 (gemini) led to the `_blocked_at()` fix and four-provider tests. Local ai_watch_lease, ai_failover and auto_dispatch: 238 passed.
+- Changed QC on `d6e04f23`: 2,771 passed, 4 failed (real heavy Codex slot in completion scenarios, motion system-map wording). After isolating the slot and renaming the assertion, `035d09b7` passed 2,775, 0 failed in 463.9s. All eight unrelated web files kept their pre-QC bytes.
+- Claude claim: live Codex app-server showed Codex free despite the saved deadline. Claude reviews found stale-hit reporting, partial Antigravity data, forecast holds, stale launch receipts and fast retries after a missing CLI; each was fixed. Four-provider stale/fresh smoke, `compileall`, change-log and whitespace checks passed. The Codex ping command equals origin/main.
+- GitHub full QC 51925709138 found plan-path coverage and two fixture interactions; fixed. Run 51926422180 on 6c70eed4 failed only the missing plan review. Gemini round 1 led to the `_blocked_at()` fix and four-provider tests (238 local passes).
 - 2026-12-27: resumed after the explicit 16:45 pause for the computer move. `check` confirmed the managed Codex lease at `ca2e4adc`. AI Watch is running, with tracked job evidence. Quick QC 51985542604 failed because the new dispatch test comment matched the motion PASS name in the system map. Preserved earlier results and the generated web files in the worktree.
 - Both isolated sabotage checks caught rejection of fresh quota and acceptance of stale quota at `77e1e1da`, for queued dispatch and stopped-watcher send. Restored versions passed. Live Codex app-server reported both windows at 00:59 +0700 without a model turn. At 17:21, the focused pinger and receipt checks reproduced the exact GitHub failure on draft `a5bfd970` (80 passed, 1 failed in 21.42s) and passed with the preserved patch (81 passed in 22.33s). GitHub shard 6 had 2,175 passes and that one failure in 103.1s, as it did on `baeb7ed0` in 98.5s.
-- Changed QC at `3dce0a8d`: 2,675 passed, 7 failed. Quota and completion checks passed. The saved-state board fixture used the live quota reader, and token-budget fixtures inherited a `.local` temp path that the progress check intentionally excludes. The fake Codex dispatch also timed out under the first run. Rerun in the normal Windows temp directory after stubbing the board fixture.
-- Main advanced to `22230eda` through PR #742 while local QC waited. Integrated it by retaining both imports in `completion.py`: the upstream heavy-slot deferral and this task's quota marking. Rerun QC on the combined tree.
-- 2026-12-27: combined source `67e6643d` passed local `python qc/run_qc.py --changed --quiet --jobs 2` with **2,740 passed, 0 failed**. The saved-state board, token-budget and fake Codex dispatch checks all passed with the corrected fixture and standard Windows temp data. GitHub `quick-qc` and [full-qc 51988713950](https://github.com/Mannaja78520/final_proj_mice/actions/runs/51988713950) passed on the same source. PR #744 is still draft with `auto-merge`. No controlled live resets were triggered.
-- 2026-12-27 01:32 +0700: fetched both branches and reconciled the live Codex lease at `dd255568`. Only this handoff changed since `67e6643d`. GitHub quick QC passed at `dd255568` and [full QC 51990163363](https://github.com/Mannaja78520/final_proj_mice/actions/runs/51990163363) was running. AI Watch tracked this writer as a live hard-tier job. Existing generated web edits are outside this task's ownership.
+- Changed QC at `3dce0a8d`: 2,675 passed, 7 failed (live reader in the board fixture, `.local` temp in token-budget fixtures, fake dispatch timeout). Main `22230eda` (PR #742) merged, keeping both `completion.py` imports.
+- `67e6643d`: local changed QC 2,740 passed, 0 failed; GitHub quick QC and [full-qc 51988713950](https://github.com/Mannaja78520/final_proj_mice/actions/runs/51988713950) passed. At 01:32 only this handoff changed (`dd255568`); quick QC passed there. No controlled live resets were triggered.
 - 2026-12-27 review fix: before the patch, the disk fixture returned 0% after cache expiry and prevented dispatch. Focused `ai_failover auto_dispatch ai_watch_lease handoff_live ai_completion` passed 392 assertions after the fix, including cold send, current worker continuity, RPC outage and a newer exhaustion reading.
-- 2026-12-27 01:51 +0700: live Codex app-server reported both windows without a model turn. First sabotage caught missing refresh. The outage sabotage passed silently because the fake stop had no observable effect, so the test now asserts the outage reading and records every stop request without accessing a real PID.
-- Both revised sabotages were caught and the restored check passed. Two changed QC runs on `a2599542` reported 2,697 passed and 7 failed. The fake Codex launch found the real task lease, and token-budget fixtures under `.local` were excluded from progress. Python resolves `TMPDIR` before `TEMP` and `TMP`, so the second run still used the repo temp. The next run asserts that Python selects the Windows temp directory before starting QC.
-- Verified changed QC on `a2599542` with Windows temp selected by Python: 2,759 passed, 0 failed in 453.3s. Fake dispatch passed 50 assertions and token-budget checks passed 38. Main advanced to `e194839e` during QC. Refreshed rules and confirmed the only merge conflict is `docs/CHANGELOG.md`.
+- 01:51: live Codex app-server reported both windows without a model turn. Revised sabotages (missing refresh, outage with recorded stop requests) were caught; restored checks passed. `a2599542` changed QC: 2,697 passed, 7 failed with repo temp (Python reads `TMPDIR` first), then 2,759 passed, 0 failed with Windows temp.
 - Merged `e194839e` at `27555824` and regenerated the changelog from both sets of entries. Generated rules and changelog validation passed. Focused quota, dispatch, token-budget and changelog QC on the combined tree passed 301 assertions in 77.7s. The full suite on the new head remains a GitHub gate. No controlled live quota reset was triggered.
+- 2026-12-29 20:24 +0700, claude: review fix `f76d8b04`. Focused quota checks 495 passed. Changed QC with Windows temp: 2,972 passed, 2 failed in 498.6s. Failures: this file over 150 lines (trimmed here) and the drive-root guard reporting `E:\camtest`. That folder holds the user's Linux camera test from task `camera-torn-frames` (2026-12-27 15:54), not this task; kept, not deleted, baseline not re-captured.
 
 ## Next
 1. AI Watch follows draft PR #744 with `auto-merge` and starts independent review once the managed writer exits and the GitHub checks pass. Leave the PR draft for AI Watch.
