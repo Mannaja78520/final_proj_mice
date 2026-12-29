@@ -29,7 +29,9 @@ Google accepts up to 200 pending registrations and 500 new registrations in a ro
 
 The existing optional Google Sheet and Drive copy is best effort. If the watcher stops between recording consent and sending the copy, the FaceReg entry and the Google receipt still survive.
 
-With an updated FaceReg backend and Apps Script deployment, possible duplicate enrollments from Google and the Wi-Fi form appear in **Reports → Duplicate review** for FaceReg admins. The watcher retries pending alerts and records one row per alert in **FaceDuplicateAlerts** in the private enrollment Sheet. Each row has an alert ID, UTC time and event type. Verify the guest in person before merging names in FaceReg.
+With an updated FaceReg backend and Apps Script deployment, possible duplicate enrollments from Google and the Wi-Fi form appear in **Reports → Duplicate review** for FaceReg admins. Generate a separate random URL-safe bearer (32–128 characters). Set it as `FACE_DUPLICATE_RELAY_TOKEN` in the FaceReg backend's private environment and as `alertToken` in the MICE PC's private cloud settings from step 5. Restart the FaceReg backend after changing its environment. The bearer grants access only to list and acknowledge opaque alerts. Keep it separate from the enrollment login and `SYNC_SECRET`.
+
+The watcher retries pending alerts while Sheet sync is enabled, even if QR enrollment is paused. Check the Faces watcher log for missing credentials or failed requests. It records one row per alert in **FaceDuplicateAlerts** in the private enrollment Sheet, with the alert ID, UTC time and event type. Verify the guest in person before merging names in FaceReg.
 
 ### Rollback
 

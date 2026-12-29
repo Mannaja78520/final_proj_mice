@@ -211,7 +211,8 @@
     <ol style="padding-inline-start: 2.25em">
       <li>ตั้งค่า <code>INTAKE_PAUSED</code> ใน Apps Script เป็น <code>true</code> แล้วให้ผู้ลงทะเบียนใหม่ใช้ <b>หน้าสำรองผ่าน Wi-Fi ในงาน</b></li>
       <li>เปิดแท็บ <code>FaceEnrollQueue</code> ในสเปรดชีตส่วนตัว เปิด MICE Hub ไว้ (หรือตัวเฝ้าดู Faces ในโหมดแยก)จนกว่าไม่มีรายการรอส่งและคอลัมน์ไฟล์รูป <code>Drive file</code> ว่าง</li>
-      <li>ตั้ง <code>on</code> เป็น <code>false</code> ใน <code>.local/faces_enroll_cloud.json</code> เพื่อให้ QR หลักใน MICE Hub กลับมาใช้ Wi-Fi ในงาน</li>
+      <li>ถ้าส่งการแจ้งเตือนใบหน้าคล้ายกันไปยัง Google Sheet ให้พักรับลงทะเบียนใหม่ผ่าน Wi-Fi ในงานชั่วคราว แล้วรอให้รายการที่กำลังทำอยู่เสร็จ เปิดตัวเฝ้าดูไว้จนกว่าผู้ดูแล FaceReg จะเรียก <code>GET /api/duplicates/<wbr>sheet-alerts</code> แล้วได้ HTTP 200 พร้อมรายการว่าง (<code>[]</code>)</li>
+      <li>ตั้ง <code>on</code> เป็น <code>false</code> ใน <code>.local/faces_enroll_cloud.json</code> เพื่อให้ QR หลักใน MICE Hub กลับมาใช้ Wi-Fi ในงาน แล้วเปิดรับลงทะเบียนผ่าน Wi-Fi อีกครั้ง</li>
     </ol>
     <p>หากต้องการสำเนาอัตโนมัติลง Google Sheet และ Drive ให้นำสคริปต์ <code>apps/faces/enroll_backup_script.gs</code> ไป deploy แยกไว้ในบัญชี Google จากนั้นเปิดแท็บ <b>ลงทะเบียนใบหน้า</b> ในหน้า Faces วางที่อยู่เว็บแอปและรหัสลับ ติ๊ก <b>เก็บสำเนาใน Google Sheet และ Drive</b> แล้วกด <b>บันทึกการตั้งค่าสำเนา</b> (ต้องเข้าสู่ระบบก่อน) การตั้งค่าอยู่ใต้หัวข้อ <b>สำรองลง Google Sheet และ Drive</b> เปิด <b>ที่อยู่เว็บแอปของ Google และรหัสลับ</b> เพื่อกรอกที่อยู่และ <b>รหัสลับ</b></p>
   </div>

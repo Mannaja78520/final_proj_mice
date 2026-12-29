@@ -211,7 +211,8 @@
     <ol style="padding-inline-start: 2.25em">
       <li>将 Apps Script 的 <code>INTAKE_PAUSED</code> 属性设为 <code>true</code>，引导新访客使用本地 Wi-Fi 备用入口。</li>
       <li>在私有电子表格中打开 <code>FaceEnrollQueue</code> 工作表。保持 MICE Hub（或独立运行的 Faces 监视程序）开启，直到没有待同步记录，且保存照片文件编号的 <code>Drive file</code> 列为空。</li>
-      <li>将 <code>.local/faces_enroll_cloud.json</code> 中的 <code>on</code> 设为 <code>false</code>，让 MICE Hub 的主二维码切回本地 Wi&#8209;Fi。</li>
+      <li>如果已启用将重复人脸提醒发送到电子表格，请暂停本地 Wi&#8209;Fi 新登记，等待正在处理的登记完成。保持监视程序运行，直到 FaceReg 管理员发送 <code>GET /api/duplicates/<wbr>sheet-alerts</code> 请求并收到 HTTP 200 和空列表（<code>[]</code>）。</li>
+      <li>将 <code>.local/faces_enroll_cloud.json</code> 中的 <code>on</code> 设为 <code>false</code>，让 MICE Hub 的主二维码切回本地 Wi&#8209;Fi，然后恢复本地登记。</li>
     </ol>
     <p>如需自动在 Google 表格和云端硬盘中保留副本，请将 <code>apps/faces/enroll_backup_script.gs</code> 作为单独的网络应用部署到你的 Google 账号。然后打开 Faces 页面的<b>登记人脸</b>标签，粘贴网络应用地址和密钥，勾选<b>在 Google 表格和云端硬盘中保留副本</b>，再按<b>保存副本设置</b>（需先登录）。设置位于<b>复制到 Google 表格和云端硬盘</b>下，展开<b>Google 网络应用地址和密钥</b>填写地址和<b>密钥</b>。</p>
   </div>

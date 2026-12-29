@@ -7,18 +7,17 @@ ETA-why: FaceReg auth and Apps Script locking cross deployment boundaries. #758 
 Queue-reason: review_fix
 Priority: urgent
 Conversation: auto-20261229120051
-Lease-until: 2026-12-29 12:51 +0700
+Lease-until: 2026-12-29 13:01 +0700
 Status: doing
 Waiting-for:
-Updated: 2026-12-29 12:06 +0700
+Updated: 2026-12-29 12:16 +0700
 Branch: claude/face-duplicate-report-multi-embed
-Last commit: 4cab4739
+Last commit: ad8b8e19
 Plan: FACE-DUPLICATE
 Kind: project
 Tier: architect
 Queue: auto
 After: face-google-enroll
-
 ## Goal
 Detect very similar faces during enrollment without exposing other guests' photos on the public page, alert Admin/Staff on a dedicated FaceReg Report / Duplicate Review page plus Google Sheet alert log, and support multi-embedding per participant in Face_Regonize for higher recognition accuracy.
 
@@ -33,9 +32,10 @@ FaceReg first (`../wt_face_report_reconize`, `codex/face-duplicate-report-multi-
 
 ## Doing now
 - 2026-12-29 follow-up review repair (architect): add an outbox-only credential in FaceReg `../wt_face_duplicate_sheet_relay` from merged #18 (`5cf1f3df`); own `backend/app/api/duplicates.py`, `backend/app/config.py`, `.env.example` and `backend/tests/test_person_links.py`. MICE owns relay settings/transport (`apps/faces/enroll_cloud.py`, `enroll.py`), alert writer lease (`enroll_google_script.gs`), retry and concurrency proof (`qc/checks/check_face_enroll.py`), README and four Help translations plus packaged copies, changelog and Help proof. Keep these changes together across dependent drafts.
-- Accept only opaque alert delivery via dedicated bearer, successful drain with QR signup off, claim and finish during stalled Sheet append, overlapping-alert dedupe and retry recovery, and an empty outbox before rollback. Confirm #758 consent assertions. Gemini owns #758. AI Watch owns review and readiness. Production rollout remains paused. New repair verification not run.
+- Accept only opaque alert delivery via dedicated bearer, successful drain with QR signup off, claim and finish during stalled Sheet append, overlapping-alert dedupe and retry recovery, and an empty outbox before rollback. Targeted checks passed. Next verify rendered Help, test sensitivity and changed QC. Gemini owns #758. AI Watch owns review and readiness. Production rollout remains paused.
 
 ## Facts found
+- 2026-12-29 repair: FaceReg `fcccdf6` [#19](https://github.com/ChocolateOwO/Face_Regonize/pull/19) draft with `auto-merge`, 10/10 in 24.481 s (`wait_for_xucpn3fc.log`). MICE face check 155/155 in 8.7 s (`wait_for_01fhmmvg.log`): tested real relay HTTP with QR disabled, denied token and failed ack, lost Sheet reply, claimed/acknowledged signup during `setValues`, competing alert busy, expiry after uncertain flush, and dedupe. Not run: live Google/FaceReg, real camera, rollout.
 - 2026-12-29: fetched `d72524fd` after `NEWER_HEAD` from `115b9b49`, then `CONTINUE`. Excluded existing generated web changes. Used debugging, contract-check, verification and token-thrift skills. Gemini hard advisor (`.local/ai-scratch/wait_for_bizukgbf.log`) confirmed keeping the script lock for cross-caller dedupe. Moved storage validation outside the lock and alert HTTP outside signup. Focused Face enrollment passed before/after sabotage (1/1 caught in 143 s, `wait_for_ex4bqwu5.log`). Changed QC `a75ca035` passed 2,124/2,124 in 275.6 s (`wait_for_11mntwas.log`), including alert retry and Wi-Fi/Google publication refusal on #758 `3582c36f`. The discovery sweep printed an interpreter-shutdown exception despite exit 0.
 - Previous #759 CI failed on missing `Not run:` and unknown header `PR` at `115b9b49`. Fixed both. At `aa34eb07` quick QC passed and Full QC shard 8 failed only `check_handoff_first` (task >150 lines, run `52448284936`). Condensed the task to 146 lines and passed the scoped gate 183/183 in 6.3 s (`wait_for_ifqghco5.log`).
 - 2026-12-29 11:50 ICT: Quick QC `52450999025` and Full QC `52450999023` passed at `39f72a08` while stacked. GitHub warned about Node 20 actions. Recorded the existing #758 dependency for AI Watch and released Codex's architect lease to free reviewer capacity while monitoring #758.
@@ -48,17 +48,17 @@ Baseline: c74604e7
 
 | File | Change | State | Verification | Commit |
 | --- | --- | --- | --- | --- |
-| `apps/faces/README.md` | Document private duplicate alerts and require an empty outbox before rollback | modified | Changed QC 2,124/2,124 | 0af66d1c |
+| `apps/faces/README.md` | Configure the dedicated relay credential and drain its outbox before rollback | modified | Review and changed QC pending | uncommitted |
 | `apps/faces/enroll.html` | - | modified | not run | f33ce292 |
-| `apps/faces/enroll.py` | - | modified | not run | 5430a418 |
+| `apps/faces/enroll.py` | Allow the FaceReg relay to supply its own bearer without using signup login | modified | Face enrollment check 155/155 | uncommitted |
 | `apps/faces/enroll_backup_script.gs` | - | modified | not run | f33ce292 |
-| `apps/faces/enroll_cloud.py` | Relay and acknowledge private FaceReg alerts outside the signup worker | added | Changed QC and stalled-alert sabotage | 0af66d1c |
-| `apps/faces/enroll_google_script.gs` | Write idempotent private alerts and defer when the script lock is busy | added | Changed QC, including fake lock contention | 0af66d1c |
+| `apps/faces/enroll_cloud.py` | Relay private alerts independently of signup enablement and report failures | added | Face enrollment check 155/155 | uncommitted |
+| `apps/faces/enroll_google_script.gs` | Serialize alert writes with an expiring writer lease | added | Face enrollment check 155/155 | uncommitted |
 | `apps/faces/enroll_jpeg_decoder.gs` | - | added | not run | 76663392 |
-| `apps/faces/help/en.html` | - | modified | not run | f33ce292 |
-| `apps/faces/help/ja.html` | - | modified | not run | f33ce292 |
-| `apps/faces/help/th.html` | - | modified | not run | f33ce292 |
-| `apps/faces/help/zh.html` | - | modified | not run | f33ce292 |
+| `apps/faces/help/en.html` | Confirm outbox drain before disabling sync | modified | Browser not run | uncommitted |
+| `apps/faces/help/ja.html` | Confirm outbox drain before disabling sync | modified | Browser not run | uncommitted |
+| `apps/faces/help/th.html` | Confirm outbox drain before disabling sync | modified | Browser not run | uncommitted |
+| `apps/faces/help/zh.html` | Confirm outbox drain before disabling sync | modified | Browser not run | uncommitted |
 | `apps/faces/index.html` | - | modified | not run | e876bc49 |
 | `apps/faces/lang/en.json` | - | modified | not run | e876bc49 |
 | `apps/faces/lang/ja.json` | - | modified | not run | e876bc49 |
@@ -66,26 +66,27 @@ Baseline: c74604e7
 | `apps/faces/lang/zh.json` | - | modified | not run | e876bc49 |
 | `apps/faces/service.py` | Start both bounded polling loops through CloudEnrollment | modified | Changed QC 2,124/2,124 | 0af66d1c |
 | `config/faces.json` | - | modified | not run | f33ce292 |
-| `docs/CHANGELOG.md` | Generate the duplicate review release note | modified | Generated by changelog.py | 5430a418 |
+| `docs/CHANGELOG.md` | Generate the duplicate review release note | modified | Generated by changelog.py | uncommitted |
 | `docs/HUB_API.md` | - | modified | not run | 71021ac2 |
 | `docs/PLAN.html` | Record the current changed QC result | modified | Generated by changed QC | 39f72a08 |
 | `docs/changelog/entries/2026-12-28-face-duplicate-review.md` | Record admin review and Sheet alerts | added | Changed QC 2115/2115 | 9e9f3875 |
 | `docs/changelog/entries/2026-12-28-face-enroll-publication-consent.md` | - | added | not run | 5430a418 |
 | `docs/changelog/entries/2026-12-28-face-google-enroll.md` | - | added | not run | f33ce292 |
+| `docs/changelog/entries/2026-12-29-face-duplicate-alert-delivery.md` | Record the relay, lock and rollback repair | added | not run | uncommitted |
 | `docs/changelog/looks/face-google-enroll.json` | - | added | not run | f33ce292 |
-| `docs/friend/reconize_help_package/help/en.html` | - | modified | not run | f33ce292 |
-| `docs/friend/reconize_help_package/help/ja.html` | - | modified | not run | f33ce292 |
-| `docs/friend/reconize_help_package/help/th.html` | - | modified | not run | f33ce292 |
-| `docs/friend/reconize_help_package/help/zh.html` | - | modified | not run | f33ce292 |
+| `docs/friend/reconize_help_package/help/en.html` | - | modified | not run | uncommitted |
+| `docs/friend/reconize_help_package/help/ja.html` | - | modified | not run | uncommitted |
+| `docs/friend/reconize_help_package/help/th.html` | - | modified | not run | uncommitted |
+| `docs/friend/reconize_help_package/help/zh.html` | - | modified | not run | uncommitted |
 | `docs/plan_state.js` | Publish the current changed QC result | modified | Generated by changed QC | 39f72a08 |
-| `docs/system_integral.html` | Register FACE-DUPLICATE and record both draft PRs and their dependencies | modified | Handoff row inspected | f6d71a3c |
-| `docs/system_integral_state.js` | Regenerate system plan state for the review handoff | modified | Generated by plan.py | f6d71a3c |
+| `docs/system_integral.html` | Register FACE-DUPLICATE and record both draft PRs and their dependencies | modified | Handoff row inspected | ad8b8e19 |
+| `docs/system_integral_state.js` | Regenerate system plan state for the review handoff | modified | Generated by plan.py | ad8b8e19 |
 | `docs/systems/app-faces.md` | - | modified | not run | 76663392 |
 | `docs/systems/qc.md` | - | modified | not run | e876bc49 |
 | `handoff/tasks/face-google-enroll.md` | - | added | not run | 3582c36f |
 | `main_python/api_index.json` | - | modified | not run | 71021ac2 |
 | `main_python/hub_api_faces.py` | - | modified | not run | f33ce292 |
-| `qc/checks/check_face_enroll.py` | Exercise lost-response retry, lock contention and signup during a stalled alert | modified | Changed QC and stalled-alert sabotage | 0af66d1c |
+| `qc/checks/check_face_enroll.py` | Exercise credential scope, retries and signup during a stalled Sheet write | modified | Face enrollment check 155/155 | uncommitted |
 
 ## FaceReg file status
 
@@ -93,8 +94,10 @@ Baseline: Face_Regonize `2051d12`. Source PR [#18](https://github.com/ChocolateO
 
 | File | Change | State | Verification | Commit |
 | --- | --- | --- | --- | --- |
+| `FaceReg/.env.example` | Describe the dedicated outbox bearer | committed | Diff checked | fcccdf6 |
 | `FaceReg/.gitignore` | Private duplicate outbox or multi-reference recognition | committed | Isolated backend; final targeted 10/10 | 7abf547 |
-| `FaceReg/backend/app/api/duplicates.py` | Private duplicate outbox or multi-reference recognition | committed | Isolated backend; final targeted 10/10 | 7abf547 |
+| `FaceReg/backend/app/api/duplicates.py` | Scope relay auth to outbox list and acknowledgement | committed | Isolated backend 10/10 | fcccdf6 |
+| `FaceReg/backend/app/config.py` | Load private FaceReg relay bearer | committed | Isolated backend 10/10 | fcccdf6 |
 | `FaceReg/backend/app/api/files.py` | Private duplicate outbox or multi-reference recognition | committed | Isolated backend; final targeted 10/10 | 7abf547 |
 | `FaceReg/backend/app/api/people.py` | Private duplicate outbox or multi-reference recognition | committed | Isolated backend; final targeted 10/10 | 7abf547 |
 | `FaceReg/backend/app/face_recognition/index.py` | Private duplicate outbox or multi-reference recognition | committed | Isolated backend; final targeted 10/10 | 7abf547 |
@@ -106,7 +109,7 @@ Baseline: Face_Regonize `2051d12`. Source PR [#18](https://github.com/ChocolateO
 | `FaceReg/backend/app/services/person_links.py` | Private duplicate outbox or multi-reference recognition | committed | Isolated backend; final targeted 10/10 | 7abf547 |
 | `FaceReg/backend/app/services/storage_service.py` | Private duplicate outbox or multi-reference recognition | committed | Isolated backend; final targeted 10/10 | 7abf547 |
 | `FaceReg/backend/node_agent.py` | Private duplicate outbox or multi-reference recognition | committed | Isolated backend; final targeted 10/10 | 7abf547 |
-| `FaceReg/backend/tests/test_person_links.py` | Private duplicate outbox or multi-reference recognition | committed | Isolated backend; final targeted 10/10 | 7abf547 |
+| `FaceReg/backend/tests/test_person_links.py` | Verify relay scope, admin access, and fail-closed config | committed | Isolated backend 10/10 | fcccdf6 |
 | `FaceReg/frontend/src/App.tsx` | Admin review and reference-photo controls | committed | Production build and synthetic browser | 7abf547 |
 | `FaceReg/frontend/src/components/DuplicateReview.tsx` | Admin review and reference-photo controls | committed | Production build and synthetic browser | 7abf547 |
 | `FaceReg/frontend/src/components/Layout.tsx` | Admin review and reference-photo controls | committed | Production build and synthetic browser | 7abf547 |
@@ -119,16 +122,12 @@ Baseline: Face_Regonize `2051d12`. Source PR [#18](https://github.com/ChocolateO
 | `FaceReg/help/ja.html` | Describe admin review and reference photos | committed | Production build | 7abf547 |
 | `FaceReg/help/th.html` | Describe admin review and reference photos | committed | Production build | 7abf547 |
 | `FaceReg/help/zh.html` | Describe admin review and reference photos | committed | Production build | 7abf547 |
-
 ## Next
-- [FaceReg #18](https://github.com/ChocolateOwO/Face_Regonize/pull/18) is independently reviewed by Gemini and merged to `ChocolateOwO/Face_Regonize` `main` (`5cf1f3df`).
-- `0af66d1c` addresses relay and rollback review findings. [MICE #759](https://github.com/Mannaja78520/final_proj_mice/pull/759) stays draft with `auto-merge` for AI Watch. After [#758](https://github.com/Mannaja78520/final_proj_mice/pull/758) merges, verify duplicate-only diff, consent tests, exact-head CI, independent approval and #759 merge. Evidence uses fake Apps Script and synthetic data. Production Sheet, camera and rollout remain paused.
-
+- Verify isolated browser evidence and changed QC, then push [MICE #759](https://github.com/Mannaja78520/final_proj_mice/pull/759) draft with `auto-merge`. AI Watch independently reviews #759 and FaceReg #19. After [#758](https://github.com/Mannaja78520/final_proj_mice/pull/758) merges, verify duplicate-only diff, exact-head CI, independent approval and both repair merges. FaceReg #18 is already merged (`5cf1f3df`). Production rollout remains paused.
 ## Acceptance
 - Public enrollment page never exposes another person's photo or alias on duplicate face.
 - Very similar face enrollment creates an Admin Report / Duplicate Review item in FaceReg (with both photos visible only after admin login) and logs an alert in the private Google Sheet.
 - Admin can merge two entries into one participant with multiple embeddings (and choose which alias to keep) or mark them as distinct people; recognition matches against all stored embeddings for that participant.
-
 ## Tried
 - Tried 2026-12-28 14:09:33 codex (hard): Gemini read-only plan challenge with scoped files - failed: Headless agy denied its read_file tool before producing a review. Retry with a self-contained brief through Codex.
 - Tried 2026-12-28 14:31:46 codex (architect): First focused fake Google Sheet retry QC - failed: 127 passed, 2 failed: new handler used waitLock which the existing adapter does not provide. Reused the established tryLock busy protocol and reran changed QC.

@@ -651,6 +651,35 @@ function finishSignup_(payload) {
   });
 }
 
+var DUPLICATE_ALERT_LEASE = 'FACE_DUPLICATE_ALERT_LEASE';
+// Outlast the Apps Script execution limit, including Workspace accounts with 30 minutes.
+var DUPLICATE_ALERT_LEASE_MS = 31 * 60 * 1000;
+
+function takeDuplicateAlertLease_(props) {
+  var lock = LockService.getScriptLock();
+  if (!lock.tryLock(0)) return '';
+  try {
+    var now = Date.now();
+    var current = props.getProperty(DUPLICATE_ALERT_LEASE);
+    if (current && Number(current.split(':', 1)[0]) > now) return '';
+    var lease = (now + DUPLICATE_ALERT_LEASE_MS) + ':' + Utilities.getUuid();
+    props.setProperty(DUPLICATE_ALERT_LEASE, lease);
+    return lease;
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+function releaseDuplicateAlertLease_(props, lease) {
+  var lock = LockService.getScriptLock();
+  if (!lock.tryLock(1000)) return; // Recover by expiry if the signup lock is busy.
+  try {
+    if (props.getProperty(DUPLICATE_ALERT_LEASE) === lease) props.deleteProperty(DUPLICATE_ALERT_LEASE);
+  } finally {
+    lock.releaseLock();
+  }
+}
+
 function appendDuplicateAlerts_(payload) {
   var alerts = payload.alerts;
   if (!Array.isArray(alerts) || !alerts.length || alerts.length > 20 || !alerts.every(function (alert) {
@@ -661,9 +690,9 @@ function appendDuplicateAlerts_(payload) {
 
   var store = signupStore_();
   requirePrivateStore_(store);
-  // Serialize Sheet writes across callers. Leave a busy lock to the signup queue.
-  var lock = LockService.getScriptLock();
-  if (!lock.tryLock(0)) return { status: 'busy' };
+  var props = PropertiesService.getScriptProperties();
+  var lease = takeDuplicateAlertLease_(props);
+  if (!lease) return { status: 'busy' };
   try {
     var tab = store.book.getSheetByName(DUPLICATE_ALERT_TAB) || store.book.insertSheet(DUPLICATE_ALERT_TAB);
     if (tab.getLastRow() === 0) {
@@ -688,11 +717,12 @@ function appendDuplicateAlerts_(payload) {
       }
       tab.getRange(last + 1, 1, rows.length, 3).setNumberFormat('@').setValues(rows);
     }
-    SpreadsheetApp.flush();
-    return { status: 'saved', ids: alerts.map(function (alert) { return alert.id; }) };
   } finally {
-    lock.releaseLock();
+    // Keep the lease on an uncertain flush; a retry will dedupe after expiry.
+    SpreadsheetApp.flush();
+    releaseDuplicateAlertLease_(props, lease);
   }
+  return { status: 'saved', ids: alerts.map(function (alert) { return alert.id; }) };
 }
 
 function doPost(e) {

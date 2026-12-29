@@ -14,6 +14,7 @@ from apps.faces.enroll import RECEIPT_RE
 
 _URL = re.compile(r"https://script\.google\.com/macros/s/[A-Za-z0-9_-]+/exec")
 _CLAIM = re.compile(r"l[a-f0-9]{32}")
+_ALERT_TOKEN = re.compile(r"[A-Za-z0-9_-]{32,128}")
 _DUPLICATE_ID = re.compile(r"[a-f0-9]{32}")
 _UTC_TIMESTAMP = re.compile(r"[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(?:\.[0-9]{6})?\+00:00")
 _DUPLICATE_OUTBOX = "/api/duplicates/sheet-alerts"
@@ -31,19 +32,25 @@ def _settings_path(root=None):
     return base / ".local" / "faces_enroll_cloud.json"
 
 
-def cloud_settings(root=None):
-    """The operator's URL and sync secret never enter the public app settings."""
+def cloud_alert_settings(root=None):
+    """Read the private Sheet settings and the separate FaceReg relay bearer."""
     try:
         data = json.loads(_settings_path(root).read_text(encoding="utf-8"))
         if not isinstance(data, dict) or data.get("on") is False:
-            return "", ""
+            return "", "", ""
         url = str(data.get("url") or "").strip()
         secret = data.get("secret")
         if _URL.fullmatch(url) and isinstance(secret, str) and 32 <= len(secret) <= 128:
-            return url, secret
+            token = data.get("alertToken")
+            return url, secret, token if isinstance(token, str) and _ALERT_TOKEN.fullmatch(token) else ""
     except (OSError, ValueError, TypeError):
         pass
-    return "", ""
+    return "", "", ""
+
+
+def cloud_settings(root=None):
+    url, secret, _ = cloud_alert_settings(root)
+    return url, secret
 
 
 def public_enroll_url(root=None):
@@ -54,9 +61,10 @@ def public_enroll_url(root=None):
 class CloudEnrollment:
     """Only the watcher has sync credentials. Google keeps the durable queue."""
 
-    def __init__(self, enroller, settings=cloud_settings):
+    def __init__(self, enroller, settings=cloud_settings, alert_settings=cloud_alert_settings):
         self.enroller = enroller
         self.settings = settings
+        self.alert_settings = alert_settings
         self.stop = threading.Event()
         self._active_until = 0.0
         self._alias_sync_at = 0.0
@@ -96,11 +104,13 @@ class CloudEnrollment:
             raise ValueError("invalid queue response")
         return answer
 
-    def sync_duplicate_alerts(self, url, secret, enroller):
+    def sync_duplicate_alerts(self, url, secret, enroller, token):
         """Forward only opaque event IDs and UTC dates to the private Sheet."""
-        rows, code = enroller._req_json("GET", _DUPLICATE_OUTBOX, timeout=3.0)
-        if code != 200 or not isinstance(rows, list):
-            return
+        rows, code = enroller._req_json("GET", _DUPLICATE_OUTBOX, timeout=3.0, bearer=token)
+        if code != 200:
+            return "FaceReg outbox HTTP %s" % code
+        if not isinstance(rows, list):
+            return "invalid FaceReg outbox response"
         alerts = {}
         for row in rows[:20]:
             if not isinstance(row, dict):
@@ -110,24 +120,37 @@ class CloudEnrollment:
                     and isinstance(created_at, str) and _UTC_TIMESTAMP.fullmatch(created_at)):
                 alerts[alert_id] = {"id": alert_id, "created_at": created_at}
         if not alerts:
-            return
+            return "invalid FaceReg alert" if rows else None
         result = self._post(url, secret, "duplicateAlerts", alerts=list(alerts.values()))
         delivered = result.get("ids")
-        if result.get("status") == "saved" and isinstance(delivered, list):
-            confirmed = [item for item in alerts if item in delivered]
-            if confirmed:
-                enroller._req_json("POST", _DUPLICATE_OUTBOX + "/delivered", {"ids": confirmed}, timeout=3.0)
+        if result.get("status") != "saved" or not isinstance(delivered, list):
+            return "Sheet busy" if result.get("status") == "busy" else "Sheet did not confirm delivery"
+        confirmed = [item for item in alerts if item in delivered]
+        if not confirmed:
+            return "Sheet did not confirm delivery"
+        ack, code = enroller._req_json("POST", _DUPLICATE_OUTBOX + "/delivered", {"ids": confirmed},
+                                       timeout=3.0, bearer=token)
+        if code != 200:
+            return "FaceReg acknowledgement HTTP %s" % code
+        if not isinstance(ack, dict) or ack.get("ok") is not True:
+            return "invalid FaceReg acknowledgement"
+        if len(confirmed) != len(alerts):
+            return "Sheet confirmed only part of the batch"
 
     def _run_duplicate_alerts(self):
+        previous_problem = None
         while not self.stop.is_set():
+            problem = None
             try:
-                url, secret = self.settings()
+                url, secret, token = self.alert_settings()
                 if url:
-                    enroller = self.enroller()
-                    if enroller.config.enabled:
-                        self.sync_duplicate_alerts(url, secret, enroller)
+                    problem = (self.sync_duplicate_alerts(url, secret, self.enroller(), token)
+                               if token else "configure FaceReg alertToken")
             except (OSError, ValueError, http.client.HTTPException):
-                pass  # Unacknowledged alerts remain in the FaceReg outbox.
+                problem = "retrying unconfirmed alerts"
+            if problem and problem != previous_problem:
+                print("[faces] Google duplicate alert sync waiting (%s)" % problem)
+            previous_problem = problem
             self.stop.wait(POLL_SECS)
 
     def step(self):
