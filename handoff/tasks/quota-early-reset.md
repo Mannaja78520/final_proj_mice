@@ -4,19 +4,19 @@
 Owner: codex
 Left: Integrate PR 763, run changed QC, push draft 744 for AI Watch
 ETA-why: Three conflicts. Previous changed QC took 497 to 1345 seconds. Review and merge time unknown.
-Queue-reason: wake
+Queue-reason: repair_pr
 Late: missed 2026-12-26 17:15-18:15: Resumed after the computer move. CI and independent review timing is unknown.
 ETA: 2026-12-31 19:15
 Queue: auto
 Kind: project
-Conversation: send-20261231184656
-Lease-until: 2026-12-31 19:35 +0700
+Conversation: auto-20261231185143
+Lease-until: 2026-12-31 19:36 +0700
 Status: doing
 Waiting-for:
-Updated: 2026-12-31 18:50 +0700
+Updated: 2026-12-31 18:51 +0700
 Branch: claude/quota-early-reset
 Tier: architect
-Last commit: 4785568f
+Last commit: ef61b1d6
 Plan: -
 
 ## Goal
@@ -54,25 +54,25 @@ User 2026-12-26 (project chat): Codex quota came back before the announced time;
 
 ## File status
 <!-- written by tools/handoff.py sync; you write only the Change and Verification cells -->
-Baseline: 66369893
+Baseline: 08b3d186
 
 | File | Change | State | Verification | Commit |
 | --- | --- | --- | --- | --- |
 | `config/ai_agents.json` | configure quota probe and fallback cadence | modified | changed QC and GitHub full QC at `67e6643d` | ee9b03ee |
-| `docs/CHANGELOG.md` | generated change log | modified | compile and changelog checks passed, QC pending | uncommitted |
+| `docs/CHANGELOG.md` | generated change log | modified | compile and changelog checks passed, QC pending | f76d8b04 |
 | `docs/changelog/entries/2026-12-26-quota-early-reset.md` | log the refresh after send-receipt adoption | added | changed QC passed | f76d8b04 |
-| `qc/checks/check_ai_completion.py` | use upstream heavy-slot isolation and verify forecast windows | modified | QC pending | uncommitted |
+| `qc/checks/check_ai_completion.py` | use upstream heavy-slot isolation and verify forecast windows | modified | QC pending | 035d09b7 |
 | `qc/checks/check_ai_failover.py` | verify cold send and board, rollout and RPC precedence, receipt and watcher liveness | modified | changed QC and merged-base focused QC passed | ce56580a |
 | `qc/checks/check_ai_watch.py` | verify interrupted read-only request report | modified | changed QC and GitHub full QC at `67e6643d` | ee9b03ee |
 | `qc/checks/check_ai_watch_lease.py` | verify watcher recovery and fallback cadence | modified | changed QC and GitHub full QC at `67e6643d` | 3dce0a8d |
 | `qc/checks/check_auto_dispatch.py` | retain upstream fixture isolation and cover receipt adoption after a timed-out ping | modified | 65 focused assertions, 5 reproduce without the fix | f76d8b04 |
 | `qc/checks/check_handoff_live.py` | keep the saved-state board fixture offline | modified | changed QC and GitHub full QC at `67e6643d` | 12c906b2 |
-| `tools/handoff.py` | use saved quota recovery during send | modified | compile and changelog checks passed, QC pending | uncommitted |
+| `tools/handoff.py` | use saved quota recovery during send | modified | compile and changelog checks passed, QC pending | ce56580a |
 | `tools/handoff_live.py` | use saved quota recovery for board status | modified | focused QC passed | ce56580a |
 | `tools/limitwatch/burn.py` | identify the windows that are running out | modified | changed QC and GitHub full QC at `67e6643d` | 3dce0a8d |
-| `tools/limitwatch/completion.py` | refresh this pass's quota after adopting sender proof and before job checks | modified | compile and changelog checks passed, QC pending | uncommitted |
+| `tools/limitwatch/completion.py` | refresh this pass's quota after adopting sender proof and before job checks | modified | compile and changelog checks passed, QC pending | d6e04f23 |
 | `tools/limitwatch/failover.py` | record limit observation time | modified | changed QC and GitHub full QC at `67e6643d` | ee9b03ee |
-| `tools/limitwatch/one_shot.py` | keep the exact forecast windows in one-shot rounds | modified | compile and changelog checks passed, QC pending | uncommitted |
+| `tools/limitwatch/one_shot.py` | keep the exact forecast windows in one-shot rounds | modified | compile and changelog checks passed, QC pending | 3dce0a8d |
 | `tools/limitwatch/pinger.py` | preserve the initial low-quota reset and prevent cached exhaustion from invalidating a receipt | modified | isolated A/B: draft 80 passed, 1 failed, candidate 81 passed, 0 failed. Changed QC: 2,957 passed, 0 failed. | f76d8b04 |
 | `tools/limitwatch/quota.py` | refresh missing, old or exhausted Codex rollouts and honor newer successful evidence | modified | focused QC passed | ce56580a |
 | `tools/limitwatch/watcher.py` | reconcile limits and share recovery records with the watcher quota reader | modified | focused QC passed | ce56580a |
