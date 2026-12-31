@@ -1,14 +1,14 @@
 # Deploy four-language FaceReg enrollment to Google
 
 Owner: claude
-Late: missed 2026-12-28 10:24: Shard 7 failed check_plan_first on enroll_jpeg_decoder.gs; measured local changed QC is 175s and GitHub Full QC is 169s (was left: Commit reviewed browser evidence, rerun changed QC and push the draft) / missed 2026-12-28 12:55: Public Apps Script Version 4 already exists; review capacity and exact installed revision need verification (was left: Add Admin sheet config, real name, PDF rules link, 2-part PDPA, cool unique aliases, remove solo/group, verify browser + QC)
-ETA: 2026-12-31 20:50
-Left: fix Claude+Gemini review findings, tests, QC, push
-ETA-why: two reviews: not passed
+Late: missed 2026-12-28 10:24: Shard 7 failed check_plan_first on enroll_jpeg_decoder.gs; measured local changed QC is 175s and GitHub Full QC is 169s (was left: Commit reviewed browser evidence, rerun changed QC and push the draft) / missed 2026-12-28 12:55: Public Apps Script Version 4 already exists; review capacity and exact installed revision need verification (was left: Add Admin sheet config, real name, PDF rules link, 2-part PDPA, cool unique aliases, remove solo/group, verify browser + QC) / missed 2026-12-31 20:50: check_escalate failed on a missing failed-try line; fixed, CI takes about 15 min (was left: fix Claude+Gemini review findings, tests, QC, push)
+ETA: 2026-12-31 21:20
+Left: CI and merge of PR 758
+ETA-why: check_escalate failed on a missing failed-try line; fixed, CI takes about 15 min
 Last commit: ee65afee
 Queue-reason: explicit queue
 Priority: urgent
-Updated: 2026-12-31 20:29 +0700
+Updated: 2026-12-31 20:53 +0700
 Queue: auto
 Conversation: cmsg_01R7BbYxaTb3Yv9YS3gQaaA327CgA1Tnqkswbmtog65Afq
 Lease-until: 2026-12-31 21:14 +0700
@@ -135,15 +135,16 @@ Public Google /exec renders all four languages in a clean anonymous session and 
 - Tried 2026-12-29 19:05:57 codex (architect): Repeat changed QC with committed plan, regenerated map, and recorded skill opens - failed: 3836 passed, one Windows synthetic orphan-process cleanup assertion failed during parallel QC; RGB timing failed in parallel and passed alone twice. GitHub quick and full QC passed on the current merged source.
 - Stronger 2026-12-29 19:07:09 gemini (hard): Gemini advised after both changed-QC failures, wait_for_y80g3tu_.log. Hub stop and RGB passed alone, and current Windows CI passed. Document both local failures without attributing a root cause; review the FaceReg scope without modifying these paths.
 - Tried 2026-12-31 19:38:14 claude (hard): a code change - failed: still red: check_face_enroll
-
+- Tried 2026-12-31 20:50:34 claude (architect): #758 first version: a late retry could undo a later refusal, a failed Wi-Fi create looked received, plain nicknames were copied to Google - failed: Claude and Gemini reviews of 7f4fe95f did not pass it
+- Stronger 2026-12-31 20:52:06 gemini (hard): gemini answered as advisor, model gemini-4-neon-high
 ## Plan review
 Plan decision: codex - All round 1 & 2 plan findings resolved and preserved in git history (`ee92edd6`, `76663392`).
 - Round 1, claude: CHANGES (all 6 findings addressed and preserved in git history `ee92edd6`)
 - Round 2, codex: CHANGES (all 4 gaps addressed and preserved in git history `76663392`)
-
 ## Review findings
 Codex, 2026-12-29: six findings and one live-evidence item, all six repaired (full text: `git show a2ee1d5a:handoff/tasks/face-google-enroll.md`). Live proof on the deployed revision is still open (see Left).
 Gemini review of d0d7dd8f: numeric aliases coerced by Sheets, and Wi-Fi rows retried forever when FaceReg never created the person. Both fixed 2026-12-31 with tests (check_face_enroll 160/160).
 Claude and Gemini reviews of 7f4fe95f (2026-12-31): not passed. Fixed with tests (check_face_enroll 169/169): late retry overriding a later refusal, failed Wi-Fi create shown as received, alias check on one page only, hidden real name stored, plain nicknames in Google, upload under the script lock, `busy` shown as received when nothing was stored, 16 MB decode limit, formula guard. Left open (product decision): no join token or rate limit on the public QR, rejected rows count to the daily cap, queue rows keep real name and consent. Re-review of 75dd9212 (Claude, Gemini): busy status poll asked to resend, hash check needed no-secret guard, Wi-Fi timeout asked to resend, English-only message, update order. All fixed (check_face_enroll 172/172). Codex not yet asked (limit until 23:30).
 - 2026-12-31: web look GOOD (Gemini). Found: a PC whose Reconize folder has its own help/ shows that Help, not apps/faces/help, so the new setup text is hidden there. Pictures used a hub serving the worktree's Help. Not changed here.
 - 2026-12-31: Gemini round 3 on 75dd9212..20993407 asked two fixes (refused connection gave 202; SYNC_SECRET read per row when unset). Both fixed; Gemini re-review GOOD. Changed QC: 3857 passed, 3 failed in check_alone_apps (camera), which passed alone 33/33. Cause not proven; this branch changes no camera file.
+- 2026-12-31: CI red on check_escalate (change log said #758 did not hold, no failed try written). Recorded it. Gemini first said CHANGES from a partial diff (Python hash code and page handler missing); with that code it said GOOD. Open copy note: on an unknown outcome the warning names only the sharing choice, although the sign-up itself may have failed.
