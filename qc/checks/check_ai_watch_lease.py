@@ -103,7 +103,7 @@ def _make_git(origin_shas, push_ok_box):
 
 
 def _check_ping(t, reg, ResetClock):
-    from limitwatch.pinger import AgentPinger
+    from limitwatch.pinger import AgentPinger, mark_limit
 
     with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as d:
         tmp = Path(d)
@@ -178,14 +178,14 @@ def _check_ping(t, reg, ResetClock):
         pinger.tick()
         t.ok(len(seen_argvs) == 0, "no re-ping before ping_interval_seconds", repr(seen_argvs))
 
-        # A known later reset is waited for, with one rare backstop ping
+        # Without a live reading, retry before the provider's announced reset.
         saved = copy.deepcopy(state)
         state["availability"]["claude"].update(unavailable_until="2026-12-05T02:00:00+00:00")
-        clk.advance(hours=3)
+        clk.advance(seconds=reg.unavailable_recheck - 180)
         pinger.tick()
         t.ok(not any("haiku" in a for a in seen_argvs),
-             "no ping of a limited AI hours before its known reset", repr(seen_argvs))
-        clk.advance(hours=4)
+             "no ping of a limited AI before the backstop interval", repr(seen_argvs))
+        clk.advance(minutes=1)
         pinger.tick()
         t.ok(any("haiku" in a for a in seen_argvs),
              "one backstop ping after unavailable_recheck_seconds (a limit can lift early)", repr(seen_argvs))
@@ -202,6 +202,76 @@ def _check_ping(t, reg, ResetClock):
         t.ok(pinger.is_available("claude") and pinger.is_available("gemini"),
              "after reset passes and ping succeeds, AIs flip back to available", repr(state["availability"]))
         t.ok(any("PING BACK claude" in e for e in events), "PING BACK event recorded", repr(events))
+
+        from limitwatch.quota import AgentQuota, QuotaBucket
+        future = clk() + dt.timedelta(hours=12)
+        wstate = {"limited": {"claude": future.isoformat()}, "limit_observed_at": {"claude": clk().isoformat()}}
+        clk.advance(minutes=1)
+        checked = AgentPinger(reg, ResetClock({}), tmp, wstate, now=clk, popen_fn=popen,
+                              quota_fn=lambda aid, now: AgentQuota(aid, "ok", [QuotaBucket("week", 70, future)],
+                                                                   observed_at=now, live=True))
+        seen_argvs.clear()
+        checked.tick()
+        t.ok(not any("haiku" in argv for argv in seen_argvs) and checked.is_available("claude")
+             and wstate["availability"]["claude"]["status"] == "available"
+             and "claude" not in wstate["limited"] and "claude" not in wstate["limit_observed_at"],
+             "watcher tick clears both limit marks from live quota without a model ping", repr(wstate))
+        mark_limit(wstate, "gemini", future, clk(), predicted=checked.quota_fn("gemini", clk()).buckets)
+        mark_limit(wstate, "gemini_argon", future, clk())
+        clk.advance(minutes=1)
+        t.eq(checked.reconcile_quota("gemini", checked.quota_fn("gemini", clk()), clk()), False,
+             "unchanged quota cannot clear a proactive burn-rate hold")
+        healthy = checked.quota_fn
+        checked.quota_fn = lambda aid, now: AgentQuota(aid, "ok", [QuotaBucket("week", 70, future)],
+            observed_at=now, live=True, model_buckets=[QuotaBucket("week (other pool)", 0, future)])
+        checked.tick()
+        checked.quota_fn = healthy
+        clk.advance(minutes=1)
+        t.eq(checked.reconcile_quota("gemini", checked.quota_fn("gemini", clk()), clk()), False,
+             "another pool hitting its limit does not discard the proactive hold")
+        refilled = AgentQuota("gemini", "ok", [QuotaBucket("week", 95, future + dt.timedelta(days=7)),
+                                               QuotaBucket("5h", 100)],
+                              observed_at=clk(), live=True)
+        t.ok(checked.reconcile_quota("gemini", refilled, clk()) and "gemini_argon" not in wstate["limited"],
+             "a refilled window clears the proactive hold and mirrored alias", repr(wstate))
+        mark_limit(wstate, "gemini", future, clk())
+        clk.advance(minutes=1)
+        refilled.observed_at = clk()
+        t.eq(checked.reconcile_quota("gemini", refilled, clk()), False,
+             "a limit right after apparent recovery backs off before trying again")
+        clk.advance(seconds=reg.unavailable_recheck - 120)
+        checked.quota_fn = lambda aid, now: AgentQuota(aid, "blocked", observed_at=now, live=True)
+        checked.tick()
+        checked.quota_fn = healthy
+        clk.advance(seconds=61)
+        refilled.observed_at = clk()
+        t.eq(checked.reconcile_quota("gemini", refilled, clk()), True,
+             "a newer denial cannot extend the first recovery backoff")
+
+        mark_limit(wstate, "codex", future, clk())
+        receipt = [checked.limit_snapshot("codex"), dict(wstate["availability"]["gemini"])]
+        checked.quota_fn = lambda aid, now: AgentQuota(aid, "blocked", observed_at=now, live=True)
+        clk.advance(minutes=1)
+        checked.tick()
+        checked.adopt_recovery("codex", receipt)
+        t.eq(checked.is_available("codex"), False, "a fresh denial invalidates an older launch receipt")
+
+        # an expired mark is still stored, and a later ping found the quota empty again
+        mark_limit(wstate, "claude", clk() - dt.timedelta(minutes=1), clk() - dt.timedelta(minutes=10))
+        old_receipt = [checked.limit_snapshot("claude"), dict(wstate["availability"]["claude"])]
+        wstate["availability"]["claude"] = {"status": "unavailable", "unavailable_until": future.isoformat(),
+                                            "last_ping": clk().isoformat(), "reason": "quota 0% left"}
+        between = AgentQuota("claude", "ok", [QuotaBucket("week", 70, future)], live=True,
+                             observed_at=clk() - dt.timedelta(minutes=5))
+        t.eq(checked.reconcile_quota("claude", between, clk()), False,
+             "a reading older than the newest denial cannot clear it")
+        checked.adopt_recovery("claude", old_receipt)
+        t.eq(checked.is_available("claude"), False, "a receipt older than the newest denial cannot clear it")
+
+        wstate["availability"]["gemini"] = {"status": "unavailable", "reason": "program not found",
+            "last_ping": clk().isoformat(), "unavailable_until": (clk() + dt.timedelta(minutes=30)).isoformat()}
+        clk.advance(minutes=1)
+        t.eq(checked.due("gemini", clk()), False, "a failed executable lookup is not retried every tick")
 
 
 def _check_reassign_and_return(t, reg, ResetClock):
