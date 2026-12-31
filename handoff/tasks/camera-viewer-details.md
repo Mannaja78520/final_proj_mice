@@ -12,12 +12,12 @@ Left: QC, commit, independent review of the diff, PR
 ETA-why: plan review round 2 found real points that needed fixes
 Kind: project
 Conversation: auto-20270101025711
-Lease-until: 2027-01-01 03:42 +0700
+Lease-until: 2027-01-01 03:47 +0700
 Status: doing
 Waiting-for:
-Updated: 2027-01-01 02:57 +0700
+Updated: 2027-01-01 03:02 +0700
 Branch: gemini/camera-viewer-details
-Last commit: f20d9395
+Last commit: 2ca3c27f
 Plan: -
 
 ## Goal
@@ -42,37 +42,40 @@ In the MICE Cameras page (`apps/camera/`), make the `In use right now: <N>` indi
 
 ## File status
 <!-- written by tools/handoff.py sync; you write only the Change and Verification cells -->
-Baseline: fef0b2f9
+Baseline: 89dacfd7
 
 | File | Change | State | Verification | Commit |
 | --- | --- | --- | --- | --- |
-| `apps/camera/app.js` | - | modified | not run | uncommitted |
+| `apps/camera/app.js` | - | modified | not run | c9817ac2 |
 | `apps/camera/cam_relay.py` | - | modified | not run | f20d9395 |
-| `apps/camera/cam_sources.py` | - | modified | not run | uncommitted |
-| `apps/camera/cam_stream.py` | - | modified | not run | uncommitted |
+| `apps/camera/cam_sources.py` | - | modified | not run | c9817ac2 |
+| `apps/camera/cam_stream.py` | - | modified | not run | c9817ac2 |
 | `apps/camera/cam_web.py` | - | modified | not run | 3f0361fc |
-| `apps/camera/help/en.html` | - | modified | not run | uncommitted |
-| `apps/camera/help/ja.html` | - | modified | not run | uncommitted |
-| `apps/camera/help/th.html` | - | modified | not run | uncommitted |
-| `apps/camera/help/zh.html` | - | modified | not run | uncommitted |
-| `apps/camera/index.html` | - | modified | not run | uncommitted |
-| `apps/camera/lang/ja.json` | - | modified | not run | uncommitted |
-| `apps/camera/lang/th.json` | - | modified | not run | uncommitted |
-| `apps/camera/lang/zh.json` | - | modified | not run | uncommitted |
-| `apps/camera/style.css` | - | modified | not run | uncommitted |
+| `apps/camera/help/en.html` | - | modified | not run | c9817ac2 |
+| `apps/camera/help/ja.html` | - | modified | not run | c9817ac2 |
+| `apps/camera/help/th.html` | - | modified | not run | c9817ac2 |
+| `apps/camera/help/zh.html` | - | modified | not run | c9817ac2 |
+| `apps/camera/index.html` | - | modified | not run | c9817ac2 |
+| `apps/camera/lang/ja.json` | - | modified | not run | c9817ac2 |
+| `apps/camera/lang/th.json` | - | modified | not run | c9817ac2 |
+| `apps/camera/lang/zh.json` | - | modified | not run | c9817ac2 |
+| `apps/camera/style.css` | - | modified | not run | c9817ac2 |
 | `apps/camera/virtual_cam.py` | - | modified | not run | f20d9395 |
 | `apps/camera/watch.html` | - | modified | not run | 9e15e6aa |
-| `apps/faces/look.py` | - | modified | not run | uncommitted |
+| `apps/faces/look.py` | - | modified | not run | c9817ac2 |
 | `docs/CHANGELOG.md` | - | modified | not run | 9e15e6aa |
-| `docs/changelog/entries/2026-12-31-camera-viewer-details.md` | - | added | not run | uncommitted |
-| `docs/changelog/looks/camera-viewer-details.json` | - | added | not run | uncommitted |
+| `docs/PLAN.html` | - | modified | not run | 0d10528d |
+| `docs/changelog/entries/2026-12-31-camera-viewer-details.md` | - | added | not run | c9817ac2 |
+| `docs/changelog/looks/camera-viewer-details.json` | - | added | not run | c9817ac2 |
+| `docs/plan_state.js` | - | modified | not run | 0d10528d |
 | `docs/systems/app-camera.md` | - | modified | not run | 9e15e6aa |
 | `docs/systems/hub-media.md` | - | modified | not run | 9e15e6aa |
-| `docs/systems/qc.md` | - | modified | not run | 9e15e6aa |
+| `docs/systems/qc.md` | - | modified | not run | uncommitted |
 | `main_python/hub_api_cameras.py` | - | modified | not run | f20d9395 |
-| `qc/checks/check_cam_viewers.py` | - | modified | not run | uncommitted |
-| `qc/checks/check_camera_viewers.py` | - | added | not run | uncommitted |
-| `qc/checks/check_friend_api.py` | - | modified | not run | uncommitted |
+| `promt.md` | - | modified | not run | uncommitted |
+| `qc/checks/check_cam_viewers.py` | - | modified | not run | c9817ac2 |
+| `qc/checks/check_camera_viewers.py` | - | added | not run | c9817ac2 |
+| `qc/checks/check_friend_api.py` | - | modified | not run | c9817ac2 |
 
 ## Facts found
 - `apps/camera/cam_relay.py:99-116` — `CamRelay.join()`/`leave()` only increment/decrement integer `self.viewers`; `FaceStreamChannel` (lines 507-518) and `WebCamRelay` (`apps/camera/cam_web.py:31-37`) mirror this pattern.
@@ -123,6 +126,6 @@ Round 2 answers (claude):
 2. Fixed: `app.js` shows only the answer to the newest open.
 3. Fixed: `cam_stream.py` knows both booths (8121, 8131).
 4. Fixed: `qc/checks/check_cam_viewers.py` checks the list while a fake-camera stream is open.
-5. Cross-app reason: the face watcher in Faces must name itself so the Cameras list in Camera can show it; one without the other shows the wrong name.
+Cross-app reason: the face watcher in Faces must name itself so the Cameras list in Camera can show it; one without the other shows the wrong name.
 
 Part of `camera-viewer-details`.
