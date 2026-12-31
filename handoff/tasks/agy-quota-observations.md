@@ -1,7 +1,7 @@
 # Record separate Claude-through-AGY quota observations
 
 <!-- header lines are written by the program (new / claim / renew / sync); add no other line or field here -->
-Owner: codex
+Owner:
 ETA: unknown
 Left: Verify live Gemini deployment before AGY history, native Claude guards, replay, QC and draft review
 ETA-why: PR 767 merged, AI Watch still runs a6498ed5. Other sessions own three conflicting paths in main.
@@ -11,13 +11,13 @@ Queue: auto
 Tier: architect
 Kind: project
 Conversation: auto-20261231235232
-Lease-until: 2027-01-01 00:40 +0700
+Lease-until:
 Status: blocked
 Waiting-for: gemini-quota-calibration live deployment and verified gemini-pool-v1
-Updated: 2026-12-31 23:56 +0700
+Updated: 2027-01-01 00:05 +0700
 After: gemini-quota-calibration
 Branch: claude/agy-quota-observations
-Last commit: 2d9c6232
+Last commit: 3cf0daaf
 Plan: A53-5
 
 ## Goal
@@ -48,8 +48,10 @@ Keep durable local quota observations for the Claude and GPT models pool served 
 - Three paths collide with a pull: modified docs/PLAN.html and docs/plan_state.js, untracked handoff/tasks/gemini-quota-calibration.md. The dependency got a separate Gemini lease at 23:56. No changes to those files in main, no restart. tools/limitwatch/lease_dispatch.py:938 checks Git delivery, which does not verify the running process. Repeated claims cannot clear this gate.
 - Skills used for triage: mice-debugging, mice-contract-check, mice-verification and token-thrift. Generated AI rules match. Literal JS comparison missed the escaped dash. A53-5 matches decoded plan state exactly. Implementation, replay and mutation tests deferred until delivery.
 
+- 2027-01-01 00:04 +0700: added the missing plan changelog. Changed QC on 3cf0daaf passed 259/259 in 49.7s (qc/last_run.log). Eight generated web files matched HEAD byte for byte. Excluded QC running stamps. The live 00:03:36 calibration.json still lacks gemini_basis and main is still a6498ed5. Automatic failure tracking raised the tier to architect. No implementation PR yet.
+
 ## Blocked
-- Codex auto-20261231235232, claude/agy-quota-observations at d1962d87. Runtime prerequisite pending. A53-5 and handoff only. No shared main checkout edits or service restart under this lease.
+- Codex auto-20261231235232, claude/agy-quota-observations at 3cf0daaf. Runtime prerequisite pending. A53-5 and handoff only. No shared main checkout edits or service restart under this lease.
 
 ## File status
 | File | Change | State | Verification | Commit |
@@ -57,8 +59,8 @@ Keep durable local quota observations for the Claude and GPT models pool served 
 | handoff/tasks/agy-quota-observations.md | Requirements, evidence and delivery blocker | recorded | PR #767 checks and runtime comparison | this checkpoint |
 | docs/PLAN.html | A53-5 dependency and next step | recorded | A53-5 matches published state | 2d9c6232 |
 | docs/plan_state.js | Publish A53-5 | recorded | A53-5 matches published state | 2d9c6232 |
-| docs/changelog/entries/2027-01-01-agy-quota-observations.md | A53-5 prerequisite | recorded | changelog.py check passed | this checkpoint |
-| docs/CHANGELOG.md | Generated entry | recorded | changelog.py check passed | this checkpoint |
+| docs/changelog/entries/2027-01-01-agy-quota-observations.md | A53-5 prerequisite | recorded | changelog.py check passed | 3cf0daaf |
+| docs/CHANGELOG.md | Generated entry | recorded | changelog.py check passed | 3cf0daaf |
 
 ## Next
 1. Wait for the gemini-quota-calibration owner to reconcile the three main paths, update main safely, restart AI Watch and verify a new calibration.json with gemini_basis = gemini-pool-v1. Confirm the running checkout includes #767 and inspect the first Gemini dispatch. A merged PR or a new lease alone is insufficient.
