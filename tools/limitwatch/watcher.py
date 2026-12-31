@@ -125,8 +125,10 @@ class Watcher:
         now = now or self.now()
         if any(j["status"] in ("pending", "running") for j in self.state.get("jobs", [])):
             return True
-        if self.dispatcher and (self.state.get("auto_jobs") or any(self.dispatcher.completion.inbox().glob("*.json"))):
-            return True              # a job stays ours until its task is done, even while every AI is limited
+        if self.dispatcher:
+            inbox = self.dispatcher.completion.inbox()
+            if self.state.get("auto_jobs") or any(inbox.glob("*.json")) or any((inbox / "requests").glob("*.json")):
+                return True          # a job stays ours until its task is done, even while every AI is limited
         if self.dispatcher and self.dispatcher.late.outstanding():
             return True              # stopping now would leave that AI running without its time limit
         if self.dispatcher:

@@ -1001,6 +1001,32 @@ def _check_worktree_end_to_end(t, ai_watch, Watcher, LeaseDispatcher, AgentRegis
                 t.eq(L.Task("task-here", here.read_text(encoding="utf-8")).branch, "claude/task-send",
                      "with Branch: %r in a task folder, queue names that folder's branch" % empty)
             here.unlink()
+            linked = main_repo.parent / "wt-send-log"
+            _git(main_repo, "worktree", "add", "-b", "claude/task-send-log", str(linked), "main")
+            linked_task = linked / "handoff" / "tasks" / "task-send-log.md"
+            linked_task.write_text(queued("task-send-log", "").replace(L.stamp(now), real), encoding="utf-8")
+            _git(linked, "add", "handoff/tasks/task-send-log.md")
+            _git(linked, "commit", "-m", "queued from linked worktree")
+            _git(linked, "push", "-u", "origin", "claude/task-send-log")
+            handoff.ROOT, handoff.TASKS = linked, linked_task.parent
+            log = main_repo / ".local" / "ai_watch" / "codex-task-send-log.log"
+            log.parent.mkdir(parents=True, exist_ok=True)
+            log.write_bytes(b"earlier attempt\n")
+            fixture_path = linked / "config" / "ai_agents.json"
+            fixture_original = fixture_path.read_text(encoding="utf-8")
+            fixture_cfg = json.loads(fixture_original)
+            fixture_cfg["agents"]["codex"]["max_parallel"] = 12
+            fixture_path.write_text(json.dumps(fixture_cfg), encoding="utf-8")
+            try:
+                out = send("task-send-log", "--agent", "codex", "--tier", "normal")
+            finally:
+                fixture_path.write_text(fixture_original, encoding="utf-8")
+            inbox = log.parent / "inbox" / "task-send-log.json"
+            job = json.loads(inbox.read_text(encoding="utf-8")) if inbox.is_file() else {}
+            t.ok("sent task-send-log" in out and Path(job.get("log", "")).resolve() == log.resolve()
+                 and job.get("log_offset") == len(b"earlier attempt\n")
+                 and any(Path(arg).resolve() == log.resolve() for arg in launched[-1]["argv"] if arg.endswith(".log")),
+                 "linked send uses the canonical launch log and captures its prior offset", out)
             handoff.ROOT, handoff.TASKS = main_repo, new_file.parent
             waits = new_file.parent / "task-waits.md"
             text = L.set_field(queued("task-waits", "").replace(L.stamp(now), real), "Waiting-for", "hardware")

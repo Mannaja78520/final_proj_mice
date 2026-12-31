@@ -10,6 +10,7 @@ from pathlib import Path
 import handoff_lease as L
 
 from . import token_budget as TB
+from .activity import in_test_grace, judge_read_loop
 from .pinger import mark_limit
 
 ENDED = "idle run"
@@ -61,10 +62,15 @@ def step(c, name, job, popen, now, quotas):
         if not told or told <= now:
             mark_limit(d.state, agent, reset, now, predicted=windows)
     if not why:
-        why = c.looping(job, now)
+        moved = c.progressed(job, now)
+        activity = job.get("activity")
+        testing = in_test_grace(activity, now, c.test_grace)
+        why = judge_read_loop(job, activity, c.activity_settings)
+        if not why and not testing:
+            why = c.looping(job, now)
         failed = bool(why)
-    if not why and not c.progressed(job, now) and c.stalled(job, now):
-        why = "no progress since %s" % job.get("progress_at")
+        if not why and not testing and not moved and c.stalled(job, now):
+            why = "no progress since %s" % job.get("progress_at")
     if not why or not c._stop(job, popen, now):
         return []
     return end(c, name, job, now, why, failed)
@@ -80,14 +86,16 @@ def close_file(path, why, now):
     path.write_bytes((text.rstrip() + "\n\n## Blocked\nThe idle run ended: %s. Nobody has to do anything.\n" % why).encode("utf-8"))
 
 
-def found_nothing(c, job, path, now):
+def found_nothing(c, job, now):
     """Done without a pull request: nothing can merge, so the file itself must leave the queue, or it is sent again."""
-    text = path.read_text(encoding="utf-8").replace("\r\n", "\n")
-    for field, value in (("Queue", ""), ("Queue-reason", "idle run found nothing to do"), ("Owner", ""), ("Lease-until", ""),
-                         ("Updated", L.stamp(now))):
-        text = L.set_field(text, field, value)
-    path.write_bytes(text.encode("utf-8"))
-    c.save_wip(job)
+    def release(task_path):
+        text = task_path.read_text(encoding="utf-8").replace("\r\n", "\n")
+        for field, value in (("Queue", ""), ("Queue-reason", "idle run found nothing to do"), ("Owner", ""), ("Lease-until", ""),
+                             ("Updated", L.stamp(now))):
+            text = L.set_field(text, field, value)
+        task_path.write_bytes(text.encode("utf-8"))
+
+    c.checkpoint(job, now, "IDLE_END", update_task=release)
 
 
 def finished(task):
@@ -97,10 +105,12 @@ def finished(task):
 
 def end(c, name, job, now, why, failed=False):
     d = c.d
-    path = Path(job.get("cwd") or d.repo_root) / "handoff" / "tasks" / (name + ".md")
-    if d._requeue_task(path, job["agent"], "idle run ended", now, tier=job.get("tier"), queue=""):
-        close_file(path, why, now)
-    c.save_wip(job)
+
+    def close(path):
+        if d._requeue_task(path, job["agent"], "idle run ended", now, tier=job.get("tier"), queue=""):
+            close_file(path, why, now)
+
+    c.checkpoint(job, now, "IDLE_END", update_task=close)
     if failed:                       # says something about the approach; a limit or a switched-off AI does not
         c.note(name, job, "failed", why, now)
     d.state["auto_jobs"].pop(name, None)

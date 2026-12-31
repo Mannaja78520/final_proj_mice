@@ -12,10 +12,21 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Method:* Added `stop` and `afterUpdate` steps for `photobooth-apoe` in `config/partners.json`; added `main_python/hub_fallback.py`, `config/hub_fallback.default.json`, `/api/fallback`, `/fallback`, HTML 404/502 fallback rendering, and a Hub Settings editor card with live preview and scrolling ticker support.
   - *By:* 2026-12-29 12:25 gemini - Customizable 404/unavailable screen in Hub Settings and Photobooth-APOE auto-rebuild on update
 
+**Fixed**
+
+- AI Watch keeps worker state consistent across retries (#763) — `tools`
+  - *Problem:* Quiet one-shot tests could stop early, and retries could inherit stale logs or leave a stopped worker's lease in place.
+  - *Method:* Respect test grace and read-loop limits, isolate retry logs, preserve verified legacy task updates, and recognize queued sends. Redact contact addresses and key headers in resume briefs.
+  - *By:* 2026-12-29 23:30 codex - AI Watch keeps worker state consistent across retries
+
 ## 2026-12-28
 
 **Fixed**
 
+- AI Watch saves progress when a worker stalls — `tools`
+  - *Problem:* Stalled workers could lose local edits and their successors could repeat the same investigation.
+  - *Method:* Save owned edits and carry verified findings into a fresh attempt. Show safe activity counts for Claude, Codex and Gemini.
+  - *By:* 2026-12-28 17:56 codex - AI Watch saves progress when a worker stalls
 - Show real error message when updating an app fails — `hub`
   - *Problem:* Updating an app without an `afterUpdate` rule (such as Photobooth or Photobooth APOE) returned `{"ok": false}` without an `error` field on failure, causing the Hub UI to show `the hub said no (200)`.
   - *Method:* Return a plain-language `error` (via `AppUpdate.why` for `git pull` or the last output line for custom update commands) plus raw `detail` in `Extensions.update()`.

@@ -2,21 +2,21 @@
 
 <!-- header lines are written by the program (new / claim / renew / sync); add no other line or field here -->
 Owner: codex
-Left: GitHub QC, independent review, and squash merge of PR #744
-ETA-why: Changed QC passed; AI Watch starts review after this managed writer exits and GitHub QC passes
+Left: Integrate PR 763, run changed QC, push draft 744 for AI Watch
+ETA-why: Three conflicts. Previous changed QC took 497 to 1345 seconds. Review and merge time unknown.
 Queue-reason: wake
 Late: missed 2026-12-26 17:15-18:15: Resumed after the computer move. CI and independent review timing is unknown.
-ETA: unknown
+ETA: 2026-12-31 19:15
 Queue: auto
 Kind: project
 Conversation: send-20261231184656
-Lease-until: 2026-12-31 19:31 +0700
+Lease-until: 2026-12-31 19:35 +0700
 Status: doing
 Waiting-for:
-Updated: 2026-12-31 18:46 +0700
+Updated: 2026-12-31 18:50 +0700
 Branch: claude/quota-early-reset
 Tier: architect
-Last commit: f76d8b04
+Last commit: 4785568f
 Plan: -
 
 ## Goal
@@ -29,8 +29,11 @@ User 2026-12-26 (project chat): Codex quota came back before the announced time;
 - 2026-12-27, user (resume brief): keep PR #744 a draft with `auto-merge` while AI Watch obtains final independent review and marks it ready. Keep the scope and no-logon-start decision.
 - 2026-12-27, Gemini diff review and Codex fix: after saved Codex recovery, refresh old rollout readings through app-server. During an outage, a superseded rollout yields unknown quota and the existing conservative capacity. A newer exhausted rollout remains actionable.
 
-## Doing now
+- 2026-12-31 user resume: keep #744 draft with auto-merge. AI Watch owns independent review and ready. No change to the four-provider scope.
 
+## Doing now
+- Codex, 18:50 +0700. Merge origin/main 08b3d186 (#763). Keep launch attempt metadata and recovery receipt, drain both inboxes, refresh quota before job checks, retain activity guards. Run changed QC with Windows temp and check GitHub. Skills used: mice-debugging, mice-contract-check, mice-verification, token-thrift, grilling, codebase-design, plain-speak, caveman.
+- GitHub had #744 ready without label and conflicting. Restored draft and verified auto-merge. First merge refused docs/CHANGELOG.md before index refresh. All nine flagged files matched HEAD byte for byte. Retry after refresh reached only the three expected conflicts.
 - 2026-12-29 20:50 +0700, claude: review fix pushed at `4d41e1b8`; GitHub quick QC, full QC and all 9 shards passed. Lease released, PR #744 left draft with `auto-merge` for AI Watch's independent review. Skills: token-thrift.
 
 ## Plan and ownership
@@ -51,25 +54,25 @@ User 2026-12-26 (project chat): Codex quota came back before the announced time;
 
 ## File status
 <!-- written by tools/handoff.py sync; you write only the Change and Verification cells -->
-Baseline: 7ed78127
+Baseline: 66369893
 
 | File | Change | State | Verification | Commit |
 | --- | --- | --- | --- | --- |
 | `config/ai_agents.json` | configure quota probe and fallback cadence | modified | changed QC and GitHub full QC at `67e6643d` | ee9b03ee |
-| `docs/CHANGELOG.md` | generated change log | modified | regenerated, changed QC passed | f76d8b04 |
+| `docs/CHANGELOG.md` | generated change log | modified | compile and changelog checks passed, QC pending | uncommitted |
 | `docs/changelog/entries/2026-12-26-quota-early-reset.md` | log the refresh after send-receipt adoption | added | changed QC passed | f76d8b04 |
-| `qc/checks/check_ai_completion.py` | isolate the PC's heavy-worker slot in fake completion scenarios | modified | changed QC passed | 035d09b7 |
+| `qc/checks/check_ai_completion.py` | use upstream heavy-slot isolation and verify forecast windows | modified | QC pending | uncommitted |
 | `qc/checks/check_ai_failover.py` | verify cold send and board, rollout and RPC precedence, receipt and watcher liveness | modified | changed QC and merged-base focused QC passed | ce56580a |
 | `qc/checks/check_ai_watch.py` | verify interrupted read-only request report | modified | changed QC and GitHub full QC at `67e6643d` | ee9b03ee |
 | `qc/checks/check_ai_watch_lease.py` | verify watcher recovery and fallback cadence | modified | changed QC and GitHub full QC at `67e6643d` | 3dce0a8d |
 | `qc/checks/check_auto_dispatch.py` | retain upstream fixture isolation and cover receipt adoption after a timed-out ping | modified | 65 focused assertions, 5 reproduce without the fix | f76d8b04 |
 | `qc/checks/check_handoff_live.py` | keep the saved-state board fixture offline | modified | changed QC and GitHub full QC at `67e6643d` | 12c906b2 |
-| `tools/handoff.py` | use saved quota recovery during send | modified | focused QC passed | ce56580a |
+| `tools/handoff.py` | use saved quota recovery during send | modified | compile and changelog checks passed, QC pending | uncommitted |
 | `tools/handoff_live.py` | use saved quota recovery for board status | modified | focused QC passed | ce56580a |
 | `tools/limitwatch/burn.py` | identify the windows that are running out | modified | changed QC and GitHub full QC at `67e6643d` | 3dce0a8d |
-| `tools/limitwatch/completion.py` | refresh this pass's quota after adopting sender proof and before job checks | modified | focused regression, sabotage and changed QC passed | d6e04f23 |
+| `tools/limitwatch/completion.py` | refresh this pass's quota after adopting sender proof and before job checks | modified | compile and changelog checks passed, QC pending | uncommitted |
 | `tools/limitwatch/failover.py` | record limit observation time | modified | changed QC and GitHub full QC at `67e6643d` | ee9b03ee |
-| `tools/limitwatch/one_shot.py` | keep the exact forecast windows in one-shot rounds | modified | changed QC and GitHub full QC at `67e6643d` | 3dce0a8d |
+| `tools/limitwatch/one_shot.py` | keep the exact forecast windows in one-shot rounds | modified | compile and changelog checks passed, QC pending | uncommitted |
 | `tools/limitwatch/pinger.py` | preserve the initial low-quota reset and prevent cached exhaustion from invalidating a receipt | modified | isolated A/B: draft 80 passed, 1 failed, candidate 81 passed, 0 failed. Changed QC: 2,957 passed, 0 failed. | f76d8b04 |
 | `tools/limitwatch/quota.py` | refresh missing, old or exhausted Codex rollouts and honor newer successful evidence | modified | focused QC passed | ce56580a |
 | `tools/limitwatch/watcher.py` | reconcile limits and share recovery records with the watcher quota reader | modified | focused QC passed | ce56580a |
@@ -82,6 +85,7 @@ Baseline: 7ed78127
 - `claim` protects ownership, `queue` records authorized work, and both ensure AI Watch starts. `send` makes the immediate provider selection and `board` reads the same availability state.
 
 ## Done
+- 2026-12-31 18:51 +0700. Merged PR #763. Compile, changelog and staged whitespace checks green. Removed duplicate heavy-slot mock already covered by upstream. Next changed QC.
 - 16:30 +0700: isolated changed QC passed 2,895 and failed 6 in 670.8s with temp under `.local/ai-scratch`. At 16:43 all 6 passed with Windows temp. That run had 2,956 passes and one camera health timeout in 620.9s. Isolated camera health passed 12/12 in 16.3s. At 17:09 a rerun timed out building assets. The next timed out after passing completion (78), failover (144), watcher leases (64) and dispatch (65). At 17:45, isolated `--changed --quiet --again --jobs 2` on the exact `5edc88fa` source and Windows temp passed 2,957 assertions in 1,345.3s. Direct-worker gate passed 38/38, dispatch 65/65, failover 144/144 and camera health 12/12.
 - 02:37 receipt regression: the fake dispatcher first used the PC's real heavy Codex slot (40 passed, 7 failed), so the slot was isolated. Unpatched: 61 passed, 2 failed; the watcher applied the pre-adoption 0% sample and tried to stop the worker once. Fixed: 63 passed; the old 0% sample is replaced by unknown for the whole pass.
 - `tools/sabotage.py --check auto_dispatch` caught both failures when the quota refresh was disabled and passed after restoration (1 of 1). The first wrapper attempt passed the spec on stdin, which the waiter drops. Using a temporary spec file fixed that invocation.
@@ -108,31 +112,18 @@ Baseline: 7ed78127
 
 ## Plan review
 - Round 1, gemini: CHANGES
-  - 1. [quota.py:328-330](file:///E:/final_proj/MICE/mice_system/.staging/quota-early-reset/tools/limitwatch/quota.py#L328-L330) + [pinger.py:132](file:///E:/final_proj/MICE/mice_system/.staging/quota-early-reset/tools/limitwatch/pinger.py#L132): `_read_agy()` hardcodes `complete = {"5h", "week"}`, but `claude_agy` (`Claude and GPT models`) only reports `"weekly"` ([check_ai_failover.py:114-116](file:///E:/final_proj/MICE/mice_system/.staging/quota-early-reset/qc/checks/check_ai_failover.py#L114-L116)), so `reconcile_quota()` always rejects `claude_agy` (`board`/`send` never recover it; `pinger.tick()` falls back to 15m pings); configure expected windows per agent in [ai_agents.json](file:///E:/final_proj/MICE/mice_system/.staging/quota-early-reset/config/ai_agents.json).
-  - 2. [watcher.py:224-266](file:///E:/final_proj/MICE/mice_system/.staging/quota-early-reset/tools/limitwatch/watcher.py#L224-L266): in `on_hit()`, `last_ok > hit.written_at` skips `mark_limit` but still falls through to log `LIMIT`/`READ_ONLY_LIMIT`, run `_handoff()`, or queue a `resume` job for an already-recovered hit; return early when `last_ok and last_ok > hit.written_at`.
-  - 3. [pinger.py:139-141](file:///E:/final_proj/MICE/mice_system/.staging/quota-early-reset/tools/limitwatch/pinger.py#L139-L141) + [pinger.py:309-316](file:///E:/final_proj/MICE/mice_system/.staging/quota-early-reset/tools/limitwatch/pinger.py#L309-L316): `_unclear()` sets `availability` unavailable without updating `limit_observed_at`, and `reconcile_quota()` ignores `rec["last_ping"]` while an expired key stays in `state["limited"]`, letting a pre-`last_ping` reading clear the newer block; call `mark_limit()` in `_unclear()` or take the newer of active `limit_observed_at` and unavailable `last_ping`.
-  - 4. [check_ai_failover.py:740-800](file:///E:/final_proj/MICE/mice_system/.staging/quota-early-reset/qc/checks/check_ai_failover.py#L740-L800) + [check_ai_watch_lease.py:194-233](file:///E:/final_proj/MICE/mice_system/.staging/quota-early-reset/qc/checks/check_ai_watch_lease.py#L194-L233): `RealQuota` bypasses `QuotaReader` (hiding #1), `OldQuota` and stopped-watcher `send` only test `codex`, and no test verifies `Watcher.tick()`/`auto_dispatch()` dispatches waiting work (`Queue: auto` or `auto_jobs`) on fresh quota and keeps it waiting on stale quota across all 4 providers.
   - Answer 1 (rejected, evidence): on 2026-12-26 16:31 the real `QuotaReader` returned claude_agy week 0% and 5h 100%, `complete=True`. The weekly-only text is a test fixture. A partial answer stays unproven on purpose and falls back to the 15-minute ping, so recovery still happens.
   - Answer 2 (rejected): an early return would drop the interrupted session's unfinished work. With the dispatcher on, `_fire_due` already turns session resumes into SKIP and board dispatch picks the work, so no double start follows. A read-only question must still be reported after recovery.
   - Answer 3 (accepted, fixed): `AgentPinger._blocked_at()` takes the newest confirmed denial; `reconcile_quota()` and `limit_snapshot()` both use it. Tests in `check_ai_watch_lease.py` cover the old reading and the old launch receipt.
   - Answer 4 (accepted, fixed): `check_auto_dispatch.py` runs `pinger.tick()` plus `auto_dispatch()` for all four AIs, stale reading waits and fresh reading starts the task. `check_ai_failover.py` runs `send` stale and fresh for all four with no watcher. `check_ai_failover.py` also reads through the real `QuotaReader` separately.
 - Round 2, gemini: CHANGES
-  - 1. [pinger.py:72-73](file:///E:/final_proj/MICE/mice_system/.staging/quota-early-reset/tools/limitwatch/pinger.py#L72-L73) + [pinger.py:162-166](file:///E:/final_proj/MICE/mice_system/.staging/quota-early-reset/tools/limitwatch/pinger.py#L162-L166) + [pinger.py:229](file:///E:/final_proj/MICE/mice_system/.staging/quota-early-reset/tools/limitwatch/pinger.py#L229): `mark_limit(..., predicted=...)` records every active bucket with `reset_at is None` (e.g. an untouched 100% `week` window or a Claude `/usage` line without a reset time), so `remaining.get(window, 0) <= left` stays true even after the depleting window refills (100% can never increase) and `tick()` skips the fallback ping; record only the bucket(s) flagged by `BurnRate.runs_out()`.
-  - 2. [pinger.py:157-159](file:///E:/final_proj/MICE/mice_system/.staging/quota-early-reset/tools/limitwatch/pinger.py#L157-L159) + [pinger.py:218-228](file:///E:/final_proj/MICE/mice_system/.staging/quota-early-reset/tools/limitwatch/pinger.py#L218-L228): after a contradicted recovery (`previous`), each watcher tick seeing live 0%/blocked calls `mark_limit(..., now)`, sliding `limit_observed_at` forward inside `[previous, previous + backoff)` and stretching `now < marked + backoff` up to ~2x `unavailable_recheck` (~30m); keep the contradiction backoff anchored instead of advancing it on every live-exhaustion poll.
-  - 3. [watcher.py:134-155](file:///E:/final_proj/MICE/mice_system/.staging/quota-early-reset/tools/limitwatch/watcher.py#L134-L155) + [pinger.py:293-297](file:///E:/final_proj/MICE/mice_system/.staging/quota-early-reset/tools/limitwatch/pinger.py#L293-L297): `has_active_work()` checks `state["limited"]` and `last_quota_recovery` but ignores `availability[owner]["unavailable_until"]` (set by `_unclear()` without writing `state["limited"]`), so AI Watch can auto-stop while a stopped owner's task waits on a quota-limited AI; include non-`NOT_FOUND` `unavailable_until` in `limit_times`.
-  - 4. [check_ai_failover.py:783-795](file:///E:/final_proj/MICE/mice_system/.staging/quota-early-reset/qc/checks/check_ai_failover.py#L783-L795): `if inbox_item.is_file():` silently skips all three recovery-receipt checks if the inbox file is missing; assert `t.ok(inbox_item.is_file(), ...)` first, and add a regression check for a predicted hold alongside an untouched `reset_at=None` window.
-
 Plan decision: Codex accepted all four second-round findings. Forecast only the windows BurnRate identifies, anchor backoff at the first denial while tracking the latest separately, keep the watcher on for availability records that confirm quota exhaustion, and require the stopped-watcher receipt in QC. The code still requires independent review on PR #744.
-
-## Follow-up review
-By gemini, 2026-12-27 03:10 +0700. Fix each one, or write here why it is wrong.
-- [tools/limitwatch/pinger.py:296-304](file:///E:/final_proj/MICE/mice_system/.staging/quota-early-reset/tools/limitwatch/pinger.py#L296-L304) + [tools/limitwatch/watcher.py:201-207](file:///E:/final_proj/MICE/mice_system/.staging/quota-early-reset/tools/limitwatch/watcher.py#L201-L207): `_unclear()` marks an agent `"unavailable"` with `last_ping = now` from any low `status == "ok"` quota without checking freshness or `quota.live`, so when a `handoff.py send` recovery runs >= `unavailable_recheck` (15m) after a limit mark and the watcher's first `_tick()` hits a Codex outage (RPC falls back to the pre-recovery `0%` rollout and the fallback ping times out/fails unclearly), `pinger.tick()` runs before `auto_dispatch()`/`adopt()`, stamps `last_ping = now` from the stale non-live rollout, advances `_blocked_at()`/`limit_snapshot()`, causes `adopt_recovery()` to reject the valid receipt, leaves `quotas["codex"]` at `0%`, and kills the newly launched worker — in `_unclear()` compute `age` against `max_age_minutes` before the `low` branch and require a fresh reading (`age is not None and 0 <= age <= limit`) plus `quota.live and quota.observed_at == now` when `self.has_limit(agent_id, now)` is already true (otherwise fall through to `"unknown"` so `state["limited"]` and `_blocked_at()` stay intact), and add a regression in [qc/checks/check_auto_dispatch.py](file:///E:/final_proj/MICE/mice_system/.staging/quota-early-reset/qc/checks/check_auto_dispatch.py) or [qc/checks/check_ai_watch_lease.py](file:///E:/final_proj/MICE/mice_system/.staging/quota-early-reset/qc/checks/check_ai_watch_lease.py) running `pinger.tick()` (with an unclear/timed-out ping >= 15m after the mark during a Codex RPC outage) before `auto_dispatch()` adopts the `send` receipt.
-VERDICT: CHANGES
-Resolution (Codex, 2026-12-29): integrated origin/main at 7ed78127. Its heavy-slot fixture and both branches' quota assertions are retained. Extended the receipt fixture to run the timed-out pinger first. Before the fix, auto_dispatch reported 60 passed and 5 failed in 67.3s, including one attempted stop of the new worker. After the fix the focused auto_dispatch check passed 65 assertions in 0.8s. Changed QC and independent review follow.
+- Full reviews and follow-up receipt fixes recorded at 4785568f lines 109-131.
 
 ## Tried
 - Tried 2026-12-29 16:32:06 codex:ai-watch (hard): Run changed QC with the managed worker temporary directory - failed: Fake launch timed out and token-budget checks lost progress: Python resolved TMPDIR to the excluded .local/ai-scratch directory
 - Tried 2026-12-29 20:11 claude (architect): intentional sabotage of the review fix. QC recorded the expected red auto_dispatch run; it is not a failed approach.
+- Stronger 2026-12-31 18:49:13 codex (architect): codex works on it now, model gpt-6.3-astra, effort high
 
 ## Review findings
 By gemini, 2026-12-29 18:01 +0700. Fix each one, or write here why it is wrong.

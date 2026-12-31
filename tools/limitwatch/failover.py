@@ -99,7 +99,7 @@ class FailoverPolicy:
                 "status": "unavailable",
                 "unavailable_until": _iso(until),
                 "last_ping": _iso(now),
-                "reason": (output or "usage limit").strip()[:160],
+                "reason": "usage limit",
             }
             nxt = self._pick_next(agent_id, tier, now, is_available_fn)
             return {"action": "failover" if nxt else "queue", "kind": "limit",
