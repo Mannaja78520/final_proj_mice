@@ -7,11 +7,24 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
 
 **Fixed**
 
+- The Voice page no longer waits about ten seconds for a face app that is switched off — `voice`
+  - *Problem:* every question about the camera waited for Windows to refuse several requests to apps that were not running.
+  - *Method:* first test whether anything listens at the local address (0.3 s) before asking it.
+  - *Numbers:* camera question 9.75 s -> 1.3 s with the face app and watcher off, on the owner's PC.
+  - *By:* 2026-12-31 19:50 claude - The Voice page no longer waits about ten seconds for a face app that is switched off
+- Guest mode no longer sends app buttons silently to the Guest page; one clear on/off switch — `hub`
+  - *Problem:* with Guest mode on and nobody signed in, an app button on the Hub jumped to the Guest page without saying why.
+  - *Method:* the button now opens sign-in, then the chosen app; Guest mode has its own on/off box at the top of every Hub tab.
+  - *Numbers:* layout shift (slow network, 390 px, Guest on) 0.073 before reserving the box height, 0.031 after.
+  - *By:* 2026-12-31 19:09 claude - Guest mode no longer sends app buttons silently to the Guest page; one clear on/off switch
 - Keep Gemini quota estimates separate from other AGY models — `ai-watch`
   - *Problem:* Shared AGY logs counted other models toward Gemini usage. Rotating logs could also distort quota estimates.
   - *Method:* Count only Gemini rows, retain evicted totals, and start fresh after a counter drop or an upgrade from mixed data.
   - *Numbers:* The mixed fixture counted 35 Gemini tokens out of 185 total. See docs/experiments/experiment-records.md.
   - *By:* 2026-12-31 19:23 codex - Keep Gemini quota estimates separate from other AGY models
+- Google face sign-up: keeps a guest's later refusal, sends no plain nicknames to Google, and says when sign-up is closed — `faces`
+  - *Problem:* two reviews found that a late retry could undo a guest's refusal, a failed Wi-Fi sign-up could look received, and plain nicknames were copied to Google.
+  - *By:* 2026-12-31 19:44 claude - fixed the findings of the Claude and Gemini reviews
 
 ## 2026-12-29
 
@@ -28,8 +41,19 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Problem:* Quiet one-shot tests could stop early, and retries could inherit stale logs or leave a stopped worker's lease in place.
   - *Method:* Respect test grace and read-loop limits, isolate retry logs, preserve verified legacy task updates, and recognize queued sends. Redact contact addresses and key headers in resume briefs.
   - *By:* 2026-12-29 23:30 codex - AI Watch keeps worker state consistent across retries
+- Keep FaceReg consent and upload recovery reliable (#758) — `faces`
+  - *Problem:* Guests could lose their upload status and see a successful Wi-Fi check-in before their publication choice was saved.
+  - *Method:* Keep the receipt after a lost reply, retry the Wi-Fi publication choice, and show event terms alongside the biometric disclosure. Publish complete nickname lists and open the backup Sheet by its configured ID.
+  - *By:* 2026-12-29 18:15 codex - Keep FaceReg consent and upload recovery reliable
 
 ## 2026-12-28
+
+**New**
+
+- Primary four-language Google FaceReg enrollment with offline queue and local fallback — `faces`
+  - *Problem:* Local MICE QR face check-in required guests to join the venue Wi-Fi and could not accept registrations while the MICE PC was offline.
+  - *Method:* Added a separate Google Apps Script public intake and private Sheet/Drive lease queue (`apps/faces/enroll_google_script.gs`, `apps/faces/enroll_jpeg_decoder.gs`), outbound loopback sync worker (`apps/faces/enroll_cloud.py` in both Hub and standalone watcher modes), deterministic `QR-G-<receipt>` participant ID and PDPA-verified FaceReg recovery (`apps/faces/enroll.py`), shared four-language (`th`/`en`/`zh`/`ja`) Google and local check-in UI (`apps/faces/enroll.html`), primary Google QR with collapsible `Local Wi-Fi fallback` (`main_python/hub_api_faces.py`, `apps/faces/index.html`, `apps/faces/lang/*.json`), four-language Help and deployment docs, and Node V8 fault-injection QC (`qc/checks/check_face_enroll.py`). Web skills: webapp-design, impeccable, agent-browser, break-ui, fix-layout-shift Web proof: /app/faces/enroll.html, /app/faces/ (tab 'Sign up a face' + Local Wi-Fi fallback), and /help.html#faces, 390 and 1280 px, console errors 0, clicked TH/EN/中文/日本語 tabs, submit validation, 40-char worst-case alias, tab #5, and Local Wi-Fi fallback; overflow false, CLS <= 0.056. Web proof (2026-12-28 review repair): 390 and 1280 px, verified ready and unreadable photo states across all four languages and the localized Hub QR and host PC fallback directions. Twelve screenshots, zero console errors, no horizontal overflow. Chinese Help at 390 px retained baseline CLS 0.192. Web proof (2026-12-28 retry): Edge 390 and 1280 px, reloaded an interrupted upload, checked its status, and replaced the photo against the original receipt with MICE offline. The retry message appeared in all four languages. Twelve captures of enrollment, Hub and Help showed zero console errors and no overflow. Chinese Help at 390 px retained baseline CLS 0.192.
+  - *By:* 2026-12-28 01:33 codex - initial Google queue, sync worker, FaceReg participant recovery, and enroll UI draft → 2026-12-28 04:08 gemini - hardened queue auth and missing-blob recovery, wired Hub/standalone primary QR and local fallback, updated 4-language Help, added Node V8 fault-injection QC, and completed web look → 2026-12-28 04:56 codex - preserved queued registrations through interrupted connections and nickname collisions, added pause-and-drain rollback, retried staged photo cleanup, and verified four-language Help at 390 and 1280 px with no Help console errors or horizontal overflow. Three 390 px Chinese Help comparisons matched baseline CLS 0.192. → 2026-12-28 09:21 codex - enforced owner-only Drive access and structural JPEG validation, made staging recoverable with a durable receipt and preallocated file ID, and corrected the multilingual photo hints and Wi-Fi fallback directions. → 2026-12-28 10:03 codex - removed Drive calls from idle polling, made the guest receipt recoverable while MICE is offline, reconciled FaceReg consent after a missing upload, and decoded bounded JPEGs before staging. → 2026-12-28 10:35 gemini - recorded bounded JPEG decoder plan coverage, drained small unread POST bodies before early 403 replies in `apps/faces/service.py` to prevent Winsock TCP RST (`WinError 10053`), and removed accidental local coordination log edits from the PR diff. → 2026-12-28 12:35 gemini - removed solo/group party mode, added optional real name (`last_name` + Sheet), added sheet-driven Admin config (`FaceEnrollConfig`) for field visibility/requiredness, custom footer note, and safe PDF rules link, separated event/research consent from PDPA publication choice (consented/declined), and upgraded random aliases to cool unique EN/local-language names with Google-side duplicate checks (`FaceEnrollTaken`). → 2026-12-31 19:02 claude - Numeric aliases stay text in the Sheet; a Wi-Fi signup FaceReg never created is dropped after an hour
 
 **Fixed**
 
@@ -37,6 +61,10 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Problem:* Stalled workers could lose local edits and their successors could repeat the same investigation.
   - *Method:* Save owned edits and carry verified findings into a fresh attempt. Show safe activity counts for Claude, Codex and Gemini.
   - *By:* 2026-12-28 17:56 codex - AI Watch saves progress when a worker stalls
+- Respect photo publication choices in FaceReg enrollment (#758) — `faces`
+  - *Problem:* FaceReg received photo publication approval even when a guest declined on the Google or local Wi-Fi form.
+  - *Method:* Record the publication choice separately from permission to enroll and preserve later FaceReg decisions during queue retries.
+  - *By:* 2026-12-28 19:22 codex - Respect photo publication choices in FaceReg enrollment
 - Show real error message when updating an app fails — `hub`
   - *Problem:* Updating an app without an `afterUpdate` rule (such as Photobooth or Photobooth APOE) returned `{"ok": false}` without an `error` field on failure, causing the Hub UI to show `the hub said no (200)`.
   - *Method:* Return a plain-language `error` (via `AppUpdate.why` for `git pull` or the last output line for custom update commands) plus raw `detail` in `Extensions.update()`.

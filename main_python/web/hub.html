@@ -194,6 +194,13 @@ body:not(.adv) .mod.tool-tile.tech{display:none}
 .guest-open{display:inline-flex;align-items:center;gap:var(--sp-2);min-height:44px;padding:0 var(--sp-4);border-radius:var(--r-md);
             background:var(--acc);color:var(--on-acc);font-weight:600;text-decoration:none}
 .guest-open img{border-radius:var(--r-sm)}
+/* The Guest switch. Its words may wrap; its height is held so whoami does not move the page. */
+.card.guest-mode{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:var(--sp-3);margin-bottom:var(--sp-3)}
+.guest-mode-words{flex:1 1 16em;min-width:0;min-height:44px}
+.guest-mode button{min-height:44px}
+.card.guest-mode.on{border-color:var(--warn)}
+/* phone: the words take their own line and keep two lines, so the box does not grow when they arrive */
+@media (max-width:520px){.guest-mode-words{flex-basis:100%}#guestModeWhat{min-height:3em}}
 .tool-tile .nm,.tool-tile .ip{white-space:normal;overflow:visible;overflow-wrap:anywhere}
 .tool-tile .ip{line-height:1.5;font-size:14px;align-self:start}   /* its own size, not the 13px address style (panel review 2026-11-23) */
 /* Drawn app icon: 56 px, beside the name. Rounded like the tile it was drawn on. */
@@ -344,6 +351,17 @@ body:not(.adv) .mod.tool-tile.tech{display:none}
 </header>
 <div class="banner err" id="stopSaid" hidden role="alert" aria-live="assertive"></div>
 
+<!-- THE GUEST SWITCH, on every tab (user 2026-12-31): it was a tick box inside a
+     folded card on the Tools tab, and somebody who did not turn it on could not
+     tell why app buttons opened the guest page. login.js paints it. -->
+<div class="card guest-mode" id="guestMode">
+  <div class="guest-mode-words">
+    <b id="guestModeState">โหมด Guest</b>
+    <div class="mini" id="guestModeWhat">กำลังโหลด…</div>
+  </div>
+  <button type="button" id="guestModeBtn" onclick="toggleGuestMode()" disabled>โหมด Guest</button>
+</div>
+
 <!-- Log in before doing. Reading the module list needs nothing, so this is a
      card on the page rather than a wall in front of it: someone checking
      whether a board is alive should never meet a password box. -->
@@ -355,6 +373,11 @@ body:not(.adv) .mod.tool-tile.tech{display:none}
   <div class="banner info" id="loginFirstRun" role="status" hidden>
     🔑 First time? Log in with the user admin and the password admin123.
     The hub then asks you to choose your own password. This hint is only shown on this PC.
+  </div>
+  <div class="banner warn" id="loginNext" role="status" hidden>
+    <span>โหมด Guest เปิดอยู่ หน้านี้จึงต้องเข้าสู่ระบบก่อน เข้าสู่ระบบแล้วจะเปิดให้ทันที</span>
+    <span class="mono" id="loginNextPage"></span>
+    <a href="/guest/">ไปหน้า Guest</a>
   </div>
   <div class="banner err" id="loginErr" role="alert" hidden></div>
   <div class="banner warn" id="loginLock" role="alert" hidden></div>
@@ -1108,10 +1131,6 @@ body:not(.adv) .mod.tool-tile.tech{display:none}
       <button id="apps-check" type="button">เช็กอัปเดต</button>
       <button id="apps-toggle" type="button" aria-expanded="false" aria-controls="apps-addbox">เพิ่มแอป…</button>
     </div>
-    <label class="mini" style="display:flex;gap:8px;align-items:center;margin-top:var(--sp-2);cursor:pointer">
-      <input id="show-mode" type="checkbox">
-      <span><b>โหมดโชว์ลูกค้า</b> — คนทั่วไปเห็นเฉพาะหน้าเลือกเล่น แอดมินเข้าทางที่อยู่ /admin</span>
-    </label>
     <label class="row" style="margin-top:var(--sp-2)">
       ธีมหน้า Guest (TV)
       <select id="guest-theme" disabled>
@@ -2277,8 +2296,6 @@ class MICEAppsManager {
     document.getElementById('apps-toggle').onclick = () => this.toggleAdd();
     const guestAll = document.getElementById('guest-all');
     if (guestAll) guestAll.onclick = () => this.saveGuest(((this.lastList || {}).apps || []).filter(x => x.shown && !x.tech).map(x => x.id), 'แสดงทุกแอปที่เปิดอยู่บนหน้ากิจกรรม แล้ว');
-    const show = document.getElementById('show-mode');
-    if (show) show.onchange = () => this.setShowMode(show.checked);
     const guestTheme = document.getElementById('guest-theme');
     if (guestTheme) guestTheme.onchange = async () => {
       const theme = guestTheme.value;
@@ -2357,11 +2374,6 @@ class MICEAppsManager {
       : 'ทุกแอปเป็นรุ่นล่าสุดแล้ว');
     await this.load();
   }
-  async setShowMode(on) {
-    const ans = await this.ask('/api/extensions/show', {on},
-      on ? 'เปิดโหมดโชว์ลูกค้าแล้ว แอดมินเข้าทาง /admin' : 'ปิดโหมดโชว์ลูกค้าแล้ว');
-    if (!ans.ok) document.getElementById('show-mode').checked = !on;
-  }
   saveGuest(ids, msg) {
     return this.ask('/api/extensions/guest', {ids}, msg || 'อัปเดตหน้ากิจกรรม แล้ว');
   }
@@ -2380,8 +2392,7 @@ class MICEAppsManager {
       guestTheme.value = d.guestTheme || 'night';
       guestTheme.disabled = false;
     }
-    const show = document.getElementById('show-mode');
-    if (show) show.checked = !!d.showMode;
+    paintGuestMode(d.showMode);
     const found = document.getElementById('apps-found');
     found.replaceChildren(...(d.found || []).map(f =>
       this.row(f.name, 'พร้อมเพิ่ม', f.folder, [this.button('เพิ่ม', () => this.add(f.folder), 'primary')])));
@@ -3359,12 +3370,50 @@ function setAuthed(v){
   if (window.MICEGate) MICEGate.apply(authed);
 }
 
+// ---- the Guest switch, and the page a refused visitor asked for --------
+var guestOn = false;
+
+function paintGuestMode(on){
+  guestOn = !!on;
+  $('guestMode').classList.toggle('on', guestOn);
+  $('guestModeState').textContent = guestOn ? 'โหมด Guest: เปิดอยู่' : 'โหมด Guest: ปิดอยู่';
+  $('guestModeWhat').textContent = guestOn
+    ? 'คนที่ไม่ได้เข้าสู่ระบบเปิดได้เฉพาะหน้า Guest และแอปที่เลือกให้ Guest'
+    : 'ปุ่มแอปเปิดแอปได้ตามปกติ หน้า Guest เข้าได้จากปุ่ม ลิงก์ หรือ QR code';
+  $('guestModeBtn').textContent = guestOn ? 'ปิดโหมด Guest' : 'เปิดโหมด Guest';
+  $('guestModeBtn').disabled = false;
+}
+
+async function toggleGuestMode(){
+  $('guestModeBtn').disabled = true;
+  const a = await MICE.Api.post('/api/extensions/show', {on: !guestOn});
+  if (a.ok) return paintGuestMode(!guestOn);
+  paintGuestMode(guestOn);
+  // 401: the wrapper below has already brought up the sign-in card
+  if (!a.needLogin) $('guestModeWhat').textContent = a.says;
+}
+
+// /admin?next=/app/faces/ - show_mode.py sends a refused visitor here. Only a
+// page of this hub: the whole address is returned, so "//other.host" cannot leave.
+function nextPage(){
+  const want = new URLSearchParams(location.search).get('next') || '';
+  if (want[0] !== '/') return '';
+  let u;
+  try { u = new URL(want, location.origin); } catch (e) { return ''; }   // ?next=//[
+  return u.origin === location.origin && u.pathname !== '/admin' ? u.href : '';
+}
+
 // Calls to the hub go through MICE.Api (shared/web/MICE-ui.js): it never
 // throws, so there is no empty catch, and its `says` is already in words.
 async function refreshAuth(){
   const a = await MICE.Api.get('/api/whoami');
   if (!a.ok) return;          // unreachable: the module list says so already
   setAuthed(a.data.authed);
+  paintGuestMode(a.data.showMode);
+  const next = nextPage();
+  if (next && (a.data.authed || !a.data.showMode)) return location.replace(next);
+  $('loginNext').hidden = !next;
+  if (next) $('loginNextPage').textContent = new URL(next).pathname;
   // The hub says so only to a browser on the hub PC itself, and only while a
   // shipped login still works: a stranger on the WiFi is never told it exists.
   const first = !!(a.data.shippedHint && !a.data.authed), fr = $('loginFirstRun');
@@ -3403,7 +3452,13 @@ async function doLogin(ev){
   $('loginBtn').disabled = false;
   if (a.ok){
     $('loginPass').value = '';
-    setAuthed(true);
+    setAuthed(true);                  // remembered before any page change
+    const next = nextPage();
+    if (next){
+      // the shipped password asks for your own first; the page opens after that box
+      if (!(window.MICEPassword && await MICEPassword.check())) return location.assign(next);
+      openAfterPasswordBox(next);
+    }
     // lets MICE-password.js offer "choose your own password" on the shipped one
     document.dispatchEvent(new CustomEvent('mice-login', {detail: {user: who}}));
     scan(true);                       // the page can do more now — show it
@@ -3415,6 +3470,14 @@ async function doLogin(ev){
     // A refusal carries the hub's own reason; no answer at all says so.
     $('loginErr').textContent = '⚠ ' + (a.status ? (a.data.error || 'that did not work') : a.says);
   }
+}
+
+function openAfterPasswordBox(next){
+  const box = () => document.querySelector('[data-mice-password]');
+  new MutationObserver((_, seen) => {
+    // one box closes and the next opens a moment later: wait before leaving
+    if (!box()) setTimeout(() => { if (!box()){ seen.disconnect(); location.assign(next); } }, 800);
+  }).observe(document.body, {childList: true});
 }
 
 async function doLogout(){
