@@ -222,6 +222,7 @@ input[aria-invalid="true"]{border-color:var(--en-err);outline-color:var(--en-err
       needEventConsent: 'กรุณาติ๊กช่องยินยอมเข้าร่วมกิจกรรม',
       eventConsent: 'กรุณาตรวจสอบข้อกำหนดการเข้าร่วมกิจกรรมแล้วส่งอีกครั้ง',
       publicationPending: 'ระบบกำลังตรวจสอบการบันทึกตัวเลือกการเผยแพร่ กรุณาติดต่อเจ้าหน้าที่ก่อนลงทะเบียนซ้ำ',
+      notSaved: 'การลงทะเบียนยังไม่ถึงระบบใบหน้า กรุณากดส่งอีกครั้ง',
       needPubConsent: 'กรุณาเลือกว่ายินยอมหรือไม่ยินยอมให้เผยแพร่ภาพ (PDPA)',
       done: 'ลงทะเบียนสำเร็จ! ชื่อของคุณคือ: ',
       doneSub: ' — กลับไปที่ตู้ Photobooth หรือเกมเพื่อเริ่มเล่นได้เลย',
@@ -261,6 +262,7 @@ input[aria-invalid="true"]{border-color:var(--en-err);outline-color:var(--en-err
       needEventConsent: 'Please check the event consent box.',
       eventConsent: 'Please review the event consent terms and submit again.',
       publicationPending: 'Your photo-sharing choice is still being checked. Please ask event staff before registering again.',
+      notSaved: 'Your registration did not reach the face server. Please send it again.',
       needPubConsent: 'Please choose Consent or Do not share for PDPA publication.',
       done: 'Registered! Your alias is: ',
       doneSub: ' — You can now use the Photobooth or game.',
@@ -300,6 +302,7 @@ input[aria-invalid="true"]{border-color:var(--en-err);outline-color:var(--en-err
       needEventConsent: '请勾选活动同意条款。',
       eventConsent: '请查看活动同意条款并重新提交。',
       publicationPending: '系统正在确认您的照片公开选项。重新登记前，请联系工作人员。',
+      notSaved: '登记信息未送达人脸系统，请重新提交。',
       needPubConsent: '请选择是否同意公开活动照片（PDPA）。',
       done: '注册成功！您的昵称：',
       doneSub: ' — 现在可以开始体验拍照亭或游戏。',
@@ -339,6 +342,7 @@ input[aria-invalid="true"]{border-color:var(--en-err);outline-color:var(--en-err
       needEventConsent: 'イベント参加の同意欄にチェックを入れてください。',
       eventConsent: 'イベント参加の同意事項を確認して、もう一度送信してください。',
       publicationPending: '写真公開の選択を確認しています。再登録する前にスタッフにお尋ねください。',
+      notSaved: '登録が顔認証サーバーに届きませんでした。もう一度送信してください。',
       needPubConsent: '公開への同意または不同意を選択してください（PDPA）。',
       done: '登録完了！ニックネーム: ',
       doneSub: ' — フォトブースやゲームを始められます。',
@@ -880,6 +884,8 @@ input[aria-invalid="true"]{border-color:var(--en-err);outline-color:var(--en-err
       } else if (res.data && res.data.publication_pending){
         publicationPending = true;
         showResult('warn', t('publicationPending'));
+      } else if (res.data && res.data.retry){
+        showResult('err', t('notSaved'));
       } else if (res.data && res.data.event_consent_required){
         showResult('err', t('eventConsent'));
         loadFormConfig();

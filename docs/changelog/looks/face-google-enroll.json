@@ -1,7 +1,7 @@
 {
- "taken": "2026-12-29T18:41:49+07:00",
+ "taken": "2026-12-31T19:59:49+07:00",
  "screens": {
-  "apps/faces/enroll.html": "bdeb7a2efb24f807",
+  "apps/faces/enroll.html": "3a9f14667e04a846",
   "apps/faces/help/en.html": "1ad89683da7225f9",
   "apps/faces/help/ja.html": "1e92abd4ec9f11fd",
   "apps/faces/help/th.html": "932a6b9de196bf2d",
@@ -33,25 +33,29 @@
    "name": "p2-phone",
    "page": "/app/faces/|click:#tabs button:nth-child(5)|click:#jFallback summary",
    "w": 390,
-   "sha": "5611e2639eecfb09",
+   "sha": "b21f3e5ec4447c6f",
    "overflow": false,
    "blank": false,
-   "errors": []
+   "errors": [
+    "console: Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+   ]
   },
   {
    "name": "p2-desk",
    "page": "/app/faces/|click:#tabs button:nth-child(5)|click:#jFallback summary",
    "w": 1280,
-   "sha": "2ae7e4e0becfe96a",
+   "sha": "7ad9ccc2759aa890",
    "overflow": false,
    "blank": false,
-   "errors": []
+   "errors": [
+    "console: Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+   ]
   },
   {
    "name": "p3-phone",
    "page": "/help.html?proof=th#faces|eval:document.querySelectorAll('#faces p').forEach(p=>{if(p.textContent.includes('Drive API v3'))p.scrollIntoView({block:'center'})})",
    "w": 390,
-   "sha": "55758f05350a3e8e",
+   "sha": "09c888a1151fdb8e",
    "overflow": false,
    "blank": false,
    "errors": []
@@ -60,7 +64,7 @@
    "name": "p3-desk",
    "page": "/help.html?proof=th#faces|eval:document.querySelectorAll('#faces p').forEach(p=>{if(p.textContent.includes('Drive API v3'))p.scrollIntoView({block:'center'})})",
    "w": 1280,
-   "sha": "9d4fa692bf253c72",
+   "sha": "bf090f07d3d43742",
    "overflow": false,
    "blank": false,
    "errors": []
@@ -69,7 +73,7 @@
    "name": "p4-phone",
    "page": "/help.html?proof=en#faces|eval:document.querySelectorAll('#faces p').forEach(p=>{if(p.textContent.includes('Drive API v3'))p.scrollIntoView({block:'center'})})",
    "w": 390,
-   "sha": "251f3bc65942fa4c",
+   "sha": "09c888a1151fdb8e",
    "overflow": false,
    "blank": false,
    "errors": []
@@ -78,7 +82,7 @@
    "name": "p4-desk",
    "page": "/help.html?proof=en#faces|eval:document.querySelectorAll('#faces p').forEach(p=>{if(p.textContent.includes('Drive API v3'))p.scrollIntoView({block:'center'})})",
    "w": 1280,
-   "sha": "cdc7997a7ee428c2",
+   "sha": "bf090f07d3d43742",
    "overflow": false,
    "blank": false,
    "errors": []
@@ -87,7 +91,7 @@
    "name": "p5-phone",
    "page": "/help.html?proof=zh#faces|eval:document.querySelectorAll('#faces p').forEach(p=>{if(p.textContent.includes('Drive API v3'))p.scrollIntoView({block:'center'})})",
    "w": 390,
-   "sha": "d9568970933c349d",
+   "sha": "09c888a1151fdb8e",
    "overflow": false,
    "blank": false,
    "errors": []
@@ -96,7 +100,7 @@
    "name": "p5-desk",
    "page": "/help.html?proof=zh#faces|eval:document.querySelectorAll('#faces p').forEach(p=>{if(p.textContent.includes('Drive API v3'))p.scrollIntoView({block:'center'})})",
    "w": 1280,
-   "sha": "46705e902ff4e3b7",
+   "sha": "bf090f07d3d43742",
    "overflow": false,
    "blank": false,
    "errors": []
@@ -105,7 +109,7 @@
    "name": "p6-phone",
    "page": "/help.html?proof=ja#faces|eval:document.querySelectorAll('#faces p').forEach(p=>{if(p.textContent.includes('Drive API v3'))p.scrollIntoView({block:'center'})})",
    "w": 390,
-   "sha": "c69d0f08ce75b999",
+   "sha": "09c888a1151fdb8e",
    "overflow": false,
    "blank": false,
    "errors": []
@@ -114,13 +118,20 @@
    "name": "p6-desk",
    "page": "/help.html?proof=ja#faces|eval:document.querySelectorAll('#faces p').forEach(p=>{if(p.textContent.includes('Drive API v3'))p.scrollIntoView({block:'center'})})",
    "w": 1280,
-   "sha": "d66d09ef59ae2917",
+   "sha": "bf090f07d3d43742",
    "overflow": false,
    "blank": false,
    "errors": []
   }
  ],
- "machine": [],
+ "machine": [
+  "apps/faces/help/en.html: no picture shows its new lines (old copy, or a page that does not use it)",
+  "apps/faces/help/ja.html: no picture shows its new lines (old copy, or a page that does not use it)",
+  "apps/faces/help/th.html: no picture shows its new lines (old copy, or a page that does not use it)",
+  "apps/faces/help/zh.html: no picture shows its new lines (old copy, or a page that does not use it)",
+  "p2-phone: console: Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
+  "p2-desk: console: Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+ ],
  "answers": {
   "p3-desk.png: under the search box a plain grey line says some app guides could not be loaded and to reload the page (also in p3-phone.png); the help looks broken, and the line does not say which guide is missing": "Pre-existing outside this change: serve_hub.py demo environment lists uninstalled partner guides in main_python/web/help/; leaves Help loader banner wording for its own task.",
   "p3-desk.png: the help picture of Reconize shows only 3 menu buttons, but the real page in p2-desk.png has 5; the \"ลงทะเบียนใบหน้า\" (sign up a face) button is missing from it": "Pre-existing outside this change: faces-open gallery WebP was captured when Faces had 3 tabs; recapturing all 8 light/dark 4-language Help WebPs belongs to its own help_shots task.",
@@ -154,13 +165,6 @@
   "p1-phone.png: Under the nickname field, one random-name button says “EN,” but the other gives no language. The same labels appear in p1-desk.png.": "Intentional per user decision: first button generates a unique random alias immediately, second button toggles random-name language style (EN default vs current UI language).",
   "p6-phone.png: The Help page starts with `code/apps/faces · /app/faces/` above the title. The same technical paths appear in all four Help languages.": "Pre-existing Help fragment header path metadata in apps/faces/help/*.html; rendered inside help.html with technical details hidden by default."
  },
- "look": {
-  "by": "gemini",
-  "author": "codex",
-  "verdict": "GOOD",
-  "notes": [],
-  "shots": "dfd3e719b7fd2d1b",
-  "at": "2026-12-29T18:43:42+07:00"
- },
+ "look": null,
  "rounds": 13
 }

@@ -150,7 +150,10 @@ function takenAliases_(store, queueRows, skipReceipt) {
     var vals = takenTab.getRange(1, 1, takenTab.getLastRow(), 1).getValues();
     for (var j = 0; j < vals.length; j++) {
       var hashed = String(vals[j][0] || '');
-      if (/^[a-f0-9]{64}$/.test(hashed)) taken['#' + hashed] = true;
+      if (/^[a-f0-9]{64}$/.test(hashed)) {
+        taken['#' + hashed] = true;
+        if (!taken['#secret']) taken['#secret'] = PropertiesService.getScriptProperties().getProperty('SYNC_SECRET') || '';
+      }
     }
   }
   return taken;
@@ -160,8 +163,8 @@ function takenAliases_(store, queueRows, skipReceipt) {
 function isTaken_(taken, name) {
   var lower = name.toLowerCase();
   if (taken[lower]) return true;
-  var secret = PropertiesService.getScriptProperties().getProperty('SYNC_SECRET') || '';
-  var mac = Utilities.computeHmacSha256Signature(lower, secret, Utilities.Charset.UTF_8);
+  if (!taken['#secret']) return false;
+  var mac = Utilities.computeHmacSha256Signature(lower, taken['#secret'], Utilities.Charset.UTF_8);
   return !!taken['#' + mac.map(function (b) { return ((b & 255) + 256).toString(16).slice(1); }).join('')];
 }
 
@@ -327,8 +330,8 @@ function requirePrivateStore_(store) {
 
 function signupLocked_(work, queueOnly) {
   var lock = LockService.getScriptLock();
-  // Nothing has been read or written yet, so the guest may simply send again.
-  if (!lock.tryLock(8000)) return { status: 'busy', input: true };
+  // Only the caller knows whether a busy lock is safe to retry from the form.
+  if (!lock.tryLock(8000)) return { status: 'busy', locked: true };
   try {
     var store = signupStore_();
     var rows = store.sheet ? store.sheet.getDataRange().getValues().slice(1) : [];
@@ -574,6 +577,8 @@ function submitSignup(payload) {
       SpreadsheetApp.flush();
       return { status: 'upload', id: id, folderId: store.folderId, digest: request.photoDigest };
     });
+    // Nothing was read or written, so the guest may simply send again.
+    if (result.locked) return { status: 'busy', input: true };
     if (result.status !== 'upload') return result;
     // Upload without the script lock, so one slow phone does not hold up every other guest.
     var name = payload.receipt + '.jpg';

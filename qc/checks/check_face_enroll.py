@@ -1019,6 +1019,9 @@ def _google_queue_and_recovery(t, recon_base):
             t.eq(submit(abandoned), {"status": "busy"}, "uncommitted upload leaves a timed reservation")
             t.eq(worker.step(), "empty", "watcher respects the staging deadline")
             t.eq(status(abandoned), {"status": "pendingCheck"}, "the guest can still retry the original receipt")
+            control(lockBusy=True)
+            t.ok(not status(abandoned).get("input"), "a busy status poll never tells the guest to send again")
+            control(lockBusy=False)
             control(advanceMs=601000)
             t.ok(status(abandoned) == {"status": "retryUpload"} and not row(abandoned).get("fileId"),
                  "public status unlocks the same receipt after the absent upload expires with MICE offline")
@@ -1241,6 +1244,21 @@ def run(t):
         refused, code = enr.enroll({**params, "alias": "WifiOutage"})
         t.ok(code == 503 and not refused.get("publication_pending"),
              "a create that saved nobody asks the guest to send again", (code, refused))
+
+        real_urlopen = urllib.request.urlopen
+
+        def lose_create(req, *args, _error=None, **kwargs):
+            if getattr(req, "method", "") == "POST" or getattr(req, "data", None):
+                raise _error
+            return real_urlopen(req, *args, **kwargs)
+
+        for alias, error, want in (("WifiSlow", TimeoutError("timed out"), 202),
+                                   ("WifiDown", urllib.error.URLError(ConnectionRefusedError()), 503)):
+            with patch("apps.faces.enroll.urllib.request.urlopen",
+                       lambda req, *a, _e=error, **k: lose_create(req, *a, _error=_e, **k)):
+                answer, code = enr.enroll({**params, "alias": alias})
+            t.ok(code == want and bool(answer.get("retry")) == (want == 503),
+                 "%s: only a create that never arrived asks to send again" % alias, (code, answer))
 
         later = FaceEnroller(base, lambda: "tok-1", journal=PublicationJournal(Path(journal_dir.name) / "later.sqlite3"))
         for latest, choice, writes in (("declined", "consented", 0), ("consented", "consented", 0),
