@@ -55,5 +55,5 @@ def run(t):
     t.ok("app-camera" in json.dumps(got), "Gemini gets the brief at the first call of a turn", got)
     t.eq(gemini_guard.answer("PreInvocation", dict(ask, invocationNum=1), str(F.CODE)), {}, "and not at every call")
     t.ok("PreInvocation" in gemini_guard.entry("x.py", str(F.CODE)), "the Gemini installer registers it")
-    t.ok("task_route.py" in json.dumps(gemini_guard.book_entry("x", str(F.CODE), True, "python")["UserPromptSubmit"]),
+    t.ok("task_route.py" in json.dumps(gemini_guard.book_entry(F.CODE, str(F.CODE), True, "python")["UserPromptSubmit"]),
          "the Claude and Codex installer registers it")

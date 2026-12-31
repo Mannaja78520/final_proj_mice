@@ -12,6 +12,10 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Method:* config/task_types.json maps words (Thai and English) to subsystem headers, skills, steps and reminders; tools/task_route.py hands that to Claude and Codex (UserPromptSubmit), Gemini (PreInvocation) and AI Watch workers. It only advises.
   - *Numbers:* SKILL.md text of the five web skills QC demands is about 46.5 kB (roughly 11.6k tokens, estimated as bytes/4); a brief is under 1 kB per request.
   - *By:* 2027-01-01 00:38 claude - A request gets its task type: files, skills, steps and reminders
+- Decision records started: how MICE links to friends' programs — `docs`
+  - *Problem:* why MICE links to friends' programs this way was spread over code comments.
+  - *Method:* added docs/decisions/ with a first one-page record.
+  - *By:* 2027-01-01 00:47 claude - Decision records started: how MICE links to friends' programs
 
 **Improved**
 
@@ -20,6 +24,13 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Method:* decode and resize with OpenCV on one thread when the PC has it; Pillow otherwise.
   - *Numbers:* 1080p source 24-26 ms to 10-12 ms CPU a frame; see docs/experiments/experiment-records.md.
   - *By:* 2027-01-01 00:24 claude - Virtual camera needs about half the CPU per frame when OpenCV is on the PC
+
+**Fixed**
+
+- The web skill check no longer borrows skills from other chats — `tools`
+  - *Problem:* any chat that mentioned a branch name lent it its skills, so a skill claim passed unopened.
+  - *Method:* only a chat that edited, committed or ran in the branch counts; a new look also needs frontend-design.
+  - *By:* 2027-01-01 00:32 claude - The web skill check no longer borrows skills from other chats
 
 ## 2026-12-31
 
