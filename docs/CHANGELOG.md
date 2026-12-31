@@ -7,6 +7,11 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
 
 **Fixed**
 
+- The Voice page no longer waits about ten seconds for a face app that is switched off — `voice`
+  - *Problem:* every question about the camera waited for Windows to refuse several requests to apps that were not running.
+  - *Method:* first test whether anything listens at the local address (0.3 s) before asking it.
+  - *Numbers:* camera question 9.75 s -> 1.3 s with the face app and watcher off, on the owner's PC.
+  - *By:* 2026-12-31 19:50 claude - The Voice page no longer waits about ten seconds for a face app that is switched off
 - Guest mode no longer sends app buttons silently to the Guest page; one clear on/off switch — `hub`
   - *Problem:* with Guest mode on and nobody signed in, an app button on the Hub jumped to the Guest page without saying why.
   - *Method:* the button now opens sign-in, then the chosen app; Guest mode has its own on/off box at the top of every Hub tab.
