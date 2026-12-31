@@ -2,20 +2,23 @@
 
 <!-- header lines are written by the program (new / claim / renew / sync); add no other line or field here -->
 Owner: codex
+ETA: unknown
+Left: Verify live Gemini deployment before AGY history, native Claude guards, replay, QC and draft review
+ETA-why: PR 767 merged, AI Watch still runs a6498ed5. Other sessions own three conflicting paths in main.
 Queue-reason: escalate
 Priority: urgent
 Queue: auto
 Tier: hard
 Kind: project
 Conversation: auto-20261231235232
-Lease-until: 2027-01-01 00:37 +0700
+Lease-until: 2027-01-01 00:40 +0700
 Status: doing
 Waiting-for:
-Updated: 2026-12-31 23:52 +0700
+Updated: 2026-12-31 23:56 +0700
 After: gemini-quota-calibration
 Branch: claude/agy-quota-observations
-Last commit: 4b833f53
-Plan: agy-quota-observations
+Last commit: d1962d87
+Plan: A53-5
 
 ## Goal
 Keep durable local quota observations for the Claude and GPT models pool served by AGY and correct the demonstrated native Claude counter discontinuity. Also preserve native Claude reset timestamps from current CLI output. These changes share the calibration contract: pair observations only inside a known pool and reset window with a continuous counter.
@@ -24,6 +27,7 @@ Keep durable local quota observations for the Claude and GPT models pool served 
 - User chat, 2026-12-31: verify Claude, Codex and Gemini while the live observation opportunity exists. The calibration incident remains top priority. Start this follow-up only after verified delivery of gemini-quota-calibration.
 - Use existing authorized quota reads. Record provider and pool, source observation timestamp, window, reset and remaining quota. Preserve history, avoid stale duplicates, keep telemetry local, and do not fabricate tokens or reuse Gemini calibration for Claude through AGY.
 - Codex is a verification control. Do not change its production forecast absent a proven defect. For native Claude bring over only the proven discontinuity guard from the merged calibration if still missing. Keep sampling a separate concern from introducing a new scheduler estimate.
+- User dispatch 2026-12-31: hard tier. Keep implementation PR a draft with auto-merge for independent AI Watch review. The live deployment requirement still applies even when the queue accepts Git merge evidence.
 
 ## Plan
 1. Check the merged Gemini task and existing quota history format. Verify that AGY already reads both groups from one response, and that Claude AGY observations do not currently reach history.
@@ -40,10 +44,20 @@ Keep durable local quota observations for the Claude and GPT models pool served 
 
 - Native Claude reset parsing is also reproduced against real current output (Dec 31 19:xx +0700): the CLI emits "Current session: 42% used · 1h 3m of 5h · resets Dec 31, 11:30pm (Asia/Bangkok)" and "Current week (all models): 13% used · day 2 of 7 · resets Jan 5, 2027, 8pm (Asia/Bangkok)". The unmodified QuotaReader returned ok with 58%/87% left but both reset_at values None. The existing regex expects a single delimiter immediately followed by resets and no explicit year. Add real-format fixtures, preserve legacy behavior, and compare parsing outcomes. Do not reconstruct historical reset times that were never recorded.
 
+- 23:54-23:58 +0700, Codex auto-20261231235232. Lease CONTINUE, fetched branch d1962d87 matches origin and contains fef0b2f9. All 11 checks on #767 passed. #776 is a record-only PR. Shared main a6498ed5 lacks the marker in tools/limitwatch/calibration.py. AI Watch PID 11404 started 22:53 there, and its 23:53 calibration.json has no gemini_basis. No live delivery evidence.
+- Three paths collide with a pull: modified docs/PLAN.html and docs/plan_state.js, untracked handoff/tasks/gemini-quota-calibration.md. The dependency got a separate Gemini lease at 23:56. No changes to those files in main, no restart. tools/limitwatch/lease_dispatch.py:938 checks Git delivery, which does not verify the running process. Repeated claims cannot clear this gate.
+- Skills used for triage: mice-debugging, mice-contract-check, mice-verification and token-thrift. Generated AI rules match. Literal JS comparison missed the escaped dash. A53-5 matches decoded plan state exactly. Implementation, replay and mutation tests deferred until delivery.
+
+## Doing now
+- Codex auto-20261231235232, claude/agy-quota-observations at d1962d87. Reconcile the runtime prerequisite, record A53-5 and verify the handoff only. No shared main checkout edits or service restart under this lease.
+
 ## File status
 | File | Change | State | Verification | Commit |
 | --- | --- | --- | --- | --- |
-| handoff/tasks/agy-quota-observations.md | Requirements, evidence and delivery blocker | recorded | PR #767 checks and dependency task | uncommitted |
+| handoff/tasks/agy-quota-observations.md | Requirements, evidence and delivery blocker | recorded | PR #767 checks and runtime comparison | this checkpoint |
+| docs/PLAN.html | A53-5 dependency and next step | recorded | A53-5 matches published state | this checkpoint |
+| docs/plan_state.js | Publish A53-5 | recorded | A53-5 matches published state | this checkpoint |
 
 ## Next
-1. Wait for verified Gemini calibration delivery. PR #767 merged as fef0b2f9 with quick and full QC green, but the running AI Watch uses main checkout a6498ed5; its local changes block a safe pull and calibration.json lacks gemini_basis. After the dependency owner deploys and verifies it, check the lease and history producers, then implement observation-only recording.
+1. Wait for the gemini-quota-calibration owner to reconcile the three main paths, update main safely, restart AI Watch and verify a new calibration.json with gemini_basis = gemini-pool-v1. Confirm the running checkout includes #767 and inspect the first Gemini dispatch. A merged PR or a new lease alone is insufficient.
+2. After verification, resume A53-5 on this branch, confirm lease and review the plan before code. Check pool history producers, then run the fixtures, fixed replay, mutation proof and changed QC above. AI Watch handles draft review and readiness.
