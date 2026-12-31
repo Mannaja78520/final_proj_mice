@@ -386,6 +386,7 @@ def _watcher(t, W, tmp):
             f.write(json.dumps(row("demo", usage(tokens), ts=at(minutes).isoformat())) + "\n")
 
     def merge(w, minutes):
+        w.stop_all()  # The watcher follows a merge after the worker exits and closes its logs.
         w.d._cloud_delivery = True
         w.d._merged_when["claude/demo"] = at(minutes)
         w.jobs["demo"].update(awaiting_merge=True)

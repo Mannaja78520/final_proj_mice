@@ -778,7 +778,7 @@ def _send(a, popen_fn, git_fn, quota_reader):
 
     pinger = AgentPinger(registry, None, ROOT, state, now=lambda: now)
     failover = FailoverPolicy(registry, state)
-    qreader = quota_reader if quota_reader is not None else QuotaReader(registry, now=lambda: now)
+    qreader = quota_reader if quota_reader is not None else QuotaReader(registry, now=lambda: now, watch_state=state)
     dispatcher = LeaseDispatcher(registry, pinger, ROOT, state, now=lambda: now,
                                  popen_fn=popen_fn, git_fn=git_fn, quota_reader=qreader, failover=failover)
 
@@ -807,8 +807,10 @@ def _send(a, popen_fn, git_fn, quota_reader):
         candidates = escalate.order(task.text, candidates, tier, registry)
 
     chosen = None
+    recovery = None
     for aid in candidates:
-        q = qreader.read(aid, now) if qreader else None
+        snapshot = pinger.limit_snapshot(aid)
+        q = pinger.read_quota(aid, qreader, now)
         why = live.ai_skip_reason(state, registry, pinger, failover, q, aid, now)
         if not why and not registry.takes(aid, task.f.get("Role"), task.f.get("Written-by")):
             why = "role requires an independent reviewer"
@@ -817,6 +819,8 @@ def _send(a, popen_fn, git_fn, quota_reader):
             why = "quota-weighted parallel capacity reached"
         if not why:
             chosen = aid
+            if snapshot != pinger.limit_snapshot(aid):
+                recovery = [snapshot, state["availability"][aid]]
             break
         print("skipped %s: %s" % (aid, why))
     if not chosen:
@@ -868,13 +872,7 @@ def _send(a, popen_fn, git_fn, quota_reader):
         "fresh_resume", task, task=task.name, task_file="handoff/tasks/%s.md" % task.name,
         board_line=board_line, agent=chosen, head=task.last_commit or "HEAD",
     )
-    try:
-        import handoff_brief as B
-        brief_rel = B.write_brief_file(ROOT, task.name, B.build_task_brief(work, path))
-        prompt = "%s Read brief: %s." % (prompt, brief_rel)
-    except Exception:
-        pass
-    log = str(ROOT / ".local" / "ai_watch" / ("%s-%s.log" % (chosen, task.name)))
+    log = dispatcher.log_path(chosen, task.name)
     argv_out = registry.format_argv(
         chosen, section, cwd=str(work), log=log, prompt=prompt,
         tier=tier, tier_model=registry.tier_model(chosen, tier),
@@ -889,8 +887,10 @@ def _send(a, popen_fn, git_fn, quota_reader):
     if not ok:
         sys.exit("not sent: %s" % why)
     try:
+        prompt, attempt = dispatcher.prepare_launch(task, work, log, chosen, task.branch or here, now)
         proc = dispatcher._launch(
             chosen, task.name, prompt, section=section, cwd=work,
+            attempt_start=attempt["started_at"],
             tier=tier, tier_model=registry.tier_model(chosen, tier),
         )
     except OSError as exc:
@@ -901,10 +901,9 @@ def _send(a, popen_fn, git_fn, quota_reader):
         return
     model, effort = registry.resolve_tier(chosen, tier)
     dispatcher.completion.hand_in({"task": path.stem, "agent": chosen, "tier": tier, "at": now.isoformat(),
-                                   "started_at": datetime.datetime.now().astimezone().isoformat(),
                                    "requested_model": model, "requested_effort": effort,
                                    "pid": getattr(proc, "pid", None), "log": log, "cwd": str(work),
-                                   "branch": task.branch})
+                                   "branch": task.branch or here, "quota_recovery": recovery, **attempt})
     _maybe_start_watcher()
     print("sent %s -> %s (tier %s, pid %s)" % (path.stem, chosen, tier, getattr(proc, "pid", "-")))
 

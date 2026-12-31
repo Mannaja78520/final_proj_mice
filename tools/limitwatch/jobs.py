@@ -160,14 +160,42 @@ def _parse_claude_usage(provider, raw):
     return None
 
 
-def codex_rollout(log_path, sessions=None):
-    """The Codex session file of this run, by the last `session id:` Codex printed in the log; None when unknown."""
-    ids = re.findall(r"(?m)^session id: ([0-9a-fA-F-]{36})\s*$",
-                     _read_text(log_path) + "\n" + _read_text("%s.err" % log_path)) if log_path else []
+def _read_from(path, offset=0):
+    if not path:
+        return ""
+    try:
+        p = Path(path)
+        if not p.is_file():
+            return ""
+        start = max(0, int(offset or 0))
+        with p.open("rb") as fh:
+            if start:
+                size = p.stat().st_size
+                fh.seek(min(start, size))
+            return fh.read().decode("utf-8", "replace")
+    except OSError:
+        return ""
+
+
+def codex_rollout(log_path, sessions=None, log_offset=0, err_offset=0, since=None):
+    """The Codex session file of this run, by the last `session id:` printed in this attempt; None when unknown."""
+    if not log_path:
+        return None
+    chunk = _read_from(log_path, log_offset) + "\n" + _read_from("%s.err" % log_path, err_offset)
+    ids = re.findall(r"(?m)^(?:session id:|visible:)\s*([0-9a-fA-F-]{36})\s*$", chunk)
     if not ids:
         return None
     root = Path(sessions) if sessions else Path.home() / ".codex" / "sessions"
-    return next(iter(root.glob("**/rollout-*%s.jsonl" % ids[-1])), None)
+    cand = next(iter(root.glob("**/rollout-*%s.jsonl" % ids[-1])), None)
+    if cand and since and (log_offset == 0 and err_offset == 0):
+        # Guard an appended log whose caller had no byte offsets: reject a session ended before `since`.
+        start = _stamp(since)
+        try:
+            if start and cand.stat().st_mtime < start.timestamp() - 5.0:
+                return None
+        except OSError:
+            return None
+    return cand
 
 
 def _stamp(value):
@@ -248,18 +276,30 @@ def _actual_model(provider, raw, rollout_path=None, since=None):
     return model, effort
 
 
-def parse_token_usage(provider, log_path=None, rollout_path=None, text=None, since=None):
+def parse_token_usage(provider, log_path=None, rollout_path=None, text=None, since=None, log_offset=0, err_offset=0):
     """Extract the round's token counts, model and effort from CLI output when reported; never guess."""
-    raw = text if text is not None else _read_text(log_path)
+    raw = text if text is not None else _read_from(log_path, log_offset)
     p = (provider or "").strip().lower()
     parsed = None
     if p in ("claude",):
         parsed = _parse_claude_usage(provider, raw)
     elif p in ("codex", "gpt"):
-        rollout_path = rollout_path or codex_rollout(log_path)
+        rollout_path = rollout_path or codex_rollout(log_path, log_offset=log_offset, err_offset=err_offset, since=since)
         parsed = _parse_codex_usage(provider, raw, rollout_path=rollout_path, since=since)
     elif p in ("gemini", "agy", "claude_agy"):
-        raw = _read_text("%s.usage.json" % log_path if log_path else None) or raw    # written by gemini_dispatch.py
+        if log_path and text is None:
+            from .activity import sidecar_matches_attempt
+            sidecar = Path("%s.usage.json" % log_path)
+            sidecar_raw = _read_text(sidecar) if sidecar.is_file() else ""
+            if sidecar_raw:
+                try:
+                    sidecar_obj = json.loads(sidecar_raw)
+                except ValueError:
+                    sidecar_obj = None
+                if sidecar_matches_attempt(sidecar_obj, since):
+                    raw = sidecar_raw
+                else:
+                    raw = ""
         parsed = _parse_agy_usage(provider, raw)
     row = parsed or _unreported_usage(provider)
     model, effort = _actual_model(p, raw, rollout_path, since)

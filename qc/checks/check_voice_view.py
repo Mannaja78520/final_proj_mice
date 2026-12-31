@@ -307,7 +307,29 @@ def _faces_off(t):
     t.ok(b.get_detected_person() == "Manny", "a store with no switch keeps faces on")
 
 
+def _nothing_listening(t):
+    """A face app that is off is told apart at once: Windows takes 2 s to
+    refuse each request, and the page's camera question makes several."""
+    import socket
+    import sys
+    sys.path.insert(0, str(F.CODE / "apps" / "voice"))
+    try:
+        from face_link import app_listening
+    finally:
+        sys.path.pop(0)
+    with socket.socket() as s:
+        s.bind(("127.0.0.1", 0))
+        s.listen(1)
+        url = "http://127.0.0.1:%d/x" % s.getsockname()[1]
+        t.ok(app_listening(url), "a face app that listens is asked")
+    began = time.monotonic()
+    t.ok(not app_listening(url), "a face app that is off is not asked")
+    t.ok(time.monotonic() - began < 1.0, "and that answer comes in under a second")
+    t.ok(app_listening("http://192.0.2.1:8642"), "another PC is always asked")
+
+
 def run(t):
+    _nothing_listening(t)
     _stations(t)
     _slow_road(t)
     _faces_off(t)

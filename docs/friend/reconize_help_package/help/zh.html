@@ -205,9 +205,16 @@
     <p>文件会替换整张表：在文件里删掉的行在这里也会被删掉。导入前需要登录。</p>
   </div>
   <div class="f"><h3>二维码人脸自助注册（无需登录 Google）<span class="tag t-new">new</span></h3>
-    <p>通过 Hub 打开 <code>/app/faces/enroll.html</code>（或独立模式访问 <code>/enroll</code>），来宾扫码自拍、实时检查昵称是否重复并勾选 PDPA 同意后，即可解锁拍照亭和游戏。</p>
-    <p>如需自动在 Google 表格和云端硬盘中保留副本，请将 <code>apps/faces/enroll_backup_script.gs</code> 放到你的 Google 账号并部署为网络应用。然后打开 Faces 页面的<b>登记人脸</b>标签，粘贴网络应用地址和密钥，勾选<b>在 Google 表格和云端硬盘中保留副本</b>，再按<b>保存副本设置</b>（需先登录）。同一标签页还显示二维码和登记页面链接。</p>
-    <p>设置位于 <b>复制到 Google 表格和云端硬盘</b>（Copy to Google Sheet and Drive）下。展开 <b>Google 网络应用地址和密钥</b>（Google web app address and secret），填写地址和<b>密钥</b>（Web app secret）。</p>
+    <p>来宾在手机上扫描<b>登记人脸</b>标签页中的二维码即可打开注册页（无需登录 Google），支持泰语、英语、简体中文与日语切换，拍摄清晰单人自拍、填写或随机生成不重复昵称（默认英文风格，也可按当前语言切换）、选填仅供工作人员核对的真实姓名，同意使用面部照片进行身份识别（必填），如有单独的活动条款请查看，并选择是否允许公开照片（拒绝公开仍可登记）。管理员可在表格的 <code>FaceEnrollConfig</code> 标签页中自定义各栏位的显示与必填状态、页脚说明及完整规则 PDF 链接，无需修改 HTML。</p>
+    <p><b>Google 主注册页与离线排队同步。</b> 将 <code>apps/faces/enroll_google_script.gs</code>、<code>apps/faces/enroll_jpeg_decoder.gs</code> 和 <code>apps/faces/enroll.html</code> 作为独立的 Google Apps Script 网络应用部署，启用 Drive API v3 服务，并连接仅所有者可访问的 Google 表格和云端硬盘文件夹（脚本属性填写 <code>SHEET_ID</code>、<code>FOLDER_ID</code>、<code>SYNC_SECRET</code>），并在 MICE 电脑的 <code>.local/faces_enroll_cloud.json</code> 中保存该网络应用的 <code>/exec</code> 地址与同步密钥。即使 MICE 暂时离线，Google 也会安全接收并排队保存申请，待 MICE 恢复后自动向 FaceReg 完成去重同步；仅在 FaceReg 确认登记后才向来宾显示完成，等待期间可点击<b>查看注册状态</b>。如果上传中断，请在同一标签页中再次查看。如果未收到照片，十分钟后可重新提交。手机连上会场 Wi-Fi 后，请在 MICE Hub 中打开<b>本地 Wi-Fi 备用入口</b>并扫描二维码。Hub 的注册页面是 <code>/app/faces/enroll.html</code>。独立模式的 <code>/enroll</code> 在 MICE 电脑本机打开。</p>
+    <h4 class="enroll-rollback-title">切回本地报名</h4>
+    <ol class="enroll-rollback">
+      <li>将 Apps Script 的 <code>INTAKE_PAUSED</code> 属性设为 <code>true</code>，引导新访客使用本地 Wi-Fi 备用入口。</li>
+      <li>在私有电子表格中打开 <code>FaceEnrollQueue</code> 工作表。保持 MICE Hub（或独立运行的 Faces 监视程序）开启，直到没有状态为 <code>queued</code> 或 <code>staging</code> 的记录，且保存照片文件编号的 <code>Drive file</code> 列为空。</li>
+      <li>如果已启用将重复人脸提醒发送到电子表格，请暂停本地 Wi&#8209;Fi 新登记，等待正在处理的登记完成。保持监视程序运行，直到 FaceReg 管理员发送 <code>GET /api/duplicates/<wbr>sheet-alerts</code> 请求并收到 HTTP 200 和空列表（<code>[]</code>）。</li>
+      <li>将 <code>.local/faces_enroll_cloud.json</code> 中的 <code>on</code> 设为 <code>false</code>，让 MICE Hub 的主二维码切回本地 Wi&#8209;Fi，然后恢复本地登记。</li>
+    </ol>
+    <p><b>备份到 Google 表格和云端硬盘。</b> 如需自动在 Google 表格和云端硬盘中保留副本，请将 <code>apps/faces/enroll_backup_script.gs</code> 作为单独的网络应用部署到你的 Google 账号。然后打开 Reconize 页面的<b>登记人脸</b>标签，粘贴网络应用地址和密钥，勾选<b>在 Google 表格和云端硬盘中保留副本</b>，再按<b>保存副本设置</b>（需先登录）。设置位于<b>复制到 Google 表格和云端硬盘</b>下，展开<b>Google 网络应用地址和密钥</b>填写地址和<b>密钥</b>。 部署副本网络应用前，请在绑定该表格的 Apps Script 编辑器中运行 <code>setupSheetAndFolder()</code>，并在脚本属性中设置相同的 <code>BACKUP_SECRET</code>。</p>
   </div>
   <div class="f"><h3>独立运行或与其他 MICE 应用共享摄像头<span class="tag t-new">new</span></h3>
     <p>人脸监听服务可在没有 MICE Hub 或 Camera 应用的情况下独立运行，并通过 <code>GET /health</code> 返回带版本号的健康状态（<code>schemaVersion</code>、<code>standalone</code>、<code>hubPresent</code>、<code>cameraAppPresent</code>）。当 MICE Camera 应用运行时，人脸服务会读取其共享视频流；若未打开 Camera 应用，首个应用占用物理摄像头，第二个应用会显示提示信息，提醒安装或打开 MICE Camera 应用以共享摄像头。</p>

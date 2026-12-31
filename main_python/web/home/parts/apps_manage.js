@@ -10,8 +10,6 @@ class MICEAppsManager {
     document.getElementById('apps-toggle').onclick = () => this.toggleAdd();
     const guestAll = document.getElementById('guest-all');
     if (guestAll) guestAll.onclick = () => this.saveGuest(((this.lastList || {}).apps || []).filter(x => x.shown && !x.tech).map(x => x.id), 'แสดงทุกแอปที่เปิดอยู่บนหน้ากิจกรรม แล้ว');
-    const show = document.getElementById('show-mode');
-    if (show) show.onchange = () => this.setShowMode(show.checked);
     const guestTheme = document.getElementById('guest-theme');
     if (guestTheme) guestTheme.onchange = async () => {
       const theme = guestTheme.value;
@@ -90,11 +88,6 @@ class MICEAppsManager {
       : 'ทุกแอปเป็นรุ่นล่าสุดแล้ว');
     await this.load();
   }
-  async setShowMode(on) {
-    const ans = await this.ask('/api/extensions/show', {on},
-      on ? 'เปิดโหมดโชว์ลูกค้าแล้ว แอดมินเข้าทาง /admin' : 'ปิดโหมดโชว์ลูกค้าแล้ว');
-    if (!ans.ok) document.getElementById('show-mode').checked = !on;
-  }
   saveGuest(ids, msg) {
     return this.ask('/api/extensions/guest', {ids}, msg || 'อัปเดตหน้ากิจกรรม แล้ว');
   }
@@ -113,8 +106,7 @@ class MICEAppsManager {
       guestTheme.value = d.guestTheme || 'night';
       guestTheme.disabled = false;
     }
-    const show = document.getElementById('show-mode');
-    if (show) show.checked = !!d.showMode;
+    paintGuestMode(d.showMode);
     const found = document.getElementById('apps-found');
     found.replaceChildren(...(d.found || []).map(f =>
       this.row(f.name, 'พร้อมเพิ่ม', f.folder, [this.button('เพิ่ม', () => this.add(f.folder), 'primary')])));

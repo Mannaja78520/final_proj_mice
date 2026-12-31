@@ -1,0 +1,103 @@
+{
+ "taken": "2026-12-31T20:34:02+07:00",
+ "screens": {
+  "main_python/web/help.html": "1c2159bed37f3892",
+  "main_python/web/help/parts/hub.html": "1c2159bed37f3892",
+  "main_python/web/home/parts/apps_manage.html": "73f63e90e63c713a",
+  "main_python/web/home/parts/apps_manage.js": "dd9cca4d8e9764ca",
+  "main_python/web/home/parts/login.js": "328e480ba2535856",
+  "main_python/web/home/parts/top.html": "d0b5fdd1547747fc",
+  "main_python/web/home/style.css": "26ea6bc2890b85b7",
+  "main_python/web/hub.html": "6f2b07bad2a08a72"
+ },
+ "shots": [
+  {
+   "name": "p1-phone",
+   "page": "/admin",
+   "w": 390,
+   "sha": "6bddeddacdb86b29",
+   "overflow": false,
+   "blank": false,
+   "errors": []
+  },
+  {
+   "name": "p1-desk",
+   "page": "/admin",
+   "w": 1280,
+   "sha": "a7c2929dad9f5c91",
+   "overflow": false,
+   "blank": false,
+   "errors": []
+  },
+  {
+   "name": "p2-phone",
+   "page": "/admin?next=/studio/",
+   "w": 390,
+   "sha": "52e2635659acfb6a",
+   "overflow": false,
+   "blank": false,
+   "errors": []
+  },
+  {
+   "name": "p2-desk",
+   "page": "/admin?next=/studio/",
+   "w": 1280,
+   "sha": "fc4c2e2395fcf468",
+   "overflow": false,
+   "blank": false,
+   "errors": []
+  },
+  {
+   "name": "p3-phone",
+   "page": "/help",
+   "w": 390,
+   "sha": "d57969fb250efa93",
+   "overflow": false,
+   "blank": false,
+   "errors": []
+  },
+  {
+   "name": "p3-desk",
+   "page": "/help",
+   "w": 1280,
+   "sha": "75eb71b1b857dc57",
+   "overflow": false,
+   "blank": false,
+   "errors": []
+  }
+ ],
+ "machine": [],
+ "answers": {
+  "p2-phone.png: Below the six mode buttons, a dark bar with the red stop button and help button overlaps the top of the slider panel, hiding its title while the card's rounded top edge sticks out behind it.": "This picture is Nong Studio (the next= target, Guest mode off on the demo hub). This branch changes no Studio file, so the problem is older than this change; reported to the person as a follow-up for the UI redesign work.",
+  "p2-phone.png: At the very bottom below the first keyframe card, the hint mixes untranslated English into a Thai sentence (\"keyframe 0 is the ท่าเริ่มต้น — เลือกเมื่อไรก็ได้...\").": "This picture is Nong Studio (the next= target, Guest mode off on the demo hub). This branch changes no Studio file, so the problem is older than this change; reported to the person as a follow-up for the UI redesign work.",
+  "p2-phone.png: In the slider panel, six joint labels are cut off with ellipses (\"ไหล่ซ้าย ก้ม...\", \"ไหล่ซ้าย กา...\", \"ไหล่ขวา ก้ม...\", \"ไหล่ขวา กา...\", \"เอว (หมุนซ้า...\", \"ยักไหล่ (โย...\"), hiding which way each slider moves.": "This picture is Nong Studio (the next= target, Guest mode off on the demo hub). This branch changes no Studio file, so the problem is older than this change; reported to the person as a follow-up for the UI redesign work.",
+  "p2-phone.png: Inside the bottom keyframe card, both wrist dropdowns cut off the last letter of the Thai label (\"ซ้าย ตะแคงมื\" and \"ขวา ตะแคงมื\").": "This picture is Nong Studio (the next= target, Guest mode off on the demo hub). This branch changes no Studio file, so the problem is older than this change; reported to the person as a follow-up for the UI redesign work.",
+  "p2-desk.png: Inside the bottom-left keyframe card, both wrist dropdowns cut off the last letter of the Thai label (\"ซ้าย ตะแคงมื\" and \"ขวา ตะแคงมื\"), and the bottom of the card is cut off at the bottom edge of the screen.": "This picture is Nong Studio (the next= target, Guest mode off on the demo hub). This branch changes no Studio file, so the problem is older than this change; reported to the person as a follow-up for the UI redesign work.",
+  "p3-desk.png: In the top overview box, the Nong Studio line has garbled/jargon wording and missing spacing (\"แท็บ โต้ เปิด YAML ที่บันทึกไว้...บนมือถือ\"), and the next two lines misspell \"Recognize\" as \"Reconize\".": "Older Help text that this branch does not change; Reconize is the app's real product name. Only the Guest mode step is new.",
+  "p3-phone.png: In the search box near the middle of the page, the placeholder text is cut off mid-word (\"...หรือ \"เ...\").": "Older Help search box, not changed by this branch; noted as a follow-up for the UI redesign work.",
+  "p2-phone.png: In the bottom \"โมดูลของคุณ\" cards (\"nong-far\" and \"nong-test\"), the module numbers next to the yellow \"nong\" badges are cut off against the \"เปิดหน้าควบคุม\" button, and the star icon sits detached and centered above each card.": "Module cards are not touched by this branch; same layout on main. Reported as a UI follow-up.",
+  "p2-desk.png: In the sign-in card's orange Guest-mode notice, the requested page is shown as a raw path (\"/studio/\") inline between the sentence and \"ไปหน้า Guest\" with no label or separator, instead of a readable page name.": "The path is the address the visitor asked for; readable app names belong to the separate UI redesign. Reported as follow-up.",
+  "p1-desk.png: The top \"โหมด Guest: เปิดอยู่\" box shows an active-looking \"ปิดโหมด Guest\" button while the visitor is signed out, with no lock or hint that signing in is required, and uses English \"Guest\" while the tools button below says \"เปิดหน้ากิจกรรม\".": "On purpose: the button is how people find where Guest mode is turned off (the user's complaint). Signed out it answers 'log in first' and the sign-in card is directly below. Guest is the user's own word for the mode.",
+  "p1-phone.png: In the sign-in card subtitle under \"เข้าสู่ระบบเพื่อควบคุม\", the Thai word \"ของฮับ\" splits mid-word across two lines (\"ต้องใช้รหัสผ่านข\" / \"องฮับ\"), and the top \"โหมด Guest: เปิดอยู่\" box shows an active-looking \"ปิดโหมด Guest\" button while signed out.": "Sign-in subtitle wrapping is unchanged from main; the button point is answered in 4.",
+  "p3-phone.png: In the search box below the hero heading, the placeholder text cuts off mid-word at the right edge (\"หรือ \"เ...\").": "Help search box is not touched by this branch; follow-up.",
+  "p3-desk.png: In the fifth paragraph of \"ทำความรู้จักหน้าต่างๆ\" and the right-middle card of \"ส่วนที่ยาก แบบมีรูป\", the Help text names tabs and buttons differently from the actual Hub (\"หน้าหลัก\", \"ข้อร้องเรียน\", \"หยุด\", \"รายงาน\", \"ทางลัด\", \"ช่วยเหลือ\", and \"STOP\").": "Older Help wording, not changed by this branch; follow-up.",
+  "p2-phone.png: In the sign-in card's orange Guest-mode notice, the requested page is shown as a raw path (\"/studio/\") instead of a readable page name like \"Nong Studio\".": "The notice shows the address the visitor asked for; turning addresses into readable app names belongs to the separate UI redesign, reported as follow-up."
+ },
+ "look": {
+  "by": "gemini",
+  "author": "claude",
+  "verdict": "FIX",
+  "notes": [
+   "p2-phone.png: In the bottom \"โมดูลของคุณ\" cards (\"nong-far\" and \"nong-test\"), the module numbers next to the yellow \"nong\" badges are cut off against the \"เปิดหน้าควบคุม\" button, and the star icon sits detached and centered above each card.",
+   "p2-desk.png: In the sign-in card's orange Guest-mode notice, the requested page is shown as a raw path (\"/studio/\") inline between the sentence and \"ไปหน้า Guest\" with no label or separator, instead of a readable page name.",
+   "p2-phone.png: In the sign-in card's orange Guest-mode notice, the requested page is shown as a raw path (\"/studio/\") instead of a readable page name like \"Nong Studio\".",
+   "p1-desk.png: The top \"โหมด Guest: เปิดอยู่\" box shows an active-looking \"ปิดโหมด Guest\" button while the visitor is signed out, with no lock or hint that signing in is required, and uses English \"Guest\" while the tools button below says \"เปิดหน้ากิจกรรม\".",
+   "p1-phone.png: In the sign-in card subtitle under \"เข้าสู่ระบบเพื่อควบคุม\", the Thai word \"ของฮับ\" splits mid-word across two lines (\"ต้องใช้รหัสผ่านข\" / \"องฮับ\"), and the top \"โหมด Guest: เปิดอยู่\" box shows an active-looking \"ปิดโหมด Guest\" button while signed out.",
+   "p3-phone.png: In the search box below the hero heading, the placeholder text cuts off mid-word at the right edge (\"หรือ \"เ...\").",
+   "p3-desk.png: In the fifth paragraph of \"ทำความรู้จักหน้าต่างๆ\" and the right-middle card of \"ส่วนที่ยาก แบบมีรูป\", the Help text names tabs and buttons differently from the actual Hub (\"หน้าหลัก\", \"ข้อร้องเรียน\", \"หยุด\", \"รายงาน\", \"ทางลัด\", \"ช่วยเหลือ\", and \"STOP\")."
+  ],
+  "shots": "ffa737f50f8b15f6",
+  "at": "2026-12-31T20:35:45+07:00"
+ },
+ "rounds": 3
+}

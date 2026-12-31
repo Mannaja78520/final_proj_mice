@@ -401,6 +401,7 @@ def _check_promos_and_calibration(t):
 
 
 def _check_round_fits(t, now):
+    from limitwatch.calibration import GEMINI_BASIS
     from limitwatch import share, token_budget as TB
     from limitwatch.agents import AgentRegistry
     from limitwatch.lease_dispatch import LeaseDispatcher
@@ -481,7 +482,7 @@ def _check_round_fits(t, now):
             "codex": {"5h": {"normal": {"tokens_per_percent": 152_654, "n": 94}},
                       "week": {"normal": {"tokens_per_percent": 215_355, "n": 14}}},
         }
-        (local / "calibration.json").write_text(json.dumps({"fits_by_kind": fits}), encoding="utf-8")
+        (local / "calibration.json").write_text(json.dumps({"fits_by_kind": fits, "gemini_basis": GEMINI_BASIS}), encoding="utf-8")
         t.eq(disp.round_need("gemini", "normal", now), {"5h": 20.0, "week": 2.0},
              "the need comes from recorded tokens and calibration")
         codex_quota = AgentQuota("codex", "ok", [QuotaBucket("5h", 100.0, now + dt.timedelta(hours=5)),
@@ -553,7 +554,7 @@ def _check_round_fits(t, now):
         t.ok(disp.round_fits("gemini", "normal", quota(30.0, 50.0), later), "the next pass reads the quota again")
         t.ok(not disp.round_fits("gemini", "normal", quota(15.0, 50.0), later), "the next pass still knows the need")
         fits["gemini"]["5h"]["normal"]["tokens_per_percent"] = 20_408
-        (local / "calibration.json").write_text(json.dumps({"fits_by_kind": fits}), encoding="utf-8")
+        (local / "calibration.json").write_text(json.dumps({"fits_by_kind": fits, "gemini_basis": GEMINI_BASIS}), encoding="utf-8")
         disp.round_need("gemini", "normal", later + dt.timedelta(seconds=1))
         t.ok(any(e.startswith("QUOTA_ESTIMATE_OVERSIZED gemini normal: 98.0% of 5h") for e in events),
              "a forecast can exceed the full window once it includes the quota floor")
