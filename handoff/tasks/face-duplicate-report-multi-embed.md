@@ -1,18 +1,18 @@
 # Admin duplicate-face report, Sheet alert, and FaceReg multi-embedding
 
 Owner: claude
-ETA: unknown
-Left: AI Watch review on #759, then #758 and #759 merges
-ETA-why: #758 and #759 remain drafts awaiting AI Watch review and merge; FaceReg #18 and #19 are merged
+ETA: 2026-12-31 23:00
+Left: independent code review, then ready and CI
+ETA-why: 758 review plus CI took about 30 minutes
 Queue-reason: explicit queue
 Priority: urgent
 Conversation: cmsg_01R7BbYxaTb3Yv9YS3gQaaA327CgA1Tnqkswbmtog65Afq
-Lease-until: 2026-12-31 23:14 +0700
+Lease-until: 2026-12-31 23:16 +0700
 Status: doing
 Waiting-for:
-Updated: 2026-12-31 22:14 +0700
+Updated: 2026-12-31 22:31 +0700
 Branch: claude/face-duplicate-report-multi-embed
-Last commit: 485ca6a7
+Last commit: 8a8ac3d6
 Plan: FACE-DUPLICATE
 Kind: project
 Tier: architect
@@ -44,50 +44,29 @@ FaceReg first (`../wt_face_report_reconize`, `codex/face-duplicate-report-multi-
 - FaceReg isolated backend 1,161 passed in 637.826 s before final node/concurrency changes. Final targeted 10/10 in 24.450 s proved exact acknowledgement, retained references after link/rebuild/rename/undo, concurrent enrollment and upload/delete, and changed node snapshot at the same version. Frontend 107/120 initially, then 115/120 after fixing eight context harness errors, with five matching baseline failures in `photo-batch-download.test.mjs` (`wait_for_vvucmpg4.log`, `wait_for_3ctj1i5k.log`). Build passed in 1.14 s with Vite chunk warning. Fake-media browser checks showed both photos, merge/undo/keep separate and upload, viewer denial with zero photos/no Reports link, and aligned controls without overflow at 390 px (`face-review-{desktop,mobile}.png`).
 ## File status
 <!-- written by tools/handoff.py sync; you write only the Change and Verification cells -->
-Baseline: c74604e7
+Baseline: cd0a0c71
 
 | File | Change | State | Verification | Commit |
 | --- | --- | --- | --- | --- |
-| `apps/faces/README.md` | Configure the dedicated relay credential and drain its outbox before rollback | modified | Changed QC 2,140/2,140 | 0d9d537d |
-| `apps/faces/enroll.html` | - | modified | not run | f33ce292 |
-| `apps/faces/enroll.py` | Allow the FaceReg relay to supply its own bearer without using signup login | modified | Face enrollment check 155/155 | 0d9d537d |
-| `apps/faces/enroll_backup_script.gs` | - | modified | not run | f33ce292 |
-| `apps/faces/enroll_cloud.py` | Relay private alerts independently of signup enablement and report failures | added | Face enrollment check 155/155 | 0d9d537d |
-| `apps/faces/enroll_google_script.gs` | Serialize alert writes with an expiring writer lease | added | Face enrollment check 155/155 | 0d9d537d |
-| `apps/faces/enroll_jpeg_decoder.gs` | - | added | not run | 76663392 |
-| `apps/faces/help/en.html` | Confirm outbox drain before disabling sync | modified | Hub Help at 390/1280 px, no errors or overflow | e893ef9d |
-| `apps/faces/help/ja.html` | Confirm outbox drain before disabling sync | modified | Hub Help at 390/1280 px, no errors or overflow | e893ef9d |
-| `apps/faces/help/th.html` | Confirm outbox drain before disabling sync | modified | Hub Help at 390/1280 px, no errors or overflow | e893ef9d |
-| `apps/faces/help/zh.html` | Confirm outbox drain before disabling sync | modified | Hub Help at 390/1280 px, no errors or overflow | e893ef9d |
-| `apps/faces/index.html` | - | modified | not run | e876bc49 |
-| `apps/faces/lang/en.json` | - | modified | not run | e876bc49 |
-| `apps/faces/lang/ja.json` | - | modified | not run | e876bc49 |
-| `apps/faces/lang/th.json` | - | modified | not run | e876bc49 |
-| `apps/faces/lang/zh.json` | - | modified | not run | e876bc49 |
+| `apps/faces/README.md` | Configure the dedicated relay credential and drain its outbox before rollback | modified | Changed QC 2,140/2,140 | b3768b98 |
+| `apps/faces/enroll.py` | Allow the FaceReg relay to supply its own bearer without using signup login | modified | Face enrollment check 155/155 | ee65afee |
+| `apps/faces/enroll_cloud.py` | Relay private alerts independently of signup enablement and report failures | modified | Face enrollment check 155/155 | 75dd9212 |
+| `apps/faces/enroll_google_script.gs` | Serialize alert writes with an expiring writer lease | modified | Face enrollment check 155/155 | ee65afee |
+| `apps/faces/help/en.html` | Confirm outbox drain before disabling sync | modified | Hub Help at 390/1280 px, no errors or overflow | 71e381b1 |
+| `apps/faces/help/ja.html` | Confirm outbox drain before disabling sync | modified | Hub Help at 390/1280 px, no errors or overflow | 71e381b1 |
+| `apps/faces/help/th.html` | Confirm outbox drain before disabling sync | modified | Hub Help at 390/1280 px, no errors or overflow | 71e381b1 |
+| `apps/faces/help/zh.html` | Confirm outbox drain before disabling sync | modified | Hub Help at 390/1280 px, no errors or overflow | 71e381b1 |
 | `apps/faces/service.py` | Start both bounded polling loops through CloudEnrollment | modified | Changed QC 2,124/2,124 | 0af66d1c |
-| `config/faces.json` | - | modified | not run | f33ce292 |
-| `docs/CHANGELOG.md` | Generate the duplicate review release note | modified | Generated by changelog.py | 0d9d537d |
-| `docs/HUB_API.md` | - | modified | not run | 71021ac2 |
-| `docs/PLAN.html` | Record the current changed QC result | modified | Generated by changed QC | 39f72a08 |
+| `docs/CHANGELOG.md` | Generate the duplicate review release note | modified | Generated by changelog.py | 75dd9212 |
 | `docs/changelog/entries/2026-12-28-face-duplicate-review.md` | Record admin review and Sheet alerts | added | Changed QC 2115/2115 | 9e9f3875 |
-| `docs/changelog/entries/2026-12-28-face-enroll-publication-consent.md` | - | added | not run | 5430a418 |
-| `docs/changelog/entries/2026-12-28-face-google-enroll.md` | - | added | not run | f33ce292 |
 | `docs/changelog/entries/2026-12-29-face-duplicate-alert-delivery.md` | Record the relay, lock and rollback repair | added | Changelog rebuilt and visual evidence linked | e893ef9d |
-| `docs/changelog/looks/face-duplicate-report-multi-embed.json` | Capture four localized rollback procedures and document visual review | added | 12 captures; no errors or overflow; eight observations answered | e893ef9d |
-| `docs/changelog/looks/face-google-enroll.json` | - | added | not run | f33ce292 |
-| `docs/friend/reconize_help_package/help/en.html` | Mirror the rollback procedure | modified | Byte-for-byte source match | e893ef9d |
-| `docs/friend/reconize_help_package/help/ja.html` | Mirror the rollback procedure | modified | Byte-for-byte source match | e893ef9d |
-| `docs/friend/reconize_help_package/help/th.html` | Mirror the rollback procedure | modified | Byte-for-byte source match | e893ef9d |
-| `docs/friend/reconize_help_package/help/zh.html` | Mirror the rollback procedure | modified | Byte-for-byte source match | e893ef9d |
-| `docs/plan_state.js` | Publish the current changed QC result | modified | Generated by changed QC | 39f72a08 |
-| `docs/system_integral.html` | Register FACE-DUPLICATE and record both draft PRs and their dependencies | modified | Handoff row inspected | c880220f |
-| `docs/system_integral_state.js` | Regenerate system plan state for the review handoff | modified | Generated by plan.py | c880220f |
-| `docs/systems/app-faces.md` | - | modified | not run | 76663392 |
-| `docs/systems/qc.md` | - | modified | not run | e876bc49 |
-| `handoff/tasks/face-google-enroll.md` | - | added | not run | 3582c36f |
-| `main_python/api_index.json` | - | modified | not run | 71021ac2 |
-| `main_python/hub_api_faces.py` | - | modified | not run | f33ce292 |
-| `qc/checks/check_face_enroll.py` | Exercise credential scope, retries and signup during a stalled Sheet write | modified | Face enrollment check 155/155; sabotage 2/2 caught | 0d9d537d |
+| `docs/changelog/looks/face-duplicate-report-multi-embed.json` | Capture four localized rollback procedures and document visual review | added | 12 captures; no errors or overflow; eight observations answered | uncommitted |
+| `docs/friend/reconize_help_package/help/en.html` | Mirror the rollback procedure | modified | Byte-for-byte source match | 71e381b1 |
+| `docs/friend/reconize_help_package/help/ja.html` | Mirror the rollback procedure | modified | Byte-for-byte source match | 71e381b1 |
+| `docs/friend/reconize_help_package/help/th.html` | Mirror the rollback procedure | modified | Byte-for-byte source match | 71e381b1 |
+| `docs/friend/reconize_help_package/help/zh.html` | Mirror the rollback procedure | modified | Byte-for-byte source match | 71e381b1 |
+| `docs/system_integral.html` | Register FACE-DUPLICATE and record both draft PRs and their dependencies | modified | Handoff row inspected | 5228e1c9 |
+| `qc/checks/check_face_enroll.py` | Exercise credential scope, retries and signup during a stalled Sheet write | modified | Face enrollment check 155/155; sabotage 2/2 caught | ee65afee |
 
 ## FaceReg file status
 Baseline: Face_Regonize `2051d12`. Merged PRs [#18](https://github.com/ChocolateOwO/Face_Regonize/pull/18) (`5cf1f3df`), [#19](https://github.com/ChocolateOwO/Face_Regonize/pull/19) (`c847debd`).
@@ -141,5 +120,6 @@ Baseline: Face_Regonize `2051d12`. Merged PRs [#18](https://github.com/Chocolate
 By gemini, 2026-12-29 17:25 +0700. Fix each one, or write here why it is wrong.
 
 apps/faces/enroll_google_script.gs:675 `releaseDuplicateAlertLease_` only waits `tryLock(1000)`, which times out during a normal concurrent `submitSignup` (holding `ScriptLock` across 6 Drive/UrlFetch RPCs, JPEG upload, and 2 flushes) and silently leaks `FACE_DUPLICATE_ALERT_LEASE` for 31 minutes, stalling all subsequent duplicate alerts and rollback draining with `busy`; wait at least `tryLock(8000)` to match `signupLocked_`/`syncAliases_` (within the watcher's 15 s HTTP timeout) and verify lease release waits for a contended script lock in `qc/checks/check_face_enroll.py`.
+**Fixed (claude, 2026-12-31):** `tryLock(8000)` in `6383630f`; new contended-lock test in `check_face_enroll.py` (200/200; with `tryLock(1000)` restored it fails 2). Changed QC 2124/2124.
 
 VERDICT: CHANGES

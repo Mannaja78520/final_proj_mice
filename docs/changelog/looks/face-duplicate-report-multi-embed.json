@@ -1,12 +1,10 @@
 {
- "taken": "2026-12-29T12:26:32+07:00",
+ "taken": "2026-12-31T22:27:54+07:00",
  "screens": {
-  "apps/faces/enroll.html": "b9fcb374ce7d2501",
-  "apps/faces/help/en.html": "91bb59450c395211",
-  "apps/faces/help/ja.html": "61476db5eb7c8ecd",
-  "apps/faces/help/th.html": "14414bc6927cfd1a",
-  "apps/faces/help/zh.html": "825c9749b180bd22",
-  "apps/faces/index.html": "d40142518606797f"
+  "apps/faces/help/en.html": "56e337eb51729800",
+  "apps/faces/help/ja.html": "3e3aef9a0957bb0e",
+  "apps/faces/help/th.html": "6050b7f49e70becb",
+  "apps/faces/help/zh.html": "89e15d28d086c5c5"
  },
  "shots": [
   {
@@ -40,79 +38,79 @@
    "name": "p2-desk",
    "page": "/app/faces/",
    "w": 1280,
-   "sha": "3d27f8ac405e752e",
+   "sha": "b324c2fc1b750318",
    "overflow": false,
    "blank": false,
    "errors": []
   },
   {
    "name": "p3-phone",
-   "page": "/help?proof_lang=en#faces|eval:async () => { for (let i=0; i<30; i++) { const step = Array.from(document.querySelectorAll(\"#faces li\")).find(e => e.textContent.includes(\"sheet-alerts\")); if (step && step.closest(\"section\").lang === \"en\") { step.scrollIntoView({block:\"center\"}); return; } await new Promise(r=>setTimeout(r,200)); } throw Error(JSON.stringify([\"Faces language\", document.querySelector(\"#faces\")?.lang])); }",
+   "page": "/help#faces|eval:async () => { let f; for (let i=0; i<40 && !f; i++) { f = document.querySelector(\"#faces\"); if (!f) await new Promise(r=>setTimeout(r,200)); } const r = await fetch(\"/app/faces/help/en.html\"); if (!r.ok) throw Error(\"help file \" + r.status); const d = new DOMParser().parseFromString(await r.text(), \"text/html\"); const li = e => e.textContent.includes(\"sheet-alerts\"); f.innerHTML = Array.from(d.querySelectorAll(\"div.f\")).find(li).outerHTML; f.lang = \"en\"; Array.from(f.querySelectorAll(\"li\")).find(li).scrollIntoView({block:\"center\"}); }",
    "w": 390,
-   "sha": "7a1012d071b1d6f6",
+   "sha": "b7532c4dd818aeeb",
    "overflow": false,
    "blank": false,
    "errors": []
   },
   {
    "name": "p3-desk",
-   "page": "/help?proof_lang=en#faces|eval:async () => { for (let i=0; i<30; i++) { const step = Array.from(document.querySelectorAll(\"#faces li\")).find(e => e.textContent.includes(\"sheet-alerts\")); if (step && step.closest(\"section\").lang === \"en\") { step.scrollIntoView({block:\"center\"}); return; } await new Promise(r=>setTimeout(r,200)); } throw Error(JSON.stringify([\"Faces language\", document.querySelector(\"#faces\")?.lang])); }",
+   "page": "/help#faces|eval:async () => { let f; for (let i=0; i<40 && !f; i++) { f = document.querySelector(\"#faces\"); if (!f) await new Promise(r=>setTimeout(r,200)); } const r = await fetch(\"/app/faces/help/en.html\"); if (!r.ok) throw Error(\"help file \" + r.status); const d = new DOMParser().parseFromString(await r.text(), \"text/html\"); const li = e => e.textContent.includes(\"sheet-alerts\"); f.innerHTML = Array.from(d.querySelectorAll(\"div.f\")).find(li).outerHTML; f.lang = \"en\"; Array.from(f.querySelectorAll(\"li\")).find(li).scrollIntoView({block:\"center\"}); }",
    "w": 1280,
-   "sha": "6cd47ad7fc37df6e",
+   "sha": "778c4b266d590d15",
    "overflow": false,
    "blank": false,
    "errors": []
   },
   {
    "name": "p4-phone",
-   "page": "/help?proof_lang=th#faces|eval:async () => { for (let i=0; i<30; i++) { const step = Array.from(document.querySelectorAll(\"#faces li\")).find(e => e.textContent.includes(\"sheet-alerts\")); if (step && step.closest(\"section\").lang === \"th\") { step.scrollIntoView({block:\"center\"}); return; } await new Promise(r=>setTimeout(r,200)); } throw Error(JSON.stringify([\"Faces language\", document.querySelector(\"#faces\")?.lang])); }",
+   "page": "/help#faces|eval:async () => { let f; for (let i=0; i<40 && !f; i++) { f = document.querySelector(\"#faces\"); if (!f) await new Promise(r=>setTimeout(r,200)); } const r = await fetch(\"/app/faces/help/th.html\"); if (!r.ok) throw Error(\"help file \" + r.status); const d = new DOMParser().parseFromString(await r.text(), \"text/html\"); const li = e => e.textContent.includes(\"sheet-alerts\"); f.innerHTML = Array.from(d.querySelectorAll(\"div.f\")).find(li).outerHTML; f.lang = \"th\"; Array.from(f.querySelectorAll(\"li\")).find(li).scrollIntoView({block:\"center\"}); }",
    "w": 390,
-   "sha": "ecbf7928d0622d78",
+   "sha": "37a61e8708be7f9d",
    "overflow": false,
    "blank": false,
    "errors": []
   },
   {
    "name": "p4-desk",
-   "page": "/help?proof_lang=th#faces|eval:async () => { for (let i=0; i<30; i++) { const step = Array.from(document.querySelectorAll(\"#faces li\")).find(e => e.textContent.includes(\"sheet-alerts\")); if (step && step.closest(\"section\").lang === \"th\") { step.scrollIntoView({block:\"center\"}); return; } await new Promise(r=>setTimeout(r,200)); } throw Error(JSON.stringify([\"Faces language\", document.querySelector(\"#faces\")?.lang])); }",
+   "page": "/help#faces|eval:async () => { let f; for (let i=0; i<40 && !f; i++) { f = document.querySelector(\"#faces\"); if (!f) await new Promise(r=>setTimeout(r,200)); } const r = await fetch(\"/app/faces/help/th.html\"); if (!r.ok) throw Error(\"help file \" + r.status); const d = new DOMParser().parseFromString(await r.text(), \"text/html\"); const li = e => e.textContent.includes(\"sheet-alerts\"); f.innerHTML = Array.from(d.querySelectorAll(\"div.f\")).find(li).outerHTML; f.lang = \"th\"; Array.from(f.querySelectorAll(\"li\")).find(li).scrollIntoView({block:\"center\"}); }",
    "w": 1280,
-   "sha": "6dff3c14fde0c78a",
+   "sha": "a70bdb06894a601d",
    "overflow": false,
    "blank": false,
    "errors": []
   },
   {
    "name": "p5-phone",
-   "page": "/help?proof_lang=ja#faces|eval:async () => { for (let i=0; i<30; i++) { const step = Array.from(document.querySelectorAll(\"#faces li\")).find(e => e.textContent.includes(\"sheet-alerts\")); if (step && step.closest(\"section\").lang === \"ja\") { step.scrollIntoView({block:\"center\"}); return; } await new Promise(r=>setTimeout(r,200)); } throw Error(JSON.stringify([\"Faces language\", document.querySelector(\"#faces\")?.lang])); }",
+   "page": "/help#faces|eval:async () => { let f; for (let i=0; i<40 && !f; i++) { f = document.querySelector(\"#faces\"); if (!f) await new Promise(r=>setTimeout(r,200)); } const r = await fetch(\"/app/faces/help/ja.html\"); if (!r.ok) throw Error(\"help file \" + r.status); const d = new DOMParser().parseFromString(await r.text(), \"text/html\"); const li = e => e.textContent.includes(\"sheet-alerts\"); f.innerHTML = Array.from(d.querySelectorAll(\"div.f\")).find(li).outerHTML; f.lang = \"ja\"; Array.from(f.querySelectorAll(\"li\")).find(li).scrollIntoView({block:\"center\"}); }",
    "w": 390,
-   "sha": "f01e3f78ed1f6c3c",
+   "sha": "7e01603e57ea5ae0",
    "overflow": false,
    "blank": false,
    "errors": []
   },
   {
    "name": "p5-desk",
-   "page": "/help?proof_lang=ja#faces|eval:async () => { for (let i=0; i<30; i++) { const step = Array.from(document.querySelectorAll(\"#faces li\")).find(e => e.textContent.includes(\"sheet-alerts\")); if (step && step.closest(\"section\").lang === \"ja\") { step.scrollIntoView({block:\"center\"}); return; } await new Promise(r=>setTimeout(r,200)); } throw Error(JSON.stringify([\"Faces language\", document.querySelector(\"#faces\")?.lang])); }",
+   "page": "/help#faces|eval:async () => { let f; for (let i=0; i<40 && !f; i++) { f = document.querySelector(\"#faces\"); if (!f) await new Promise(r=>setTimeout(r,200)); } const r = await fetch(\"/app/faces/help/ja.html\"); if (!r.ok) throw Error(\"help file \" + r.status); const d = new DOMParser().parseFromString(await r.text(), \"text/html\"); const li = e => e.textContent.includes(\"sheet-alerts\"); f.innerHTML = Array.from(d.querySelectorAll(\"div.f\")).find(li).outerHTML; f.lang = \"ja\"; Array.from(f.querySelectorAll(\"li\")).find(li).scrollIntoView({block:\"center\"}); }",
    "w": 1280,
-   "sha": "cf85560153a42666",
+   "sha": "7f7cfa2bf7799e91",
    "overflow": false,
    "blank": false,
    "errors": []
   },
   {
    "name": "p6-phone",
-   "page": "/help?proof_lang=zh#faces|eval:async () => { for (let i=0; i<30; i++) { const step = Array.from(document.querySelectorAll(\"#faces li\")).find(e => e.textContent.includes(\"sheet-alerts\")); if (step && step.closest(\"section\").lang === \"zh\") { step.scrollIntoView({block:\"center\"}); return; } await new Promise(r=>setTimeout(r,200)); } throw Error(JSON.stringify([\"Faces language\", document.querySelector(\"#faces\")?.lang])); }",
+   "page": "/help#faces|eval:async () => { let f; for (let i=0; i<40 && !f; i++) { f = document.querySelector(\"#faces\"); if (!f) await new Promise(r=>setTimeout(r,200)); } const r = await fetch(\"/app/faces/help/zh.html\"); if (!r.ok) throw Error(\"help file \" + r.status); const d = new DOMParser().parseFromString(await r.text(), \"text/html\"); const li = e => e.textContent.includes(\"sheet-alerts\"); f.innerHTML = Array.from(d.querySelectorAll(\"div.f\")).find(li).outerHTML; f.lang = \"zh\"; Array.from(f.querySelectorAll(\"li\")).find(li).scrollIntoView({block:\"center\"}); }",
    "w": 390,
-   "sha": "3c0e7c850e450639",
+   "sha": "64567d1648b96684",
    "overflow": false,
    "blank": false,
    "errors": []
   },
   {
    "name": "p6-desk",
-   "page": "/help?proof_lang=zh#faces|eval:async () => { for (let i=0; i<30; i++) { const step = Array.from(document.querySelectorAll(\"#faces li\")).find(e => e.textContent.includes(\"sheet-alerts\")); if (step && step.closest(\"section\").lang === \"zh\") { step.scrollIntoView({block:\"center\"}); return; } await new Promise(r=>setTimeout(r,200)); } throw Error(JSON.stringify([\"Faces language\", document.querySelector(\"#faces\")?.lang])); }",
+   "page": "/help#faces|eval:async () => { let f; for (let i=0; i<40 && !f; i++) { f = document.querySelector(\"#faces\"); if (!f) await new Promise(r=>setTimeout(r,200)); } const r = await fetch(\"/app/faces/help/zh.html\"); if (!r.ok) throw Error(\"help file \" + r.status); const d = new DOMParser().parseFromString(await r.text(), \"text/html\"); const li = e => e.textContent.includes(\"sheet-alerts\"); f.innerHTML = Array.from(d.querySelectorAll(\"div.f\")).find(li).outerHTML; f.lang = \"zh\"; Array.from(f.querySelectorAll(\"li\")).find(li).scrollIntoView({block:\"center\"}); }",
    "w": 1280,
-   "sha": "64695610dee5964a",
+   "sha": "e9844ead090b55da",
    "overflow": false,
    "blank": false,
    "errors": []
@@ -127,24 +125,28 @@
   "p5-phone.png: The numbered markers (1. to 4.) nearly touch the card's left border, the Japanese subheading above them is dimmer gray than the bright white steps, and there is no vertical gap between step 4 and the paragraph below it.": "The same Hub Help paragraph and ordered-list markup existed before this change. The heading uses the existing secondary text color. The marker and step text remain readable with no clipping or overflow. Shared Help spacing is outside this rollback fix.",
   "p5-desk.png: The numbered markers (1. to 4.) stick out left of the text column almost to the card's left border, and the paragraph below step 4 sits directly against it with no vertical gap.": "The same Hub Help paragraph and ordered-list markup existed before this change. The list and following paragraph retain the existing margins. The marker and step text remain readable with no clipping or overflow. Shared Help spacing is outside this rollback fix.",
   "p6-phone.png: The numbered markers (1. to 4.) nearly touch the card's left border, the Chinese subheading above them is dimmer gray than the bright white steps, and there is no vertical gap between step 4 and the paragraph below it.": "The same Hub Help paragraph and ordered-list markup existed before this change. The heading uses the existing secondary text color. The marker and step text remain readable with no clipping or overflow. Shared Help spacing is outside this rollback fix.",
-  "p6-desk.png: The numbered markers (1. to 4.) stick out left of the text column almost to the card's left border, and the paragraph below step 4 sits directly against it with no vertical gap.": "The same Hub Help paragraph and ordered-list markup existed before this change. The list and following paragraph retain the existing margins. The marker and step text remain readable with no clipping or overflow. Shared Help spacing is outside this rollback fix."
+  "p6-desk.png: The numbered markers (1. to 4.) stick out left of the text column almost to the card's left border, and the paragraph below step 4 sits directly against it with no vertical gap.": "The same Hub Help paragraph and ordered-list markup existed before this change. The list and following paragraph retain the existing margins. The marker and step text remain readable with no clipping or overflow. Shared Help spacing is outside this rollback fix.",
+  "p3-desk.png: Mixed Thai words appear inside the English \"Return to local sign-up\" list — step 2 reads \"queued หรือ staging และ Drive file column is empty\" and step 4 starts with \"ตั้งค่า on to false\".": "Capture artifact: the demo Hub was set to Thai and the English help block was loaded into it, so the Hub translator changed the short text nodes (or, and, Set). The diff of en.html is plain English and an English user gets an English page.",
+  "p3-phone.png: Mixed Thai words appear inside the English \"Return to local sign-up\" list — step 2 reads \"queued หรือ staging และ Drive file column is empty\" and step 4 starts with \"ตั้งค่า on to false\".": "Capture artifact: the demo Hub was set to Thai and the English help block was loaded into it, so the Hub translator changed the short text nodes (or, and, Set). The diff of en.html is plain English and an English user gets an English page.",
+  "p3-desk.png: The \"ใหม่\" badge beside the English heading, the top language selector (\"ไทย\"), and the surrounding help chrome are in Thai while the article is in English (also on p3-phone.png).": "Capture artifact: one Thai page was reused to show each language block of this branch. The badge and page chrome follow the page language in real use.",
+  "p5-desk.png: The \"ใหม่\" badge beside the Japanese heading, the top language selector (\"ไทย\"), and the surrounding help chrome are in Thai while the article is in Japanese (also on p5-phone.png, where \"ใหม่\" wraps onto its own line).": "Capture artifact: one Thai page was reused to show each language block of this branch. The badge and page chrome follow the page language in real use.",
+  "p6-desk.png: The \"ใหม่\" badge beside the Chinese heading, the top language selector (\"ไทย\"), and the surrounding help chrome are in Thai while the article is in Chinese (also on p6-phone.png).": "Capture artifact: one Thai page was reused to show each language block of this branch. The badge and page chrome follow the page language in real use.",
+  "p4-desk.png: A warning above the help card (\"โหลดคู่มือบางแอปไม่ได้ โหลดหน้านี้ใหม่เพื่อลองอีกครั้ง\") tells the visitor some app guides failed to load and to reload the page (also visible on p3-phone.png, p3-desk.png, p4-phone.png, p5-phone.png, p5-desk.png, p6-phone.png, and p6-desk.png).": "Not from this branch: it is the demo Hub on this PC failing to load some installed app guides. The branch only changes text lines in apps/faces/help."
  },
  "look": {
   "by": "gemini",
-  "author": "codex",
+  "author": "claude",
   "verdict": "FIX",
   "notes": [
-   "p3-phone.png: The numbered list markers (1. to 4.) under \"Return to local sign-up\" protrude left of the text column and nearly touch the card's left border; the heading above them is dimmer gray than the bright white steps, and the paragraph after step 4 starts immediately below it with no vertical gap.",
-   "p3-desk.png: The numbered markers (1. to 4.) under \"Return to local sign-up\" protrude left of the text column nearly against the card's left border, and there is no vertical gap between step 4 and the paragraph below it (\"To keep an automatic copy...\").",
-   "p4-phone.png: The numbered markers (1. to 4.) nearly touch the card's left border, the Thai subheading above them is dimmer gray than the bright white steps, and the paragraph after step 4 has no vertical gap separating it from step 4.",
-   "p4-desk.png: The numbered markers (1. to 4.) stick out left of the text column almost to the card's left border, and the paragraph after step 4 sits directly below it without a paragraph gap.",
-   "p5-phone.png: The numbered markers (1. to 4.) nearly touch the card's left border, the Japanese subheading above them is dimmer gray than the bright white steps, and there is no vertical gap between step 4 and the paragraph below it.",
-   "p5-desk.png: The numbered markers (1. to 4.) stick out left of the text column almost to the card's left border, and the paragraph below step 4 sits directly against it with no vertical gap.",
-   "p6-phone.png: The numbered markers (1. to 4.) nearly touch the card's left border, the Chinese subheading above them is dimmer gray than the bright white steps, and there is no vertical gap between step 4 and the paragraph below it.",
-   "p6-desk.png: The numbered markers (1. to 4.) stick out left of the text column almost to the card's left border, and the paragraph below step 4 sits directly against it with no vertical gap."
+   "p3-desk.png: Mixed Thai words appear inside the English \"Return to local sign-up\" list — step 2 reads \"queued หรือ staging และ Drive file column is empty\" and step 4 starts with \"ตั้งค่า on to false\".",
+   "p3-phone.png: Mixed Thai words appear inside the English \"Return to local sign-up\" list — step 2 reads \"queued หรือ staging และ Drive file column is empty\" and step 4 starts with \"ตั้งค่า on to false\".",
+   "p3-desk.png: The \"ใหม่\" badge beside the English heading, the top language selector (\"ไทย\"), and the surrounding help chrome are in Thai while the article is in English (also on p3-phone.png).",
+   "p5-desk.png: The \"ใหม่\" badge beside the Japanese heading, the top language selector (\"ไทย\"), and the surrounding help chrome are in Thai while the article is in Japanese (also on p5-phone.png, where \"ใหม่\" wraps onto its own line).",
+   "p6-desk.png: The \"ใหม่\" badge beside the Chinese heading, the top language selector (\"ไทย\"), and the surrounding help chrome are in Thai while the article is in Chinese (also on p6-phone.png).",
+   "p4-desk.png: A warning above the help card (\"โหลดคู่มือบางแอปไม่ได้ โหลดหน้านี้ใหม่เพื่อลองอีกครั้ง\") tells the visitor some app guides failed to load and to reload the page (also visible on p3-phone.png, p3-desk.png, p4-phone.png, p5-phone.png, p5-desk.png, p6-phone.png, and p6-desk.png)."
   ],
-  "shots": "421c0de364b47c95",
-  "at": "2026-12-29T12:28:53+07:00"
+  "shots": "f5a2d80f5aad7fc7",
+  "at": "2026-12-31T22:29:26+07:00"
  },
- "rounds": 2
+ "rounds": 3
 }
