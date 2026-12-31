@@ -1,23 +1,23 @@
 # Show who is using each camera on click
 
 <!-- header lines are written by the program (new / claim / renew / sync); add no other line or field here -->
-Owner: codex
+Owner:
 Priority: urgent
 Queue-reason: repair_pr
 Late: missed 2026-12-29 14:50: Backend viewer tracking already committed at e82078ace8e1; finishing UI, QC, web_look and PR (was left: Implement viewer tracking, clickable Camera UI, 4-lang strings, QC and PR) / missed 2026-12-31 19:20: code and viewer check are done; only verification remains (was left: Frontend viewer details UI, watch.html who=window, 4-lang + Help, QC check, changelog, web_look, PR) / missed 2027-01-01 00:55: plan review round 2 found real points that needed fixes (was left: changed QC, web_look, independent review, PR) / missed 2027-01-01 03:15: code and changed QC done; review not started yet (was left: QC, commit, independent review of the diff, PR)
 Queue: auto
 Tier: architect
 ETA: unknown
-Left: Finish visual review, changed QC and package verification, then AI Watch review and GitHub merge
-ETA-why: Browser proof passed in four languages; CI and managed review duration are unknown
+Left: Verify GitHub checks and let AI Watch complete independent draft review, ready and merge
+ETA-why: Local QC, browser and package are green; independent review begins after this worker exits and its duration is unknown
 Kind: project
 Conversation: auto-20270101044701
-Lease-until: 2027-01-01 05:45 +0700
+Lease-until:
 Status: doing
 Waiting-for:
-Updated: 2027-01-01 05:01 +0700
+Updated: 2027-01-01 05:16 +0700
 Branch: gemini/camera-viewer-details
-Last commit: 0408f78e
+Last commit: 47435186
 Plan: -
 
 ## Goal
@@ -30,7 +30,7 @@ In the MICE Cameras page (`apps/camera/`), make the `In use right now: <N>` indi
 - 2027-01-01 (managed task brief): Keep PR 783 drafted with `auto-merge`. AI Watch owns independent approval and the ready transition. Plan review below supersedes the original Camera-only scope for the watcher tag and Hub privacy filter.
 
 ## Doing now
-CI recovery (Codex): quick and camera checks passed with C: temp, 793/0 in 79.1s. GitHub Full QC `53043587116` at `0408f78e` identified undefined `--fg` (Linux 2 and 5), duplicated shared `Face recognition` and reserved Home tile `Photobooth` (Linux 1), and the escalation gate (Linux 4). Camera now uses `--txt`, reuses the shared face label, and translates a contextual Photobooth viewer label. Rebuilt Camera HTML. Two renewals preceded the local checkpoint because the changed frontend and browser run were in progress.
+CI recovery (Codex): GitHub Full QC `53043587116` at `0408f78e` identified undefined `--fg` (Linux 2 and 5), duplicated shared `Face recognition` and reserved Home tile `Photobooth` (Linux 1), and the escalation gate (Linux 4). Camera now uses `--txt`, reuses the shared face label, and translates a contextual Photobooth viewer label. The HTML is rebuilt, the changes are checkpointed and local QC is green.
 
 ## Paused (user 2027-01-01 01:39 +0700: pause all work, one priority item first)
 - PR 783 is open as DRAFT. Do not mark ready yet. Head before this note: 2078c9b8 (origin/main merged).
@@ -50,7 +50,7 @@ Baseline: 89dacfd7
 
 | File | Change | State | Verification | Commit |
 | --- | --- | --- | --- | --- |
-| `apps/camera/app.js` | Viewer panel and contextual Photobooth label | modified | Fake-media browser at 390/1280 px | uncommitted |
+| `apps/camera/app.js` | Viewer panel and contextual Photobooth label | modified | Fake-media browser at 390/1280 px | 043562fe |
 | `apps/camera/cam_relay.py` | PC and face viewer lifetimes | modified | check_cam_viewers and check_camera_viewers | f20d9395 |
 | `apps/camera/cam_sources.py` | Return viewer types and ages | modified | check_cam_viewers and check_camera_viewers | c9817ac2 |
 | `apps/camera/cam_stream.py` | Classify streams and release disconnected viewers | modified | check_cam_viewers and check_camera_viewers | c9817ac2 |
@@ -59,25 +59,25 @@ Baseline: 89dacfd7
 | `apps/camera/help/ja.html` | Viewer instructions and known limit | modified | Help capture, check_ui_needs_lang | c9817ac2 |
 | `apps/camera/help/th.html` | Viewer instructions and known limit | modified | Help capture, check_ui_needs_lang | c9817ac2 |
 | `apps/camera/help/zh.html` | Viewer instructions and known limit | modified | Help capture, check_ui_needs_lang | c9817ac2 |
-| `apps/camera/index.html` | Rebuilt Camera page | modified | Fake-media browser at 390/1280 px, package archive | uncommitted |
-| `apps/camera/lang/ja.json` | Translate viewer labels and reuse shared face label | modified | Fake-media browser at 390/1280 px, check_language | uncommitted |
-| `apps/camera/lang/th.json` | Translate viewer labels and reuse shared face label | modified | Fake-media browser at 390/1280 px, check_language | uncommitted |
-| `apps/camera/lang/zh.json` | Translate viewer labels and reuse shared face label | modified | Fake-media browser at 390/1280 px, check_language | uncommitted |
-| `apps/camera/style.css` | Viewer panel layout and themed text color | modified | Fake-media browser at 390/1280 px, check_css_tokens | uncommitted |
+| `apps/camera/index.html` | Rebuilt Camera page | modified | Fake-media browser at 390/1280 px, package archive | 043562fe |
+| `apps/camera/lang/ja.json` | Translate viewer labels and reuse shared face label | modified | Fake-media browser at 390/1280 px, check_language | 043562fe |
+| `apps/camera/lang/th.json` | Translate viewer labels and reuse shared face label | modified | Fake-media browser at 390/1280 px, check_language | 043562fe |
+| `apps/camera/lang/zh.json` | Translate viewer labels and reuse shared face label | modified | Fake-media browser at 390/1280 px, check_language | 043562fe |
+| `apps/camera/style.css` | Viewer panel layout and themed text color | modified | Fake-media browser at 390/1280 px, check_css_tokens | 043562fe |
 | `apps/camera/virtual_cam.py` | Track virtual camera as a viewer | modified | check_cam_viewers and check_camera_viewers | f20d9395 |
 | `apps/camera/watch.html` | Tag separate-window streams | modified | Browser capture and check_cam_viewers and check_camera_viewers | 9e15e6aa |
 | `apps/faces/look.py` | Tag face watcher requests | modified | check_friend_api | c9817ac2 |
 | `docs/CHANGELOG.md` | Generate the user-facing changelog | modified | check_changelog | uncommitted |
 | `docs/PLAN.html` | Committed feature plan decision; preserve unrelated local edits | modified | 0d10528d plan history | uncommitted |
-| `docs/changelog/entries/2026-12-31-camera-viewer-details.md` | Feature and browser evidence | added | Changelog build and browser | uncommitted |
-| `docs/changelog/looks/camera-viewer-details.json` | Refreshed visual evidence | added | 16 pictures and Gemini review | uncommitted |
+| `docs/changelog/entries/2026-12-31-camera-viewer-details.md` | Feature and browser evidence | added | Changelog build and browser | 70d5c8ca |
+| `docs/changelog/looks/camera-viewer-details.json` | Refreshed visual evidence | added | 16 pictures and Gemini review | 043562fe |
 | `docs/plan_state.js` | Committed generated plan state; preserve unrelated local edits | modified | 0d10528d plan history | uncommitted |
 | `docs/systems/app-camera.md` | Camera check coverage | modified | check_systems | 9e15e6aa |
 | `docs/systems/hub-media.md` | Hub camera check coverage | modified | check_systems | 9e15e6aa |
 | `docs/systems/qc.md` | Generated check count | modified | check_systems | 87dafd8c |
 | `main_python/hub_api_cameras.py` | Gate client details by session permission | modified | check_cam_viewers and check_camera_viewers, packaged | f20d9395 |
 | `qc/checks/check_cam_viewers.py` | Verify stream connect and disconnect | modified | check_cam_viewers | c9817ac2 |
-| `qc/checks/check_camera_viewers.py` | Verify viewer types, sessions and refresh | added | check_camera_viewers | c9817ac2 |
+| `qc/checks/check_camera_viewers.py` | Verify viewer types, sessions and refresh | added | check_camera_viewers | 47435186 |
 | `qc/checks/check_friend_api.py` | Verify face watcher stream tags | modified | check_friend_api | c9817ac2 |
 
 ## Facts found
@@ -91,15 +91,16 @@ Baseline: 89dacfd7
 - Original GitHub CSS, language, ways-in and escalation checks are locally green. Focused run before staging was 205/1 in 52.4s: `check_web_look` compares the new on-disk record against committed `HEAD` by design. Commit unchanged screen files and their matching visual record together, then rerun the gate on that commit.
 - First changed QC on `043562fe` was 2037/4 in 86.2s. Three stale assertions expected the old Photobooth key and required the shared face label in each app pack. Updated the test to check the same shared-plus-app packs the browser uses, with the contextual Photobooth key. The fourth required the literal `console errors 0` proof wording; updated the changelog to match. Browser artifacts match the committed screen files.
 - Gemini's diagnostic retry had headless file permission denied. Claude verified language overlay, contextual key, proof regex and the committed visual gate from excerpts. Its missing-label concern is covered by the explicit Camera translations and successful four-language browser assertions. Preserved the test's fallback for a null strings value. This was diagnostic advice; AI Watch still owns the independent PR review.
+- Local QC at `47435186` with C: temp: `--changed --quiet` 2042/0 in 81.0s (`wait_for_o_wt0327.log`); focused CSS, language, ways-in, escalation and visual gates 206/0 in 51.7s (`wait_for_v7bfha03.log`, incidental shutdown message with exit 0); initial viewer, relay and privacy checks 793/0 in 79.1s (`wait_for_lk5zl21s.log`).
 - 04:50 Codex renewal recorded the actual cross-provider takeover, preserving all failed tries. Gemini hard advisor confirmed the E:/C: diagnosis and the missing escalation record at GitHub head `0408f78e` (quick-qc 614/1, `check_escalate`). This narrow consult is separate from independent PR review.
 - The missed-ETA advisor could not open the brief. This worker read it and reconciled its stale implementation item with the branch diff, full handoff and live CI. The remaining work is verification and merge.
 
 ## Next
-1. Finish screenshot review, then run changed QC and the exact GitHub failure checks. Checkpoint owned changes and verify the privately rebuilt Hub package.
-2. Keep draft and `auto-merge` for AI Watch review and ready; follow latest quick/full QC and squash merge. Finish time unknown until review and CI report.
+1. Follow GitHub quick and full QC for the pushed head and repair any new failure. The build and browser evidence for the patched files is above.
+2. Keep PR 783 draft with `auto-merge`. On worker exit AI Watch enters its merge tracking phase, runs independent review, marks ready upon approval, and verifies squash merge. Finish time depends on that review.
 
 ## Blocked
-- `0408f78e` is red in GitHub quick-qc and Full QC. Preserve unrelated worktree edits. Real cameras and face recognition hardware remain untested.
+- Draft approval and merge are pending. Real cameras and face recognition hardware remain untested.
 
 ## Tried
 - Tried 2026-12-31 18:57:25 codex (normal): a code change - failed: still red: check_camera_viewers
