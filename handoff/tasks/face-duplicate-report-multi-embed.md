@@ -115,11 +115,13 @@ Baseline: Face_Regonize `2051d12`. Merged PRs [#18](https://github.com/Chocolate
 - Stronger 2026-12-29: Gemini advised at 11:23:42 and on this repair (`wait_for__sbf3dwy.log`); select a short script-lock transaction around a shared writer lease and a route-local dedicated relay token. First repair advisor attempt hit denied `read_file` (`wait_for_lliu4qn7.log`); raw brief succeeded.
 - Stronger 2026-12-29 16:38:11 gemini (architect): gemini works on it now, model gemini-4-carbon-high, effort high
 - Tried 2026-12-31 22:19:12 claude (architect): a code change - failed: still red: check_face_enroll
+- Stronger 2026-12-31 22:35:18 gemini (hard): gemini answered as advisor, model gemini-4-neon-high
 
 ## Review findings
 By gemini, 2026-12-29 17:25 +0700. Fix each one, or write here why it is wrong.
 
 apps/faces/enroll_google_script.gs:675 `releaseDuplicateAlertLease_` only waits `tryLock(1000)`, which times out during a normal concurrent `submitSignup` (holding `ScriptLock` across 6 Drive/UrlFetch RPCs, JPEG upload, and 2 flushes) and silently leaks `FACE_DUPLICATE_ALERT_LEASE` for 31 minutes, stalling all subsequent duplicate alerts and rollback draining with `busy`; wait at least `tryLock(8000)` to match `signupLocked_`/`syncAliases_` (within the watcher's 15 s HTTP timeout) and verify lease release waits for a contended script lock in `qc/checks/check_face_enroll.py`.
 **Fixed (claude, 2026-12-31):** `tryLock(8000)` in `6383630f`; new contended-lock test in `check_face_enroll.py` (200/200; with `tryLock(1000)` restored it fails 2). Changed QC 2124/2124.
+**Re-review (Gemini, fresh session, 2026-12-31, code diff of `8a8ac3d6` inlined):** `VERDICT: APPROVE`, no defect over 80%.
 
 VERDICT: CHANGES
