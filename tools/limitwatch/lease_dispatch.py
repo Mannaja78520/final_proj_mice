@@ -26,6 +26,7 @@ import handoff_lease as L  # noqa: E402
 import plan_gate  # noqa: E402
 from . import one_shot, owner_proof, share  # noqa: E402
 from . import token_budget as TB  # noqa: E402
+from .activity import capture_pre_launch  # noqa: E402
 from .calibration import QuotaCalibrator  # noqa: E402
 from .completion import CompletionTracker  # noqa: E402
 from .direct_gate import PASS_ENV, heavy_busy, one_at_a_time, pass_for  # noqa: E402
@@ -419,11 +420,14 @@ class LeaseDispatcher:
             os.close(fd)
             lock.unlink(missing_ok=True)
 
-    def _launch(self, agent_id, task_name, prompt, section="dispatch", cwd=None, **extra):
+    def log_path(self, agent_id, task_name):
+        return str(self.repo_root / ".local" / "ai_watch" / ("%s-%s.log" % (agent_id, task_name)))
+
+    def _launch(self, agent_id, task_name, prompt, section="dispatch", cwd=None, attempt_start=None, **extra):
         if not self.registry.enabled(agent_id):
             raise PermissionError("%s is disabled by the user" % agent_id)
         job_cwd = str(cwd or self.repo_root)
-        log = str(self.repo_root / ".local" / "ai_watch" / ("%s-%s.log" % (agent_id, task_name)))
+        log = self.log_path(agent_id, task_name)
         Path(log).parent.mkdir(parents=True, exist_ok=True)
         argv = self.registry.format_argv(
             agent_id, section,
@@ -446,6 +450,8 @@ class LeaseDispatcher:
             "stderr": subprocess.DEVNULL,
         }
         kwargs["env"][PASS_ENV] = pass_for(task_name, agent_id)      # this launch already holds the lease
+        if attempt_start:
+            kwargs["env"]["MICE_AI_ATTEMPT_STARTED_AT"] = attempt_start
         if os.name == "nt":
             kwargs["creationflags"] = NO_WINDOW
         if log in argv:                  # a wrapper tool writes the log itself
@@ -534,10 +540,7 @@ class LeaseDispatcher:
             })
             rec["current_agent"] = target
             rec["moved_at"] = _iso(now)
-        rel = "handoff/tasks/%s.md" % task.name
-        prompt = self.task_prompt("reassign", task, task=task.name, task_file=rel, agent=new_owner, head=task.last_commit or "HEAD"
-        )
-        if self._start_tracked(target, task, prompt, wt_path, now) is None:
+        if self._start_tracked(target, task, "reassign", wt_path, now) is None:
             return False
         self.event("REASSIGN %s: %s -> %s" % (task.name, owner_agent, target))
         return True
@@ -565,10 +568,7 @@ class LeaseDispatcher:
             self.event("BACKOFF RETURN %s -> %s (%s)" % (task.name, orig, why))
             return False
         self.state["reassigned"].pop(task.name, None)
-        rel = "handoff/tasks/%s.md" % task.name
-        prompt = self.task_prompt("return", task, task=task.name, task_file=rel, agent=new_owner, head=task.last_commit or "HEAD"
-        )
-        if self._start_tracked(orig, task, prompt, wt_path, now) is None:
+        if self._start_tracked(orig, task, "return", wt_path, now) is None:
             return False
         self.event("RETURN %s: back to %s" % (task.name, orig))
         return True
@@ -645,19 +645,13 @@ class LeaseDispatcher:
                            and self.has_capacity(c, now, quotas, task.name, tier)), None)
             if not target:
                 continue
-            board_line = L.board([task], now, verify=self.is_done).splitlines()[-1]
-            rel = "handoff/tasks/%s.md" % task.name
-            prompt = self.task_prompt("fresh_resume", task, task=task.name, task_file=rel,
-                board_line=board_line, agent=target, head=task.last_commit or "HEAD",
-                brief_cwd=wt_path,
-            )
             spec = self.registry.get(target) or {}
             section = "fresh_dispatch" if "fresh_dispatch" in spec else "dispatch"
             claimed, why = self._claim_and_push(path, target, escalate.start_id("resume", now), now, cwd=wt_path, tier=tier)
             if not claimed:
                 self.event("RESUME_REFUSED %s: %s" % (task.name, why))
                 continue
-            if self._start_tracked(target, task, prompt, wt_path, now, section=section) is None:
+            if self._start_tracked(target, task, "fresh_resume", wt_path, now, section=section) is None:
                 continue
             actions.append(("fresh_resume", task.name, target))
             self.event("FRESH_RESUME %s -> %s" % (task.name, target))
@@ -739,33 +733,51 @@ class LeaseDispatcher:
         if not ok:
             self.event("AUTO_SKIP %s -> %s: %s" % (task.name, target, why))
             return None
-        prompt = self.task_prompt("fresh_resume", task, task=task.name, task_file="handoff/tasks/%s.md" % task.name,
-            board_line=L.board([task], now, verify=self.is_done).splitlines()[-1],
-            agent=target, head=task.last_commit or "HEAD", brief_cwd=job_cwd,
-        )
-        if note:                         # why this round starts, before the general text
-            prompt = "%s %s" % (note, prompt)
         spec = self.registry.get(target) or {}
         section = "tier_dispatch" if "tier_dispatch" in spec else "dispatch"
-        log = str(self.repo_root / ".local" / "ai_watch" / ("%s-%s.log" % (target, task.name)))
+        log = self.log_path(target, task.name)
         try:
+            prompt, attempt = self.prepare_launch(task, job_cwd, log, target, branch or task.branch, now, note=note)
             proc = self._launch(target, task.name, prompt, section=section, cwd=job_cwd, tier=tier,
+                                attempt_start=attempt["started_at"],
                                 tier_model=self.registry.tier_model(target, tier))
         except OSError as e:             # the lease must not stay on a job that never ran
             self._requeue_task(path, target, "launch failed", now)
             self.failover.record_outcome(target, task.name, 127, str(e), now, tier=tier)
             self.event("LAUNCH_FAILED %s -> %s: %s" % (task.name, target, e))
             return None
-        self._track(task, target, tier, proc, log, job_cwd, branch or task.branch, now, jobs)
+        self._track(task, target, tier, proc, log, job_cwd, branch or task.branch, now, jobs, attempt)
         counts[target] = counts.get(target, 0) + 1
         return proc
 
-    def _track(self, task, agent, tier, proc, log, cwd, branch, now, jobs):
+    def prepare_launch(self, task, cwd, log, agent, branch, now, key="fresh_resume", note=""):
+        """Use the claimed checkout and capture the boundary before the process writes output."""
+        path = Path(cwd) / "handoff" / "tasks" / (task.name + ".md")
+        held = L.Task(task.name, path.read_text(encoding="utf-8"))
+        head = task.last_commit or "HEAD"
+        brief_note = ""
+        if (Path(cwd) / ".git").exists():
+            rc, sha, _ = self._default_git("rev-parse", "--short=12", "HEAD", cwd=cwd)
+            if rc:
+                raise OSError("could not identify claimed checkout HEAD")
+            head = sha.strip()
+            _, brief_note = self.completion.checkpoints.prepare_worktree_brief(task.name, path, cwd, branch=branch)
+        prompt = self.task_prompt(key, held, task=task.name, task_file="handoff/tasks/%s.md" % task.name,
+                                  board_line=L.board_line(held, now), agent=held.owner, head=head, brief_cwd=cwd)
+        if agent != "codex":  # Claude and agy replace their logs; Codex appends.
+            Path(log).unlink(missing_ok=True)
+            Path(log + ".err").unlink(missing_ok=True)
+        attempt = capture_pre_launch(cwd, log, now=now)
+        attempt["conversation"] = held.f.get("Conversation", "")
+        return " ".join(filter(None, (note, prompt, brief_note))), attempt
+
+    def _track(self, task, agent, tier, proc, log, cwd, branch, now, jobs, attempt):
         self._procs[task.name] = proc
         model, effort = self.registry.resolve_tier(agent, tier)
         job = {"task": task.name, "agent": agent, "tier": tier, "at": _iso(now),
                "requested_model": model, "requested_effort": effort,
                "pid": getattr(proc, "pid", None), "log": log, "cwd": str(cwd), "branch": branch}
+        job.update(attempt)
         self.completion.start_record(job, now)
         jobs[task.name] = job
         self._note_holder(task.name, job)
@@ -784,16 +796,18 @@ class LeaseDispatcher:
         except OSError as e:
             self.event("OWNER_RECORD %s not saved: %s" % (name, e))
 
-    def _start_tracked(self, agent, task, prompt, cwd, now, section="dispatch"):
+    def _start_tracked(self, agent, task, key, cwd, now, section="dispatch"):
         """Launch a hand-over and keep owning it until the task is done."""
-        log = str(self.repo_root / ".local" / "ai_watch" / ("%s-%s.log" % (agent, task.name)))
+        log = self.log_path(agent, task.name)
         tier = self.task_tier(task)
         # Fresh sessions and returns must honor the task tier just like new dispatches.
         spec = self.registry.get(agent) or {}
         if "tier_dispatch" in spec:
             section = "tier_dispatch"
         try:
+            prompt, attempt = self.prepare_launch(task, cwd, log, agent, task.branch, now, key=key)
             proc = self._launch(agent, task.name, prompt, section=section, cwd=cwd,
+                                attempt_start=attempt["started_at"],
                                 tier=tier, tier_model=self.registry.tier_model(agent, tier))
         except OSError as e:
             path = Path(cwd) / "handoff" / "tasks" / (task.name + ".md")
@@ -801,7 +815,7 @@ class LeaseDispatcher:
             self.failover.record_outcome(agent, task.name, 127, str(e), now, tier=tier)
             self.event("LAUNCH_FAILED %s -> %s: %s" % (task.name, agent, e))
             return None
-        self._track(task, agent, tier, proc, log, cwd, task.branch, now, self.state["auto_jobs"])
+        self._track(task, agent, tier, proc, log, cwd, task.branch, now, self.state["auto_jobs"], attempt)
         return proc
 
     def running_jobs(self, entries=(), now=None, exclude=None):

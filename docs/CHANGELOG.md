@@ -14,6 +14,10 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
 
 **Fixed**
 
+- AI Watch keeps worker state consistent across retries (#763) — `tools`
+  - *Problem:* Quiet one-shot tests could stop early, and retries could inherit stale logs or leave a stopped worker's lease in place.
+  - *Method:* Respect test grace and read-loop limits, isolate retry logs, preserve verified legacy task updates, and recognize queued sends. Redact contact addresses and key headers in resume briefs.
+  - *By:* 2026-12-29 23:30 codex - AI Watch keeps worker state consistent across retries
 - Keep FaceReg consent and upload recovery reliable (#758) — `faces`
   - *Problem:* Guests could lose their upload status and see a successful Wi-Fi check-in before their publication choice was saved.
   - *Method:* Keep the receipt after a lost reply, retry the Wi-Fi publication choice, and show event terms alongside the biometric disclosure. Publish complete nickname lists and open the backup Sheet by its configured ID.
@@ -30,6 +34,10 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
 
 **Fixed**
 
+- AI Watch saves progress when a worker stalls — `tools`
+  - *Problem:* Stalled workers could lose local edits and their successors could repeat the same investigation.
+  - *Method:* Save owned edits and carry verified findings into a fresh attempt. Show safe activity counts for Claude, Codex and Gemini.
+  - *By:* 2026-12-28 17:56 codex - AI Watch saves progress when a worker stalls
 - Respect photo publication choices in FaceReg enrollment (#758) — `faces`
   - *Problem:* FaceReg received photo publication approval even when a guest declined on the Google or local Wi-Fi form.
   - *Method:* Record the publication choice separately from permission to enroll and preserve later FaceReg decisions during queue retries.
