@@ -5,16 +5,16 @@ Owner: claude
 ETA: 2027-01-01 03:45
 Left: changed QC, push, draft PR with auto-merge
 ETA-why: changed QC took ~530s last run
-Queue-reason: wake
+Queue-reason: repair_pr
 Priority: urgent
 Queue: auto
 Tier: architect
 Kind: project
-Conversation: auto-20270101022410
-Lease-until: 2027-01-01 03:27 +0700
+Conversation: auto-20270101024522
+Lease-until: 2027-01-01 03:30 +0700
 Status: doing
 Waiting-for:
-Updated: 2027-01-01 02:42 +0700
+Updated: 2027-01-01 02:45 +0700
 Branch: claude/gemini-plan-worker-routing
 Last commit: ab345daf
 Plan: gemini-plan-worker-routing
