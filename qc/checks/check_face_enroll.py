@@ -16,6 +16,7 @@ import urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from contextlib import closing
 from pathlib import Path
+from types import SimpleNamespace
 from unittest.mock import patch
 
 _ROOT = str(Path(__file__).resolve().parents[2])
@@ -23,10 +24,12 @@ if _ROOT not in sys.path:
     sys.path.insert(0, _ROOT)
 
 from apps.faces.enroll import BackupSettings, EnrollConfig, FaceEnroller, PublicationJournal, SheetBackup
-from apps.faces.enroll_cloud import POLL_SECS, CloudEnrollment, cloud_settings, public_enroll_url
+from apps.faces.enroll_cloud import POLL_SECS, CloudEnrollment, cloud_alert_settings, cloud_settings, public_enroll_url
 
 AREA = "faces"
 TITLE = "QR face enrollment enforces PDPA consent, syncs Google queue idempotently, and preserves local fallback"
+_RELAY_BEARER = "test-relay-" * 4
+_ALERT_OUTBOX = "/api/duplicates/sheet-alerts"
 
 
 def _multipart_field(text, field):
@@ -44,6 +47,10 @@ class _FakeReconize(BaseHTTPRequestHandler):
     fail_create_once = False
     lose_pdpa_reply_once = False
     fail_people_code = 0
+    outbox = []
+    alert_acknowledgements = []
+    alert_delivered = threading.Event()
+    fail_ack_once = False
 
     def _send(self, obj, code=200):
         raw = json.dumps(obj).encode("utf-8")
@@ -55,6 +62,10 @@ class _FakeReconize(BaseHTTPRequestHandler):
 
     def do_GET(self):                                        # noqa: N802
         parsed = urllib.parse.urlparse(self.path)
+        if parsed.path == _ALERT_OUTBOX:
+            if self.headers.get("Authorization") != "Bearer " + _RELAY_BEARER:
+                return self._send({}, 403)
+            return self._send(self.outbox)
         if parsed.path == "/api/people/next-id":
             return self._send({"next_id": "P%03d" % (len(self.people) + 1)})
         if parsed.path == "/api/people":
@@ -83,6 +94,18 @@ class _FakeReconize(BaseHTTPRequestHandler):
     def do_POST(self):                                       # noqa: N802
         n = int(self.headers.get("Content-Length") or 0)
         raw = self.rfile.read(n)
+        if self.path == _ALERT_OUTBOX + "/delivered":
+            if self.headers.get("Authorization") != "Bearer " + _RELAY_BEARER:
+                return self._send({}, 403)
+            if _FakeReconize.fail_ack_once:
+                _FakeReconize.fail_ack_once = False
+                return self._send({}, 503)
+            ids = json.loads(raw)["ids"]
+            self.alert_acknowledgements.extend(ids)
+            self.outbox[:] = [row for row in self.outbox if row["id"] not in ids]
+            self._send({"ok": True})
+            self.alert_delivered.set()
+            return
         if self.path == "/api/people":
             if _FakeReconize.fail_people_code:
                 code = _FakeReconize.fail_people_code
@@ -161,9 +184,14 @@ def _cloud_link_and_settings(t):
             t.eq(cloud_settings(root), ("", ""), "non-Google script URLs are rejected")
             cfg_path.write_text(json.dumps({"on": True, "url": g_url, "secret": secret}), encoding="utf-8")
             t.eq(cloud_settings(root), (g_url, secret), "valid Google queue config loads")
+            t.eq(cloud_alert_settings(root), (g_url, secret, ""), "signup config does not implicitly grant relay access")
+            cfg_path.write_text(json.dumps({"url": g_url, "secret": secret, "alertToken": _RELAY_BEARER}), encoding="utf-8")
+            t.eq(cloud_alert_settings(root), (g_url, secret, _RELAY_BEARER), "private config loads relay bearer")
             t.eq(public_enroll_url(root), g_url, "public_enroll_url returns only the /exec link")
-            cfg_path.write_text(json.dumps({"on": False, "url": g_url, "secret": secret}), encoding="utf-8")
+            cfg_path.write_text(json.dumps({"on": False, "url": g_url, "secret": secret,
+                                           "alertToken": _RELAY_BEARER}), encoding="utf-8")
             t.eq(public_enroll_url(root), "", "on: false rolls back to local fallback")
+            t.eq(cloud_alert_settings(root), ("", "", ""), "on: false stops the drained alert relay")
         finally:
             if env_prev is not None:
                 os.environ["MICE_FACES_CONFIG"] = env_prev
@@ -243,6 +271,19 @@ function makeRange(rows, r0, c0, nr, nc) {
       return out;
     },
     setValues(vals) {
+      if (contendAfterWrite && rows === sheets.FaceDuplicateAlerts?.rows) {
+        contendedMs = contendAfterWrite;
+        contendAfterWrite = 0;
+      }
+      if (duringAlertWrite && rows === sheets.FaceDuplicateAlerts?.rows) {
+        const alert = duringAlertWrite;
+        duringAlertWrite = null;
+        const claim = scriptPost({ action: 'claim' });
+        const finish = scriptPost({ action: 'finish', receipt: claim.receipt, claim: claim.claim,
+                                    state: 'synced', alias: 'DuringAlert' });
+        const competing = scriptPost({ action: 'duplicateAlerts', alerts: [alert] });
+        duringAlertResult = [claim.status, finish.status, competing.status];
+      }
       if (failQueueWrite && c0 === 4 && vals[0][0] === 'queued') {
         failQueueWrite = false;
         throw new Error('queue promotion did not commit');
@@ -267,9 +308,10 @@ function makeRange(rows, r0, c0, nr, nc) {
     },
     copyTo(target) { target.setValues(this.getValues()); },
     setNumberFormat(format) {
-      if (format !== '@') return;
+      if (format !== '@') return this;
       rows.textCols = rows.textCols || new Set();
       for (let c = 0; c < nc; c++) rows.textCols.add(c0 + c);
+      return this;
     },
     createTextFinder(needle) {
       let entire = false;
@@ -320,7 +362,15 @@ const ctx = {
     setProperty: (k, v) => { props[k] = v; },
     deleteProperty: (k) => { delete props[k]; }
   }) },
-  LockService: { getScriptLock: () => ({ tryLock: () => { if (!lockBusy) lockHeld = true; return !lockBusy; }, releaseLock: () => { lockHeld = false; } }) },
+  LockService: { getScriptLock: () => ({
+    tryLock(ms) {
+      // contendedMs: how long another execution still holds the lock
+      if (lockBusy || lockHeld || ms < contendedMs) return false;
+      lockHeld = true;
+      return true;
+    },
+    releaseLock() { lockHeld = false; }
+  }) },
   HtmlService: {
     createHtmlOutputFromFile(name) {
       if (name !== 'enroll') throw new Error('missing html ' + name);
@@ -364,6 +414,10 @@ const ctx = {
   SpreadsheetApp: {
     CopyPasteType: { PASTE_VALUES: 'PASTE_VALUES' },
     flush() {
+      if (failAlertFlush) {
+        failAlertFlush = false;
+        throw new Error('alert flush did not confirm');
+      }
       if (failReservationFlush) {
         failReservationFlush = false;
         sheets.FaceEnrollQueue.rows.pop();
@@ -459,6 +513,11 @@ vm.runInContext(gsCode, ctx);
 let lockBusy = false;
 let lockHeld = false;
 let createdUnderLock = 0;
+let contendedMs = 0;
+let contendAfterWrite = 0;
+let duringAlertWrite = null;
+let duringAlertResult = null;
+let failAlertFlush = false;
 let failDriveRead = false;
 let failTrash = false;
 let truncateReply = false;
@@ -492,6 +551,9 @@ const backupContext = vm.createContext({
   }
 });
 vm.runInContext(fs.readFileSync(backupPath, 'utf8'), backupContext);
+function scriptPost(action) {
+  return JSON.parse(ctx.doPost({ postData: { contents: JSON.stringify({ secret, ...action }) } }).getContent());
+}
 
 const srv = http.createServer((req, res) => {
   let body = '';
@@ -559,6 +621,10 @@ const srv = http.createServer((req, res) => {
           for (const pair of msg.configRows) sheets.FaceEnrollConfig.appendRow(pair);
         }
         if ('lockBusy' in msg) lockBusy = msg.lockBusy;
+        if (msg.duringAlertWrite) duringAlertWrite = msg.duringAlertWrite;
+        if ('contendedMs' in msg) contendedMs = msg.contendedMs;
+        if (msg.contendAfterWrite) contendAfterWrite = msg.contendAfterWrite;
+        if (msg.failAlertFlush) failAlertFlush = true;
         if (msg.failDriveRead) failDriveRead = true;
         if (msg.failTrash) failTrash = true;
         if ('pauseIntake' in msg) props.INTAKE_PAUSED = String(msg.pauseIntake);
@@ -575,6 +641,8 @@ const srv = http.createServer((req, res) => {
           driveServiceReads,
           createdUnderLock,
           rows: tab ? tab.rows.length : 0,
+          duplicateAlerts: sheets.FaceDuplicateAlerts ? sheets.FaceDuplicateAlerts.rows.slice(1) : [],
+          duringAlertResult,
           receipts: tab ? tab.rows.slice(1).map((r) => ({
             id: r[0], fileId: r[3], state: r[4], request: JSON.parse(r[2] || '{}')
           })) : [],
@@ -618,6 +686,104 @@ def _jpeg_url(data):
     return "data:image/jpeg;base64," + base64.b64encode(data).decode("ascii")
 
 
+def _duplicate_alert_delivery(t, exec_url, control_url, secret, recon_base):
+    alert_id = "01" * 16
+    created_at = "2026-12-28T07:30:00.123456+00:00"
+    alert = {"id": alert_id, "created_at": created_at}
+    request = {"action": "duplicateAlerts", "alerts": [alert]}
+    t.eq(_post_json(exec_url, {**request, "secret": "wrong"}), {"status": "denied"},
+         "public duplicate-alert request is denied")
+    _post_json(control_url, {"sheetAccess": "ANYONE_WITH_LINK"})
+    t.eq(_post_json(exec_url, {**request, "secret": secret}), {"status": "busy"},
+         "shared sheet rejects the duplicate alert")
+    _post_json(control_url, {"sheetAccess": "PRIVATE"})
+    t.eq(_post_json(exec_url, {**request, "secret": secret, "alerts": [{"id": "=1+1", "created_at": created_at}]}),
+         {"status": "invalid"}, "duplicate alert rejects unsafe cell inputs")
+    _post_json(control_url, {"lockBusy": True})
+    try:
+        t.eq(_post_json(exec_url, {**request, "secret": secret}), {"status": "busy"},
+             "duplicate alert retries when the signup script lock is busy")
+    finally:
+        _post_json(control_url, {"lockBusy": False})
+
+    _FakeReconize.outbox[:] = [{**alert, "photo": "private", "alias": "private"}]
+    _FakeReconize.alert_acknowledgements.clear()
+    _FakeReconize.alert_delivered.clear()
+    enrollment_logins = []
+
+    def enrollment_login():
+        enrollment_logins.append(True)
+        return "robot-hub-token"
+
+    enroller = FaceEnroller(recon_base, enrollment_login, config=EnrollConfig({"enroll": {"enabled": False}}))
+    worker = CloudEnrollment(lambda: enroller, settings=lambda: (exec_url, secret),
+                             alert_settings=lambda: (exec_url, secret, _RELAY_BEARER))
+    post = worker._post
+
+    def lost_reply(*args, **kwargs):
+        post(*args, **kwargs)
+        raise OSError("test: lost response after Sheet write")
+
+    with patch.object(worker, "_post", side_effect=lost_reply):
+        t.eq(worker.sync_duplicate_alerts(exec_url, secret, enroller, "robot-hub-token"), "FaceReg outbox HTTP 403",
+             "relay reports an unauthorized FaceReg credential before contacting the Sheet")
+        try:
+            worker.sync_duplicate_alerts(exec_url, secret, enroller, _RELAY_BEARER)
+        except OSError:
+            pass
+    t.eq(_FakeReconize.alert_acknowledgements, [], "lost Sheet response leaves FaceReg alert pending")
+    _FakeReconize.fail_ack_once = True
+    t.eq(worker.sync_duplicate_alerts(exec_url, secret, enroller, _RELAY_BEARER), "FaceReg acknowledgement HTTP 503",
+         "relay reports failed acknowledgement and keeps the alert pending")
+    try:
+        t.eq(worker.step(), "disabled", "Google signup claims remain disabled with QR enrollment off")
+        worker.start()
+        t.ok(_FakeReconize.alert_delivered.wait(5), "running watcher drains alerts with QR enrollment disabled")
+    finally:
+        worker.stop.set()
+    t.eq(_FakeReconize.alert_acknowledgements, [alert_id], "watcher acknowledges the exact saved ID")
+    t.eq(enrollment_logins, [], "relay never uses the signup login")
+    t.eq(_post_json(control_url, {})["duplicateAlerts"], [[alert_id, created_at, "Possible duplicate enrollment"]],
+         "retry writes one private alert row with only ID, UTC time and type")
+
+
+def _signup_while_alert_waits(t):
+    alert_started = threading.Event()
+    release_alert = threading.Event()
+    signup_finished = threading.Event()
+    alert = {"id": "02" * 16, "created_at": "2026-12-28T07:30:00+00:00"}
+    receipt, claim = "r" + "03" * 16, "l" + "04" * 16
+    enroller = SimpleNamespace(
+        config=SimpleNamespace(enabled=True),
+        _req_json=lambda *args, **kwargs: ([alert], 200),
+        taken_aliases=lambda: ([], None),
+        enroll_queued=lambda *args: ("synced", "Guest"),
+    )
+    worker = CloudEnrollment(lambda: enroller, settings=lambda: ("fake", "secret"),
+                             alert_settings=lambda: ("fake", "secret", _RELAY_BEARER))
+
+    def post(_url, _secret, action, **fields):
+        if action == "duplicateAlerts":
+            alert_started.set()
+            release_alert.wait(10)
+            return {"status": "busy"}
+        if action == "claim" and alert_started.wait(5):
+            return {"status": "claimed", "receipt": receipt, "claim": claim, "request": {}}
+        if action == "finish" and fields == {"receipt": receipt, "claim": claim, "state": "synced", "alias": "Guest"}:
+            signup_finished.set()
+            return {"status": "acknowledged"}
+        return {"status": "synced"}
+
+    worker._post = post
+    try:
+        worker.start()
+        t.ok(signup_finished.wait(5) and not release_alert.is_set(),
+             "watcher claims and finishes a signup while alert delivery waits")
+    finally:
+        worker.stop.set()
+        release_alert.set()
+
+
 def _google_queue_and_recovery(t, recon_base):
     node = shutil.which("node")
     if not t.ok(bool(node), "node is available to execute enroll_google_script.gs"):
@@ -643,6 +809,8 @@ def _google_queue_and_recovery(t, recon_base):
             port = json.loads(first_line)["port"]
             g_base = "http://127.0.0.1:%d" % port
             exec_url = g_base + "/exec"
+            _duplicate_alert_delivery(t, exec_url, g_base + "/admin/control", secret, recon_base)
+            _signup_while_alert_waits(t)
 
             # 1. doGet renders enroll.html with viewport meta (and no solo/group party mode)
             with urllib.request.urlopen(exec_url, timeout=10) as r:
@@ -1152,6 +1320,43 @@ def _google_queue_and_recovery(t, recon_base):
                      "%s admission rejects when at capacity" % state)
             t.eq(_post_json(g_base + "/admin/control", {})["createdUnderLock"], 0,
                  "no selfie is uploaded while the script lock is held")
+
+            # Start with an empty signup queue, then interleave three calls inside the alert's setValues.
+            control(seed={"state": "queued", "count": 0})
+            t.eq(_post_json(g_base + "/rpc/submit", {"payload": {
+                "receipt": "r" + "86" * 16, "alias": "DuringAlert", "consent": True,
+                "publish_consent": "declined", "photo_b64": valid_jpg,
+            }}), {"status": "queued"}, "queue a signup for the Sheet-write stall")
+            alert = {"id": "85" * 16, "created_at": "2026-12-28T07:30:00+00:00"}
+            post_alert = {"secret": secret, "action": "duplicateAlerts", "alerts": [alert]}
+            control(duringAlertWrite=alert)
+            t.eq(_post_json(exec_url, post_alert).get("status"), "saved", "stalled alert eventually saves")
+            t.eq(control()["duringAlertResult"], ["claimed", "acknowledged", "busy"],
+                 "signup claim and finish succeed during Sheet write while a competing alert waits")
+            t.eq(_post_json(exec_url, post_alert).get("status"), "saved", "competing retry sees the saved row")
+            t.eq(sum(row[0] == alert["id"] for row in control()["duplicateAlerts"]), 1,
+                 "overlapping alert and retry store the ID only once")
+
+            # A signup holds the lock for a few seconds when the alert writer gives its lease back.
+            alert["id"] = "89" * 16
+            control(seed={"state": "queued", "count": 0}, contendedMs=5000)
+            t.eq(_post_json(exec_url, post_alert).get("status"), "busy", "a contended lock delays a new alert")
+            control(contendedMs=0)
+            control(contendAfterWrite=5000)
+            t.eq(_post_json(exec_url, post_alert).get("status"), "saved", "alert saves before the contention")
+            control(contendedMs=0)
+            alert["id"] = "8a" * 16
+            t.eq(_post_json(exec_url, post_alert).get("status"), "saved",
+                 "lease release waited for the contended lock, so the next alert is not stuck")
+
+            alert["id"] = "87" * 16
+            control(failAlertFlush=True)
+            t.eq(_post_json(exec_url, post_alert).get("status"), "busy", "uncertain Sheet flush is unconfirmed")
+            t.eq(_post_json(exec_url, post_alert).get("status"), "busy", "uncertain flush retains the writer lease")
+            control(advanceMs=31 * 60 * 1000 + 1)
+            t.eq(_post_json(exec_url, post_alert).get("status"), "saved", "expired alert lease allows retry")
+            t.eq(sum(row[0] == alert["id"] for row in control()["duplicateAlerts"]), 1,
+                 "retry deduplicates the row if the first flush committed")
         finally:
             proc.kill()
             proc.wait(timeout=5)

@@ -306,10 +306,14 @@ class FaceEnroller:
             h.update(extra)
         return h
 
-    def _req_json(self, method, path, body=None, timeout=10.0):
+    def _req_json(self, method, path, body=None, timeout=10.0, *, bearer=None):
         data = json.dumps(body).encode("utf-8") if body is not None else None
-        headers = self._headers({"Content-Type": "application/json"} if data is not None else None)
+        headers = {"Content-Type": "application/json"} if data is not None else {}
+        if bearer is None:
+            headers = self._headers(headers)
         req = urllib.request.Request(self.api_base + path, data=data, method=method, headers=headers)
+        if bearer:
+            req.add_unredirected_header("Authorization", "Bearer %s" % bearer)
         try:
             with urllib.request.urlopen(req, timeout=timeout) as r:
                 return json.loads(r.read().decode("utf-8") or "{}"), r.getcode()
