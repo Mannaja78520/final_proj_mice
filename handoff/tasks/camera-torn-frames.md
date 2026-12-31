@@ -2,16 +2,17 @@
 
 <!-- header lines are written by the program (new / claim / renew / sync); add no other line or field here -->
 Owner: claude
-Left: switch test on the laptop, then the fix and a long run
-ETA-why: waits for the user's click, and the fault comes at random
+Tier: architect
+Left: service switch test, then fix and long test
+ETA-why: waits for one click and for the bars to come
 Late: missed 2026-12-29 20:00-23:30: needs one administrator start by the user, and the fault comes at random (clean gaps up to 50 minutes)
 ETA: unknown
 Kind: project
 Conversation: cmsg_01R7BbYxaTb3Yv9YS3gQaaA3LpmQykk7zmLRPF59Bz6PLx
-Lease-until: 2026-12-31 20:30 +0700
+Lease-until: 2026-12-31 21:22 +0700
 Status: doing
 Waiting-for:
-Updated: 2026-12-31 19:45 +0700
+Updated: 2026-12-31 20:39 +0700
 Branch: claude/cam-grey-frames-1226
 Last commit: -
 Plan: -
@@ -107,12 +108,18 @@ Baseline: ecbd0bda
 - Found: failed USB packets make the bars. 0 bad of 4262 pictures without a failed packet, 28.6% bad when 8 in a row fail. They repeat every 2.0142 ms. Numbers: docs/experiments/experiment-records.md, 2026-12-31 section.
 - Challenged by an AI of another vendor: host side leads, the exact part is not proven.
 - Done 19:40, packets not recorded because of a script mistake: `E:/final_proj/MICE/_out/cam-root/run_ab.py` shows a window on the laptop and waits for the user's click. It switches busy CPU itself, then asks for charger and keyboard/mouse out and in, twice each. Output `ab_log.txt` and a new trace in `usb/`.
-- New suspect: the camera is "Shared" in usbipd, whose filter driver VBoxUSBMon was replaced on 2026-12-12. Running: `run_sw.py` + `sw.ps1` (one click by the user) switch USB power saving and that filter off and on; steps in `sw_log.txt`.
-- Next: failure share per step (`etl.py`, `per.py`, `match.py <etl>`). A suspect counts only if the failures go and come back with it.
-- After that, each needs the user's yes: USB power saving off, VirtualBox and usbipd USB filters off, last KB5135566 removed. Then a long run after the fix.
+- Switch test 19:47-19:52: USB power saving, usbipd and VBoxUSBMon are not needed for the fault.
+- Heat and load test 19:58-20:34: a busy or hot processor alone does not start the fault.
+- Waiting for one click by the user: `run_svc.py` + `svc.ps1` in the scratch folder (window on the laptop). When the bars come, they stop and start three groups of background services in turn, four times each: Intel (dptftcs, ipfsvc), MSI, Nahimic with Killer. Steps in `svc_log.txt`, packets in `usb/`.
+- Next: failure share per step (`step.py`). A suspect counts only if the failures go and come back with it.
+- After that, each needs the user's yes: KB5135566 removed, an older Intel chipset driver, or a 3-hour Ubuntu run (`E:/camtest/cam.py`). Then a long run after the fix.
 
 | File (this branch) | Change | State | Verification | Commit |
 | --- | --- | --- | --- | --- |
 | `docs/experiments/experiment-records.md` | 2026-12-31 section | done | qc --changed | this commit |
 | `docs/changelog/entries/2026-12-27-grey-bars-source.md` | what was found | done | changelog build | this commit |
 | `docs/CHANGELOG.md` | generated | done | changelog build | this commit |
+
+## Tried
+- Tried 2026-12-31 20:37:17 claude (normal): usbipd, VBoxUSBMon and USB power saving off and on - failed: failed packets did not follow the switches
+- Tried 2026-12-31 20:37:18 claude (hard): CPU heat and load as the trigger - failed: 7 minutes of full load and 97 C with 0 bad pictures
