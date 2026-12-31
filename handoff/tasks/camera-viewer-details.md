@@ -1,9 +1,9 @@
 # Show who is using each camera on click
 
 <!-- header lines are written by the program (new / claim / renew / sync); add no other line or field here -->
-Owner:
+Owner: codex
 Priority: urgent
-Queue-reason: repair_pr
+Queue-reason: review_fix
 Late: missed 2026-12-29 14:50: Backend viewer tracking already committed at e82078ace8e1; finishing UI, QC, web_look and PR (was left: Implement viewer tracking, clickable Camera UI, 4-lang strings, QC and PR) / missed 2026-12-31 19:20: code and viewer check are done; only verification remains (was left: Frontend viewer details UI, watch.html who=window, 4-lang + Help, QC check, changelog, web_look, PR) / missed 2027-01-01 00:55: plan review round 2 found real points that needed fixes (was left: changed QC, web_look, independent review, PR) / missed 2027-01-01 03:15: code and changed QC done; review not started yet (was left: QC, commit, independent review of the diff, PR)
 Queue: auto
 Tier: architect
@@ -11,11 +11,11 @@ ETA: unknown
 Left: Verify GitHub checks and let AI Watch complete independent draft review, ready and merge
 ETA-why: Local QC, browser and package are green; independent review begins after this worker exits and its duration is unknown
 Kind: project
-Conversation: auto-20270101044701
-Lease-until:
+Conversation: auto-20270101052600
+Lease-until: 2027-01-01 06:11 +0700
 Status: doing
 Waiting-for:
-Updated: 2027-01-01 05:16 +0700
+Updated: 2027-01-01 05:26 +0700
 Branch: gemini/camera-viewer-details
 Last commit: 47435186
 Plan: -
@@ -144,3 +144,10 @@ Round 2 answers (claude):
 Cross-app reason: the face watcher in Faces must name itself so the Cameras list in Camera can show it; one without the other shows the wrong name.
 
 Part of `camera-viewer-details`.
+
+## Review findings
+By gemini, 2027-01-01 05:26 +0700. Fix each one, or write here why it is wrong.
+
+[qc/checks/check_camera_viewers.py:150](file:///E:/final_proj/MICE/_wt/mice-camera-viewers/qc/checks/check_camera_viewers.py#L150-L166): Frontend viewer behavior is only checked with static substring matches, leaving click-refresh, superseded out-of-order `/api/cameras` responses (required by Plan review round 2 and claimed as "refresh" in File status), pending/error address hiding, HTML escaping, and Escape-to-close completely unverified by QC; add a Node fake-DOM test of `CameraApp` (following `qc/checks/check_camera_need_login.py`) that exercises opening/refreshing `.viewer-toggle`, resolving an older fetch after a newer one without overwriting the newer roster, keeping `v.detail` pending/hidden on fetch failure, escaping HTML in `v.detail`, and closing on Escape.
+
+VERDICT: CHANGES
