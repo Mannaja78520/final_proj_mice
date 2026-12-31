@@ -1,15 +1,15 @@
 # Hook: classify a request and hand the AI its files, skills, steps and reminders
 
 <!-- header lines are written by the program (new / claim / renew / sync); add no other line or field here -->
-Owner: claude
+Owner:
 Kind: project
 Conversation: cmsg_01R7BbYxaTb3Yv9YS3gQaaA3N3sdJkbc3JJspeEPCjTp8Z
-Lease-until: 2027-01-01 01:23 +0700
+Lease-until:
 Status: doing
 Waiting-for:
-Updated: 2027-01-01 00:38 +0700
+Updated: 2027-01-01 01:32 +0700
 Branch: claude/task-route
-Last commit: -
+Last commit: 0838516c
 Plan: -
 
 ## Goal
@@ -27,11 +27,25 @@ QC --changed, then PR with auto-merge. After merge: pull main on the PC and run 
 
 ## File status
 <!-- written by tools/handoff.py sync; you write only the Change and Verification cells -->
-Baseline: <starting SHA; reconcile owned commits, working diff and untracked files>
+Baseline: 24088360
 
 | File | Change | State | Verification | Commit |
 | --- | --- | --- | --- | --- |
-| `<repo/relative/path>` | <short change> | pending | not run | uncommitted |
+| `.claude/settings.json` | - | modified | not run | 891c9838 |
+| `config/task_types.json` | - | added | not run | 891c9838 |
+| `docs/CHANGELOG.md` | - | modified | not run | ba599b35 |
+| `docs/changelog/entries/2027-01-01-task-route.md` | - | added | not run | 424d036d |
+| `docs/systems.json` | - | modified | not run | 31905000 |
+| `docs/systems/agents.md` | - | modified | not run | ba599b35 |
+| `docs/systems/ai-watch.md` | - | modified | not run | 31905000 |
+| `docs/systems/full-test.md` | - | modified | not run | 31905000 |
+| `docs/systems/hub-web.md` | - | modified | not run | 31905000 |
+| `docs/systems/installer.md` | - | modified | not run | uncommitted |
+| `docs/systems/qc.md` | - | modified | not run | ba599b35 |
+| `qc/checks/check_task_route.py` | - | added | not run | 31905000 |
+| `tools/gemini_guard.py` | - | modified | not run | 31905000 |
+| `tools/limitwatch/lease_dispatch.py` | - | modified | not run | 31905000 |
+| `tools/task_route.py` | - | added | not run | 31905000 |
 
 <One latest row per owned source/generated/test/config/doc file, including additions,
 deletions and renames. Use exact paths; link evidence and label quick/full or
