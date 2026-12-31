@@ -1,6 +1,10 @@
 {
   "name": "en",
   "strings": {
+    "โหมด Guest:": "Guest mode:",
+    "กล่อง": "The box",
+    "โหมด Guest": "Guest mode",
+    "อยู่ด้านบนของ Hub ทุกแท็บ บอกว่าเปิดหรือปิดอยู่ และมีปุ่มเปิดปิด (ต้องเข้าสู่ระบบ) ก่อนเปิด ให้ติ๊กช่อง หน้ากิจกรรม ให้แอปที่อยากให้ Guest ใช้ เมื่อเปิดอยู่ คนที่ไม่ได้เข้าสู่ระบบใช้ได้เฉพาะหน้า Guest และแอปที่ติ๊กไว้ ถ้ากดแอปอื่นจะเจอหน้าเข้าสู่ระบบ เข้าแล้วแอปนั้นเปิดให้ทันที": "is at the top of the Hub on every tab. It says whether it is on, and has the button that turns it on or off (sign-in needed). Before turning it on, tick Activities page for each app guests may use. While it is on, people who are not signed in can use only the Guest page and the ticked apps. Any other app shows the sign-in page and opens right after signing in",
     "In Problem reports, a signed-in person on a PC that has Prasan can open a report and press Send to AI to fix. Read and edit the words first, because they go to GitHub, which everyone can read. The AI opens a draft pull request. A person merges it; it never merges by itself and never moves a real robot.": "In Problem reports, a signed-in person on a PC that has Prasan can open a report and press Send to AI to fix. Read and edit the words first, because they go to GitHub, which everyone can read. The AI opens a draft pull request. A person merges it; it never merges by itself and never moves a real robot.",
     "แอปในเครื่องนี้": "Apps on this PC",
     "เพิ่มแอป…": "Add app…",
@@ -17,7 +21,6 @@
     "; โฟลเดอร์บอกว่าเป็นแอปอะไรด้วย": ";a folder says which app it is with",
     "หน้าเต็มจอ:": "Full screen:",
     "แตะจอครั้งแรก หน้ากิจกรรมจะเต็มจอเหมือนกด F11 และยังเต็มจอเมื่อกลับมาจากแอป เจ้าหน้าที่ออกจากเต็มจอด้วยปุ่ม Esc หรือ F11 หรือกดหัวข้อหน้าค้าง 2 วินาทีเพื่อไปหน้าผู้ดูแล": "The first tap makes the activities page full screen, like F11, and it stays full screen when a visitor comes back from an app. Staff leave full screen with Esc or F11, or hold the page title for 2 seconds to go to the admin page.",
-    "โหมดโชว์ลูกค้า:": "Show mode:",
     "ดูความคืบหน้างาน AI": "See AI work progress",
     "เข้าสู่ระบบด้วยบัญชีผู้ดูแล Hub แล้วเปิด งาน AI จากเมนูเครื่องมือ หน้าเปิดในแท็บใหม่": "Sign in as a Hub administrator, then open AI work from Tools in a new tab.",
     "แต่ละงานแสดง AI ที่รับผิดชอบ สิ่งที่กำลังทำ และเวลาที่อัปเดตล่าสุด หน้านี้อ่านจากไฟล์ติดตามงานและโหลดข้อมูลใหม่ทุก 15 วินาที": "Each task shows its AI, current activity and time since the last update. This page reads the task handoffs and refreshes every 15 seconds.",
@@ -694,7 +697,6 @@
     "เพื่อเลือกเฉพาะแอปที่ให้ผู้ร่วมงานกดเข้าเองบนหน้ากิจกรรม ทัชสกรีน แล้วกด": "for only the apps visitors may open on the activities page. Then press",
     "เปิดหน้ากิจกรรม ↗": "Open activities ↗",
     "แต่ละเครื่องมีแค่แอปที่ลงไว้ แอปเพื่อน (Reconize, Photobooth, Photobooth APOE, All-Jao) แสดงแยกการ์ดตามที่ติดตั้งจริง ผู้จัดงานซ่อนเครื่องมือหลังบ้านจากหน้าจอผู้ร่วมงานได้ทันที ทำให้คนทั่วไปที่เดินเข้ามาหน้ากิจกรรมเห็นเฉพาะกิจกรรมที่เปิดให้เล่น (เช่น เกม APOE หรือ Photobooth APOE) โดยไม่ต้องล็อกอิน และไม่ลบไฟล์ใด ๆ": "Each PC only has what was installed. Friend apps (Reconize, Photobooth, Photobooth APOE, All-Jao) get their own card. The organiser can hide back-office tools from the visitor screen at once, so walk-up visitors see only the activities open to them, without signing in. No file is deleted.",
-    "ติ๊กช่อง หน้ากิจกรรม ให้แอปที่อยากให้ลูกค้าเล่น แล้วติ๊ก โหมดโชว์ลูกค้า คนทั่วไปจะเห็นเฉพาะหน้าเลือกเล่น หน้าจัดการจะไม่เปิดให้ แอดมินเข้าทางที่อยู่ /admin แล้วเข้าสู่ระบบ": "Tick Activities page for each app customers may play, then tick Customer show mode. Visitors see only the play screen and cannot open the management pages. The admin goes to the address /admin and signs in.",
     "📺 Remote & Monitor — หน้าควบคุมและติดตามงาน": "📺 Remote & Monitor — controls and monitoring on any device",
     "Remote & Monitor": "远程控制与监视",
     "เปิดเดี่ยว: ดับเบิลคลิกไฟล์ที่ชื่อเหมือนแอพในโฟลเดอร์ launchers เช่น Voice, Cameras, Prize machines, Nong Studio, Remote หรือ Features & help หน้าของแอพจะเปิดขึ้นเอง ปิดหน้าต่างสีดำเพื่อหยุด": "Open one app by itself: double-click the file named like the app in the launchers folder, for example Voice, Cameras, Prize machines, Nong Studio, Remote or Features & help. The app's page opens by itself. Close the black window to stop it.",

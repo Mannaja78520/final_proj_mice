@@ -206,16 +206,25 @@ p.warn{color:var(--warn)}
   </div>
 </div>
 
-<!-- Guests sign up from their own phone (enroll.html). -->
+<!-- Guests sign up from their own phone (Google web app primary, enroll.html fallback). -->
 <div class="card" data-tab="join">
   <h2>Sign up a face</h2>
-  <p class="mini">A guest scans this code with a phone on the same Wi-Fi, takes a photo and agrees to the privacy notice.</p>
+  <p class="mini" id="jSub">A guest scans this code with a phone on the same Wi-Fi, takes a photo and agrees to the privacy notice.</p>
   <div class="row"><span class="statline" id="jStat" role="status" aria-live="polite">loading…</span></div>
   <div id="jBody" hidden>
     <img id="jQr" alt="QR code of the sign-up page" width="220" height="220"
          style="display:block;background:#fff;border-radius:var(--r-md);padding:var(--sp-2);max-width:100%">
     <div class="row"><a id="jOpen" target="_blank" rel="noopener">Open the sign-up page</a></div>
     <p class="mini tech" id="jUrl" style="overflow-wrap:anywhere"></p>
+    <details id="jFallback" style="margin-top:var(--sp-3)" hidden>
+      <summary class="mini">Local Wi-Fi fallback</summary>
+      <p class="mini">Use this PC's sign-up page when guests have no internet access and are on the same Wi-Fi.</p>
+      <p class="mini warn" id="jLocalWarn" hidden>This PC is not on a network, so a phone cannot open the page. Join Wi-Fi and reload.</p>
+      <img id="jLocalQr" alt="QR code of the local fallback page" width="180" height="180"
+           style="display:none;background:#fff;border-radius:var(--r-md);padding:var(--sp-2);max-width:100%">
+      <div class="row"><a id="jLocalOpen" target="_blank" rel="noopener">Open the local sign-up page</a></div>
+      <p class="mini tech" id="jLocalUrl" style="overflow-wrap:anywhere"></p>
+    </details>
   </div>
   <h3>Copy to Google Sheet and Drive</h3>
   <p class="mini">When this is on, each new sign-up, with the photo, is also sent to your own Google Sheet and Drive.</p>
@@ -615,14 +624,34 @@ async function loadJoin(){
   const a = await MICE.Api.get("/api/faces/enroll/link");
   if (!a.ok) return line("jStat", "cannot reach the hub — is it still running?", "err");
   const url = a.data.url;
+  const isGoogle = !!a.data.google;
+  const localUrl = a.data.localUrl || url;
   const qr = document.getElementById("jQr");     // a code no phone can open, or a broken picture, is not shown
   qr.onerror = () => { qr.style.display = "none"; };
-  qr.style.display = a.data.lan ? "block" : "none";
+  qr.style.display = (isGoogle || a.data.lan) ? "block" : "none";
   qr.src = "/api/qr?text=" + encodeURIComponent(url);
   document.getElementById("jOpen").href = url;
   document.getElementById("jUrl").textContent = url;
+  document.getElementById("jSub").textContent = isGoogle
+    ? "A guest scans this code with any phone, takes a photo and agrees to the privacy notice. No Google sign-in is needed."
+    : "A guest scans this code with a phone on the same Wi-Fi, takes a photo and agrees to the privacy notice.";
+  const fb = document.getElementById("jFallback");
+  fb.hidden = !isGoogle;
+  if (isGoogle) {
+    const lqr = document.getElementById("jLocalQr");
+    lqr.onerror = () => { lqr.style.display = "none"; };
+    lqr.style.display = a.data.lan ? "block" : "none";
+    if (a.data.lan) lqr.src = "/api/qr?text=" + encodeURIComponent(localUrl);
+    document.getElementById("jLocalWarn").hidden = !!a.data.lan;
+    document.getElementById("jLocalOpen").href = localUrl;
+    document.getElementById("jLocalUrl").textContent = localUrl;
+  }
   document.getElementById("jBody").hidden = false;
-  line("jStat", a.data.lan ? "" : "This PC is not on a network, so a phone cannot open the page. Join Wi-Fi and reload.", "warn");
+  if (isGoogle) {
+    line("jStat", "Google sign-up is primary. Sign-ups wait safely if this PC is offline.", "ok");
+  } else {
+    line("jStat", a.data.lan ? "" : "This PC is not on a network, so a phone cannot open the page. Join Wi-Fi and reload.", "warn");
+  }
 }
 function showBackup(got){
   document.getElementById("bOn").checked = got.on;
