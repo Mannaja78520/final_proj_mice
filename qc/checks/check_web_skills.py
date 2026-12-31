@@ -25,6 +25,12 @@ SKILLS = re.compile(r"^Web skills:[ \t]*(.+)$", re.M)
 PROOF = re.compile(r"^Web proof:[ \t]*(.+)$", re.M)
 NONE = re.compile(r"none\s*-\s*\S.{9,}")
 PHONE, DESK = 430, 1200       # one width a phone has, one width a desktop has
+RESTYLE = 40                  # this many new CSS lines is a new look, not a fix
+
+
+def is_new_look(new_screens, css_lines):
+    """A new page or stylesheet, or a large restyle: it also needs frontend-design (user 2027-01-01)."""
+    return bool(new_screens) or css_lines >= RESTYLE
 
 
 def proof_gap(text):
@@ -40,9 +46,9 @@ def proof_gap(text):
     return ""
 
 
-def gap(files, read, added=""):
+def gap(files, read, added="", new_look=False):
     """What this change still has to write down; '' when nothing."""
-    need = skill_pick.must_run(files, added, F.CODE)
+    need = skill_pick.must_run(files, added, F.CODE, new_look)
     if not need:
         return ""
     text = "\n".join(read(f) for f in files if f.startswith(NOTES) and f.endswith(".md"))
@@ -54,9 +60,9 @@ def gap(files, read, added=""):
     return ("skills not named: " + ", ".join(left)) if left else proof_gap(text)
 
 
-def named_skills(files, read, added=""):
+def named_skills(files, read, added="", new_look=False):
     """Skills named on `Web skills:` lines when this change needs web skills; None for `none - ...`."""
-    need = skill_pick.must_run(files, added, F.CODE)
+    need = skill_pick.must_run(files, added, F.CODE, new_look)
     if not need:
         return []
     text = "\n".join(read(f) for f in files if f.startswith(NOTES) and f.endswith(".md"))
@@ -77,13 +83,14 @@ def task_owner(files, read):
     return ""
 
 
-def real_use_gap(files, read, added="", *, branch="", worktree=None, found=None, use_logs=False):
+def real_use_gap(files, read, added="", *, new_look=False, branch="", worktree=None, found=None,
+                 use_logs=False):
     """Return error text when named web skills were never opened in this branch's chat logs.
 
     GitHub Actions and Gemini-owned tasks have no verifiable skill-open logs, so they
     cannot be proven here and never fail.
     """
-    named = named_skills(files, read, added)
+    named = named_skills(files, read, added, new_look)
     if not named:
         return ""
     if os.environ.get("GITHUB_ACTIONS"):
@@ -134,6 +141,12 @@ def run(t):
             ("an app script counts as a screen", ["apps/camera/app.js"], "", "", True)):
         said = gap(files, lambda f, x=text: x, added)
         t.ok(bool(said) == red, label, said)
+    for label, text, red in (("a new look without frontend-design is refused", base5 + proof, True),
+                             ("a new look with frontend-design passes", base5 + ", frontend-design" + proof, False)):
+        said = gap([page, note], lambda f, x=text: x, "", True)
+        t.ok(bool(said) == red, label, said)
+    t.ok(is_new_look(["a.css"], 0) and is_new_look([], RESTYLE) and not is_new_look([], RESTYLE - 1),
+         "a new screen file or a large restyle counts as a new look")
     base = git("merge-base", "origin/main", "HEAD")
     if not base:
         return
@@ -142,11 +155,16 @@ def run(t):
     screens = [f for f in files if skill_pick.is_screen(f, F.CODE)]
     diff = git("diff", "-U0", base, "HEAD", "--", *screens) if screens else ""
     added = "\n".join(x[1:] for x in (diff or "").splitlines() if x.startswith("+") and not x.startswith("+++"))
-    said = gap(files, read, added)
+    new = (git("diff", "--name-only", "--diff-filter=A", base, "HEAD") or "").splitlines()
+    css = [f for f in screens if f.endswith(".css")]
+    numstat = git("diff", "--numstat", base, "HEAD", "--", *css) if css else ""
+    new_look = is_new_look([f for f in new if f in screens and f.endswith((".html", ".css"))],
+                           sum(int(x.split()[0]) for x in (numstat or "").splitlines() if x[:1].isdigit()))
+    said = gap(files, read, added, new_look)
     t.ok(not said, "this branch's web screen changes name the web skills and the browser proof",
          said + " | write it in your change-log entry after really running them "
          "(or 'Web skills: none - <reason>'); changed: " + ", ".join(screens[:5]))
-    named = named_skills(files, read, added)
+    named = named_skills(files, read, added, new_look)
     if not said and named:
         branch = git("rev-parse", "--abbrev-ref", "HEAD") or ""
         if os.environ.get("GITHUB_ACTIONS"):
