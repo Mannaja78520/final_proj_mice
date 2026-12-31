@@ -185,6 +185,8 @@ body:not(.adv) .mod.tool-tile.tech{display:none}
 .guest-mode-words{flex:1 1 16em;min-width:0;min-height:44px}
 .guest-mode button{min-height:44px}
 .card.guest-mode.on{border-color:var(--warn)}
+/* phone: the words take their own line and keep two lines, so the box does not grow when they arrive */
+@media (max-width:520px){.guest-mode-words{flex-basis:100%}#guestModeWhat{min-height:3em}}
 .tool-tile .nm,.tool-tile .ip{white-space:normal;overflow:visible;overflow-wrap:anywhere}
 .tool-tile .ip{line-height:1.5;font-size:14px;align-self:start}   /* its own size, not the 13px address style (panel review 2026-11-23) */
 /* Drawn app icon: 56 px, beside the name. Rounded like the tile it was drawn on. */
