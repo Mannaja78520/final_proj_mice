@@ -1,0 +1,87 @@
+{
+  "_why": "Kinds of work (departments), user 2027-01-01. tools/task_route.py matches a request by `words` (regex, Thai and English) and hands the AI: the subsystem headers to read, the skills, the steps and the reminders. Skills of a `profile` come from config/skills_packs.json, so the advice and check_web_skills cannot differ. Edit a row here; check_task_route fails on an unknown profile, system or skill, and on an `example` that no longer matches.",
+  "max_types": 3,
+  "not_routed": ["caveman", "plain-speak", "token-thrift", "animate-expo", "write-swift"],
+  "types": [
+    {
+      "id": "web", "name": "Web screen (งานหน้าเว็บ)", "profile": "web-ui", "skills": ["mice-web-check"], "new_look": ["frontend-design"],
+      "also": ["emil-design-eng", "apple-design", "mobile-native", "pick-ui-library", "ask-sonner", "prototype", "learn-taste", "ask-emil"],
+      "systems": ["shared-web", "hub-web"],
+      "words": "เว็บ|หน้าจอ|หน้าตา|ปุ่ม|ธีม|สวย|\\b(web|css|html|ui|ux|page|button|theme|layout|screen)\\b",
+      "steps": ["read shared/web/MICE.css tokens before any new style", "open the skills, then edit", "look in a headless browser at 390 and 1280 px, console errors 0"],
+      "notes": ["change-log entry needs the Web skills: and Web proof: lines, QC is red without them", "four-language Help when a person sees the change"],
+      "examples": ["ปรับหน้าตาทุกแอปให้สวย", "fix the Save button on the camera page"]
+    },
+    {
+      "id": "motion", "name": "Animation (ภาพเคลื่อนไหว)", "profile": "motion", "systems": ["motion-smooth"],
+      "also": ["choreograph", "gestures", "interrupt-ui", "improve-animations", "find-animation-opportunities", "remove-animations", "animation-vocabulary"],
+      "words": "อนิเมชั่น|แอนิเมชัน|เคลื่อนไหว|เลื่อนลื่น|\\b(animat\\w*|transition|motion|swipe|drag)\\b",
+      "steps": ["decide first whether it should move at all", "respect prefers-reduced-motion"],
+      "notes": [],
+      "examples": ["เพิ่มอนิเมชั่นตอนเปิดเมนู"]
+    },
+    {
+      "id": "camera", "name": "Camera (กล้อง)", "systems": ["app-camera", "hub-media"],
+      "words": "กล้อง|\\b(camera|webcam|virtual ?cam)",
+      "steps": ["read the header, then only the files it names", "test with a fake camera or the PC camera by its name"],
+      "notes": ["never open a camera by number, the browser default or a phone camera"],
+      "examples": ["แก้แถบเทาในกล้อง"]
+    },
+    {
+      "id": "faces", "name": "Face recognition (จำหน้า)", "systems": ["app-faces"],
+      "words": "ใบหน้า|จำหน้า|กรอบหน้า|\\bface|facereg",
+      "steps": ["read the header, then only the files it names"],
+      "notes": ["Face_Regonize is a friend repo: read docs/ai_rules/packs/friend_and_public.md first", "no real faces or names in the public repo"],
+      "examples": ["แก้กรอบหน้าให้ตามทัน"]
+    },
+    {
+      "id": "voice", "name": "Voice (เสียง)", "systems": ["app-voice"],
+      "words": "เสียง|พูด|\\b(voice|tts|stt|speech)\\b",
+      "steps": ["read the header, then only the files it names", "the user judges how a voice sounds: give a sample to play"],
+      "notes": [],
+      "examples": ["ทำเสียง Nong ให้เป็นธรรมชาติ"]
+    },
+    {
+      "id": "firmware", "name": "Firmware and boards (บอร์ด)", "systems": ["fw-core", "fw-registry"],
+      "words": "บอร์ด|แฟลช|เฟิร์มแวร์|\\b(firmware|esp32|platformio|flash(ing)? the board|rs485)\\b",
+      "steps": ["read firmware/CLAUDE.md", "build with the penv PlatformIO, not python -m platformio", "log in with tools/board_login.py"],
+      "notes": ["restarting or moving a real machine is the user's step"],
+      "examples": ["แฟลชเฟิร์มแวร์บอร์ดกล้อง"]
+    },
+    {
+      "id": "sim-rl", "name": "Simulation and RL", "profile": "rl", "systems": ["nong-sim", "rl-compare", "vram-plan"],
+      "words": "จำลอง|ฝึกโมเดล|การทดลอง|\\b(rl|mujoco|training|benchmark|sim)\\b",
+      "steps": ["read docs/ai_rules/packs/rl_experiments.md", "set the hypothesis, budget and stop rule before a run"],
+      "notes": ["never delete or overwrite records, checkpoints or thesis data", "write raw numbers in docs/experiments/experiment-records.md"],
+      "examples": ["run the RL training again"]
+    },
+    {
+      "id": "friend", "name": "Friend repos (โปรแกรมเพื่อน)", "systems": [],
+      "words": "เพื่อน|\\b(photobooth|apoe|all-jao-games|face_regonize|integral)\\b",
+      "steps": ["read docs/ai_rules/packs/friend_and_public.md", "fetch that repo and compare before editing"],
+      "notes": ["rewriting or merging in a friend repo needs the user's yes"],
+      "examples": ["integral โปรแกรมเพื่อนกับของผม"]
+    },
+    {
+      "id": "thesis", "name": "Thesis and documents (เล่มโปรเจกต์)", "systems": ["docs"],
+      "words": "ปริญญานิพนธ์|เล่มโปรเจกต์|รายงาน(ฉบับ|เล่ม)|\\b(thesis)\\b",
+      "steps": ["take numbers only from docs/experiments and merged work, name the source of each"],
+      "notes": ["write thesis text only when asked", "thesis files stay out of the public repo"],
+      "examples": ["write my thesis chapter 4"]
+    },
+    {
+      "id": "bug", "name": "Bug (ของพัง)", "profile": "code-debug", "systems": [],
+      "words": "บั๊ก|พัง|ค้าง|ไม่ทำงาน|ไม่ได้ผล|ใช้ไม่ได้|\\b(bug|crash|broken|error|traceback|not working)\\b",
+      "steps": ["python tools/systems.py find <words> to reach the file", "see the fault before fixing it, prove the cause, then add a test"],
+      "notes": ["call a cause a guess until it is proven"],
+      "examples": ["Hub crash when opening facereg"]
+    },
+    {
+      "id": "ai-tools", "name": "AI tooling and rules (ระบบ AI)", "profile": "code-debug", "also": ["grill-me", "grilling", "codebase-design"], "systems": ["agents", "ai-watch", "qc"],
+      "words": "ai[ _]?watch|hook|แผนก|กฎ|\\b(quota|handoff|dispatch|qc check|skill)\\b",
+      "steps": ["read the header, then only the files it names"],
+      "notes": ["rule files change only on user order, edit docs/ai_rules/ and build", "a guard is never weakened without the user"],
+      "examples": ["ทำ hook ส่งงานตามแผนกผ่าน ai_watch"]
+    }
+  ]
+}

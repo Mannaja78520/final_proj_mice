@@ -1096,6 +1096,8 @@
         "config/ai_model_tiers.json",
         "config/skills_packs.json",
         "tools/skill_pick.py",
+        "config/task_types.json",
+        "tools/task_route.py",
         "tools/skill_use.py",
         "tools/skill_updates.py",
         "tools/web_look.py",

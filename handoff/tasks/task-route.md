@@ -1,0 +1,50 @@
+# Hook: classify a request and hand the AI its files, skills, steps and reminders
+
+<!-- header lines are written by the program (new / claim / renew / sync); add no other line or field here -->
+Owner: claude
+Kind: project
+Conversation: cmsg_01R7BbYxaTb3Yv9YS3gQaaA3N3sdJkbc3JJspeEPCjTp8Z
+Lease-until: 2027-01-01 01:23 +0700
+Status: doing
+Waiting-for:
+Updated: 2027-01-01 00:38 +0700
+Branch: claude/task-route
+Last commit: -
+Plan: -
+
+## Goal
+A hook that sees what kind of work a request is, sends it to the matching department, and tells the AI the file locations, skills, steps and reminders (user 2027-01-01).
+
+## Requirements and decisions
+- 2027-01-01 user (project chat): do not let forced skills waste tokens; require by kind of work.
+- 2027-01-01 user: web bug fixes and web checks use the web check skills (agent-browser, break-ui, fix-layout-shift); the table covers all installed web skills.
+- must_run in config/skills_packs.json is not changed here (user rule 2026-12-18). Branch claude/web-skill-gate-0101 owns tools/skill_use.py, check_web_skills.py and new_look_skills.
+- Related, not started: triage-router-1210 (re-route command, cheap-tier triage). Out of scope here.
+
+## Doing now
+QC --changed, then PR with auto-merge. After merge: pull main on the PC and run `python tools/gemini_guard.py install`; Codex asks to trust the new hook once (/hooks).
+
+## File status
+<!-- written by tools/handoff.py sync; you write only the Change and Verification cells -->
+Baseline: <starting SHA; reconcile owned commits, working diff and untracked files>
+
+| File | Change | State | Verification | Commit |
+| --- | --- | --- | --- | --- |
+| `<repo/relative/path>` | <short change> | pending | not run | uncommitted |
+
+<One latest row per owned source/generated/test/config/doc file, including additions,
+deletions and renames. Use exact paths; link evidence and label quick/full or
+simulated/hardware. Do not attribute other owners' edits. No edits: say so.
+For this handoff file itself, Commit may be `this checkpoint`.>
+
+## Facts found
+- <file:line - what it does / why it matters; so the next AI does not read it again>
+
+## Done
+- <what landed, with PR or commit and how it was verified>
+
+## Next
+1. <the next concrete step, with the command if there is one>
+
+## Blocked
+- <what it waits on: robot, user account, a person, a decision; or "nothing">

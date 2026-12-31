@@ -24,6 +24,7 @@ if str(TOOLS_DIR) not in sys.path:
 import escalate  # noqa: E402
 import handoff_lease as L  # noqa: E402
 import plan_gate  # noqa: E402
+import task_route  # noqa: E402
 from . import one_shot, owner_proof, share  # noqa: E402
 from . import token_budget as TB  # noqa: E402
 from .activity import capture_pre_launch  # noqa: E402
@@ -670,6 +671,9 @@ class LeaseDispatcher:
         from .draft_only import is_draft_only          # its task text already says: draft, a person merges
         if gate and not is_draft_only(row.branch) and gate.wanted(self.task_tier(row), row.f.get("Role")):
             prompt = "%s %s" % (prompt, self.registry.prompt("review_hold"))
+        route = task_route.for_task(row.text) if key in STARTS else ""
+        if route:
+            prompt = "%s\n\n%s" % (prompt, route)
         missing = key in STARTS and plan_gate.gap(row.text)
         if missing:                      # never left waiting: the worker writes the plan, QC checks it
             prompt = "PLAN FIRST: %s. Write and commit ## Goal and ## Doing now before any code. %s" % (missing, prompt)
