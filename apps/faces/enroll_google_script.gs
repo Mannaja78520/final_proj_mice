@@ -8,6 +8,7 @@ var SIGNUP_CONFIG_TAB = 'FaceEnrollConfig';
 var SIGNUP_TAKEN_TAB = 'FaceEnrollTaken';
 var SIGNUP_HEADER = ['Receipt', 'Received', 'Request', 'Drive file', 'State', 'Claim', 'Until', 'Result'];
 var SIGNUP_MAX_BYTES = 1024 * 1024;
+var SIGNUP_BACKUP_MAX_CHARS = 8 * 1024 * 1024;
 var SIGNUP_LIMITS = { pending: 200, daily: 500, leaseMs: 120000, stagingMs: 600000, photoSide: 960 };
 var SIGNUP_FILE_FIELDS = 'ownedByMe,driveId,shared,trashed,parents,mimeType,sha256Checksum';
 var SIGNUP_RECEIPT = /^r[a-f0-9]{32}$/;
@@ -674,8 +675,11 @@ function finishSignup_(payload) {
 function doPost(e) {
   try {
     var raw = e && e.postData && e.postData.contents;
-    if (typeof raw !== 'string' || raw.length > 262144) return signupJson_({ status: 'invalid' });
+    if (typeof raw !== 'string' || raw.length > SIGNUP_BACKUP_MAX_CHARS) return signupJson_({ status: 'invalid' });
     var payload = JSON.parse(raw);
+    // The MICE PC's backup copy has no action and its own secret (enroll_backup_script.gs).
+    if (payload && !payload.action && typeof backupPost_ === 'function') return backupPost_(payload);
+    if (raw.length > 262144) return signupJson_({ status: 'invalid' });
     var secret = PropertiesService.getScriptProperties().getProperty('SYNC_SECRET') || '';
     if (!sameSecret_(payload && payload.secret, secret)) return signupJson_({ status: 'denied' });
     if (payload.action === 'syncAliases') return signupJson_(syncAliases_(payload));

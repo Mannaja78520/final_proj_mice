@@ -1,12 +1,13 @@
 /**
- * MICE QR Face Enrollment — Google Sheet & Drive Backup Web App
+ * MICE QR Face Enrollment - Google Sheet & Drive backup.
+ *
+ * Add this file to the SAME Apps Script project as enroll_google_script.gs (one project, one web app).
+ * That script's doPost hands backup copies (messages without an action) to backupPost_.
  *
  * Setup (once):
- * 1. Create a Google Sheet -> Extensions -> Apps Script -> paste this file.
- * 2. Run setupSheetAndFolder() from the editor to save the private Sheet and folder IDs.
+ * 1. Run setupSheetAndFolder() from the bound editor to save the private Sheet and folder IDs.
  *    In Project Settings, set BACKUP_SECRET to the same secret used by the Faces page.
- * 3. Deploy -> New deployment -> Web app -> Execute as: Me, Who has access: Anyone.
- * 4. Faces page -> Copy to Google Sheet and Drive: paste the /exec URL and the secret, tick the
+ * 2. Faces page -> Copy to Google Sheet and Drive: paste the web app /exec URL and the secret, tick the
  *    box and save. They stay in .local/ on that PC; never write them in config/ (public repo).
  */
 
@@ -43,9 +44,8 @@ function getOrCreateFolder_() {
   return it.hasNext() ? it.next() : DriveApp.createFolder(FOLDER_NAME);
 }
 
-function doPost(e) {
+function backupPost_(payload) {
   try {
-    var payload = JSON.parse((e && e.postData && e.postData.contents) || '{}');
     var props = PropertiesService.getScriptProperties();
     var secret = props.getProperty('BACKUP_SECRET');
     if (!secret || !payload || payload.secret !== secret) {

@@ -11,9 +11,9 @@ Both Hub-started and standalone watchers run `CloudEnrollment` (`apps/faces/enro
 
 ## Primary Google Apps Script Enrollment (Setup & Rollback)
 
-Deploy enrollment separately from `apps/faces/enroll_backup_script.gs` so existing Sheet/Drive backup stays untouched:
+**Which one to edit:** one spreadsheet with one bound Apps Script project (open it from **Extensions -> Apps Script**) and one web app. It serves the sign-up page, the MICE queue and the Sheet/Drive backup.
 
-1. Create a separate Google Apps Script project. Add `Code.gs` from `apps/faces/enroll_google_script.gs`, `JpegDecoder.gs` from `apps/faces/enroll_jpeg_decoder.gs`, and the HTML file `enroll` from `apps/faces/enroll.html`.
+1. Create a Google Sheet and open **Extensions -> Apps Script**. Add `Code.gs` from `apps/faces/enroll_google_script.gs`, `JpegDecoder.gs` from `apps/faces/enroll_jpeg_decoder.gs`, `Backup.gs` from `apps/faces/enroll_backup_script.gs`, and the HTML file `enroll` from `apps/faces/enroll.html`.
 2. In the Apps Script editor, add the **Drive API** service (v3) under **Services**. For a standard Google Cloud project, enable the Drive API there too. Create a Google Sheet and a staging folder in the deployment owner's **My Drive**. Check **Share** on each item and its parent folders. Use **Restricted** access with the deployment owner as the only person listed. Keep both items and the staged photos owner-only. The app checks Drive permissions and stops accepting or sending registrations if access is shared.
 3. In Apps Script **Project Settings -> Script Properties**, set:
    - `SHEET_ID`: private spreadsheet ID (holds the `FaceEnrollQueue` tab)

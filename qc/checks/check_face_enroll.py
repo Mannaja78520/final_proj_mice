@@ -468,6 +468,9 @@ const backupContext = vm.createContext({
   }
 });
 vm.runInContext(fs.readFileSync(backupPath, 'utf8'), backupContext);
+// One Apps Script project: the sign-up doPost hands backup copies to the backup file.
+const oneProject = vm.createContext(backupContext);
+vm.runInContext(gsCode, oneProject);
 
 const srv = http.createServer((req, res) => {
   let body = '';
@@ -503,7 +506,7 @@ const srv = http.createServer((req, res) => {
       if (req.url === '/rpc/random-alias') return reply(ctx.suggestRandomAlias(msg.style, msg.lang));
       if (req.url === '/backup') {
         if (msg.sheetId !== undefined) backupProps.BACKUP_SHEET_ID = msg.sheetId;
-        const out = backupContext.doPost({ postData: { contents: JSON.stringify(msg.payload) } });
+        const out = oneProject.doPost({ postData: { contents: JSON.stringify(msg.payload) } });
         return reply({ result: JSON.parse(out.getContent()), photos: backupFiles, rows: backupTab.rows });
       }
       if (req.url === '/admin/idle-day') {

@@ -213,7 +213,7 @@
       <li>在私有电子表格中打开 <code>FaceEnrollQueue</code> 工作表。保持 MICE Hub（或独立运行的 Faces 监视程序）开启，直到没有待同步记录，且保存照片文件编号的 <code>Drive file</code> 列为空。</li>
       <li>将 <code>.local/faces_enroll_cloud.json</code> 中的 <code>on</code> 设为 <code>false</code>，让 MICE Hub 的主二维码切回本地 Wi&#8209;Fi。</li>
     </ol>
-    <p><b>备份到 Google 表格和云端硬盘。</b> 如需自动在 Google 表格和云端硬盘中保留副本，请将 <code>apps/faces/enroll_backup_script.gs</code> 作为单独的网络应用部署到你的 Google 账号。然后打开 Reconize 页面的<b>登记人脸</b>标签，粘贴网络应用地址和密钥，勾选<b>在 Google 表格和云端硬盘中保留副本</b>，再按<b>保存副本设置</b>（需先登录）。设置位于<b>复制到 Google 表格和云端硬盘</b>下，展开<b>Google 网络应用地址和密钥</b>填写地址和<b>密钥</b>。 部署副本网络应用前，请在绑定该表格的 Apps Script 编辑器中运行 <code>setupSheetAndFolder()</code>，并在脚本属性中设置相同的 <code>BACKUP_SECRET</code>。</p>
+    <p><b>备份到 Google 表格和云端硬盘。</b> 如需自动在 Google 表格和云端硬盘中保留副本，请将 <code>apps/faces/enroll_backup_script.gs</code> 添加到与登记页面相同的 Apps Script 项目中，这样一个表格、一个脚本、一个网址即可完成两项工作。然后打开 Reconize 页面的<b>登记人脸</b>标签，粘贴网络应用地址和密钥，勾选<b>在 Google 表格和云端硬盘中保留副本</b>，再按<b>保存副本设置</b>（需先登录）。设置位于<b>复制到 Google 表格和云端硬盘</b>下，展开<b>Google 网络应用地址和密钥</b>填写地址和<b>密钥</b>。 部署副本网络应用前，请在绑定该表格的 Apps Script 编辑器中运行 <code>setupSheetAndFolder()</code>，并在脚本属性中设置相同的 <code>BACKUP_SECRET</code>。</p>
   </div>
   <div class="f"><h3>独立运行或与其他 MICE 应用共享摄像头<span class="tag t-new">new</span></h3>
     <p>人脸监听服务可在没有 MICE Hub 或 Camera 应用的情况下独立运行，并通过 <code>GET /health</code> 返回带版本号的健康状态（<code>schemaVersion</code>、<code>standalone</code>、<code>hubPresent</code>、<code>cameraAppPresent</code>）。当 MICE Camera 应用运行时，人脸服务会读取其共享视频流；若未打开 Camera 应用，首个应用占用物理摄像头，第二个应用会显示提示信息，提醒安装或打开 MICE Camera 应用以共享摄像头。</p>
