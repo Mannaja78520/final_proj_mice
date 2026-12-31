@@ -1,0 +1,140 @@
+{
+ "taken": "2026-12-31T19:01:46+07:00",
+ "screens": {
+  "apps/camera/app.js": "27686bd4171864ec",
+  "apps/camera/help/en.html": "58566f4f5cc29297",
+  "apps/camera/help/ja.html": "380a01e66d571739",
+  "apps/camera/help/th.html": "ff6ffdf264c6c5a0",
+  "apps/camera/help/zh.html": "e8538c59188a8470",
+  "apps/camera/index.html": "b1a465c63a0156ed",
+  "apps/camera/style.css": "059f404cee3fbe41",
+  "apps/camera/watch.html": "ef62eb84b01ef9fa"
+ },
+ "shots": [
+  {
+   "name": "p1-phone",
+   "page": "/app/camera/|click:.card.cam:nth-child(1) .viewer-toggle",
+   "w": 390,
+   "sha": "d39222aa627a4594",
+   "overflow": false,
+   "blank": false,
+   "errors": [
+    "console: Failed to load resource: the server responded with a status of 404 (Not Found)"
+   ]
+  },
+  {
+   "name": "p1-desk",
+   "page": "/app/camera/|click:.card.cam:nth-child(1) .viewer-toggle",
+   "w": 1280,
+   "sha": "92befd5271d16722",
+   "overflow": false,
+   "blank": false,
+   "errors": [
+    "console: Failed to load resource: the server responded with a status of 404 (Not Found)"
+   ]
+  },
+  {
+   "name": "p2-phone",
+   "page": "/app/camera/watch.html?dev=pc:Demo-Cam",
+   "w": 390,
+   "sha": "98fb82a5092d78b3",
+   "overflow": false,
+   "blank": false,
+   "errors": [
+    "console: Failed to load resource: the server responded with a status of 404 (Not Found)"
+   ]
+  },
+  {
+   "name": "p2-desk",
+   "page": "/app/camera/watch.html?dev=pc:Demo-Cam",
+   "w": 1280,
+   "sha": "bdf0ecff4cb98e98",
+   "overflow": false,
+   "blank": false,
+   "errors": [
+    "console: Failed to load resource: the server responded with a status of 404 (Not Found)"
+   ]
+  },
+  {
+   "name": "p3-phone",
+   "page": "/app/camera/help/en.html",
+   "w": 390,
+   "sha": "4b0e5969c7fd7afa",
+   "overflow": false,
+   "blank": false,
+   "errors": []
+  },
+  {
+   "name": "p3-desk",
+   "page": "/app/camera/help/en.html",
+   "w": 1280,
+   "sha": "5b5b6d1748095090",
+   "overflow": false,
+   "blank": false,
+   "errors": []
+  },
+  {
+   "name": "p4-phone",
+   "page": "/app/camera/help/th.html",
+   "w": 390,
+   "sha": "0d630eb8a3f6342f",
+   "overflow": false,
+   "blank": false,
+   "errors": []
+  },
+  {
+   "name": "p4-desk",
+   "page": "/app/camera/help/th.html",
+   "w": 1280,
+   "sha": "e61213d0e013d2d9",
+   "overflow": false,
+   "blank": false,
+   "errors": []
+  },
+  {
+   "name": "p5-phone",
+   "page": "/app/camera/help/ja.html",
+   "w": 390,
+   "sha": "4334087469ca730a",
+   "overflow": false,
+   "blank": false,
+   "errors": []
+  },
+  {
+   "name": "p5-desk",
+   "page": "/app/camera/help/ja.html",
+   "w": 1280,
+   "sha": "145aeb1a9aa39202",
+   "overflow": false,
+   "blank": false,
+   "errors": []
+  },
+  {
+   "name": "p6-phone",
+   "page": "/app/camera/help/zh.html",
+   "w": 390,
+   "sha": "fd95aa8882d35a31",
+   "overflow": false,
+   "blank": false,
+   "errors": []
+  },
+  {
+   "name": "p6-desk",
+   "page": "/app/camera/help/zh.html",
+   "w": 1280,
+   "sha": "52e60f728d29bb03",
+   "overflow": false,
+   "blank": false,
+   "errors": []
+  }
+ ],
+ "machine": [
+  "p1-phone: console: Failed to load resource: the server responded with a status of 404 (Not Found)",
+  "p1-desk: console: Failed to load resource: the server responded with a status of 404 (Not Found)",
+  "p2-phone: console: Failed to load resource: the server responded with a status of 404 (Not Found)",
+  "p2-desk: console: Failed to load resource: the server responded with a status of 404 (Not Found)"
+ ],
+ "answers": {},
+ "look": null,
+ "rounds": 0
+}
