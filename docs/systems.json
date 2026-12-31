@@ -1065,6 +1065,7 @@
         "tools/ai_advisor.py",
         "tools/stuck.py",
         "tools/local_panel.py",
+        "tools/local_ai.py",
         "tools/ai_brief.txt",
         "tools/next_batch.py",
         "tools/branch.py",
