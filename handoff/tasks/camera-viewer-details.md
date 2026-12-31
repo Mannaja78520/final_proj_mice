@@ -1,20 +1,20 @@
 # Show who is using each camera on click
 
 <!-- header lines are written by the program (new / claim / renew / sync); add no other line or field here -->
-Owner: gemini
-Queue-reason: resend
+Owner:
+Queue-reason: token limit, turn 2
 Late: missed 2026-12-29 14:50: Backend viewer tracking already committed at e82078ace8e1; finishing UI, QC, web_look and PR (was left: Implement viewer tracking, clickable Camera UI, 4-lang strings, QC and PR)
 Queue: auto
-Tier: normal
+Tier: hard
 ETA: 2026-12-31 19:20
 Left: Frontend viewer details UI, watch.html who=window, 4-lang + Help, QC check, changelog, web_look, PR
 ETA-why: Backend viewer tracking already committed at e82078ace8e1; finishing UI, QC, web_look and PR
 Kind: project
 Conversation: auto-20261231185143
-Lease-until: 2026-12-31 19:36 +0700
+Lease-until:
 Status: doing
 Waiting-for:
-Updated: 2026-12-31 18:51 +0700
+Updated: 2026-12-31 19:01 +0700
 Branch: gemini/camera-viewer-details
 Last commit: -
 Plan: -
@@ -54,3 +54,6 @@ Baseline: d9ab3f96
 
 ## Blocked
 - nothing
+
+## Tried
+- Tried 2026-12-31 18:57:25 codex (normal): a code change - failed: still red: check_camera_viewers
