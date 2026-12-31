@@ -40,6 +40,14 @@ Plan (one PR, rules + the checks that hold them):
    it also works in cloud sessions. "Never cut" keeps the user's tests, error handling, input checks, security, accessibility, UX.
 5. Compaction point from 50 to 66 percent of the 400k window (about 190k to 250k tokens): replay of 157 real chats.
 6. New rule: which model for which work (Opus plans and reviews, Sonnet does, Haiku small jobs), and what a chat can switch itself.
+Files: `docs/ai_rules/start_here.md`, `docs/ai_rules/subsystem_and_reading.md`, `docs/ai_rules/workflow_plan_qc.md`,
+`docs/ai_rules/lean_code.md`, `docs/ai_rules/manifest.json`, `docs/ai_rules/packs/task_work.md`, `docs/ai_rules/vendor/agents.md`,
+`docs/ai_rules/vendor/claude.md`, `docs/ai_rules/vendor/gemini.md` and the entry files built from it (`CLAUDE.md`, `AGENTS.md`,
+`GEMINI.md`, `AI_RULES.md`); `.claude/settings.json` (point 5; the user's own `~/.claude/settings.json` got the same number by hand on
+2027-01-01, so chats opened in the parent folder have it too); `config/shared_rules.json`, `tools/split_app.py`, `tools/start_note.py`,
+`tools/shared_rules/checked.txt` (written by `share_rules.py confirm` after reading the friend rules again); `docs/systems/` (built);
+checks that looked for a moved rule in CLAUDE.md now read the pack: `check_memory.py`, `check_onefile.py`, `check_plan_updates.py`,
+`check_split_app.py`; `check_start_note.py` and `check_read_rules.py` hold the new pointer.
 Way back: revert the PR; nothing outside the rule files, the checks and one setting changes.
 
 ## File status
@@ -81,3 +89,12 @@ Baseline: 7b92346d
 
 ## Blocked
 - nothing
+
+## Plan review
+- Round 1, gemini: CHANGES
+  - `qc/checks/check_plan_updates.py:15-19` still asserts `"goes into the STATE block the moment it is"` is in `CLAUDE.md`, but the split moved it to `docs/ai_rules/packs/task_work.md:25`; the plan misses this check and QC will fail until it reads the pack like `check_onefile.py` and `check_memory.py`.
+  - `tools/plan_gate.py:62,109,180` requires the reviewed plan (`## Doing now`/`## Next`) to name every changed code/rule file or a 2-deep `folder/`; the plan omits `docs/ai_rules/` (`manifest.json`, `start_here.md`, `subsystem_and_reading.md`, `workflow_plan_qc.md`, `vendor/*.md`), `.claude/settings.json`, and `tools/shared_rules/checked.txt`, so `check_plan_first` will fail.
+  - `.claude/settings.json`, `qc/checks/check_memory.py`, `qc/checks/check_start_note.py`, and `docs/systems/agents.md` are already edited for this task in the worktree but missing from both the plan and `## File status` (and `tools/systems.py build` is missing from `## Next`).
+  - Plan item 5 sets `CLAUDE_AUTOCOMPACT_PCT_OVERRIDE=66` only in `.claude/settings.json`, while `tools/gemini_guard.py:21-24,444-452` notes Claude also opens the parent folder (`<above>/.claude/settings.json`) and `install_book()` only syncs `hooks`, not `env`; parent-folder Claude chats will miss the 66% override unless `env` is synced or set globally.
+  - `qc/checks/check_read_rules.py:25-27` (`MOVED`) omits the moved `How work is run here` and `Working beside other AIs` sections in `task_work.md`, and no test guards the new Ponytail (`Never cut:`), `.claude/settings.json` (`66`/`400000`), or model-choice rules.
+  - `docs/ai_rules/workflow_plan_qc.md:4` tells all AIs to classify with `config/ai_model_tiers.json`, which defines only `codex`, `gemini`, and `claude_agy`; Claude's `haiku`/`sonnet`/`opus` tiers live in `config/ai_agents.json:183-194` (name both files, matching `task_work.md:26`).
