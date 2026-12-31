@@ -90,6 +90,7 @@ Baseline: 89dacfd7
 - PyInstaller completed in 81.1s using a private C: output. Package is 90,444,487 bytes, SHA-256 `714F6AD3F3BD00F78278367CC33AB4A9ED6322286B068012B5486F3634A89393`. Verified the archive includes the Hub camera API and byte-identical Camera HTML and three language assets. `pyi-archive_viewer` was absent from PATH; PyInstaller's archive API succeeded with the module's actual top-level name. Build log `wait_for_44b9ul98.log`. No live installation or real camera access.
 - Original GitHub CSS, language, ways-in and escalation checks are locally green. Focused run before staging was 205/1 in 52.4s: `check_web_look` compares the new on-disk record against committed `HEAD` by design. Commit unchanged screen files and their matching visual record together, then rerun the gate on that commit.
 - First changed QC on `043562fe` was 2037/4 in 86.2s. Three stale assertions expected the old Photobooth key and required the shared face label in each app pack. Updated the test to check the same shared-plus-app packs the browser uses, with the contextual Photobooth key. The fourth required the literal `console errors 0` proof wording; updated the changelog to match. Browser artifacts match the committed screen files.
+- Gemini's diagnostic retry had headless file permission denied. Claude verified language overlay, contextual key, proof regex and the committed visual gate from excerpts. Its missing-label concern is covered by the explicit Camera translations and successful four-language browser assertions. Preserved the test's fallback for a null strings value. This was diagnostic advice; AI Watch still owns the independent PR review.
 - 04:50 Codex renewal recorded the actual cross-provider takeover, preserving all failed tries. Gemini hard advisor confirmed the E:/C: diagnosis and the missing escalation record at GitHub head `0408f78e` (quick-qc 614/1, `check_escalate`). This narrow consult is separate from independent PR review.
 - The missed-ETA advisor could not open the brief. This worker read it and reconciled its stale implementation item with the branch diff, full handoff and live CI. The remaining work is verification and merge.
 
@@ -106,6 +107,9 @@ Baseline: 89dacfd7
 - Tried 2027-01-01 00:48:47 claude (hard): a code change - failed: still red: check_web_look
 - Tried 2027-01-01 04:36:43 claude (architect): a code change - failed: still red: check_faces_sight_log
 - Stronger 2027-01-01 04:50:13 codex (architect): codex works on it now, model gpt-6.2-sol, effort high
+- Tried 2027-01-01 05:09:16 codex (architect): Focused web gate before committing the refreshed screenshots and screen source - failed: check_web_look compares against HEAD; worktree proof was newer than HEAD; local run 205/1
+- Tried 2027-01-01 05:09:17 codex (architect): Changed QC after the Camera theme and language fixes - failed: 2037/4; test required app-only translation for a shared key and old Photobooth label, and web proof parser requires console errors 0
+- Stronger 2027-01-01 05:11:26 claude (hard): Verified shared-plus-app translation contract and contextual key, committed screenshot gate, and console-errors-0 proof format. Browser evidence resolves concern about absent Camera labels; preserve null dictionary fallback.
 
 ## Plan review
 - Round 1, codex: CHANGES

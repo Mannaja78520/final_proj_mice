@@ -170,6 +170,6 @@ def run(t):
         filename = f"{lang}.json"
         shared = json.loads((ROOT / "shared" / "web" / "lang" / filename).read_text(encoding="utf-8"))
         camera = json.loads((CAM_DIR / "lang" / filename).read_text(encoding="utf-8"))
-        strings = {**shared.get("strings", {}), **camera.get("strings", {})}
+        strings = {**(shared.get("strings") or {}), **(camera.get("strings") or {})}
         missing = [s for s in REQUIRED_STRINGS if not strings.get(s)]
         t.ok(not missing, f"effective {lang} language pack has all viewer strings", str(missing))
