@@ -7,6 +7,11 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
 
 **Improved**
 
+- Virtual camera uses far less CPU when no program is showing it — `camera`
+  - *Problem:* the virtual camera decoded and resized every frame even with no program showing it (99% of one core from a 1080p camera).
+  - *Method:* see whether a program is asking the driver for frames; if not, keep only 2 frames a second.
+  - *Numbers:* 1080p source, unread: 94-99% of a core before, 10-21% after; see docs/experiments/experiment-records.md.
+  - *By:* 2026-12-31 23:04 claude - Virtual camera uses far less CPU when no program is showing it
 - Archive the finished duplicate-face alert task — `docs`
   - *Problem:* (optional, notable items only) what was wrong, one line.
   - *Method:* (optional) how we solved it, one line.
@@ -25,6 +30,11 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Method:* the button now opens sign-in, then the chosen app; Guest mode has its own on/off box at the top of every Hub tab.
   - *Numbers:* layout shift (slow network, 390 px, Guest on) 0.073 before reserving the box height, 0.031 after.
   - *By:* 2026-12-31 19:09 claude - Guest mode no longer sends app buttons silently to the Guest page; one clear on/off switch
+- Keep Gemini quota estimates separate from other AGY models — `ai-watch`
+  - *Problem:* Shared AGY logs counted other models toward Gemini usage. Rotating logs could also distort quota estimates.
+  - *Method:* Count only Gemini rows, retain evicted totals, and start fresh after a counter drop or an upgrade from mixed data.
+  - *Numbers:* The mixed fixture counted 35 Gemini tokens out of 185 total. See docs/experiments/experiment-records.md.
+  - *By:* 2026-12-31 19:23 codex - Keep Gemini quota estimates separate from other AGY models
 - Google face sign-up: keeps a guest's later refusal, sends no plain nicknames to Google, and says when sign-up is closed — `faces`
   - *Problem:* two reviews found that a late retry could undo a guest's refusal, a failed Wi-Fi sign-up could look received, and plain nicknames were copied to Google.
   - *By:* 2026-12-31 19:44 claude - fixed the findings of the Claude and Gemini reviews
