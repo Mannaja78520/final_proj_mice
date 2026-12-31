@@ -1,15 +1,15 @@
 # Web pages: stop Thai text showing when English is selected
 
-Owner: claude_agy
-Queue-reason: explicit queue
+Owner:
+Queue-reason: explicit user pause
 Priority: urgent
 Tier: normal
-Queue: auto
+Queue: paused
 Conversation: auto-20261231184407
-Lease-until: 2026-12-31 19:29 +0700
+Lease-until:
 Status: doing
 Waiting-for:
-Updated: 2026-12-31 18:44 +0700
+Updated: 2026-12-31 19:10 +0700
 Branch: codex/web-lang-mix
 Last commit:
 Plan:
@@ -51,3 +51,6 @@ Baseline: origin/main
 
 ## Blocked
 - nothing
+
+## Status check
+- 2026-12-31 19:05 +0700 (claude_agy): error: conversation "auto-20261231184407" not found
