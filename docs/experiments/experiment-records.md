@@ -4840,3 +4840,93 @@ Facts: 10 statements true at the end of the summarised part (finished items, ope
 ### Verdict
 - Shipped `apps/faces/rules.json` uses the clean wordings; `config/voice.json` `answer.askWords` / `tellWords` drive `apps/voice/speaker.py` `one_particle` (`ค่ะ` -> `คะ` for questions and `นะ`).
 - Not run: human listening test, room speaker.
+
+## 2026-12-24 Face on the NPU under a live CCTV load (Face_Regonize `feature/visitor-codename`, same PC as 2026-12-02, claude)
+
+Question (user): is the NPU better than the RTX for fast face boxes (CCTV, about 12 scans per second)?
+Setup: Core Ultra 9 275HX, RTX 5070 Ti Laptop 12 GB, Arc iGPU, NPU, OpenVINO 2026.5.0, buffalo_l, det 320. New side: det on `GPU.0`, embed on `NPU`
+(`apps/faces/ov_session.py`, `FACE_OV_FORCE`). Load: one 1280x720 frame with 3 faces, sent to the local server's `recognize-central` at 12/s for 60 s
+(every 6th scan saved), no camera; idle 20 s before each. A VirtualBox VM and other work ran on the PC at the same time.
+
+| Run | nvidia util % | nvidia W | VRAM MB | reply median / p95 ms | scans/s | CPU package W idle / load | total CPU % idle / load |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| CUDA 1 | 15.4 | 25.1 | 1530 | 35.7 / 62.4 | 12.0 | 12.9 / 24.3 | 13.2 / 32.5 |
+| iGPU+NPU 1 | 0.0 | 5.4 | 142 | 65.0 / 98.1 | 12.0 | 45.6 / 36.6 | 80.1 / 56.1 |
+| CUDA 2 | 13.8 | 23.9 | 1556 | 36.6 / 71.2 | 12.0 | 53.7 / 31.9 | 81.7 / 57.4 |
+| iGPU+NPU 2 | 0.0 | 5.4 | 142 | 60.4 / 88.1 | 12.0 | 53.8 / 33.5 | 80.6 / 47.9 |
+| iGPU+NPU 3 | 0.0 | 5.2 | 142 | 68.1 / 99.4 | 12.0 | 23.7 / 41.5 | 33.1 / 72.1 |
+| CUDA 3 | 20.6 | 24.7 | 1514 | 34.7 / 60.4 | 12.0 | 37.9 / 27.7 | 61.5 / 35.7 |
+
+**Accuracy** (421 test photos, 826 faces found by both, 340,725 face pairs, CUDA as reference): found by CUDA only 1, by OpenVINO only 2; embedding cosine
+median 0.9996, min 0.9833. Same-person decisions that change (all on OpenVINO / stored CUDA embedding against a new OpenVINO one):
+at 0.35: 19 / 12 of 4830; at 0.45: 17 / 10 of 4305; at 0.55: 31 / 23 of 3651. One image (all its faces): 16.8 ms CUDA, 30.7 ms OpenVINO, median.
+
+Verdict: at 12 scans/s the iGPU+NPU pair keeps up, takes the NVIDIA card to idle (about 19 W and 1.4 GB VRAM less) and decides almost the same;
+each reply is about 30 ms slower. **Whole-PC power is not concluded**: the CPU package watts (Windows Energy Meter, RAPL) moved with the other load
+(idle 13 to 54 W), so no net saving is claimed. Not tested: the real camera, more than 3 faces (each face is one NPU inference, so a crowd may not keep 12/s).
+The try server for this branch now uses iGPU+NPU.
+
+### 2026-12-24 (later) Every detect + recognise chip pair, same PC and load (claude)
+
+Question (user): is there an NVIDIA + NPU pair (NVIDIA first, NPU checks), and is it better? Same load as above (12 scans/s, 3 faces, 60 s, two rounds),
+switched on the running server with `PUT /api/node/face-device`. The MICE hub and another try server (idle) ran at the same time; package watts move with them.
+
+| Detect + recognise | reply median ms (r1 / r2) | p95 ms | NVIDIA W | CPU package W | scans/s | accuracy vs NVIDIA+NVIDIA: cosine median / min, match decisions changed at 0.45 |
+| --- | --- | --- | --- | --- | --- | --- |
+| iGPU + NPU | 64.2 / 64.4 | 102 / 118 | 6.5 / 7.3 | 39.4 / 33.6 | 11.7 / 12.0 | 0.9996 / 0.9833, 10 of 340,725 |
+| NVIDIA + NPU | 63.5 / 72.9 | 102 / 129 | 16.4 / 16.5 | 35.3 / 34.9 | 12.0 / 11.9 | 1.0000 / 1.0000, 1 of 341,551 |
+| NVIDIA + NVIDIA | 41.4 / 39.0 | 84 / 75 | 28.5 / 28.0 | 40.2 / 36.5 | 12.0 / 12.0 | reference |
+| iGPU + NVIDIA | 44.4 / 42.4 | 87 / 79 | 23.2 / 23.9 | 36.3 / 35.4 | 12.0 / 12.0 | 0.9996 / 0.9833, 10 of 340,725 |
+| CPU + CPU | 2391 / 2179 | 3021 / 3075 | 5.4 / 5.4 | 26.4 / 26.6 | 0.8 / 0.8 | 0.99998 / 0.9988, 4 of 341,551 |
+
+Verdict: NVIDIA + NPU is not better. It is as slow as iGPU + NPU (the NPU recognising each face in turn sets the time) and keeps the NVIDIA card awake.
+Least power: iGPU + NPU (NVIDIA + package about 43 W, against 52 NVIDIA+NPU, 59 iGPU+NVIDIA, 67 NVIDIA), and Auto stays on it. Fastest reply: NVIDIA + NVIDIA.
+The small accuracy difference comes from where detection runs, not from the NPU. CPU alone cannot do live boxes. Accuracy set: 421 photos, about 827 faces.
+
+## 2026-12-28 AI worker checkpoint replay and matched CLI trials
+
+The FaceReg incident recorded 222 Gemini reads across 90 unique paths in three attempts and no commits. One retry had 65 reads across 46 paths, 35 of which had appeared in earlier attempts. The disposable Git replay feeds 65 reads across 46 paths into the watcher. It checks that the stopped attempt leaves its owned work on origin before the next launch, and that the retry receives counts and prior findings. The 19 repeated reads in the replay are repeats within the same attempt.
+
+### Matched Codex trial at 18:03–18:05 Bangkok time
+
+Two fresh, read-only Codex CLI sessions used `gpt-6-luna` at low effort on the same Windows PC. Both investigated the same five files from `d2d49df5` and had 120 seconds per session. The second arm received five verified settings and the path to check for the unresolved stall question. Both returned the same six correct values (`55`, `12`, `20`, `45`, `8`, and `false`, in question order). Both token totals came from the same native rollout collector.
+
+| Metric | Without retained findings | With retained findings |
+| --- | ---: | ---: |
+| Elapsed seconds | 94.95 | 21.39 |
+| Total input tokens | 188785 | 43371 |
+| Cached input tokens | 171566 | 31585 |
+| Uncached input tokens | 17219 | 11786 |
+| Output tokens | 1027 | 146 |
+| Read events | 3 | 0 |
+| Repeated read events within the attempt | 0 | 0 |
+| Search events | 3 | 1 |
+| Error events | 2 | 0 |
+
+Total input fell 77.0%, uncached input 31.6%, and elapsed time 77.5% in this one matched pair. The CLI trial measures use of retained findings. The Git replay covers automatic checkpoint publication and retry launch. This single pair does not estimate savings for other jobs or providers.
+
+Local metrics are in `.local/ai-scratch/watch-checkpoint-trial/codex-baseline.json` and `.local/ai-scratch/watch-checkpoint-trial/codex-checkpoint.json`. The fixed input files are `config/ai_agents.json`, `tools/limitwatch/activity.py`, `tools/limitwatch/completion.py`, `tools/limitwatch/lease_dispatch.py`, and `tools/limitwatch/jobs.py` at the source SHA above.
+
+Pending at 18:01 +0700: Gemini weekly quota was 2% (below the 3% floor) and Claude weekly quota was 0%. Their matched CLI trials still need to run, with Gemini recorded before Claude.
+
+### Matched Gemini and Claude trials, 2026-12-29 20:03–20:06 Bangkok time
+
+Same source revision, six expected values, 120-second limit per arm, and checkpoint brief as the Codex pair. Gemini used gemini-helium-low. Both accepted Gemini sessions explicitly prohibited shell use and allowed direct reads only. Claude used claude-sonnet-5-5 with Read, Grep and Glob. Read usage from the native provider collector in both arms. Models did not report actual effort.
+
+| Provider and metric | Without retained findings | With retained findings |
+| --- | ---: | ---: |
+| Gemini uncached input | 52420 | 15205 |
+| Gemini cache-read input | 79842 | 59584 |
+| Gemini output | 956 | 615 |
+| Gemini elapsed seconds | 17.48 | 13.81 |
+| Gemini read events | 3 | 1 |
+| Claude ordinary input | 14 | 6 |
+| Claude cache-read input | 161393 | 62008 |
+| Claude cache-write input | 24296 | 17080 |
+| Claude output | 2699 | 983 |
+| Claude elapsed seconds | 24.75 | 12.05 |
+| Claude read events | 4 | 1 |
+
+All four measured arms returned the same six correct values. Gemini total input, including cache reads, fell 43.5% (132262 to 74789). Claude total input, including cache reads and writes, fell 57.4% (185703 to 79094). These are observed workload counts rather than billing estimates. The raw trial records are under the task worktree's .local/ai-scratch/watch-checkpoint-trial and watch-checkpoint-verified-retry folders.
+
+The first Gemini baseline failed after attempting a denied shell command (10.77 s, 30744 input, 342 output, no cache reads) and is excluded. The initial Claude baseline command succeeded, but the harness assumed the JSON type was the first key on the result line. Parsing the provider record by its type verified the original unchanged baseline answer against all six expected values. The checkpoint used the same prompt, tools and model.

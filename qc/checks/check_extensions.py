@@ -174,6 +174,24 @@ def run(t):
         t.ok(up.get("ok") and "updated lucky draw" in up.get("output", ""),
              "update runs the app's own update command in its folder", up)
         t.ok(not E.update("gacha").get("ok"), "an app with no known way to update says so", "")
+
+        # Failed update must include an error reason (not empty -> "the hub said no (200)")
+        _write(up_clone / "a.txt", "local-edit")
+        git(up_clone, "commit", "-qam", "local diverge")
+        bad_git = E.update("x", {"folder": str(up_clone)})
+        t.ok(not bad_git.get("ok") and bad_git.get("error") and "own changes" in bad_git.get("error", ""),
+             "a diverged git update returns a plain-language error instead of no error", bad_git)
+        t.ok(bool(bad_git.get("detail")), "failed git update exposes raw detail for tech view", bad_git)
+
+        broken = box / "BrokenApp"
+        _write(broken / X.MANIFEST, json.dumps({
+            "id": "broken-app", "name": "Broken app", "kind": "app", "entry": "index.html",
+            "update": [sys.executable, "-c", "import sys; print('boom reason', file=sys.stderr); sys.exit(2)"]}))
+        _write(broken / "index.html", "<h1>broken</h1>")
+        E.add(str(broken))
+        bad_cmd = E.update("broken-app")
+        t.ok(not bad_cmd.get("ok") and "boom reason" in bad_cmd.get("error", ""),
+             "a failing custom update command reports its error message", bad_cmd)
     finally:
         shutil.rmtree(box, ignore_errors=True)
 
@@ -273,7 +291,8 @@ def run(t):
     lost = [p for p in ("/guest/", "/admin", "/app/apoe/", "/play/apoe/x", "/mice.js")
             if not sm.allows(p, cards)]
     t.ok(not lost, "the play page, the sign-in and ticked apps stay open", str(lost))
-    F.post(base + "/api/extensions/guest", json.dumps({"ids": ["apoe"]}).encode())
+    import http.client
+    import types
     import urllib.error
     import urllib.request
 
@@ -285,6 +304,42 @@ def run(t):
         except urllib.error.HTTPError as e:
             return e.code, ""
 
+    def hop(path):                              # a visitor, redirects not followed
+        c = http.client.HTTPConnection(base.split("//")[1], timeout=30)
+        c.request("GET", path)
+        r = c.getresponse()
+        r.read()
+        c.close()
+        return r.status, r.getheader("Location")
+
+    every = [a["path"].split("#")[0] for a in json.loads(F.get(base + "/api/apps")[1])["apps"]
+             if a.get("path", "").startswith("/") and a["path"].split("/")[1] not in sm.OPEN]
+    F.post(base + "/api/extensions/guest", json.dumps({"ids": []}).encode())
+    F.post(base + "/api/extensions/show", json.dumps({"on": True}).encode())
+    try:
+        got = {p: hop(p) for p in every}
+        stuck = []                              # the signed-in admin, Guest still on
+        for p in every:
+            with urllib.request.urlopen(F._with_cookie(urllib.request.Request(base + p)), timeout=30) as r:
+                if "/admin?next=" in r.geturl() or "/guest/" in r.geturl():
+                    stuck.append(p)
+        main.ALONE[0] = types.SimpleNamespace(app={"id": "studio", "path": "/studio/"}, port=0,
+                                              other_app_page=lambda *a: None, way_back=lambda: b"")
+        shut_alone = [hop("/studio/")[0], hop("/")[0], hop("/guest/")[1]]
+    finally:
+        main.ALONE[0] = None
+        F.post(base + "/api/extensions/show", json.dumps({"on": False}).encode())
+        F.post(base + "/api/extensions/guest", json.dumps({"ids": None}).encode())
+    bad = {p: g for p, g in got.items() if g != (302, sm.refused_to(p))}
+    t.ok(every and not bad, "every app card refused to a visitor goes to the sign-in that remembers it",
+         "%d cards %s" % (len(every), bad))
+    t.ok(not stuck, "every app card opens for a signed-in admin while Guest mode is on", str(stuck))
+    t.ok(shut_alone == [403, 403, "/studio/"],
+         "--alone with its app shut to guests ends on a page that says so, not in a loop", str(shut_alone))
+
+    t.eq(sm.refused_to("/"), "/guest/", "a visitor's front page is the play page")
+    t.eq(sm.refused_to("/app/faces/", "lang=en"), "/admin?next=/app/faces/%3Flang%3Den",
+         "an app asked for by name goes to the sign-in, not silently to the play page")
     F.post(base + "/api/extensions/guest", json.dumps({"ids": ["apoe"]}).encode())
     code_anon, _ = visitor("/api/extensions/show", b'{"on": true}')
     code_on, _ = F.post(base + "/api/extensions/show", json.dumps({"on": True}).encode())
@@ -293,6 +348,9 @@ def run(t):
         _, admin = visitor("/admin")
         _, signed = F.get(base + "/")
         code_chg, _ = visitor("/api/extensions/guest", b'{"ids": null}')
+        with urllib.request.urlopen(base + "/studio/", timeout=30) as r:
+            landed = r.geturl()
+        told = json.loads(visitor("/api/whoami")[1])
     finally:
         F.post(base + "/api/extensions/show", json.dumps({"on": False}).encode())
         F.post(base + "/api/extensions/guest", json.dumps({"ids": None}).encode())
@@ -302,6 +360,8 @@ def run(t):
     t.ok(play in front and play not in admin and play not in signed,
          "in show mode a visitor's front page is the play page; /admin and an admin get the hub")
     t.eq(code_chg, 401, "in show mode a visitor cannot change the list, even on the hub PC")
+    t.ok(landed == base + "/admin?next=/studio/" and told["showMode"] is True,
+         "a refused app card lands on the sign-in that remembers it", "%s %s" % (landed, told.get("showMode")))
 
     t.ok(str(main.EXT.store) != str(Path(main.HERE) / "extensions.json"),
          "QC never touches this PC's real list", str(main.EXT.store))

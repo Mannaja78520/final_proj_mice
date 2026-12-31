@@ -10,12 +10,15 @@ import json
 import os
 import random
 import re
+import sqlite3
 import string
 import threading
 import time
 import unicodedata
 import urllib.error
 import urllib.request
+import uuid
+from contextlib import closing
 from pathlib import Path
 from urllib.parse import quote, urlencode
 
@@ -26,6 +29,8 @@ MAX_ALIAS_LENGTH = 40
 MAX_REAL_NAME_LENGTH = 80
 ALIAS_RE = re.compile(rf"^[\w\-\u0E00-\u0E7F\u3040-\u30FF\u4E00-\u9FFF ]{{1,{MAX_ALIAS_LENGTH}}}$")
 REAL_NAME_RE = re.compile(rf"^[\w\.\-\u0E00-\u0E7F\u3040-\u30FF\u4E00-\u9FFF ]{{1,{MAX_REAL_NAME_LENGTH}}}$")
+NOT_SAVED = {"ok": False, "retry": True,
+             "error": "Registration did not reach the face server. Please send it again."}
 SAFE_URL_RE = re.compile(r"^https?://\S+$", re.IGNORECASE)
 RECEIPT_RE = re.compile(r"r[a-f0-9]{32}")
 
@@ -79,6 +84,16 @@ def _safe_url(value):
 
 def _publication_choice(payload):
     return "consented" if str(payload.get("publish_consent") or "").strip().lower() == "consented" else "declined"
+
+
+def _event_consent(payload, form):
+    label = form["eventConsentLabel"]
+    if not form["eventConsentShow"] or not label:
+        return {}, True
+    choice = payload.get("event_consent")
+    if payload.get("event_consent_label") != label or not isinstance(choice, bool):
+        return {}, False
+    return {"event_consent": choice, "event_consent_label": label}, choice or not form["eventConsentRequired"]
 
 
 def _parse_form_config(raw):
@@ -219,16 +234,68 @@ class SheetBackup:
             return False
 
 
+# A Wi-Fi upload times out after 20 s, so an hour is far past any late create by FaceReg.
+PUBLICATION_ABSENT_AFTER = 3600
+
+
+class PublicationJournal:
+    """Keep Wi-Fi consent recoverable across crashes without retaining the photo."""
+
+    def __init__(self, path=None):
+        cfg = os.environ.get("MICE_FACES_CONFIG")
+        directory = Path(cfg).parent if cfg else Path(__file__).resolve().parents[2] / ".local"
+        self.path = Path(path) if path else directory / "faces_publication.sqlite3"
+
+    def reserve(self, api, pid, choice, event):
+        self.path.parent.mkdir(parents=True, exist_ok=True)
+        now = time.time()
+        with closing(sqlite3.connect(self.path)) as db, db:
+            db.execute("""
+                CREATE TABLE IF NOT EXISTS signup (
+                    api TEXT, pid TEXT, choice TEXT, event_choice INTEGER, event_label TEXT,
+                    received REAL, retry_at REAL, PRIMARY KEY (api, pid)
+                )
+            """)
+            db.execute("INSERT INTO signup VALUES (?, ?, ?, ?, ?, ?, ?)", (
+                api, pid, choice, event.get("event_consent"), event.get("event_consent_label"),
+                now, now + 60,
+            ))
+
+    def pending(self, api):
+        if not self.path.is_file():
+            return []
+        with closing(sqlite3.connect(self.path)) as db:
+            return db.execute(
+                "SELECT pid, choice, received FROM signup WHERE api = ? AND retry_at <= ? ORDER BY retry_at LIMIT 10",
+                (api, time.time()),
+            ).fetchall()
+
+    def defer(self, api, pid):
+        with closing(sqlite3.connect(self.path)) as db, db:
+            db.execute("UPDATE signup SET retry_at = ? WHERE api = ? AND pid = ?", (time.time() + 60, api, pid))
+
+    def close(self, api, pid, *, discard=False):
+        with closing(sqlite3.connect(self.path)) as db, db:
+            if discard:
+                db.execute("DELETE FROM signup WHERE api = ? AND pid = ?", (api, pid))
+            else:
+                db.execute("DELETE FROM signup WHERE api = ? AND pid = ? AND event_label IS NULL", (api, pid))
+                db.execute("UPDATE signup SET retry_at = NULL WHERE api = ? AND pid = ?", (api, pid))
+
+
 class FaceEnroller:
     """Validates guest input, checks duplicates, enrolls into Face_Regonize, records PDPA."""
 
-    def __init__(self, api_base, get_token, config=None, backup=None):
+    _publication_lock = threading.Lock()
+
+    def __init__(self, api_base, get_token, config=None, backup=None, journal=None):
         self.api_base = str(api_base or "").rstrip("/")
         self.get_token = get_token
         self.config = config if isinstance(config, EnrollConfig) else EnrollConfig(config)
         self.backup = backup if backup is not None else SheetBackup(
             self.config.sheet_backup_url, self.config.sheet_backup_secret
         )
+        self.journal = journal if journal is not None else PublicationJournal()
 
     def _headers(self, extra=None):
         h = {}
@@ -312,7 +379,7 @@ class FaceEnroller:
             return {"ok": True, "available": True, "alias": "", "suggested": self._random_alias(set())}, 200
         if not ALIAS_RE.match(clean):
             return {"ok": False, "available": False, "error": "alias has unsupported characters"}, 400
-        taken, err = self._existing_names(clean)
+        taken, err = self._existing_names(clean, all_pages=True)
         if taken is None:
             return {"ok": False, "available": False, "error": "face server unavailable: %s" % err}, 503
         avail = clean.lower() not in taken
@@ -431,12 +498,8 @@ class FaceEnroller:
                     return "synced", alias
             elif latest != "pending":
                 return "retry", ""
-        recorded, code = self._record_consent(person_id, publish_consent)
-        if code != 200 or not isinstance(recorded, dict) or recorded.get("recorded") != 1:
-            # The POST may have committed before the response was lost.
-            status, code = self._req_json("GET", status_url)
-            if code != 200 or not isinstance(status, dict) or status.get("status") != publish_consent:
-                return "retry", ""
+        if not self._confirm_publication(person_id, publish_consent):
+            return "retry", ""
         if repairing_consent or payload.get("photo_missing") is True:
             return "synced", alias
         real_name = unicodedata.normalize("NFC", str(payload.get("real_name") or "")).strip()
@@ -449,12 +512,63 @@ class FaceEnroller:
             "consent": "consented" if payload.get("consent", True) else "declined",
             "publish_consent": publish_consent,
             "photo_b64": str(payload.get("photo_b64") or ""),
+            **{key: payload[key] for key in ("event_consent", "event_consent_label") if key in payload},
         })
         return "synced", alias
 
     def _record_consent(self, person_id, choice):
         return self._req_json("POST", "/api/pdpa/record",
                               {"person_ids": [person_id], "choice": choice, "source": "kiosk"})
+
+    def _confirm_publication(self, person_id, choice):
+        recorded, code = self._record_consent(person_id, choice)
+        if code == 200 and isinstance(recorded, dict) and recorded.get("recorded") == 1:
+            return True
+        # The POST may have committed before the response was lost.
+        status, code = self._req_json("GET", "/api/pdpa/status/" + quote(str(person_id), safe=""))
+        return code == 200 and isinstance(status, dict) and status.get("status") == choice
+
+    def retry_local_publications(self):
+        """Complete locally journaled publication choices even when Google is disabled."""
+        if not self._publication_lock.acquire(blocking=False):
+            return
+        try:
+            for pid, choice, received in self.journal.pending(self.api_base):
+                self.journal.defer(self.api_base, pid)
+                person, ok = self._find_by_participant_id(pid)
+                if ok and person is None and time.time() - received > PUBLICATION_ABSENT_AFTER:
+                    # The upload never created anyone and the photo is not kept, so no retry can.
+                    print("faces: dropped Wi-Fi signup %s, FaceReg never created it" % pid)
+                    self.journal.close(self.api_base, pid, discard=True)
+                    continue
+                person_id = person.get("id") if ok and person else None
+                if not person_id:
+                    continue
+                status, code = self._req_json("GET", "/api/pdpa/status/" + quote(str(person_id), safe=""))
+                if code != 200 or not isinstance(status, dict):
+                    continue
+                latest = status.get("status")
+                recorded = latest == choice or any(
+                    item.get("choice") == choice for item in status.get("history", [])
+                )
+                # Only an unanswered person, or a refusal that a consent would hide, is written.
+                # A later decision by the guest or staff stands.
+                write = status.get("source") != "admin" and (
+                    latest == "pending" or (choice == "declined" and latest == "consented"))
+                if latest not in ("pending", "consented", "declined") and status.get("source") != "admin":
+                    continue
+                if recorded or not write or self._confirm_publication(person_id, choice):
+                    self.journal.close(self.api_base, pid)
+        finally:
+            self._publication_lock.release()
+
+    def _unconfirmed_signup(self, pid):
+        """Answer a Wi-Fi create that FaceReg failed with an error."""
+        person, ok = self._find_by_participant_id(pid)
+        if ok and person is None:
+            # The journal row stays, so a late create still gets its publication choice.
+            return NOT_SAVED, 503
+        return {"ok": False, "publication_pending": True}, 202
 
     def enroll(self, payload):
         return self._enroll(payload)
@@ -465,13 +579,21 @@ class FaceEnroller:
         if not isinstance(payload, dict):
             return {"ok": False, "error": "invalid request body"}, 400
         form = self.config.form
-        consent = bool(payload.get("consent"))
+        consent = payload.get("consent") is True
         if self.config.require_consent and not consent:
             return {"ok": False, "error": "PDPA consent is required before enrollment"}, 400
+
+        event = {}
+        if not participant_id:
+            event, allowed = _event_consent(payload, form)
+            if not allowed:
+                return {"ok": False, "event_consent_required": True, "error": "Check the event consent field"}, 400
 
         publish_consent = _publication_choice(payload)
 
         real_name = unicodedata.normalize("NFC", str(payload.get("real_name") or "")).strip()
+        if not participant_id and not form.get("realNameShow", True):
+            real_name = ""
         if not participant_id and form.get("realNameShow", True) and form.get("realNameRequired", False) and not real_name:
             return {"ok": False, "error": "real name is required"}, 400
         if real_name and not REAL_NAME_RE.fullmatch(real_name):
@@ -482,7 +604,7 @@ class FaceEnroller:
             return {"ok": False, "error": photo_err}, 400
 
         alias = unicodedata.normalize("NFC", str(payload.get("alias") or "")).strip()
-        taken, err = self._existing_names(alias, all_pages=bool(participant_id))
+        taken, err = self._existing_names(alias, all_pages=True)
         if taken is None:
             return {"ok": False, "error": "face server unavailable: %s" % err}, 503
 
@@ -505,12 +627,8 @@ class FaceEnroller:
         else:
             alias = self._random_alias(taken)
 
-        pid = participant_id
-        if not pid:
-            next_got, next_code = self._req_json("GET", "/api/people/next-id")
-            pid = str((next_got or {}).get("next_id") or "").strip() if next_code == 200 else ""
-            if not pid:
-                pid = "QR%d" % (int(time.time() * 1000) % 10000000)
+        # FaceReg's next-ID endpoint is a preview, so reserve our own unique ID.
+        pid = participant_id or "QR-L-" + uuid.uuid4().hex
 
         tag_parts = ["qr"]
         if publish_consent == "consented":
@@ -529,6 +647,11 @@ class FaceEnroller:
             method="POST",
             headers=self._headers({"Content-Type": ctype}),
         )
+        if not participant_id:
+            try:
+                self.journal.reserve(self.api_base, pid, publish_consent, event)
+            except (OSError, sqlite3.Error):
+                return {"ok": False, "error": "Registration storage is unavailable"}, 503
         try:
             with urllib.request.urlopen(req, timeout=20.0) as r:
                 person = json.loads(r.read().decode("utf-8") or "{}")
@@ -538,17 +661,37 @@ class FaceEnroller:
                 msg = err_body.get("detail") or ("HTTP %s" % e.code)
             except Exception:                                # noqa: BLE001
                 msg = "HTTP %s" % e.code
+            if not participant_id:
+                if e.code in (500, 503):
+                    return self._unconfirmed_signup(pid)
+                if e.code not in (400, 401, 403, 404, 409, 413, 415, 422):
+                    return {"ok": False, "publication_pending": True}, 202
+                try:
+                    self.journal.close(self.api_base, pid, discard=True)
+                except (OSError, sqlite3.Error):
+                    pass  # The journal can only retry against this exact participant ID.
             return {"ok": False, "error": str(msg)}, e.code
         except Exception as e:                               # noqa: BLE001
+            if not participant_id:
+                # A timeout or lost reply can still be followed by a save. A refused
+                # connection sent nothing, so it is safe to send again.
+                if isinstance(getattr(e, "reason", None), ConnectionRefusedError):
+                    return NOT_SAVED, 503
+                return {"ok": False, "publication_pending": True}, 202
             return {"ok": False, "error": "could not reach face server: %s" % e}, 503
 
         person_id = str(person.get("id") or "")
         if participant_id:
             return {"ok": bool(person_id), "person_id": person_id, "alias": alias}, 200
-        consent_ok = False
-        if person_id:
-            _, pdpa_code = self._record_consent(person_id, publish_consent)
-            consent_ok = pdpa_code == 200
+        with self._publication_lock:
+            consent_ok = bool(person_id) and self._confirm_publication(person_id, publish_consent)
+            if consent_ok:
+                try:
+                    self.journal.close(self.api_base, pid)
+                except (OSError, sqlite3.Error):
+                    pass  # The confirmed choice survives and the watcher can close the row.
+        if not person_id:
+            return {"ok": False, "publication_pending": True}, 202
 
         backed_up = self.backup.send_async({
             "timestamp": time.strftime("%Y-%m-%dT%H:%M:%S%z"),
@@ -559,10 +702,12 @@ class FaceEnroller:
             "consent": "consented" if consent else "declined",
             "publish_consent": publish_consent or "declined",
             "photo_b64": str(payload.get("photo_b64") or ""),
+            **event,
         })
 
         return {
-            "ok": True,
+            "ok": consent_ok,
+            "publication_pending": not consent_ok,
             "person_id": person_id,
             "participant_id": person.get("participant_id") or pid,
             "alias": alias,
@@ -570,4 +715,4 @@ class FaceEnroller:
             "publish_consent": publish_consent or "declined",
             "consent_recorded": consent_ok,
             "backup_queued": backed_up,
-        }, 200
+        }, 200 if consent_ok else 202

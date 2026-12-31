@@ -1,19 +1,21 @@
 {
- "taken": "2026-12-28T12:41:26+07:00",
+ "taken": "2026-12-31T20:03:13+07:00",
  "screens": {
-  "apps/faces/enroll.html": "b9fcb374ce7d2501",
-  "apps/faces/help/en.html": "629a5dc648fa038d",
-  "apps/faces/help/ja.html": "be4ef5e6d7da8ee5",
-  "apps/faces/help/th.html": "6b1393024f82e23a",
-  "apps/faces/help/zh.html": "be8a2475f4e5a7eb",
-  "apps/faces/index.html": "d40142518606797f"
+  "apps/faces/enroll.html": "3a9f14667e04a846",
+  "apps/faces/help/en.html": "1ad89683da7225f9",
+  "apps/faces/help/ja.html": "1e92abd4ec9f11fd",
+  "apps/faces/help/th.html": "932a6b9de196bf2d",
+  "apps/faces/help/zh.html": "71557448bc700797",
+  "apps/faces/index.html": "d40142518606797f",
+  "main_python/web/help.html": "717b9d6c32b78e07",
+  "main_python/web/help/style.css": "717b9d6c32b78e07"
  },
  "shots": [
   {
    "name": "p1-phone",
    "page": "/app/faces/enroll.html",
    "w": 390,
-   "sha": "8a16848e87333eef",
+   "sha": "4297004835b1d1a1",
    "overflow": false,
    "blank": false,
    "errors": []
@@ -22,109 +24,109 @@
    "name": "p1-desk",
    "page": "/app/faces/enroll.html",
    "w": 1280,
-   "sha": "9fa5e1899b3ec87d",
+   "sha": "c50506b87c142be6",
    "overflow": false,
    "blank": false,
    "errors": []
   },
   {
    "name": "p2-phone",
-   "page": "/app/faces/",
+   "page": "/app/faces/|click:#tabs button:nth-child(5)|click:#jFallback summary",
    "w": 390,
-   "sha": "fdf73328832cc576",
+   "sha": "66f5da6989edb1d1",
    "overflow": false,
    "blank": false,
    "errors": [
-    "console: Failed to load resource: the server responded with a status of 404 (Not Found)"
+    "console: Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
    ]
   },
   {
    "name": "p2-desk",
-   "page": "/app/faces/",
+   "page": "/app/faces/|click:#tabs button:nth-child(5)|click:#jFallback summary",
    "w": 1280,
-   "sha": "a09857e882209ad1",
+   "sha": "f1599b2cf92d7b99",
    "overflow": false,
    "blank": false,
    "errors": [
-    "console: Failed to load resource: the server responded with a status of 404 (Not Found)"
+    "console: Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
    ]
   },
   {
    "name": "p3-phone",
-   "page": "/app/faces/help/th.html",
+   "page": "/help.html?proof=th#faces|eval:document.querySelectorAll('#faces p').forEach(p=>{if(p.textContent.includes('Drive API v3'))p.scrollIntoView({block:'center'})})",
    "w": 390,
-   "sha": "64661caf29882bdd",
+   "sha": "8366f4908265f0f6",
    "overflow": false,
    "blank": false,
    "errors": []
   },
   {
    "name": "p3-desk",
-   "page": "/app/faces/help/th.html",
+   "page": "/help.html?proof=th#faces|eval:document.querySelectorAll('#faces p').forEach(p=>{if(p.textContent.includes('Drive API v3'))p.scrollIntoView({block:'center'})})",
    "w": 1280,
-   "sha": "536a49da157a4db0",
+   "sha": "8ff223d3837d617a",
    "overflow": false,
    "blank": false,
    "errors": []
   },
   {
    "name": "p4-phone",
-   "page": "/app/faces/help/en.html",
+   "page": "/help.html?proof=en#faces|eval:document.querySelectorAll('#faces p').forEach(p=>{if(p.textContent.includes('Drive API v3'))p.scrollIntoView({block:'center'})})",
    "w": 390,
-   "sha": "34919beb5155a2b7",
+   "sha": "893989fe2285ef86",
    "overflow": false,
    "blank": false,
    "errors": []
   },
   {
    "name": "p4-desk",
-   "page": "/app/faces/help/en.html",
+   "page": "/help.html?proof=en#faces|eval:document.querySelectorAll('#faces p').forEach(p=>{if(p.textContent.includes('Drive API v3'))p.scrollIntoView({block:'center'})})",
    "w": 1280,
-   "sha": "a90aa4f598a88630",
+   "sha": "fe3124601c597e01",
    "overflow": false,
    "blank": false,
    "errors": []
   },
   {
    "name": "p5-phone",
-   "page": "/app/faces/help/zh.html",
+   "page": "/help.html?proof=zh#faces|eval:document.querySelectorAll('#faces p').forEach(p=>{if(p.textContent.includes('Drive API v3'))p.scrollIntoView({block:'center'})})",
    "w": 390,
-   "sha": "7c9639fbce3ce80b",
+   "sha": "0cf7fadbb83a4394",
    "overflow": false,
    "blank": false,
    "errors": []
   },
   {
    "name": "p5-desk",
-   "page": "/app/faces/help/zh.html",
+   "page": "/help.html?proof=zh#faces|eval:document.querySelectorAll('#faces p').forEach(p=>{if(p.textContent.includes('Drive API v3'))p.scrollIntoView({block:'center'})})",
    "w": 1280,
-   "sha": "33c6994b60cac988",
+   "sha": "1d074ec1202dfe19",
    "overflow": false,
    "blank": false,
    "errors": []
   },
   {
    "name": "p6-phone",
-   "page": "/app/faces/help/ja.html",
+   "page": "/help.html?proof=ja#faces|eval:document.querySelectorAll('#faces p').forEach(p=>{if(p.textContent.includes('Drive API v3'))p.scrollIntoView({block:'center'})})",
    "w": 390,
-   "sha": "b25307de565bbcf0",
+   "sha": "e172ad00df6a5385",
    "overflow": false,
    "blank": false,
    "errors": []
   },
   {
    "name": "p6-desk",
-   "page": "/app/faces/help/ja.html",
+   "page": "/help.html?proof=ja#faces|eval:document.querySelectorAll('#faces p').forEach(p=>{if(p.textContent.includes('Drive API v3'))p.scrollIntoView({block:'center'})})",
    "w": 1280,
-   "sha": "a600417988b2393e",
+   "sha": "06e421c8caf8dd78",
    "overflow": false,
    "blank": false,
    "errors": []
   }
  ],
  "machine": [
-  "p2-phone: console: Failed to load resource: the server responded with a status of 404 (Not Found)",
-  "p2-desk: console: Failed to load resource: the server responded with a status of 404 (Not Found)"
+  "p2-phone: console: Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
+  "p2-desk: console: Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
  ],
  "answers": {
   "p3-desk.png: under the search box a plain grey line says some app guides could not be loaded and to reload the page (also in p3-phone.png); the help looks broken, and the line does not say which guide is missing": "Pre-existing outside this change: serve_hub.py demo environment lists uninstalled partner guides in main_python/web/help/; leaves Help loader banner wording for its own task.",
@@ -157,24 +159,17 @@
   "p2-phone.png: The navigation mixes Thai and English, including “Who was seen” and “Sign up a face.” The same mix appears in p2-desk.png.": "Pre-existing Faces tab labels in unchanged apps/faces/index.html; out of scope for this enrollment form update.",
   "p2-desk.png: The two actions below “เปิด” look like plain text alongside the setup status, making it hard to tell what can be clicked.": "Pre-existing Faces setup status styling in unchanged apps/faces/index.html; out of scope for this enrollment form update.",
   "p1-phone.png: Under the nickname field, one random-name button says “EN,” but the other gives no language. The same labels appear in p1-desk.png.": "Intentional per user decision: first button generates a unique random alias immediately, second button toggles random-name language style (EN default vs current UI language).",
-  "p6-phone.png: The Help page starts with `code/apps/faces · /app/faces/` above the title. The same technical paths appear in all four Help languages.": "Pre-existing Help fragment header path metadata in apps/faces/help/*.html; rendered inside help.html with technical details hidden by default."
+  "p6-phone.png: The Help page starts with `code/apps/faces · /app/faces/` above the title. The same technical paths appear in all four Help languages.": "Pre-existing Help fragment header path metadata in apps/faces/help/*.html; rendered inside help.html with technical details hidden by default.",
+  "p2-phone: console: Failed to load resource: the server responded with a status of 503 (Service Unavailable)": "Expected on the demo hub: the Wi-Fi fallback section asks Reconize for sign-up, no Reconize is running there, so the hub answers 503 and the page shows its own message.",
+  "p2-desk: console: Failed to load resource: the server responded with a status of 503 (Service Unavailable)": "Expected on the demo hub: the Wi-Fi fallback section asks Reconize for sign-up, no Reconize is running there, so the hub answers 503 and the page shows its own message."
  },
  "look": {
-  "by": "codex",
-  "author": "gemini",
-  "verdict": "FIX",
-  "notes": [
-   "p3-desk.png: The Thai Help overview and step screenshots show broken-image icons and text. The same issue appears in p3-phone.png.",
-   "p4-desk.png: The English Help screenshots for sign-in, the dashboard, and the following steps are broken. The same issue appears in p4-phone.png.",
-   "p5-desk.png: The Chinese Help overview and step screenshots show broken-image icons and text. The same issue appears in p5-phone.png.",
-   "p6-desk.png: The Japanese Help overview and step screenshots show broken-image icons and text. The same issue appears in p6-phone.png.",
-   "p2-phone.png: The navigation mixes Thai and English, including “Who was seen” and “Sign up a face.” The same mix appears in p2-desk.png.",
-   "p2-desk.png: The two actions below “เปิด” look like plain text alongside the setup status, making it hard to tell what can be clicked.",
-   "p1-phone.png: Under the nickname field, one random-name button says “EN,” but the other gives no language. The same labels appear in p1-desk.png.",
-   "p6-phone.png: The Help page starts with `code/apps/faces · /app/faces/` above the title. The same technical paths appear in all four Help languages."
-  ],
-  "shots": "c2a2da13a0d300a2",
-  "at": "2026-12-28T12:42:06+07:00"
+  "by": "gemini",
+  "author": "claude",
+  "verdict": "GOOD",
+  "notes": [],
+  "shots": "ab42f197e615fad2",
+  "at": "2026-12-31T20:05:55+07:00"
  },
- "rounds": 10
+ "rounds": 14
 }

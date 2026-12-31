@@ -155,9 +155,14 @@ input[aria-invalid="true"]{border-color:var(--en-err);outline-color:var(--en-err
       <input id="realNameInput" name="real_name" type="text" maxlength="80" autocomplete="name" enterkeyhint="done" aria-invalid="false" placeholder="ใส่ชื่อ-นามสกุลจริงหรือไม่ใส่ก็ได้">
     </div>
 
-    <label class="consent" for="consentBox" id="eventConsentWrap">
-      <input id="consentBox" name="consent" type="checkbox" aria-invalid="false">
+    <label class="consent" for="consentBox">
+      <input id="consentBox" name="consent" type="checkbox" required aria-invalid="false">
       <span id="tConsent">ข้าพเจ้ายินยอมให้ระบบเก็บภาพใบหน้าเพื่อใช้ระบุตัวตนและเข้าร่วมกิจกรรม Photobooth, เกม และระบบเสียงภายในงานนี้ (PDPA)</span>
+    </label>
+
+    <label class="consent" for="eventConsentBox" id="eventConsentWrap" hidden>
+      <input id="eventConsentBox" name="event_consent" type="checkbox" aria-invalid="false">
+      <span id="tEventConsent"></span>
     </label>
 
     <div class="field" id="pubConsentField">
@@ -213,7 +218,11 @@ input[aria-invalid="true"]{border-color:var(--en-err);outline-color:var(--en-err
       needPhoto: 'กรุณาถ่ายหรือเลือกรูปใบหน้าก่อน',
       needAlias: 'กรุณาตั้งชื่อเล่น / นามแฝง หรือกดปุ่มสุ่มชื่อ',
       needRealName: 'กรุณากรอกชื่อจริงก่อนลงทะเบียน',
-      needConsent: 'กรุณากดยินยอมเข้าร่วมกิจกรรมก่อนลงทะเบียน',
+      needConsent: 'กรุณายินยอมให้ใช้ภาพใบหน้าเพื่อระบุตัวตนก่อนลงทะเบียน',
+      needEventConsent: 'กรุณาติ๊กช่องยินยอมเข้าร่วมกิจกรรม',
+      eventConsent: 'กรุณาตรวจสอบข้อกำหนดการเข้าร่วมกิจกรรมแล้วส่งอีกครั้ง',
+      publicationPending: 'ระบบกำลังตรวจสอบการบันทึกตัวเลือกการเผยแพร่ กรุณาติดต่อเจ้าหน้าที่ก่อนลงทะเบียนซ้ำ',
+      notSaved: 'การลงทะเบียนยังไม่ถึงระบบใบหน้า กรุณากดส่งอีกครั้ง',
       needPubConsent: 'กรุณาเลือกว่ายินยอมหรือไม่ยินยอมให้เผยแพร่ภาพ (PDPA)',
       done: 'ลงทะเบียนสำเร็จ! ชื่อของคุณคือ: ',
       doneSub: ' — กลับไปที่ตู้ Photobooth หรือเกมเพื่อเริ่มเล่นได้เลย',
@@ -249,7 +258,11 @@ input[aria-invalid="true"]{border-color:var(--en-err);outline-color:var(--en-err
       needPhoto: 'Please take or choose a face photo first.',
       needAlias: 'Please enter a nickname or tap Random.',
       needRealName: 'Please enter your real name.',
-      needConsent: 'Please accept event consent before registering.',
+      needConsent: 'Please agree to the use of your face photo for identification before registering.',
+      needEventConsent: 'Please check the event consent box.',
+      eventConsent: 'Please review the event consent terms and submit again.',
+      publicationPending: 'Your photo-sharing choice is still being checked. Please ask event staff before registering again.',
+      notSaved: 'Your registration did not reach the face server. Please send it again.',
       needPubConsent: 'Please choose Consent or Do not share for PDPA publication.',
       done: 'Registered! Your alias is: ',
       doneSub: ' — You can now use the Photobooth or game.',
@@ -285,7 +298,11 @@ input[aria-invalid="true"]{border-color:var(--en-err);outline-color:var(--en-err
       needPhoto: '请先拍摄或选择照片。',
       needAlias: '请输入昵称或点击随机按钮。',
       needRealName: '请填写您的真实姓名。',
-      needConsent: '请先勾选活动同意条款。',
+      needConsent: '请先同意使用您的面部照片进行身份识别。',
+      needEventConsent: '请勾选活动同意条款。',
+      eventConsent: '请查看活动同意条款并重新提交。',
+      publicationPending: '系统正在确认您的照片公开选项。重新登记前，请联系工作人员。',
+      notSaved: '登记信息未送达人脸系统，请重新提交。',
       needPubConsent: '请选择是否同意公开活动照片（PDPA）。',
       done: '注册成功！您的昵称：',
       doneSub: ' — 现在可以开始体验拍照亭或游戏。',
@@ -321,7 +338,11 @@ input[aria-invalid="true"]{border-color:var(--en-err);outline-color:var(--en-err
       needPhoto: '先に顔写真を撮影または選択してください。',
       needAlias: 'ニックネームを入力するかランダム作成してください。',
       needRealName: '氏名を入力してください。',
-      needConsent: '参加同意チェックボックスにチェックを入れてください。',
+      needConsent: '顔写真を本人確認に使用することに同意してください。',
+      needEventConsent: 'イベント参加の同意欄にチェックを入れてください。',
+      eventConsent: 'イベント参加の同意事項を確認して、もう一度送信してください。',
+      publicationPending: '写真公開の選択を確認しています。再登録する前にスタッフにお尋ねください。',
+      notSaved: '登録が顔認証サーバーに届きませんでした。もう一度送信してください。',
       needPubConsent: '公開への同意または不同意を選択してください（PDPA）。',
       done: '登録完了！ニックネーム: ',
       doneSub: ' — フォトブースやゲームを始められます。',
@@ -343,6 +364,7 @@ input[aria-invalid="true"]{border-color:var(--en-err);outline-color:var(--en-err
       publishConsent: 'กรุณาเลือกว่ายินยอมหรือไม่ยินยอมให้เผยแพร่ภาพ (PDPA)',
       consentIssue: 'ยืนยันความยินยอมไม่ได้ กรุณาติดต่อเจ้าหน้าที่',
       busy: 'ระบบยังรับคำขอไม่ได้ กรุณาลองอีกครั้ง',
+      closed: 'ตอนนี้ปิดรับลงทะเบียนออนไลน์ กรุณาใช้หน้าลงทะเบียน Wi-Fi ที่งาน หรือสอบถามเจ้าหน้าที่',
       pendingCheck: 'ยังตรวจสถานะไม่ได้ กรุณาลองอีกครั้ง',
       retryUpload: 'อัปโหลดรูปไม่สำเร็จ เลือกรูปแล้วส่งอีกครั้งได้เลย',
       photoRead: 'เปิดรูปนี้ไม่ได้ กรุณาเลือกรูปอื่น'
@@ -360,6 +382,7 @@ input[aria-invalid="true"]{border-color:var(--en-err);outline-color:var(--en-err
       publishConsent: 'Please choose Consent or Do not share for PDPA publication.',
       consentIssue: 'Consent could not be confirmed. Please ask event staff.',
       busy: 'Registration is busy. Please try sending again.',
+      closed: 'Online sign-up is closed right now. Use the Wi-Fi sign-up page at the venue or ask event staff.',
       pendingCheck: 'Status is temporarily unavailable. Please check again.',
       retryUpload: 'The photo upload did not finish. Choose a photo and send it again.',
       photoRead: 'Could not open this photo. Choose another one.'
@@ -377,6 +400,7 @@ input[aria-invalid="true"]{border-color:var(--en-err);outline-color:var(--en-err
       publishConsent: '请选择是否同意公开活动照片（PDPA）。',
       consentIssue: '无法确认同意，请联系活动工作人员。',
       busy: '注册系统繁忙，请重试。',
+      closed: '目前暂停在线注册。请使用现场 Wi-Fi 注册页面，或咨询工作人员。',
       pendingCheck: '暂时无法查询状态，请稍后重试。',
       retryUpload: '照片未能上传完成。请选择照片并重新提交。',
       photoRead: '无法打开这张照片，请选择其他照片。'
@@ -394,6 +418,7 @@ input[aria-invalid="true"]{border-color:var(--en-err);outline-color:var(--en-err
       publishConsent: '公開への同意または不同意を選択してください（PDPA）。',
       consentIssue: '同意を確認できませんでした。イベントスタッフにお問い合わせください。',
       busy: '登録が混み合っています。もう一度お試しください。',
+      closed: '現在オンライン登録は受け付けていません。会場の Wi-Fi 登録ページを使うか、スタッフにお尋ねください。',
       pendingCheck: '一時的に状況を確認できません。もう一度お試しください。',
       retryUpload: '写真のアップロードが完了しませんでした。写真を選んでもう一度送信してください。',
       photoRead: 'この写真を開けません。別の写真を選んでください。'
@@ -467,11 +492,13 @@ input[aria-invalid="true"]{border-color:var(--en-err);outline-color:var(--en-err
   function applyFormConfig(){
     $('aliasField').hidden = !formCfg.aliasShow;
     $('realNameField').hidden = !formCfg.realNameShow;
-    $('eventConsentWrap').hidden = false;
+    $('eventConsentWrap').hidden = !eventConsentVisible();
+    $('eventConsentBox').required = eventConsentVisible() && formCfg.eventConsentRequired;
     $('pubConsentField').hidden = !formCfg.publishConsentShow;
     $('tAliasLbl').textContent = t(formCfg.aliasRequired ? 'aliasLblReq' : 'aliasLblOpt');
     $('tRealNameLbl').textContent = t(formCfg.realNameRequired ? 'realNameLblReq' : 'realNameLblOpt');
-    $('tConsent').textContent = formCfg.eventConsentLabel || t('consent');
+    $('tConsent').textContent = t('consent');
+    $('tEventConsent').textContent = formCfg.eventConsentLabel;
     $('tPubConsent').textContent = formCfg.publishConsentLabel || t('pubConsent');
     $('randStyleBtn').hidden = (lang === 'en');
     $('randStyleBtn').textContent = t(randomStyle === 'lang' ? 'randStyleLang' : 'randStyleEn');
@@ -487,6 +514,10 @@ input[aria-invalid="true"]{border-color:var(--en-err);outline-color:var(--en-err
       $('rulesLink').hidden = true;
     }
     $('footerBlock').hidden = !(hasNote || hasUrl);
+  }
+
+  function eventConsentVisible(){
+    return !!(formCfg.eventConsentShow && formCfg.eventConsentLabel);
   }
 
   function applyLang(next){
@@ -584,11 +615,13 @@ input[aria-invalid="true"]{border-color:var(--en-err);outline-color:var(--en-err
   function loadFormConfig(){
     function accept(d){
       if (!d || !d.form) return;
+      var oldLabel = formCfg.eventConsentLabel;
       var keys = Object.keys(formCfg);
       for (var i = 0; i < keys.length; i++){
         if (d.form[keys[i]] !== undefined) formCfg[keys[i]] = d.form[keys[i]];
       }
       randomStyle = formCfg.randomStyle === 'lang' ? 'lang' : 'en';
+      if (oldLabel !== formCfg.eventConsentLabel || !eventConsentVisible()) $('eventConsentBox').checked = false;
       applyFormConfig();
     }
     if (googleRunner){
@@ -607,12 +640,10 @@ input[aria-invalid="true"]{border-color:var(--en-err);outline-color:var(--en-err
     box.className = 'status show ' + (tone === true ? 'ok' : tone === false ? 'err' : tone);
   }
 
-  function cloudCall(method, arg, arg2){
+  function cloudCall(method, ...args){
     return new Promise(function(resolve, reject){
       var runner = googleRunner.withSuccessHandler(resolve).withFailureHandler(reject);
-      if (arguments.length >= 3) runner[method](arg, arg2);
-      else if (arguments.length === 2) runner[method](arg);
-      else runner[method]();
+      runner[method](...args);
     });
   }
 
@@ -636,13 +667,14 @@ input[aria-invalid="true"]{border-color:var(--en-err);outline-color:var(--en-err
     var finished = state === 'synced';
     var closed = queued || finished;
     ['pickPhotoBtn', 'aliasInput', 'randBtn', 'randStyleBtn', 'realNameInput',
-      'consentBox', 'pubAllowBtn', 'pubDeclineBtn'].forEach(function(id){
+      'consentBox', 'eventConsentBox', 'pubAllowBtn', 'pubDeclineBtn'].forEach(function(id){
       $(id).disabled = closed || cloudSending;
     });
     $('submitBtn').disabled = closed || cloudSending;
-    $('statusBtn').hidden = !queued;
+    $('statusBtn').hidden = !queued || !cloudReceipt;
     $('aliasInput').setAttribute('aria-invalid', (state === 'alias' || state === 'aliasDup') ? 'true' : 'false');
     $('realNameInput').setAttribute('aria-invalid', state === 'realName' ? 'true' : 'false');
+    $('eventConsentBox').setAttribute('aria-invalid', state === 'eventConsent' ? 'true' : 'false');
     if (finished) showResult('ok', t('done') + result.alias + t('doneSub'));
     else if (state === 'aliasDup') showResult('err', t('aliasDup') + (result.suggested || ''));
     else if (state === 'queued' || state === 'sending') showResult('info', t(state));
@@ -657,11 +689,11 @@ input[aria-invalid="true"]{border-color:var(--en-err);outline-color:var(--en-err
 
   function readCloudResult(result, fromStatus){
     clearTimeout(statusTimer);
-    if (!result || typeof result.status !== 'string') result = {status: fromStatus ? 'pendingCheck' : 'busy'};
-    if (fromStatus && result.status === 'busy') result = {status: 'pendingCheck'};
-    if (result.status === 'missing') result = {status: 'busy'};
+    if (!result || typeof result.status !== 'string' || (result.status === 'busy' && !result.input)) result = {status: 'pendingCheck'};
+    if (result.status === 'missing') result = {status: fromStatus ? 'retryUpload' : 'pendingCheck'};
     if (result.status === 'invalid') result = {status: 'busy'};
-    if (result.status === 'consent') result = {status: 'consentIssue'};
+    if (result.status === 'consent') result = {status: 'consentIssue', input: result.input};
+    if (result.status === 'eventConsent') loadFormConfig();
     cloudResult = result;
     renderCloudResult(result);
     if (result.status === 'queued') {
@@ -674,7 +706,7 @@ input[aria-invalid="true"]{border-color:var(--en-err);outline-color:var(--en-err
   }
 
   function readCloudStatus(){
-    if (!cloudReceipt) return;
+    if (!cloudReceipt || $('statusBtn').disabled || cloudSending) return;
     clearTimeout(statusTimer);
     $('statusBtn').disabled = true;
     cloudCall('signupStatus', cloudReceipt)
@@ -698,7 +730,7 @@ input[aria-invalid="true"]{border-color:var(--en-err);outline-color:var(--en-err
     $('submitBtn').textContent = t('sending');
     cloudCall('submitSignup', payload)
       .then(function(result){ cloudSending = false; readCloudResult(result, false); })
-      .catch(function(){ cloudSending = false; readCloudResult({status: 'busy'}, false); })
+      .catch(function(){ cloudSending = false; readCloudResult({status: 'pendingCheck'}, false); })
       .finally(function(){ $('submitBtn').textContent = t('submit'); });
   }
 
@@ -805,6 +837,14 @@ input[aria-invalid="true"]{border-color:var(--en-err);outline-color:var(--en-err
       return;
     }
     $('consentBox').setAttribute('aria-invalid', 'false');
+    var eventConsent = $('eventConsentBox');
+    if (eventConsent.required && !eventConsent.checked){
+      eventConsent.setAttribute('aria-invalid', 'true');
+      showResult('err', t('needEventConsent'));
+      eventConsent.focus();
+      return;
+    }
+    eventConsent.setAttribute('aria-invalid', 'false');
     if (formCfg.publishConsentShow && formCfg.publishConsentRequired && !publishConsent){
       showResult('err', t('needPubConsent'));
       $('pubAllowBtn').focus();
@@ -817,11 +857,17 @@ input[aria-invalid="true"]{border-color:var(--en-err);outline-color:var(--en-err
       publish_consent: formCfg.publishConsentShow ? (publishConsent || 'declined') : 'declined',
       photo_b64: photoDataUrl
     };
+    if (eventConsentVisible()){
+      payload.event_consent = eventConsent.checked;
+      payload.event_consent_label = formCfg.eventConsentLabel;
+    }
     if (googleRunner){
       if (!$('submitBtn').disabled) submitToCloud(payload);
       return;
     }
     var btn = $('submitBtn');
+    if (btn.disabled) return;
+    var publicationPending = false;
     btn.disabled = true;
     btn.textContent = t('sending');
     showResult('info', t('sending'));
@@ -835,6 +881,14 @@ input[aria-invalid="true"]{border-color:var(--en-err);outline-color:var(--en-err
       if (res.data && res.data.ok){
         $('aliasInput').setAttribute('aria-invalid', 'false');
         showResult('ok', t('done') + res.data.alias + t('doneSub'));
+      } else if (res.data && res.data.publication_pending){
+        publicationPending = true;
+        showResult('warn', t('publicationPending'));
+      } else if (res.data && res.data.retry){
+        showResult('err', t('notSaved'));
+      } else if (res.data && res.data.event_consent_required){
+        showResult('err', t('eventConsent'));
+        loadFormConfig();
       } else if (res.data && res.data.duplicate && res.data.suggested){
         $('aliasInput').setAttribute('aria-invalid', 'true');
         showResult('err', t('dup') + res.data.suggested);
@@ -844,7 +898,7 @@ input[aria-invalid="true"]{border-color:var(--en-err);outline-color:var(--en-err
     })
     .catch(function(){ showResult('err', t('offline')); })
     .finally(function(){
-      btn.disabled = false;
+      btn.disabled = publicationPending;
       btn.textContent = t('submit');
     });
   });

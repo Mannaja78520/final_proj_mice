@@ -135,6 +135,7 @@ Baseline: Face_Regonize `2051d12`. Merged PRs [#18](https://github.com/Chocolate
 - Tried 2026-12-29 11:17:17 codex (hard): a round of work by the program - failed: over its token limit and nothing changed: 3.4M of 3.0M units (start value), nothing ticked off
 - Stronger 2026-12-29: Gemini advised at 11:23:42 and on this repair (`wait_for__sbf3dwy.log`); select a short script-lock transaction around a shared writer lease and a route-local dedicated relay token. First repair advisor attempt hit denied `read_file` (`wait_for_lliu4qn7.log`); raw brief succeeded.
 - Stronger 2026-12-29 16:38:11 gemini (architect): gemini works on it now, model gemini-4-carbon-high, effort high
+- Tried 2026-12-31 22:19:12 claude (architect): a code change - failed: still red: check_face_enroll
 
 ## Review findings
 By gemini, 2026-12-29 17:25 +0700. Fix each one, or write here why it is wrong.
