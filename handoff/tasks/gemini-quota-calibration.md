@@ -2,21 +2,22 @@
 
 <!-- header lines are written by the program (new / claim / renew / sync); add no other line or field here -->
 Owner: gemini
-ETA: 2026-12-31 19:46
-Left: Pool regression, migration, replay, changed QC and draft PR
-ETA-why: Comparable changed QC took 507s; shared driver active. Review and merge ETA unknown.
+Late: missed 2026-12-31 19:46: check_plan_first passed (380/380 in 147s); changed QC measured 181s on this branch; review and CI merge ETA unknown (was left: Pool regression, migration, replay, changed QC and draft PR)
+ETA: unknown
+Left: AI Watch independent review, readiness, and GitHub CI auto-merge
+ETA-why: Changed QC passed 1074/0 in 177.6s; opening draft PR with auto-merge; external reviewer and GitHub CI queue duration unknown
 Queue-reason: handoff
 Priority: urgent
 Queue: auto
 Tier: architect
 Kind: project
 Conversation: auto-20261231195043
-Lease-until: 2026-12-31 20:35 +0700
+Lease-until: 2026-12-31 20:51 +0700
 Status: doing
 Waiting-for:
-Updated: 2026-12-31 19:50 +0700
+Updated: 2026-12-31 20:07 +0700
 Branch: claude/gemini-quota-calibration
-Last commit: 3b36a826
+Last commit: c65c0c21
 Plan: gemini-quota-calibration
 
 ## Goal
@@ -42,14 +43,14 @@ Baseline: 08b3d186
 
 | File | Change | State | Verification | Commit |
 | --- | --- | --- | --- | --- |
-| `docs/CHANGELOG.md` | Generated changelog | modified | changelog check | 9930032d |
-| `docs/PLAN.html` | A60-31 state | modified | plan.py | uncommitted |
-| `docs/changelog/entries/2026-12-31-gemini-quota-calibration.md` | Changelog | added | build | 9930032d |
-| `docs/experiments/experiment-records.md` | Fixed and live evidence | modified | 94/94 | 9930032d |
-| `docs/plan_state.js` | Generated A60-31 | modified | plan.py | uncommitted |
-| `qc/checks/check_ai_calibration.py` | Pool calibration and regression coverage | modified | 136 pass in 68.9s | 6889bb7d |
-| `qc/checks/check_quota_share.py` | Pool calibration and regression coverage | modified | 136 pass in 68.9s | 6889bb7d |
-| `tools/limitwatch/calibration.py` | Pool calibration and regression coverage | modified | 136 pass in 68.9s | 6889bb7d |
+| `docs/CHANGELOG.md` | Generated changelog | modified | changed QC 1074/0 (check_changelog) | 9930032d |
+| `docs/PLAN.html` | A60-31 state | modified | changed QC 1074/0 | 4329e271 |
+| `docs/changelog/entries/2026-12-31-gemini-quota-calibration.md` | Changelog | added | changed QC 1074/0 (check_changelog) | 9930032d |
+| `docs/experiments/experiment-records.md` | Fixed and live evidence | modified | 94/94 replay + changed QC 1074/0 | 9930032d |
+| `docs/plan_state.js` | Generated A60-31 | modified | changed QC 1074/0 | 4329e271 |
+| `qc/checks/check_ai_calibration.py` | Pool calibration and regression coverage | modified | 2/2 mutation + changed QC 1074/0 in 177.6s | 6889bb7d |
+| `qc/checks/check_quota_share.py` | Pool calibration and regression coverage | modified | changed QC 1074/0 in 177.6s | 6889bb7d |
+| `tools/limitwatch/calibration.py` | Pool calibration and regression coverage | modified | 2/2 mutation + 94/94 replay + changed QC 1074/0 in 177.6s | 6889bb7d |
 
 ## Facts found
 - calibration.py:288-328 sums a recency-capped set of shared AGY transcript files, with no model filter. quota.py and config/ai_agents.json read separate Gemini Models and Claude and GPT models pools. A sample of 360 recent files included 3,016,028 raw Claude tokens. That sample does not prove contamination of the Dec 29 incident itself.
@@ -64,13 +65,15 @@ Baseline: 08b3d186
 - 19:27 mutation exit 0, 2/2 caught (mixed models and falling counter), restored green in 167.6s wall. WIP 6889bb7d. Changelog area needs lowercase slug.
 19:20 isolated baseline fixture: mixed 185 vs 35, legacy cache 999999 vs 820000, stale fit 250000, eviction 70 vs 105, falling-counter 158 vs 150/200. First harness needed Path normalization. Real-time Claude promo affects fixture, compare against unchanged pre-migration value. WIP push 4cbc395b after guard requested WIP title. Implement fixes. Use existing pool ID and round timestamps with quota observation time. Preserve unrelated state and append-only history.
 - 19:30 94/94 baseline Gemini pairs reproduced after parsing Gemini separately from Codex. Admission 0/94 both ways. Four comparisons per window, MAE 5.176 to 6.001 (5h), 7.517 to 3.786 (week). Confirmed mixed pool on live files and concurrent workers separately. See docs/experiments/experiment-records.md, 2026-12-31 Gemini calibration. Changelog check green with ai-watch. Auto-recorded 19:26 red below is deliberate sabotage, restored and green 19:27.
+- 20:01 +0700 gemini auto-20261231195043: reconciled missed 19:46 ETA challenge. Followed items 1-3 and 5 (kept verified 6889bb7d calibration/replay/mutation, restored 8 transient web build assets, set 20:15 ETA); skipped item 4's extra `plan_gate.py review --by claude_agy` because `61640e75` already recorded `## Plan review` Round 1 gemini APPROVE (`check_plan_first`, `check_handoff_first`, `check_escalate`, `check_changelog`, `check_systems` 380/380 green in 147.4s) and `claude_agy` is quota-limited until 23:44 +0700. PRs #744 and #764 do not overlap touched files.
+- 20:05 +0700 gemini auto-20261231195043: `python qc/run_qc.py --changed --quiet --again` passed 1074/1074 in 177.6s; transient web build and plan RUNNING dirt restored. Opening draft PR with label `auto-merge` for AI Watch independent review and GitHub CI.
 ## Doing now
-Changed QC after replay, then draft with auto-merge. Independent readiness belongs to AI Watch.
-- `tools/limitwatch/calibration.py`: count only Gemini-model rows (registry `discover.prefix`) from shared AGY transcripts, keep evicted files' last totals once, drop legacy mixed-pool Gemini fits/snapshots via `gemini_basis`, skip stale cached AGY readings by `observed_at`, reset fit intervals when the counter falls. Checked by `qc/checks/check_ai_calibration.py` (fixtures + 2/2 mutation) and fixed 94-pair replay.
-- `qc/checks/check_ai_calibration.py`: regression fixtures for mixed models, legacy cache, eviction, falling counter. Checked by changed QC.
-- `qc/checks/check_quota_share.py`: fixture calibration files carry `gemini_basis` so round-fit tests keep their fits. Checked by changed QC.
+Open draft PR with label `auto-merge` and leave it a draft; AI Watch owns independent review and readiness while GitHub runs `quick-qc` and `full-qc`.
+- `tools/limitwatch/calibration.py`: count only Gemini-model rows (registry `discover.prefix`) from shared AGY transcripts, keep evicted files' last totals once, drop legacy mixed-pool Gemini fits/snapshots via `gemini_basis`, skip stale cached AGY readings by `observed_at`, reset fit intervals when the counter falls. Checked by `qc/checks/check_ai_calibration.py` (fixtures + 2/2 mutation), fixed 94-pair replay, and changed QC (1074/0 in 177.6s).
+- `qc/checks/check_ai_calibration.py`: regression fixtures for mixed models, legacy cache, eviction, falling counter. Checked by changed QC (1074/0 in 177.6s).
+- `qc/checks/check_quota_share.py`: fixture calibration files carry `gemini_basis` so round-fit tests keep their fits. Checked by changed QC (1074/0 in 177.6s).
 ## Next
-Check changed QC and draft PR, then track review and CI.
+AI Watch runs independent review on the draft PR and marks it ready once approved; GitHub `quick-qc` and `full-qc` verify the head and `auto-merge` squash-merges.
 
 ## Tried
 - Tried 2026-12-31 19:26:42 codex (hard): a code change - failed: still red: check_ai_calibration
