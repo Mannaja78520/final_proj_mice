@@ -1,15 +1,15 @@
 # Web pages: no more blank pages and console errors
 
-Owner:
+Owner: gemini
 Queue-reason: token limit, turn 2
 Priority: urgent
 Tier: normal
 Queue: auto
-Conversation: auto-20261231184407
-Lease-until:
+Conversation: auto-20261231185617
+Lease-until: 2026-12-31 19:41 +0700
 Status: doing
 Waiting-for:
-Updated: 2026-12-31 18:51 +0700
+Updated: 2026-12-31 18:56 +0700
 Branch: gemini/web-empty-states
 Last commit: f4ed1117
 Plan:
