@@ -13,6 +13,13 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Numbers:* 1080p source 24-26 ms to 10-12 ms CPU a frame; see docs/experiments/experiment-records.md.
   - *By:* 2027-01-01 00:24 claude - Virtual camera needs about half the CPU per frame when OpenCV is on the PC
 
+**Fixed**
+
+- The web skill check no longer borrows skills from other chats — `tools`
+  - *Problem:* any chat that mentioned a branch name lent it its skills, so a skill claim passed unopened.
+  - *Method:* only a chat that edited, committed or ran in the branch counts; a new look also needs frontend-design.
+  - *By:* 2027-01-01 00:32 claude - The web skill check no longer borrows skills from other chats
+
 ## 2026-12-31
 
 **Improved**

@@ -37,7 +37,8 @@
       "paths": ["*/web/*.html", "*/web/*.css", "*/web/*.js", "apps/*.html", "apps/*.css", "apps/*.js"],
       "not_paths": ["qc/*", "docs/*", "tools/*", ".*"],
       "skills": ["webapp-design", "impeccable", "frontend-design", "mice-web-check", "agent-browser", "break-ui", "fix-layout-shift"],
-      "must_run": ["webapp-design", "impeccable", "agent-browser", "break-ui", "fix-layout-shift"]
+      "must_run": ["webapp-design", "impeccable", "agent-browser", "break-ui", "fix-layout-shift"],
+      "new_look_skills": ["frontend-design"]
     },
     "motion": {
       "departments": ["hub-web", "shared-web", "app-gacha", "prasan", "friends"],
