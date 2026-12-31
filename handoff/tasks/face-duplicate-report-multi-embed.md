@@ -1,16 +1,16 @@
 # Admin duplicate-face report, Sheet alert, and FaceReg multi-embedding
 
-Owner:
+Owner: claude
 ETA: unknown
 Left: AI Watch review on #759, then #758 and #759 merges
 ETA-why: #758 and #759 remain drafts awaiting AI Watch review and merge; FaceReg #18 and #19 are merged
-Queue-reason: wake
+Queue-reason: explicit queue
 Priority: urgent
-Conversation: auto-20261229161051
-Lease-until:
+Conversation: cmsg_01R7BbYxaTb3Yv9YS3gQaaA327CgA1Tnqkswbmtog65Afq
+Lease-until: 2026-12-31 23:14 +0700
 Status: doing
 Waiting-for:
-Updated: 2026-12-29 16:38 +0700
+Updated: 2026-12-31 22:14 +0700
 Branch: claude/face-duplicate-report-multi-embed
 Last commit: 485ca6a7
 Plan: FACE-DUPLICATE
@@ -137,14 +137,8 @@ Baseline: Face_Regonize `2051d12`. Merged PRs [#18](https://github.com/Chocolate
 - Stronger 2026-12-29 16:38:11 gemini (architect): gemini works on it now, model gemini-4-carbon-high, effort high
 
 ## Review findings
-By codex, 2026-12-29 12:00 +0700. Fix each one, or write here why it is wrong.
+By gemini, 2026-12-29 17:25 +0700. Fix each one, or write here why it is wrong.
 
-apps/faces/enroll_cloud.py:101 The documented `robot-hub` login gets a 403 from the admin-only FaceReg outbox, leaving Sheet alerts pending without an error. Use a credential scoped to alert delivery and test the watcher with that role. **Fixed:** `0d9d537d` and FaceReg `fcccdf6`: isolated HTTP verified relay delivery and denial of the existing enrollment credential; FaceReg covered allowlisted routes and denied admin/report/photo surfaces.
-
-apps/faces/enroll_cloud.py:127 Disabling QR enrollment stops the alert relay and leaves pending alerts undelivered. Keep the relay running while Sheet sync is enabled and test draining with QR enrollment disabled. **Fixed:** `0d9d537d`: the independent relay tick delivered an alert with QR enrollment false; restoring the old gate failed the test.
-
-apps/faces/enroll_google_script.gs:665 A slow alert write still holds the script lock that signup claims and finishes need. Give alert writes a separate lock and test claim and finish while a Sheet write is stalled. **Fixed:** `0d9d537d`: signup claim and finish passed inside stalled `setValues` while a second alert returned busy; lease expiry allowed replay without a second row. Restoring the shared lock failed the test.
-
-apps/faces/help/en.html:210 The rollback instructions disable sync before checking for pending alerts. Add the FaceReg outbox drain step to all four Help translations and their packaged copies. **Fixed:** four localized step sequences require HTTP 200 `[]`, then a clear queue and Drive file before disabling sync; packaged files match the source bytes.
+apps/faces/enroll_google_script.gs:675 `releaseDuplicateAlertLease_` only waits `tryLock(1000)`, which times out during a normal concurrent `submitSignup` (holding `ScriptLock` across 6 Drive/UrlFetch RPCs, JPEG upload, and 2 flushes) and silently leaks `FACE_DUPLICATE_ALERT_LEASE` for 31 minutes, stalling all subsequent duplicate alerts and rollback draining with `busy`; wait at least `tryLock(8000)` to match `signupLocked_`/`syncAliases_` (within the watcher's 15 s HTTP timeout) and verify lease release waits for a contended script lock in `qc/checks/check_face_enroll.py`.
 
 VERDICT: CHANGES
