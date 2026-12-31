@@ -1,5 +1,7 @@
 """Pull private Google enrollment work from the loopback Faces watcher."""
 
+import hashlib
+import hmac
 import http.client
 import json
 import os
@@ -69,7 +71,9 @@ class CloudEnrollment:
         if names is None or err:
             return False
         self._alias_sync_at = now + 30
-        digest = tuple(names)
+        # Google only needs to compare nicknames, so it gets keyed hashes and no names.
+        digest = tuple(hmac.new(secret.encode("utf-8"), name.encode("utf-8"), hashlib.sha256).hexdigest()
+                       for name in names)
         if digest == self._alias_digest:
             self._alias_sync_at = now + 300
             return False
@@ -146,10 +150,6 @@ class CloudEnrollment:
                 result = self._post(url, secret, "finish", receipt=receipt, claim=claim,
                                     state=state, alias=alias)
                 if result.get("status") == "acknowledged":
-                    try:
-                        self.sync_taken_aliases(url, secret, enroller, force=True)
-                    except (OSError, ValueError, http.client.HTTPException):
-                        pass
                     return "delivered"
                 return "retry"
             except (OSError, ValueError, http.client.HTTPException):

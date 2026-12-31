@@ -373,7 +373,7 @@ class FaceEnroller:
             return {"ok": True, "available": True, "alias": "", "suggested": self._random_alias(set())}, 200
         if not ALIAS_RE.match(clean):
             return {"ok": False, "available": False, "error": "alias has unsupported characters"}, 400
-        taken, err = self._existing_names(clean)
+        taken, err = self._existing_names(clean, all_pages=True)
         if taken is None:
             return {"ok": False, "available": False, "error": "face server unavailable: %s" % err}, 503
         avail = clean.lower() not in taken
@@ -545,13 +545,24 @@ class FaceEnroller:
                 recorded = latest == choice or any(
                     item.get("choice") == choice for item in status.get("history", [])
                 )
-                # Explicit later changes by staff take precedence over the kiosk choice.
-                if recorded or status.get("source") == "admin" or (
-                    latest in ("pending", "consented", "declined") and self._confirm_publication(person_id, choice)
-                ):
+                # Only an unanswered person, or a refusal that a consent would hide, is written.
+                # A later decision by the guest or staff stands.
+                write = status.get("source") != "admin" and (
+                    latest == "pending" or (choice == "declined" and latest == "consented"))
+                if latest not in ("pending", "consented", "declined") and status.get("source") != "admin":
+                    continue
+                if recorded or not write or self._confirm_publication(person_id, choice):
                     self.journal.close(self.api_base, pid)
         finally:
             self._publication_lock.release()
+
+    def _unconfirmed_signup(self, pid):
+        """Answer a Wi-Fi create that failed without saying whether FaceReg saved the person."""
+        person, ok = self._find_by_participant_id(pid)
+        if ok and person is None:
+            # The journal row stays, so a late create still gets its publication choice.
+            return {"ok": False, "error": "Registration did not reach the face server. Please send it again."}, 503
+        return {"ok": False, "publication_pending": True}, 202
 
     def enroll(self, payload):
         return self._enroll(payload)
@@ -575,6 +586,8 @@ class FaceEnroller:
         publish_consent = _publication_choice(payload)
 
         real_name = unicodedata.normalize("NFC", str(payload.get("real_name") or "")).strip()
+        if not participant_id and not form.get("realNameShow", True):
+            real_name = ""
         if not participant_id and form.get("realNameShow", True) and form.get("realNameRequired", False) and not real_name:
             return {"ok": False, "error": "real name is required"}, 400
         if real_name and not REAL_NAME_RE.fullmatch(real_name):
@@ -585,7 +598,7 @@ class FaceEnroller:
             return {"ok": False, "error": photo_err}, 400
 
         alias = unicodedata.normalize("NFC", str(payload.get("alias") or "")).strip()
-        taken, err = self._existing_names(alias, all_pages=bool(participant_id))
+        taken, err = self._existing_names(alias, all_pages=True)
         if taken is None:
             return {"ok": False, "error": "face server unavailable: %s" % err}, 503
 
@@ -644,7 +657,7 @@ class FaceEnroller:
                 msg = "HTTP %s" % e.code
             if not participant_id:
                 if e.code not in (400, 401, 403, 404, 409, 413, 415, 422):
-                    return {"ok": False, "publication_pending": True}, 202
+                    return self._unconfirmed_signup(pid)
                 try:
                     self.journal.close(self.api_base, pid, discard=True)
                 except (OSError, sqlite3.Error):
@@ -652,7 +665,7 @@ class FaceEnroller:
             return {"ok": False, "error": str(msg)}, e.code
         except Exception as e:                               # noqa: BLE001
             if not participant_id:
-                return {"ok": False, "publication_pending": True}, 202
+                return self._unconfirmed_signup(pid)
             return {"ok": False, "error": "could not reach face server: %s" % e}, 503
 
         person_id = str(person.get("id") or "")

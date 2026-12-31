@@ -360,6 +360,7 @@ input[aria-invalid="true"]{border-color:var(--en-err);outline-color:var(--en-err
       publishConsent: 'กรุณาเลือกว่ายินยอมหรือไม่ยินยอมให้เผยแพร่ภาพ (PDPA)',
       consentIssue: 'ยืนยันความยินยอมไม่ได้ กรุณาติดต่อเจ้าหน้าที่',
       busy: 'ระบบยังรับคำขอไม่ได้ กรุณาลองอีกครั้ง',
+      closed: 'ตอนนี้ปิดรับลงทะเบียนออนไลน์ กรุณาใช้หน้าลงทะเบียน Wi-Fi ที่งาน หรือสอบถามเจ้าหน้าที่',
       pendingCheck: 'ยังตรวจสถานะไม่ได้ กรุณาลองอีกครั้ง',
       retryUpload: 'อัปโหลดรูปไม่สำเร็จ เลือกรูปแล้วส่งอีกครั้งได้เลย',
       photoRead: 'เปิดรูปนี้ไม่ได้ กรุณาเลือกรูปอื่น'
@@ -377,6 +378,7 @@ input[aria-invalid="true"]{border-color:var(--en-err);outline-color:var(--en-err
       publishConsent: 'Please choose Consent or Do not share for PDPA publication.',
       consentIssue: 'Consent could not be confirmed. Please ask event staff.',
       busy: 'Registration is busy. Please try sending again.',
+      closed: 'Online sign-up is closed right now. Use the Wi-Fi sign-up page at the venue or ask event staff.',
       pendingCheck: 'Status is temporarily unavailable. Please check again.',
       retryUpload: 'The photo upload did not finish. Choose a photo and send it again.',
       photoRead: 'Could not open this photo. Choose another one.'
@@ -394,6 +396,7 @@ input[aria-invalid="true"]{border-color:var(--en-err);outline-color:var(--en-err
       publishConsent: '请选择是否同意公开活动照片（PDPA）。',
       consentIssue: '无法确认同意，请联系活动工作人员。',
       busy: '注册系统繁忙，请重试。',
+      closed: '目前暂停在线注册。请使用现场 Wi-Fi 注册页面，或咨询工作人员。',
       pendingCheck: '暂时无法查询状态，请稍后重试。',
       retryUpload: '照片未能上传完成。请选择照片并重新提交。',
       photoRead: '无法打开这张照片，请选择其他照片。'
@@ -411,6 +414,7 @@ input[aria-invalid="true"]{border-color:var(--en-err);outline-color:var(--en-err
       publishConsent: '公開への同意または不同意を選択してください（PDPA）。',
       consentIssue: '同意を確認できませんでした。イベントスタッフにお問い合わせください。',
       busy: '登録が混み合っています。もう一度お試しください。',
+      closed: '現在オンライン登録は受け付けていません。会場の Wi-Fi 登録ページを使うか、スタッフにお尋ねください。',
       pendingCheck: '一時的に状況を確認できません。もう一度お試しください。',
       retryUpload: '写真のアップロードが完了しませんでした。写真を選んでもう一度送信してください。',
       photoRead: 'この写真を開けません。別の写真を選んでください。'
@@ -681,7 +685,7 @@ input[aria-invalid="true"]{border-color:var(--en-err);outline-color:var(--en-err
 
   function readCloudResult(result, fromStatus){
     clearTimeout(statusTimer);
-    if (!result || typeof result.status !== 'string' || result.status === 'busy') result = {status: 'pendingCheck'};
+    if (!result || typeof result.status !== 'string' || (result.status === 'busy' && !result.input)) result = {status: 'pendingCheck'};
     if (result.status === 'missing') result = {status: fromStatus ? 'retryUpload' : 'pendingCheck'};
     if (result.status === 'invalid') result = {status: 'busy'};
     if (result.status === 'consent') result = {status: 'consentIssue', input: result.input};
