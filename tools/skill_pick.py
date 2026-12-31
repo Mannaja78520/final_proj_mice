@@ -36,12 +36,15 @@ def for_file(rel, system=None, code=CODE):
     return out
 
 
-def must_run(files, added="", code=CODE):
-    """The skills a change has to name. `added` is the text of its new lines."""
+def must_run(files, added="", code=CODE, new_look=False):
+    """The skills a change has to name. `added` is the text of its new lines;
+    `new_look` is a new screen file or a large restyle."""
     if not any(is_screen(f, code) for f in files):
         return []
     ps = profiles(code)
     need = list(ps["web-ui"]["must_run"])
+    if new_look:
+        need += [s for s in ps["web-ui"]["new_look_skills"] if s not in need]
     if re.search(ps["motion"]["code_words"], added):
         need += [s for s in ps["motion"]["must_run"] if s not in need]
     return need

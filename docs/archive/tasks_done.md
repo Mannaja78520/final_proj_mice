@@ -135,3 +135,5 @@ file stays in the git history: `git log --diff-filter=D -- handoff/tasks/<task>.
 | 2026-12-25 02:20 +0700 | `queue-own-branch-1224` | PR 689 merged 2026-12-24 23:26 | nothing |
 | 2026-12-25 02:20 +0700 | `qc-holiday-theme-1225` | PR 693 merged 2026-12-25 01:40 | nothing |
 | 2026-12-25 03:39 +0700 | `argue-rule-1225` | PR 700 merged 2026-12-25 03:33, all checks green; rules sent to all 13 repos at 03:38 | Tasks with Role: reviewer still wait for another vendor; the fallback has not run in a real AI Watch run; 5 split-app PRs wait for the owner's Merge click |
+| 2026-12-31 23:17 +0700 | `face-duplicate-report-multi-embed` | PR 772 merged 2026-12-31 | PR 772 merged. Not run: live Apps Script and Sheet, live FaceReg, real cameras. |
+| 2027-01-01 00:18 +0700 | `quota-early-reset` | PR 744 merged 2026-12-31 | PR 744 merged. Not run: a real one-window Codex quota reply. |

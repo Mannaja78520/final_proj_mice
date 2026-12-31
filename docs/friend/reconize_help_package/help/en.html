@@ -206,8 +206,9 @@
     <h4 class="enroll-rollback-title">Return to local sign-up</h4>
     <ol class="enroll-rollback">
       <li>Set the Apps Script property <code>INTAKE_PAUSED</code> to <code>true</code> and direct new guests to <b>Local Wi-Fi fallback</b>.</li>
-      <li>In the private spreadsheet, open the <code>FaceEnrollQueue</code> tab. Keep MICE Hub running (or the Faces watcher in standalone mode) until no rows are queued and the <code>Drive file</code> column is empty.</li>
-      <li>Set <code>on</code> to <code>false</code> in <code>.local/faces_enroll_cloud.json</code> to return the Hub's primary QR to local Wi-Fi.</li>
+      <li>In the private spreadsheet, open the <code>FaceEnrollQueue</code> tab. Keep MICE Hub running (or the Faces watcher in standalone mode) until no rows are <code>queued</code> or <code>staging</code> and the <code>Drive file</code> column is empty.</li>
+      <li>If duplicate alerts are sent to the Sheet, briefly pause local Wi-Fi signups and let current signups finish. Keep the watcher running until a FaceReg admin requests <code>GET /api/duplicates/<wbr>sheet-alerts</code> and receives HTTP 200 with an empty list (<code>[]</code>).</li>
+      <li>Set <code>on</code> to <code>false</code> in <code>.local/faces_enroll_cloud.json</code> to return the Hub's primary QR to local Wi-Fi. Resume local Wi-Fi signups.</li>
     </ol>
     <p><b>Google Sheet and Drive backup.</b> To keep an automatic copy in Google Sheets and Drive, add <code>apps/faces/enroll_backup_script.gs</code> to the same Apps Script project as the sign-up page, so one sheet, one script and one web address do both jobs. Then open the <b>Sign up a face</b> tab on the Reconize page, paste the web app address and secret, tick <b>Keep a copy in Google Sheet and Drive</b> and press <b>Save copy setting</b> (you must be logged in). The settings are under <b>Copy to Google Sheet and Drive</b>; open <b>Google web app address and secret</b> to type the address and the <b>Web app secret</b>. Before deploying the backup, run <code>setupSheetAndFolder()</code> in its spreadsheet-bound Apps Script editor and set the matching <code>BACKUP_SECRET</code> under Script Properties.</p>
   </div>

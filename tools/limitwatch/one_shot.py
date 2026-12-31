@@ -11,6 +11,7 @@ import handoff_lease as L
 
 from . import token_budget as TB
 from .activity import in_test_grace, judge_read_loop
+from .pinger import mark_limit
 
 ENDED = "idle run"
 FIELD = re.compile(r"^One-shot:[ \t]*(\S+)[ \t]+(\d+)[ \t]+(\d+)[ \t]*$", re.M)
@@ -49,7 +50,7 @@ def over(c, name, job, now):
 def step(c, name, job, popen, now, quotas):
     """One look at a running round: [] = goes on, else it was stopped and ended."""
     d, agent = c.d, job["agent"]
-    reset = c.near_limit(agent, quotas, now)
+    reset, windows = c.near_limit(agent, quotas, now) or (None, ())
     told = _t(d.state.get("limited", {}).get(agent))
     if told and told > now:
         reset = told
@@ -58,7 +59,8 @@ def step(c, name, job, popen, now, quotas):
         why = "its AI was switched off"
     if not why and reset:
         why = "its AI is near its own limit"
-        d.state.setdefault("limited", {})[agent] = reset.astimezone(dt.timezone.utc).isoformat()
+        if not told or told <= now:
+            mark_limit(d.state, agent, reset, now, predicted=windows)
     if not why:
         moved = c.progressed(job, now)
         activity = job.get("activity")

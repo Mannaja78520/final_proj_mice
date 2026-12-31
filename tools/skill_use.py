@@ -42,6 +42,19 @@ def _name_re(wt_name):
     return re.compile(r"(?:^|[/\\\s'\"=])" + re.escape(wt_name) + r"(?:$|[/\\\s'\"])", re.IGNORECASE)
 
 
+# A command that changes a branch. A chat that only reads or names a branch did not work on it: its
+# skills counted for every branch it mentioned, so a claim passed without one skill opened (2027-01-01).
+WORK_RE = re.compile(r"\bgit\b[^\n;|&]*?\s(?:add|commit|push)\b|apply_patch")
+
+
+def _works_on(command, wt_norm, wt_name_re):
+    return bool(WORK_RE.search(command)) and _match_worktree(command, wt_norm, wt_name_re)
+
+
+def _inside(path, wt_norm):
+    return _norm(path).startswith(wt_norm + os.sep)
+
+
 def _skill_names_from_text(text):
     if not text or "SKILL.md" not in text:
         return ()
@@ -110,12 +123,16 @@ def _scan_claude_file(path, wt_norm, wt_name_re):
                             sk = str(inp.get("skill") or "").split(":")[-1].strip()
                             if SAFE_SKILL.match(sk):
                                 skills.add(sk)
+                        elif name in ("Edit", "Write", "NotebookEdit"):
+                            val = inp.get("file_path") or inp.get("notebook_path")
+                            if isinstance(val, str) and _inside(val, wt_norm):
+                                belongs = True
                         elif name in READ_TOOLS:
                             for key in ("file_path", "path", "command"):
                                 val = inp.get(key)
                                 if isinstance(val, str):
                                     skills.update(_skill_names_from_text(val))
-                                    if not belongs and _match_worktree(val, wt_norm, wt_name_re):
+                                    if not belongs and key == "command" and _works_on(val, wt_norm, wt_name_re):
                                         belongs = True
     except OSError:
         return False, set()
@@ -152,7 +169,7 @@ def _scan_codex_file(path, wt_norm, wt_name_re):
                 if pt in ("function_call", "custom_tool_call"):
                     text = p.get("input") if pt == "custom_tool_call" else p.get("arguments")
                     s = str(text or "")
-                    if not belongs and _match_worktree(s, wt_norm, wt_name_re):
+                    if not belongs and _works_on(s, wt_norm, wt_name_re):
                         belongs = True
                     skills.update(_skill_names_from_text(s))
     except OSError:

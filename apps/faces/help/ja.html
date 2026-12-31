@@ -210,8 +210,9 @@
     <h4 class="enroll-rollback-title">会場 Wi-Fi からの登録に戻す</h4>
     <ol class="enroll-rollback">
       <li>Apps Script のプロパティ <code>INTAKE_PAUSED</code> を <code>true</code> に設定し、新規の参加者には<b>ローカル Wi-Fi 予備ページ</b>を案内します。</li>
-      <li>非公開のスプレッドシートで <code>FaceEnrollQueue</code> タブを開きます。同期待ちの行がなく、写真ファイルを示す <code>Drive file</code> 列が空になるまで MICE Hub（単体動作時は Faces ウォッチャー）を起動したままにします。</li>
-      <li><code>.local/faces_enroll_cloud.json</code> の <code>on</code> を <code>false</code> にして、MICE Hub のメイン QR コードを会場 Wi-Fi 用に戻します。</li>
+      <li>非公開のスプレッドシートで <code>FaceEnrollQueue</code> タブを開きます。<code>queued</code> または <code>staging</code> の行がなく、写真ファイルを示す <code>Drive file</code> 列が空になるまで MICE Hub（単体動作時は Faces ウォッチャー）を起動したままにします。</li>
+      <li>重複の通知をスプレッドシートに送っている場合は、会場 Wi-Fi での新規登録を一時停止し、処理中の登録が終わるまで待ちます。FaceReg 管理者が <code>GET /api/duplicates/<wbr>sheet-alerts</code> を実行して HTTP 200 と空の一覧（<code>[]</code>）を受け取るまで、ウォッチャーを起動したままにします。</li>
+      <li><code>.local/faces_enroll_cloud.json</code> の <code>on</code> を <code>false</code> にして、MICE Hub のメイン QR コードを会場 Wi-Fi 用に戻します。会場 Wi-Fi での登録を再開します。</li>
     </ol>
     <p><b>Google スプレッドシートとドライブへのバックアップ。</b> Google スプレッドシートとドライブに自動でコピーを残すには、<code>apps/faces/enroll_backup_script.gs</code> を登録ページと同じ Apps Script プロジェクトに追加します。シート、スクリプト、ウェブアドレスは一つで済みます。次に Reconize ページの<b>顔を登録する</b>タブを開き、ウェブアプリのアドレスとシークレットを貼り付け、<b>Google スプレッドシートとドライブにコピーを残す</b>にチェックを入れて<b>コピー設定を保存</b>を押します（ログインが必要です）。設定は<b>Google スプレッドシートとドライブへコピー</b>の下の<b>Google ウェブアプリのアドレスとシークレット</b>を開き、アドレスと<b>シークレット</b>を入力します。 バックアップをデプロイする前に、スプレッドシートに紐づいた Apps Script エディタで <code>setupSheetAndFolder()</code> を実行し、スクリプト プロパティの <code>BACKUP_SECRET</code> に同じシークレットを設定してください。</p>
   </div>
