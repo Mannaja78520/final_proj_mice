@@ -8,12 +8,12 @@ Queue: auto
 Tier: architect
 Kind: project
 Conversation: auto-20270101010619
-Lease-until: 2027-01-01 01:51 +0700
+Lease-until: 2027-01-01 01:54 +0700
 Status: doing
 Waiting-for:
-Updated: 2027-01-01 01:06 +0700
+Updated: 2027-01-01 01:09 +0700
 Branch: claude/gemini-plan-worker-routing
-Last commit: 9ee1a5f2
+Last commit: b3269aab
 Plan: gemini-plan-worker-routing
 
 ## Goal
@@ -70,16 +70,16 @@ Separate Gemini planning from execution in AI Watch, replay the two historical F
 
 ## File status
 <!-- written by tools/handoff.py sync; you write only the Change and Verification cells -->
-Baseline: 8faea513
+Baseline: 70735696
 
 | File | Change | State | Verification | Commit |
 | --- | --- | --- | --- | --- |
 | `config/ai_agents.json` | Explicit --plan in Gemini split only | modified | focused checks + 2/2 mutations, changed QC pending | 3818a6c7 |
 | `config/ai_model_tiers.json` | Move Carbon to planner, architect worker Neon | modified | focused checks + 2/2 mutations, changed QC pending | 3818a6c7 |
 | `docs/CHANGELOG.md` | Generated log | modified | focused checks + 2/2 mutations, changed QC pending | 3818a6c7 |
-| `docs/PLAN.html` | Plan row | modified | focused checks + 2/2 mutations, changed QC pending | uncommitted |
+| `docs/PLAN.html` | Plan row | modified | focused checks + 2/2 mutations, changed QC pending | b4b9cc9d |
 | `docs/changelog/entries/2027-01-01-gemini-plan-worker-routing.md` | Routing fix entry | added | focused checks + 2/2 mutations, changed QC pending | 3818a6c7 |
-| `docs/plan_state.js` | Generated plan | modified | focused checks + 2/2 mutations, changed QC pending | uncommitted |
+| `docs/plan_state.js` | Generated plan | modified | focused checks + 2/2 mutations, changed QC pending | b4b9cc9d |
 | `qc/checks/check_ai_completion.py` | Historical replay | modified | focused checks + 2/2 mutations, changed QC pending | 3818a6c7 |
 | `qc/checks/check_ai_model_tiers.py` | Actual argv and refusal | modified | focused checks + 2/2 mutations, changed QC pending | e1df814f |
 | `qc/checks/check_models_list.py` | Planner discovery | modified | focused checks + 2/2 mutations, changed QC pending | 3818a6c7 |
@@ -89,8 +89,6 @@ Baseline: 8faea513
 | `tools/gemini_dispatch.py` | Refuse explicit planner model before lease | modified | focused checks + 2/2 mutations, changed QC pending | 3818a6c7 |
 | `tools/limitwatch/lease_dispatch.py` | Forecast by shared worker model | modified | focused checks + 2/2 mutations, changed QC pending | 3818a6c7 |
 | `tools/limitwatch/token_budget.py` | Exclude incompatible historical rows when pooling | modified | focused checks + 2/2 mutations, changed QC pending | 3818a6c7 |
-
-| `handoff/tasks/gemini-plan-worker-routing.md` | Checkpoints | updated | plan approved | this checkpoint |
 
 ## Next
 Run changed QC before push and draft auto-merge PR. AI Watch reviews and marks ready.
@@ -118,3 +116,6 @@ Run changed QC before push and draft auto-merge PR. AI Watch reviews and marks r
 - Stronger 2027-01-01 00:50:29 claude (architect): claude answered as advisor, model opus
 - Tried 2027-01-01 00:51:46 codex (architect): a code change - failed: still red: check_ai_model_tiers
 - Tried 2027-01-01 00:53:48 codex (architect): a code change - failed: still red: check_ai_model_tiers
+- Stronger 2027-01-01 01:09:37 claude_agy (architect): claude_agy works on it now, model claude-opus-5-5-medium, effort medium
+- Tried 2027-01-01 01:19:05 codex (architect): a code change - failed: still red: check_worked
+- Tried 2027-01-01 01:19:39 claude_agy (architect): changed QC after merging origin/main 70735696 - failed: check_worked fake_build stub lacked new plan kwarg of ai_advisor.build_cmd (TypeError); 1921 passed 1 failed 532.6s. Fix: stub accepts plan=False
