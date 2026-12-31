@@ -4994,3 +4994,41 @@ Setup: this PC, made-up JPEGs (gradient plus noise, quality 85), output 1280x720
 Colour through the real UnityCapture driver (BGR in, read back by ffmpeg): sent (230,120,20), read (229,120,18).
 
 Verdict: keep OpenCV with one thread; Pillow stays as the fallback. These numbers are decode and resize only; a full end-to-end run with a reader was not repeated. Not tried: a real camera, Linux, the packaged exe (it may not load OpenCV and then uses Pillow).
+
+## 2027-01-01 When to compact a chat: replay of 157 real chats
+
+Question (user): is compacting near 200k tokens too early when long text is pasted in, so that compacting itself costs more?
+
+Setup: the call logs of 157 Claude chats on this PC since 2026-12-11 (17,853 calls, 620 real compactions). Each chat was replayed with another compaction point; tokens are weighted with the API prices (cache read 0.1, cache write, output). A summary is assumed to cost 6k tokens. Control: replay at 190k gives 626 compactions and 586M weighted tokens, the real logs 620 and 535M, so the replay counts right and costs about 10% high.
+
+| Compact at | All 157 chats | 16 chats that grow fast | 47 other long chats |
+| --- | ---: | ---: | ---: |
+| 190k (before) | 0 | 0 | 0 |
+| 200k | -2.3% | -3.5% | not kept |
+| 220k | -3.4% | -6.0% | -2.9% |
+| 250k | -2.9% | -6.8% | -1.8% |
+| 270k | -1.0% | -5.0% | not kept |
+| 300k | +1.0% | -3.9% | +2.8% |
+| 350k | +6.6% | +2.2% | not kept |
+| 400k | +11.8% | +6.2% | +15.0% |
+
+- Longer pasted text (growth per call made larger, against 200k): twice as fast 250k -6.8%, 300k -5.4%, 400k +2.4%; three times as fast 250k -10.2%, 300k -11.2%, 400k -6.5%, 500k +1.3%.
+- 250k needs 253 compactions instead of 626.
+- What a chat starts with matters more than the point: 90k instead of 130k after a compaction gives -14% at 200k.
+
+Verdict: the user is right that 190k was too early, and most so with long pastes. 250k is within half a percent of the cheapest point and loses the least detail, so `CLAUDE_AUTOCOMPACT_PCT_OVERRIDE` went from 50 to 66 of the 400k window. 400k is dearer. Not measured: answer quality after fewer compactions, and a live week with the new setting.
+
+## 2027-01-01 What fills a chat before the first word
+
+Setup: first call of the logged chats of this PC, and the size of each part in characters.
+
+First call: median 97,834 tokens. System prompt about 60.7k characters, skill list 30.0k, `CLAUDE.md` 23.8k, connector instructions about 21.7k, names of tools not loaded 16.4k, memory index about 11k, the user's own `CLAUDE.md` 3.9k.
+
+| Entry file | Before | After |
+| --- | ---: | ---: |
+| `CLAUDE.md` | 23,814 bytes | 15,893 bytes |
+| `AGENTS.md` | 26,276 | 18,584 |
+| `GEMINI.md` | 24,323 | 16,631 |
+| `AI_RULES.md` | 22,746 | 16,394 |
+
+Verdict: the rules were about a sixth of what we can change; connectors nobody uses here (ChEMBL, Clinical Trials, bioRxiv, PubMed, a second Canva) are the next part and are the user's to switch off. A chat that changes files reads the pack once and pays about the old size; every other chat pays a third less for rules. Not measured: a live token count per chat after the change.

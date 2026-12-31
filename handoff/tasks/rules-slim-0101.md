@@ -5,12 +5,12 @@ Owner: claude
 Tier: hard
 Kind: rules
 Conversation: e04f0e06-0a9c-4ad9-9af0-c8c76cb00316
-Lease-until: 2027-01-01 02:00 +0700
+Lease-until: 2027-01-01 02:24 +0700
 Status: doing
 Waiting-for:
-Updated: 2027-01-01 01:15 +0700
+Updated: 2027-01-01 01:39 +0700
 Branch: claude/rules-slim-0101
-Last commit: f5b49127
+Last commit: dbf92ab7
 Plan: -
 
 ## Goal
@@ -26,6 +26,7 @@ measurements, and give every AI a rule for choosing the model by difficulty.
 - Decision (this task): Ponytail goes into the repo rules, not a plugin: plugins on a PC do not reach cloud sessions, committed files do.
 
 ## Doing now
+PAUSED 2027-01-01 01:39 by the user ("pause ทุกงานก่อน", a priority item). Resume only when the user says so.
 Plan (one PR, rules + the checks that hold them):
 1. Every chat loads CLAUDE.md (23,814 bytes) in each call. Rules that matter only while a task is worked on (leases,
    dispatch, merging, plan commands, model tiers, tests and locks) move word for word to `docs/ai_rules/packs/task_work.md`.
@@ -56,25 +57,35 @@ Baseline: 7b92346d
 
 | File | Change | State | Verification | Commit |
 | --- | --- | --- | --- | --- |
-| `AGENTS.md` | - | modified | not run | uncommitted |
-| `AI_RULES.md` | - | modified | not run | uncommitted |
-| `CLAUDE.md` | - | modified | not run | uncommitted |
-| `GEMINI.md` | - | modified | not run | uncommitted |
-| `config/shared_rules.json` | - | modified | not run | uncommitted |
-| `docs/ai_rules/lean_code.md` | - | added | not run | uncommitted |
-| `docs/ai_rules/manifest.json` | - | modified | not run | uncommitted |
-| `docs/ai_rules/packs/task_work.md` | - | added | not run | uncommitted |
-| `docs/ai_rules/start_here.md` | - | modified | not run | uncommitted |
-| `docs/ai_rules/subsystem_and_reading.md` | - | modified | not run | uncommitted |
-| `docs/ai_rules/vendor/agents.md` | - | modified | not run | uncommitted |
-| `docs/ai_rules/vendor/claude.md` | - | modified | not run | uncommitted |
-| `docs/ai_rules/vendor/gemini.md` | - | modified | not run | uncommitted |
-| `docs/ai_rules/workflow_plan_qc.md` | - | modified | not run | uncommitted |
-| `qc/checks/check_onefile.py` | - | modified | not run | uncommitted |
-| `qc/checks/check_read_rules.py` | - | modified | not run | uncommitted |
-| `qc/checks/check_split_app.py` | - | modified | not run | uncommitted |
-| `tools/split_app.py` | - | modified | not run | uncommitted |
-| `tools/start_note.py` | - | modified | not run | uncommitted |
+| `.claude/settings.json` | - | modified | not run | 65423d10 |
+| `AGENTS.md` | - | modified | not run | 2bd450cb |
+| `AI_RULES.md` | - | modified | not run | 2bd450cb |
+| `CLAUDE.md` | - | modified | not run | 2bd450cb |
+| `GEMINI.md` | - | modified | not run | 2bd450cb |
+| `config/shared_rules.json` | - | modified | not run | 65423d10 |
+| `docs/CHANGELOG.md` | - | modified | not run | 65423d10 |
+| `docs/ai_rules/lean_code.md` | - | added | not run | 65423d10 |
+| `docs/ai_rules/manifest.json` | - | modified | not run | 65423d10 |
+| `docs/ai_rules/packs/task_work.md` | - | added | not run | 65423d10 |
+| `docs/ai_rules/start_here.md` | - | modified | not run | 65423d10 |
+| `docs/ai_rules/subsystem_and_reading.md` | - | modified | not run | 65423d10 |
+| `docs/ai_rules/vendor/agents.md` | - | modified | not run | 65423d10 |
+| `docs/ai_rules/vendor/claude.md` | - | modified | not run | 65423d10 |
+| `docs/ai_rules/vendor/gemini.md` | - | modified | not run | 65423d10 |
+| `docs/ai_rules/workflow_plan_qc.md` | - | modified | not run | 2bd450cb |
+| `docs/changelog/entries/2027-01-01-rules-slim-0101.md` | - | added | not run | 65423d10 |
+| `docs/experiments/experiment-records.md` | - | modified | not run | uncommitted |
+| `docs/systems/agents.md` | - | modified | not run | 65423d10 |
+| `docs/systems/hub-always-on.md` | - | modified | not run | 65423d10 |
+| `qc/checks/check_memory.py` | - | modified | not run | 65423d10 |
+| `qc/checks/check_onefile.py` | - | modified | not run | 65423d10 |
+| `qc/checks/check_plan_updates.py` | - | modified | not run | 2bd450cb |
+| `qc/checks/check_read_rules.py` | - | modified | not run | 2bd450cb |
+| `qc/checks/check_split_app.py` | - | modified | not run | 65423d10 |
+| `qc/checks/check_start_note.py` | - | modified | not run | 65423d10 |
+| `tools/shared_rules/checked.txt` | - | modified | not run | 2bd450cb |
+| `tools/split_app.py` | - | modified | not run | 65423d10 |
+| `tools/start_note.py` | - | modified | not run | 65423d10 |
 
 ## Facts found
 - qc checks that hold the shape of the rule files: check_handoff_first, check_ai_model_tiers, check_read_rules,
@@ -85,7 +96,11 @@ Baseline: 7b92346d
 - nothing landed yet
 
 ## Next
-1. Write the split, `python tools/build_ai_rules.py`, `python tools/share_rules.py confirm`, changelog, QC, PR.
+1. `python qc/run_qc.py --changed --quiet`: the last run was stopped by the pause before it gave a result; the run before it had
+   two failures (check_plan_updates, plan not naming every file), both fixed since.
+2. Fill `## File status` (`handoff.py sync`), draft PR, independent review by another vendor, ready + auto-merge.
+3. Ask the user: switch off the unused connectors (ChEMBL, Clinical Trials, bioRxiv, PubMed, second Canva)?
+4. Tell the user: `~/.claude/settings.json` CLAUDE_AUTOCOMPACT_PCT_OVERRIDE is now 66 (was 50; put 50 back to undo).
 
 ## Blocked
 - nothing
@@ -102,3 +117,6 @@ Baseline: 7b92346d
   file; the 66 percent is also in the user's `~/.claude/settings.json` (parent-folder chats), so nothing has to sync `env`;
   check_read_rules now also holds the two missing pack sections and nine rules that must stay in every entry file (Never cut and
   Model for the work are two of them); the model rule names both config files.
+- Round 2, gemini: APPROVE
+  - All six Round 1 fixes hold in the files: `check_plan_updates.py` reads `task_work.md`, `## Doing now` covers every changed file for `plan_gate.py`, `check_read_rules.py` guards all 19 moved sections plus `Never cut` and `Model for the work`, and `workflow_plan_qc.md` names both model config files.
+  - Split-app sync (`config/shared_rules.json`, `tools/split_app.py`, `check_split_app.py`), start pointers (`tools/start_note.py`, `check_start_note.py`), and the remaining rule checks (`check_handoff_first`, `check_memory`, `check_onefile`, `check_ai_model_tiers`, `check_designer_first`, `check_gemini_guard`, `check_systems`) align with the split; run `handoff.py sync` and `share_rules.py confirm` before committing.
