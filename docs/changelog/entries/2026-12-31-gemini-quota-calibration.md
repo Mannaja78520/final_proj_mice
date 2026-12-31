@@ -2,7 +2,7 @@
 date: 2026-12-31
 kind: fixed
 prs: -
-area: AI Watch
+area: ai-watch
 title: Keep Gemini quota estimates separate from other AGY models
 ---
 Problem: Shared AGY logs counted other models toward Gemini usage. Rotating logs could also distort quota estimates.

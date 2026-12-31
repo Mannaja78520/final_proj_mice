@@ -8,15 +8,15 @@ ETA-why: Comparable changed QC took 507s; shared driver active. Review and merge
 Queue-reason: waiting for provider capacity
 Priority: urgent
 Queue: auto
-Tier: hard
+Tier: architect
 Kind: project
 Conversation: send-20261231191048
-Lease-until: 2026-12-31 20:08 +0700
+Lease-until: 2026-12-31 20:12 +0700
 Status: doing
 Waiting-for:
-Updated: 2026-12-31 19:23 +0700
+Updated: 2026-12-31 19:27 +0700
 Branch: claude/gemini-quota-calibration
-Last commit: 4cbc395b
+Last commit: 6889bb7d
 Plan: gemini-quota-calibration
 
 ## Goal
@@ -43,13 +43,13 @@ Baseline: 08b3d186
 | File | Change | State | Verification | Commit |
 | --- | --- | --- | --- | --- |
 | `docs/PLAN.html` | A60-31 state | modified | plan.py | uncommitted |
-| `docs/changelog/entries/2026-12-31-gemini-quota-calibration.md` | Changelog | added | build | uncommitted |
+| `docs/changelog/entries/2026-12-31-gemini-quota-calibration.md` | Changelog | added | build | 6889bb7d |
 | `docs/plan_state.js` | Generated A60-31 | modified | plan.py | uncommitted |
-| `qc/checks/check_ai_calibration.py` | Pool calibration and regression coverage | modified | 136 pass in 68.9s | uncommitted |
-| `qc/checks/check_quota_share.py` | Pool calibration and regression coverage | modified | 136 pass in 68.9s | uncommitted |
-| `tools/limitwatch/calibration.py` | Pool calibration and regression coverage | modified | 136 pass in 68.9s | uncommitted |
-| docs/CHANGELOG.md | Generated changelog | modified | build | uncommitted |
-| docs/experiments/experiment-records.md | Replay and overlap | pending | not run | uncommitted |
+| `qc/checks/check_ai_calibration.py` | Pool calibration and regression coverage | modified | 136 pass in 68.9s | 6889bb7d |
+| `qc/checks/check_quota_share.py` | Pool calibration and regression coverage | modified | 136 pass in 68.9s | 6889bb7d |
+| `tools/limitwatch/calibration.py` | Pool calibration and regression coverage | modified | 136 pass in 68.9s | 6889bb7d |
+| docs/CHANGELOG.md | Generated changelog | ready | changelog check | uncommitted |
+| docs/experiments/experiment-records.md | Fixed and live evidence | ready | 94/94 | uncommitted |
 | handoff/tasks/gemini-quota-calibration.md | Checkpoint | doing | diff check | this checkpoint |
 
 ## Facts found
@@ -59,10 +59,16 @@ Baseline: 08b3d186
 - Use qc/checks/check_ai_calibration.py; do not expose user transcript content or run paid workers merely to create measurements.
 
 - Follow-up user order at 19:01 +0700: use the naturally overlapping workers for concurrent live observations, and add only missing instrumentation needed to distinguish pool, observation time, and overlapping rounds. Keep telemetry local and avoid attributing shared deltas to individuals when overlap is unresolved. Fixed replay inputs are in the main checkout's ignored .local/ai_watch/gemini-quota-replay/. Temporary live sampler writes .local/ai_watch/gemini-quota-pool-observations.jsonl (separate pool readings from one AGY response, 30 s cadence, no paid worker launches). Compare historical before/after on the fixed set and keep the separate concurrent live evidence. Follow through merge.
- 
+
 - 19:18 +0700 codex send-20261231191048. CONTINUE, clean initial 32e28953, origin/main 08b3d186 + one task commit. Rules check green, providers ON. Gemini advisor (ai_advisor.py, configured hard, 163.8s, actual model/usage unreported) warned about per-row identity, cache migration, evictions and two QC fixtures. Verified config/ai_agents.json:347,421,530 and quota.py:253. In 360 recent files every nonzero usage row identified model (2,398 Gemini, 57 Claude). token_budget.py:split sums raw AGY fields. No content copied.
 - 19:23 isolated candidate fixture all matched after importing os into standalone harness. check_ai_calibration + check_quota_share exit 0 (136/136, 68.9s), three unrelated escape SyntaxWarnings. No paid test workers. Local sampler + token_usage.jsonl elapsed_seconds provide overlap, pool id is ai, source time now stored separately from scan time. QC writes transient generated files and plan RUNNING line, excluded from code checkpoint.
-## Doing now
+- 19:27 mutation exit 0, 2/2 caught (mixed models and falling counter), restored green in 167.6s wall. WIP 6889bb7d. Changelog area needs lowercase slug.
 19:20 isolated baseline fixture: mixed 185 vs 35, legacy cache 999999 vs 820000, stale fit 250000, eviction 70 vs 105, falling-counter 158 vs 150/200. First harness needed Path normalization. Real-time Claude promo affects fixture, compare against unchanged pre-migration value. WIP push 4cbc395b after guard requested WIP title. Implement fixes. Use existing pool ID and round timestamps with quota observation time. Preserve unrelated state and append-only history.
+- 19:30 94/94 baseline Gemini pairs reproduced after parsing Gemini separately from Codex. Admission 0/94 both ways. Four comparisons per window, MAE 5.176 to 6.001 (5h), 7.517 to 3.786 (week). Confirmed mixed pool on live files and concurrent workers separately. See docs/experiments/experiment-records.md, 2026-12-31 Gemini calibration. Changelog check green with ai-watch. Auto-recorded 19:26 red below is deliberate sabotage, restored and green 19:27.
+## Doing now
+Changed QC after replay, then draft with auto-merge. Independent readiness belongs to AI Watch.
 ## Next
-Mutation proof, fixed replay, concurrent evidence, changed QC and draft with auto-merge.
+Check changed QC and draft PR, then track review and CI.
+
+## Tried
+- Tried 2026-12-31 19:26:42 codex (hard): a code change - failed: still red: check_ai_calibration
