@@ -12,12 +12,12 @@ Queue: auto
 Tier: architect
 Kind: project
 Conversation: auto-20261231212250
-Lease-until: 2026-12-31 22:07 +0700
+Lease-until: 2026-12-31 22:15 +0700
 Status: doing
 Waiting-for:
-Updated: 2026-12-31 21:22 +0700
+Updated: 2026-12-31 21:30 +0700
 Branch: claude/gemini-quota-calibration
-Last commit: 7513f03a
+Last commit: 86b897d9
 Plan: gemini-quota-calibration
 
 ## Goal
@@ -39,15 +39,16 @@ Fix demonstrated Gemini quota calibration input mismatches and compare dispatch 
 
 ## File status
 <!-- written by tools/handoff.py sync; you write only the Change and Verification cells -->
-Baseline: 08b3d186
+Baseline: cd0a0c71
 
 | File | Change | State | Verification | Commit |
 | --- | --- | --- | --- | --- |
 | `docs/CHANGELOG.md` | Generated changelog | modified | changed QC 1074/0 (check_changelog) | 9930032d |
-| `docs/PLAN.html` | A53-4 state under AI Watch area A53 | modified | changed QC 1074/0 on d20dcedf | uncommitted |
+| `docs/PLAN.html` | A53-4 state under AI Watch area A53 | modified | changed QC 1074/0 on d20dcedf | 9a8caf21 |
 | `docs/changelog/entries/2026-12-31-gemini-quota-calibration.md` | Changelog | added | changed QC 1074/0 (check_changelog) | 9930032d |
 | `docs/experiments/experiment-records.md` | Fixed and live evidence | modified | 94/94 replay + changed QC 1074/0 | 9930032d |
-| `docs/plan_state.js` | Generated A53-4 state | modified | changed QC 1074/0 on d20dcedf | uncommitted |
+| `docs/plan_state.js` | Generated A53-4 state | modified | changed QC 1074/0 on d20dcedf | 9a8caf21 |
+| `promt.md` | - | modified | not run | uncommitted |
 | `qc/checks/check_ai_calibration.py` | Pool calibration and regression coverage | modified | 2/2 mutation + changed QC 1074/0 in 177.6s | 6889bb7d |
 | `qc/checks/check_quota_share.py` | Pool calibration and regression coverage | modified | changed QC 1074/0 in 177.6s | 6889bb7d |
 | `tools/limitwatch/calibration.py` | Pool calibration and regression coverage | modified | 2/2 mutation + 94/94 replay + changed QC 1074/0 in 177.6s | 6889bb7d |
