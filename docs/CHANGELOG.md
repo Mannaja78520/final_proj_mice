@@ -5,6 +5,14 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
 
 ## 2026-12-31
 
+**Improved**
+
+- Virtual camera uses far less CPU when no program is showing it — `camera`
+  - *Problem:* the virtual camera decoded and resized every frame even with no program showing it (99% of one core from a 1080p camera).
+  - *Method:* see whether a program is asking the driver for frames; if not, keep only 2 frames a second.
+  - *Numbers:* 1080p source, unread: 94-99% of a core before, 10-21% after; see docs/experiments/experiment-records.md.
+  - *By:* 2026-12-31 23:04 claude - Virtual camera uses far less CPU when no program is showing it
+
 **Fixed**
 
 - The Voice page no longer waits about ten seconds for a face app that is switched off — `voice`
@@ -45,6 +53,10 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Problem:* Guests could lose their upload status and see a successful Wi-Fi check-in before their publication choice was saved.
   - *Method:* Keep the receipt after a lost reply, retry the Wi-Fi publication choice, and show event terms alongside the biometric disclosure. Publish complete nickname lists and open the backup Sheet by its configured ID.
   - *By:* 2026-12-29 18:15 codex - Keep FaceReg consent and upload recovery reliable
+- Keep private face alerts flowing without delaying signups (#759) — `faces`
+  - *Problem:* The alert relay could not read the FaceReg outbox, and a slow alert write could hold up Google signup processing.
+  - *Method:* Give the relay its own outbox credential and keep alert writes independent of signup processing. Confirm the outbox is empty before disabling Sheet sync.
+  - *By:* 2026-12-29 12:13 codex - Keep private face alerts flowing without delaying signups
 
 ## 2026-12-28
 
@@ -54,6 +66,8 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Problem:* Local MICE QR face check-in required guests to join the venue Wi-Fi and could not accept registrations while the MICE PC was offline.
   - *Method:* Added a separate Google Apps Script public intake and private Sheet/Drive lease queue (`apps/faces/enroll_google_script.gs`, `apps/faces/enroll_jpeg_decoder.gs`), outbound loopback sync worker (`apps/faces/enroll_cloud.py` in both Hub and standalone watcher modes), deterministic `QR-G-<receipt>` participant ID and PDPA-verified FaceReg recovery (`apps/faces/enroll.py`), shared four-language (`th`/`en`/`zh`/`ja`) Google and local check-in UI (`apps/faces/enroll.html`), primary Google QR with collapsible `Local Wi-Fi fallback` (`main_python/hub_api_faces.py`, `apps/faces/index.html`, `apps/faces/lang/*.json`), four-language Help and deployment docs, and Node V8 fault-injection QC (`qc/checks/check_face_enroll.py`). Web skills: webapp-design, impeccable, agent-browser, break-ui, fix-layout-shift Web proof: /app/faces/enroll.html, /app/faces/ (tab 'Sign up a face' + Local Wi-Fi fallback), and /help.html#faces, 390 and 1280 px, console errors 0, clicked TH/EN/中文/日本語 tabs, submit validation, 40-char worst-case alias, tab #5, and Local Wi-Fi fallback; overflow false, CLS <= 0.056. Web proof (2026-12-28 review repair): 390 and 1280 px, verified ready and unreadable photo states across all four languages and the localized Hub QR and host PC fallback directions. Twelve screenshots, zero console errors, no horizontal overflow. Chinese Help at 390 px retained baseline CLS 0.192. Web proof (2026-12-28 retry): Edge 390 and 1280 px, reloaded an interrupted upload, checked its status, and replaced the photo against the original receipt with MICE offline. The retry message appeared in all four languages. Twelve captures of enrollment, Hub and Help showed zero console errors and no overflow. Chinese Help at 390 px retained baseline CLS 0.192.
   - *By:* 2026-12-28 01:33 codex - initial Google queue, sync worker, FaceReg participant recovery, and enroll UI draft → 2026-12-28 04:08 gemini - hardened queue auth and missing-blob recovery, wired Hub/standalone primary QR and local fallback, updated 4-language Help, added Node V8 fault-injection QC, and completed web look → 2026-12-28 04:56 codex - preserved queued registrations through interrupted connections and nickname collisions, added pause-and-drain rollback, retried staged photo cleanup, and verified four-language Help at 390 and 1280 px with no Help console errors or horizontal overflow. Three 390 px Chinese Help comparisons matched baseline CLS 0.192. → 2026-12-28 09:21 codex - enforced owner-only Drive access and structural JPEG validation, made staging recoverable with a durable receipt and preallocated file ID, and corrected the multilingual photo hints and Wi-Fi fallback directions. → 2026-12-28 10:03 codex - removed Drive calls from idle polling, made the guest receipt recoverable while MICE is offline, reconciled FaceReg consent after a missing upload, and decoded bounded JPEGs before staging. → 2026-12-28 10:35 gemini - recorded bounded JPEG decoder plan coverage, drained small unread POST bodies before early 403 replies in `apps/faces/service.py` to prevent Winsock TCP RST (`WinError 10053`), and removed accidental local coordination log edits from the PR diff. → 2026-12-28 12:35 gemini - removed solo/group party mode, added optional real name (`last_name` + Sheet), added sheet-driven Admin config (`FaceEnrollConfig`) for field visibility/requiredness, custom footer note, and safe PDF rules link, separated event/research consent from PDPA publication choice (consented/declined), and upgraded random aliases to cool unique EN/local-language names with Google-side duplicate checks (`FaceEnrollTaken`). → 2026-12-31 19:02 claude - Numeric aliases stay text in the Sheet; a Wi-Fi signup FaceReg never created is dropped after an hour
+- Review possible duplicate face enrollments — `faces`
+  - *By:* 2026-12-28 14:28 codex - Review possible duplicate face enrollments
 
 **Fixed**
 
@@ -204,6 +218,10 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Method:* the Hub finds the grey lines and fills them from the picture shown just before.
   - *Numbers:* FHD webcam, 20 s recording: 80 of 600 pictures had a bar before, 1 after; about 15 ms of work per picture.
   - *By:* 2026-12-26 16:45 claude - PC camera: a passing grey bar is painted over
+- Resume queued AI work when provider quota returns early — `ai-watch`
+  - *Problem:* A saved quota limit kept eligible work waiting after the provider quota had recovered.
+  - *Method:* AI Watch and handoff use quota read after the limit to make the provider eligible again. Codex refreshes an exhausted rollout via the live quota probe, and a newer successful quota observation supersedes the older rollout during a probe outage. When AI Watch adopts a send receipt, it refreshes that provider's quota before checking running workers. A timed-out ping cannot use cached exhaustion to invalidate a recovery receipt. A low-quota denial found behind an unanswered ping is saved as a limit mark, so a later unanswered ping keeps the limit and the receipt; an older state file that kept such a denial only in availability is moved to the mark.
+  - *By:* 2026-12-26 15:49 codex - Resume queued AI work when provider quota returns early → 2026-12-27 00:56 codex - Reconciled Codex ping isolation and verified early reset across the four configured providers → 2026-12-29 20:12 claude - Kept unclear-ping quota denials as limit marks so a later timed-out ping keeps the limit and the send receipt
 
 ## 2026-12-25
 
