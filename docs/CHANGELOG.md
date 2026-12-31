@@ -49,6 +49,9 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Method:* new card layout, numbered steps, round photo preview and a light/dark button that is remembered; same fields and ids. Web skills: webapp-design, impeccable, agent-browser, break-ui, fix-layout-shift, animate, review-animations, frontend-design Fix from the look review: on the Hub the shared stylesheet mixed its light colours into the dark page; the sign-up page now uses only its own colours, and the Help text no longer says two Apps Script projects.
   - *Numbers:* check_face_enroll 156 passed. Web proof: apps/faces/enroll.html (stubbed Google calls), 390, 1280 and 1440 px, console errors 0, clicked theme, language, random name, both consents, publish choice and Send; long-text data, slow load shift 0.000.
   - *By:* 2026-12-31 11:46 claude - Sign-up page: new look with light and dark themes
+- Finished work on the one-script sign-up is filed in the archive (#781) — `docs`
+  - *Method:* the finished task file is removed and one archive line says what was not tried (real phone, real Reconize, a real backup row).
+  - *By:* 2026-12-31 18:12 claude - Finished work on the one-script sign-up is filed in the archive
 - Archive the finished duplicate-face and quota tasks — `docs`
   - *By:* 2026-12-31 23:18 claude - Archive the finished duplicate-face and quota tasks
 
