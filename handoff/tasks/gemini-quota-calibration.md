@@ -11,12 +11,12 @@ Queue: auto
 Tier: architect
 Kind: project
 Conversation: send-20261231191048
-Lease-until: 2026-12-31 20:12 +0700
+Lease-until: 2026-12-31 20:15 +0700
 Status: doing
 Waiting-for:
-Updated: 2026-12-31 19:27 +0700
+Updated: 2026-12-31 19:30 +0700
 Branch: claude/gemini-quota-calibration
-Last commit: 6889bb7d
+Last commit: 9930032d
 Plan: gemini-quota-calibration
 
 ## Goal
@@ -42,15 +42,14 @@ Baseline: 08b3d186
 
 | File | Change | State | Verification | Commit |
 | --- | --- | --- | --- | --- |
+| `docs/CHANGELOG.md` | Generated changelog | modified | changelog check | 9930032d |
 | `docs/PLAN.html` | A60-31 state | modified | plan.py | uncommitted |
-| `docs/changelog/entries/2026-12-31-gemini-quota-calibration.md` | Changelog | added | build | 6889bb7d |
+| `docs/changelog/entries/2026-12-31-gemini-quota-calibration.md` | Changelog | added | build | 9930032d |
+| `docs/experiments/experiment-records.md` | Fixed and live evidence | modified | 94/94 | 9930032d |
 | `docs/plan_state.js` | Generated A60-31 | modified | plan.py | uncommitted |
 | `qc/checks/check_ai_calibration.py` | Pool calibration and regression coverage | modified | 136 pass in 68.9s | 6889bb7d |
 | `qc/checks/check_quota_share.py` | Pool calibration and regression coverage | modified | 136 pass in 68.9s | 6889bb7d |
 | `tools/limitwatch/calibration.py` | Pool calibration and regression coverage | modified | 136 pass in 68.9s | 6889bb7d |
-| docs/CHANGELOG.md | Generated changelog | ready | changelog check | uncommitted |
-| docs/experiments/experiment-records.md | Fixed and live evidence | ready | 94/94 | uncommitted |
-| handoff/tasks/gemini-quota-calibration.md | Checkpoint | doing | diff check | this checkpoint |
 
 ## Facts found
 - calibration.py:288-328 sums a recency-capped set of shared AGY transcript files, with no model filter. quota.py and config/ai_agents.json read separate Gemini Models and Claude and GPT models pools. A sample of 360 recent files included 3,016,028 raw Claude tokens. That sample does not prove contamination of the Dec 29 incident itself.
