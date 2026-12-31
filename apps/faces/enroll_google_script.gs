@@ -152,7 +152,7 @@ function takenAliases_(store, queueRows, skipReceipt) {
       var hashed = String(vals[j][0] || '');
       if (/^[a-f0-9]{64}$/.test(hashed)) {
         taken['#' + hashed] = true;
-        if (!taken['#secret']) taken['#secret'] = PropertiesService.getScriptProperties().getProperty('SYNC_SECRET') || '';
+        if (taken['#secret'] === undefined) taken['#secret'] = PropertiesService.getScriptProperties().getProperty('SYNC_SECRET') || '';
       }
     }
   }

@@ -1247,15 +1247,17 @@ def run(t):
 
         real_urlopen = urllib.request.urlopen
 
-        def lose_create(req, *args, _error=None, **kwargs):
-            if getattr(req, "method", "") == "POST" or getattr(req, "data", None):
+        def lose_create(req, *args, _error=None, _lost=None, **kwargs):
+            # FaceReg is gone from the create on, so no later read answers either.
+            if _lost or getattr(req, "method", "") == "POST" or getattr(req, "data", None):
+                _lost.append(1)
                 raise _error
             return real_urlopen(req, *args, **kwargs)
 
         for alias, error, want in (("WifiSlow", TimeoutError("timed out"), 202),
                                    ("WifiDown", urllib.error.URLError(ConnectionRefusedError()), 503)):
             with patch("apps.faces.enroll.urllib.request.urlopen",
-                       lambda req, *a, _e=error, **k: lose_create(req, *a, _error=_e, **k)):
+                       lambda req, *a, _e=error, _l=[], **k: lose_create(req, *a, _error=_e, _lost=_l, **k)):
                 answer, code = enr.enroll({**params, "alias": alias})
             t.ok(code == want and bool(answer.get("retry")) == (want == 503),
                  "%s: only a create that never arrived asks to send again" % alias, (code, answer))

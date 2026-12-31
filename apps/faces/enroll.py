@@ -29,6 +29,8 @@ MAX_ALIAS_LENGTH = 40
 MAX_REAL_NAME_LENGTH = 80
 ALIAS_RE = re.compile(rf"^[\w\-\u0E00-\u0E7F\u3040-\u30FF\u4E00-\u9FFF ]{{1,{MAX_ALIAS_LENGTH}}}$")
 REAL_NAME_RE = re.compile(rf"^[\w\.\-\u0E00-\u0E7F\u3040-\u30FF\u4E00-\u9FFF ]{{1,{MAX_REAL_NAME_LENGTH}}}$")
+NOT_SAVED = {"ok": False, "retry": True,
+             "error": "Registration did not reach the face server. Please send it again."}
 SAFE_URL_RE = re.compile(r"^https?://\S+$", re.IGNORECASE)
 RECEIPT_RE = re.compile(r"r[a-f0-9]{32}")
 
@@ -557,12 +559,11 @@ class FaceEnroller:
             self._publication_lock.release()
 
     def _unconfirmed_signup(self, pid):
-        """Answer a Wi-Fi create that FaceReg refused or never received."""
+        """Answer a Wi-Fi create that FaceReg failed with an error."""
         person, ok = self._find_by_participant_id(pid)
         if ok and person is None:
             # The journal row stays, so a late create still gets its publication choice.
-            return {"ok": False, "retry": True,
-                    "error": "Registration did not reach the face server. Please send it again."}, 503
+            return NOT_SAVED, 503
         return {"ok": False, "publication_pending": True}, 202
 
     def enroll(self, payload):
@@ -668,10 +669,10 @@ class FaceEnroller:
             return {"ok": False, "error": str(msg)}, e.code
         except Exception as e:                               # noqa: BLE001
             if not participant_id:
-                # A timeout or lost reply can still be followed by a save, so only a
-                # refused connection is safe to send again.
+                # A timeout or lost reply can still be followed by a save. A refused
+                # connection sent nothing, so it is safe to send again.
                 if isinstance(getattr(e, "reason", None), ConnectionRefusedError):
-                    return self._unconfirmed_signup(pid)
+                    return NOT_SAVED, 503
                 return {"ok": False, "publication_pending": True}, 202
             return {"ok": False, "error": "could not reach face server: %s" % e}, 503
 

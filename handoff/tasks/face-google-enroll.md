@@ -5,13 +5,13 @@ Late: missed 2026-12-28 10:24: Shard 7 failed check_plan_first on enroll_jpeg_de
 ETA: 2026-12-31 20:50
 Left: fix Claude+Gemini review findings, tests, QC, push
 ETA-why: two reviews: not passed
-Last commit: 75dd9212
+Last commit: 20993407
 Queue-reason: explicit queue
 Priority: urgent
-Updated: 2026-12-31 19:59 +0700
+Updated: 2026-12-31 20:20 +0700
 Queue: auto
 Conversation: cmsg_01R7BbYxaTb3Yv9YS3gQaaA327CgA1Tnqkswbmtog65Afq
-Lease-until: 2026-12-31 20:44 +0700
+Lease-until: 2026-12-31 21:05 +0700
 Status: doing
 Waiting-for:
 Branch: claude/face-google-enroll
@@ -42,12 +42,12 @@ Baseline: 08b3d186
 
 | File | Change | State | Verification | Commit |
 | --- | --- | --- | --- | --- |
-| `apps/faces/README.md` | Explain consent, receipt recovery, alias rollout, and backup setup | modified | Help review and isolated setup verified, live pending | uncommitted |
-| `apps/faces/enroll.html` | Separate biometric and event consent, preserve pending receipts, pass RPC arguments | modified | Edge 48 width/language cases, lost reply and reload | uncommitted |
-| `apps/faces/enroll.py` | Persist Wi-Fi publication choice and retry against the stable participant ID | modified | focused restart test | uncommitted |
+| `apps/faces/README.md` | Explain consent, receipt recovery, alias rollout, and backup setup | modified | Help review and isolated setup verified, live pending | b3768b98 |
+| `apps/faces/enroll.html` | Separate biometric and event consent, preserve pending receipts, pass RPC arguments | modified | Edge 48 width/language cases, lost reply and reload | b3768b98 |
+| `apps/faces/enroll.py` | Persist Wi-Fi publication choice and retry against the stable participant ID | modified | focused restart test | b3768b98 |
 | `apps/faces/enroll_backup_script.gs` | Open configured Sheet and Drive IDs, preserve existing columns, append event choice | modified | Node V8 proof, live pending | 75dd9212 |
 | `apps/faces/enroll_cloud.py` | Publish complete byte-bounded alias batches and service local journal | added | focused 5,300 CJK alias test | 75dd9212 |
-| `apps/faces/enroll_google_script.gs` | Stage alias snapshots and validate/record event consent separately | added | focused V8 tests | uncommitted |
+| `apps/faces/enroll_google_script.gs` | Stage alias snapshots and validate/record event consent separately | added | focused V8 tests | b3768b98 |
 | `apps/faces/enroll_jpeg_decoder.gs` | Bundle jpeg-js 0.4.4 for bounded in-process decoding | added | V8 accepts valid JPEG and rejects corrupt scans | 76663392 |
 | `apps/faces/help/en.html` | Document Admin Sheet config, real name, 2-part PDPA and cool aliases | modified | Edge 390/1280 px and Help parity | 71e381b1 |
 | `apps/faces/help/ja.html` | Document Admin Sheet config, real name, 2-part PDPA and cool aliases | modified | Edge 390/1280 px and Help parity | 71e381b1 |
@@ -67,7 +67,7 @@ Baseline: 08b3d186
 | `docs/changelog/entries/2026-12-28-face-google-enroll.md` | Record Admin config, real name, 2-part PDPA, cool aliases and browser proof | added | changelog.py + check_web_skills passed | 414c4151 |
 | `docs/changelog/entries/2026-12-29-face-enroll-review-recovery.md` | Record consent, receipt, alias and backup review fixes | added | changelog.py build | db676dd6 |
 | `docs/changelog/entries/2026-12-31-face-enroll-review-fixes.md` | - | added | not run | 75dd9212 |
-| `docs/changelog/looks/face-google-enroll.json` | Refreshed 12 phone/desktop captures and answered round-2 visual review | added | Gemini GOOD, all 12 views | 5228e1c9 |
+| `docs/changelog/looks/face-google-enroll.json` | Refreshed 12 phone/desktop captures and answered round-2 visual review | added | Gemini GOOD, all 12 views | 20993407 |
 | `docs/friend/reconize_help_package/help/en.html` | Mirror 4-language Help updates | modified | Help parity | 71e381b1 |
 | `docs/friend/reconize_help_package/help/ja.html` | Mirror 4-language Help updates | modified | Help parity | 71e381b1 |
 | `docs/friend/reconize_help_package/help/th.html` | Mirror 4-language Help updates | modified | Help parity | 71e381b1 |
@@ -81,7 +81,7 @@ Baseline: 08b3d186
 | `main_python/hub_api_faces.py` | Add `/api/faces/enroll/config` and `/api/faces/enroll/random` | modified | check_face_enroll + check_faces_sight_log | f33ce292 |
 | `main_python/web/help.html` | Rebuild Help and include scoped rollback styling | modified | build_web passed and packaged page serves | 71e381b1 |
 | `main_python/web/help/style.css` | Position the rollback list inside the Help card | modified | 8 localized Help captures, Gemini GOOD | 71e381b1 |
-| `qc/checks/check_face_enroll.py` | Cover Wi-Fi restart, consent fields, 5,300 CJK aliases and configured backup | modified | 156/156 focused QC | uncommitted |
+| `qc/checks/check_face_enroll.py` | Cover Wi-Fi restart, consent fields, 5,300 CJK aliases and configured backup | modified | 156/156 focused QC | b3768b98 |
 
 ## Facts found
 - GitHub full QC at `ee92edd6` failed only the task length gate in Linux shard 8 (3,073 passed, one failed). Consolidated the history from that commit here to fit under 150 lines; its original evidence remains in Git.
@@ -146,3 +146,4 @@ Codex, 2026-12-29: six findings and one live-evidence item, all six repaired (fu
 Gemini review of d0d7dd8f: numeric aliases coerced by Sheets, and Wi-Fi rows retried forever when FaceReg never created the person. Both fixed 2026-12-31 with tests (check_face_enroll 160/160).
 Claude and Gemini reviews of 7f4fe95f (2026-12-31): not passed. Fixed with tests (check_face_enroll 169/169): late retry overriding a later refusal, failed Wi-Fi create shown as received, alias check on one page only, hidden real name stored, plain nicknames in Google, upload under the script lock, `busy` shown as received when nothing was stored, 16 MB decode limit, formula guard. Left open (product decision): no join token or rate limit on the public QR, rejected rows count to the daily cap, queue rows keep real name and consent. Re-review of 75dd9212 (Claude, Gemini): busy status poll asked to resend, hash check needed no-secret guard, Wi-Fi timeout asked to resend, English-only message, update order. All fixed (check_face_enroll 172/172). Codex not yet asked (limit until 23:30).
 - 2026-12-31: web look GOOD (Gemini). Found: a PC whose Reconize folder has its own help/ shows that Help, not apps/faces/help, so the new setup text is hidden there. Pictures used a hub serving the worktree's Help. Not changed here.
+- 2026-12-31: Gemini round 3 on 75dd9212..20993407 asked two fixes (refused connection gave 202; SYNC_SECRET read per row when unset). Both fixed; Gemini re-review GOOD. Changed QC: 3857 passed, 3 failed in check_alone_apps (camera), which passed alone 33/33. Cause not proven; this branch changes no camera file.
