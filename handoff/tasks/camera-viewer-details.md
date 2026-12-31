@@ -1,9 +1,9 @@
 # Show who is using each camera on click
 
 <!-- header lines are written by the program (new / claim / renew / sync); add no other line or field here -->
-Owner:
+Owner: codex
 Priority: urgent
-Queue-reason: wake
+Queue-reason: repair_pr
 Late: missed 2026-12-29 14:50: Backend viewer tracking already committed at e82078ace8e1; finishing UI, QC, web_look and PR (was left: Implement viewer tracking, clickable Camera UI, 4-lang strings, QC and PR) / missed 2026-12-31 19:20: code and viewer check are done; only verification remains (was left: Frontend viewer details UI, watch.html who=window, 4-lang + Help, QC check, changelog, web_look, PR) / missed 2027-01-01 00:55: plan review round 2 found real points that needed fixes (was left: changed QC, web_look, independent review, PR) / missed 2027-01-01 03:15: code and changed QC done; review not started yet (was left: QC, commit, independent review of the diff, PR)
 Queue: auto
 Tier: architect
@@ -11,11 +11,11 @@ ETA: 2027-01-01 06:00
 Left: independent review by AI Watch, then ready, GitHub quick-qc/full-qc, squash merge
 ETA-why: code and changed QC done; review not started yet
 Kind: project
-Conversation: auto-20270101043005
-Lease-until:
+Conversation: auto-20270101044701
+Lease-until: 2027-01-01 05:32 +0700
 Status: doing
 Waiting-for:
-Updated: 2027-01-01 04:44 +0700
+Updated: 2027-01-01 04:47 +0700
 Branch: gemini/camera-viewer-details
 Last commit: ccb71ae0
 Plan: -
