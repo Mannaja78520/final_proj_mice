@@ -49,7 +49,7 @@ def _gemini_routes(t, registry, gemini, adv):
 
     for section, model in (("plan", "gemini-4-carbon-high"), ("review", "gemini-4-neon-high")):
         argv = registry.format_argv("gemini", section, cwd=".", prompt="read")
-        with patch.object(adv, "subprocess") as proc, patch.object(type(registry), "enabled", return_value=True), patch.object(adv, "_open_task") as opened, \
+        with patch.object(adv, "subprocess") as proc, patch.object(type(registry), "enabled", return_value=True), patch.object(adv, "_open_task", return_value=None) as opened, \
              patch.object(sys, "stdout"):
             run = proc.run
             run.return_value.returncode, run.return_value.stdout = 0, "ok"

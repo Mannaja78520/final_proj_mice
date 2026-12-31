@@ -5,7 +5,7 @@ Owner: codex
 Queue-reason: explicit queue
 Priority: urgent
 Queue: auto
-Tier: hard
+Tier: architect
 Kind: project
 Conversation: send-20270101002431
 Lease-until: 2027-01-01 01:24 +0700
@@ -52,6 +52,10 @@ Separate Gemini planning from execution in AI Watch, replay the two historical F
 - Run scoped regressions, sabotage, changed QC, GitHub draft review and CI. Skills: mice-debugging, mice-contract-check, mice-verification, codebase-design, grill-me/grilling, plain-speak, caveman, token-thrift.
 
 ## Facts found
+- 00:52 +0700 quota_share 100/100 green in 3.4s, exit 0. ai_model_tiers 2/2 mutations caught and restored green (architect writer argv/tracking, raw planning argv). Missing flag also touched mock task, set its return to None for clean negative proof. Recheck before changed QC.
+
+- 00:50 +0700 checkpoint 3818a6c7. Focused QC exit 1: 207 passed, quota fixture shadowed usage() with WindowsPath. Completion replay passed (check_ai_completion 229.8s), plan/review/worker argv and discovery passed. Second run unchanged after edit guard caught parse_token_usage, 12 passed, same error. Claude confirmed rename only 4 exact identifiers, now sample_usage. Automatic escalation to architect, draft review remains mandatory.
+
 - 00:42 +0700 plan review 2 approved, plan checkpoint b251f86b, merged origin/main e1678734. Implementation and replay tests compile, git diff --check, plan_gate.py and changelog check green after correcting invalid area AI Watch to ai-watch. No app build needed. Focused QC next.
 
 - 2027-01-01 reproduced before edits at 46d970ee: Gemini registry + wrapper simple Helium low, normal Helium medium, hard Neon high, architect Carbon high. Planner raw argv resolved Neon high. Main events.log lines 11672-73 and 12238/12370 match prior observations, token_usage.jsonl confirms actual Carbon architect on both, hard Neon control. No paid replay.
@@ -105,3 +109,9 @@ Run focused checks under repo lock, sabotage and changed QC, then push draft.
   - `tools/ai_advisor.py` keeps `--plan` read-only and excluded from `_open_task`/`write_answered`, while `review`, `late_challenge`, `plan_gate`, and `web_look` stay on Neon (`--raw` without `--plan`).
   - `tools/check_models.py` and `qc/checks/check_models_list.py` preserve and test `planner` discovery, and `Role: planner` is recorded as an ordinary managed writer.
   - No remaining >80% defects, missed callers, or data-loss risks found.
+
+## Tried
+- Tried 2027-01-01 00:47:26 codex (hard): Focused QC with disk-based mixed Gemini forecast fixture - failed: 207 passed, 1 crashed in 284.7s. check_quota_share local Path usage shadows fixture function usage(). Rename the factory.
+- Tried 2027-01-01 00:49:27 codex (architect): Rename quota fixture usage with guarded substring replacement - failed: Guard counted parse_token_usage too, edit aborted. PowerShell continued QC on unchanged source: 12 passed and same WindowsPath crash in 45.4s. Use exact identifier edit.
+- Stronger 2027-01-01 00:50:29 claude (architect): claude answered as advisor, model opus
+- Tried 2027-01-01 00:51:46 codex (architect): a code change - failed: still red: check_ai_model_tiers

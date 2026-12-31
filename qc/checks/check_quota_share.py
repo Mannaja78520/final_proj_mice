@@ -409,17 +409,17 @@ def _check_round_fits(t, now):
     from limitwatch.quota import AgentQuota, QuotaBucket
     from limitwatch.reset_time import ResetClock
 
-    def usage(new):
+    def sample_usage(new):
         return {"status": "reported", "source": "agy_json", "input_tokens": new,
                 "cached_input_tokens": 0, "output_tokens": 0}
 
-    rows = [{"task": "old%d" % n, "agent": "gemini", "tier": "normal", "usage": usage(2_000_000)} for n in range(3)]
+    rows = [{"task": "old%d" % n, "agent": "gemini", "tier": "normal", "usage": sample_usage(2_000_000)} for n in range(3)]
     t.eq(TB.round_tokens(rows, "gemini", "normal"), 2_000_000, "a usual round comes from recorded tokens")
     t.eq(TB.round_tokens(rows[:2], "gemini", "normal"), None, "too little history gives no estimate")
     t.eq(TB.round_tokens(rows, "codex", "normal"), None, "another AI's history is not used")
     codex_rows = [
         {"task": "repeated", "agent": "codex", "tier": "hard", "usage": {
-            **usage(new + cached), "source": "codex_rollout", "cached_input_tokens": cached, "output_tokens": out}}
+            **sample_usage(new + cached), "source": "codex_rollout", "cached_input_tokens": cached, "output_tokens": out}}
         for new, cached, out in ((55_078, 1_043_724, 5_722), (164_835, 19_356_018, 46_134), (123_381, 7_113_508, 22_592))
     ]
     diverse_rows = codex_rows + codex_rows[:2] + [
@@ -494,7 +494,7 @@ def _check_round_fits(t, now):
                 ("architect", carbon, "unreported", 13_280_000),
             )):
                 f.write(json.dumps(dict(task="route%d" % n, agent="gemini", tier=tier, requested_model=requested,
-                                        usage=dict(usage(tokens), actual_model=actual))) + "\n")
+                                        usage=dict(sample_usage(tokens), actual_model=actual))) + "\n")
         for tier in ("hard", "architect"):
             t.eq(disp.round_need("gemini", tier, now), {"5h": 5.0, "week": 0.5},
                  tier + " forecast pools Neon workers without old Carbon or unknown architect rounds")
