@@ -26,6 +26,52 @@ def _load_mod(name, rel_path):
     return mod
 
 
+def _gemini_routes(t, registry, gemini, adv):
+    from unittest.mock import patch
+
+    def invoke(entry, argv):
+        with patch.object(sys, "argv", argv[1:]):
+            try:
+                entry()
+            except SystemExit as e:
+                return e.code
+
+    for tier, model, effort in (("simple", "gemini-helium-low", "low"), ("normal", "gemini-helium-medium", "medium"),
+                                ("hard", "gemini-4-neon-high", "high"), ("architect", "gemini-4-neon-high", "high")):
+        argv = registry.format_argv("gemini", "tier_dispatch", cwd=".", log="", tier=tier, prompt="work")
+        with patch.object(gemini, "managed_provider_enabled", return_value=True), \
+             patch.object(gemini, "enter", return_value=tier), patch.object(gemini, "run_agy", return_value=0) as run:
+            t.eq(invoke(gemini.main, argv), 0, tier + " worker launches")
+            cmd = run.call_args.args[0]
+            t.eq([cmd[cmd.index(k) + 1] for k in ("--mode", "--model", "--effort")],
+                 ["accept-edits", model, effort], tier + " Gemini worker argv")
+            t.eq(registry.resolve_tier("gemini", tier), (model, effort), tier + " Gemini tracking")
+
+    for section, model in (("plan", "gemini-4-carbon-high"), ("review", "gemini-4-neon-high")):
+        argv = registry.format_argv("gemini", section, cwd=".", prompt="read")
+        with patch.object(adv, "subprocess") as proc, patch.object(type(registry), "enabled", return_value=True), patch.object(adv, "_open_task") as opened, \
+             patch.object(sys, "stdout"):
+            run = proc.run
+            run.return_value.returncode, run.return_value.stdout = 0, "ok"
+            t.eq(invoke(adv.main, argv), 0, section + " CLI runs")
+            cmd = run.call_args.args[0]
+            t.eq([cmd[cmd.index(k) + 1] for k in ("--mode", "--model", "--effort")],
+                 ["plan", model, "high"], section + " read-only argv")
+            if section == "plan":
+                invoke(adv.main, [arg for arg in argv if arg != "--raw"])
+                t.ok(not opened.called, "planning never answers a failed attempt")
+
+    carbon = "gemini-4-carbon-high"
+    newer = "gemini-4.1-carbon-high"
+    with patch.object(gemini.model_choice, "load", return_value={"gemini": {carbon: newer}}), \
+         patch.object(gemini, "managed_provider_enabled", return_value=True), patch.object(gemini, "enter") as enter, \
+         patch.object(gemini, "run_agy") as run, patch.object(sys, "stderr"):
+        for model in (carbon, newer):
+            t.eq(invoke(gemini.main, ["python", "dispatch", "--cwd", ".", "--model", model, "work"]), 2,
+                 "explicit planning model refused: " + model)
+        t.ok(not enter.called and not run.called, "no lease or launch for a planner model override")
+
+
 def run(t):
     cfg_path = F.CODE / "config" / "ai_model_tiers.json"
     t.ok(cfg_path.is_file(), "config/ai_model_tiers.json exists", str(cfg_path))
@@ -107,6 +153,7 @@ def run(t):
     t.ok("shell=" not in src, "the advisor starts no shell (cmd.exe cut every question after line 1)", "shell= is back")
     t.ok("do not run shell commands" in claude_cmd[-1], "Claude advisor prompt preserves read-only restriction", str(claude_cmd))
     t.ok("gpt-6.2-sol" in adv.build_cmd("codex", "q", "."), "codex advisor uses the hard model", "wrong model")
+    _gemini_routes(t, registry, gemini, adv)
     gem_adv_cmd = adv.build_cmd("gemini", "q", ".")
     t.ok("gemini-4-neon-high" in gem_adv_cmd and "high" in gem_adv_cmd,
          "gemini advisor uses gemini-4-neon-high (high)", str(gem_adv_cmd))

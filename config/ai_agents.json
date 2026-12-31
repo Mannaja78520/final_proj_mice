@@ -443,6 +443,7 @@
      "{tools}/ai_advisor.py",
      "--provider",
      "gemini",
+     "--plan",
      "--raw",
      "--ask",
      "{prompt}"

@@ -13,6 +13,13 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Numbers:* 1080p source 24-26 ms to 10-12 ms CPU a frame; see docs/experiments/experiment-records.md.
   - *By:* 2027-01-01 00:24 claude - Virtual camera needs about half the CPU per frame when OpenCV is on the PC
 
+**Fixed**
+
+- Reserve Gemini Carbon for explicit AI Watch planning — `ai-watch`
+  - *Problem:* Gemini launched Carbon to edit architect tasks and Neon to plan a split.
+  - *Method:* Select Carbon only for explicit read-only planning. Use Neon for hard and architect workers and exclude old Carbon rounds from their quota forecast.
+  - *By:* 2027-01-01 00:29 codex - Reserve Gemini Carbon for explicit AI Watch planning
+
 ## 2026-12-31
 
 **Improved**

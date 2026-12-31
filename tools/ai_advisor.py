@@ -32,7 +32,7 @@ def _load(name):
     return mod
 
 
-def build_cmd(provider, question, cwd, lines=LINES, raw=False):
+def build_cmd(provider, question, cwd, lines=LINES, raw=False, plan=False):
     """Return the read-only advisor command for a provider (pure, so QC can test it)."""
     clean_q = question.replace(chr(34), chr(39))
     if raw:
@@ -61,8 +61,12 @@ def build_cmd(provider, question, cwd, lines=LINES, raw=False):
     spec = registry.get(provider)
     if not spec or spec.get("cli") != "agy":
         raise ValueError("Unknown advisor provider: " + provider)
-    mod = _load("gemini_dispatch")
-    model, effort = _advisor_model_effort(provider, mod)
+    planner = registry.model_tiers[provider].get("planner") if plan else None
+    if planner:
+        from limitwatch import model_choice
+        model, effort = model_choice.apply(provider, planner["model"]), planner["effort"]
+    else:
+        model, effort = _advisor_model_effort(provider, _load("gemini_dispatch"))
     return ["agy", "--mode", "plan", "--add-dir", cwd, "--model", model, "--effort", effort, "-p", prompt]
 
 
@@ -159,6 +163,7 @@ def main():
     ap.add_argument("--ask", required=True)
     ap.add_argument("--cwd", default=str(HERE.parent))
     ap.add_argument("--lines", type=int, default=LINES)
+    ap.add_argument("--plan", action="store_true", help="use the read-only split planner, never answer failed tries")
     ap.add_argument("--raw", action="store_true", help="send prompt without the advisor line-budget wrapper (used by plan/split)")
     ap.add_argument("--files", nargs="*", default=[], help="repo files the question is about: what was tried there goes above it")
     ap.add_argument("--error", default="", help="the error text: earlier tries on the same error go above the question")
@@ -171,12 +176,12 @@ def main():
                                   main_worktree(HERE.parent) / "_out" / "ai_watch" / "provider_disabled")
     if not registry.enabled(a.provider):
         raise SystemExit("%s is disabled by the user; enable it before requesting advice" % a.provider)
-    task = None if a.raw else _open_task(a.cwd)                       # --raw is planning, not a second opinion on a failure
+    task = None if a.raw or a.plan else _open_task(a.cwd)
     if task:
         import escalate
         tried = escalate.open_tries(task.read_text(encoding="utf-8"))
-    question = with_tried(a.ask, a.files, a.error, a.raw, a.cwd)
-    cmd = build_cmd(a.provider, with_failed(question, tried) if task else question, a.cwd, lines=a.lines, raw=a.raw)
+    question = with_tried(a.ask, a.files, a.error, a.raw or a.plan, a.cwd)
+    cmd = build_cmd(a.provider, with_failed(question, tried) if task else question, a.cwd, lines=a.lines, raw=a.raw, plan=a.plan)
     # Never through a shell: cmd.exe ends the command at the first new line, so Gemini got line 1 of every question
     # (found 2026-12-24), and it acts on & | > in the text.
     cmd[0] = shutil.which(cmd[0]) or cmd[0]

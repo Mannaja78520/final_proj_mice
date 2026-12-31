@@ -8,12 +8,12 @@ Queue: auto
 Tier: hard
 Kind: project
 Conversation: send-20270101002431
-Lease-until: 2027-01-01 01:12 +0700
+Lease-until: 2027-01-01 01:24 +0700
 Status: doing
 Waiting-for:
-Updated: 2027-01-01 00:27 +0700
+Updated: 2027-01-01 00:41 +0700
 Branch: claude/gemini-plan-worker-routing
-Last commit: 46d970ee
+Last commit: 399ff60c
 Plan: gemini-plan-worker-routing
 
 ## Goal
@@ -52,6 +52,8 @@ Separate Gemini planning from execution in AI Watch, replay the two historical F
 - Run scoped regressions, sabotage, changed QC, GitHub draft review and CI. Skills: mice-debugging, mice-contract-check, mice-verification, codebase-design, grill-me/grilling, plain-speak, caveman, token-thrift.
 
 ## Facts found
+- 00:42 +0700 plan review 2 approved, plan checkpoint b251f86b, merged origin/main e1678734. Implementation and replay tests compile, git diff --check, plan_gate.py and changelog check green after correcting invalid area AI Watch to ai-watch. No app build needed. Focused QC next.
+
 - 2027-01-01 reproduced before edits at 46d970ee: Gemini registry + wrapper simple Helium low, normal Helium medium, hard Neon high, architect Carbon high. Planner raw argv resolved Neon high. Main events.log lines 11672-73 and 12238/12370 match prior observations, token_usage.jsonl confirms actual Carbon architect on both, hard Neon control. No paid replay.
 - Claude advisor via ai_advisor.py --provider claude (actual model unreported) confirmed separate planner block, explicit --plan, wrapper guard, check_models discovery and pooling. Keep existing escalation policy because changing provider selection would change the requested replay. escalate.better already compares model/effort. Calibration remains provider-wide. handoff.py:869-904 and lease_dispatch.py:737-818 share config, completion.py:1110 uses _dispatch_task. Both --raw and agy plan mode are also used for review.
 
@@ -62,31 +64,30 @@ Separate Gemini planning from execution in AI Watch, replay the two historical F
 
 ## File status
 <!-- written by tools/handoff.py sync; you write only the Change and Verification cells -->
-Baseline: 6ab96c08
+Baseline: e1678734
 
 | File | Change | State | Verification | Commit |
 | --- | --- | --- | --- | --- |
-| `docs/PLAN.html` | Plan row | modified | not run | uncommitted |
-| `docs/plan_state.js` | Generated plan | modified | not run | uncommitted |
-| `handoff/tasks/gemini-plan-worker-routing.md` | Plan and review | recorded | Gemini approved round 2 | this checkpoint |
+| `config/ai_agents.json` | Explicit --plan in Gemini split only | modified | not run | uncommitted |
+| `config/ai_model_tiers.json` | Move Carbon to planner, architect worker Neon | modified | not run | uncommitted |
+| `docs/CHANGELOG.md` | Generated log | modified | not run | uncommitted |
+| `docs/PLAN.html` | Plan row | modified | not run | b251f86b |
+| `docs/changelog/entries/2027-01-01-gemini-plan-worker-routing.md` | Routing fix entry | added | not run | uncommitted |
+| `docs/plan_state.js` | Generated plan | modified | not run | b251f86b |
+| `qc/checks/check_ai_completion.py` | Historical replay | modified | not run | uncommitted |
+| `qc/checks/check_ai_model_tiers.py` | Actual argv and refusal | modified | not run | uncommitted |
+| `qc/checks/check_models_list.py` | Planner discovery | modified | not run | uncommitted |
+| `qc/checks/check_quota_share.py` | Mixed history | modified | not run | uncommitted |
+| `tools/ai_advisor.py` | Read-only plan selection distinct from raw review | modified | not run | uncommitted |
+| `tools/check_models.py` | Preserve planner model discovery | modified | not run | uncommitted |
+| `tools/gemini_dispatch.py` | Refuse explicit planner model before lease | modified | not run | uncommitted |
+| `tools/limitwatch/lease_dispatch.py` | Forecast by shared worker model | modified | not run | uncommitted |
+| `tools/limitwatch/token_budget.py` | Exclude incompatible historical rows when pooling | modified | not run | uncommitted |
 
-| `config/ai_model_tiers.json` | Move Carbon to planner, architect worker Neon | pending | not run | uncommitted |
-| `config/ai_agents.json` | Explicit --plan in Gemini split only | pending | not run | uncommitted |
-| `tools/ai_advisor.py` | Read-only plan selection distinct from raw review | pending | not run | uncommitted |
-| `tools/check_models.py` | Preserve planner model discovery | pending | not run | uncommitted |
-| `tools/gemini_dispatch.py` | Refuse explicit planner model before lease | pending | not run | uncommitted |
-| `tools/limitwatch/lease_dispatch.py` | Forecast by shared worker model | pending | not run | uncommitted |
-| `tools/limitwatch/token_budget.py` | Exclude incompatible historical rows when pooling | pending | not run | uncommitted |
-| `qc/checks/check_ai_model_tiers.py` | Test plan, review, advisor, writer argv and guard | pending | not run | uncommitted |
-| `qc/checks/check_ai_completion.py` | Replay stalled and waiting tasks plus takeover | pending | not run | uncommitted |
-| `qc/checks/check_quota_share.py` | Mixed model forecast fixtures | pending | not run | uncommitted |
-| `docs/changelog/entries/2027-01-01-gemini-plan-worker-routing.md` | Routing fix entry | pending | not run | uncommitted |
-| `docs/CHANGELOG.md` | Build changelog | pending | not run | uncommitted |
-
-| `qc/checks/check_models_list.py` | Discover planning model | pending | not run | uncommitted |
+| `handoff/tasks/gemini-plan-worker-routing.md` | Checkpoints | updated | reviewed plan | this checkpoint |
 
 ## Next
-Implement approved plan and verify both routes. No QC yet, other worktrees active.
+Run focused checks under repo lock, sabotage and changed QC, then push draft.
 
 ## Plan review
 - Round 1, gemini: CHANGES

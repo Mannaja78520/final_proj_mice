@@ -485,6 +485,19 @@ def _check_round_fits(t, now):
         (local / "calibration.json").write_text(json.dumps({"fits_by_kind": fits, "gemini_basis": GEMINI_BASIS}), encoding="utf-8")
         t.eq(disp.round_need("gemini", "normal", now), {"5h": 20.0, "week": 2.0},
              "the need comes from recorded tokens and calibration")
+        neon, carbon = "gemini-4-neon-high", "gemini-4-carbon-high"
+        with usage.open("a", encoding="utf-8") as f:
+            for n, (tier, requested, actual, tokens) in enumerate((
+                ("hard", None, "unreported", 500_000), ("hard", neon, neon, 500_000),
+                ("architect", neon, "unreported", 500_000), ("architect", carbon, carbon, 13_280_000),
+                ("architect", neon, carbon, 13_280_000), ("architect", None, "unreported", 13_280_000),
+                ("architect", carbon, "unreported", 13_280_000),
+            )):
+                f.write(json.dumps(dict(task="route%d" % n, agent="gemini", tier=tier, requested_model=requested,
+                                        usage=dict(usage(tokens), actual_model=actual))) + "\n")
+        for tier in ("hard", "architect"):
+            t.eq(disp.round_need("gemini", tier, now), {"5h": 5.0, "week": 0.5},
+                 tier + " forecast pools Neon workers without old Carbon or unknown architect rounds")
         codex_quota = AgentQuota("codex", "ok", [QuotaBucket("5h", 100.0, now + dt.timedelta(hours=5)),
                                                  QuotaBucket("week", 89.0, now + dt.timedelta(days=2))], observed_at=now)
         t.eq(disp.round_need("codex", "hard", now), {}, "three rounds from one task do not support a tier estimate")
