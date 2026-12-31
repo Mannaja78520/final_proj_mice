@@ -320,6 +320,20 @@ function signupStore_() {
   return { sheet: ss.getSheetByName(SIGNUP_TAB), folderId: folderId, sheetId: sheetId, book: ss };
 }
 
+// Run once from the editor of the sheet's own script (with enroll_backup_script.gs beside it).
+// Secrets are made here, so nobody types or copies them into the project. Safe to run again.
+function setupOneScript() {
+  var props = PropertiesService.getScriptProperties();
+  var old = props.getProperty('SHARED_SECRET');
+  if (old && !props.getProperty('BACKUP_SECRET')) props.setProperty('BACKUP_SECRET', old);
+  setupSheetAndFolder();
+  var next = { SHEET_ID: SpreadsheetApp.getActiveSpreadsheet().getId() };
+  if (!props.getProperty('FOLDER_ID')) next.FOLDER_ID = DriveApp.createFolder('MICE_Face_Enroll_Queue').getId();
+  if (!props.getProperty('SYNC_SECRET')) next.SYNC_SECRET = (Utilities.getUuid() + Utilities.getUuid()).replace(/-/g, '');
+  if (!props.getProperty('INTAKE_PAUSED')) next.INTAKE_PAUSED = 'true';
+  props.setProperties(next);
+}
+
 function requirePrivateStore_(store) {
   var folder = driveInfo_(store.folderId);
   var book = driveInfo_(store.sheetId);

@@ -632,6 +632,25 @@ def _google_queue_and_recovery(t, recon_base):
     for lang_key in ("th:", "en:", "zh:", "ja:"):
         t.contains(html_text, lang_key, "enroll.html defines %s translations" % lang_key.rstrip(":"))
 
+    js = (
+        "const vm=require('vm'),fs=require('fs');const p={SHARED_SECRET:'kept'};let n=0,made=0;"
+        "const c=vm.createContext({PropertiesService:{getScriptProperties:()=>({getProperty:k=>p[k]||null,"
+        "setProperty:(k,v)=>{p[k]=v},setProperties:o=>Object.assign(p,o)})},"
+        "Utilities:{getUuid:()=>'0000000'+(++n)+'-1111-2222-3333-444444444444'},"
+        "SpreadsheetApp:{getActiveSpreadsheet:()=>({getId:()=>'sheet',getSheetByName:()=>({getLastRow:()=>1,getLastColumn:()=>12})})},"
+        "DriveApp:{getFolderById:()=>({getId:()=>'photos'}),getFoldersByName:()=>({hasNext:()=>true,next:()=>({getId:()=>'photos'})}),createFolder:()=>(made++,{getId:()=>'queue'})}});"
+        "for(const f of process.argv.slice(1))vm.runInContext(fs.readFileSync(f,'utf8'),c);"
+        "c.setupOneScript();const a=JSON.stringify(p);c.setupOneScript();"
+        "console.log(JSON.stringify({p,same:a===JSON.stringify(p),made}))")
+    ran = subprocess.run([node, "-e", js, str(backup_file), str(gs_file)], capture_output=True, text=True,
+                         timeout=30, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+    got = json.loads(ran.stdout or "{}")
+    made = got.get("p", {})
+    t.eq((made.get("BACKUP_SECRET"), made.get("SHEET_ID"), made.get("FOLDER_ID"), made.get("INTAKE_PAUSED")),
+         ("kept", "sheet", "queue", "true"), "one-time setup keeps the old backup secret and starts paused")
+    t.ok(len(made.get("SYNC_SECRET", "")) >= 32 and got.get("same") and got.get("made") == 1,
+         "one-time setup makes the sync secret itself and can run again", ran.stderr[-300:])
+
     secret = "S" * 48
     with tempfile.TemporaryDirectory() as tmp:
         harness = Path(tmp) / "gs_harness.js"
