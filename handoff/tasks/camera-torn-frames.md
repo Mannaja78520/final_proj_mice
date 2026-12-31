@@ -94,3 +94,9 @@ Baseline: ecbd0bda
 - How to read it: packet errors at the bad times = the signal (cable, port, camera electronics); gaps in the start frame or packets not accessed = Windows or the controller read late; every packet fine but data missing = the camera itself left data out.
 - The Hub reads the camera now as yuyv422 1080p30 (ffmpeg lists only yuyv422 and nv12 for it while the Hub has it open; the MJPG modes were not listed). Not known yet whether that is normal while the camera is shared.
 - rawlog.py needs the camera free, so nobody may view it on the Hub at that time. The trace itself also works while the Hub uses the camera.
+
+### 2026-12-31 19:00 first packet recording
+- Windows, Hub reading 1920x1080, 86 s: 40,378 of 692,224 isochronous packets came back 0xC0030000 (5.8 %), steady the whole time, in runs of 1 to 11 microframes with a fixed pattern inside the 1 ms frame. StartFrame never skipped, so Windows queued every transfer in time. Whether the pictures were bad in that window is not known.
+- Ubuntu 2026-12-27, 1920x1080: uvcvideo counted 0 errors in 479,660 packets.
+- Windows changes: KB5135566 on 2026-12-09 replaced usbvideo, usbxhci, usbhub3, ucx01000 (10.0.26100.10248); Intel, Killer and NVIDIA drivers the same day; VirtualBox 7.2.22 USB driver on 2026-12-12.
+- Running now: usbtrace.ps1 + raw picture check (run_trace.py in _out/cam-root, up to 1.2 h). It pauses the Hub's virtual camera share and switches it back on at the end. Next: etl.py / cor.py, compare packet errors in clean and bad pictures. Not proven yet: the driver.
