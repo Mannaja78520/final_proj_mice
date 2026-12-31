@@ -11,12 +11,12 @@ Queue: auto
 Tier: architect
 Kind: project
 Conversation: auto-20261231193433
-Lease-until: 2026-12-31 20:22 +0700
+Lease-until: 2026-12-31 20:29 +0700
 Status: doing
 Waiting-for:
-Updated: 2026-12-31 19:37 +0700
+Updated: 2026-12-31 19:44 +0700
 Branch: claude/gemini-quota-calibration
-Last commit: 5019a8d6
+Last commit: 3b36a826
 Plan: gemini-quota-calibration
 
 ## Goal
@@ -43,10 +43,10 @@ Baseline: 08b3d186
 | File | Change | State | Verification | Commit |
 | --- | --- | --- | --- | --- |
 | `docs/CHANGELOG.md` | Generated changelog | modified | changelog check | 9930032d |
-| `docs/PLAN.html` | A60-31 state | modified | plan.py | f8c5d796 |
+| `docs/PLAN.html` | A60-31 state | modified | plan.py | uncommitted |
 | `docs/changelog/entries/2026-12-31-gemini-quota-calibration.md` | Changelog | added | build | 9930032d |
 | `docs/experiments/experiment-records.md` | Fixed and live evidence | modified | 94/94 | 9930032d |
-| `docs/plan_state.js` | Generated A60-31 | modified | plan.py | f8c5d796 |
+| `docs/plan_state.js` | Generated A60-31 | modified | plan.py | uncommitted |
 | `qc/checks/check_ai_calibration.py` | Pool calibration and regression coverage | modified | 136 pass in 68.9s | 6889bb7d |
 | `qc/checks/check_quota_share.py` | Pool calibration and regression coverage | modified | 136 pass in 68.9s | 6889bb7d |
 | `tools/limitwatch/calibration.py` | Pool calibration and regression coverage | modified | 136 pass in 68.9s | 6889bb7d |
@@ -75,3 +75,10 @@ Check changed QC and draft PR, then track review and CI.
 ## Tried
 - Tried 2026-12-31 19:26:42 codex (hard): a code change - failed: still red: check_ai_calibration
 - Stronger 2026-12-31 19:37:08 claude_agy (architect): claude_agy works on it now, model claude-opus-5-5-medium, effort medium
+
+## Plan review
+- Round 1, gemini: APPROVE
+  - Checked [gemini-quota-calibration.md](file:///E:/final_proj/MICE/wt_claude-gemini-quota-calibration/handoff/tasks/gemini-quota-calibration.md) against [calibration.py](file:///E:/final_proj/MICE/wt_claude-gemini-quota-calibration/tools/limitwatch/calibration.py), [quota.py](file:///E:/final_proj/MICE/wt_claude-gemini-quota-calibration/tools/limitwatch/quota.py), [ai_agents.json](file:///E:/final_proj/MICE/wt_claude-gemini-quota-calibration/config/ai_agents.json), callers ([watcher.py](file:///E:/final_proj/MICE/wt_claude-gemini-quota-calibration/tools/limitwatch/watcher.py), [lease_dispatch.py](file:///E:/final_proj/MICE/wt_claude-gemini-quota-calibration/tools/limitwatch/lease_dispatch.py), [handoff_live.py](file:///E:/final_proj/MICE/wt_claude-gemini-quota-calibration/tools/handoff_live.py)), and tests ([check_ai_calibration.py](file:///E:/final_proj/MICE/wt_claude-gemini-quota-calibration/qc/checks/check_ai_calibration.py), [check_quota_share.py](file:///E:/final_proj/MICE/wt_claude-gemini-quota-calibration/qc/checks/check_quota_share.py)).
+  - Gemini row filtering matches `agents.gemini.discover.prefix` (`gemini-`), keeps raw token units aligned with [token_budget.py](file:///E:/final_proj/MICE/wt_claude-gemini-quota-calibration/tools/limitwatch/token_budget.py) and [jobs.py](file:///E:/final_proj/MICE/wt_claude-gemini-quota-calibration/tools/limitwatch/jobs.py), and fails closed if the registry prefix is missing.
+  - State migration (`gemini_basis`) clears only legacy Gemini fits/snapshots without touching Codex/Claude or append-only `quota_history.jsonl`, skips stale cached AGY readings via `observed_at`, keeps evicted file totals once, and clears pending and absent windows on counter drops.
+  - No >80%-confident defect, missed caller, data-loss risk, or missing regression check found; admission policy and PR #744 stay untouched.
