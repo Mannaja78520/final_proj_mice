@@ -9,10 +9,10 @@ Late: missed 2026-12-29 20:00-23:30: needs one administrator start by the user, 
 ETA: unknown
 Kind: project
 Conversation: cmsg_01R7BbYxaTb3Yv9YS3gQaaA3LpmQykk7zmLRPF59Bz6PLx
-Lease-until: 2026-12-31 21:22 +0700
+Lease-until: 2027-01-01 00:33 +0700
 Status: doing
 Waiting-for:
-Updated: 2026-12-31 20:39 +0700
+Updated: 2026-12-31 23:48 +0700
 Branch: claude/cam-grey-frames-1226
 Last commit: -
 Plan: -
@@ -110,10 +110,10 @@ Baseline: ecbd0bda
 - Done 19:40, packets not recorded because of a script mistake: `E:/final_proj/MICE/_out/cam-root/run_ab.py` shows a window on the laptop and waits for the user's click. It switches busy CPU itself, then asks for charger and keyboard/mouse out and in, twice each. Output `ab_log.txt` and a new trace in `usb/`.
 - Switch test 19:47-19:52: USB power saving, usbipd and VBoxUSBMon are not needed for the fault.
 - Heat and load test 19:58-20:34: a busy or hot processor alone does not start the fault.
-- Running since 2026-12-31 20:37, waits for the bars until 23:37: `run_svc.py` + `svc.ps1` in the scratch folder. If the window program dies, run `svc_cont.py` there; the Hub's camera share must be on again at the end. When the bars come, they stop and start three groups of background services in turn, four times each: Intel (dptftcs, ipfsvc), MSI, Nahimic with Killer. Steps in `svc_log.txt`, packets in `usb/`.
+- Service test 20:37-23:37 ended with 0 bad pictures of about 210,000 and 0 failed packets: the bars never came, so no service was switched. The same `run_svc.py` can be used again (one click and Yes by the user) when bars are seen. The clean 20-minute Ubuntu run no longer counts as evidence for the driver.
 - Challenged by Gemini (Codex was at its limit), its answers are guesses until tested: a 20-minute clean Ubuntu run proves little; stopping services is a weaker test than a second USB camera on the same controller while the bars are there (only the inside camera fails = camera, cable or electrical noise; both fail = USB chip or Windows).
 - Checked: the Windows xHCI event provider gives completion codes only for commands (events 33 and 34), not for camera packets, so it cannot show the raw error code.
-- Next: failure share per step (`step.py`). A suspect counts only if the failures go and come back with it.
+- Running since 2026-12-31 23:48 for 12 hours: `pw.py` (scratch folder), shared read-only next to the Hub, counts in `pw_log.txt`, stop with `pw_stop.txt`. Next: when bars return, compare the start time with processor load, charger, user activity and Windows jobs, then run the service switch or the second USB camera while they last. A suspect counts only if the failures go and come back with it.
 - After that, each needs the user's yes: KB5135566 removed, an older Intel chipset driver, or a 3-hour Ubuntu run (`E:/camtest/cam.py`). Then a long run after the fix.
 
 | File (this branch) | Change | State | Verification | Commit |
