@@ -1,66 +1,66 @@
 {
- "taken": "2027-01-01T01:11:53+07:00",
+ "taken": "2027-01-01T04:59:59+07:00",
  "screens": {
-  "apps/camera/app.js": "4c2b994817238e3c",
+  "apps/camera/app.js": "261521e8d55e785f",
   "apps/camera/help/en.html": "18f52c650bce2ae6",
   "apps/camera/help/ja.html": "ee5b3b226401642b",
   "apps/camera/help/th.html": "69cfe149dcaae271",
   "apps/camera/help/zh.html": "8109e3d1106fec80",
-  "apps/camera/index.html": "cac3441726bdcdc1",
-  "apps/camera/style.css": "bac90d9e332ea8de",
+  "apps/camera/index.html": "e5e616bce6c2819a",
+  "apps/camera/style.css": "2597f8bb2d17737d",
   "apps/camera/watch.html": "ef62eb84b01ef9fa"
  },
  "shots": [
   {
    "name": "p1-phone",
-   "page": "/app/camera/|eval:(()=>{const real=window.fetch; const long='very-long-client-name-'.repeat(6)+'<b>tag</b>';const cams={ok:true,cameras:[{dev:'pc:demo1',id:'demo1',name:'Demo camera 1',kind:'pc',online:true,viewers:3,viewerList:[{kind:'live',seconds:42,detail:'192.0.2.10'},{kind:'faces',seconds:3600,detail:''},{kind:'other',seconds:5,detail:long}]},{dev:'pc:demo2',id:'demo2',name:'Demo camera 2',kind:'pc',online:true,viewers:0,viewerList:[]}]};window.fetch=(u,o)=>{const p=String(u).split('?')[0];if(p==='/api/cameras'){return Promise.resolve(new Response(JSON.stringify(cams),{headers:{'content-type':'application/json'}}))}if(p==='/api/scan'){return Promise.resolve(new Response('{}'))} return real(u,o)}})()|click:button[onclick=\"load(true)\"]|wait:1500",
+   "page": "/app/camera/|eval:(()=>{const real=window.fetch; const long='very-long-client-name-'.repeat(6)+'<b>tag</b>';const cams={ok:true,cameras:[{dev:'pc:demo1',id:'demo1',name:'Demo camera 1',kind:'pc',online:true,viewers:4,viewerList:[{kind:'live',seconds:42,detail:'192.0.2.10'},{kind:'faces',seconds:3600,detail:''},{kind:'photobooth',seconds:12,detail:''},{kind:'other',seconds:5,detail:long}]},{dev:'pc:demo2',id:'demo2',name:'Demo camera 2',kind:'pc',online:true,viewers:0,viewerList:[]}]};window.fetch=(u,o)=>{const p=String(u).split('?')[0];if(p==='/api/cameras'){return Promise.resolve(new Response(JSON.stringify(cams),{headers:{'content-type':'application/json'}}))}if(p==='/api/scan'){return Promise.resolve(new Response('{}'))} return real(u,o)}})()|click:button[onclick=\"load(true)\"]|wait:1500",
    "w": 390,
-   "sha": "6c811edaa0190c50",
+   "sha": "7f4c43794a16d0f8",
    "overflow": false,
    "blank": false,
    "errors": []
   },
   {
    "name": "p1-desk",
-   "page": "/app/camera/|eval:(()=>{const real=window.fetch; const long='very-long-client-name-'.repeat(6)+'<b>tag</b>';const cams={ok:true,cameras:[{dev:'pc:demo1',id:'demo1',name:'Demo camera 1',kind:'pc',online:true,viewers:3,viewerList:[{kind:'live',seconds:42,detail:'192.0.2.10'},{kind:'faces',seconds:3600,detail:''},{kind:'other',seconds:5,detail:long}]},{dev:'pc:demo2',id:'demo2',name:'Demo camera 2',kind:'pc',online:true,viewers:0,viewerList:[]}]};window.fetch=(u,o)=>{const p=String(u).split('?')[0];if(p==='/api/cameras'){return Promise.resolve(new Response(JSON.stringify(cams),{headers:{'content-type':'application/json'}}))}if(p==='/api/scan'){return Promise.resolve(new Response('{}'))} return real(u,o)}})()|click:button[onclick=\"load(true)\"]|wait:1500",
+   "page": "/app/camera/|eval:(()=>{const real=window.fetch; const long='very-long-client-name-'.repeat(6)+'<b>tag</b>';const cams={ok:true,cameras:[{dev:'pc:demo1',id:'demo1',name:'Demo camera 1',kind:'pc',online:true,viewers:4,viewerList:[{kind:'live',seconds:42,detail:'192.0.2.10'},{kind:'faces',seconds:3600,detail:''},{kind:'photobooth',seconds:12,detail:''},{kind:'other',seconds:5,detail:long}]},{dev:'pc:demo2',id:'demo2',name:'Demo camera 2',kind:'pc',online:true,viewers:0,viewerList:[]}]};window.fetch=(u,o)=>{const p=String(u).split('?')[0];if(p==='/api/cameras'){return Promise.resolve(new Response(JSON.stringify(cams),{headers:{'content-type':'application/json'}}))}if(p==='/api/scan'){return Promise.resolve(new Response('{}'))} return real(u,o)}})()|click:button[onclick=\"load(true)\"]|wait:1500",
    "w": 1280,
-   "sha": "37908f0de88751db",
+   "sha": "82d909e222adb5c9",
    "overflow": false,
    "blank": false,
    "errors": []
   },
   {
    "name": "p2-phone",
-   "page": "/app/camera/|eval:(()=>{const real=window.fetch; const long='very-long-client-name-'.repeat(6)+'<b>tag</b>';const cams={ok:true,cameras:[{dev:'pc:demo1',id:'demo1',name:'Demo camera 1',kind:'pc',online:true,viewers:3,viewerList:[{kind:'live',seconds:42,detail:'192.0.2.10'},{kind:'faces',seconds:3600,detail:''},{kind:'other',seconds:5,detail:long}]},{dev:'pc:demo2',id:'demo2',name:'Demo camera 2',kind:'pc',online:true,viewers:0,viewerList:[]}]};window.fetch=(u,o)=>{const p=String(u).split('?')[0];if(p==='/api/cameras'){return Promise.resolve(new Response(JSON.stringify(cams),{headers:{'content-type':'application/json'}}))}if(p==='/api/scan'){return Promise.resolve(new Response('{}'))} return real(u,o)}})()|click:button[onclick=\"load(true)\"]|wait:1500|click:.card.cam:nth-child(1) .viewer-toggle",
+   "page": "/app/camera/|eval:(()=>{const real=window.fetch; const long='very-long-client-name-'.repeat(6)+'<b>tag</b>';const cams={ok:true,cameras:[{dev:'pc:demo1',id:'demo1',name:'Demo camera 1',kind:'pc',online:true,viewers:4,viewerList:[{kind:'live',seconds:42,detail:'192.0.2.10'},{kind:'faces',seconds:3600,detail:''},{kind:'photobooth',seconds:12,detail:''},{kind:'other',seconds:5,detail:long}]},{dev:'pc:demo2',id:'demo2',name:'Demo camera 2',kind:'pc',online:true,viewers:0,viewerList:[]}]};window.fetch=(u,o)=>{const p=String(u).split('?')[0];if(p==='/api/cameras'){return Promise.resolve(new Response(JSON.stringify(cams),{headers:{'content-type':'application/json'}}))}if(p==='/api/scan'){return Promise.resolve(new Response('{}'))} return real(u,o)}})()|click:button[onclick=\"load(true)\"]|wait:1500|click:.card.cam:nth-child(1) .viewer-toggle",
    "w": 390,
-   "sha": "cb1edfb23c710c71",
+   "sha": "e92bc83e1801b865",
    "overflow": false,
    "blank": false,
    "errors": []
   },
   {
    "name": "p2-desk",
-   "page": "/app/camera/|eval:(()=>{const real=window.fetch; const long='very-long-client-name-'.repeat(6)+'<b>tag</b>';const cams={ok:true,cameras:[{dev:'pc:demo1',id:'demo1',name:'Demo camera 1',kind:'pc',online:true,viewers:3,viewerList:[{kind:'live',seconds:42,detail:'192.0.2.10'},{kind:'faces',seconds:3600,detail:''},{kind:'other',seconds:5,detail:long}]},{dev:'pc:demo2',id:'demo2',name:'Demo camera 2',kind:'pc',online:true,viewers:0,viewerList:[]}]};window.fetch=(u,o)=>{const p=String(u).split('?')[0];if(p==='/api/cameras'){return Promise.resolve(new Response(JSON.stringify(cams),{headers:{'content-type':'application/json'}}))}if(p==='/api/scan'){return Promise.resolve(new Response('{}'))} return real(u,o)}})()|click:button[onclick=\"load(true)\"]|wait:1500|click:.card.cam:nth-child(1) .viewer-toggle",
+   "page": "/app/camera/|eval:(()=>{const real=window.fetch; const long='very-long-client-name-'.repeat(6)+'<b>tag</b>';const cams={ok:true,cameras:[{dev:'pc:demo1',id:'demo1',name:'Demo camera 1',kind:'pc',online:true,viewers:4,viewerList:[{kind:'live',seconds:42,detail:'192.0.2.10'},{kind:'faces',seconds:3600,detail:''},{kind:'photobooth',seconds:12,detail:''},{kind:'other',seconds:5,detail:long}]},{dev:'pc:demo2',id:'demo2',name:'Demo camera 2',kind:'pc',online:true,viewers:0,viewerList:[]}]};window.fetch=(u,o)=>{const p=String(u).split('?')[0];if(p==='/api/cameras'){return Promise.resolve(new Response(JSON.stringify(cams),{headers:{'content-type':'application/json'}}))}if(p==='/api/scan'){return Promise.resolve(new Response('{}'))} return real(u,o)}})()|click:button[onclick=\"load(true)\"]|wait:1500|click:.card.cam:nth-child(1) .viewer-toggle",
    "w": 1280,
-   "sha": "bbdd90aa1100e0b3",
+   "sha": "89cb3613292ceb41",
    "overflow": false,
    "blank": false,
    "errors": []
   },
   {
    "name": "p3-phone",
-   "page": "/app/camera/|eval:(()=>{const real=window.fetch; const long='very-long-client-name-'.repeat(6)+'<b>tag</b>';const cams={ok:true,cameras:[{dev:'pc:demo1',id:'demo1',name:'Demo camera 1',kind:'pc',online:true,viewers:3,viewerList:[{kind:'live',seconds:42,detail:'192.0.2.10'},{kind:'faces',seconds:3600,detail:''},{kind:'other',seconds:5,detail:long}]},{dev:'pc:demo2',id:'demo2',name:'Demo camera 2',kind:'pc',online:true,viewers:0,viewerList:[]}]};window.fetch=(u,o)=>{const p=String(u).split('?')[0];if(p==='/api/cameras'){return Promise.resolve(new Response(JSON.stringify(cams),{headers:{'content-type':'application/json'}}))}if(p==='/api/scan'){return Promise.resolve(new Response('{}'))} return real(u,o)}})()|click:button[onclick=\"load(true)\"]|wait:1500|click:.card.cam:nth-child(1) .viewer-toggle|eval:(()=>{const b=document.querySelector('.card.cam .viewer-toggle'); b.focus();b.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true}));if(b.getAttribute('aria-expanded')!=='false'){console.error('Escape did not close')}})()|click:.card.cam:nth-child(2) .viewer-toggle",
+   "page": "/app/camera/|eval:(()=>{const real=window.fetch; const long='very-long-client-name-'.repeat(6)+'<b>tag</b>';const cams={ok:true,cameras:[{dev:'pc:demo1',id:'demo1',name:'Demo camera 1',kind:'pc',online:true,viewers:4,viewerList:[{kind:'live',seconds:42,detail:'192.0.2.10'},{kind:'faces',seconds:3600,detail:''},{kind:'photobooth',seconds:12,detail:''},{kind:'other',seconds:5,detail:long}]},{dev:'pc:demo2',id:'demo2',name:'Demo camera 2',kind:'pc',online:true,viewers:0,viewerList:[]}]};window.fetch=(u,o)=>{const p=String(u).split('?')[0];if(p==='/api/cameras'){return Promise.resolve(new Response(JSON.stringify(cams),{headers:{'content-type':'application/json'}}))}if(p==='/api/scan'){return Promise.resolve(new Response('{}'))} return real(u,o)}})()|click:button[onclick=\"load(true)\"]|wait:1500|click:.card.cam:nth-child(1) .viewer-toggle|eval:(()=>{const b=document.querySelector('.card.cam .viewer-toggle'); b.focus();b.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true}));if(b.getAttribute('aria-expanded')!=='false'){console.error('Escape did not close')}})()|click:.card.cam:nth-child(2) .viewer-toggle",
    "w": 390,
-   "sha": "e35865690810e0eb",
+   "sha": "7e42350b2b78459d",
    "overflow": false,
    "blank": false,
    "errors": []
   },
   {
    "name": "p3-desk",
-   "page": "/app/camera/|eval:(()=>{const real=window.fetch; const long='very-long-client-name-'.repeat(6)+'<b>tag</b>';const cams={ok:true,cameras:[{dev:'pc:demo1',id:'demo1',name:'Demo camera 1',kind:'pc',online:true,viewers:3,viewerList:[{kind:'live',seconds:42,detail:'192.0.2.10'},{kind:'faces',seconds:3600,detail:''},{kind:'other',seconds:5,detail:long}]},{dev:'pc:demo2',id:'demo2',name:'Demo camera 2',kind:'pc',online:true,viewers:0,viewerList:[]}]};window.fetch=(u,o)=>{const p=String(u).split('?')[0];if(p==='/api/cameras'){return Promise.resolve(new Response(JSON.stringify(cams),{headers:{'content-type':'application/json'}}))}if(p==='/api/scan'){return Promise.resolve(new Response('{}'))} return real(u,o)}})()|click:button[onclick=\"load(true)\"]|wait:1500|click:.card.cam:nth-child(1) .viewer-toggle|eval:(()=>{const b=document.querySelector('.card.cam .viewer-toggle'); b.focus();b.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true}));if(b.getAttribute('aria-expanded')!=='false'){console.error('Escape did not close')}})()|click:.card.cam:nth-child(2) .viewer-toggle",
+   "page": "/app/camera/|eval:(()=>{const real=window.fetch; const long='very-long-client-name-'.repeat(6)+'<b>tag</b>';const cams={ok:true,cameras:[{dev:'pc:demo1',id:'demo1',name:'Demo camera 1',kind:'pc',online:true,viewers:4,viewerList:[{kind:'live',seconds:42,detail:'192.0.2.10'},{kind:'faces',seconds:3600,detail:''},{kind:'photobooth',seconds:12,detail:''},{kind:'other',seconds:5,detail:long}]},{dev:'pc:demo2',id:'demo2',name:'Demo camera 2',kind:'pc',online:true,viewers:0,viewerList:[]}]};window.fetch=(u,o)=>{const p=String(u).split('?')[0];if(p==='/api/cameras'){return Promise.resolve(new Response(JSON.stringify(cams),{headers:{'content-type':'application/json'}}))}if(p==='/api/scan'){return Promise.resolve(new Response('{}'))} return real(u,o)}})()|click:button[onclick=\"load(true)\"]|wait:1500|click:.card.cam:nth-child(1) .viewer-toggle|eval:(()=>{const b=document.querySelector('.card.cam .viewer-toggle'); b.focus();b.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true}));if(b.getAttribute('aria-expanded')!=='false'){console.error('Escape did not close')}})()|click:.card.cam:nth-child(2) .viewer-toggle",
    "w": 1280,
-   "sha": "40efe656c6c26f7d",
+   "sha": "92f612d9982a0cc4",
    "overflow": false,
    "blank": false,
    "errors": []
@@ -141,7 +141,7 @@
    "name": "p8-phone",
    "page": "/app/camera/watch.html",
    "w": 390,
-   "sha": "044c47d1d6404b1f",
+   "sha": "339ce2f7ea769fc5",
    "overflow": false,
    "blank": false,
    "errors": []
@@ -150,7 +150,7 @@
    "name": "p8-desk",
    "page": "/app/camera/watch.html",
    "w": 1280,
-   "sha": "5eba90a67e20870f",
+   "sha": "b9f35029680d0484",
    "overflow": false,
    "blank": false,
    "errors": []
@@ -176,24 +176,32 @@
   "p5-desk: The Thai help mixes in English button names: \"Add a camera\", \"Look again\", \"Settings\", \"Kind\", \"Link\". The Thai camera page itself says \"เพิ่มกล้อง\" and \"ดูอีกครั้ง\". p6 and p7 also leave \"Add a camera / Kind / Link\" in English.": "Pre-existing lines of the Thai, Japanese and Chinese help. Not changed by this task; reported to the user as a follow-up.",
   "p4-desk: The \"Point 1\" block runs together. A stray \"Live Stream\" sits after the heading, and the numbered lines \"1 …\" and \"2 …\" have no spacing or list layout. The same happens on p5, p6 and p7.": "Pre-existing layout of the help fragment when opened alone.",
   "p1-phone: The \"ใช้งานอยู่ตอนนี้: 3\" button is small and looks like a dropdown with a tiny arrow. It does not show that it opens a list of viewers. The same happens on p1-desk.": "The button states the count and carries a down arrow that turns up when open, the usual disclosure sign, with aria-expanded. It keeps the card's existing small control style.",
-  "p1-desk: The logged-in box at the top has a large empty space under its buttons. The same happens on p2-desk and p3-desk.": "Pre-existing shared top bar of all apps, not part of this task."
+  "p1-desk: The logged-in box at the top has a large empty space under its buttons. The same happens on p2-desk and p3-desk.": "Pre-existing shared top bar of all apps, not part of this task.",
+  "p8-phone.png: A broken image icon with alt text \"live camera view\" sits at the top-left of a huge empty black area, while the \"No camera chosen\" message is pushed to the very bottom.": "Confirmed on origin/main: opening the standalone watch window without a camera already leaves its image empty. The only watch page change tags an active stream as a separate window viewer. The idle blank window is a follow-up.",
+  "p8-desk.png: A broken image icon with alt text \"live camera view\" appears in the top-left corner of a large blank black viewport, far from the \"No camera chosen\" message at the bottom.": "Confirmed on origin/main: opening the standalone watch window without a camera already leaves its image empty. The only watch page change tags an active stream as a separate window viewer. The idle blank window is a follow-up.",
+  "p4-phone.png: Two broken image icons (\"Camera Live Stream Box\" and \"Add a network camera\") appear in the page, which also looks unstyled with raw path text (\"code/apps/camera · served at /app/camera/ · list: GET /api/cameras\") at the very top.": "The screenshot directly opens a reusable Help fragment. Hub Help supplies styles and resolves the data-shot image sources. Existing wording and mixed-language control names predate this PR; the new viewer instructions were verified in their four translations. Existing Help wording is a follow-up.",
+  "p4-desk.png: Two broken image icons (\"Camera Live Stream Box\" and \"Add a network camera\") appear near the top, the page is unstyled with raw path text at the top, and an internal note \"(waiting for the friend's side)\" is shown under \"Use for face recognition\".": "The screenshot directly opens a reusable Help fragment. Hub Help supplies styles and resolves the data-shot image sources. Existing wording and mixed-language control names predate this PR; the new viewer instructions were verified in their four translations. Existing Help wording is a follow-up.",
+  "p5-phone.png: Two broken image icons appear instead of illustrations, the page is unstyled with English path text at the top, and English labels (\"Cameras\", \"Add a camera\", \"Add\", \"Settings\") are mixed into the Thai text.": "The screenshot directly opens a reusable Help fragment. Hub Help supplies styles and resolves the data-shot image sources. Existing wording and mixed-language control names predate this PR; the new viewer instructions were verified in their four translations. Existing Help wording is a follow-up.",
+  "p5-desk.png: Two broken image icons appear near the top, the page is unstyled with English path text at the top, and untranslated English button names (\"Cameras\", \"Add a camera\", \"Look again\") plus an internal note appear in the Thai text.": "The screenshot directly opens a reusable Help fragment. Hub Help supplies styles and resolves the data-shot image sources. Existing wording and mixed-language control names predate this PR; the new viewer instructions were verified in their four translations. Existing Help wording is a follow-up.",
+  "p6-desk.png: Two broken image icons appear near the top, the page is unstyled with English path text at the top, and the heading starts with untranslated English \"Cameras\" (same broken top image and unstyled layout in p6-phone.png).": "The screenshot directly opens a reusable Help fragment. Hub Help supplies styles and resolves the data-shot image sources. Existing wording and mixed-language control names predate this PR; the new viewer instructions were verified in their four translations. Existing Help wording is a follow-up.",
+  "p7-desk.png: Two broken image icons appear near the top, the page is unstyled with English path text at the top, and the heading starts with untranslated English \"Cameras\" (same broken images and unstyled layout in p7-phone.png).": "The screenshot directly opens a reusable Help fragment. Hub Help supplies styles and resolves the data-shot image sources. Existing wording and mixed-language control names predate this PR; the new viewer instructions were verified in their four translations. Existing Help wording is a follow-up."
  },
  "look": {
-  "by": "claude_agy",
-  "author": "claude",
+  "by": "gemini",
+  "author": "codex",
   "verdict": "FIX",
   "notes": [
-   "p2-phone: In the open \"who is using it\" list, the third viewer's name shows raw code text \"<b>tag</b>\". The very long name also fills five lines and pushes \"5 วิ\" up to the right, away from where the name ends.",
-   "p4-desk: The help page has no page design. It looks like plain browser text, and the developer line \"code/apps/camera · served at /app/camera/ · list: GET /api/cameras\" is at the top. The same happens on p4-phone, p5, p6 and p7.",
-   "p4-desk: Two pictures are broken (\"Camera Live Stream Box\" and \"Add a network camera\"). They show only a broken-image icon and their alt text. The same happens on p5, p6 and p7.",
-   "p8-phone: The viewer window shows a broken-image icon with the text \"ภาพสดจากกล้อง\" in the top-left corner, above a plain black screen. The same happens on p8-desk.",
-   "p5-desk: The Thai help mixes in English button names: \"Add a camera\", \"Look again\", \"Settings\", \"Kind\", \"Link\". The Thai camera page itself says \"เพิ่มกล้อง\" and \"ดูอีกครั้ง\". p6 and p7 also leave \"Add a camera / Kind / Link\" in English.",
-   "p4-desk: The \"Point 1\" block runs together. A stray \"Live Stream\" sits after the heading, and the numbered lines \"1 …\" and \"2 …\" have no spacing or list layout. The same happens on p5, p6 and p7.",
-   "p1-phone: The \"ใช้งานอยู่ตอนนี้: 3\" button is small and looks like a dropdown with a tiny arrow. It does not show that it opens a list of viewers. The same happens on p1-desk.",
-   "p1-desk: The logged-in box at the top has a large empty space under its buttons. The same happens on p2-desk and p3-desk."
+   "p8-phone.png: A broken image icon with alt text \"live camera view\" sits at the top-left of a huge empty black area, while the \"No camera chosen\" message is pushed to the very bottom.",
+   "p8-desk.png: A broken image icon with alt text \"live camera view\" appears in the top-left corner of a large blank black viewport, far from the \"No camera chosen\" message at the bottom.",
+   "p4-phone.png: Two broken image icons (\"Camera Live Stream Box\" and \"Add a network camera\") appear in the page, which also looks unstyled with raw path text (\"code/apps/camera · served at /app/camera/ · list: GET /api/cameras\") at the very top.",
+   "p4-desk.png: Two broken image icons (\"Camera Live Stream Box\" and \"Add a network camera\") appear near the top, the page is unstyled with raw path text at the top, and an internal note \"(waiting for the friend's side)\" is shown under \"Use for face recognition\".",
+   "p5-phone.png: Two broken image icons appear instead of illustrations, the page is unstyled with English path text at the top, and English labels (\"Cameras\", \"Add a camera\", \"Add\", \"Settings\") are mixed into the Thai text.",
+   "p5-desk.png: Two broken image icons appear near the top, the page is unstyled with English path text at the top, and untranslated English button names (\"Cameras\", \"Add a camera\", \"Look again\") plus an internal note appear in the Thai text.",
+   "p6-desk.png: Two broken image icons appear near the top, the page is unstyled with English path text at the top, and the heading starts with untranslated English \"Cameras\" (same broken top image and unstyled layout in p6-phone.png).",
+   "p7-desk.png: Two broken image icons appear near the top, the page is unstyled with English path text at the top, and the heading starts with untranslated English \"Cameras\" (same broken images and unstyled layout in p7-phone.png)."
   ],
-  "shots": "eacf29057ee05e8f",
-  "at": "2027-01-01T01:14:10+07:00"
+  "shots": "93b5c69b38f64479",
+  "at": "2027-01-01T05:01:46+07:00"
  },
- "rounds": 4
+ "rounds": 5
 }

@@ -39,7 +39,7 @@
 .people [data-user-text]{display:block;max-height:4.5em;overflow:auto}
 .vcam-status.vcam-on{color:var(--ok);font-weight:600}
 .vcam-status.vcam-missing{color:var(--warn)}
-.viewer-toggle{appearance:none;background:var(--sunk);color:var(--fg);
+.viewer-toggle{appearance:none;background:var(--sunk);color:var(--txt);
     border:1px solid var(--line);border-radius:var(--r-md);
     padding:var(--sp-1) var(--sp-2);font:inherit;font-size:12px;line-height:1.2;
     cursor:pointer;display:inline-flex;align-items:center;gap:var(--sp-1)}
@@ -131,7 +131,7 @@ class CameraApp extends (window.MICE && window.MICE.App ? window.MICE.App : Obje
                        link: 'Network camera', demo: 'Demo camera', web: 'Another device'};
     this.VIEWER_WORDS = {live: 'Cameras page live view', window: 'Separate window',
                          faces: 'Face recognition', virtual: 'Virtual camera',
-                         photobooth: 'Photobooth', snapshot: 'Taking a picture',
+                         photobooth: 'Photobooth camera view', snapshot: 'Taking a picture',
                          browser: 'Web browser', program: 'Other program',
                          other: 'Other viewer'};
   }

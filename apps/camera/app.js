@@ -21,7 +21,7 @@ class CameraApp extends (window.MICE && window.MICE.App ? window.MICE.App : Obje
                        link: 'Network camera', demo: 'Demo camera', web: 'Another device'};
     this.VIEWER_WORDS = {live: 'Cameras page live view', window: 'Separate window',
                          faces: 'Face recognition', virtual: 'Virtual camera',
-                         photobooth: 'Photobooth', snapshot: 'Taking a picture',
+                         photobooth: 'Photobooth camera view', snapshot: 'Taking a picture',
                          browser: 'Web browser', program: 'Other program',
                          other: 'Other viewer'};
   }
