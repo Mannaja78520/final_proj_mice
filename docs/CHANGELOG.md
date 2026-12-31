@@ -12,6 +12,8 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Method:* see whether a program is asking the driver for frames; if not, keep only 2 frames a second.
   - *Numbers:* 1080p source, unread: 94-99% of a core before, 10-21% after; see docs/experiments/experiment-records.md.
   - *By:* 2026-12-31 23:04 claude - Virtual camera uses far less CPU when no program is showing it
+- Archive the finished duplicate-face and quota tasks — `docs`
+  - *By:* 2026-12-31 23:18 claude - Archive the finished duplicate-face and quota tasks
 
 **Fixed**
 
