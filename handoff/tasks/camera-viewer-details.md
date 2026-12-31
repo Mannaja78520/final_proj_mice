@@ -1,9 +1,9 @@
 # Show who is using each camera on click
 
 <!-- header lines are written by the program (new / claim / renew / sync); add no other line or field here -->
-Owner:
+Owner: codex
 Priority: urgent
-Queue-reason: repair_pr
+Queue-reason: review_fix
 Late: missed 2026-12-29 14:50: Backend viewer tracking already committed at e82078ace8e1; finishing UI, QC, web_look and PR (was left: Implement viewer tracking, clickable Camera UI, 4-lang strings, QC and PR) / missed 2026-12-31 19:20: code and viewer check are done; only verification remains (was left: Frontend viewer details UI, watch.html who=window, 4-lang + Help, QC check, changelog, web_look, PR) / missed 2027-01-01 00:55: plan review round 2 found real points that needed fixes (was left: changed QC, web_look, independent review, PR) / missed 2027-01-01 03:15: code and changed QC done; review not started yet (was left: QC, commit, independent review of the diff, PR)
 Queue: auto
 Tier: architect
@@ -11,11 +11,11 @@ ETA: unknown
 Left: Verify GitHub quick-qc and full-qc on main-merge head, then AI Watch independent draft review, ready, and auto-merge
 ETA-why: Main conflict with 42fe4fab resolved and local changed QC passed 2044/0; GitHub CI and AI Watch review timing are external
 Kind: project
-Conversation: auto-20270101062434
-Lease-until:
+Conversation: auto-20270101065015
+Lease-until: 2027-01-01 07:35 +0700
 Status: doing
 Waiting-for:
-Updated: 2027-01-01 06:44 +0700
+Updated: 2027-01-01 06:50 +0700
 Branch: gemini/camera-viewer-details
 Last commit: e0cfef2b
 Plan: -
@@ -132,12 +132,8 @@ Cross-app reason: the face watcher in Faces must name itself so the Cameras list
 Part of `camera-viewer-details`.
 
 ## Review findings
-By gemini, 2027-01-01 05:26 +0700. Fix each one, or write here why it is wrong.
+By codex, 2027-01-01 06:50 +0700. Fix each one, or write here why it is wrong.
 
-[qc/checks/check_camera_viewers.py:150](file:///E:/final_proj/MICE/_wt/mice-camera-viewers/qc/checks/check_camera_viewers.py#L150-L166): Frontend viewer behavior is only checked with static substring matches, leaving click-refresh, superseded out-of-order `/api/cameras` responses (required by Plan review round 2 and claimed as "refresh" in File status), pending/error address hiding, HTML escaping, and Escape-to-close completely unverified by QC; add a Node fake-DOM test of `CameraApp` (following `qc/checks/check_camera_need_login.py`) that exercises opening/refreshing `.viewer-toggle`, resolving an older fetch after a newer one without overwriting the newer roster, keeping `v.detail` pending/hidden on fetch failure, escaping HTML in `v.detail`, and closing on Escape.
+.local/review/camera-viewer-details.md:1 — The local file reader failed to start, leaving the brief and diff unreviewed. Attach the brief, task file, and changed-file excerpts to unblock review.
 
 VERDICT: CHANGES
-
-2027-01-01 (Codex): Fixed with a Node harness driving the real CameraApp click and key handlers on a fake card with deferred `/api/cameras` responses. `tools/sabotage.py` caught 7/7 regressions (wrong refresh URL, out-of-order overwrite, exposure while waiting or on HTTP 401, raw HTML, missing Escape behavior, and a visible pending style), then restored both app files and passed (`wait_for_nu4ak7oa.log`). The first invocation passed empty JSON through `wait_for.py` and ran no tests or mutations (`wait_for_2ji43yhf.log`); recovered with a temporary JSON file. Previous full-qc at `e4d3383c`, Linux 4, failed on the handoff's 153 lines (3171/1). Consolidated historical evidence to meet the 150-line gate.
-- QC logged the six deliberate app.js regressions as failed implementation tries from 05:32:39 to 05:33:48. The sabotage log preserves them as expected failures. Changed QC returned 2043/1 in 81.6s and 84.0s (`wait_for_aa2s7yms.log`, `wait_for_6jzj6uox.log`) because consolidation removed both cross-app markers; restoring only the reason was insufficient. Running `allowed()` against the handoff with and without its original `Part of` line reproduced the pass/failure. Claude confirmed both markers resolve in local and CI checkouts (`wait_for_lrl4rf6_.log`).
-- Final verification with C: temp and Node 24: viewer, handoff, cross-app and escalation checks 329/0 in 50.0s (`wait_for_5mygwmiy.log`); changed QC 2044/0 in 80.6s (`wait_for_0dtph5no.log`). No hardware or new packaged build was needed for the test-only change.
