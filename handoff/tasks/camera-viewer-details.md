@@ -1,23 +1,23 @@
 # Show who is using each camera on click
 
 <!-- header lines are written by the program (new / claim / renew / sync); add no other line or field here -->
-Owner: gemini
+Owner:
 Priority: urgent
 Queue-reason: repair_pr
 Late: missed 2026-12-29 14:50: Backend viewer tracking already committed at e82078ace8e1; finishing UI, QC, web_look and PR (was left: Implement viewer tracking, clickable Camera UI, 4-lang strings, QC and PR) / missed 2026-12-31 19:20: code and viewer check are done; only verification remains (was left: Frontend viewer details UI, watch.html who=window, 4-lang + Help, QC check, changelog, web_look, PR) / missed 2027-01-01 00:55: plan review round 2 found real points that needed fixes (was left: changed QC, web_look, independent review, PR) / missed 2027-01-01 03:15: code and changed QC done; review not started yet (was left: QC, commit, independent review of the diff, PR)
 Queue: auto
 Tier: architect
 ETA: unknown
-Left: Verify GitHub quick and full QC, then independent draft review and merge
-ETA-why: Local QC passed; AI Watch controls the timing of independent review and the ready transition
+Left: Verify GitHub quick-qc and full-qc on main-merge head, then AI Watch independent draft review, ready, and auto-merge
+ETA-why: Main conflict with 42fe4fab resolved and local changed QC passed 2044/0; GitHub CI and AI Watch review timing are external
 Kind: project
 Conversation: auto-20270101062434
-Lease-until: 2027-01-01 07:09 +0700
+Lease-until:
 Status: doing
 Waiting-for:
-Updated: 2027-01-01 06:24 +0700
+Updated: 2027-01-01 06:44 +0700
 Branch: gemini/camera-viewer-details
-Last commit: e4d3383c
+Last commit: e0cfef2b
 Plan: -
 
 ## Goal
@@ -30,7 +30,7 @@ In the MICE Cameras page (`apps/camera/`), make the `In use right now: <N>` indi
 - 2027-01-01 (managed task brief): Keep PR 783 drafted with `auto-merge`. AI Watch owns independent approval and the ready transition. Plan review below supersedes the original Camera-only scope for the watcher tag and Hub privacy filter.
 
 ## Doing now
-2027-01-01 (Codex, architect parent): viewer regression coverage and handoff repair are locally verified. The next gate is quick and full QC on the pushed review-fix commit. App source is identical to the previously verified browser and package builds.
+2027-01-01 (Gemini, architect): Merged `origin/main` (`42fe4fab`) taking `main`'s `docs/PLAN.html` and `docs/plan_state.js`, rebuilt `docs/CHANGELOG.md`, re-drafted PR 783 (`auto-merge` kept), verified local focused + changed QC green, and pushing for GitHub CI and AI Watch draft review.
 
 ## Previous checkpoints
 - 01:39 user pause at `2078c9b8` stopped QC while it waited for the lock, and review before results. 04:35 Claude resumed 0 behind origin/main and committed `docs/systems/qc.md` (643 → 644 paths).
@@ -39,7 +39,7 @@ In the MICE Cameras page (`apps/camera/`), make the `In use right now: <N>` indi
 
 ## File status
 <!-- written by tools/handoff.py sync; you write only the Change and Verification cells -->
-Baseline: 89dacfd7
+Baseline: 42fe4fab
 
 | File | Change | State | Verification | Commit |
 | --- | --- | --- | --- | --- |
@@ -60,19 +60,16 @@ Baseline: 89dacfd7
 | `apps/camera/virtual_cam.py` | Track virtual camera as a viewer | modified | check_cam_viewers and check_camera_viewers | f20d9395 |
 | `apps/camera/watch.html` | Tag separate-window streams | modified | Browser capture and check_cam_viewers and check_camera_viewers | 9e15e6aa |
 | `apps/faces/look.py` | Tag face watcher requests | modified | check_friend_api | c9817ac2 |
-| `docs/CHANGELOG.md` | Generate the user-facing changelog | modified | check_changelog | uncommitted |
-| `docs/PLAN.html` | Committed feature plan decision; preserve unrelated local edits | modified | 0d10528d plan history | uncommitted |
+| `docs/CHANGELOG.md` | Generate the user-facing changelog | modified | check_changelog | 9e15e6aa |
 | `docs/changelog/entries/2026-12-31-camera-viewer-details.md` | Feature and browser evidence | added | Changelog build and browser | 70d5c8ca |
 | `docs/changelog/looks/camera-viewer-details.json` | Refreshed visual evidence | added | 16 pictures and Gemini review | 043562fe |
-| `docs/plan_state.js` | Committed generated plan state; preserve unrelated local edits | modified | 0d10528d plan history | uncommitted |
 | `docs/systems/app-camera.md` | Camera check coverage | modified | check_systems | 9e15e6aa |
 | `docs/systems/hub-media.md` | Hub camera check coverage | modified | check_systems | 9e15e6aa |
 | `docs/systems/qc.md` | Generated check count | modified | check_systems | 87dafd8c |
-| `handoff/tasks/camera-viewer-details.md` | Preserve prior evidence and record the review fix and CI recovery | modified | Line cap, cross-app exception and escalation gates passed | this checkpoint |
 | `main_python/hub_api_cameras.py` | Gate client details by session permission | modified | check_cam_viewers and check_camera_viewers, packaged | f20d9395 |
 | `promt.md` | - | modified | not run | uncommitted |
 | `qc/checks/check_cam_viewers.py` | Verify stream connect and disconnect | modified | check_cam_viewers | c9817ac2 |
-| `qc/checks/check_camera_viewers.py` | Verify viewer types, sessions, and the CameraApp panel behavior | modified | Node 24 passed; 7/7 deliberate regressions caught, original source restored, changed QC green | this checkpoint |
+| `qc/checks/check_camera_viewers.py` | Verify viewer types, sessions, and the CameraApp panel behavior | added | Node 24 passed; 7/7 deliberate regressions caught, original source restored, changed QC green | 36f58bac |
 | `qc/checks/check_friend_api.py` | Verify face watcher stream tags | modified | check_friend_api | c9817ac2 |
 
 ## Facts found
@@ -89,10 +86,11 @@ Baseline: 89dacfd7
 - Local QC at `47435186` with C: temp: `--changed --quiet` 2042/0 in 81.0s (`wait_for_o_wt0327.log`); focused CSS, language, ways-in, escalation and visual gates 206/0 in 51.7s (`wait_for_v7bfha03.log`, incidental shutdown message with exit 0); initial viewer, relay and privacy checks 793/0 in 79.1s (`wait_for_lk5zl21s.log`).
 - 04:50 Codex renewal recorded the actual cross-provider takeover, preserving all failed tries. Gemini hard advisor confirmed the E:/C: diagnosis and the missing escalation record at GitHub head `0408f78e` (quick-qc 614/1, `check_escalate`). This narrow consult is separate from independent PR review.
 - The missed-ETA advisor could not open the brief. This worker read it and reconciled its stale implementation item with the branch diff, full handoff and live CI. The remaining work is verification and merge.
+- GitHub `quick-qc` (`53050605269`) and `full-qc` (`53050605292`, all 11 jobs) passed on `36f58bac`, and AI Watch marked PR 783 ready at 05:56 before PR 784 (`42fe4fab`) merged to `main` at 06:24 and conflicted on `docs/PLAN.html` / `docs/plan_state.js`. Merged `42fe4fab` taking `main`'s plan state, rebuilt `docs/CHANGELOG.md`, and re-drafted PR 783 (`auto-merge` retained). Focused gates passed 624/0 in 82.7s (`wait_for_tmyj_wlq.log`); first `--changed` run failed 2002/1 in 81.8s (`wait_for_x2yjec7e.log`) because `TMPDIR` pointed to `E:` (<5 GB free for `check_faces_sight_log`); with `TMPDIR` on `C:` (37.29 GB free), `check_faces_sight_log` passed 48/0 in 8.6s and `--changed --quiet` passed 2044/0 in 83.9s (`wait_for_horaufrh.log`).
 
 ## Next
-1. Verify GitHub quick and full QC for the review-fix head and repair any new failure. The prior build and browser evidence covers the unchanged app source.
-2. Keep PR 783 draft with `auto-merge`. On worker exit AI Watch enters its merge tracking phase, runs independent review, marks ready upon approval, and verifies squash merge. Finish time depends on that review.
+1. Verify GitHub `quick-qc` and `full-qc` on the pushed `origin/main` merge commit and repair any new failure. App and test source are unchanged from green `36f58bac`.
+2. Keep PR 783 draft with `auto-merge`. On worker exit AI Watch enters its merge tracking phase, runs independent review, marks ready upon approval, and verifies squash merge.
 
 ## Blocked
 - Draft approval and merge are pending. Real cameras and face recognition hardware remain untested.

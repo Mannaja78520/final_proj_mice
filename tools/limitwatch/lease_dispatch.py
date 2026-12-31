@@ -884,8 +884,13 @@ class LeaseDispatcher:
         needs = self._pass(now)[1]
         key = (agent, tier)
         if key not in needs:                   # the files are read once per AI and tier in one pass
-            tokens = TB.round_tokens(TB.read_rows(Path(self.repo_root) / ".local" / "ai_watch" / "token_usage.jsonl"),
-                                     agent, tier)
+            rows = TB.read_rows(Path(self.repo_root) / ".local" / "ai_watch" / "token_usage.jsonl")
+            worker = None
+            if tier in ("hard", "architect") and self.registry.model_tiers.get(agent, {}).get("planner"):
+                hard = self.registry.resolve_tier(agent, "hard")
+                if hard == self.registry.resolve_tier(agent, "architect"):
+                    worker = hard[0]
+            tokens = TB.round_tokens(rows, agent, tier, worker=worker)
             per = QuotaCalibrator(self.repo_root, now=lambda: now).tokens_per_percent(agent) if tokens else {}
             need = needs[key] = {window: tokens / one for window, one in per.items()}
             oversized = {window for window, percent in need.items() if percent + self.registry.min_left_percent > 100}
