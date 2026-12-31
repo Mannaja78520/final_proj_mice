@@ -2214,7 +2214,8 @@ class Handler(hub_api_scheduler.SchedulerRoutes, hub_api_resources.ResourceRoute
             show = show_mode.ShowMode(EXT)
             if path not in ("/fallback", "/unavailable") and show.on() and not self.logged_in() and not show.allows(
                     path, lambda: [a for a in hub_apps() if a.get("show", True)]):
-                return self.send_redirect(show.HOME)
+                # --alone has no sign-in page: /admin there goes back to the app
+                return self.send_redirect(show.HOME if ALONE[0] else show.refused_to(path, url.query))
 
         # A friend's game behind its own server (play_proxy.py): before the hub's
         # own routes, so its /api/state/* is not taken for one of ours.
@@ -2631,6 +2632,8 @@ class Handler(hub_api_scheduler.SchedulerRoutes, hub_api_resources.ResourceRoute
             return self.send_json({
                 "ok": True,
                 "authed": self.logged_in(),
+                # the page draws the Guest switch and finishes a ?next= sign-in from this
+                "showMode": bool(EXT.state().get("showMode")),
                 "users": a.users() if self.logged_in() else [],
                 # who is logged in, their role, and whether they still use the
                 # shipped password - the pages show a "please change" banner

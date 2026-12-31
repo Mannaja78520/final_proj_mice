@@ -303,6 +303,9 @@ def run(t):
         except urllib.error.HTTPError as e:
             return e.code, ""
 
+    t.eq(sm.refused_to("/"), "/guest/", "a visitor's front page is the play page")
+    t.eq(sm.refused_to("/app/faces/", "lang=en"), "/admin?next=/app/faces/%3Flang%3Den",
+         "an app asked for by name goes to the sign-in, not silently to the play page")
     F.post(base + "/api/extensions/guest", json.dumps({"ids": ["apoe"]}).encode())
     code_anon, _ = visitor("/api/extensions/show", b'{"on": true}')
     code_on, _ = F.post(base + "/api/extensions/show", json.dumps({"on": True}).encode())
@@ -311,6 +314,9 @@ def run(t):
         _, admin = visitor("/admin")
         _, signed = F.get(base + "/")
         code_chg, _ = visitor("/api/extensions/guest", b'{"ids": null}')
+        with urllib.request.urlopen(base + "/studio/", timeout=30) as r:
+            landed = r.geturl()
+        told = json.loads(visitor("/api/whoami")[1])
     finally:
         F.post(base + "/api/extensions/show", json.dumps({"on": False}).encode())
         F.post(base + "/api/extensions/guest", json.dumps({"ids": None}).encode())
@@ -320,6 +326,8 @@ def run(t):
     t.ok(play in front and play not in admin and play not in signed,
          "in show mode a visitor's front page is the play page; /admin and an admin get the hub")
     t.eq(code_chg, 401, "in show mode a visitor cannot change the list, even on the hub PC")
+    t.ok(landed == base + "/admin?next=/studio/" and told["showMode"] is True,
+         "a refused app card lands on the sign-in that remembers it", "%s %s" % (landed, told.get("showMode")))
 
     t.ok(str(main.EXT.store) != str(Path(main.HERE) / "extensions.json"),
          "QC never touches this PC's real list", str(main.EXT.store))

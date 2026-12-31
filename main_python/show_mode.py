@@ -3,7 +3,7 @@
 The admin signs in at /admin. This hides SCREENS; what may be changed is still
 decided by hub_auth. Friend apps on their own ports are outside the hub.
 """
-from urllib.parse import unquote
+from urllib.parse import quote, unquote
 
 
 class ShowMode:
@@ -17,6 +17,16 @@ class ShowMode:
 
     def on(self):
         return bool(self.ext.state().get("showMode"))
+
+    def refused_to(self, path, query=""):
+        """Where a refused visitor goes. The front page is the play page. Any
+        other screen was asked for by name (a Hub card, a typed address), so it
+        goes to the sign-in, which opens it afterwards: a silent jump to the
+        play page looked like a broken button (2026-12-31)."""
+        if path in ("/", "/hub"):
+            return self.HOME
+        want = path + ("?" + query if query else "")
+        return self.ADMIN + "?next=" + quote(want, safe="/")
 
     def allows(self, path, apps):
         """May a visitor GET this address? apps = the visible app cards, or a
