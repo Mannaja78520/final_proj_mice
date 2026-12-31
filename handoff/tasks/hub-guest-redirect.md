@@ -29,7 +29,7 @@ Fix + tests + browser check, checked by the isolated-hub browser run and check_e
 - main_python/web/home/parts/top.html, main_python/web/home/parts/login.js, main_python/web/home/style.css: Guest switch box and return after sign-in.
 - main_python/web/home/parts/apps_manage.html, main_python/web/home/parts/apps_manage.js: old hidden tick box removed.
 - main_python/web/help/parts/hub.html, main_python/web/help.html, main_python/web/hub.html (both built by build_web.py): Help step.
-- shared/web/lang/en.json, th/ja/zh help files and shared/web/lang/ja.json, zh.json: wording.
+- shared/web/lang/en.json, shared/web/lang/ja.json, shared/web/lang/zh.json, shared/web/lang/help/en.json, shared/web/lang/help/th.json, shared/web/lang/help/ja.json, shared/web/lang/help/zh.json: wording.
 - qc/checks/check_extensions.py: new assertions.
 
 ## File status
