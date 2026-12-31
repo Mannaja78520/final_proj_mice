@@ -8,10 +8,10 @@ Late: missed 2026-12-29 20:00-23:30: needs one administrator start by the user, 
 ETA: unknown
 Kind: project
 Conversation: cmsg_01R7BbYxaTb3Yv9YS3gQaaA3LpmQykk7zmLRPF59Bz6PLx
-Lease-until: 2026-12-31 20:13 +0700
+Lease-until: 2026-12-31 20:30 +0700
 Status: doing
 Waiting-for:
-Updated: 2026-12-31 19:29 +0700
+Updated: 2026-12-31 19:45 +0700
 Branch: claude/cam-grey-frames-1226
 Last commit: -
 Plan: -
@@ -106,7 +106,8 @@ Baseline: ecbd0bda
 - Requirement (user 18:50 and 18:52): settle whether it is the driver; Ubuntu never shows the bars.
 - Found: failed USB packets make the bars. 0 bad of 4262 pictures without a failed packet, 28.6% bad when 8 in a row fail. They repeat every 2.0142 ms. Numbers: docs/experiments/experiment-records.md, 2026-12-31 section.
 - Challenged by an AI of another vendor: host side leads, the exact part is not proven.
-- Running: `E:/final_proj/MICE/_out/cam-root/run_ab.py` shows a window on the laptop and waits for the user's click. It switches busy CPU itself, then asks for charger and keyboard/mouse out and in, twice each. Output `ab_log.txt` and a new trace in `usb/`.
+- Done 19:40, packets not recorded because of a script mistake: `E:/final_proj/MICE/_out/cam-root/run_ab.py` shows a window on the laptop and waits for the user's click. It switches busy CPU itself, then asks for charger and keyboard/mouse out and in, twice each. Output `ab_log.txt` and a new trace in `usb/`.
+- New suspect: the camera is "Shared" in usbipd, whose filter driver VBoxUSBMon was replaced on 2026-12-12. Running: `run_sw.py` + `sw.ps1` (one click by the user) switch USB power saving and that filter off and on; steps in `sw_log.txt`.
 - Next: failure share per step (`etl.py`, `per.py`, `match.py <etl>`). A suspect counts only if the failures go and come back with it.
 - After that, each needs the user's yes: USB power saving off, VirtualBox and usbipd USB filters off, last KB5135566 removed. Then a long run after the fix.
 
