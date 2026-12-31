@@ -1313,6 +1313,21 @@ class Handler(BaseHTTPRequestHandler):
             self.end_headers()
             self.wfile.write(raw)
             return
+        if path == "/enroll/link":
+            from apps.faces.enroll_cloud import public_enroll_url
+            local_url = "http://127.0.0.1:%d/enroll" % self.server.server_port
+            google_url = public_enroll_url()
+            return self._json({"ok": True, "google": bool(google_url),
+                               "url": google_url or local_url, "localUrl": local_url})
+        if path == "/enroll/config":
+            return self._json({"ok": True, "form": self.state.enroller().config.form_config()})
+        if path == "/enroll/random":
+            from urllib.parse import parse_qs
+            q = parse_qs(urlparse(self.path).query)
+            style = (q.get("style") or [""])[0]
+            lang = (q.get("lang") or ["th"])[0]
+            got, code = self.state.enroller().random_alias(style=style, lang=lang)
+            return self._json(got, code)
         if path == "/enroll/check":
             from urllib.parse import parse_qs
             q = parse_qs(urlparse(self.path).query)
@@ -1321,7 +1336,8 @@ class Handler(BaseHTTPRequestHandler):
             return self._json(got, code)
         return self._json({"ok": False, "error": "no such address: %s" % path,
                            "try": ["/health", "/state", "/presence", "/present", "/zones", "/players",
-                                   "/rules", "/enroll", "/enroll/check"]}, 404)
+                                   "/rules", "/enroll", "/enroll/link", "/enroll/config", "/enroll/random",
+                                   "/enroll/check"]}, 404)
 
     def do_OPTIONS(self):                                    # noqa: N802
         """The browser asks first before a listed game may POST /plays. Every
@@ -1357,12 +1373,27 @@ class Handler(BaseHTTPRequestHandler):
                 "http://localhost:%d" % self.server.server_port,
             )
         )
+        def _reject_early(body):
+            # Drain a small unread POST body before closing so Winsock sends FIN, not RST (WinError 10053).
+            try:
+                n = int(self.headers.get("Content-Length") or 0)
+                if 0 < n <= 65536:
+                    old_to = self.connection.gettimeout()
+                    self.connection.settimeout(0.2)
+                    try:
+                        self.rfile.read(n)
+                    finally:
+                        self.connection.settimeout(old_to)
+            except (OSError, ValueError):
+                pass
+            return self._json(body, 403)
+
         if self._rebound(path):
-            return self._json({"ok": False, "error": "not allowed"}, 403)
+            return _reject_early({"ok": False, "error": "not allowed"})
         game = self._present_cors_origin() if path == "/plays" else ""
         if (origin and not same_loopback and not game) or ctype != "application/json":
-            return self._json({"ok": False, "error": "only a program on this PC, "
-                               "sending JSON, may ask this"}, 403)
+            return _reject_early({"ok": False, "error": "only a program on this PC, "
+                                 "sending JSON, may ask this"})
         try:
             n = int(self.headers.get("Content-Length") or 0)
             if n > 6 * 1024 * 1024:
@@ -1565,6 +1596,9 @@ def main(argv=None):
     # and a few timed out - a venue of phones and TVs all opening the page.
     ThreadingHTTPServer.request_queue_size = 256
     httpd = ThreadingHTTPServer((host, port), Handler)
+    from apps.faces.enroll_cloud import CloudEnrollment
+    cloud_enrollment = CloudEnrollment(state.enroller)
+    threading.Thread(target=cloud_enrollment.run, name="face-enroll-cloud", daemon=True).start()
     try:
         peers.announce("faces", port, caps=["faces"], name="Faces",
                        alone=not bool(camera_share.hub_peer(skip_port=port)))
@@ -1580,6 +1614,7 @@ def main(argv=None):
     except KeyboardInterrupt:
         print("\n[faces] stopped")
     finally:
+        cloud_enrollment.stop.set()
         for lk in list(state.lookers):
             lk.retire()
             getattr(lk.frames, "rest", lambda: None)()

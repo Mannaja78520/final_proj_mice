@@ -1,0 +1,720 @@
+/**
+ * Anonymous FaceReg signup and private delivery queue. Deploy separately
+ * from enroll_backup_script.gs; see apps/faces/README.md for configuration.
+ */
+
+var SIGNUP_TAB = 'FaceEnrollQueue';
+var SIGNUP_CONFIG_TAB = 'FaceEnrollConfig';
+var SIGNUP_TAKEN_TAB = 'FaceEnrollTaken';
+var SIGNUP_HEADER = ['Receipt', 'Received', 'Request', 'Drive file', 'State', 'Claim', 'Until', 'Result'];
+var SIGNUP_MAX_BYTES = 1024 * 1024;
+var SIGNUP_LIMITS = { pending: 200, daily: 500, leaseMs: 120000, stagingMs: 600000, photoSide: 960 };
+var SIGNUP_FILE_FIELDS = 'ownedByMe,driveId,shared,trashed,parents,mimeType,sha256Checksum';
+var SIGNUP_RECEIPT = /^r[a-f0-9]{32}$/;
+var SIGNUP_CLAIM = /^l[a-f0-9]{32}$/;
+var SIGNUP_ALIAS = /^[\p{L}\p{N}_\-\u0E00-\u0E7F\u3040-\u30FF\u4E00-\u9FFF ]{1,40}$/u;
+var SIGNUP_REAL_NAME = /^[\p{L}\p{N}\.\-\u0E00-\u0E7F\u3040-\u30FF\u4E00-\u9FFF ]{1,80}$/u;
+var SIGNUP_SAFE_URL = /^https?:\/\/\S+$/i;
+
+var SIGNUP_FORM_DEFAULTS = {
+  realNameShow: true,
+  realNameRequired: false,
+  aliasShow: true,
+  aliasRequired: true,
+  randomStyle: 'en',
+  eventConsentShow: true,
+  eventConsentRequired: true,
+  eventConsentLabel: '',
+  publishConsentShow: true,
+  publishConsentRequired: true,
+  publishConsentLabel: '',
+  footerNote: '',
+  rulesUrl: '',
+  rulesLinkText: ''
+};
+
+var COOL_ALIAS_WORDS = {
+  en: [
+    ['Neon', 'Cyber', 'Star', 'Luna', 'Nova', 'Pixel', 'Solar', 'Astro',
+     'Hyper', 'Turbo', 'Cosmo', 'Frost', 'Blaze', 'Echo', 'Orbit', 'Prism',
+     'Spark', 'Swift', 'Aero', 'Zen', 'Vibe', 'Pulse', 'Volt', 'Cloud'],
+    ['Fox', 'Cat', 'Wolf', 'Panda', 'Tiger', 'Owl', 'Hawk', 'Lynx',
+     'Bear', 'Otter', 'Koala', 'Falcon', 'Dragon', 'Phoenix', 'Raven', 'Shiba',
+     'Mochi', 'Comet', 'Kitsune', 'Puma', 'Corgi', 'Orca', 'Viper', 'Fenix']
+  ],
+  th: [
+    ['แมว', 'หมาป่า', 'จิ้งจอก', 'แพนด้า', 'เสือ', 'นกฮูก', 'มังกร', 'นาก',
+     'คอร์กี้', 'ชิบะ', 'เหยี่ยว', 'หมี', 'ฟีนิกซ์', 'โลมา', 'กระต่าย', 'สิงโต'],
+    ['อวกาศ', 'สายฟ้า', 'นีออน', 'ดารา', 'เมฆา', 'จันทรา', 'พายุ', 'แสงดาว',
+     'ไซเบอร์', 'พิกเซล', 'ตะวัน', 'ลมหนาว', 'ประกาย', 'สุริยา', 'เรืองแสง', 'ทะยาน']
+  ],
+  zh: [
+    ['霓虹', '星际', '赛博', '月光', '极光', '像素', '微风', '闪电'],
+    ['狐', '猫', '狼', '熊猫', '虎', '鹰', '龙', '柴犬']
+  ],
+  ja: [
+    ['ネオン', 'ホシ', 'サイバー', 'ルナ', 'ノヴァ', 'ピクセル', 'ソラ', 'カゼ'],
+    ['キツネ', 'ネコ', 'オオカミ', 'パンダ', 'トラ', 'フクロウ', 'ドラゴン', 'シバ']
+  ]
+};
+
+function doGet() {
+  return HtmlService.createHtmlOutputFromFile('enroll')
+    .setTitle('Face Check-in — MICE')
+    .addMetaTag('viewport', 'width=device-width, initial-scale=1');
+}
+
+function cleanAlias_(value) {
+  if (typeof value !== 'string') return null;
+  var text = value.normalize ? value.normalize('NFC').trim() : value.trim();
+  return text;
+}
+
+function cleanText_(value, maxLen) {
+  if (value === null || value === undefined) return '';
+  var text = String(value);
+  text = text.normalize ? text.normalize('NFC').trim() : text.trim();
+  return maxLen ? text.slice(0, maxLen) : text;
+}
+
+function parseBool_(value, fallback) {
+  if (typeof value === 'boolean') return value;
+  var s = String(value === null || value === undefined ? '' : value).trim().toLowerCase();
+  if (s === 'true' || s === '1' || s === 'yes' || s === 'on') return true;
+  if (s === 'false' || s === '0' || s === 'no' || s === 'off') return false;
+  return fallback;
+}
+
+function safeUrl_(value) {
+  var s = cleanText_(value, 500);
+  return SIGNUP_SAFE_URL.test(s) ? s : '';
+}
+
+function readEnrollConfig_(store) {
+  var cfg = {};
+  var keys = Object.keys(SIGNUP_FORM_DEFAULTS);
+  for (var i = 0; i < keys.length; i++) cfg[keys[i]] = SIGNUP_FORM_DEFAULTS[keys[i]];
+  var tab = store && store.book ? store.book.getSheetByName(SIGNUP_CONFIG_TAB) : null;
+  if (!tab || tab.getLastRow() < 1) return cfg;
+  var rows = tab.getDataRange().getValues();
+  var boolKeys = {
+    realNameShow: 1, realNameRequired: 1, aliasShow: 1, aliasRequired: 1,
+    eventConsentShow: 1, eventConsentRequired: 1, publishConsentShow: 1, publishConsentRequired: 1
+  };
+  var strKeys = { eventConsentLabel: 1, publishConsentLabel: 1, footerNote: 1, rulesLinkText: 1 };
+  for (var r = 0; r < rows.length; r++) {
+    var k = cleanText_(rows[r][0], 64);
+    var v = rows[r][1];
+    if (!k) continue;
+    if (boolKeys[k]) cfg[k] = parseBool_(v, cfg[k]);
+    else if (k === 'randomStyle') {
+      var st = cleanText_(v, 16).toLowerCase();
+      if (st === 'en' || st === 'lang') cfg.randomStyle = st;
+    } else if (k === 'rulesUrl') cfg.rulesUrl = safeUrl_(v);
+    else if (strKeys[k]) cfg[k] = cleanText_(v, 400);
+  }
+  return cfg;
+}
+
+function enrollConfig() {
+  try {
+    var store = signupStore_();
+    return { ok: true, form: readEnrollConfig_(store) };
+  } catch (_) {
+    return { ok: true, form: readEnrollConfig_(null) };
+  }
+}
+
+function takenAliases_(store, queueRows, skipReceipt) {
+  var taken = Object.create(null);
+  var rows = queueRows || (store.sheet && store.sheet.getLastRow() >= 2
+    ? store.sheet.getDataRange().getValues().slice(1) : []);
+  for (var i = 0; i < rows.length; i++) {
+    var row = rows[i];
+    if (skipReceipt && row[0] === skipReceipt) continue;
+    if (row[4] !== 'staging' && row[4] !== 'queued' && row[4] !== 'synced') continue;
+    try {
+      var req = JSON.parse(row[2] || '{}');
+      var a = cleanText_(req.alias, 40).toLowerCase();
+      if (a) taken[a] = true;
+    } catch (_) {}
+    if (row[4] === 'synced' && row[7]) {
+      try {
+        var res = cleanText_(JSON.parse(row[7]), 40).toLowerCase();
+        if (res) taken[res] = true;
+      } catch (_) {}
+    }
+  }
+  var takenTab = store && store.book ? store.book.getSheetByName(SIGNUP_TAKEN_TAB) : null;
+  if (takenTab && takenTab.getLastRow() >= 1) {
+    var vals = takenTab.getRange(1, 1, takenTab.getLastRow(), 1).getValues();
+    for (var j = 0; j < vals.length; j++) {
+      var hashed = String(vals[j][0] || '');
+      if (/^[a-f0-9]{64}$/.test(hashed)) {
+        taken['#' + hashed] = true;
+        if (taken['#secret'] === undefined) taken['#secret'] = PropertiesService.getScriptProperties().getProperty('SYNC_SECRET') || '';
+      }
+    }
+  }
+  return taken;
+}
+
+// FaceReg names arrive as HMACs; names from this queue are stored as text. '#' is not a nickname character.
+function isTaken_(taken, name) {
+  var lower = name.toLowerCase();
+  if (taken[lower]) return true;
+  if (!taken['#secret']) return false;
+  var mac = Utilities.computeHmacSha256Signature(lower, taken['#secret'], Utilities.Charset.UTF_8);
+  return !!taken['#' + mac.map(function (b) { return ((b & 255) + 256).toString(16).slice(1); }).join('')];
+}
+
+function suggestAlias_(base, taken) {
+  var clean = cleanText_(base, 40) || 'NeonFox';
+  if (!isTaken_(taken, clean)) return clean;
+  for (var n = 2; n < 999; n++) {
+    var suffix = '-' + n;
+    var cand = clean.slice(0, 40 - suffix.length).trim() + suffix;
+    if (!isTaken_(taken, cand)) return cand;
+  }
+  return coolRandomAlias_(taken, 'en', 'en');
+}
+
+function coolRandomAlias_(taken, style, lang) {
+  var bucket = (style === 'lang' && COOL_ALIAS_WORDS[lang]) ? lang : 'en';
+  var pair = COOL_ALIAS_WORDS[bucket];
+  var a = pair[0], b = pair[1];
+  for (var i = 0; i < 40; i++) {
+    var cand = a[Math.floor(Math.random() * a.length)] + b[Math.floor(Math.random() * b.length)];
+    if (!isTaken_(taken, cand)) return cand;
+  }
+  for (var j = 0; j < 40; j++) {
+    var num = 10 + Math.floor(Math.random() * 90);
+    var cand2 = a[Math.floor(Math.random() * a.length)] + b[Math.floor(Math.random() * b.length)] + num;
+    if (!isTaken_(taken, cand2)) return cand2;
+  }
+  return a[0] + (Date.now() % 10000);
+}
+
+function checkAlias(alias) {
+  var clean = cleanAlias_(alias);
+  if (clean === null) return { ok: false, available: false, error: 'invalid' };
+  try {
+    var store = signupStore_();
+    var taken = takenAliases_(store);
+    if (!clean) {
+      var cfg = readEnrollConfig_(store);
+      return { ok: true, available: true, alias: '', suggested: coolRandomAlias_(taken, cfg.randomStyle, 'en') };
+    }
+    if (!SIGNUP_ALIAS.test(clean)) return { ok: false, available: false, error: 'alias has unsupported characters' };
+    var avail = !isTaken_(taken, clean);
+    return { ok: true, available: avail, alias: clean, suggested: avail ? clean : suggestAlias_(clean, taken) };
+  } catch (_) {
+    return { ok: false, available: false, error: 'busy' };
+  }
+}
+
+function suggestRandomAlias(style, lang) {
+  try {
+    var store = signupStore_();
+    var cfg = readEnrollConfig_(store);
+    var useStyle = (style === 'en' || style === 'lang') ? style : cfg.randomStyle;
+    var useLang = COOL_ALIAS_WORDS[lang] ? lang : 'th';
+    var taken = takenAliases_(store);
+    return { ok: true, alias: coolRandomAlias_(taken, useStyle, useLang), style: useStyle, lang: useLang };
+  } catch (_) {
+    return { ok: true, alias: coolRandomAlias_({}, style === 'lang' ? 'lang' : 'en', lang || 'th'),
+      style: style === 'lang' ? 'lang' : 'en', lang: lang || 'th' };
+  }
+}
+
+function syncAliases_(payload) {
+  var list = payload && Array.isArray(payload.aliases) ? payload.aliases : null;
+  if (!list || typeof payload.snapshot !== 'string' || !/^[a-f0-9]{32}$/.test(payload.snapshot)
+      || !Number.isSafeInteger(payload.offset) || !Number.isSafeInteger(payload.total)
+      || payload.offset < 0 || payload.offset + list.length > payload.total
+      || (!list.length && payload.total !== 0)) return { status: 'invalid' };
+  var lock = LockService.getScriptLock();
+  if (!lock.tryLock(8000)) return { status: 'busy' };
+  try {
+    var store = signupStore_();
+    requirePrivateStore_(store);
+    var tab = store.book.getSheetByName(SIGNUP_TAKEN_TAB) || store.book.insertSheet(SIGNUP_TAKEN_TAB);
+    var props = PropertiesService.getScriptProperties();
+    var key = 'ALIAS_SNAPSHOT';
+    var next = payload.offset + list.length;
+    if (payload.offset === 0) {
+      props.deleteProperty(key);
+      var prior = tab.getLastRow();
+      if (prior) tab.getRange(1, 2, prior, 1).clearContent();
+    } else {
+      var stage = JSON.parse(props.getProperty(key) || '{}');
+      if (stage.id !== payload.snapshot || stage.total !== payload.total || stage.next !== payload.offset) {
+        return { status: 'invalid' };
+      }
+    }
+    if (next > tab.getMaxRows()) tab.insertRowsAfter(tab.getMaxRows(), next - tab.getMaxRows());
+    // Plain text, or Sheets turns "007", dates and TRUE into other types and the alias looks free again.
+    tab.getRange(1, 1, tab.getMaxRows(), 2).setNumberFormat('@');
+    if (list.length) tab.getRange(payload.offset + 1, 2, list.length, 1).setValues(list.map(function (item) {
+      return [/^[a-f0-9]{64}$/.test(String(item)) ? String(item) : ''];
+    }));
+    SpreadsheetApp.flush();
+    if (next < payload.total) {
+      props.setProperty(key, JSON.stringify({ id: payload.snapshot, total: payload.total, next: next }));
+      return { status: 'staged' };
+    }
+    var span = tab.getLastRow();
+    if (span) tab.getRange(1, 2, span, 1).copyTo(tab.getRange(1, 1, span, 1),
+      SpreadsheetApp.CopyPasteType.PASTE_VALUES, false);
+    SpreadsheetApp.flush();
+    props.deleteProperty(key);
+    if (span) tab.getRange(1, 2, span, 1).clearContent();
+    SpreadsheetApp.flush();
+    return { status: 'synced', count: next };
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+function sameSecret_(provided, expected) {
+  if (typeof provided !== 'string' || typeof expected !== 'string' || expected.length < 32) return false;
+  var diff = provided.length ^ expected.length;
+  var len = Math.max(provided.length, expected.length);
+  for (var i = 0; i < len; i++) {
+    diff |= (provided.charCodeAt(i) || 0) ^ (expected.charCodeAt(i) || 0);
+  }
+  return diff === 0;
+}
+
+function driveInfo_(id, allowMissing) {
+  if (!allowMissing) return Drive.Files.get(id, { fields: SIGNUP_FILE_FIELDS });
+  // The HTTP response distinguishes a confirmed 404 from a retryable failure.
+  var url = 'https://www.googleapis.com/drive/v3/files/' + encodeURIComponent(id);
+  var reply = UrlFetchApp.fetch(url + '?fields=' + SIGNUP_FILE_FIELDS, {
+    headers: { Authorization: 'Bearer ' + ScriptApp.getOAuthToken() }, muteHttpExceptions: true
+  });
+  var code = reply.getResponseCode();
+  if (code === 404) return null;
+  if (code !== 200) throw new Error('FaceReg Drive lookup failed (' + code + ')');
+  return JSON.parse(reply.getContentText());
+}
+
+function requirePrivateDrive_(id, info) {
+  if (!info.ownedByMe || info.driveId || info.shared !== false) throw new Error('FaceReg storage needs one owner');
+  var acl = Drive.Permissions.list(id, { fields: 'nextPageToken,permissions(type,role)' });
+  var list = acl.permissions;
+  if (acl.nextPageToken || !list || list.length !== 1 || list[0].type !== 'user' || list[0].role !== 'owner') {
+    throw new Error('FaceReg storage needs one owner');
+  }
+}
+
+function signupStore_() {
+  var props = PropertiesService.getScriptProperties();
+  var sheetId = props.getProperty('SHEET_ID');
+  var folderId = props.getProperty('FOLDER_ID');
+  if (!sheetId || !folderId || (props.getProperty('SYNC_SECRET') || '').length < 32) {
+    throw new Error('FaceReg queue is not configured');
+  }
+  var ss = SpreadsheetApp.openById(sheetId);
+  return { sheet: ss.getSheetByName(SIGNUP_TAB), folderId: folderId, sheetId: sheetId, book: ss };
+}
+
+function requirePrivateStore_(store) {
+  var folder = driveInfo_(store.folderId);
+  var book = driveInfo_(store.sheetId);
+  if (folder.trashed || folder.mimeType !== 'application/vnd.google-apps.folder'
+      || book.trashed || book.mimeType !== 'application/vnd.google-apps.spreadsheet') throw new Error('Invalid FaceReg storage');
+  requirePrivateDrive_(store.folderId, folder);
+  requirePrivateDrive_(store.sheetId, book);
+}
+
+function signupLocked_(work, queueOnly) {
+  var lock = LockService.getScriptLock();
+  // Only the caller knows whether a busy lock is safe to retry from the form.
+  if (!lock.tryLock(8000)) return { status: 'busy', locked: true };
+  try {
+    var store = signupStore_();
+    var rows = store.sheet ? store.sheet.getDataRange().getValues().slice(1) : [];
+    if (queueOnly) {
+      var now = Date.now();
+      // A no-op poll reads the Sheet only and makes no Drive or UrlFetch calls.
+      if (!rows.some(function (row) {
+        return (row[4] === 'queued' || row[4] === 'staging' || row[3]) && (Number(row[6]) || 0) <= now;
+      })) return { status: 'empty' };
+    }
+    requirePrivateStore_(store);
+    if (!store.sheet) store.sheet = store.book.insertSheet(SIGNUP_TAB);
+    if (store.sheet.getLastRow() === 0) {
+      store.sheet.appendRow(SIGNUP_HEADER);
+      store.sheet.setFrozenRows(1);
+    }
+    var result = work(store, rows);
+    SpreadsheetApp.flush();
+    return result;
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+function signupPublicResult_(row) {
+  if (row[4] === 'synced') return { status: 'synced', alias: JSON.parse(row[7]) };
+  if (row[4] === 'staging') return { status: 'pendingCheck' };
+  return { status: row[4] };
+}
+
+// Bound the work handed to the decoder and reject malformed table definitions.
+function jpegStructure_(bytes) {
+  var size = bytes.length;
+  var at = 2;
+  var components = 0;
+  var quant = false, huffman = false, scans = 0;
+  function byte(i) { return bytes[i] & 255; }
+  function word(i) { return byte(i) * 256 + byte(i + 1); }
+  if (word(0) !== 0xffd8) return false;
+  while (at < size) {
+    if (byte(at++) !== 255) return false;
+    while (at < size && byte(at) === 255) at++;
+    var marker = byte(at++);
+    if (marker === 0xd9) return scans > 0 && at === size;
+    if (at + 2 > size) return false;
+    var length = word(at);
+    var end = at + length;
+    if (length < 2 || end > size) return false;
+    if (marker === 0xc0 || marker === 0xc2) {
+      if (components || length < 8 || byte(at + 2) !== 8) return false;
+      var h = word(at + 3), w = word(at + 5);
+      components = byte(at + 7);
+      if (w < 1 || h < 1 || Math.max(w, h) > SIGNUP_LIMITS.photoSide
+          || (components !== 1 && components !== 3) || length !== 8 + 3 * components) return false;
+      var blocks = 0;
+      for (var component = at + 8; component < end; component += 3) {
+        var sampling = byte(component + 1);
+        var horizontal = sampling >> 4, vertical = sampling & 15;
+        if (horizontal < 1 || horizontal > 4 || vertical < 1 || vertical > 4
+            || byte(component + 2) > 3) return false;
+        blocks += horizontal * vertical;
+      }
+      if (blocks > 10) return false;
+    } else if (marker === 0xdb && length >= 67) {
+      // The browser sends 8-bit tables. Zero quantization values are invalid.
+      for (var table = at + 2; table < end; table += 65) {
+        if (table + 65 > end || byte(table) > 3) return false;
+        for (var entry = table + 1; entry < table + 65; entry++) {
+          if (!byte(entry)) return false;
+        }
+      }
+      quant = true;
+    } else if (marker === 0xc4 && length >= 20) {
+      for (var codeTable = at + 2; codeTable < end;) {
+        if (codeTable + 17 > end || (byte(codeTable) >> 4) > 1 || (byte(codeTable) & 15) > 3) return false;
+        var countCodes = 0, remaining = 1;
+        for (var bits = 1; bits <= 16; bits++) {
+          var countAtLength = byte(codeTable + bits);
+          remaining = remaining * 2 - countAtLength;
+          if (remaining < 1) return false;
+          countCodes += countAtLength;
+        }
+        codeTable += 17 + countCodes;
+        if (countCodes < 1 || countCodes > 256 || codeTable > end) return false;
+      }
+      huffman = true;
+    } else if (marker === 0xda) {
+      var count = byte(at + 2);
+      if (++scans > 32 || !quant || !huffman || count < 1 || count > components
+          || length !== 6 + 2 * count || byte(end - 3) > byte(end - 2) || byte(end - 2) > 63
+          || (byte(end - 1) >> 4) > 13 || (byte(end - 1) & 15) > 13) return false;
+      var dataStart = end;
+      // Skip byte stuffing and restart markers until the next real marker.
+      while (end < size) {
+        if (byte(end) !== 255) { end++; continue; }
+        var next = byte(end + 1);
+        if (end + 1 >= size || (next !== 0 && (next < 0xd0 || next > 0xd7))) break;
+        end += 2;
+      }
+      if (end === dataStart) return false;
+    } else if (!((marker >= 0xe0 && marker <= 0xef) || marker === 0xfe || (marker === 0xdd && length === 4))) {
+      return false;
+    }
+    at = end;
+  }
+  return false;
+}
+
+function signupPhoto_(photo) {
+  var prefix = 'data:image/jpeg;base64,';
+  if (typeof photo !== 'string' || photo.indexOf(prefix) !== 0
+      || photo.length > prefix.length + 4 * Math.ceil(SIGNUP_MAX_BYTES / 3)) return null;
+  var raw = photo.slice(prefix.length);
+  if (raw.length % 4 !== 0 || !/^[A-Za-z0-9+/]+={0,2}$/.test(raw)) return null;
+  var bytes = Utilities.base64Decode(raw);
+  if (bytes.length < 256 || bytes.length > SIGNUP_MAX_BYTES || !jpegStructure_(bytes)) return null;
+  if (typeof decodeSignupJpeg_ !== 'function') throw new Error('FaceReg JPEG decoder is missing');
+  try {
+    decodeSignupJpeg_(bytes, { useTArray: true, formatAsRGBA: false, tolerantDecoding: false,
+      maxResolutionInMP: 1, maxMemoryUsageInMB: 24 });
+    return bytes;
+  } catch (_) {
+    return null;
+  }
+}
+
+function photoDigest_(bytes) {
+  return Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, bytes).map(function (b) {
+    return (b & 255).toString(16).padStart(2, '0');
+  }).join('');
+}
+
+function stagedInfo_(store, id) {
+  if (!id) return null;
+  var info = driveInfo_(id, true);
+  // This ID was allocated by this owner for this private My Drive folder.
+  // Other Drive failures throw, leaving the receipt intact for a retry.
+  if (!info || info.trashed) return null;
+  if (!info.ownedByMe || info.driveId || !info.parents || info.parents.length !== 1
+      || info.parents[0] !== store.folderId || info.mimeType !== 'image/jpeg') throw new Error('Unexpected FaceReg file');
+  return info;
+}
+
+function stagedPhoto_(store, id, digest) {
+  var info = stagedInfo_(store, id);
+  if (!info) return null;
+  requirePrivateDrive_(id, info);
+  if (digest && info.sha256Checksum !== digest) throw new Error('FaceReg photo has changed');
+  return info;
+}
+
+function queueStaged_(store, index) {
+  store.sheet.getRange(index + 2, 5, 1, 3).setValues([['queued', '', 0]]);
+  return { status: 'queued' };
+}
+
+function reconcileStaged_(store, row, index, now) {
+  if (stagedPhoto_(store, row[3], JSON.parse(row[2]).photoDigest)) return queueStaged_(store, index);
+  if (Number(row[6]) > now) return { status: 'pendingCheck' };
+  // Only reuse the receipt after Drive confirms that the old upload is gone.
+  store.sheet.getRange(index + 2, 4, 1, 5).setValues([['', 'retryUpload', '', 0, '']]);
+  return { status: 'retryUpload' };
+}
+
+function submitSignup(payload) {
+  if (!payload || typeof payload.receipt !== 'string' || !SIGNUP_RECEIPT.test(payload.receipt)) return { status: 'invalid' };
+  var alias = cleanAlias_(payload.alias === undefined ? '' : payload.alias);
+  if (alias === null || (alias && !SIGNUP_ALIAS.test(alias))) return { status: 'alias', input: true };
+  var realName = cleanText_(payload.real_name, 80);
+  if (realName && !SIGNUP_REAL_NAME.test(realName)) return { status: 'realName', input: true };
+  var pubConsent = cleanText_(payload.publish_consent, 16).toLowerCase();
+  if (pubConsent && pubConsent !== 'consented' && pubConsent !== 'declined') return { status: 'invalid' };
+  try {
+    var bytes = signupPhoto_(payload.photo_b64);
+    if (!bytes) return { status: 'photo', input: true };
+    var result = signupLocked_(function (store, rows) {
+      var cfg = readEnrollConfig_(store);
+      if (!cfg.realNameShow) realName = '';
+      var consent = payload.consent === true;
+      if (!consent) return { status: 'consent', input: true };
+      var eventVisible = cfg.eventConsentShow && cfg.eventConsentLabel;
+      if (eventVisible && (payload.event_consent_label !== cfg.eventConsentLabel
+          || typeof payload.event_consent !== 'boolean'
+          || (cfg.eventConsentRequired && !payload.event_consent))) return { status: 'eventConsent', input: true };
+      if (cfg.publishConsentShow && cfg.publishConsentRequired && !pubConsent) return { status: 'publishConsent', input: true };
+      if (cfg.realNameShow && cfg.realNameRequired && !realName) return { status: 'realName', input: true };
+      if (cfg.aliasShow && cfg.aliasRequired && !alias) return { status: 'alias', input: true };
+      var index = rows.findIndex(function (row) { return row[0] === payload.receipt; });
+      var existing = index >= 0 ? rows[index] : null;
+      var paused = PropertiesService.getScriptProperties().getProperty('INTAKE_PAUSED') === 'true';
+      if ((!existing || existing[4] === 'retryUpload') && paused) return { status: 'closed', input: true };
+      var taken = takenAliases_(store, rows, payload.receipt);
+      if ((!existing || existing[4] === 'retryUpload') && alias && isTaken_(taken, alias)) {
+        return { status: 'aliasDup', input: true, suggested: suggestAlias_(alias, taken) };
+      }
+      var finalAlias = alias;
+      if (!finalAlias && existing && existing[4] === 'staging') {
+        try { finalAlias = JSON.parse(existing[2] || '{}').alias || ''; } catch (_) {}
+      }
+      if (!finalAlias) finalAlias = coolRandomAlias_(taken, cfg.randomStyle, 'en');
+      var request = {
+        alias: finalAlias,
+        real_name: realName,
+        consent: consent,
+        publish_consent: pubConsent || 'declined',
+        photoDigest: photoDigest_(bytes)
+      };
+      if (eventVisible) {
+        request.event_consent = payload.event_consent;
+        request.event_consent_label = cfg.eventConsentLabel;
+      }
+      var encoded = JSON.stringify(request);
+      var old = rows[index];
+      var now = Date.now();
+      var id;
+      if (old && old[4] !== 'retryUpload') {
+        if (['staging', 'queued'].indexOf(old[4]) !== -1 && JSON.parse(old[2]).photoDigest && old[2] !== encoded) {
+          return { status: 'pendingCheck' };
+        }
+        if (old[4] !== 'staging') return signupPublicResult_(old);
+        id = old[3];
+        if (stagedPhoto_(store, id, request.photoDigest)) return queueStaged_(store, index);
+        if (paused) return signupPublicResult_(old);
+      } else {
+        if (paused) return { status: 'closed', input: true };
+        if (old && old[3]) return signupPublicResult_(old);
+        var pending = rows.filter(function (row) { return row[4] === 'queued' || row[4] === 'staging'; }).length;
+        var today = rows.filter(function (row) { return now - (Number(row[1]) || 0) < 86400000; }).length;
+        if (pending >= SIGNUP_LIMITS.pending || ((!old || now - Number(old[1]) >= 86400000) &&
+            today >= SIGNUP_LIMITS.daily)) return { status: 'closed', input: true };
+        id = Drive.Files.generateIds({ count: 1, space: 'drive' }).ids[0];
+        if (!id) throw new Error('No FaceReg staging ID');
+        var reservation = [payload.receipt, now, encoded, id, 'staging', '', now + SIGNUP_LIMITS.stagingMs, ''];
+        if (old) {
+          store.sheet.getRange(index + 2, 1, 1, SIGNUP_HEADER.length).setValues([reservation]);
+        } else {
+          index = rows.length;
+          store.sheet.appendRow(reservation);
+        }
+      }
+      // Make the reservation and the recovery deadline durable before upload.
+      store.sheet.getRange(index + 2, 7, 1, 1).setValues([[now + SIGNUP_LIMITS.stagingMs]]);
+      SpreadsheetApp.flush();
+      return { status: 'upload', id: id, folderId: store.folderId, digest: request.photoDigest };
+    });
+    // Nothing was read or written, so the guest may simply send again.
+    if (result.locked) return { status: 'busy', input: true };
+    if (result.status !== 'upload') return result;
+    // Upload without the script lock, so one slow phone does not hold up every other guest.
+    var name = payload.receipt + '.jpg';
+    Drive.Files.create({ id: result.id, name: name, parents: [result.folderId], mimeType: 'image/jpeg' },
+      Utilities.newBlob(bytes, 'image/jpeg', name), { fields: 'id' });
+    if (!stagedPhoto_(result, result.id, result.digest)) return { status: 'busy' };
+    var promoted = signupLocked_(function (store, rows) {
+      var index = rows.findIndex(function (row) { return row[0] === payload.receipt; });
+      if (index < 0) return { status: 'busy' };
+      if (rows[index][4] !== 'staging' || rows[index][3] !== result.id) return signupPublicResult_(rows[index]);
+      return queueStaged_(store, index);
+    });
+    // The photo is up, so a busy lock here is not a free retry.
+    return promoted.status === 'busy' ? { status: 'busy' } : promoted;
+  } catch (_) {
+    return { status: 'busy' };
+  }
+}
+
+function signupStatus(receipt) {
+  if (typeof receipt !== 'string' || !SIGNUP_RECEIPT.test(receipt)) return { status: 'missing' };
+  try {
+    var store = signupStore_();
+    var sheet = store.sheet;
+    if (!sheet || sheet.getLastRow() < 2) return { status: 'missing' };
+    var match = sheet.getRange(2, 1, sheet.getLastRow() - 1, 1)
+      .createTextFinder(receipt).matchEntireCell(true).findNext();
+    if (!match) return { status: 'missing' };
+    var row = sheet.getRange(match.getRow(), 1, 1, SIGNUP_HEADER.length).getValues()[0];
+    if (row[4] !== 'staging') {
+      requirePrivateStore_(store);
+      return signupPublicResult_(row);
+    }
+    return signupLocked_(function (lockedStore, rows) {
+      var index = rows.findIndex(function (item) { return item[0] === receipt; });
+      if (index < 0) return { status: 'missing' };
+      var current = rows[index];
+      return current[4] === 'staging' ? reconcileStaged_(lockedStore, current, index, Date.now())
+        : signupPublicResult_(current);
+    });
+  } catch (_) {
+    return { status: 'busy' };
+  }
+}
+
+function purgeSignupPhoto_(store, row, index) {
+  try {
+    if (stagedInfo_(store, row[3])) DriveApp.getFileById(row[3]).setTrashed(true);
+    store.sheet.getRange(index + 2, 4, 1, 1).setValues([['']]);
+  } catch (_) {
+    // Keep the reference and give other terminal photos a chance on the next poll.
+    store.sheet.getRange(index + 2, 7, 1, 1).setValues([[Date.now() + SIGNUP_LIMITS.leaseMs]]);
+  }
+}
+
+function claimSignup_() {
+  var got = signupLocked_(function (store, rows) {
+    var now = Date.now();
+    var staged = rows.findIndex(function (row) { return row[4] === 'staging' && Number(row[6]) <= now; });
+    if (staged >= 0) {
+      var reservation = rows[staged];
+      try {
+        reservation[4] = reconcileStaged_(store, reservation, staged, now).status;
+        reservation[6] = 0;
+        if (reservation[4] === 'retryUpload') reservation[3] = '';
+      } catch (_) {
+        // A temporary Drive failure must not block other receipts from draining.
+        store.sheet.getRange(staged + 2, 7, 1, 1).setValues([[now + SIGNUP_LIMITS.leaseMs]]);
+      }
+    }
+    var cleanup = rows.findIndex(function (row) {
+      return row[3] && row[4] !== 'queued' && row[4] !== 'staging' && (Number(row[6]) || 0) <= now;
+    });
+    if (cleanup >= 0) purgeSignupPhoto_(store, rows[cleanup], cleanup);
+    var index = rows.findIndex(function (row) { return row[4] === 'queued' && (Number(row[6]) || 0) <= now; });
+    if (index < 0) return { status: 'empty' };
+    var row = rows[index];
+    var claim = 'l' + Utilities.getUuid().replace(/-/g, '');
+    store.sheet.getRange(index + 2, 6, 1, 2).setValues([[claim, now + SIGNUP_LIMITS.leaseMs]]);
+    return { status: 'claimed', receipt: row[0], request: JSON.parse(row[2]), fileId: row[3],
+      folderId: store.folderId, claim: claim };
+  }, true);
+  if (got.status !== 'claimed') return got;
+  var digest = got.request.photoDigest;
+  if (stagedPhoto_(got, got.fileId, digest)) {
+    var bytes = DriveApp.getFileById(got.fileId).getBlob().getBytes();
+    if (digest && photoDigest_(bytes) !== digest) return { status: 'busy' };
+    got.request.photo_b64 = 'data:image/jpeg;base64,' + Utilities.base64Encode(bytes);
+  } else {
+    // FaceReg may already have created the person before this file disappeared.
+    got.request.photo_missing = true;
+  }
+  delete got.request.photoDigest;
+  delete got.fileId;
+  delete got.folderId;
+  return got;
+}
+
+function finishSignup_(payload) {
+  var finalState = payload.state;
+  var clean = finalState === 'synced' ? cleanAlias_(payload.alias) : '';
+  if (['synced', 'photo', 'retryUpload', 'alias', 'consent'].indexOf(finalState) === -1
+      || !SIGNUP_RECEIPT.test(payload.receipt || '') || !SIGNUP_CLAIM.test(payload.claim || '')
+      || (finalState === 'synced' && (!clean || !SIGNUP_ALIAS.test(clean)))) return { status: 'invalid' };
+  return signupLocked_(function (store, rows) {
+    var index = rows.findIndex(function (row) { return row[0] === payload.receipt; });
+    if (index < 0 || rows[index][5] !== payload.claim) return { status: 'stale' };
+    var row = rows[index];
+    if (row[4] === 'queued') {
+      var result = finalState === 'synced' ? JSON.stringify(clean) : '';
+      store.sheet.getRange(index + 2, 5, 1, 4).setValues([[finalState, payload.claim, '', result]]);
+      // A retry must see the terminal result even if cleanup is interrupted.
+      SpreadsheetApp.flush();
+    }
+    if (row[3]) purgeSignupPhoto_(store, row, index);
+    return { status: 'acknowledged' };
+  });
+}
+
+function doPost(e) {
+  try {
+    var raw = e && e.postData && e.postData.contents;
+    if (typeof raw !== 'string' || raw.length > 262144) return signupJson_({ status: 'invalid' });
+    var payload = JSON.parse(raw);
+    var secret = PropertiesService.getScriptProperties().getProperty('SYNC_SECRET') || '';
+    if (!sameSecret_(payload && payload.secret, secret)) return signupJson_({ status: 'denied' });
+    if (payload.action === 'syncAliases') return signupJson_(syncAliases_(payload));
+    if (raw.length > 1024) return signupJson_({ status: 'invalid' });
+    if (payload.action === 'claim') return signupJson_(claimSignup_());
+    if (payload.action === 'finish') return signupJson_(finishSignup_(payload));
+    return signupJson_({ status: 'invalid' });
+  } catch (_) {
+    return signupJson_({ status: 'busy' });
+  }
+}
+
+function signupJson_(body) {
+  return ContentService.createTextOutput(JSON.stringify(body)).setMimeType(ContentService.MimeType.JSON);
+}
