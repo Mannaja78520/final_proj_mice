@@ -11,12 +11,12 @@ Queue: auto
 Tier: architect
 Kind: project
 Conversation: auto-20270101022410
-Lease-until: 2027-01-01 03:26 +0700
+Lease-until: 2027-01-01 03:27 +0700
 Status: doing
 Waiting-for:
-Updated: 2027-01-01 02:41 +0700
+Updated: 2027-01-01 02:42 +0700
 Branch: claude/gemini-plan-worker-routing
-Last commit: 3a56ca33
+Last commit: ab345daf
 Plan: gemini-plan-worker-routing
 
 ## Goal
@@ -81,9 +81,9 @@ Baseline: 89dacfd7
 | `config/ai_agents.json` | Explicit --plan in Gemini split only | modified | focused checks + 2/2 mutations, changed QC pending | 3818a6c7 |
 | `config/ai_model_tiers.json` | Move Carbon to planner, architect worker Neon | modified | focused checks + 2/2 mutations, changed QC pending | 3818a6c7 |
 | `docs/CHANGELOG.md` | Generated log | modified | focused checks + 2/2 mutations, changed QC pending | 3818a6c7 |
-| `docs/PLAN.html` | Plan row | modified | focused checks + 2/2 mutations, changed QC pending | uncommitted |
+| `docs/PLAN.html` | Plan row | modified | focused checks + 2/2 mutations, changed QC pending | ab345daf |
 | `docs/changelog/entries/2027-01-01-gemini-plan-worker-routing.md` | Routing fix entry | added | focused checks + 2/2 mutations, changed QC pending | 3818a6c7 |
-| `docs/plan_state.js` | Generated plan | modified | focused checks + 2/2 mutations, changed QC pending | uncommitted |
+| `docs/plan_state.js` | Generated plan | modified | focused checks + 2/2 mutations, changed QC pending | ab345daf |
 | `promt.md` | - | modified | not run | uncommitted |
 | `qc/checks/check_ai_completion.py` | Historical replay | modified | focused checks + 2/2 mutations, changed QC pending | 3818a6c7 |
 | `qc/checks/check_ai_model_tiers.py` | Actual argv and refusal | modified | focused checks + 2/2 mutations, changed QC pending | e1df814f |
@@ -97,7 +97,7 @@ Baseline: 89dacfd7
 | `tools/limitwatch/token_budget.py` | Exclude incompatible historical rows when pooling | modified | focused checks + 2/2 mutations, changed QC pending | 3818a6c7 |
 
 ## Next
-Run changed QC before push and draft auto-merge PR. AI Watch reviews and marks ready.
+PR #784 open as draft with label auto-merge (head ab345daf). AI Watch: independent review by another AI, then mark ready; track quick-qc/full-qc to squash merge and verify delivery.
 
 ## Plan review
 - Round 1, gemini: CHANGES
