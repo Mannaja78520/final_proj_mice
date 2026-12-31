@@ -8,12 +8,12 @@ Queue: auto
 Tier: architect
 Kind: project
 Conversation: send-20270101002431
-Lease-until: 2027-01-01 01:24 +0700
+Lease-until: 2027-01-01 01:39 +0700
 Status: doing
 Waiting-for:
-Updated: 2027-01-01 00:41 +0700
+Updated: 2027-01-01 00:54 +0700
 Branch: claude/gemini-plan-worker-routing
-Last commit: 399ff60c
+Last commit: 9ee1a5f2
 Plan: gemini-plan-worker-routing
 
 ## Goal
@@ -52,6 +52,8 @@ Separate Gemini planning from execution in AI Watch, replay the two historical F
 - Run scoped regressions, sabotage, changed QC, GitHub draft review and CI. Skills: mice-debugging, mice-contract-check, mice-verification, codebase-design, grill-me/grilling, plain-speak, caveman, token-thrift.
 
 ## Facts found
+- 00:54 +0700 merged origin/main 8faea513 at 9ee1a5f2, only conflict was generated CHANGELOG, rebuilt, both entries present, plan_gate and changelog OK. Repeated sabotage proof 2/2 caught by correct assertions without crash. Green after restore.
+
 - 00:52 +0700 quota_share 100/100 green in 3.4s, exit 0. ai_model_tiers 2/2 mutations caught and restored green (architect writer argv/tracking, raw planning argv). Missing flag also touched mock task, set its return to None for clean negative proof. Recheck before changed QC.
 
 - 00:50 +0700 checkpoint 3818a6c7. Focused QC exit 1: 207 passed, quota fixture shadowed usage() with WindowsPath. Completion replay passed (check_ai_completion 229.8s), plan/review/worker argv and discovery passed. Second run unchanged after edit guard caught parse_token_usage, 12 passed, same error. Claude confirmed rename only 4 exact identifiers, now sample_usage. Automatic escalation to architect, draft review remains mandatory.
@@ -68,30 +70,30 @@ Separate Gemini planning from execution in AI Watch, replay the two historical F
 
 ## File status
 <!-- written by tools/handoff.py sync; you write only the Change and Verification cells -->
-Baseline: e1678734
+Baseline: 8faea513
 
 | File | Change | State | Verification | Commit |
 | --- | --- | --- | --- | --- |
-| `config/ai_agents.json` | Explicit --plan in Gemini split only | modified | not run | uncommitted |
-| `config/ai_model_tiers.json` | Move Carbon to planner, architect worker Neon | modified | not run | uncommitted |
-| `docs/CHANGELOG.md` | Generated log | modified | not run | uncommitted |
-| `docs/PLAN.html` | Plan row | modified | not run | b251f86b |
-| `docs/changelog/entries/2027-01-01-gemini-plan-worker-routing.md` | Routing fix entry | added | not run | uncommitted |
-| `docs/plan_state.js` | Generated plan | modified | not run | b251f86b |
-| `qc/checks/check_ai_completion.py` | Historical replay | modified | not run | uncommitted |
-| `qc/checks/check_ai_model_tiers.py` | Actual argv and refusal | modified | not run | uncommitted |
-| `qc/checks/check_models_list.py` | Planner discovery | modified | not run | uncommitted |
-| `qc/checks/check_quota_share.py` | Mixed history | modified | not run | uncommitted |
-| `tools/ai_advisor.py` | Read-only plan selection distinct from raw review | modified | not run | uncommitted |
-| `tools/check_models.py` | Preserve planner model discovery | modified | not run | uncommitted |
-| `tools/gemini_dispatch.py` | Refuse explicit planner model before lease | modified | not run | uncommitted |
-| `tools/limitwatch/lease_dispatch.py` | Forecast by shared worker model | modified | not run | uncommitted |
-| `tools/limitwatch/token_budget.py` | Exclude incompatible historical rows when pooling | modified | not run | uncommitted |
+| `config/ai_agents.json` | Explicit --plan in Gemini split only | modified | focused checks + 2/2 mutations, changed QC pending | 3818a6c7 |
+| `config/ai_model_tiers.json` | Move Carbon to planner, architect worker Neon | modified | focused checks + 2/2 mutations, changed QC pending | 3818a6c7 |
+| `docs/CHANGELOG.md` | Generated log | modified | focused checks + 2/2 mutations, changed QC pending | 3818a6c7 |
+| `docs/PLAN.html` | Plan row | modified | focused checks + 2/2 mutations, changed QC pending | uncommitted |
+| `docs/changelog/entries/2027-01-01-gemini-plan-worker-routing.md` | Routing fix entry | added | focused checks + 2/2 mutations, changed QC pending | 3818a6c7 |
+| `docs/plan_state.js` | Generated plan | modified | focused checks + 2/2 mutations, changed QC pending | uncommitted |
+| `qc/checks/check_ai_completion.py` | Historical replay | modified | focused checks + 2/2 mutations, changed QC pending | 3818a6c7 |
+| `qc/checks/check_ai_model_tiers.py` | Actual argv and refusal | modified | focused checks + 2/2 mutations, changed QC pending | e1df814f |
+| `qc/checks/check_models_list.py` | Planner discovery | modified | focused checks + 2/2 mutations, changed QC pending | 3818a6c7 |
+| `qc/checks/check_quota_share.py` | Mixed history | modified | focused checks + 2/2 mutations, changed QC pending | e1df814f |
+| `tools/ai_advisor.py` | Read-only plan selection distinct from raw review | modified | focused checks + 2/2 mutations, changed QC pending | 3818a6c7 |
+| `tools/check_models.py` | Preserve planner model discovery | modified | focused checks + 2/2 mutations, changed QC pending | 3818a6c7 |
+| `tools/gemini_dispatch.py` | Refuse explicit planner model before lease | modified | focused checks + 2/2 mutations, changed QC pending | 3818a6c7 |
+| `tools/limitwatch/lease_dispatch.py` | Forecast by shared worker model | modified | focused checks + 2/2 mutations, changed QC pending | 3818a6c7 |
+| `tools/limitwatch/token_budget.py` | Exclude incompatible historical rows when pooling | modified | focused checks + 2/2 mutations, changed QC pending | 3818a6c7 |
 
-| `handoff/tasks/gemini-plan-worker-routing.md` | Checkpoints | updated | reviewed plan | this checkpoint |
+| `handoff/tasks/gemini-plan-worker-routing.md` | Checkpoints | updated | plan approved | this checkpoint |
 
 ## Next
-Run focused checks under repo lock, sabotage and changed QC, then push draft.
+Run changed QC before push and draft auto-merge PR. AI Watch reviews and marks ready.
 
 ## Plan review
 - Round 1, gemini: CHANGES
@@ -115,3 +117,4 @@ Run focused checks under repo lock, sabotage and changed QC, then push draft.
 - Tried 2027-01-01 00:49:27 codex (architect): Rename quota fixture usage with guarded substring replacement - failed: Guard counted parse_token_usage too, edit aborted. PowerShell continued QC on unchanged source: 12 passed and same WindowsPath crash in 45.4s. Use exact identifier edit.
 - Stronger 2027-01-01 00:50:29 claude (architect): claude answered as advisor, model opus
 - Tried 2027-01-01 00:51:46 codex (architect): a code change - failed: still red: check_ai_model_tiers
+- Tried 2027-01-01 00:53:48 codex (architect): a code change - failed: still red: check_ai_model_tiers
