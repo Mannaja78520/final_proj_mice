@@ -10,7 +10,7 @@ ETA-why: changed-file QC plus GitHub full QC
 Kind: project
 Conversation:
 Lease-until: 2026-12-31 21:21 +0700
-Status: doing
+Status: done
 Waiting-for:
 Updated: 2026-12-31 20:36 +0700
 Branch: claude/hub-guest-redirect
@@ -69,6 +69,7 @@ Baseline: 08b3d186
 - apps/faces has no "play", so it is not offered to guests by default.
 
 ## Done
+- Delivered: PR 769 merged (da7ad9f8), GitHub QC green; MICE Hub restarted 2026-12-31 20:52, live check: /app/faces/ 200 with Guest mode off.
 - nothing merged yet
 
 ## Next
