@@ -1,7 +1,7 @@
 # Match Gemini quota calibration to its token pool
 
 <!-- header lines are written by the program (new / claim / renew / sync); add no other line or field here -->
-Owner: claude_agy
+Owner: gemini
 ETA: 2026-12-31 19:46
 Left: Pool regression, migration, replay, changed QC and draft PR
 ETA-why: Comparable changed QC took 507s; shared driver active. Review and merge ETA unknown.
@@ -10,11 +10,11 @@ Priority: urgent
 Queue: auto
 Tier: architect
 Kind: project
-Conversation: auto-20261231193433
-Lease-until: 2026-12-31 20:29 +0700
+Conversation: auto-20261231195043
+Lease-until: 2026-12-31 20:35 +0700
 Status: doing
 Waiting-for:
-Updated: 2026-12-31 19:44 +0700
+Updated: 2026-12-31 19:50 +0700
 Branch: claude/gemini-quota-calibration
 Last commit: 3b36a826
 Plan: gemini-quota-calibration
