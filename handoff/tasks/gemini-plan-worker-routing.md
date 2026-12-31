@@ -2,18 +2,21 @@
 
 <!-- header lines are written by the program (new / claim / renew / sync); add no other line or field here -->
 Owner: claude
+ETA: 2027-01-01 03:45
+Left: changed QC, push, draft PR with auto-merge
+ETA-why: changed QC took ~530s last run
 Queue-reason: wake
 Priority: urgent
 Queue: auto
 Tier: architect
 Kind: project
 Conversation: auto-20270101022410
-Lease-until: 2027-01-01 03:09 +0700
+Lease-until: 2027-01-01 03:26 +0700
 Status: doing
 Waiting-for:
-Updated: 2027-01-01 02:24 +0700
+Updated: 2027-01-01 02:41 +0700
 Branch: claude/gemini-plan-worker-routing
-Last commit: b3269aab
+Last commit: 3a56ca33
 Plan: gemini-plan-worker-routing
 
 ## Goal
@@ -52,6 +55,7 @@ Separate Gemini planning from execution in AI Watch, replay the two historical F
 - Run scoped regressions, sabotage, changed QC, GitHub draft review and CI. Skills: mice-debugging, mice-contract-check, mice-verification, codebase-design, grill-me/grilling, plain-speak, caveman, token-thrift.
 
 ## Facts found
+- 03:20 +0700 claude: committed check_worked stub fix (plan=False), merged origin/main 89dacfd7 clean. check_worked 92/0 in 272.9s. Changed QC 2030 passed 1 failed in 320.3s: only check_escalate (2 open failed tries). Codex advisor hit usage limit (reset 04:31). Gemini advisor APPROVE: stub is the only build_cmd stub, --plan skips with_failed (verified ai_advisor.py:179-184). check_escalate then 77/0 in 31.7s. No code changed after changed QC.
 - 00:54 +0700 merged origin/main 8faea513 at 9ee1a5f2, only conflict was generated CHANGELOG, rebuilt, both entries present, plan_gate and changelog OK. Repeated sabotage proof 2/2 caught by correct assertions without crash. Green after restore.
 
 - 00:52 +0700 quota_share 100/100 green in 3.4s, exit 0. ai_model_tiers 2/2 mutations caught and restored green (architect writer argv/tracking, raw planning argv). Missing flag also touched mock task, set its return to None for clean negative proof. Recheck before changed QC.
@@ -70,20 +74,22 @@ Separate Gemini planning from execution in AI Watch, replay the two historical F
 
 ## File status
 <!-- written by tools/handoff.py sync; you write only the Change and Verification cells -->
-Baseline: 70735696
+Baseline: 89dacfd7
 
 | File | Change | State | Verification | Commit |
 | --- | --- | --- | --- | --- |
 | `config/ai_agents.json` | Explicit --plan in Gemini split only | modified | focused checks + 2/2 mutations, changed QC pending | 3818a6c7 |
 | `config/ai_model_tiers.json` | Move Carbon to planner, architect worker Neon | modified | focused checks + 2/2 mutations, changed QC pending | 3818a6c7 |
 | `docs/CHANGELOG.md` | Generated log | modified | focused checks + 2/2 mutations, changed QC pending | 3818a6c7 |
-| `docs/PLAN.html` | Plan row | modified | focused checks + 2/2 mutations, changed QC pending | b4b9cc9d |
+| `docs/PLAN.html` | Plan row | modified | focused checks + 2/2 mutations, changed QC pending | uncommitted |
 | `docs/changelog/entries/2027-01-01-gemini-plan-worker-routing.md` | Routing fix entry | added | focused checks + 2/2 mutations, changed QC pending | 3818a6c7 |
-| `docs/plan_state.js` | Generated plan | modified | focused checks + 2/2 mutations, changed QC pending | b4b9cc9d |
+| `docs/plan_state.js` | Generated plan | modified | focused checks + 2/2 mutations, changed QC pending | uncommitted |
+| `promt.md` | - | modified | not run | uncommitted |
 | `qc/checks/check_ai_completion.py` | Historical replay | modified | focused checks + 2/2 mutations, changed QC pending | 3818a6c7 |
 | `qc/checks/check_ai_model_tiers.py` | Actual argv and refusal | modified | focused checks + 2/2 mutations, changed QC pending | e1df814f |
 | `qc/checks/check_models_list.py` | Planner discovery | modified | focused checks + 2/2 mutations, changed QC pending | 3818a6c7 |
 | `qc/checks/check_quota_share.py` | Mixed history | modified | focused checks + 2/2 mutations, changed QC pending | e1df814f |
+| `qc/checks/check_worked.py` | - | modified | not run | 2d1f236a |
 | `tools/ai_advisor.py` | Read-only plan selection distinct from raw review | modified | focused checks + 2/2 mutations, changed QC pending | 3818a6c7 |
 | `tools/check_models.py` | Preserve planner model discovery | modified | focused checks + 2/2 mutations, changed QC pending | 3818a6c7 |
 | `tools/gemini_dispatch.py` | Refuse explicit planner model before lease | modified | focused checks + 2/2 mutations, changed QC pending | 3818a6c7 |
@@ -119,3 +125,4 @@ Run changed QC before push and draft auto-merge PR. AI Watch reviews and marks r
 - Stronger 2027-01-01 01:09:37 claude_agy (architect): claude_agy works on it now, model claude-opus-5-5-medium, effort medium
 - Tried 2027-01-01 01:19:05 codex (architect): a code change - failed: still red: check_worked
 - Tried 2027-01-01 01:19:39 claude_agy (architect): changed QC after merging origin/main 70735696 - failed: check_worked fake_build stub lacked new plan kwarg of ai_advisor.build_cmd (TypeError); 1921 passed 1 failed 532.6s. Fix: stub accepts plan=False
+- Stronger 2027-01-01 02:40:52 gemini (hard): gemini answered as advisor, model gemini-4-neon-high
