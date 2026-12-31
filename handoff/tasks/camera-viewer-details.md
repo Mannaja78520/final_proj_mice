@@ -35,6 +35,11 @@ In the MICE Cameras page (`apps/camera/`), make the `In use right now: <N>` indi
 4. Review fixes (claude): `main_python/hub_api_cameras.py` (who sees viewer addresses; check: `check_camera_viewers`), `apps/faces/look.py` (the face watcher names itself `who=faces`; check: `check_cam_caps`, `check_friend_api`), `qc/checks/check_friend_api.py` (expected path has `&who=faces`; check: itself), `qc/checks/check_cam_viewers.py` (real stream connect and disconnect; check: itself).
 5. Layout shift (claude, 2027-01-01): the open list grew when the refresh added the address. Fix in `apps/camera/app.js` + `style.css`: hidden address keeps its place. Check: Playwright, slow network, demo data, 390 and 1440 px: the late shift is gone. The old load-time shifts of the header and camera grid stay (not from this task).
 
+## Paused (user 2027-01-01 01:39 +0700: pause all work, one priority item first)
+- PR 783 is open as DRAFT. Do not mark ready yet. Head before this note: 2078c9b8 (origin/main merged).
+- Left: (1) `python qc/run_qc.py --changed --quiet` after the merge: stopped while waiting for the QC lock, NOT run. (2) Independent review of the diff: stopped, no result; Codex was out of quota until 04:31. (3) Then ready + label auto-merge.
+- Not run: real cameras.
+
 ## File status
 <!-- written by tools/handoff.py sync; you write only the Change and Verification cells -->
 Baseline: fef0b2f9
