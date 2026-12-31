@@ -241,6 +241,8 @@ function syncAliases_(payload) {
       }
     }
     if (next > tab.getMaxRows()) tab.insertRowsAfter(tab.getMaxRows(), next - tab.getMaxRows());
+    // Plain text, or Sheets turns "007", dates and TRUE into other types and the alias looks free again.
+    tab.getRange(1, 1, tab.getMaxRows(), 2).setNumberFormat('@');
     if (list.length) tab.getRange(payload.offset + 1, 2, list.length, 1).setValues(list.map(function (item) {
       var name = cleanAlias_(item);
       return [name && SIGNUP_ALIAS.test(name) ? name.toLowerCase() : ''];

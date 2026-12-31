@@ -8,11 +8,13 @@ import subprocess
 import sys
 import tempfile
 import threading
+import sqlite3
 import time
 import urllib.error
 import urllib.parse
 import urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from contextlib import closing
 from pathlib import Path
 from unittest.mock import patch
 
@@ -243,7 +245,12 @@ function makeRange(rows, r0, c0, nr, nc) {
       }
       for (let r = 0; r < nr; r++) {
         while (rows.length <= r0 + r) rows.push([]);
-        for (let c = 0; c < nc; c++) rows[r0 + r][c0 + c] = vals[r][c];
+        for (let c = 0; c < nc; c++) {
+          const v = vals[r][c];
+          const plain = rows.textCols && rows.textCols.has(c0 + c);
+          // Like Sheets: digits typed into an unformatted cell become a number.
+          rows[r0 + r][c0 + c] = !plain && typeof v === 'string' && /^0\d+$/.test(v) ? Number(v) : v;
+        }
       }
     },
     clearContent() {
@@ -255,6 +262,11 @@ function makeRange(rows, r0, c0, nr, nc) {
       while (rows.length && rows[rows.length - 1].every((v) => v === '' || v === undefined)) rows.pop();
     },
     copyTo(target) { target.setValues(this.getValues()); },
+    setNumberFormat(format) {
+      if (format !== '@') return;
+      rows.textCols = rows.textCols || new Set();
+      for (let c = 0; c < nc; c++) rows.textCols.add(c0 + c);
+    },
     createTextFinder(needle) {
       let entire = false;
       return {
@@ -1071,6 +1083,9 @@ def _google_queue_and_recovery(t, recon_base):
             with patch.object(enr, "taken_aliases", return_value=([], "")):
                 t.ok(worker.sync_taken_aliases(exec_url, secret, enr, force=True), "a fresh empty alias snapshot publishes")
             t.ok(available(aliases[-1]), "publishing a shorter snapshot clears its stale tail")
+            with patch.object(enr, "taken_aliases", return_value=(["007"], "")):
+                t.ok(worker.sync_taken_aliases(exec_url, secret, enr, force=True), "a numeric alias publishes")
+            t.ok(not available("007"), "a numeric alias with a leading zero stays taken in the Sheet")
 
             backup_data = {"secret": secret, "alias": "BackupGuest", "photo_b64": valid_jpg,
                            "event_consent": False, "event_consent_label": terms}
@@ -1187,6 +1202,15 @@ def run(t):
              "Wi-Fi publication retry never recreates the participant or resends the photo")
         t.eq([c["choice"] for c in _FakeReconize.consents if c["person_ids"] == [pending.get("person_id")]],
              ["declined"], "the restarted watcher records the original Wi-Fi refusal exactly once")
+
+        journal.reserve(base, "QR-L-never-created", "declined", {})
+        for after, left, label in ((75, 1, "is kept while the upload may still land"),
+                                   (3700, 0, "is dropped once FaceReg confirms nobody was created")):
+            with patch("apps.faces.enroll.time.time", return_value=time.time() + after):
+                recovered.retry_local_publications()
+            with closing(sqlite3.connect(journal.path)) as db:
+                rows = db.execute("SELECT COUNT(*) FROM signup WHERE pid = 'QR-L-never-created'").fetchone()[0]
+            t.eq(rows, left, "a Wi-Fi signup with no participant " + label)
 
         terms = "I agree to the event rules"
         optional = EnrollConfig({"enroll": {"form": {"eventConsentLabel": terms, "eventConsentRequired": False}}})

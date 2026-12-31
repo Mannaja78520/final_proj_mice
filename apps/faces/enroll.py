@@ -232,6 +232,10 @@ class SheetBackup:
             return False
 
 
+# A Wi-Fi upload times out after 20 s, so an hour is far past any late create by FaceReg.
+PUBLICATION_ABSENT_AFTER = 3600
+
+
 class PublicationJournal:
     """Keep Wi-Fi consent recoverable across crashes without retaining the photo."""
 
@@ -260,7 +264,7 @@ class PublicationJournal:
             return []
         with closing(sqlite3.connect(self.path)) as db:
             return db.execute(
-                "SELECT pid, choice FROM signup WHERE api = ? AND retry_at <= ? ORDER BY retry_at LIMIT 10",
+                "SELECT pid, choice, received FROM signup WHERE api = ? AND retry_at <= ? ORDER BY retry_at LIMIT 10",
                 (api, time.time()),
             ).fetchall()
 
@@ -523,9 +527,14 @@ class FaceEnroller:
         if not self._publication_lock.acquire(blocking=False):
             return
         try:
-            for pid, choice in self.journal.pending(self.api_base):
+            for pid, choice, received in self.journal.pending(self.api_base):
                 self.journal.defer(self.api_base, pid)
                 person, ok = self._find_by_participant_id(pid)
+                if ok and person is None and time.time() - received > PUBLICATION_ABSENT_AFTER:
+                    # The upload never created anyone and the photo is not kept, so no retry can.
+                    print("faces: dropped Wi-Fi signup %s, FaceReg never created it" % pid)
+                    self.journal.close(self.api_base, pid, discard=True)
+                    continue
                 person_id = person.get("id") if ok and person else None
                 if not person_id:
                     continue
