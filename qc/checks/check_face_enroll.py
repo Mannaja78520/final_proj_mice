@@ -551,6 +551,9 @@ const backupContext = vm.createContext({
   }
 });
 vm.runInContext(fs.readFileSync(backupPath, 'utf8'), backupContext);
+// One Apps Script project: the sign-up doPost hands backup copies to the backup file.
+const oneProject = vm.createContext(backupContext);
+vm.runInContext(gsCode, oneProject);
 function scriptPost(action) {
   return JSON.parse(ctx.doPost({ postData: { contents: JSON.stringify({ secret, ...action }) } }).getContent());
 }
@@ -589,7 +592,7 @@ const srv = http.createServer((req, res) => {
       if (req.url === '/rpc/random-alias') return reply(ctx.suggestRandomAlias(msg.style, msg.lang));
       if (req.url === '/backup') {
         if (msg.sheetId !== undefined) backupProps.BACKUP_SHEET_ID = msg.sheetId;
-        const out = backupContext.doPost({ postData: { contents: JSON.stringify(msg.payload) } });
+        const out = oneProject.doPost({ postData: { contents: JSON.stringify(msg.payload) } });
         return reply({ result: JSON.parse(out.getContent()), photos: backupFiles, rows: backupTab.rows });
       }
       if (req.url === '/admin/idle-day') {
@@ -794,6 +797,29 @@ def _google_queue_and_recovery(t, recon_base):
     html_text = html_file.read_text(encoding="utf-8")
     for lang_key in ("th:", "en:", "zh:", "ja:"):
         t.contains(html_text, lang_key, "enroll.html defines %s translations" % lang_key.rstrip(":"))
+
+    js = (
+        "const vm=require('vm'),fs=require('fs');const p={SHARED_SECRET:'kept'};let n=0,made=0;"
+        "const c=vm.createContext({PropertiesService:{getScriptProperties:()=>({getProperty:k=>p[k]||null,"
+        "setProperty:(k,v)=>{p[k]=v},setProperties:o=>Object.assign(p,o)})},"
+        "Utilities:{getUuid:()=>'0000000'+(++n)+'-1111-2222-3333-444444444444'},"
+        "SpreadsheetApp:{getActiveSpreadsheet:()=>({getId:()=>'sheet',getSheetByName:()=>({getLastRow:()=>1,getLastColumn:()=>12})})},"
+        "DriveApp:{getFolderById:()=>({getId:()=>'photos'}),getFoldersByName:()=>({hasNext:()=>true,next:()=>({getId:()=>'photos'})}),createFolder:()=>(made++,{getId:()=>'queue'})}});"
+        "for(const f of process.argv.slice(1))vm.runInContext(fs.readFileSync(f,'utf8'),c);"
+        "c.setupOneScript();const a=JSON.stringify(p);c.setupOneScript();const same=a===JSON.stringify(p);"
+        "const kept=p.BACKUP_SECRET;delete p.SHARED_SECRET;delete p.BACKUP_SECRET;c.setupOneScript();"
+        "const fresh=p.BACKUP_SECRET;p.BACKUP_SECRET=kept;"
+        "console.log(JSON.stringify({p,same,made:made,fresh}))")
+    ran = subprocess.run([node, "-e", js, str(backup_file), str(gs_file)], capture_output=True, text=True,
+                         timeout=30, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+    got = json.loads(ran.stdout or "{}")
+    made = got.get("p", {})
+    t.eq((made.get("BACKUP_SECRET"), made.get("SHEET_ID"), made.get("FOLDER_ID"), made.get("INTAKE_PAUSED")),
+         ("kept", "sheet", "queue", "true"), "one-time setup keeps the old backup secret and starts paused")
+    t.ok(len(got.get("fresh") or "") >= 32 and got.get("fresh") != made.get("SYNC_SECRET"),
+         "a sheet with no old backup secret gets its own")
+    t.ok(len(made.get("SYNC_SECRET", "")) >= 32 and got.get("same") and got.get("made") == 1,
+         "one-time setup makes the sync secret itself and can run again", ran.stderr[-300:])
 
     secret = "S" * 48
     with tempfile.TemporaryDirectory() as tmp:
@@ -1309,6 +1335,11 @@ def _google_queue_and_recovery(t, recon_base):
             t.eq(_post_json(g_base + "/rpc/submit", cap_payload), {"status": "busy", "input": True},
                  "Apps Script rejects admission when its script lock is busy")
             _post_json(g_base + "/admin/control", {"lockBusy": False})
+            _post_json(g_base + "/admin/control", {"seed": {"state": "queued", "count": 600}})
+            free = {"payload": {**cap_payload["payload"], "receipt": "r" + "46" * 16, "alias": "NoLimit"}}
+            t.eq(_post_json(g_base + "/rpc/submit", free), {"status": "queued"},
+                 "with no cap set, a long queue still accepts signups")
+            _post_json(g_base + "/admin/control", {"configRows": [["maxPending", 200], ["maxPerDay", "500"]]})
             for state, limit in (("queued", 200), ("synced", 500)):
                 _post_json(g_base + "/admin/control", {"seed": {"state": state, "count": limit - 1}})
                 cap_payload["payload"]["alias"] = "LimitGuest-" + state

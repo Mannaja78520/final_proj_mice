@@ -36,6 +36,19 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Method:* see whether a program is asking the driver for frames; if not, keep only 2 frames a second.
   - *Numbers:* 1080p source, unread: 94-99% of a core before, 10-21% after; see docs/experiments/experiment-records.md.
   - *By:* 2026-12-31 23:04 claude - Virtual camera uses far less CPU when no program is showing it
+- Sign-up page and Sheet backup now run from one Google script — `faces`
+  - *Problem:* two Apps Script projects and two sheets for face sign-up; users could not tell which to edit.
+  - *Method:* the sign-up doPost passes backup copies to the backup file, so both live in one project.
+  - *By:* 2026-12-31 11:50 claude - Sign-up page and Sheet backup now run from one Google script
+- Sign-up page: no intake limit unless you set one — `faces`
+  - *Problem:* at most 200 sign-ups could wait and 500 arrive per day.
+  - *Method:* both caps are now FaceEnrollConfig settings, off unless set.
+  - *By:* 2026-12-31 15:20 claude - Sign-up page: no intake limit unless you set one
+- Sign-up page: new look with light and dark themes — `faces`
+  - *Problem:* the Google sign-up page looked plain and had no theme choice.
+  - *Method:* new card layout, numbered steps, round photo preview and a light/dark button that is remembered; same fields and ids. Web skills: webapp-design, impeccable, agent-browser, break-ui, fix-layout-shift, animate, review-animations, frontend-design Fix from the look review: on the Hub the shared stylesheet mixed its light colours into the dark page; the sign-up page now uses only its own colours, and the Help text no longer says two Apps Script projects.
+  - *Numbers:* check_face_enroll 156 passed. Web proof: apps/faces/enroll.html (stubbed Google calls), 390, 1280 and 1440 px, console errors 0, clicked theme, language, random name, both consents, publish choice and Send; long-text data, slow load shift 0.000.
+  - *By:* 2026-12-31 11:46 claude - Sign-up page: new look with light and dark themes
 - Archive the finished duplicate-face and quota tasks — `docs`
   - *By:* 2026-12-31 23:18 claude - Archive the finished duplicate-face and quota tasks
 
