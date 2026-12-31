@@ -1,17 +1,17 @@
 # Record separate Claude-through-AGY quota observations
 
 <!-- header lines are written by the program (new / claim / renew / sync); add no other line or field here -->
-Owner:
-Queue-reason: explicit queue
+Owner: codex
+Queue-reason: resend
 Priority: urgent
 Queue: auto
 Tier: normal
 Kind: project
-Conversation: auto-20261231234356
-Lease-until:
+Conversation: auto-20261231234836
+Lease-until: 2027-01-01 00:33 +0700
 Status: doing
 Waiting-for:
-Updated: 2026-12-31 23:47 +0700
+Updated: 2026-12-31 23:48 +0700
 After: gemini-quota-calibration
 Branch: claude/agy-quota-observations
 Last commit: 4b833f53
