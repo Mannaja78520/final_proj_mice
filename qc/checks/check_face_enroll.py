@@ -640,14 +640,18 @@ def _google_queue_and_recovery(t, recon_base):
         "SpreadsheetApp:{getActiveSpreadsheet:()=>({getId:()=>'sheet',getSheetByName:()=>({getLastRow:()=>1,getLastColumn:()=>12})})},"
         "DriveApp:{getFolderById:()=>({getId:()=>'photos'}),getFoldersByName:()=>({hasNext:()=>true,next:()=>({getId:()=>'photos'})}),createFolder:()=>(made++,{getId:()=>'queue'})}});"
         "for(const f of process.argv.slice(1))vm.runInContext(fs.readFileSync(f,'utf8'),c);"
-        "c.setupOneScript();const a=JSON.stringify(p);c.setupOneScript();"
-        "console.log(JSON.stringify({p,same:a===JSON.stringify(p),made}))")
+        "c.setupOneScript();const a=JSON.stringify(p);c.setupOneScript();const same=a===JSON.stringify(p);"
+        "const kept=p.BACKUP_SECRET;delete p.SHARED_SECRET;delete p.BACKUP_SECRET;c.setupOneScript();"
+        "const fresh=p.BACKUP_SECRET;p.BACKUP_SECRET=kept;"
+        "console.log(JSON.stringify({p,same,made:made,fresh}))")
     ran = subprocess.run([node, "-e", js, str(backup_file), str(gs_file)], capture_output=True, text=True,
                          timeout=30, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
     got = json.loads(ran.stdout or "{}")
     made = got.get("p", {})
     t.eq((made.get("BACKUP_SECRET"), made.get("SHEET_ID"), made.get("FOLDER_ID"), made.get("INTAKE_PAUSED")),
          ("kept", "sheet", "queue", "true"), "one-time setup keeps the old backup secret and starts paused")
+    t.ok(len(got.get("fresh") or "") >= 32 and got.get("fresh") != made.get("SYNC_SECRET"),
+         "a sheet with no old backup secret gets its own")
     t.ok(len(made.get("SYNC_SECRET", "")) >= 32 and got.get("same") and got.get("made") == 1,
          "one-time setup makes the sync secret itself and can run again", ran.stderr[-300:])
 

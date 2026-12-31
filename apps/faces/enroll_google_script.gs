@@ -334,6 +334,7 @@ function setupOneScript() {
   var next = { SHEET_ID: SpreadsheetApp.getActiveSpreadsheet().getId() };
   if (!props.getProperty('FOLDER_ID')) next.FOLDER_ID = DriveApp.createFolder('MICE_Face_Enroll_Queue').getId();
   if (!props.getProperty('SYNC_SECRET')) next.SYNC_SECRET = (Utilities.getUuid() + Utilities.getUuid()).replace(/-/g, '');
+  if (!props.getProperty('BACKUP_SECRET')) next.BACKUP_SECRET = (Utilities.getUuid() + Utilities.getUuid()).replace(/-/g, '');
   if (!props.getProperty('INTAKE_PAUSED')) next.INTAKE_PAUSED = 'true';
   props.setProperties(next);
 }
