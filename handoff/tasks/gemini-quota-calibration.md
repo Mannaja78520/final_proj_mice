@@ -1,7 +1,7 @@
 # Match Gemini quota calibration to its token pool
 
 <!-- header lines are written by the program (new / claim / renew / sync); add no other line or field here -->
-Owner:
+Owner: claude_agy
 Late: missed 2026-12-31 19:46: check_plan_first passed (380/380 in 147s); changed QC measured 181s on this branch; review and CI merge ETA unknown (was left: Pool regression, migration, replay, changed QC and draft PR)
 ETA: 2027-01-01 00:25
 Left: Close A53-4 and task record on main via draft PR review and CI
@@ -11,11 +11,11 @@ Priority: urgent
 Queue: auto
 Tier: architect
 Kind: project
-Conversation: auto-20261231235621
-Lease-until:
-Status: done
+Conversation: auto-20270101003939
+Lease-until: 2027-01-01 01:24 +0700
+Status: doing
 Waiting-for:
-Updated: 2027-01-01 00:13 +0700
+Updated: 2027-01-01 00:39 +0700
 Branch: claude/gemini-quota-calibration
 Last commit: f91fc90d
 Plan: A53-4
