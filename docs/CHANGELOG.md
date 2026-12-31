@@ -5,6 +5,14 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
 
 ## 2026-12-31
 
+**Improved**
+
+- Archive the finished duplicate-face alert task — `docs`
+  - *Problem:* (optional, notable items only) what was wrong, one line.
+  - *Method:* (optional) how we solved it, one line.
+  - *Numbers:* (optional) measured before/after; link docs/experiments/.
+  - *By:* 2026-12-31 23:18 claude - Archive the finished duplicate-face alert task
+
 **Fixed**
 
 - The Voice page no longer waits about ten seconds for a face app that is switched off — `voice`
