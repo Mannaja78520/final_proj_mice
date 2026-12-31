@@ -49,3 +49,13 @@ For this handoff file itself, Commit may be `this checkpoint`.>
 
 ## Blocked
 - <what it waits on: robot, user account, a person, a decision; or "nothing">
+
+## Plan review
+- Round 1, gemini: CHANGES
+  - `.claude/settings.json:33,73` defines `"UserPromptSubmit"` twice in `"hooks"`, so JSON parsers discard the first key (`tools\task_route.py`) and the in-repo Claude hook never runs; merge both hooks into one `"UserPromptSubmit"` array.
+  - `config/task_types.json:15` maps web `motion` to `"systems": ["motion-smooth"]`, which is the robot servo keyframe smoother (`docs/systems/motion-smooth.md`, `main_python/motion_smooth.py`), not web CSS animation; use `shared-web`/`hub-web` or `[]`.
+  - `tools/gemini_guard.py:543` shares the `stop` branch's `FRIENDS` exclusion with `route`, silently disabling `task_route` for Claude/Codex in friend repos even though `task_types.json` has a `friend` row and Gemini `PreInvocation` allows them.
+  - `tools/gemini_guard.py:546-550` runs `task_route.py` for Claude/Codex without `try/except` or `timeout` (unlike Gemini's `route()` at line 269), so an error or hang can break the chat despite the stated safety guarantee.
+  - `config/task_types.json:5-13` has no separate web-check row, so read-only web check prompts still force `webapp-design`, `impeccable` and `mice-web-check` alongside `agent-browser`, `break-ui`, `fix-layout-shift`, contradicting Requirement #2.
+  - Missing tests in `qc/checks/check_task_route.py` and `check_gemini_guard.py`: neither validates `.claude/settings.json` for `task_route.py`, runs `gemini_guard.py route`/`hook PreInvocation` as a subprocess, nor tests `lease_dispatch.py` `task_prompt()` injecting/skipping the route brief.
+  - Answer (claude): 1 fixed, one UserPromptSubmit array and a duplicate-key test. 2 fixed, shared-web. 3 fixed, only stop skips friend repos. 4 fixed, 10 s limit, errors and exit codes never refuse a prompt. 5 kept: all web work runs must_run (user rule 2026-12-18); the three checks are the user's minimum, not a replacement. 6 added: settings.json, the route subprocess, task_prompt with and without the brief. Gemini PreInvocation is tested through answer().

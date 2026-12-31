@@ -13,7 +13,7 @@
       "examples": ["ปรับหน้าตาทุกแอปให้สวย", "fix the Save button on the camera page"]
     },
     {
-      "id": "motion", "name": "Animation (ภาพเคลื่อนไหว)", "profile": "motion", "systems": ["motion-smooth"],
+      "id": "motion", "name": "Animation (ภาพเคลื่อนไหว)", "profile": "motion", "systems": ["shared-web"],
       "also": ["choreograph", "gestures", "interrupt-ui", "improve-animations", "find-animation-opportunities", "remove-animations", "animation-vocabulary"],
       "words": "อนิเมชั่น|แอนิเมชัน|เคลื่อนไหว|เลื่อนลื่น|\\b(animat\\w*|transition|motion|swipe|drag)\\b",
       "steps": ["decide first whether it should move at all", "respect prefers-reduced-motion"],

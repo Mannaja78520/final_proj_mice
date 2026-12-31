@@ -30,17 +30,6 @@
         ]
       }
     ],
-    "UserPromptSubmit": [
-      {
-        "hooks": [
-          {
-            "type": "command",
-            "shell": "powershell",
-            "command": "$s=Join-Path $env:CLAUDE_PROJECT_DIR 'tools\\task_route.py'; if(Test-Path $s){ python $s hook claude }"
-          }
-        ]
-      }
-    ],
     "Stop": [
       {
         "hooks": [
@@ -71,6 +60,15 @@
       }
     ],
     "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "shell": "powershell",
+            "command": "$s=Join-Path $env:CLAUDE_PROJECT_DIR 'tools\\task_route.py'; if(Test-Path $s){ python $s hook claude }"
+          }
+        ]
+      },
       {
         "hooks": [
           {

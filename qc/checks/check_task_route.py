@@ -57,3 +57,23 @@ def run(t):
     t.ok("PreInvocation" in gemini_guard.entry("x.py", str(F.CODE)), "the Gemini installer registers it")
     t.ok("task_route.py" in json.dumps(gemini_guard.book_entry(F.CODE, str(F.CODE), True, "python")["UserPromptSubmit"]),
          "the Claude and Codex installer registers it")
+
+    def once(pairs):
+        keys = [k for k, _v in pairs]
+        assert len(keys) == len(set(keys)), "a key is there twice: %s" % keys
+        return dict(pairs)
+    repo = json.loads((F.CODE / ".claude" / "settings.json").read_text(encoding="utf-8"), object_pairs_hook=once)
+    t.ok("task_route.py" in json.dumps(repo["hooks"]["UserPromptSubmit"]), "chats in the repo run the hook")
+
+    r = subprocess.run([sys.executable, str(F.CODE / "tools" / "gemini_guard.py"), "route", str(F.CODE / "tools" / "task_route.py")],
+                       input=json.dumps({"prompt": "แก้กล้อง", "cwd": str(F.CODE)}).encode(), capture_output=True,
+                       creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+    t.ok(r.returncode == 0 and b"app-camera" in r.stdout, "the installed Claude and Codex hook reaches it", r)
+
+    from types import SimpleNamespace as NS
+    from limitwatch.lease_dispatch import LeaseDispatcher
+    worker = NS(roles=NS(add_to=lambda p, row: p), registry=NS(prompt=lambda key, **v: "GO"))
+    row = NS(text="# x\n## Goal\nfirmware flash\n", f={}, name="x", branch="claude/x")
+    t.contains(LeaseDispatcher.task_prompt(worker, "fresh_resume", row), "docs/systems/fw-core.md", "a worker's prompt has the brief")
+    t.ok("fw-core" not in LeaseDispatcher.task_prompt(worker, "status_check", row), "a status question does not")
+

@@ -310,9 +310,12 @@ def route(root, text):
     script = Path(root) / "tools" / "task_route.py"
     if not script.is_file():
         return ""
-    r = subprocess.run([sys.executable, str(script), "hook", "gemini"], input=json.dumps({"prompt": text}).encode(),
-                       capture_output=True, timeout=10, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
-    return json.loads(r.stdout)["hookSpecificOutput"]["additionalContext"] if r.stdout.strip() else ""
+    try:
+        r = subprocess.run([sys.executable, str(script), "hook", "gemini"], input=json.dumps({"prompt": text}).encode(),
+                           capture_output=True, timeout=10, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+        return json.loads(r.stdout)["hookSpecificOutput"]["additionalContext"] if r.stdout.strip() else ""
+    except (subprocess.TimeoutExpired, ValueError, KeyError):
+        return ""                                    # advice only
 
 
 def answer(event, data, root):
@@ -565,16 +568,19 @@ def main(argv):
             where = str(json.loads(given.decode("utf-8") or "{}").get("cwd") or os.getcwd())
         except (ValueError, AttributeError):
             where = os.getcwd()
-        if not OURS.search(where) or FRIENDS.search(where.replace("\\", "/")):   # a friend's repo is never "push it"
+        if not OURS.search(where) or (argv[0] == "stop" and FRIENDS.search(where.replace("\\", "/"))):   # a friend's repo is never "push it"
             return 0
         # Read and hand on the pipes ourselves: a child with CREATE_NO_WINDOW and no pipes of its own gets a hidden
         # console on Windows and waits there for input that never comes (2026-12-27).
         more = ["hook", "prompt"] if argv[0] == "route" else []
-        r = subprocess.run([sys.executable, argv[1], *more], input=given, capture_output=True,
-                           creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+        try:
+            r = subprocess.run([sys.executable, argv[1], *more], input=given, capture_output=True,
+                               timeout=10 if more else None, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+        except subprocess.TimeoutExpired:          # advice only: the chat goes on without it
+            return 0
         sys.stdout.buffer.write(r.stdout)
         sys.stderr.buffer.write(r.stderr)
-        return r.returncode
+        return 0 if more else r.returncode         # a failing advice hook must never refuse the prompt
     home, root = Path.home() / ".gemini" / "config", main_root()
     what = argv[0] if argv else "status"
     if what == "parent":                           # the git hooks call this after a pull and before a push
