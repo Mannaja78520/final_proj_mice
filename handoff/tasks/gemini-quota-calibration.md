@@ -11,12 +11,12 @@ Queue: auto
 Tier: hard
 Kind: project
 Conversation: send-20261231191048
-Lease-until: 2026-12-31 20:03 +0700
+Lease-until: 2026-12-31 20:08 +0700
 Status: doing
 Waiting-for:
-Updated: 2026-12-31 19:18 +0700
+Updated: 2026-12-31 19:23 +0700
 Branch: claude/gemini-quota-calibration
-Last commit: 32e28953
+Last commit: 4cbc395b
 Plan: gemini-quota-calibration
 
 ## Goal
@@ -42,11 +42,15 @@ Baseline: 08b3d186
 
 | File | Change | State | Verification | Commit |
 | --- | --- | --- | --- | --- |
-| `docs/PLAN.html` | - | modified | not run | uncommitted |
-| `docs/plan_state.js` | - | modified | not run | uncommitted |
-| docs/PLAN.html | A60-31 state | doing | plan.py | this checkpoint |
-| docs/plan_state.js | Generated A60-31 | doing | plan.py | this checkpoint |
-| qc/checks/check_quota_share.py | Mark valid fixture basis | pending | not run | uncommitted |
+| `docs/PLAN.html` | A60-31 state | modified | plan.py | uncommitted |
+| `docs/changelog/entries/2026-12-31-gemini-quota-calibration.md` | Changelog | added | build | uncommitted |
+| `docs/plan_state.js` | Generated A60-31 | modified | plan.py | uncommitted |
+| `qc/checks/check_ai_calibration.py` | Pool calibration and regression coverage | modified | 136 pass in 68.9s | uncommitted |
+| `qc/checks/check_quota_share.py` | Pool calibration and regression coverage | modified | 136 pass in 68.9s | uncommitted |
+| `tools/limitwatch/calibration.py` | Pool calibration and regression coverage | modified | 136 pass in 68.9s | uncommitted |
+| docs/CHANGELOG.md | Generated changelog | modified | build | uncommitted |
+| docs/experiments/experiment-records.md | Replay and overlap | pending | not run | uncommitted |
+| handoff/tasks/gemini-quota-calibration.md | Checkpoint | doing | diff check | this checkpoint |
 
 ## Facts found
 - calibration.py:288-328 sums a recency-capped set of shared AGY transcript files, with no model filter. quota.py and config/ai_agents.json read separate Gemini Models and Claude and GPT models pools. A sample of 360 recent files included 3,016,028 raw Claude tokens. That sample does not prove contamination of the Dec 29 incident itself.
@@ -57,7 +61,8 @@ Baseline: 08b3d186
 - Follow-up user order at 19:01 +0700: use the naturally overlapping workers for concurrent live observations, and add only missing instrumentation needed to distinguish pool, observation time, and overlapping rounds. Keep telemetry local and avoid attributing shared deltas to individuals when overlap is unresolved. Fixed replay inputs are in the main checkout's ignored .local/ai_watch/gemini-quota-replay/. Temporary live sampler writes .local/ai_watch/gemini-quota-pool-observations.jsonl (separate pool readings from one AGY response, 30 s cadence, no paid worker launches). Compare historical before/after on the fixed set and keep the separate concurrent live evidence. Follow through merge.
  
 - 19:18 +0700 codex send-20261231191048. CONTINUE, clean initial 32e28953, origin/main 08b3d186 + one task commit. Rules check green, providers ON. Gemini advisor (ai_advisor.py, configured hard, 163.8s, actual model/usage unreported) warned about per-row identity, cache migration, evictions and two QC fixtures. Verified config/ai_agents.json:347,421,530 and quota.py:253. In 360 recent files every nonzero usage row identified model (2,398 Gemini, 57 Claude). token_budget.py:split sums raw AGY fields. No content copied.
+- 19:23 isolated candidate fixture all matched after importing os into standalone harness. check_ai_calibration + check_quota_share exit 0 (136/136, 68.9s), three unrelated escape SyntaxWarnings. No paid test workers. Local sampler + token_usage.jsonl elapsed_seconds provide overlap, pool id is ai, source time now stored separately from scan time. QC writes transient generated files and plan RUNNING line, excluded from code checkpoint.
 ## Doing now
-Run mixed pool, cold migration and falling counter cases on baseline. Use existing pool ID and round timestamps with quota observation time. Preserve unrelated state and append-only history.
+19:20 isolated baseline fixture: mixed 185 vs 35, legacy cache 999999 vs 820000, stale fit 250000, eviction 70 vs 105, falling-counter 158 vs 150/200. First harness needed Path normalization. Real-time Claude promo affects fixture, compare against unchanged pre-migration value. WIP push 4cbc395b after guard requested WIP title. Implement fixes. Use existing pool ID and round timestamps with quota observation time. Preserve unrelated state and append-only history.
 ## Next
-Correct the calibrator, replay and verify both windows. Shared QC driver in use during setup.
+Mutation proof, fixed replay, concurrent evidence, changed QC and draft with auto-merge.
