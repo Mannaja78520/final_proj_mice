@@ -7,6 +7,11 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
 
 **Fixed**
 
+- The Voice page no longer waits about ten seconds for a face app that is switched off — `voice`
+  - *Problem:* every question about the camera waited for Windows to refuse several requests to apps that were not running.
+  - *Method:* first test whether anything listens at the local address (0.3 s) before asking it.
+  - *Numbers:* camera question 9.75 s -> 1.3 s with the face app and watcher off, on the owner's PC.
+  - *By:* 2026-12-31 19:50 claude - The Voice page no longer waits about ten seconds for a face app that is switched off
 - Google face sign-up: keeps a guest's later refusal, sends no plain nicknames to Google, and says when sign-up is closed — `faces`
   - *Problem:* two reviews found that a late retry could undo a guest's refusal, a failed Wi-Fi sign-up could look received, and plain nicknames were copied to Google.
   - *By:* 2026-12-31 19:44 claude - fixed the findings of the Claude and Gemini reviews
