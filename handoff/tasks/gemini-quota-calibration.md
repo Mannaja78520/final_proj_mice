@@ -2,18 +2,21 @@
 
 <!-- header lines are written by the program (new / claim / renew / sync); add no other line or field here -->
 Owner: codex
+ETA: 2026-12-31 19:46
+Left: Pool regression, migration, replay, changed QC and draft PR
+ETA-why: Comparable changed QC took 507s; shared driver active. Review and merge ETA unknown.
 Queue-reason: waiting for provider capacity
 Priority: urgent
 Queue: auto
 Tier: hard
 Kind: project
 Conversation: send-20261231191048
-Lease-until: 2026-12-31 19:55 +0700
+Lease-until: 2026-12-31 20:03 +0700
 Status: doing
 Waiting-for:
-Updated: 2026-12-31 19:10 +0700
+Updated: 2026-12-31 19:18 +0700
 Branch: claude/gemini-quota-calibration
-Last commit: -
+Last commit: 32e28953
 Plan: gemini-quota-calibration
 
 ## Goal
@@ -23,6 +26,10 @@ Fix demonstrated Gemini quota calibration input mismatches and compare dispatch 
 - User chat, 2026-12-31: compare Gemini quota forecasts against observed quota by round, fix proven conversion errors, and show same-input dispatch before and after.
 - Hard because the fit controls admission across two windows; preserve the quota floor, reset and held-quota semantics. Pooled snapshots cannot prove an unrun Main task's actual use. No live quota spending is needed for historical replay.
 
+- 2026-12-31 managed user request: hard, draft with auto-merge, AI Watch owns independent review and readiness. No changes to PR #744 or admission policy. Plan A60-31. No open user decisions.
+- Scope check: shared pool and falling counters affect both windows. Keep fixtures, fit and evidence together. Avoid new workers or model-specific policy. Test fixed inputs once per baseline/candidate, stop on mismatch, preserve unknowns.
+- Skills: mice-debugging, mice-contract-check, mice-verification, token-thrift, grilling, codebase-design, plain-speak, caveman.
+
 ## Plan
 1. Reconcile baseline and live lease; ask an independent advisor to challenge calibration/pool mapping and migration design. Keep overlapping PR #744's quota receipt changes separate.
 2. Prove on fixtures that Claude-through-AGY token records contaminate the Gemini numerator when shared transcript paths are summed, and that a falling rolling transcript total invalidates a fit interval. Confirm the provider grouping before filtering, preserve raw token units, and handle legacy cached fits/state without mixing bases. Do not tune the quantile or lower the quota floor to manufacture a dispatch change.
@@ -30,14 +37,16 @@ Fix demonstrated Gemini quota calibration input mismatches and compare dispatch 
 4. Build one changelog entry, run changed QC and the mutation check, then follow independent review and GitHub QC to merge. Verify delivery.
 
 ## File status
+<!-- written by tools/handoff.py sync; you write only the Change and Verification cells -->
+Baseline: 08b3d186
+
 | File | Change | State | Verification | Commit |
 | --- | --- | --- | --- | --- |
-| handoff/tasks/gemini-quota-calibration.md | Requirements and evidence | recorded | board and baseline replay | uncommitted |
-| tools/limitwatch/calibration.py | Correct calibration inputs | pending | not run | uncommitted |
-| qc/checks/check_ai_calibration.py | Focused regression and migration coverage | pending | not run | uncommitted |
-| docs/experiments/experiment-records.md | Historical replay evidence | pending | not run | uncommitted |
-| docs/changelog/entries/2026-12-31-gemini-quota-calibration.md | Changelog source | pending | not run | uncommitted |
-| docs/CHANGELOG.md | Generated changelog | pending | not run | uncommitted |
+| `docs/PLAN.html` | - | modified | not run | uncommitted |
+| `docs/plan_state.js` | - | modified | not run | uncommitted |
+| docs/PLAN.html | A60-31 state | doing | plan.py | this checkpoint |
+| docs/plan_state.js | Generated A60-31 | doing | plan.py | this checkpoint |
+| qc/checks/check_quota_share.py | Mark valid fixture basis | pending | not run | uncommitted |
 
 ## Facts found
 - calibration.py:288-328 sums a recency-capped set of shared AGY transcript files, with no model filter. quota.py and config/ai_agents.json read separate Gemini Models and Claude and GPT models pools. A sample of 360 recent files included 3,016,028 raw Claude tokens. That sample does not prove contamination of the Dec 29 incident itself.
@@ -47,5 +56,8 @@ Fix demonstrated Gemini quota calibration input mismatches and compare dispatch 
 
 - Follow-up user order at 19:01 +0700: use the naturally overlapping workers for concurrent live observations, and add only missing instrumentation needed to distinguish pool, observation time, and overlapping rounds. Keep telemetry local and avoid attributing shared deltas to individuals when overlap is unresolved. Fixed replay inputs are in the main checkout's ignored .local/ai_watch/gemini-quota-replay/. Temporary live sampler writes .local/ai_watch/gemini-quota-pool-observations.jsonl (separate pool readings from one AGY response, 30 s cadence, no paid worker launches). Compare historical before/after on the fixed set and keep the separate concurrent live evidence. Follow through merge.
  
+- 19:18 +0700 codex send-20261231191048. CONTINUE, clean initial 32e28953, origin/main 08b3d186 + one task commit. Rules check green, providers ON. Gemini advisor (ai_advisor.py, configured hard, 163.8s, actual model/usage unreported) warned about per-row identity, cache migration, evictions and two QC fixtures. Verified config/ai_agents.json:347,421,530 and quota.py:253. In 360 recent files every nonzero usage row identified model (2,398 Gemini, 57 Claude). token_budget.py:split sums raw AGY fields. No content copied.
+## Doing now
+Run mixed pool, cold migration and falling counter cases on baseline. Use existing pool ID and round timestamps with quota observation time. Preserve unrelated state and append-only history.
 ## Next
-1. Claim managed worktree, verify the current branch and providers, and run the pool/reset regression before applying the fix.
+Correct the calibrator, replay and verify both windows. Shared QC driver in use during setup.
