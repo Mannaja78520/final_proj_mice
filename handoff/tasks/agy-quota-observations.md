@@ -1,20 +1,20 @@
 # Record separate Claude-through-AGY quota observations
 
 <!-- header lines are written by the program (new / claim / renew / sync); add no other line or field here -->
-Owner: codex
+Owner:
 Queue-reason: explicit queue
 Priority: urgent
 Queue: auto
 Tier: normal
 Kind: project
 Conversation: auto-20261231234356
-Lease-until: 2027-01-01 00:28 +0700
+Lease-until:
 Status: doing
 Waiting-for:
-Updated: 2026-12-31 23:43 +0700
+Updated: 2026-12-31 23:47 +0700
 After: gemini-quota-calibration
 Branch: claude/agy-quota-observations
-Last commit: -
+Last commit: 4b833f53
 Plan: agy-quota-observations
 
 ## Goal
@@ -43,7 +43,7 @@ Keep durable local quota observations for the Claude and GPT models pool served 
 ## File status
 | File | Change | State | Verification | Commit |
 | --- | --- | --- | --- | --- |
-| handoff/tasks/agy-quota-observations.md | Requirements and evidence | recorded | local historical audit | uncommitted |
+| handoff/tasks/agy-quota-observations.md | Requirements, evidence and delivery blocker | recorded | PR #767 checks and dependency task | uncommitted |
 
 ## Next
-1. Wait for verified Gemini calibration merge. Claim worktree, then verify current history producers and choose the narrow observation-only implementation.
+1. Wait for verified Gemini calibration delivery. PR #767 merged as fef0b2f9 with quick and full QC green, but the running AI Watch uses main checkout a6498ed5; its local changes block a safe pull and calibration.json lacks gemini_basis. After the dependency owner deploys and verifies it, check the lease and history producers, then implement observation-only recording.
