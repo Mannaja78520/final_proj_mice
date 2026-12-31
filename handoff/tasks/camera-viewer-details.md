@@ -12,12 +12,12 @@ Left: QC, commit, independent review of the diff, PR
 ETA-why: plan review round 2 found real points that needed fixes
 Kind: project
 Conversation: auto-20270101043005
-Lease-until: 2027-01-01 05:15 +0700
+Lease-until: 2027-01-01 05:18 +0700
 Status: doing
 Waiting-for:
-Updated: 2027-01-01 04:30 +0700
+Updated: 2027-01-01 04:33 +0700
 Branch: gemini/camera-viewer-details
-Last commit: 2ca3c27f
+Last commit: ccb71ae0
 Plan: -
 
 ## Goal
@@ -39,6 +39,13 @@ In the MICE Cameras page (`apps/camera/`), make the `In use right now: <N>` indi
 - PR 783 is open as DRAFT. Do not mark ready yet. Head before this note: 2078c9b8 (origin/main merged).
 - Left: (1) `python qc/run_qc.py --changed --quiet` after the merge: stopped while waiting for the QC lock, NOT run. (2) Independent review of the diff: stopped, no result; Codex was out of quota until 04:31. (3) Then ready + label auto-merge.
 - Not run: real cameras.
+
+## Resume 2027-01-01 04:35 (claude)
+- Branch was 0 behind origin/main. Committed `docs/systems/qc.md` (systems build file count 643 -> 644).
+- Changed QC, first run: 2000 passed, 1 failed (`check_faces_sight_log`, FileNotFoundError on the `.jpg`). Not from this branch: `apps/faces/sight_log.py` skips pictures when the disk has less than `MIN_FREE_BYTES` (5 GB) free, and E: has 1.54 GB free. The session sets `TMP`/`TEMP`/`TMPDIR` to `.local/ai-scratch` on E:.
+- Proof (switched on and off): same check with `TMPDIR` on C: (38 GB free) passes 48/0; with temp on E: it fails every time.
+- Changed QC with `TMP`/`TEMP`/`TMPDIR` on C:: QC PASS 2042 passed, 0 failed in 73.1s.
+- Follow-up for someone else (not this task): free space on E:, or make the test give `SightLog` a `min_free` of 0 so it does not depend on the PC's disk.
 
 ## File status
 <!-- written by tools/handoff.py sync; you write only the Change and Verification cells -->
@@ -64,10 +71,10 @@ Baseline: 89dacfd7
 | `apps/camera/watch.html` | - | modified | not run | 9e15e6aa |
 | `apps/faces/look.py` | - | modified | not run | c9817ac2 |
 | `docs/CHANGELOG.md` | - | modified | not run | 9e15e6aa |
-| `docs/PLAN.html` | - | modified | not run | 0d10528d |
+| `docs/PLAN.html` | - | modified | not run | uncommitted |
 | `docs/changelog/entries/2026-12-31-camera-viewer-details.md` | - | added | not run | c9817ac2 |
 | `docs/changelog/looks/camera-viewer-details.json` | - | added | not run | c9817ac2 |
-| `docs/plan_state.js` | - | modified | not run | 0d10528d |
+| `docs/plan_state.js` | - | modified | not run | uncommitted |
 | `docs/systems/app-camera.md` | - | modified | not run | 9e15e6aa |
 | `docs/systems/hub-media.md` | - | modified | not run | 9e15e6aa |
 | `docs/systems/qc.md` | - | modified | not run | uncommitted |
@@ -96,6 +103,7 @@ Baseline: 89dacfd7
 - Tried 2026-12-31 18:57:25 codex (normal): a code change - failed: still red: check_camera_viewers
 - Stronger 2027-01-01 00:19:02 codex (hard): codex answered as advisor, model gpt-6.3-astra
 - Tried 2027-01-01 00:48:47 claude (hard): a code change - failed: still red: check_web_look
+- Tried 2027-01-01 04:36:43 claude (architect): a code change - failed: still red: check_faces_sight_log
 
 ## Plan review
 - Round 1, codex: CHANGES
