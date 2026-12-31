@@ -365,7 +365,11 @@ class VirtualCameraManager:
         return True, ""
 
     def _pump(self, relay, cam, decoder, stop_ev):
-        relay.join()
+        try:
+            token = relay.join(who="virtual")
+        except TypeError:
+            relay.join()
+            token = None
         seen = 0
         last_rgb = None
         try:
@@ -396,7 +400,10 @@ class VirtualCameraManager:
                 self._error = str(e)
         finally:
             try:
-                relay.leave()
+                try:
+                    relay.leave(token)
+                except TypeError:
+                    relay.leave()
             except Exception:                              # noqa: BLE001
                 pass
             try:

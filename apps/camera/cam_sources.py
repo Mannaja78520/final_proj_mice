@@ -366,6 +366,18 @@ def _viewers(dev):
     return r.total_viewers() if hasattr(r, "total_viewers") else r.viewers
 
 
+def _viewer_list(dev):
+    if dev.startswith("web:"):
+        relay = cam_web.get(dev)
+        return relay.viewer_list() if relay and hasattr(relay, "viewer_list") else []
+    key = dev[5:] if dev.startswith("wifi:") else dev
+    with cam_relay.CamRelay._all_lock:
+        r = cam_relay.CamRelay._all.get(key)
+    if not r or not hasattr(r, "viewer_list"):
+        return []
+    return r.viewer_list()
+
+
 def listing(boards, pc_names):
     """Every camera, one shape. `boards` = [{dev,name,id,ip}] of ESP32 cameras
     (the caller's scan), `pc_names` = this PC's webcams."""
@@ -407,7 +419,8 @@ def listing(boards, pc_names):
     for dev, name, kind, key, more in rows:
         kept = data["cams"].get(key) or {}
         d = {"dev": dev, "name": name, "kind": kind, "key": key,
-             "viewers": _viewers(dev), "face": bool(kept.get("face")),
+             "viewers": _viewers(dev), "viewerList": _viewer_list(dev),
+             "face": bool(kept.get("face")),
              "keepLive": bool(kept.get("live")), "share": bool(kept.get("share")),
              "live": True, "removable": False, "turn": kept.get("turn", 0),
              "mirror": bool(kept.get("mirror"))}
