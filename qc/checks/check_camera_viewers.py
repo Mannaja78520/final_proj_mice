@@ -18,7 +18,7 @@ REQUIRED_STRINGS = (
     "Separate window",
     "Face recognition",
     "Virtual camera",
-    "Photobooth",
+    "Photobooth camera view",
     "Taking a picture",
     "Web browser",
     "Other program",
@@ -165,9 +165,11 @@ def run(t):
     t.ok(".viewer-toggle" in style_css and ".viewer-panel" in style_css,
          "style.css styles viewer toggle and panel")
 
-    # 6. Four-language strings exist for viewer panel labels.
+    # 6. Camera translations are layered over the shared language pack.
     for lang in ("th", "ja", "zh"):
-        data = json.loads((CAM_DIR / "lang" / (lang + ".json")).read_text(encoding="utf-8"))
-        strings = data.get("strings") or {}
+        filename = f"{lang}.json"
+        shared = json.loads((ROOT / "shared" / "web" / "lang" / filename).read_text(encoding="utf-8"))
+        camera = json.loads((CAM_DIR / "lang" / filename).read_text(encoding="utf-8"))
+        strings = {**shared.get("strings", {}), **camera.get("strings", {})}
         missing = [s for s in REQUIRED_STRINGS if not strings.get(s)]
-        t.ok(not missing, "lang/%s.json has all viewer strings" % lang, str(missing))
+        t.ok(not missing, f"effective {lang} language pack has all viewer strings", str(missing))
