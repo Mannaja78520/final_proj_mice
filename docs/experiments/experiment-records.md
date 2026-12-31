@@ -4882,3 +4882,51 @@ switched on the running server with `PUT /api/node/face-device`. The MICE hub an
 Verdict: NVIDIA + NPU is not better. It is as slow as iGPU + NPU (the NPU recognising each face in turn sets the time) and keeps the NVIDIA card awake.
 Least power: iGPU + NPU (NVIDIA + package about 43 W, against 52 NVIDIA+NPU, 59 iGPU+NVIDIA, 67 NVIDIA), and Auto stays on it. Fastest reply: NVIDIA + NVIDIA.
 The small accuracy difference comes from where detection runs, not from the NPU. CPU alone cannot do live boxes. Accuracy set: 421 photos, about 827 faces.
+
+## 2026-12-28 AI worker checkpoint replay and matched CLI trials
+
+The FaceReg incident recorded 222 Gemini reads across 90 unique paths in three attempts and no commits. One retry had 65 reads across 46 paths, 35 of which had appeared in earlier attempts. The disposable Git replay feeds 65 reads across 46 paths into the watcher. It checks that the stopped attempt leaves its owned work on origin before the next launch, and that the retry receives counts and prior findings. The 19 repeated reads in the replay are repeats within the same attempt.
+
+### Matched Codex trial at 18:03–18:05 Bangkok time
+
+Two fresh, read-only Codex CLI sessions used `gpt-6-luna` at low effort on the same Windows PC. Both investigated the same five files from `d2d49df5` and had 120 seconds per session. The second arm received five verified settings and the path to check for the unresolved stall question. Both returned the same six correct values (`55`, `12`, `20`, `45`, `8`, and `false`, in question order). Both token totals came from the same native rollout collector.
+
+| Metric | Without retained findings | With retained findings |
+| --- | ---: | ---: |
+| Elapsed seconds | 94.95 | 21.39 |
+| Total input tokens | 188785 | 43371 |
+| Cached input tokens | 171566 | 31585 |
+| Uncached input tokens | 17219 | 11786 |
+| Output tokens | 1027 | 146 |
+| Read events | 3 | 0 |
+| Repeated read events within the attempt | 0 | 0 |
+| Search events | 3 | 1 |
+| Error events | 2 | 0 |
+
+Total input fell 77.0%, uncached input 31.6%, and elapsed time 77.5% in this one matched pair. The CLI trial measures use of retained findings. The Git replay covers automatic checkpoint publication and retry launch. This single pair does not estimate savings for other jobs or providers.
+
+Local metrics are in `.local/ai-scratch/watch-checkpoint-trial/codex-baseline.json` and `.local/ai-scratch/watch-checkpoint-trial/codex-checkpoint.json`. The fixed input files are `config/ai_agents.json`, `tools/limitwatch/activity.py`, `tools/limitwatch/completion.py`, `tools/limitwatch/lease_dispatch.py`, and `tools/limitwatch/jobs.py` at the source SHA above.
+
+Pending at 18:01 +0700: Gemini weekly quota was 2% (below the 3% floor) and Claude weekly quota was 0%. Their matched CLI trials still need to run, with Gemini recorded before Claude.
+
+### Matched Gemini and Claude trials, 2026-12-29 20:03–20:06 Bangkok time
+
+Same source revision, six expected values, 120-second limit per arm, and checkpoint brief as the Codex pair. Gemini used gemini-helium-low. Both accepted Gemini sessions explicitly prohibited shell use and allowed direct reads only. Claude used claude-sonnet-5-5 with Read, Grep and Glob. Read usage from the native provider collector in both arms. Models did not report actual effort.
+
+| Provider and metric | Without retained findings | With retained findings |
+| --- | ---: | ---: |
+| Gemini uncached input | 52420 | 15205 |
+| Gemini cache-read input | 79842 | 59584 |
+| Gemini output | 956 | 615 |
+| Gemini elapsed seconds | 17.48 | 13.81 |
+| Gemini read events | 3 | 1 |
+| Claude ordinary input | 14 | 6 |
+| Claude cache-read input | 161393 | 62008 |
+| Claude cache-write input | 24296 | 17080 |
+| Claude output | 2699 | 983 |
+| Claude elapsed seconds | 24.75 | 12.05 |
+| Claude read events | 4 | 1 |
+
+All four measured arms returned the same six correct values. Gemini total input, including cache reads, fell 43.5% (132262 to 74789). Claude total input, including cache reads and writes, fell 57.4% (185703 to 79094). These are observed workload counts rather than billing estimates. The raw trial records are under the task worktree's .local/ai-scratch/watch-checkpoint-trial and watch-checkpoint-verified-retry folders.
+
+The first Gemini baseline failed after attempting a denied shell command (10.77 s, 30744 input, 342 output, no cache reads) and is excluded. The initial Claude baseline command succeeded, but the harness assumed the JSON type was the first key on the result line. Parsing the provider record by its type verified the original unchanged baseline answer against all six expected values. The checkpoint used the same prompt, tools and model.

@@ -14,6 +14,10 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
 
 **Fixed**
 
+- AI Watch keeps worker state consistent across retries (#763) — `tools`
+  - *Problem:* Quiet one-shot tests could stop early, and retries could inherit stale logs or leave a stopped worker's lease in place.
+  - *Method:* Respect test grace and read-loop limits, isolate retry logs, preserve verified legacy task updates, and recognize queued sends. Redact contact addresses and key headers in resume briefs.
+  - *By:* 2026-12-29 23:30 codex - AI Watch keeps worker state consistent across retries
 - Opening an app from Main waits on the same page with a friendly loader, no more white tab — `hub`
   - *Problem:* Pressing Open on Photobooth, Photobooth APOE, Reconize or All-Jao opened an empty white tab at once and filled it only after the app had started; a reload did not help. Opening an app right after stopping it from the Stop list failed at once with "stopped on its own".
   - *Method:* New shared `MICE.Wait` (shared/web/MICE-ui.js): the pressed page shows the app name, three hopping dots and the time waited, keeps the same wait on a second press, shows Try again and back to the hub after 30 s or on failure, and opens the tab only when the app answers (one Open now button when the browser blocks a late tab; when pop-ups stay blocked after that press, the wait says how to allow them and keeps Open now and the way back). Used by `MICE.Partner.open`, the photo booth admin and guest screens, and All-Jao. `partner_launch.forget` drops the record of apps the Stop list ended; a part still running after Stop keeps its record, so the next Open cannot start a second copy, and a Stop during a start ends every start still waiting (a second tab, a Try again, All-Jao too) instead of the waiting page starting the app again. The tab Open now opens says "Opening …" in the page's colours while the booth's address comes, a second press goes to that tab, and the page head says running after it opens. All-Jao's whole open shows Try again and back to the hub after 30 s. The tab opens straight at the app address, never at an empty page, and a late answer of an older press opens nothing. The language switch (shared/web/MICE-lang.js) now writes a status text only when it really changes: a `{}` entry that gives back the same English text made the page translate itself forever until the tab crashed (proven 2026-12-29: same en.json, old MICE-lang.js crashed on the first Open, the new one does not).
@@ -24,6 +28,10 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
 
 **Fixed**
 
+- AI Watch saves progress when a worker stalls — `tools`
+  - *Problem:* Stalled workers could lose local edits and their successors could repeat the same investigation.
+  - *Method:* Save owned edits and carry verified findings into a fresh attempt. Show safe activity counts for Claude, Codex and Gemini.
+  - *By:* 2026-12-28 17:56 codex - AI Watch saves progress when a worker stalls
 - Show real error message when updating an app fails — `hub`
   - *Problem:* Updating an app without an `afterUpdate` rule (such as Photobooth or Photobooth APOE) returned `{"ok": false}` without an `error` field on failure, causing the Hub UI to show `the hub said no (200)`.
   - *Method:* Return a plain-language `error` (via `AppUpdate.why` for `git pull` or the last output line for custom update commands) plus raw `detail` in `Extensions.update()`.
