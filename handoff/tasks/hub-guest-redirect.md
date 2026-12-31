@@ -10,9 +10,9 @@ Conversation:
 Lease-until: 2026-12-31 19:51 +0700
 Status: doing
 Waiting-for:
-Updated: 2026-12-31 19:09 +0700
+Updated: 2026-12-31 19:26 +0700
 Branch: claude/hub-guest-redirect
-Last commit: 08b3d186
+Last commit: f59cba81
 Plan: -
 
 ## Goal
@@ -24,7 +24,13 @@ User (2026-12-31, project thread): pressing an app such as facereg in MICE Hub o
 - UI redesign and the Apps Script page belong to other tasks.
 
 ## Doing now
-Fix + tests + browser check. Files: show_mode.py, main.py (redirect, whoami showMode), web/home parts (Guest switch), Help, lang, check_extensions.py.
+Fix + tests + browser check, checked by the isolated-hub browser run and check_extensions / check_ways_in:
+- main_python/show_mode.py, main_python/main.py: refused screen goes to sign-in with the wanted page; whoami reports showMode.
+- main_python/web/home/parts/top.html, main_python/web/home/parts/login.js, main_python/web/home/style.css: Guest switch box and return after sign-in.
+- main_python/web/home/parts/apps_manage.html, main_python/web/home/parts/apps_manage.js: old hidden tick box removed.
+- main_python/web/help/parts/hub.html, main_python/web/help.html, main_python/web/hub.html (both built by build_web.py): Help step.
+- shared/web/lang/en.json, th/ja/zh help files and shared/web/lang/ja.json, zh.json: wording.
+- qc/checks/check_extensions.py: new assertions.
 
 ## File status
 <!-- written by tools/handoff.py sync; you write only the Change and Verification cells -->
@@ -32,23 +38,27 @@ Baseline: 08b3d186
 
 | File | Change | State | Verification | Commit |
 | --- | --- | --- | --- | --- |
-| `main_python/main.py` | guest redirect and switch fix | modified | browser check on isolated hub passed; check_extensions, check_ways_in passed | uncommitted |
-| `main_python/show_mode.py` | guest redirect and switch fix | modified | browser check on isolated hub passed; check_extensions, check_ways_in passed | uncommitted |
-| `main_python/web/help.html` | guest redirect and switch fix | modified | browser check on isolated hub passed; check_extensions, check_ways_in passed | uncommitted |
-| `main_python/web/help/parts/hub.html` | guest redirect and switch fix | modified | browser check on isolated hub passed; check_extensions, check_ways_in passed | uncommitted |
-| `main_python/web/home/parts/apps_manage.html` | guest redirect and switch fix | modified | browser check on isolated hub passed; check_extensions, check_ways_in passed | uncommitted |
-| `main_python/web/home/parts/apps_manage.js` | guest redirect and switch fix | modified | browser check on isolated hub passed; check_extensions, check_ways_in passed | uncommitted |
-| `main_python/web/home/parts/login.js` | guest redirect and switch fix | modified | browser check on isolated hub passed; check_extensions, check_ways_in passed | uncommitted |
-| `main_python/web/home/parts/top.html` | guest redirect and switch fix | modified | browser check on isolated hub passed; check_extensions, check_ways_in passed | uncommitted |
-| `main_python/web/home/style.css` | guest redirect and switch fix | modified | browser check on isolated hub passed; check_extensions, check_ways_in passed | uncommitted |
-| `main_python/web/hub.html` | guest redirect and switch fix | modified | browser check on isolated hub passed; check_extensions, check_ways_in passed | uncommitted |
-| `qc/checks/check_extensions.py` | guest redirect and switch fix | modified | browser check on isolated hub passed; check_extensions, check_ways_in passed | uncommitted |
-| `shared/web/lang/en.json` | guest redirect and switch fix | modified | browser check on isolated hub passed; check_extensions, check_ways_in passed | uncommitted |
-| `shared/web/lang/help/en.json` | guest redirect and switch fix | modified | browser check on isolated hub passed; check_extensions, check_ways_in passed | uncommitted |
-| `shared/web/lang/help/ja.json` | guest redirect and switch fix | modified | browser check on isolated hub passed; check_extensions, check_ways_in passed | uncommitted |
-| `shared/web/lang/help/zh.json` | guest redirect and switch fix | modified | browser check on isolated hub passed; check_extensions, check_ways_in passed | uncommitted |
-| `shared/web/lang/ja.json` | guest redirect and switch fix | modified | browser check on isolated hub passed; check_extensions, check_ways_in passed | uncommitted |
-| `shared/web/lang/zh.json` | guest redirect and switch fix | modified | browser check on isolated hub passed; check_extensions, check_ways_in passed | uncommitted |
+| `docs/CHANGELOG.md` | - | modified | not run | uncommitted |
+| `docs/changelog/entries/2026-12-31-hub-guest-redirect.md` | - | added | not run | uncommitted |
+| `docs/changelog/looks/hub-guest-redirect.json` | - | added | not run | uncommitted |
+| `main_python/main.py` | guest redirect and switch fix | modified | browser check on isolated hub passed; check_extensions, check_ways_in passed | 2600f36d |
+| `main_python/show_mode.py` | guest redirect and switch fix | modified | browser check on isolated hub passed; check_extensions, check_ways_in passed | 2600f36d |
+| `main_python/web/help.html` | guest redirect and switch fix | modified | browser check on isolated hub passed; check_extensions, check_ways_in passed | 2600f36d |
+| `main_python/web/help/parts/hub.html` | guest redirect and switch fix | modified | browser check on isolated hub passed; check_extensions, check_ways_in passed | 2600f36d |
+| `main_python/web/home/parts/apps_manage.html` | guest redirect and switch fix | modified | browser check on isolated hub passed; check_extensions, check_ways_in passed | 2600f36d |
+| `main_python/web/home/parts/apps_manage.js` | guest redirect and switch fix | modified | browser check on isolated hub passed; check_extensions, check_ways_in passed | 2600f36d |
+| `main_python/web/home/parts/login.js` | guest redirect and switch fix | modified | browser check on isolated hub passed; check_extensions, check_ways_in passed | 2600f36d |
+| `main_python/web/home/parts/top.html` | guest redirect and switch fix | modified | browser check on isolated hub passed; check_extensions, check_ways_in passed | 2600f36d |
+| `main_python/web/home/style.css` | guest redirect and switch fix | modified | browser check on isolated hub passed; check_extensions, check_ways_in passed | f59cba81 |
+| `main_python/web/hub.html` | guest redirect and switch fix | modified | browser check on isolated hub passed; check_extensions, check_ways_in passed | f59cba81 |
+| `qc/checks/check_extensions.py` | guest redirect and switch fix | modified | browser check on isolated hub passed; check_extensions, check_ways_in passed | 2600f36d |
+| `shared/web/lang/en.json` | guest redirect and switch fix | modified | browser check on isolated hub passed; check_extensions, check_ways_in passed | 2600f36d |
+| `shared/web/lang/help/en.json` | guest redirect and switch fix | modified | browser check on isolated hub passed; check_extensions, check_ways_in passed | 2600f36d |
+| `shared/web/lang/help/ja.json` | guest redirect and switch fix | modified | browser check on isolated hub passed; check_extensions, check_ways_in passed | 2600f36d |
+| `shared/web/lang/help/th.json` | - | modified | not run | f59cba81 |
+| `shared/web/lang/help/zh.json` | guest redirect and switch fix | modified | browser check on isolated hub passed; check_extensions, check_ways_in passed | 2600f36d |
+| `shared/web/lang/ja.json` | guest redirect and switch fix | modified | browser check on isolated hub passed; check_extensions, check_ways_in passed | 2600f36d |
+| `shared/web/lang/zh.json` | guest redirect and switch fix | modified | browser check on isolated hub passed; check_extensions, check_ways_in passed | 2600f36d |
 
 ## Facts found
 - hub.log: GET /app/faces/ 302 -> /guest/ while show mode on and signed out; 200 after login. Isolated hub: off 200, on 302, off 200 (root cause proven).

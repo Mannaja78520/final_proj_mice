@@ -1,0 +1,96 @@
+{
+ "taken": "2026-12-31T19:24:08+07:00",
+ "screens": {
+  "main_python/web/help.html": "1c2159bed37f3892",
+  "main_python/web/help/parts/hub.html": "1c2159bed37f3892",
+  "main_python/web/home/parts/apps_manage.html": "73f63e90e63c713a",
+  "main_python/web/home/parts/apps_manage.js": "dd9cca4d8e9764ca",
+  "main_python/web/home/parts/login.js": "cde6a7353be1fb76",
+  "main_python/web/home/parts/top.html": "d0b5fdd1547747fc",
+  "main_python/web/home/style.css": "26ea6bc2890b85b7",
+  "main_python/web/hub.html": "86820082ec05f9e8"
+ },
+ "shots": [
+  {
+   "name": "p1-phone",
+   "page": "/admin",
+   "w": 390,
+   "sha": "9ee3b54f372cccf7",
+   "overflow": false,
+   "blank": false,
+   "errors": []
+  },
+  {
+   "name": "p1-desk",
+   "page": "/admin",
+   "w": 1280,
+   "sha": "d742290a0c065f3f",
+   "overflow": false,
+   "blank": false,
+   "errors": []
+  },
+  {
+   "name": "p2-phone",
+   "page": "/admin?next=/studio/",
+   "w": 390,
+   "sha": "15cb856a8c979b41",
+   "overflow": false,
+   "blank": false,
+   "errors": []
+  },
+  {
+   "name": "p2-desk",
+   "page": "/admin?next=/studio/",
+   "w": 1280,
+   "sha": "cd4639d4904ca0c2",
+   "overflow": false,
+   "blank": false,
+   "errors": []
+  },
+  {
+   "name": "p3-phone",
+   "page": "/help",
+   "w": 390,
+   "sha": "b027ea7284cceba4",
+   "overflow": false,
+   "blank": false,
+   "errors": []
+  },
+  {
+   "name": "p3-desk",
+   "page": "/help",
+   "w": 1280,
+   "sha": "75eb71b1b857dc57",
+   "overflow": false,
+   "blank": false,
+   "errors": []
+  }
+ ],
+ "machine": [],
+ "answers": {
+  "p2-phone.png: Below the six mode buttons, a dark bar with the red stop button and help button overlaps the top of the slider panel, hiding its title while the card's rounded top edge sticks out behind it.": "This picture is Nong Studio (the next= target, Guest mode off on the demo hub). This branch changes no Studio file, so the problem is older than this change; reported to the person as a follow-up for the UI redesign work.",
+  "p2-phone.png: At the very bottom below the first keyframe card, the hint mixes untranslated English into a Thai sentence (\"keyframe 0 is the ท่าเริ่มต้น — เลือกเมื่อไรก็ได้...\").": "This picture is Nong Studio (the next= target, Guest mode off on the demo hub). This branch changes no Studio file, so the problem is older than this change; reported to the person as a follow-up for the UI redesign work.",
+  "p2-phone.png: In the slider panel, six joint labels are cut off with ellipses (\"ไหล่ซ้าย ก้ม...\", \"ไหล่ซ้าย กา...\", \"ไหล่ขวา ก้ม...\", \"ไหล่ขวา กา...\", \"เอว (หมุนซ้า...\", \"ยักไหล่ (โย...\"), hiding which way each slider moves.": "This picture is Nong Studio (the next= target, Guest mode off on the demo hub). This branch changes no Studio file, so the problem is older than this change; reported to the person as a follow-up for the UI redesign work.",
+  "p2-phone.png: Inside the bottom keyframe card, both wrist dropdowns cut off the last letter of the Thai label (\"ซ้าย ตะแคงมื\" and \"ขวา ตะแคงมื\").": "This picture is Nong Studio (the next= target, Guest mode off on the demo hub). This branch changes no Studio file, so the problem is older than this change; reported to the person as a follow-up for the UI redesign work.",
+  "p2-desk.png: Inside the bottom-left keyframe card, both wrist dropdowns cut off the last letter of the Thai label (\"ซ้าย ตะแคงมื\" and \"ขวา ตะแคงมื\"), and the bottom of the card is cut off at the bottom edge of the screen.": "This picture is Nong Studio (the next= target, Guest mode off on the demo hub). This branch changes no Studio file, so the problem is older than this change; reported to the person as a follow-up for the UI redesign work.",
+  "p3-desk.png: In the top overview box, the Nong Studio line has garbled/jargon wording and missing spacing (\"แท็บ โต้ เปิด YAML ที่บันทึกไว้...บนมือถือ\"), and the next two lines misspell \"Recognize\" as \"Reconize\".": "Older Help text that this branch does not change; Reconize is the app's real product name. Only the Guest mode step is new.",
+  "p3-phone.png: In the search box near the middle of the page, the placeholder text is cut off mid-word (\"...หรือ \"เ...\").": "Older Help search box, not changed by this branch; noted as a follow-up for the UI redesign work."
+ },
+ "look": {
+  "by": "gemini",
+  "author": "claude",
+  "verdict": "FIX",
+  "notes": [
+   "p2-phone.png: Below the six mode buttons, a dark bar with the red stop button and help button overlaps the top of the slider panel, hiding its title while the card's rounded top edge sticks out behind it.",
+   "p2-phone.png: At the very bottom below the first keyframe card, the hint mixes untranslated English into a Thai sentence (\"keyframe 0 is the ท่าเริ่มต้น — เลือกเมื่อไรก็ได้...\").",
+   "p2-phone.png: In the slider panel, six joint labels are cut off with ellipses (\"ไหล่ซ้าย ก้ม...\", \"ไหล่ซ้าย กา...\", \"ไหล่ขวา ก้ม...\", \"ไหล่ขวา กา...\", \"เอว (หมุนซ้า...\", \"ยักไหล่ (โย...\"), hiding which way each slider moves.",
+   "p2-phone.png: Inside the bottom keyframe card, both wrist dropdowns cut off the last letter of the Thai label (\"ซ้าย ตะแคงมื\" and \"ขวา ตะแคงมื\").",
+   "p2-desk.png: Inside the bottom-left keyframe card, both wrist dropdowns cut off the last letter of the Thai label (\"ซ้าย ตะแคงมื\" and \"ขวา ตะแคงมื\"), and the bottom of the card is cut off at the bottom edge of the screen.",
+   "p3-desk.png: In the top overview box, the Nong Studio line has garbled/jargon wording and missing spacing (\"แท็บ โต้ เปิด YAML ที่บันทึกไว้...บนมือถือ\"), and the next two lines misspell \"Recognize\" as \"Reconize\".",
+   "p3-phone.png: In the search box near the middle of the page, the placeholder text is cut off mid-word (\"...หรือ \"เ...\")."
+  ],
+  "shots": "9be85f9b098ccb4b",
+  "at": "2026-12-31T19:25:29+07:00"
+ },
+ "rounds": 1
+}

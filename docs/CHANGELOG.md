@@ -10,6 +10,7 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
 - Guest mode no longer sends app buttons silently to the Guest page; one clear on/off switch — `hub`
   - *Problem:* with Guest mode on and nobody signed in, an app button on the Hub jumped to the Guest page without saying why.
   - *Method:* the button now opens sign-in, then the chosen app; Guest mode has its own on/off box at the top of every Hub tab.
+  - *Numbers:* layout shift (slow network, 390 px, Guest on) 0.073 before reserving the box height, 0.031 after. Web skills: webapp-design, impeccable (rules applied, launcher not run), break-ui (very long page address at 320 px: no sideways scroll), fix-layout-shift (measured in Edge, no video), agent-browser (CLI not used, the same checks ran in Playwright).
   - *By:* 2026-12-31 19:09 claude - Guest mode no longer sends app buttons silently to the Guest page; one clear on/off switch
 
 ## 2026-12-29
