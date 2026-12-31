@@ -2,15 +2,17 @@
 
 <!-- header lines are written by the program (new / claim / renew / sync); add no other line or field here -->
 Owner: gemini
+Queue: auto
+Tier: normal
 ETA: 2026-12-29 14:50
 Left: Implement viewer tracking, clickable Camera UI, 4-lang strings, QC and PR
 ETA-why: Scoped to apps/camera with unit QC + web_look review
 Kind: project
-Conversation: f25335ce-fd2b-4103-baf7-3c2007cdae82
-Lease-until: 2026-12-29 15:03 +0700
+Conversation: send-20261231184752
+Lease-until: 2026-12-31 19:32 +0700
 Status: doing
 Waiting-for:
-Updated: 2026-12-29 14:18 +0700
+Updated: 2026-12-31 18:47 +0700
 Branch: gemini/camera-viewer-details
 Last commit: -
 Plan: -
