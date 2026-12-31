@@ -1,14 +1,14 @@
 # Shorter always-loaded AI rules, Ponytail text, compaction and model-choice rules
 
 <!-- header lines are written by the program (new / claim / renew / sync); add no other line or field here -->
-Owner:
+Owner: claude
 Tier: hard
 Kind: rules
-Conversation:
-Lease-until:
+Conversation: e04f0e06-0a9c-4ad9-9af0-c8c76cb00316
+Lease-until: 2027-01-01 01:51 +0700
 Status: doing
 Waiting-for:
-Updated: 2027-01-01 01:03 +0700
+Updated: 2027-01-01 01:06 +0700
 Branch: claude/rules-slim-0101
 Last commit: -
 Plan: -
