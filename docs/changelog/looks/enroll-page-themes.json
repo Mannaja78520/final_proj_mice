@@ -1,59 +1,164 @@
 {
- "taken": "2026-12-31T11:55:29+00:00",
+ "taken": "2027-01-01T00:22:02+07:00",
  "screens": {
-  "apps/faces/enroll.html": "624083630cbda943",
-  "apps/faces/help/en.html": "418b2eaca3d7a8c3",
-  "apps/faces/help/ja.html": "f7bea3656bdf0dac",
-  "apps/faces/help/th.html": "13b6be0115f6ddce",
-  "apps/faces/help/zh.html": "ef8002addaa85da4",
+  "apps/faces/enroll.html": "30dde38d3080ee96",
+  "apps/faces/help/en.html": "e99f2cbd091a65b9",
+  "apps/faces/help/ja.html": "44682e8bdec2d011",
+  "apps/faces/help/th.html": "cdd44d2030ec0ce4",
+  "apps/faces/help/zh.html": "c219760c2ebb15d0",
   "apps/faces/index.html": "53b483889477cd02"
  },
  "shots": [
   {
    "name": "p1-phone",
-   "page": "/",
+   "page": "/app/faces/enroll.html",
    "w": 390,
-   "sha": "00fee591bd3ce9e5",
+   "sha": "331764b6e625dfb0",
    "overflow": false,
    "blank": false,
    "errors": []
   },
   {
    "name": "p1-desk",
-   "page": "/",
+   "page": "/app/faces/enroll.html",
    "w": 1280,
-   "sha": "bf30ab4d41d32539",
+   "sha": "a82c21167e085620",
    "overflow": false,
    "blank": false,
    "errors": []
   },
   {
    "name": "p2-phone",
-   "page": "/|click:#themeBtn",
+   "page": "/app/faces/enroll.html|click:#themeBtn",
    "w": 390,
-   "sha": "c7179a71a6bfdcec",
+   "sha": "7bfb54b824561a50",
    "overflow": false,
    "blank": false,
    "errors": []
   },
   {
    "name": "p2-desk",
-   "page": "/|click:#themeBtn",
+   "page": "/app/faces/enroll.html|click:#themeBtn",
    "w": 1280,
-   "sha": "ccd955ef4cc3ad8e",
+   "sha": "7917a907fe59a7fa",
+   "overflow": false,
+   "blank": false,
+   "errors": []
+  },
+  {
+   "name": "p3-phone",
+   "page": "/app/faces/index.html|eval:(d=>{d.open=true;for(let p=d.parentElement;p;p=p.parentElement){p.hidden=false;if(p.tagName===\"DETAILS\")p.open=true}d.scrollIntoView({block:\"center\"})})(document.getElementById(\"bSetup\"))",
+   "w": 390,
+   "sha": "790359fbe6f75fec",
+   "overflow": false,
+   "blank": false,
+   "errors": []
+  },
+  {
+   "name": "p3-desk",
+   "page": "/app/faces/index.html|eval:(d=>{d.open=true;for(let p=d.parentElement;p;p=p.parentElement){p.hidden=false;if(p.tagName===\"DETAILS\")p.open=true}d.scrollIntoView({block:\"center\"})})(document.getElementById(\"bSetup\"))",
+   "w": 1280,
+   "sha": "ce1fe6df90d0371d",
+   "overflow": false,
+   "blank": false,
+   "errors": []
+  },
+  {
+   "name": "p4-phone",
+   "page": "/app/faces/help/th.html|eval:[...document.querySelectorAll(\"code\")].find(e=>e.textContent.includes(\"enroll_backup_script\")).scrollIntoView({block:\"center\"})",
+   "w": 390,
+   "sha": "8eaee9093adc4bc2",
+   "overflow": false,
+   "blank": false,
+   "errors": []
+  },
+  {
+   "name": "p4-desk",
+   "page": "/app/faces/help/th.html|eval:[...document.querySelectorAll(\"code\")].find(e=>e.textContent.includes(\"enroll_backup_script\")).scrollIntoView({block:\"center\"})",
+   "w": 1280,
+   "sha": "78d8ef652030debb",
+   "overflow": false,
+   "blank": false,
+   "errors": []
+  },
+  {
+   "name": "p5-phone",
+   "page": "/app/faces/help/en.html|eval:[...document.querySelectorAll(\"code\")].find(e=>e.textContent.includes(\"enroll_backup_script\")).scrollIntoView({block:\"center\"})",
+   "w": 390,
+   "sha": "3eff66d248544ac9",
+   "overflow": false,
+   "blank": false,
+   "errors": []
+  },
+  {
+   "name": "p5-desk",
+   "page": "/app/faces/help/en.html|eval:[...document.querySelectorAll(\"code\")].find(e=>e.textContent.includes(\"enroll_backup_script\")).scrollIntoView({block:\"center\"})",
+   "w": 1280,
+   "sha": "e59797c5fe817516",
+   "overflow": false,
+   "blank": false,
+   "errors": []
+  },
+  {
+   "name": "p6-phone",
+   "page": "/app/faces/help/ja.html|eval:[...document.querySelectorAll(\"code\")].find(e=>e.textContent.includes(\"enroll_backup_script\")).scrollIntoView({block:\"center\"})",
+   "w": 390,
+   "sha": "177efe2820091dea",
+   "overflow": false,
+   "blank": false,
+   "errors": []
+  },
+  {
+   "name": "p6-desk",
+   "page": "/app/faces/help/ja.html|eval:[...document.querySelectorAll(\"code\")].find(e=>e.textContent.includes(\"enroll_backup_script\")).scrollIntoView({block:\"center\"})",
+   "w": 1280,
+   "sha": "35a5322eb33e1a35",
+   "overflow": false,
+   "blank": false,
+   "errors": []
+  },
+  {
+   "name": "p7-phone",
+   "page": "/app/faces/help/zh.html|eval:[...document.querySelectorAll(\"code\")].find(e=>e.textContent.includes(\"enroll_backup_script\")).scrollIntoView({block:\"center\"})",
+   "w": 390,
+   "sha": "5a1bafacf7ad36be",
+   "overflow": false,
+   "blank": false,
+   "errors": []
+  },
+  {
+   "name": "p7-desk",
+   "page": "/app/faces/help/zh.html|eval:[...document.querySelectorAll(\"code\")].find(e=>e.textContent.includes(\"enroll_backup_script\")).scrollIntoView({block:\"center\"})",
+   "w": 1280,
+   "sha": "66f14699c9776160",
    "overflow": false,
    "blank": false,
    "errors": []
   }
  ],
- "machine": [
-  "apps/faces/help/en.html: no picture shows its new lines (old copy, or a page that does not use it)",
-  "apps/faces/help/ja.html: no picture shows its new lines (old copy, or a page that does not use it)",
-  "apps/faces/help/th.html: no picture shows its new lines (old copy, or a page that does not use it)",
-  "apps/faces/help/zh.html: no picture shows its new lines (old copy, or a page that does not use it)",
-  "apps/faces/index.html: no picture shows its new lines (old copy, or a page that does not use it)"
- ],
- "answers": {},
- "look": null,
- "rounds": 0
+ "machine": [],
+ "answers": {
+  "p3-desk.png: The left navigation menu starts partway down the page beside the lower QR card instead of aligning with the top \"เปิด\" card, leaving a big empty hole in the upper-left area.": "Settings-page layout is the same on main; this branch changed one help sentence in apps/faces/index.html only.",
+  "p3-desk.png: The \"เปิดใช้งาน\" tab is highlighted as active while \"ลงทะเบียนใบหน้า\" is a separate unselected tab, yet the full \"ลงทะเบียนใบหน้า\" QR and backup card is already displayed below the top card (same in p3-phone.png).": "Tab and card behaviour of the settings page is the same on main; this branch did not touch it.",
+  "p3-phone.png: The second header row with the language dropdown and \"แสดงรายละเอียดทางเทคนิค\" checkbox is pushed tightly against the right screen edge with almost no margin while leaving an empty gap on the left.": "Header row of the settings page comes from the shared Hub bar and is unchanged by this branch.",
+  "p3-phone.png: Under \"สำรองลง Google Sheet และ Drive\", the green badge says backup is active (\"เปิดการสำรองอยู่\") while both the web app address and secret inputs appear empty, and the helper line \"เพิ่มสคริปต์ เข้าในโปรเจกต์...\" has a stray space and does not name which script to add (same in p3-desk.png).": "The script name is a technical detail hidden by design until that box is ticked; empty boxes keep the saved values, as the line says.",
+  "p4-desk.png: Untranslated English labels (\"Places and linked apps\" and \"Faces\") appear inside the Thai help text, and the same page is referred to as \"Reconize\" in one section and \"Faces\" in another (same mixed labels appear in p6-desk.png and p7-desk.png, and the Reconize/Faces naming mix also appears in p5-desk.png).": "Feature labels and the Reconize/Faces naming are the same on main; renaming them is outside this branch.",
+  "p1-phone.png: Under step 2, the \"สุ่ม: EN\" button next to \"สุ่มชื่อ\" is terse and unclear to a first-time visitor about whether tapping it generates an English name or switches the random-name language (same in p1-desk.png, p2-phone.png, and p2-desk.png).": "The random-name language button and its words are the same on main; this branch only restyled the page."
+ },
+ "look": {
+  "by": "gemini",
+  "author": "claude",
+  "verdict": "FIX",
+  "notes": [
+   "p3-desk.png: The left navigation menu starts partway down the page beside the lower QR card instead of aligning with the top \"เปิด\" card, leaving a big empty hole in the upper-left area.",
+   "p3-desk.png: The \"เปิดใช้งาน\" tab is highlighted as active while \"ลงทะเบียนใบหน้า\" is a separate unselected tab, yet the full \"ลงทะเบียนใบหน้า\" QR and backup card is already displayed below the top card (same in p3-phone.png).",
+   "p3-phone.png: The second header row with the language dropdown and \"แสดงรายละเอียดทางเทคนิค\" checkbox is pushed tightly against the right screen edge with almost no margin while leaving an empty gap on the left.",
+   "p3-phone.png: Under \"สำรองลง Google Sheet และ Drive\", the green badge says backup is active (\"เปิดการสำรองอยู่\") while both the web app address and secret inputs appear empty, and the helper line \"เพิ่มสคริปต์ เข้าในโปรเจกต์...\" has a stray space and does not name which script to add (same in p3-desk.png).",
+   "p4-desk.png: Untranslated English labels (\"Places and linked apps\" and \"Faces\") appear inside the Thai help text, and the same page is referred to as \"Reconize\" in one section and \"Faces\" in another (same mixed labels appear in p6-desk.png and p7-desk.png, and the Reconize/Faces naming mix also appears in p5-desk.png).",
+   "p1-phone.png: Under step 2, the \"สุ่ม: EN\" button next to \"สุ่มชื่อ\" is terse and unclear to a first-time visitor about whether tapping it generates an English name or switches the random-name language (same in p1-desk.png, p2-phone.png, and p2-desk.png)."
+  ],
+  "shots": "b06bf4a94257b1f9",
+  "at": "2027-01-01T00:24:13+07:00"
+ },
+ "rounds": 2
 }

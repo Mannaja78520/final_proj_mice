@@ -9,38 +9,31 @@ try {
   var _mt = localStorage.getItem('mice-enroll-theme');
   if (_mt === 'light' || _mt === 'dark') document.documentElement.setAttribute('data-theme', _mt);
 } catch (_) { /* storage blocked: follow the phone */ }
-if (!(window.google && window.google.script) &&
-    (location.pathname.indexOf('/app/faces/') === 0 || location.pathname.indexOf('/faces/') === 0)) {
-  var _mcss = document.createElement('link');
-  _mcss.rel = 'stylesheet';
-  _mcss.href = '/mice.css';
-  document.head.appendChild(_mcss);
-}
 </script>
 <style>
 :root{
   color-scheme:dark;
-  --en-bg:var(--bg,#0b1020);
-  --en-card:var(--card,#151c33);
-  --en-field:var(--bg,#0f1529);
-  --en-txt:var(--txt,#f5f7ff);
-  --en-mut:var(--mut,#b4bdd8);
-  --en-line:var(--line,#2c3658);
-  --en-acc:var(--acc,#7c7ff5);
+  --en-bg:#0b1020;
+  --en-card:#151c33;
+  --en-field:#0f1529;
+  --en-txt:#f5f7ff;
+  --en-mut:#b4bdd8;
+  --en-line:#2c3658;
+  --en-acc:#7c7ff5;
   --en-acc-solid:#5457e5;
   --en-acc2:#0d9488;
-  --en-ok:var(--ok,#34d399);
-  --en-warn:var(--warn,#fbbf24);
-  --en-err:var(--err,#f87171);
+  --en-ok:#34d399;
+  --en-warn:#fbbf24;
+  --en-err:#f87171;
   --en-glow:rgba(124,127,245,.22);
   --en-check:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.500 4.500L19 7'/%3E%3C/svg%3E");
 }
 @media (prefers-color-scheme:light){
   :root:not([data-theme]){
     color-scheme:light;
-    --en-bg:var(--bg,#f3f5fc);--en-card:var(--card,#ffffff);--en-field:var(--bg,#f7f8fd);
-    --en-txt:var(--txt,#141a2e);--en-mut:var(--mut,#515b78);--en-line:var(--line,#d5daea);
-    --en-acc:var(--acc,#4f46e5);--en-ok:var(--ok,#047857);--en-warn:var(--warn,#92400e);--en-err:var(--err,#b91c1c);
+    --en-bg:#f3f5fc;--en-card:#ffffff;--en-field:#f7f8fd;
+    --en-txt:#141a2e;--en-mut:#515b78;--en-line:#d5daea;
+    --en-acc:#4f46e5;--en-ok:#047857;--en-warn:#92400e;--en-err:#b91c1c;
     --en-glow:rgba(79,70,229,.14);
   }
 }
