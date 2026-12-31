@@ -3,21 +3,21 @@
 <!-- header lines are written by the program (new / claim / renew / sync); add no other line or field here -->
 Owner: claude
 Late: missed 2026-12-31 19:46: check_plan_first passed (380/380 in 147s); changed QC measured 181s on this branch; review and CI merge ETA unknown (was left: Pool regression, migration, replay, changed QC and draft PR)
-ETA: unknown
-Left: Green Full QC on the new head, AI Watch independent review, readiness, squash merge
-ETA-why: linux (3) hit a test race already on main; CI takes 3-4 min, review queue time unknown
+ETA: 2027-01-01 00:15
+Left: GitHub CI on the merged head, squash merge, delivery check
+ETA-why: review approved; last CI took 3-4 min plus queue
 Queue-reason: wake
 Priority: urgent
 Queue: auto
 Tier: architect
 Kind: project
 Conversation: auto-20261231233057
-Lease-until: 2027-01-01 00:15 +0700
+Lease-until: 2027-01-01 00:25 +0700
 Status: doing
 Waiting-for:
-Updated: 2026-12-31 23:30 +0700
+Updated: 2026-12-31 23:40 +0700
 Branch: claude/gemini-quota-calibration
-Last commit: 67adb4e1
+Last commit: 3f9305ed
 Plan: gemini-quota-calibration
 
 ## Goal
@@ -39,19 +39,19 @@ Fix demonstrated Gemini quota calibration input mismatches and compare dispatch 
 
 ## File status
 <!-- written by tools/handoff.py sync; you write only the Change and Verification cells -->
-Baseline: cd0a0c71
+Baseline: 5dfd1079
 
 | File | Change | State | Verification | Commit |
 | --- | --- | --- | --- | --- |
-| `docs/CHANGELOG.md` | Generated changelog | modified | changed QC 1074/0 (check_changelog) | 9930032d |
-| `docs/PLAN.html` | A53-4 state under AI Watch area A53 | modified | changed QC 1074/0 on d20dcedf | 9a8caf21 |
-| `docs/changelog/entries/2026-12-31-gemini-quota-calibration.md` | Changelog | added | changed QC 1074/0 (check_changelog) | 9930032d |
-| `docs/experiments/experiment-records.md` | Fixed and live evidence | modified | 94/94 replay + changed QC 1074/0 | 9930032d |
-| `docs/plan_state.js` | Generated A53-4 state | modified | changed QC 1074/0 on d20dcedf | 9a8caf21 |
+| `docs/CHANGELOG.md` | Generated changelog | modified | changed QC 1161/0 on 3f9305ed (check_changelog) | 9930032d |
+| `docs/PLAN.html` | A53-4 state under AI Watch area A53 | modified | changed QC 1161/0 on 3f9305ed on d20dcedf | 9a8caf21 |
+| `docs/changelog/entries/2026-12-31-gemini-quota-calibration.md` | Changelog | added | changed QC 1161/0 on 3f9305ed (check_changelog) | 9930032d |
+| `docs/experiments/experiment-records.md` | Fixed and live evidence | modified | 94/94 replay + changed QC 1161/0 on 3f9305ed | 9930032d |
+| `docs/plan_state.js` | Generated A53-4 state | modified | changed QC 1161/0 on 3f9305ed on d20dcedf | 9a8caf21 |
 | `promt.md` | - | modified | not run | uncommitted |
-| `qc/checks/check_ai_calibration.py` | Pool calibration and regression coverage | modified | 2/2 mutation + changed QC 1074/0 in 177.6s | 6889bb7d |
-| `qc/checks/check_quota_share.py` | Pool calibration and regression coverage | modified | changed QC 1074/0 in 177.6s | 6889bb7d |
-| `tools/limitwatch/calibration.py` | Pool calibration and regression coverage | modified | 2/2 mutation + 94/94 replay + changed QC 1074/0 in 177.6s | 6889bb7d |
+| `qc/checks/check_ai_calibration.py` | Pool calibration and regression coverage | modified | 2/2 mutation + changed QC 1161/0 on 3f9305ed | 6889bb7d |
+| `qc/checks/check_quota_share.py` | Pool calibration and regression coverage | modified | changed QC 1161/0 on 3f9305ed | 6889bb7d |
+| `tools/limitwatch/calibration.py` | Pool calibration and regression coverage | modified | 2/2 mutation + 94/94 replay + changed QC 1161/0 on 3f9305ed | 6889bb7d |
 
 ## Facts found
 - calibration.py:288-328 sums a recency-capped set of shared AGY transcript files, with no model filter. quota.py and config/ai_agents.json read separate Gemini Models and Claude and GPT models pools. A sample of 360 recent files included 3,016,028 raw Claude tokens. That sample does not prove contamination of the Dec 29 incident itself.
@@ -71,13 +71,16 @@ Baseline: cd0a0c71
 - 20:13 +0700 gemini auto-20261231195043: Draft PR #767 opened; GitHub `quick-qc`, `windows`, and `linux (1,2,3,5,6,7,8)` passed, while `linux (4)` failed `check_plan_areas` (`got ['A60'], want []`) because `A60-31` in `docs/PLAN.html` had no `# A60` heading. Refiled under existing AI Watch area `# A53` as `A53-4`, regenerated `docs/plan_state.js`, and verified `check_plan_*` green locally.
 - 21:30 +0700 claude auto-20261231212250: PR #767 had CONFLICTS with main after #768, #769, #770 and #758, so GitHub started no CI on `6e34c7e3`. Merged origin/main `cd0a0c71` as `d20dcedf`. Only generated files conflicted (`docs/CHANGELOG.md`, the RUNNING line in `docs/PLAN.html`, `docs/plan_state.js`); rebuilt with the tools, calibration code unchanged. Changed QC on `d20dcedf` 1074/0 in 195.2s; QC's generated web and plan files restored. `promt.md` is the local prompt log and stays uncommitted.
 - 21:37 +0700 claude auto-20261231212250: GitHub on `67adb4e1`: `quick-qc`, `windows` and 7 of 8 Linux shards passed (`linux (4)` too); `linux (3)` failed 1198/1 in `check_local_program` (run 52982193121: `config/partners.json` line 1 `Expecting propert...`). Not from this branch, which does not touch that file or check. Cause: `qc/checks/check_partners.py:140` writes `{ not json` into the real `config/partners.json` for a moment; it and `check_local_program` are both in shard 3, not `SOLO`, and take 0.7 s and 0.6 s, so they share the pool. Switched on and off: with `MICE_PARTNERS` at a broken file the same assertion fails with the same error (18/3), without it 21/0. The overlap inside that CI run is inferred from the shard split and times, the log has no per-check clock. Follow-up for its own PR, not done here: let `check_partners` edit a temp copy through `MICE_PARTNERS`, as `check_ways_in` does. Until then a red `check_local_program` with this error is the race: rerun the failed job.
+- 23:40 +0700 claude auto-20261231233057: the head conflicted with main again after #744, #772 and #774, so GitHub ran no checks on `01156aa5`. Merged origin/main `5dfd1079` as `3f9305ed`; the only conflict was `docs/experiments/experiment-records.md` (two sections appended at the same place), both kept whole. Changed QC on `3f9305ed` 1161/0 in 275.4s, with #744's quota reader in the tree.
+- Independent review at 21:50 +0700 on `d3f27dd2`: APPROVE by a fresh claude chat (own vendor, no other was free), PR marked ready at 21:52. The review mark (sha1 of changed lines, as `review_gate.py` computes it) is the same before and after the merge, `e1605175`, so the approval covers the new head.
+- Reviewer's non-blocking finding, accepted: the upgrade drops the old mixed-pool Gemini fits, so until the first clean fit forms `round_need` returns `{}` and no Gemini round is held for its size. Only the 3% floor and the `quota_parallel` bands hold then. The 0/94 replay does not cover this one-time gap. After deploy, watch the first Gemini dispatches; no code change, because an unknown need not blocking is the existing policy.
 ## Doing now
-Open draft PR with label `auto-merge` and leave it a draft; AI Watch owns independent review and readiness while GitHub runs `quick-qc` and `full-qc`.
+Merged main `5dfd1079`; the review approved this change. Waiting for GitHub `quick-qc` and `full-qc` on the new head, then the squash merge of PR #767.
 - `tools/limitwatch/calibration.py`: count only Gemini-model rows (registry `discover.prefix`) from shared AGY transcripts, keep evicted files' last totals once, drop legacy mixed-pool Gemini fits/snapshots via `gemini_basis`, skip stale cached AGY readings by `observed_at`, reset fit intervals when the counter falls. Checked by `qc/checks/check_ai_calibration.py` (fixtures + 2/2 mutation), fixed 94-pair replay, and changed QC (1074/0 in 177.6s).
 - `qc/checks/check_ai_calibration.py`: regression fixtures for mixed models, legacy cache, eviction, falling counter. Checked by changed QC (1074/0 in 177.6s).
 - `qc/checks/check_quota_share.py`: fixture calibration files carry `gemini_basis` so round-fit tests keep their fits. Checked by changed QC (1074/0 in 177.6s).
 ## Next
-AI Watch runs independent review on the draft PR and marks it ready once approved; GitHub `quick-qc` and `full-qc` verify the head and `auto-merge` squash-merges.
+Follow PR #767 CI to the squash merge. A red `check_local_program` with the `config/partners.json` error is the known race: rerun the failed job. Then verify the merge on origin/main and mark the task done.
 
 ## Tried
 - Tried 2026-12-31 19:26:42 codex (hard): a code change - failed: still red: check_ai_calibration
