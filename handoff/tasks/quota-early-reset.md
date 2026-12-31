@@ -1,22 +1,22 @@
 # Notice an early quota reset and resume waiting work, for every AI
 
 <!-- header lines are written by the program (new / claim / renew / sync); add no other line or field here -->
-Owner: codex
-Left: Integrate PR 763, run changed QC, push draft 744 for AI Watch
-ETA-why: Three conflicts. Previous changed QC took 497 to 1345 seconds. Review and merge time unknown.
-Queue-reason: repair_pr
+Owner:
+Left: Run local changed QC on merged source and release draft 744 to AI Watch
+ETA-why: Previous two-job Windows temp run took 1345s. Independent review requires writer exit. Merge time unknown.
+Queue-reason: explicit user pause
 Late: missed 2026-12-26 17:15-18:15: Resumed after the computer move. CI and independent review timing is unknown.
-ETA: 2026-12-31 19:15
-Queue: auto
+ETA: 2026-12-31 19:19
+Queue: paused
 Kind: project
 Conversation: auto-20261231185143
-Lease-until: 2026-12-31 19:36 +0700
+Lease-until:
 Status: doing
 Waiting-for:
-Updated: 2026-12-31 18:51 +0700
+Updated: 2026-12-31 19:10 +0700
 Branch: claude/quota-early-reset
 Tier: architect
-Last commit: ef61b1d6
+Last commit: c192e058
 Plan: -
 
 ## Goal
@@ -32,6 +32,7 @@ User 2026-12-26 (project chat): Codex quota came back before the announced time;
 - 2026-12-31 user resume: keep #744 draft with auto-merge. AI Watch owns independent review and ready. No change to the four-provider scope.
 
 ## Doing now
+- 18:57 +0700. Codex auto-20261231185143, c192e058. Test the merged receipt and checkpoint path with Windows temp, two jobs, one changed gate. Review timing depends on writer exit.
 - Codex, 18:50 +0700. Merge origin/main 08b3d186 (#763). Keep launch attempt metadata and recovery receipt, drain both inboxes, refresh quota before job checks, retain activity guards. Run changed QC with Windows temp and check GitHub. Skills used: mice-debugging, mice-contract-check, mice-verification, token-thrift, grilling, codebase-design, plain-speak, caveman.
 - GitHub had #744 ready without label and conflicting. Restored draft and verified auto-merge. First merge refused docs/CHANGELOG.md before index refresh. All nine flagged files matched HEAD byte for byte. Retry after refresh reached only the three expected conflicts.
 - 2026-12-29 20:50 +0700, claude: review fix pushed at `4d41e1b8`; GitHub quick QC, full QC and all 9 shards passed. Lease released, PR #744 left draft with `auto-merge` for AI Watch's independent review. Skills: token-thrift.
@@ -85,6 +86,7 @@ Baseline: 08b3d186
 - `claim` protects ownership, `queue` records authorized work, and both ensure AI Watch starts. `send` makes the immediate provider selection and `board` reads the same availability state.
 
 ## Done
+- 18:56 +0700. Fetched main 08b3d186 and draft #744 c192e058, auto-merge present. GitHub quick 43s, full 5s, eight Linux shards and Windows passed. Previous local log ended during asset build. Eight web files matched HEAD by hash. Merge inspection retained both launch records, inboxes, refresh ordering and error pruning.
 - 2026-12-31 18:51 +0700. Merged PR #763. Compile, changelog and staged whitespace checks green. Removed duplicate heavy-slot mock already covered by upstream. Next changed QC.
 - 16:30 +0700: isolated changed QC passed 2,895 and failed 6 in 670.8s with temp under `.local/ai-scratch`. At 16:43 all 6 passed with Windows temp. That run had 2,956 passes and one camera health timeout in 620.9s. Isolated camera health passed 12/12 in 16.3s. At 17:09 a rerun timed out building assets. The next timed out after passing completion (78), failover (144), watcher leases (64) and dispatch (65). At 17:45, isolated `--changed --quiet --again --jobs 2` on the exact `5edc88fa` source and Windows temp passed 2,957 assertions in 1,345.3s. Direct-worker gate passed 38/38, dispatch 65/65, failover 144/144 and camera health 12/12.
 - 02:37 receipt regression: the fake dispatcher first used the PC's real heavy Codex slot (40 passed, 7 failed), so the slot was isolated. Unpatched: 61 passed, 2 failed; the watcher applied the pre-adoption 0% sample and tried to stop the worker once. Fixed: 63 passed; the old 0% sample is replaced by unknown for the whole pass.
@@ -124,6 +126,7 @@ Plan decision: Codex accepted all four second-round findings. Forecast only the 
 - Tried 2026-12-29 16:32:06 codex:ai-watch (hard): Run changed QC with the managed worker temporary directory - failed: Fake launch timed out and token-budget checks lost progress: Python resolved TMPDIR to the excluded .local/ai-scratch directory
 - Tried 2026-12-29 20:11 claude (architect): intentional sabotage of the review fix. QC recorded the expected red auto_dispatch run; it is not a failed approach.
 - Stronger 2026-12-31 18:49:13 codex (architect): codex works on it now, model gpt-6.3-astra, effort high
+- Tried 2026-12-31 19:10:10 codex (architect): Changed QC c192e058 using Windows temp and two jobs in managed checkout - failed: 3012 passed, 2 failed in 721.4s. Drive-root additions and benchmark results copy location. GitHub green.
 
 ## Review findings
 By gemini, 2026-12-29 18:01 +0700. Fix each one, or write here why it is wrong.
@@ -138,4 +141,3 @@ Resolution (claude, 2026-12-29 20:15 +0700): accepted, fixed.
 - `limit_snapshot()` takes the latest of the mark deadline and a non-`NOT_FOUND` availability deadline, through the new `_deadlines()` helper. Sender and watcher use the same code, so receipts still match.
 - Regression in `check_auto_dispatch.py`, two origins (unclear ping, availability-only state): timed-out ping during the RPC outage, then receipt adoption. Unpatched: 74 passed, 6 failed, one attempted stop of the sent worker. Patched: 81 passed. Sabotage of each half fails its own assertions (1 and 3 failures). Restored: 81 passed.
 - Not covered: a send receipt written by the older code before this deploy differs only when the availability deadline is later than the mark or the mark is missing. Such a receipt is rejected once, which is the behaviour before this fix. Not tested.
-
