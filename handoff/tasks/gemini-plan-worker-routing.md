@@ -1,17 +1,17 @@
 # Route Gemini planning and execution to separate models
 
 <!-- header lines are written by the program (new / claim / renew / sync); add no other line or field here -->
-Owner: claude_agy
+Owner: gemini
 Queue-reason: wake
 Priority: urgent
 Queue: auto
 Tier: architect
 Kind: project
-Conversation: auto-20270101010619
-Lease-until: 2027-01-01 01:54 +0700
+Conversation: auto-20270101013824
+Lease-until: 2027-01-01 02:23 +0700
 Status: doing
 Waiting-for:
-Updated: 2027-01-01 01:09 +0700
+Updated: 2027-01-01 01:38 +0700
 Branch: claude/gemini-plan-worker-routing
 Last commit: b3269aab
 Plan: gemini-plan-worker-routing
