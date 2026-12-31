@@ -109,6 +109,15 @@ def run(t):
     arr = virtual_cam.FrameDecoder(320, 240).decode(jpeg)
     t.eq(tuple(arr.shape), (240, 320, 3), "FrameDecoder outputs (H, W, 3) RGB frame")
 
+    # 3b. Colours and shape are right with either decoder (the camera is told BGR or RGB).
+    dec = virtual_cam.FrameDecoder(320, 320)                  # 4:3 into a square: black bars
+    px = dec.decode(_make_jpeg(64, 48, (200, 100, 20)))
+    want = (20, 100, 200) if dec.bgr else (200, 100, 20)
+    mid = [int(v) for v in px[160, 160]]
+    t.ok(px.shape == (320, 320, 3) and all(abs(a - b) <= 6 for a, b in zip(mid, want)),
+         "the decoded colour is in the order the camera is told", (dec.bgr, mid))
+    t.eq([int(v) for v in px[5, 160]], [0, 0, 0], "a different shape gets black bars")
+
     # 4. VirtualCameraManager feeds from shared relay and cleans up on stop
     created = []
     relay = _FakeRelay(jpeg)
