@@ -1,23 +1,23 @@
 # Match Gemini quota calibration to its token pool
 
 <!-- header lines are written by the program (new / claim / renew / sync); add no other line or field here -->
-Owner: claude
+Owner:
 Late: missed 2026-12-31 19:46: check_plan_first passed (380/380 in 147s); changed QC measured 181s on this branch; review and CI merge ETA unknown (was left: Pool regression, migration, replay, changed QC and draft PR)
 ETA: unknown
-Left: AI Watch independent review, readiness, and GitHub CI auto-merge
-ETA-why: Changed QC passed 1074/0 in 177.6s; opening draft PR with auto-merge; external reviewer and GitHub CI queue duration unknown
+Left: Green Full QC on the new head, AI Watch independent review, readiness, squash merge
+ETA-why: linux (3) hit a test race already on main; CI takes 3-4 min, review queue time unknown
 Queue-reason: wake
 Priority: urgent
 Queue: auto
 Tier: architect
 Kind: project
 Conversation: auto-20261231212250
-Lease-until: 2026-12-31 22:15 +0700
+Lease-until:
 Status: doing
 Waiting-for:
-Updated: 2026-12-31 21:30 +0700
+Updated: 2026-12-31 21:37 +0700
 Branch: claude/gemini-quota-calibration
-Last commit: 86b897d9
+Last commit: 67adb4e1
 Plan: gemini-quota-calibration
 
 ## Goal
@@ -70,6 +70,7 @@ Baseline: cd0a0c71
 - 20:05 +0700 gemini auto-20261231195043: `python qc/run_qc.py --changed --quiet --again` passed 1074/1074 in 177.6s; transient web build and plan RUNNING dirt restored. Opening draft PR with label `auto-merge` for AI Watch independent review and GitHub CI.
 - 20:13 +0700 gemini auto-20261231195043: Draft PR #767 opened; GitHub `quick-qc`, `windows`, and `linux (1,2,3,5,6,7,8)` passed, while `linux (4)` failed `check_plan_areas` (`got ['A60'], want []`) because `A60-31` in `docs/PLAN.html` had no `# A60` heading. Refiled under existing AI Watch area `# A53` as `A53-4`, regenerated `docs/plan_state.js`, and verified `check_plan_*` green locally.
 - 21:30 +0700 claude auto-20261231212250: PR #767 had CONFLICTS with main after #768, #769, #770 and #758, so GitHub started no CI on `6e34c7e3`. Merged origin/main `cd0a0c71` as `d20dcedf`. Only generated files conflicted (`docs/CHANGELOG.md`, the RUNNING line in `docs/PLAN.html`, `docs/plan_state.js`); rebuilt with the tools, calibration code unchanged. Changed QC on `d20dcedf` 1074/0 in 195.2s; QC's generated web and plan files restored. `promt.md` is the local prompt log and stays uncommitted.
+- 21:37 +0700 claude auto-20261231212250: GitHub on `67adb4e1`: `quick-qc`, `windows` and 7 of 8 Linux shards passed (`linux (4)` too); `linux (3)` failed 1198/1 in `check_local_program` (run 52982193121: `config/partners.json` line 1 `Expecting propert...`). Not from this branch, which does not touch that file or check. Cause: `qc/checks/check_partners.py:140` writes `{ not json` into the real `config/partners.json` for a moment; it and `check_local_program` are both in shard 3, not `SOLO`, and take 0.7 s and 0.6 s, so they share the pool. Switched on and off: with `MICE_PARTNERS` at a broken file the same assertion fails with the same error (18/3), without it 21/0. The overlap inside that CI run is inferred from the shard split and times, the log has no per-check clock. Follow-up for its own PR, not done here: let `check_partners` edit a temp copy through `MICE_PARTNERS`, as `check_ways_in` does. Until then a red `check_local_program` with this error is the race: rerun the failed job.
 ## Doing now
 Open draft PR with label `auto-merge` and leave it a draft; AI Watch owns independent review and readiness while GitHub runs `quick-qc` and `full-qc`.
 - `tools/limitwatch/calibration.py`: count only Gemini-model rows (registry `discover.prefix`) from shared AGY transcripts, keep evicted files' last totals once, drop legacy mixed-pool Gemini fits/snapshots via `gemini_basis`, skip stale cached AGY readings by `observed_at`, reset fit intervals when the counter falls. Checked by `qc/checks/check_ai_calibration.py` (fixtures + 2/2 mutation), fixed 94-pair replay, and changed QC (1074/0 in 177.6s).
