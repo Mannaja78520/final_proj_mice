@@ -98,3 +98,7 @@ Baseline: 7b92346d
   - Plan item 5 sets `CLAUDE_AUTOCOMPACT_PCT_OVERRIDE=66` only in `.claude/settings.json`, while `tools/gemini_guard.py:21-24,444-452` notes Claude also opens the parent folder (`<above>/.claude/settings.json`) and `install_book()` only syncs `hooks`, not `env`; parent-folder Claude chats will miss the 66% override unless `env` is synced or set globally.
   - `qc/checks/check_read_rules.py:25-27` (`MOVED`) omits the moved `How work is run here` and `Working beside other AIs` sections in `task_work.md`, and no test guards the new Ponytail (`Never cut:`), `.claude/settings.json` (`66`/`400000`), or model-choice rules.
   - `docs/ai_rules/workflow_plan_qc.md:4` tells all AIs to classify with `config/ai_model_tiers.json`, which defines only `codex`, `gemini`, and `claude_agy`; Claude's `haiku`/`sonnet`/`opus` tiers live in `config/ai_agents.json:183-194` (name both files, matching `task_work.md:26`).
+- Answers to round 1, claude: all six points were right and are done. check_plan_updates reads the pack; the plan names every
+  file; the 66 percent is also in the user's `~/.claude/settings.json` (parent-folder chats), so nothing has to sync `env`;
+  check_read_rules now also holds the two missing pack sections and nine rules that must stay in every entry file (Never cut and
+  Model for the work are two of them); the model rule names both config files.
