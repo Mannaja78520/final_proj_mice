@@ -1,14 +1,12 @@
 {
- "taken": "2026-12-31T11:47:41+00:00",
+ "taken": "2026-12-31T11:55:29+00:00",
  "screens": {
-  "apps/faces/enroll.html": "d7ab321934f8053c",
-  "apps/faces/help/en.html": "f9eb8d923c899735",
-  "apps/faces/help/ja.html": "16e1004fbd65381d",
-  "apps/faces/help/th.html": "b08a03033754eb58",
-  "apps/faces/help/zh.html": "6ba6236c2a38a282",
-  "apps/faces/index.html": "d40142518606797f",
-  "main_python/web/help.html": "717b9d6c32b78e07",
-  "main_python/web/help/style.css": "717b9d6c32b78e07"
+  "apps/faces/enroll.html": "624083630cbda943",
+  "apps/faces/help/en.html": "418b2eaca3d7a8c3",
+  "apps/faces/help/ja.html": "f7bea3656bdf0dac",
+  "apps/faces/help/th.html": "13b6be0115f6ddce",
+  "apps/faces/help/zh.html": "ef8002addaa85da4",
+  "apps/faces/index.html": "53b483889477cd02"
  },
  "shots": [
   {
@@ -53,9 +51,7 @@
   "apps/faces/help/ja.html: no picture shows its new lines (old copy, or a page that does not use it)",
   "apps/faces/help/th.html: no picture shows its new lines (old copy, or a page that does not use it)",
   "apps/faces/help/zh.html: no picture shows its new lines (old copy, or a page that does not use it)",
-  "apps/faces/index.html: no picture shows its new lines (old copy, or a page that does not use it)",
-  "main_python/web/help.html: no picture shows its new lines (old copy, or a page that does not use it)",
-  "main_python/web/help/style.css: no picture shows its new lines (old copy, or a page that does not use it)"
+  "apps/faces/index.html: no picture shows its new lines (old copy, or a page that does not use it)"
  ],
  "answers": {},
  "look": null,
