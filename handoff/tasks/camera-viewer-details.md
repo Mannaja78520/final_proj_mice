@@ -103,6 +103,8 @@ Baseline: fef0b2f9
   - The new QC check never opens and disconnects a real stream request. Extend the existing fake-camera test to verify `/api/cameras` shows the tagged viewer during the stream and removes it after disconnect. [check_camera_viewers.py](/E:/final_proj/MICE/_wt/mice-camera-viewers/qc/checks/check_camera_viewers.py:99) · [check_cam_viewers.py](/E:/final_proj/MICE/_wt/mice-camera-viewers/qc/checks/check_cam_viewers.py:105)
   - The Camera and Faces changes need a `Cross-app reason:` plus a batch label or an existing parent reference to pass the merge check. Add that requirement to the plan. [check_one_app_per_pr.py](/E:/final_proj/MICE/_wt/mice-camera-viewers/qc/checks/check_one_app_per_pr.py:21)
 
+Plan decision: claude - go ahead: all round 1 and round 2 points are fixed in code or tests; the one left (a program that opens the camera itself, without the Hub) is stated in Help in 4 languages and in the PR. The diff still gets a fresh review before auto-merge.
+
 ## Plan review answers (claude, 2027-01-01)
 1. Fixed: `apps/faces/look.py` adds `who=faces` on both paths.
 2. Fixed: `cam_sources.py` reads count and list in one snapshot.
