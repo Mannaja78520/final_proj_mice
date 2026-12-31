@@ -2212,9 +2212,16 @@ class Handler(hub_api_scheduler.SchedulerRoutes, hub_api_resources.ResourceRoute
         # Show mode: a visitor stays on the play pages (show_mode.py).
         if method == "GET" and not path.startswith("/api/"):
             show = show_mode.ShowMode(EXT)
-            if path not in ("/fallback", "/unavailable") and show.on() and not self.logged_in() and not show.allows(
-                    path, lambda: [a for a in hub_apps() if a.get("show", True)]):
-                return self.send_redirect(show.HOME)
+            cards = lambda: [a for a in hub_apps() if a.get("show", True)]
+            if path not in ("/fallback", "/unavailable") and show.on() and not self.logged_in() \
+                    and not show.allows(path, cards):
+                if not ALONE[0]:
+                    return self.send_redirect(show.refused_to(path, url.query))
+                # --alone has no sign-in page. When its own app is shut to guests,
+                # say so: the play page would send the visitor straight back here
+                if show.allows(ALONE[0].app["path"], cards):
+                    return self.send_redirect(show.HOME)
+                return self.send_bytes(show_mode.SHUT.encode(), MIME[".html"], 403)
 
         # A friend's game behind its own server (play_proxy.py): before the hub's
         # own routes, so its /api/state/* is not taken for one of ours.
@@ -2631,6 +2638,8 @@ class Handler(hub_api_scheduler.SchedulerRoutes, hub_api_resources.ResourceRoute
             return self.send_json({
                 "ok": True,
                 "authed": self.logged_in(),
+                # the page draws the Guest switch and finishes a ?next= sign-in from this
+                "showMode": bool(EXT.state().get("showMode")),
                 "users": a.users() if self.logged_in() else [],
                 # who is logged in, their role, and whether they still use the
                 # shipped password - the pages show a "please change" banner
