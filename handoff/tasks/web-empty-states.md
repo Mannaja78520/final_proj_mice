@@ -1,17 +1,17 @@
 # Web pages: no more blank pages and console errors
 
-Owner: gemini
-Queue-reason: explicit queue
+Owner:
+Queue-reason: token limit, turn 2
 Priority: urgent
 Tier: normal
 Queue: auto
 Conversation: auto-20261231184407
-Lease-until: 2026-12-31 19:29 +0700
+Lease-until:
 Status: doing
 Waiting-for:
-Updated: 2026-12-31 18:44 +0700
+Updated: 2026-12-31 18:51 +0700
 Branch: gemini/web-empty-states
-Last commit:
+Last commit: f4ed1117
 Plan:
 Kind: project
 
@@ -37,19 +37,57 @@ errors, python qc/run_qc.py --changed --quiet. One PR per app or one small PR wi
 with the Web skills and Web proof lines.
 
 ## File status
-Baseline: origin/main
+<!-- written by tools/handoff.py sync; you write only the Change and Verification cells -->
+Baseline: 08b3d186
 
 | File | Change | State | Verification | Commit |
 | --- | --- | --- | --- | --- |
+| `apps/ai-status/index.html` | - | modified | not run | uncommitted |
+| `apps/ai-status/lang/en.json` | - | modified | not run | uncommitted |
+| `apps/ai-status/lang/ja.json` | - | modified | not run | uncommitted |
+| `apps/ai-status/lang/th.json` | - | modified | not run | uncommitted |
+| `apps/ai-status/lang/zh.json` | - | modified | not run | uncommitted |
+| `apps/ai-status/status.js` | - | modified | not run | uncommitted |
+| `apps/all-jao/index.html` | - | modified | not run | uncommitted |
+| `apps/all-jao/lang/en.json` | - | modified | not run | uncommitted |
+| `apps/all-jao/lang/ja.json` | - | modified | not run | uncommitted |
+| `apps/all-jao/lang/th.json` | - | modified | not run | uncommitted |
+| `apps/all-jao/lang/zh.json` | - | modified | not run | uncommitted |
+| `apps/faces/index.html` | - | modified | not run | uncommitted |
+| `apps/room/index.html` | - | modified | not run | uncommitted |
+| `apps/room/lang/en.json` | - | modified | not run | uncommitted |
+| `apps/room/lang/ja.json` | - | modified | not run | uncommitted |
+| `apps/room/lang/th.json` | - | modified | not run | uncommitted |
+| `apps/room/lang/zh.json` | - | modified | not run | uncommitted |
+| `apps/room/room.css` | - | modified | not run | uncommitted |
+| `apps/room/room.js` | - | modified | not run | uncommitted |
+| `apps/room/tech.html` | - | modified | not run | uncommitted |
+| `apps/room/tech.js` | - | modified | not run | uncommitted |
+| `apps/voice/app.js` | - | modified | not run | uncommitted |
+| `apps/voice/index.html` | - | modified | not run | uncommitted |
+| `apps/voice/index.legacy.html` | - | modified | not run | uncommitted |
+| `apps/voice/index.template.html` | - | modified | not run | uncommitted |
+| `apps/voice/lang/en.json` | - | modified | not run | uncommitted |
+| `apps/voice/lang/ja.json` | - | modified | not run | uncommitted |
+| `apps/voice/lang/th.json` | - | modified | not run | uncommitted |
+| `apps/voice/lang/zh.json` | - | modified | not run | uncommitted |
 
 ## Facts found
 - Before screenshots: taken by claude on 2026-12-31 on a demo hub (web_look.demo_hub).
+- Reproduced logged-out errors before fix: Voice 3x 503 (`/api/voice/health`, `/api/voice/camera`, `/api/voice/face`) + empty tabs; Room 1x 401 (`/api/room`); AI work 1x 401 (`/api/ai-status`); Faces 6x 503 (`/api/faces/{log-store,keep,backup,state,rules,state}`).
+- After fix (logged-out Edge 390px + 1280px): 0 console errors, 0 HTTP >= 400, overflow=False across all 6 pages.
+- Unrelated `apps/camera/index.html`, Home, and Studio files touched by `build_web.py` had zero diff and were restored with `git checkout --`.
 
 ## Done
-- nothing yet
+- Fixed empty/signed-out states and eliminated 401/503 console spam across all 5 apps (`ai-status`, `room`, `voice`, `all-jao`, `faces`).
+- Updated 4-language packs (`en`, `th`, `ja`, `zh`) for all new user-visible strings.
+- Rebuilt Voice web bundle (`python tools/build_web.py`) and `docs/CHANGELOG.md` (`python tools/changelog.py build`).
+- Ran `tools/web_look.py shoot` (12 pictures, 0 errors, 0 overflow, 0 blank).
 
 ## Next
-1. Read docs/web_style.md, then reproduce each page listed above.
+1. Wait for `tools/web_look.py review --author gemini` and address any findings.
+2. Run `python qc/run_qc.py --changed --quiet` and fix any issues.
+3. Commit, push `gemini/web-empty-states`, open PR labeled `auto-merge`, track CI to merge.
 
 ## Blocked
 - nothing
