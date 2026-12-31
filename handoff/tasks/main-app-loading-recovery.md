@@ -2,22 +2,23 @@
 
 <!-- header lines are written by the program (new / claim / renew / sync); add no other line or field here -->
 Owner: claude
-ETA: 2026-12-30 03:30
-Left: AI Watch re-review of draft PR 764, then ready and merge
-ETA-why: CI green at 476d7b42; review round takes about 30-60 min
+Late: missed 2026-12-30 03:30: only a generated file conflicts; review round about 30-60 min (was left: AI Watch re-review of draft PR 764, then ready and merge)
+ETA: 2026-12-31 20:00
+Left: merge main (CHANGELOG conflict), QC, push, AI Watch re-review, merge
+ETA-why: only a generated file conflicts; review round about 30-60 min
 Queue-reason: repair_pr
 Priority: urgent
 Queue: auto
 Tier: hard
 Kind: project
 Conversation: auto-20261231183039
-Lease-until: 2026-12-31 19:15 +0700
+Lease-until: 2026-12-31 19:30 +0700
 Status: doing
 Waiting-for:
 After:
-Updated: 2026-12-31 18:30 +0700
+Updated: 2026-12-31 18:45 +0700
 Branch: claude/main-app-loading-recovery
-Last commit: 476d7b42
+Last commit: ad272753
 Plan: main-app-loading-recovery
 
 ## Goal
@@ -33,6 +34,7 @@ Keep Main usable during app launch, fix the verified cause of blank screens, and
 ## Doing now
 1. 2026-12-30 01:05 claude: Codex code review (round 4, CHANGES, 7 points) answered in c69d67d9: 6 fixed with proofs, the exe built but not run (reason in ## Review findings). Changed QC 3338/3339 (web_look then retaken and answered, check_web_look and check_board_frame pass alone).
 2. 2026-12-30 02:15 claude: CI on 507ddc71 failed check_plan_first (Plan decision line lost while shortening) and check_browser_budget (90 s window < 94 s of waits); fixed in 476d7b42. Changed QC 3339/3339 (check_board_frame flaky in crowd, green alone). PR #764 all 12 checks green at 476d7b42, still draft + auto-merge. Next: AI Watch has the draft reviewed again, then ready, merge, check on origin/main.
+3. 2026-12-31 19:20 claude: PR #764 conflicted with main (#763) only in docs/CHANGELOG.md. Merged origin/main (ad272753), rebuilt changelog and docs/systems/qc.md (count 641->642). Changed QC 3340/3341: check_board_frame rgb.html head failed in crowd, 19/19 alone (same flaky pattern as item 2). Next: push, CI, AI Watch re-review.
 
 Files, why and checks: see ## File status.
 
@@ -54,7 +56,7 @@ Files, why and checks: see ## File status.
 
 ## File status
 <!-- written by tools/handoff.py sync; you write only the Change and Verification cells -->
-Baseline: 66369893
+Baseline: 08b3d186
 
 | File | Change | State | Verification | Commit |
 | --- | --- | --- | --- | --- |
@@ -68,7 +70,7 @@ Baseline: 66369893
 | `docs/systems.json` | shared-web lists check_wait_open | modified | systems build; changed QC | c69d67d9 |
 | `docs/systems/hub-apps.md` | built by tools/systems.py build | modified | check_systems in changed QC | c69d67d9 |
 | `docs/systems/hub.md` | built by tools/systems.py build | modified | check_systems in changed QC | c69d67d9 |
-| `docs/systems/qc.md` | built by tools/systems.py build | modified | check_systems in changed QC | c69d67d9 |
+| `docs/systems/qc.md` | built by tools/systems.py build | modified | check_systems in changed QC | uncommitted |
 | `docs/systems/shared-web.md` | built by tools/systems.py build | modified | check_systems in changed QC | c69d67d9 |
 | `main_python/api_index.json` | built by tools/api_index.py | modified | check_api_index pass | c69d67d9 |
 | `main_python/hub_api_apps.py` | /api/partners/start and /api/all-jao/start pass try to start() | modified | check_stop_chooser 27/27; check_wait_open jao_try | c69d67d9 |
