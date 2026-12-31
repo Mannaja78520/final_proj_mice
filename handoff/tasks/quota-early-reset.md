@@ -1,7 +1,7 @@
 # Notice an early quota reset and resume waiting work, for every AI
 
 <!-- header lines are written by the program (new / claim / renew / sync); add no other line or field here -->
-Owner:
+Owner: codex
 Left: GitHub QC, independent review, and squash merge of PR #744
 ETA-why: Changed QC passed; AI Watch starts review after this managed writer exits and GitHub QC passes
 Queue-reason: wake
@@ -9,11 +9,11 @@ Late: missed 2026-12-26 17:15-18:15: Resumed after the computer move. CI and ind
 ETA: unknown
 Queue: auto
 Kind: project
-Conversation: auto-20261229200038
-Lease-until:
+Conversation: send-20261231184656
+Lease-until: 2026-12-31 19:31 +0700
 Status: doing
 Waiting-for:
-Updated: 2026-12-29 20:50 +0700
+Updated: 2026-12-31 18:46 +0700
 Branch: claude/quota-early-reset
 Tier: architect
 Last commit: f76d8b04
