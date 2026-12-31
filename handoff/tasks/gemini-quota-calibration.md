@@ -44,10 +44,10 @@ Baseline: 08b3d186
 | File | Change | State | Verification | Commit |
 | --- | --- | --- | --- | --- |
 | `docs/CHANGELOG.md` | Generated changelog | modified | changed QC 1074/0 (check_changelog) | 9930032d |
-| `docs/PLAN.html` | A53-4 state under AI Watch area A53 | modified | check_plan_areas + check_plan_* | uncommitted |
+| `docs/PLAN.html` | A53-4 state under AI Watch area A53 | modified | changed QC 1074/0 on d20dcedf | uncommitted |
 | `docs/changelog/entries/2026-12-31-gemini-quota-calibration.md` | Changelog | added | changed QC 1074/0 (check_changelog) | 9930032d |
 | `docs/experiments/experiment-records.md` | Fixed and live evidence | modified | 94/94 replay + changed QC 1074/0 | 9930032d |
-| `docs/plan_state.js` | Generated A53-4 state | modified | check_plan_areas + check_plan_* | uncommitted |
+| `docs/plan_state.js` | Generated A53-4 state | modified | changed QC 1074/0 on d20dcedf | uncommitted |
 | `qc/checks/check_ai_calibration.py` | Pool calibration and regression coverage | modified | 2/2 mutation + changed QC 1074/0 in 177.6s | 6889bb7d |
 | `qc/checks/check_quota_share.py` | Pool calibration and regression coverage | modified | changed QC 1074/0 in 177.6s | 6889bb7d |
 | `tools/limitwatch/calibration.py` | Pool calibration and regression coverage | modified | 2/2 mutation + 94/94 replay + changed QC 1074/0 in 177.6s | 6889bb7d |
@@ -68,6 +68,7 @@ Baseline: 08b3d186
 - 20:01 +0700 gemini auto-20261231195043: reconciled missed 19:46 ETA challenge. Followed items 1-3 and 5 (kept verified 6889bb7d calibration/replay/mutation, restored 8 transient web build assets, set 20:15 ETA); skipped item 4's extra `plan_gate.py review --by claude_agy` because `61640e75` already recorded `## Plan review` Round 1 gemini APPROVE (`check_plan_first`, `check_handoff_first`, `check_escalate`, `check_changelog`, `check_systems` 380/380 green in 147.4s) and `claude_agy` is quota-limited until 23:44 +0700. PRs #744 and #764 do not overlap touched files.
 - 20:05 +0700 gemini auto-20261231195043: `python qc/run_qc.py --changed --quiet --again` passed 1074/1074 in 177.6s; transient web build and plan RUNNING dirt restored. Opening draft PR with label `auto-merge` for AI Watch independent review and GitHub CI.
 - 20:13 +0700 gemini auto-20261231195043: Draft PR #767 opened; GitHub `quick-qc`, `windows`, and `linux (1,2,3,5,6,7,8)` passed, while `linux (4)` failed `check_plan_areas` (`got ['A60'], want []`) because `A60-31` in `docs/PLAN.html` had no `# A60` heading. Refiled under existing AI Watch area `# A53` as `A53-4`, regenerated `docs/plan_state.js`, and verified `check_plan_*` green locally.
+- 21:30 +0700 claude auto-20261231212250: PR #767 had CONFLICTS with main after #768, #769, #770 and #758, so GitHub started no CI on `6e34c7e3`. Merged origin/main `cd0a0c71` as `d20dcedf`. Only generated files conflicted (`docs/CHANGELOG.md`, the RUNNING line in `docs/PLAN.html`, `docs/plan_state.js`); rebuilt with the tools, calibration code unchanged. Changed QC on `d20dcedf` 1074/0 in 195.2s; QC's generated web and plan files restored. `promt.md` is the local prompt log and stays uncommitted.
 ## Doing now
 Open draft PR with label `auto-merge` and leave it a draft; AI Watch owns independent review and readiness while GitHub runs `quick-qc` and `full-qc`.
 - `tools/limitwatch/calibration.py`: count only Gemini-model rows (registry `discover.prefix`) from shared AGY transcripts, keep evicted files' last totals once, drop legacy mixed-pool Gemini fits/snapshots via `gemini_basis`, skip stale cached AGY readings by `observed_at`, reset fit intervals when the counter falls. Checked by `qc/checks/check_ai_calibration.py` (fixtures + 2/2 mutation), fixed 94-pair replay, and changed QC (1074/0 in 177.6s).
