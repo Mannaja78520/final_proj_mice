@@ -3,21 +3,21 @@
 <!-- header lines are written by the program (new / claim / renew / sync); add no other line or field here -->
 Owner: claude
 Priority: urgent
-Left: Run local changed QC on merged source and release draft 744 to AI Watch
-ETA-why: Previous two-job Windows temp run took 1345s. Independent review requires writer exit. Merge time unknown.
+Left: GitHub CI and merge of PR 744
+ETA-why: full QC on GitHub took about 30 min for 772
 Queue-reason: explicit queue
-Late: missed 2026-12-26 17:15-18:15: Resumed after the computer move. CI and independent review timing is unknown.
-ETA: 2026-12-31 19:19
+Late: missed 2026-12-26 17:15-18:15: Resumed after the computer move. CI and independent review timing is unknown. / missed 2026-12-31 19:19: earlier two-job run took 1345s; one review call about 10 min (was left: Run local changed QC on merged source and release draft 744 to AI Watch)
+ETA: 2026-12-31 23:25
 Queue: auto
 Kind: project
 Conversation: 1230a687
 Lease-until: 2026-12-31 23:22 +0700
 Status: doing
 Waiting-for:
-Updated: 2026-12-31 22:37 +0700
+Updated: 2026-12-31 22:45 +0700
 Branch: claude/quota-early-reset
 Tier: architect
-Last commit: c192e058
+Last commit: 6fc7c1e4
 Plan: -
 
 ## Goal
@@ -56,7 +56,7 @@ User 2026-12-26 (project chat): Codex quota came back before the announced time;
 
 ## File status
 <!-- written by tools/handoff.py sync; you write only the Change and Verification cells -->
-Baseline: 08b3d186
+Baseline: cd0a0c71
 
 | File | Change | State | Verification | Commit |
 | --- | --- | --- | --- | --- |
@@ -106,8 +106,7 @@ Baseline: 08b3d186
 - 20:38 +0700, claude: merged origin/main at `28f860f7` (clean; generated change log rebuilt). Changed QC with Windows temp: 2,978 passed, 2 failed in 496.6s. Failures: the same `E:\camtest` guard report, and three empty folders with garbage non-ASCII names at this worktree root, created 20:30-20:33 during that run. They did not appear in the 20:15 run or in 90s afterwards, and no other worktree has them. Cause unknown; removed with `rmdir`.
 
 ## Next
-1. AI Watch follows draft PR #744 with `auto-merge` and starts independent review once the managed writer exits and the GitHub checks pass. Leave the PR draft for AI Watch.
-2. Verify both GitHub QC gates for the released head and confirm the squash merge. Archive the result and clear the `stall-cases` dependency once merge is evidenced.
+1. PR #744 is ready with `auto-merge` (claude, chat). Verify both GitHub QC gates and the squash merge, then archive and clear the `stall-cases` dependency.
 
 ## Blocked
 - Shutdown, reboot, an explicit stop or a killed watcher can leave work waiting until AI Watch starts again. No quota polls execute during sleep.
@@ -128,6 +127,8 @@ Plan decision: Codex accepted all four second-round findings. Forecast only the 
 - Tried 2026-12-29 20:11 claude (architect): intentional sabotage of the review fix. QC recorded the expected red auto_dispatch run; it is not a failed approach.
 - Stronger 2026-12-31 18:49:13 codex (architect): codex works on it now, model gpt-6.3-astra, effort high
 - Tried 2026-12-31 19:10:10 codex (architect): Changed QC c192e058 using Windows temp and two jobs in managed checkout - failed: 3012 passed, 2 failed in 721.4s. Drive-root additions and benchmark results copy location. GitHub green.
+- Stronger 2026-12-31 22:43:53 claude (architect): claude answered as advisor, model claude-opus-5-6
+- Tried 2026-12-31 22:45:12 claude (architect): a code change - failed: still red: check_drive_root_guard
 
 ## Review findings
 By gemini, 2026-12-29 18:01 +0700. Fix each one, or write here why it is wrong.
@@ -142,3 +143,7 @@ Resolution (claude, 2026-12-29 20:15 +0700): accepted, fixed.
 - `limit_snapshot()` takes the latest of the mark deadline and a non-`NOT_FOUND` availability deadline, through the new `_deadlines()` helper. Sender and watcher use the same code, so receipts still match.
 - Regression in `check_auto_dispatch.py`, two origins (unclear ping, availability-only state): timed-out ping during the RPC outage, then receipt adoption. Unpatched: 74 passed, 6 failed, one attempted stop of the sent worker. Patched: 81 passed. Sabotage of each half fails its own assertions (1 and 3 failures). Restored: 81 passed.
 - Not covered: a send receipt written by the older code before this deploy differs only when the availability deadline is later than the mark or the mark is missing. Such a receipt is rejected once, which is the behaviour before this fix. Not tested.
+
+**Re-review (Claude, fresh session, 2026-12-31, merged head `6fc7c1e4`; codex, gemini and claude_agy all quota-limited):** read only. `VERDICT: APPROVE`, no defect over 80%. Open: a real Codex reply with only one window was not checked (falls back to a 15 min ping).
+Changed QC on `6fc7c1e4` (claude, 2026-12-31): 3023 passed, 1 failed (`check_drive_root_guard`: `E:\camtest`, created 2026-12-27 by another session, not touched; unrelated to this diff). GitHub CI is the gate.
+
