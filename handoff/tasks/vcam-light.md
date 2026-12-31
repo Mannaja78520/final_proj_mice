@@ -1,10 +1,10 @@
 # Virtual camera: lighter and survives unplug, restart and sleep
 
 <!-- header lines are written by the program (new / claim / renew / sync); add no other line or field here -->
-Owner:
+Owner: claude
 Kind: project
-Conversation:
-Lease-until:
+Conversation: 49d1bb94-f304-4329-be0f-cda5fd6d108e
+Lease-until: 2026-12-31 23:30 +0700
 Status: doing
 Waiting-for:
 Updated: 2026-12-31 22:45 +0700
