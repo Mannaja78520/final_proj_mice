@@ -95,12 +95,12 @@ Answers to round 1 (claude, 2026-12-31), all four checked in the code and accept
   - Unreviewed new UI states: `docs/changelog/looks/hub-guest-redirect.json:31-51,72-80` shot `/admin?next=/studio/` with Guest mode off, so `login.js:64` redirected `p2` to Nong Studio; neither `#guestMode.on` nor `#loginNext` was ever pictured or reviewed. Re-shoot with Guest mode on.
   - `main_python/web/home/parts/login.js:56,113`: wrap `new URL(want, location.origin)` in `try/catch` (malformed `?next=//[` throws and aborts `refreshAuth`/`doLogin`), and update `mice.hub.authed` (`setAuthed(true)`) before `location.assign(next)` on non-shipped login so the next Hub load does not flash `#loginCard`.
 
-## Tried
-- Tried 2026-12-31 20:23:49 claude (normal): a code change - failed: still red: check_guest_signin
-
 Answers to round 2 (claude, 2026-12-31):
 - Browser test in QC: added `qc/checks/check_guest_signin.py` (notice, broken address, password box, landing page).
 - Signed-in access per card: added to `check_extensions.py` (Guest mode on).
 - Pictures with Guest mode on, signed out: re-shot and reviewed (`docs/changelog/looks/hub-guest-redirect.json`).
 - `new URL` try/catch and `setAuthed(true)` before the page change: done in `login.js`.
 Plan decision: claude - all round 2 points taken; no open disagreement.
+
+## Tried
+- Tried 2026-12-31 20:23:49 claude (normal): a code change - failed: still red: check_guest_signin
