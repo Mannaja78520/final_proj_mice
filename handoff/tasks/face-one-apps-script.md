@@ -9,7 +9,7 @@ Branch: claude/enroll-page-themes
 Updated: 2026-12-31 19:00 +0700
 Last commit: 4879ffd6
 Plan: FACE-GOOGLE
-Waiting-for: face-google-enroll
+Waiting-for: ci
 
 ## Goal
 One spreadsheet ("MICE Face Enroll Backup", private, owner's Google account) with ONE bound Apps Script project
