@@ -150,20 +150,32 @@ function takenAliases_(store, queueRows, skipReceipt) {
   if (takenTab && takenTab.getLastRow() >= 1) {
     var vals = takenTab.getRange(1, 1, takenTab.getLastRow(), 1).getValues();
     for (var j = 0; j < vals.length; j++) {
-      var name = cleanAlias_(vals[j][0]);
-      if (name) taken[name.toLowerCase()] = true;
+      var hashed = String(vals[j][0] || '');
+      if (/^[a-f0-9]{64}$/.test(hashed)) {
+        taken['#' + hashed] = true;
+        if (taken['#secret'] === undefined) taken['#secret'] = PropertiesService.getScriptProperties().getProperty('SYNC_SECRET') || '';
+      }
     }
   }
   return taken;
 }
 
+// FaceReg names arrive as HMACs; names from this queue are stored as text. '#' is not a nickname character.
+function isTaken_(taken, name) {
+  var lower = name.toLowerCase();
+  if (taken[lower]) return true;
+  if (!taken['#secret']) return false;
+  var mac = Utilities.computeHmacSha256Signature(lower, taken['#secret'], Utilities.Charset.UTF_8);
+  return !!taken['#' + mac.map(function (b) { return ((b & 255) + 256).toString(16).slice(1); }).join('')];
+}
+
 function suggestAlias_(base, taken) {
   var clean = cleanText_(base, 40) || 'NeonFox';
-  if (!taken[clean.toLowerCase()]) return clean;
+  if (!isTaken_(taken, clean)) return clean;
   for (var n = 2; n < 999; n++) {
     var suffix = '-' + n;
     var cand = clean.slice(0, 40 - suffix.length).trim() + suffix;
-    if (!taken[cand.toLowerCase()]) return cand;
+    if (!isTaken_(taken, cand)) return cand;
   }
   return coolRandomAlias_(taken, 'en', 'en');
 }
@@ -174,12 +186,12 @@ function coolRandomAlias_(taken, style, lang) {
   var a = pair[0], b = pair[1];
   for (var i = 0; i < 40; i++) {
     var cand = a[Math.floor(Math.random() * a.length)] + b[Math.floor(Math.random() * b.length)];
-    if (!taken[cand.toLowerCase()]) return cand;
+    if (!isTaken_(taken, cand)) return cand;
   }
   for (var j = 0; j < 40; j++) {
     var num = 10 + Math.floor(Math.random() * 90);
     var cand2 = a[Math.floor(Math.random() * a.length)] + b[Math.floor(Math.random() * b.length)] + num;
-    if (!taken[cand2.toLowerCase()]) return cand2;
+    if (!isTaken_(taken, cand2)) return cand2;
   }
   return a[0] + (Date.now() % 10000);
 }
@@ -195,7 +207,7 @@ function checkAlias(alias) {
       return { ok: true, available: true, alias: '', suggested: coolRandomAlias_(taken, cfg.randomStyle, 'en') };
     }
     if (!SIGNUP_ALIAS.test(clean)) return { ok: false, available: false, error: 'alias has unsupported characters' };
-    var avail = !taken[clean.toLowerCase()];
+    var avail = !isTaken_(taken, clean);
     return { ok: true, available: avail, alias: clean, suggested: avail ? clean : suggestAlias_(clean, taken) };
   } catch (_) {
     return { ok: false, available: false, error: 'busy' };
@@ -242,9 +254,10 @@ function syncAliases_(payload) {
       }
     }
     if (next > tab.getMaxRows()) tab.insertRowsAfter(tab.getMaxRows(), next - tab.getMaxRows());
+    // Plain text, or Sheets turns "007", dates and TRUE into other types and the alias looks free again.
+    tab.getRange(1, 1, tab.getMaxRows(), 2).setNumberFormat('@');
     if (list.length) tab.getRange(payload.offset + 1, 2, list.length, 1).setValues(list.map(function (item) {
-      var name = cleanAlias_(item);
-      return [name && SIGNUP_ALIAS.test(name) ? name.toLowerCase() : ''];
+      return [/^[a-f0-9]{64}$/.test(String(item)) ? String(item) : ''];
     }));
     SpreadsheetApp.flush();
     if (next < payload.total) {
@@ -318,7 +331,8 @@ function requirePrivateStore_(store) {
 
 function signupLocked_(work, queueOnly) {
   var lock = LockService.getScriptLock();
-  if (!lock.tryLock(8000)) return { status: 'busy' };
+  // Only the caller knows whether a busy lock is safe to retry from the form.
+  if (!lock.tryLock(8000)) return { status: 'busy', locked: true };
   try {
     var store = signupStore_();
     var rows = store.sheet ? store.sheet.getDataRange().getValues().slice(1) : [];
@@ -438,7 +452,7 @@ function signupPhoto_(photo) {
   if (typeof decodeSignupJpeg_ !== 'function') throw new Error('FaceReg JPEG decoder is missing');
   try {
     decodeSignupJpeg_(bytes, { useTArray: true, formatAsRGBA: false, tolerantDecoding: false,
-      maxResolutionInMP: 1, maxMemoryUsageInMB: 16 });
+      maxResolutionInMP: 1, maxMemoryUsageInMB: 24 });
     return bytes;
   } catch (_) {
     return null;
@@ -494,8 +508,9 @@ function submitSignup(payload) {
   try {
     var bytes = signupPhoto_(payload.photo_b64);
     if (!bytes) return { status: 'photo', input: true };
-    return signupLocked_(function (store, rows) {
+    var result = signupLocked_(function (store, rows) {
       var cfg = readEnrollConfig_(store);
+      if (!cfg.realNameShow) realName = '';
       var consent = payload.consent === true;
       if (!consent) return { status: 'consent', input: true };
       var eventVisible = cfg.eventConsentShow && cfg.eventConsentLabel;
@@ -508,9 +523,9 @@ function submitSignup(payload) {
       var index = rows.findIndex(function (row) { return row[0] === payload.receipt; });
       var existing = index >= 0 ? rows[index] : null;
       var paused = PropertiesService.getScriptProperties().getProperty('INTAKE_PAUSED') === 'true';
-      if ((!existing || existing[4] === 'retryUpload') && paused) return { status: 'busy' };
+      if ((!existing || existing[4] === 'retryUpload') && paused) return { status: 'closed', input: true };
       var taken = takenAliases_(store, rows, payload.receipt);
-      if ((!existing || existing[4] === 'retryUpload') && alias && taken[alias.toLowerCase()]) {
+      if ((!existing || existing[4] === 'retryUpload') && alias && isTaken_(taken, alias)) {
         return { status: 'aliasDup', input: true, suggested: suggestAlias_(alias, taken) };
       }
       var finalAlias = alias;
@@ -542,12 +557,12 @@ function submitSignup(payload) {
         if (stagedPhoto_(store, id, request.photoDigest)) return queueStaged_(store, index);
         if (paused) return signupPublicResult_(old);
       } else {
-        if (paused) return { status: 'busy' };
+        if (paused) return { status: 'closed', input: true };
         if (old && old[3]) return signupPublicResult_(old);
         var pending = rows.filter(function (row) { return row[4] === 'queued' || row[4] === 'staging'; }).length;
         var today = rows.filter(function (row) { return now - (Number(row[1]) || 0) < 86400000; }).length;
         if (pending >= SIGNUP_LIMITS.pending || ((!old || now - Number(old[1]) >= 86400000) &&
-            today >= SIGNUP_LIMITS.daily)) return { status: 'busy' };
+            today >= SIGNUP_LIMITS.daily)) return { status: 'closed', input: true };
         id = Drive.Files.generateIds({ count: 1, space: 'drive' }).ids[0];
         if (!id) throw new Error('No FaceReg staging ID');
         var reservation = [payload.receipt, now, encoded, id, 'staging', '', now + SIGNUP_LIMITS.stagingMs, ''];
@@ -561,12 +576,24 @@ function submitSignup(payload) {
       // Make the reservation and the recovery deadline durable before upload.
       store.sheet.getRange(index + 2, 7, 1, 1).setValues([[now + SIGNUP_LIMITS.stagingMs]]);
       SpreadsheetApp.flush();
-      var name = payload.receipt + '.jpg';
-      Drive.Files.create({ id: id, name: name, parents: [store.folderId], mimeType: 'image/jpeg' },
-        Utilities.newBlob(bytes, 'image/jpeg', name), { fields: 'id' });
-      if (!stagedPhoto_(store, id, request.photoDigest)) return { status: 'busy' };
+      return { status: 'upload', id: id, folderId: store.folderId, digest: request.photoDigest };
+    });
+    // Nothing was read or written, so the guest may simply send again.
+    if (result.locked) return { status: 'busy', input: true };
+    if (result.status !== 'upload') return result;
+    // Upload without the script lock, so one slow phone does not hold up every other guest.
+    var name = payload.receipt + '.jpg';
+    Drive.Files.create({ id: result.id, name: name, parents: [result.folderId], mimeType: 'image/jpeg' },
+      Utilities.newBlob(bytes, 'image/jpeg', name), { fields: 'id' });
+    if (!stagedPhoto_(result, result.id, result.digest)) return { status: 'busy' };
+    var promoted = signupLocked_(function (store, rows) {
+      var index = rows.findIndex(function (row) { return row[0] === payload.receipt; });
+      if (index < 0) return { status: 'busy' };
+      if (rows[index][4] !== 'staging' || rows[index][3] !== result.id) return signupPublicResult_(rows[index]);
       return queueStaged_(store, index);
     });
+    // The photo is up, so a busy lock here is not a free retry.
+    return promoted.status === 'busy' ? { status: 'busy' } : promoted;
   } catch (_) {
     return { status: 'busy' };
   }

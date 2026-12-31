@@ -8,11 +8,13 @@ import subprocess
 import sys
 import tempfile
 import threading
+import sqlite3
 import time
 import urllib.error
 import urllib.parse
 import urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from contextlib import closing
 from pathlib import Path
 from unittest.mock import patch
 
@@ -39,6 +41,7 @@ class _FakeReconize(BaseHTTPRequestHandler):
     consents = []
     backups = []
     fail_pdpa_once = False
+    fail_create_once = False
     lose_pdpa_reply_once = False
     fail_people_code = 0
 
@@ -85,6 +88,9 @@ class _FakeReconize(BaseHTTPRequestHandler):
                 code = _FakeReconize.fail_people_code
                 _FakeReconize.fail_people_code = 0
                 return self._send({"detail": "simulated %d" % code}, code)
+            if _FakeReconize.fail_create_once:
+                _FakeReconize.fail_create_once = False
+                return self._send({"detail": "simulated create outage"}, 500)
             text = raw.decode("utf-8", errors="ignore")
             pid = _multipart_field(text, "participant_id") or ("P%03d" % (len(self.people) + 1))
             if any(p.get("participant_id") == pid for p in self.people):
@@ -243,7 +249,12 @@ function makeRange(rows, r0, c0, nr, nc) {
       }
       for (let r = 0; r < nr; r++) {
         while (rows.length <= r0 + r) rows.push([]);
-        for (let c = 0; c < nc; c++) rows[r0 + r][c0 + c] = vals[r][c];
+        for (let c = 0; c < nc; c++) {
+          const v = vals[r][c];
+          const plain = rows.textCols && rows.textCols.has(c0 + c);
+          // Like Sheets: digits typed into an unformatted cell become a number.
+          rows[r0 + r][c0 + c] = !plain && typeof v === 'string' && /^0\d+$/.test(v) ? Number(v) : v;
+        }
       }
     },
     clearContent() {
@@ -255,6 +266,11 @@ function makeRange(rows, r0, c0, nr, nc) {
       while (rows.length && rows[rows.length - 1].every((v) => v === '' || v === undefined)) rows.pop();
     },
     copyTo(target) { target.setValues(this.getValues()); },
+    setNumberFormat(format) {
+      if (format !== '@') return;
+      rows.textCols = rows.textCols || new Set();
+      for (let c = 0; c < nc; c++) rows.textCols.add(c0 + c);
+    },
     createTextFinder(needle) {
       let entire = false;
       return {
@@ -304,7 +320,7 @@ const ctx = {
     setProperty: (k, v) => { props[k] = v; },
     deleteProperty: (k) => { delete props[k]; }
   }) },
-  LockService: { getScriptLock: () => ({ tryLock: () => !lockBusy, releaseLock: () => {} }) },
+  LockService: { getScriptLock: () => ({ tryLock: () => { if (!lockBusy) lockHeld = true; return !lockBusy; }, releaseLock: () => { lockHeld = false; } }) },
   HtmlService: {
     createHtmlOutputFromFile(name) {
       if (name !== 'enroll') throw new Error('missing html ' + name);
@@ -324,6 +340,11 @@ const ctx = {
   Utilities: {
     DigestAlgorithm: { SHA_256: 'SHA_256' },
     getUuid: () => crypto.randomUUID(),
+    Charset: { UTF_8: 'utf8' },
+    computeHmacSha256Signature(value, key, charset) {
+      if (charset !== 'utf8') throw new Error('UTF-8 must be named');
+      return Array.from(crypto.createHmac('sha256', key).update(value, 'utf8').digest(), (b) => (b > 127 ? b - 256 : b));
+    },
     computeDigest(algorithm, bytes) {
       if (algorithm !== 'SHA_256') throw new Error('unexpected digest');
       return Array.from(Buffer.from(digest(bytes), 'hex'));
@@ -397,6 +418,7 @@ const ctx = {
     },
     generateIds: () => ({ ids: ['file-' + (++fileSeq)] }),
     create(meta, blob) {
+      if (lockHeld) createdUnderLock += 1;
       const { id, name, parents } = meta;
       if (files[id]) throw new Error('duplicate file ID');
       if (failCreateBeforeCommit) {
@@ -435,6 +457,8 @@ vm.runInContext(fs.readFileSync(require('path').join(require('path').dirname(gsP
 vm.runInContext(gsCode, ctx);
 
 let lockBusy = false;
+let lockHeld = false;
+let createdUnderLock = 0;
 let failDriveRead = false;
 let failTrash = false;
 let truncateReply = false;
@@ -552,6 +576,7 @@ const srv = http.createServer((req, res) => {
         return reply({
           driveFetchCalls,
           driveServiceReads,
+          createdUnderLock,
           rows: tab ? tab.rows.length : 0,
           receipts: tab ? tab.rows.slice(1).map((r) => ({
             id: r[0], fileId: r[3], state: r[4], request: JSON.parse(r[2] || '{}')
@@ -914,7 +939,7 @@ def _google_queue_and_recovery(t, recon_base):
             t.eq(_post_json(g_base + "/rpc/submit", {"payload": pause_payload}), {"status": "queued"},
                  "admission pause preserves the receipt on submit retry")
             t.eq(_post_json(g_base + "/rpc/submit", {"payload": {**pause_payload, "receipt": "r" + "87" * 16}}),
-                 {"status": "busy"}, "admission pause refuses new receipts")
+                 {"status": "closed", "input": True}, "admission pause refuses new receipts")
 
             _FakeReconize.lose_pdpa_reply_once = True
             first = worker.step()
@@ -997,6 +1022,9 @@ def _google_queue_and_recovery(t, recon_base):
             t.eq(submit(abandoned), {"status": "busy"}, "uncommitted upload leaves a timed reservation")
             t.eq(worker.step(), "empty", "watcher respects the staging deadline")
             t.eq(status(abandoned), {"status": "pendingCheck"}, "the guest can still retry the original receipt")
+            control(lockBusy=True)
+            t.ok(not status(abandoned).get("input"), "a busy status poll never tells the guest to send again")
+            control(lockBusy=False)
             control(advanceMs=601000)
             t.ok(status(abandoned) == {"status": "retryUpload"} and not row(abandoned).get("fileId"),
                  "public status unlocks the same receipt after the absent upload expires with MICE offline")
@@ -1055,7 +1083,10 @@ def _google_queue_and_recovery(t, recon_base):
             real_post = worker._post
             batches = []
 
+            sent = []
+
             def track_batch(url, sync_secret, action, **fields):
+                sent.extend(fields.get("aliases", []))
                 batches.append(len(worker._body(sync_secret, action, **fields)))
                 return real_post(url, sync_secret, action, **fields)
 
@@ -1064,6 +1095,8 @@ def _google_queue_and_recovery(t, recon_base):
 
             with patch.object(enr, "taken_aliases", return_value=(aliases, "")), patch.object(worker, "_post", side_effect=track_batch):
                 t.ok(worker.sync_taken_aliases(exec_url, secret, enr, force=True), "a complete CJK alias snapshot publishes")
+            t.ok(sent and all(len(v) == 64 and set(v) <= set("0123456789abcdef") for v in sent),
+                 "Google receives keyed hashes, never FaceReg nicknames", sent[:2])
             t.ok(len(batches) > 1 and max(batches) <= 262144, "all alias requests fit the byte cap", batches)
             t.ok(not available(aliases[-1]), "Google detects an occupied CJK alias past the former 5,000 cap")
             partial = {"action": "syncAliases", "secret": secret, "snapshot": "f" * 32,
@@ -1074,6 +1107,9 @@ def _google_queue_and_recovery(t, recon_base):
             with patch.object(enr, "taken_aliases", return_value=([], "")):
                 t.ok(worker.sync_taken_aliases(exec_url, secret, enr, force=True), "a fresh empty alias snapshot publishes")
             t.ok(available(aliases[-1]), "publishing a shorter snapshot clears its stale tail")
+            with patch.object(enr, "taken_aliases", return_value=(["007"], "")):
+                t.ok(worker.sync_taken_aliases(exec_url, secret, enr, force=True), "a numeric alias publishes")
+            t.ok(not available("007"), "a numeric alias with a leading zero stays taken in the Sheet")
 
             backup_data = {"secret": secret, "alias": "BackupGuest", "photo_b64": valid_jpg,
                            "event_consent": False, "event_consent_label": terms}
@@ -1087,11 +1123,25 @@ def _google_queue_and_recovery(t, recon_base):
                  and copied["rows"][0][-4:] == ["Real Name", "Publish Consent", "Event Consent", "Event Consent Label"],
                  "backup web app opens the configured sheet, extends older headers, and stores the photo and choice")
 
+            import io
+            from PIL import Image
+            square = io.BytesIO()
+            Image.new("RGB", (960, 960), (90, 120, 150)).save(square, "JPEG", quality=88, subsampling=0)
+            _post_json(g_base + "/admin/control", {"configRows": [["realNameShow", "false"], ["realNameRequired", "false"]]})
+            hidden = "r" + "4a" * 16
+            got = _post_json(g_base + "/rpc/submit", {"payload": {
+                "receipt": hidden, "alias": "SquareSelfie", "real_name": "Not Collected", "consent": True,
+                "publish_consent": "declined", "photo_b64": _jpeg_url(square.getvalue())}})
+            t.eq(got, {"status": "queued"}, "a full-size 4:4:4 square selfie is accepted")
+            saved = next((r for r in _post_json(g_base + "/admin/control", {})["receipts"] if r["id"] == hidden), {})
+            t.eq(saved.get("request", {}).get("real_name"), "", "a hidden real-name field is not stored")
+            _post_json(g_base + "/admin/control", {"configRows": []})
+
             cap_receipt = "r" + "17" * 16
             cap_payload = {"payload": {"receipt": cap_receipt, "alias": "LimitGuest", "consent": True,
                                        "publish_consent": "declined", "photo_b64": valid_jpg}}
             _post_json(g_base + "/admin/control", {"lockBusy": True})
-            t.eq(_post_json(g_base + "/rpc/submit", cap_payload), {"status": "busy"},
+            t.eq(_post_json(g_base + "/rpc/submit", cap_payload), {"status": "busy", "input": True},
                  "Apps Script rejects admission when its script lock is busy")
             _post_json(g_base + "/admin/control", {"lockBusy": False})
             for state, limit in (("queued", 200), ("synced", 500)):
@@ -1101,8 +1151,10 @@ def _google_queue_and_recovery(t, recon_base):
                      "%s admission accepts the last available slot" % state)
                 cap_payload["payload"]["receipt"] = "r" + ("28" if state == "queued" else "39") * 16
                 cap_payload["payload"]["alias"] = "LimitOver-" + state
-                t.eq(_post_json(g_base + "/rpc/submit", cap_payload), {"status": "busy"},
+                t.eq(_post_json(g_base + "/rpc/submit", cap_payload), {"status": "closed", "input": True},
                      "%s admission rejects when at capacity" % state)
+            t.eq(_post_json(g_base + "/admin/control", {})["createdUnderLock"], 0,
+                 "no selfie is uploaded while the script lock is held")
         finally:
             proc.kill()
             proc.wait(timeout=5)
@@ -1190,6 +1242,50 @@ def run(t):
              "Wi-Fi publication retry never recreates the participant or resends the photo")
         t.eq([c["choice"] for c in _FakeReconize.consents if c["person_ids"] == [pending.get("person_id")]],
              ["declined"], "the restarted watcher records the original Wi-Fi refusal exactly once")
+
+        _FakeReconize.fail_create_once = True
+        refused, code = enr.enroll({**params, "alias": "WifiOutage"})
+        t.ok(code == 503 and not refused.get("publication_pending"),
+             "a create that saved nobody asks the guest to send again", (code, refused))
+
+        real_urlopen = urllib.request.urlopen
+
+        def lose_create(req, *args, _error=None, _lost=None, **kwargs):
+            # FaceReg is gone from the create on, so no later read answers either.
+            if _lost or getattr(req, "method", "") == "POST" or getattr(req, "data", None):
+                _lost.append(1)
+                raise _error
+            return real_urlopen(req, *args, **kwargs)
+
+        for alias, error, want in (("WifiSlow", TimeoutError("timed out"), 202),
+                                   ("WifiDown", urllib.error.URLError(ConnectionRefusedError()), 503)):
+            with patch("apps.faces.enroll.urllib.request.urlopen",
+                       lambda req, *a, _e=error, _l=[], **k: lose_create(req, *a, _error=_e, _lost=_l, **k)):
+                answer, code = enr.enroll({**params, "alias": alias})
+            t.ok(code == want and bool(answer.get("retry")) == (want == 503),
+                 "%s: only a create that never arrived asks to send again" % alias, (code, answer))
+
+        later = FaceEnroller(base, lambda: "tok-1", journal=PublicationJournal(Path(journal_dir.name) / "later.sqlite3"))
+        for latest, choice, writes in (("declined", "consented", 0), ("consented", "consented", 0),
+                                       ("consented", "declined", 1), ("pending", "consented", 1)):
+            later.journal.reserve(base, "QR-L-later-%s-%s" % (latest, choice), choice, {})
+            with patch.object(later, "_find_by_participant_id", return_value=({"id": "id-x"}, True)), \
+                    patch.object(later, "_req_json", return_value=({"status": latest, "history": []}, 200)), \
+                    patch.object(later, "_confirm_publication", return_value=True) as confirm, \
+                    patch("apps.faces.enroll.time.time", return_value=time.time() + 75):
+                later.retry_local_publications()
+                left = later.journal.pending(base)
+            t.eq((confirm.call_count, left), (writes, []),
+                 "retry of %s over a later %s writes %d time(s)" % (choice, latest, writes))
+
+        journal.reserve(base, "QR-L-never-created", "declined", {})
+        for after, left, label in ((75, 1, "is kept while the upload may still land"),
+                                   (3700, 0, "is dropped once FaceReg confirms nobody was created")):
+            with patch("apps.faces.enroll.time.time", return_value=time.time() + after):
+                recovered.retry_local_publications()
+            with closing(sqlite3.connect(journal.path)) as db:
+                rows = db.execute("SELECT COUNT(*) FROM signup WHERE pid = 'QR-L-never-created'").fetchone()[0]
+            t.eq(rows, left, "a Wi-Fi signup with no participant " + label)
 
         terms = "I agree to the event rules"
         optional = EnrollConfig({"enroll": {"form": {"eventConsentLabel": terms, "eventConsentRequired": False}}})

@@ -82,7 +82,7 @@ function backupPost_(payload) {
       typeof payload.event_consent === 'boolean' ? payload.event_consent : '',
       payload.event_consent_label || ''
     ].map(function (value) {
-      return typeof value === 'string' && value.charAt(0) === '=' ? "'" + value : value;
+      return typeof value === 'string' && /^\s*[=+\-@]/.test(value) ? "'" + value : value;
     }));
     return jsonOut_({ ok: true, photo_url: photoUrl });
   } catch (_) {

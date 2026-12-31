@@ -29,6 +29,8 @@ MAX_ALIAS_LENGTH = 40
 MAX_REAL_NAME_LENGTH = 80
 ALIAS_RE = re.compile(rf"^[\w\-\u0E00-\u0E7F\u3040-\u30FF\u4E00-\u9FFF ]{{1,{MAX_ALIAS_LENGTH}}}$")
 REAL_NAME_RE = re.compile(rf"^[\w\.\-\u0E00-\u0E7F\u3040-\u30FF\u4E00-\u9FFF ]{{1,{MAX_REAL_NAME_LENGTH}}}$")
+NOT_SAVED = {"ok": False, "retry": True,
+             "error": "Registration did not reach the face server. Please send it again."}
 SAFE_URL_RE = re.compile(r"^https?://\S+$", re.IGNORECASE)
 RECEIPT_RE = re.compile(r"r[a-f0-9]{32}")
 
@@ -232,6 +234,10 @@ class SheetBackup:
             return False
 
 
+# A Wi-Fi upload times out after 20 s, so an hour is far past any late create by FaceReg.
+PUBLICATION_ABSENT_AFTER = 3600
+
+
 class PublicationJournal:
     """Keep Wi-Fi consent recoverable across crashes without retaining the photo."""
 
@@ -260,7 +266,7 @@ class PublicationJournal:
             return []
         with closing(sqlite3.connect(self.path)) as db:
             return db.execute(
-                "SELECT pid, choice FROM signup WHERE api = ? AND retry_at <= ? ORDER BY retry_at LIMIT 10",
+                "SELECT pid, choice, received FROM signup WHERE api = ? AND retry_at <= ? ORDER BY retry_at LIMIT 10",
                 (api, time.time()),
             ).fetchall()
 
@@ -369,7 +375,7 @@ class FaceEnroller:
             return {"ok": True, "available": True, "alias": "", "suggested": self._random_alias(set())}, 200
         if not ALIAS_RE.match(clean):
             return {"ok": False, "available": False, "error": "alias has unsupported characters"}, 400
-        taken, err = self._existing_names(clean)
+        taken, err = self._existing_names(clean, all_pages=True)
         if taken is None:
             return {"ok": False, "available": False, "error": "face server unavailable: %s" % err}, 503
         avail = clean.lower() not in taken
@@ -523,9 +529,14 @@ class FaceEnroller:
         if not self._publication_lock.acquire(blocking=False):
             return
         try:
-            for pid, choice in self.journal.pending(self.api_base):
+            for pid, choice, received in self.journal.pending(self.api_base):
                 self.journal.defer(self.api_base, pid)
                 person, ok = self._find_by_participant_id(pid)
+                if ok and person is None and time.time() - received > PUBLICATION_ABSENT_AFTER:
+                    # The upload never created anyone and the photo is not kept, so no retry can.
+                    print("faces: dropped Wi-Fi signup %s, FaceReg never created it" % pid)
+                    self.journal.close(self.api_base, pid, discard=True)
+                    continue
                 person_id = person.get("id") if ok and person else None
                 if not person_id:
                     continue
@@ -536,13 +547,24 @@ class FaceEnroller:
                 recorded = latest == choice or any(
                     item.get("choice") == choice for item in status.get("history", [])
                 )
-                # Explicit later changes by staff take precedence over the kiosk choice.
-                if recorded or status.get("source") == "admin" or (
-                    latest in ("pending", "consented", "declined") and self._confirm_publication(person_id, choice)
-                ):
+                # Only an unanswered person, or a refusal that a consent would hide, is written.
+                # A later decision by the guest or staff stands.
+                write = status.get("source") != "admin" and (
+                    latest == "pending" or (choice == "declined" and latest == "consented"))
+                if latest not in ("pending", "consented", "declined") and status.get("source") != "admin":
+                    continue
+                if recorded or not write or self._confirm_publication(person_id, choice):
                     self.journal.close(self.api_base, pid)
         finally:
             self._publication_lock.release()
+
+    def _unconfirmed_signup(self, pid):
+        """Answer a Wi-Fi create that FaceReg failed with an error."""
+        person, ok = self._find_by_participant_id(pid)
+        if ok and person is None:
+            # The journal row stays, so a late create still gets its publication choice.
+            return NOT_SAVED, 503
+        return {"ok": False, "publication_pending": True}, 202
 
     def enroll(self, payload):
         return self._enroll(payload)
@@ -566,6 +588,8 @@ class FaceEnroller:
         publish_consent = _publication_choice(payload)
 
         real_name = unicodedata.normalize("NFC", str(payload.get("real_name") or "")).strip()
+        if not participant_id and not form.get("realNameShow", True):
+            real_name = ""
         if not participant_id and form.get("realNameShow", True) and form.get("realNameRequired", False) and not real_name:
             return {"ok": False, "error": "real name is required"}, 400
         if real_name and not REAL_NAME_RE.fullmatch(real_name):
@@ -576,7 +600,7 @@ class FaceEnroller:
             return {"ok": False, "error": photo_err}, 400
 
         alias = unicodedata.normalize("NFC", str(payload.get("alias") or "")).strip()
-        taken, err = self._existing_names(alias, all_pages=bool(participant_id))
+        taken, err = self._existing_names(alias, all_pages=True)
         if taken is None:
             return {"ok": False, "error": "face server unavailable: %s" % err}, 503
 
@@ -634,6 +658,8 @@ class FaceEnroller:
             except Exception:                                # noqa: BLE001
                 msg = "HTTP %s" % e.code
             if not participant_id:
+                if e.code in (500, 503):
+                    return self._unconfirmed_signup(pid)
                 if e.code not in (400, 401, 403, 404, 409, 413, 415, 422):
                     return {"ok": False, "publication_pending": True}, 202
                 try:
@@ -643,6 +669,10 @@ class FaceEnroller:
             return {"ok": False, "error": str(msg)}, e.code
         except Exception as e:                               # noqa: BLE001
             if not participant_id:
+                # A timeout or lost reply can still be followed by a save. A refused
+                # connection sent nothing, so it is safe to send again.
+                if isinstance(getattr(e, "reason", None), ConnectionRefusedError):
+                    return NOT_SAVED, 503
                 return {"ok": False, "publication_pending": True}, 202
             return {"ok": False, "error": "could not reach face server: %s" % e}, 503
 
