@@ -9,6 +9,7 @@ that cannot read something prints nothing. The same text goes to Gemini (tools/g
 into AI Watch worker prompts. check_web_skills is what fails when web skills are skipped.
 """
 import json
+import os
 import re
 import sys
 from pathlib import Path
@@ -61,12 +62,16 @@ def brief(text, code=CODE):
 def for_task(task_text, code=CODE):
     """The brief for a handoff task file: its title and Goal say what the work is, the rest is history."""
     title = task_text.split("\n", 1)[0]
-    goal = re.search(r"^## Goal\n(.*?)(?=^## |\Z)", task_text, re.M | re.S)
+    goal = re.search(r"^## Goal\r?\n(.*?)(?=^## |\Z)", task_text, re.M | re.S)
     return brief(title + "\n" + (goal[1] if goal else ""), code)
 
 
 def hook_answer(data):
-    got = brief(str(data.get("prompt") or ""))
+    # An AI Watch worker already has the brief in its prompt, and an advisor only reads: both set one of these.
+    said = str(data.get("prompt") or "")
+    if os.environ.get("MICE_DISPATCH_TASK") or os.environ.get("MICE_ADVISOR") or "MICE task route" in said:
+        return {}
+    got = brief(said)
     return {"hookSpecificOutput": {"hookEventName": "UserPromptSubmit", "additionalContext": got}} if got else {}
 
 

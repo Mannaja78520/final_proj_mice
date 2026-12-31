@@ -314,7 +314,7 @@ def route(root, text):
         r = subprocess.run([sys.executable, str(script), "hook", "gemini"], input=json.dumps({"prompt": text}).encode(),
                            capture_output=True, timeout=10, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
         return json.loads(r.stdout)["hookSpecificOutput"]["additionalContext"] if r.stdout.strip() else ""
-    except (subprocess.TimeoutExpired, ValueError, KeyError):
+    except (OSError, subprocess.TimeoutExpired, ValueError, KeyError):
         return ""                                    # advice only
 
 
@@ -576,10 +576,11 @@ def main(argv):
         try:
             r = subprocess.run([sys.executable, argv[1], *more], input=given, capture_output=True,
                                timeout=10 if more else None, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
-        except subprocess.TimeoutExpired:          # advice only: the chat goes on without it
+        except (OSError, subprocess.TimeoutExpired):   # it could not run or took too long: the chat goes on
             return 0
-        sys.stdout.buffer.write(r.stdout)
         sys.stderr.buffer.write(r.stderr)
+        if not (more and r.returncode):            # half an answer from a failed advice script is not JSON
+            sys.stdout.buffer.write(r.stdout)
         return 0 if more else r.returncode         # a failing advice hook must never refuse the prompt
     home, root = Path.home() / ".gemini" / "config", main_root()
     what = argv[0] if argv else "status"

@@ -1,7 +1,10 @@
 """The task-type table points at real things and each example still reaches its row (tools/task_route.py)."""
 import json
+import os
 import subprocess
 import sys
+import tempfile
+from pathlib import Path
 
 import qc as F
 
@@ -14,6 +17,15 @@ SLOW = False
 
 
 def run(t):
+    # This check may itself run inside a worker, where the hook is silent on purpose.
+    held = {k: os.environ.pop(k) for k in ("MICE_DISPATCH_TASK", "MICE_ADVISOR") if k in os.environ}
+    try:
+        _run(t)
+    finally:
+        os.environ.update(held)
+
+
+def _run(t):
     spec = task_route.table()
     config = json.loads((F.CODE / "config" / "skills_packs.json").read_text(encoding="utf-8"))
     packs = config["profiles"]
@@ -70,10 +82,40 @@ def run(t):
                        creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
     t.ok(r.returncode == 0 and b"app-camera" in r.stdout, "the installed Claude and Codex hook reaches it", r)
 
+    for name in ("MICE_DISPATCH_TASK", "MICE_ADVISOR"):
+        os.environ[name] = "1"
+        r = hook(json.dumps({"prompt": "firmware flash"}).encode())
+        del os.environ[name]
+        t.eq((r.returncode, r.stdout), (0, b""), "%s: a worker or advisor is not routed again" % name)
+    t.eq(task_route.hook_answer({"prompt": "MICE task route: firmware flash"}), {}, "nor a prompt that has the brief")
+    t.contains(task_route.for_task("# x\r\n## Goal\r\nfirmware flash\r\n"), "fw-core", "a CRLF task file is read")
+
+    def installed(script, where):
+        return subprocess.run([sys.executable, str(F.CODE / "tools" / "gemini_guard.py"), "route", str(script)],
+                              input=json.dumps({"prompt": "firmware flash", "cwd": where}).encode(), capture_output=True,
+                              creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+    ours_script = F.CODE / "tools" / "task_route.py"
+    t.ok(b"fw-core" in installed(ours_script, "E:/mice_system/APOE").stdout, "a friend's repo gets the advice too")
+    t.eq(installed(ours_script, "D:/other").stdout, b"", "a project outside MICE does not")
+    with tempfile.TemporaryDirectory() as tmp:
+        bad = Path(tmp) / "bad.py"
+        bad.write_text("print('half an answer')\nraise SystemExit(2)\n", encoding="utf-8")
+        r = installed(bad, str(F.CODE))
+        t.eq((r.returncode, r.stdout), (0, b""), "a failing advice script never refuses the prompt")
+    mine = {"UserPromptSubmit": [{"hooks": [{"type": "command", "command": "keep-me"}]}]}
+    with tempfile.TemporaryDirectory() as tmp:
+        book = Path(tmp) / "settings.json"
+        book.write_text(json.dumps({"hooks": mine}), encoding="utf-8")
+        gemini_guard.install_book(book, str(F.CODE))
+        said = json.dumps(json.loads(book.read_text(encoding="utf-8"))["hooks"]["UserPromptSubmit"])
+        t.ok("keep-me" in said and "task_route.py" in said, "installing keeps the hooks already there", said)
+
     from types import SimpleNamespace as NS
     from limitwatch.lease_dispatch import LeaseDispatcher
     worker = NS(roles=NS(add_to=lambda p, row: p), registry=NS(prompt=lambda key, **v: "GO"))
     row = NS(text="# x\n## Goal\nfirmware flash\n", f={}, name="x", branch="claude/x")
     t.contains(LeaseDispatcher.task_prompt(worker, "fresh_resume", row), "docs/systems/fw-core.md", "a worker's prompt has the brief")
     t.ok("fw-core" not in LeaseDispatcher.task_prompt(worker, "status_check", row), "a status question does not")
+    row.f = {"Role": "reviewer"}
+    t.ok("fw-core" not in LeaseDispatcher.task_prompt(worker, "fresh_resume", row), "a reviewer gets no edit steps")
 

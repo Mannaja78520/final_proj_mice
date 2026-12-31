@@ -671,7 +671,7 @@ class LeaseDispatcher:
         from .draft_only import is_draft_only          # its task text already says: draft, a person merges
         if gate and not is_draft_only(row.branch) and gate.wanted(self.task_tier(row), row.f.get("Role")):
             prompt = "%s %s" % (prompt, self.registry.prompt("review_hold"))
-        route = task_route.for_task(row.text) if key in STARTS else ""
+        route = task_route.for_task(row.text) if key in STARTS and row.f.get("Role") != "reviewer" else ""
         if route:
             prompt = "%s\n\n%s" % (prompt, route)
         missing = key in STARTS and plan_gate.gap(row.text)
