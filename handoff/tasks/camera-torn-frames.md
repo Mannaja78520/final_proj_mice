@@ -2,16 +2,16 @@
 
 <!-- header lines are written by the program (new / claim / renew / sync); add no other line or field here -->
 Owner: claude
-Left: record USB packets while bars are there, read the verdict, then fix or name the hardware
-ETA-why: needs one administrator start by the user, and the fault comes at random (clean gaps up to 50 minutes)
+Left: switch test on the laptop, then the fix and a long run
+ETA-why: waits for the user's click, and the fault comes at random
 Late: missed 2026-12-29 20:00-23:30: needs one administrator start by the user, and the fault comes at random (clean gaps up to 50 minutes)
 ETA: unknown
 Kind: project
 Conversation: cmsg_01R7BbYxaTb3Yv9YS3gQaaA3LpmQykk7zmLRPF59Bz6PLx
-Lease-until: 2026-12-31 19:28 +0700
+Lease-until: 2026-12-31 20:13 +0700
 Status: doing
 Waiting-for:
-Updated: 2026-12-31 18:47 +0700
+Updated: 2026-12-31 19:29 +0700
 Branch: claude/cam-grey-frames-1226
 Last commit: -
 Plan: -
@@ -23,7 +23,7 @@ Plan: -
 - Fix the grey bars and verify on the laptop FHD camera only, never a phone camera (user 2026-12-26, project thread).
 
 ## Doing now
-Finding the source of the bars (branch claude/cam-grey-root-1227). The loss is located (raw camera stream); the trigger is not. A watch that keeps counts only runs until about 14:24.
+Finding the source of the bars (branch claude/cam-grey-root-1227). The loss is located (raw camera stream); the trigger is not. See the 2026-12-31 section at the end.
 
 ## File status
 Baseline: ecbd0bda
@@ -100,3 +100,18 @@ Baseline: ecbd0bda
 - Ubuntu 2026-12-27, 1920x1080: uvcvideo counted 0 errors in 479,660 packets.
 - Windows changes: KB5135566 on 2026-12-09 replaced usbvideo, usbxhci, usbhub3, ucx01000 (10.0.26100.10248); Intel, Killer and NVIDIA drivers the same day; VirtualBox 7.2.22 USB driver on 2026-12-12.
 - Running now: usbtrace.ps1 + raw picture check (run_trace.py in _out/cam-root, up to 1.2 h). It pauses the Hub's virtual camera share and switches it back on at the end. Next: etl.py / cor.py, compare packet errors in clean and bad pictures. Not proven yet: the driver.
+
+## 2026-12-31 USB packet record (branch claude/cam-grey-root-1227)
+
+- Requirement (user 18:50 and 18:52): settle whether it is the driver; Ubuntu never shows the bars.
+- Found: failed USB packets make the bars. 0 bad of 4262 pictures without a failed packet, 28.6% bad when 8 in a row fail. They repeat every 2.0142 ms. Numbers: docs/experiments/experiment-records.md, 2026-12-31 section.
+- Challenged by an AI of another vendor: host side leads, the exact part is not proven.
+- Running: `E:/final_proj/MICE/_out/cam-root/run_ab.py` shows a window on the laptop and waits for the user's click. It switches busy CPU itself, then asks for charger and keyboard/mouse out and in, twice each. Output `ab_log.txt` and a new trace in `usb/`.
+- Next: failure share per step (`etl.py`, `per.py`, `match.py <etl>`). A suspect counts only if the failures go and come back with it.
+- After that, each needs the user's yes: USB power saving off, VirtualBox and usbipd USB filters off, last KB5135566 removed. Then a long run after the fix.
+
+| File (this branch) | Change | State | Verification | Commit |
+| --- | --- | --- | --- | --- |
+| `docs/experiments/experiment-records.md` | 2026-12-31 section | done | qc --changed | this commit |
+| `docs/changelog/entries/2026-12-27-grey-bars-source.md` | what was found | done | changelog build | this commit |
+| `docs/CHANGELOG.md` | generated | done | changelog build | this commit |

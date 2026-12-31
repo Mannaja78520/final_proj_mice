@@ -4744,6 +4744,20 @@ Facts: 10 statements true at the end of the summarised part (finished items, ope
 - 17:35-18:56, catch.py, 640x480: 139 short checks (55597 pictures); 7 had bad pictures, all between 18:19 and 18:30. Windows was clean 17:35-18:19 (44 minutes).
 - Suspects switched in random 8 s blocks while the fault was there. 18:19-18:21 four busy loops: on 48 bad of 960, off 22 of 960. 18:22-18:24 screen: 240 Hz 36 of 799 (31 in the first block), 60 Hz 9 of 882. 18:26-18:28 brightness: 100 gave 32 of 809, 31 gave 16 of 960. 18:29-18:31 busy loops again: on 6 of 957, off 2 of 959.
 - Verdict: the fault was there in both states of all three, so processor idle, screen refresh rate and screen brightness are not needed for it. The counts change too much from block to block to compare the two states. The cause is still not proven.
+## 2026-12-31 Grey bars: USB packet record of the FHD Camera in Windows
+
+- Setup: same laptop, camera (USB 5986:1193) and port, on mains power. Windows event trace of the USB host controller (UCX, status of every video packet) with the raw stream read from usbvideo.sys at the same time. Only counts kept, no pictures.
+- Short trace 18:50: 40,378 failed of 692,224 packets (5.8%).
+- 20-minute trace 18:57-19:18 (1239 s): 9,298,947 packets good, 411,644 failed with 0xC0030000 (4.2%), 1 failed with 0xC0000011. For comparison Ubuntu 2026-12-27 counted 0 errors in about 479,670 packets per one-minute block.
+- The failed share is 0 at the start, rises to about 9% at 415-550 s, is 0 at 975-1000 s, rises again and is 0 from about 1170 s. Bad pictures follow it.
+- Longest run of failed packets in the 50 ms of a picture, bad/pictures: none 0/4262; 1-3 0/47; 4-5 15/9651 (0.2%); 6-7 126/6194 (2.0%); 8 175/611 (28.6%); 9 152/732 (20.8%); 10 and more 38/203 (18.7%). One packet slot is 125 us, so 8 is 1 ms.
+- 97% of the 506 bad pictures have a failed run of 6 or more; 33.5% of the good ones have one too. A run of 8 or more: 71.7% of the bad, 5.4% of the good.
+- The failures repeat every 2.0142 ms (496.463-496.475 Hz) in both traces and sit in a window of about 0.5-0.6 ms (width at half height). Runs of 8-9 are longer than that window: they are in its tails, this is not explained yet. 32768 Hz / 66 = 496.485 Hz is close (20-44 ppm), which hints at a 2 ms timer on a 32.768 kHz clock. That is a guess.
+- Other devices on the same controller (keyboard and mouse receivers, Bluetooth, keyboard light): their transfers do not clearly line up with the failures.
+- Challenge by an AI of another vendor: agrees with a periodic failure of USB delivery and with the host side as the leading idea. It does not accept "the host does not ask in time", a named driver, or the clock as proven. 0xC0030000 would fit a missed service slot, and damage on the wire would normally give 0xC0000011; no Microsoft text was found that confirms this.
+- Windows history: KB5135566 on 2026-12-09 replaced usbvideo, usbxhci, ucx01000, usbhub3 and usbccgp together; Intel, Killer, NVIDIA and MSI drivers came the same day, VirtualBox 7.2.22 and Intel graphics on 2026-12-12. No picture record from before 2026-12-09 exists. No public report of this fault with that update was found.
+- Verdict: the grey bars are lost USB packets, in a regular beat, before the picture is decoded. Random cable noise, sensor and decoder do not fit. The Windows side (driver, power management or host controller) is the leading suspect, not proven. Not run: switching charger, keyboard and mouse, USB power saving, VirtualBox and usbipd filters, or the update off and on; a Ubuntu run of hours.
+
 ## 2026-12-27 Voice: why the default voice sounds unnatural (claude)
 
 - Report: the owner listened to one test file of the default OmniVoice voice and said it is not natural. The file was made by calling the helper directly: 12 steps, speed 1.0, a formal announcement line. The sample the owner had liked before was 20 steps with everyday spoken lines, same reference clip.
