@@ -22,7 +22,7 @@ Plan: -
 - Open: whether the user wants that pointer.
 
 ## Doing now
-ADR written; opening the PR.
+PR #780 open with label auto-merge.
 
 ## File status
 Baseline: 8faea513
@@ -38,10 +38,10 @@ Baseline: 8faea513
 - Face_Regonize origin/main (2026-12-29) has /api/look and /api/node/{id}/present; apps/faces/friend_api.py docstring still says none exist (stale, not changed here).
 
 ## Done
-- nothing merged yet
+- PR #780 opened (merge is verified on GitHub, not by this file).
 
 ## Next
-1. Open PR, label auto-merge, follow to merge.
+1. Confirm PR #780 merged.
 
 ## Blocked
 - nothing
