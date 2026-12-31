@@ -1,23 +1,23 @@
 # Show who is using each camera on click
 
 <!-- header lines are written by the program (new / claim / renew / sync); add no other line or field here -->
-Owner: codex
+Owner:
 Priority: urgent
 Queue-reason: review_fix
 Late: missed 2026-12-29 14:50: Backend viewer tracking already committed at e82078ace8e1; finishing UI, QC, web_look and PR (was left: Implement viewer tracking, clickable Camera UI, 4-lang strings, QC and PR) / missed 2026-12-31 19:20: code and viewer check are done; only verification remains (was left: Frontend viewer details UI, watch.html who=window, 4-lang + Help, QC check, changelog, web_look, PR) / missed 2027-01-01 00:55: plan review round 2 found real points that needed fixes (was left: changed QC, web_look, independent review, PR) / missed 2027-01-01 03:15: code and changed QC done; review not started yet (was left: QC, commit, independent review of the diff, PR)
 Queue: auto
 Tier: architect
 ETA: unknown
-Left: Verify GitHub checks and let AI Watch complete independent draft review, ready and merge
-ETA-why: Local QC, browser and package are green; independent review begins after this worker exits and its duration is unknown
+Left: Verify GitHub quick and full QC, then independent draft review and merge
+ETA-why: Local QC passed; AI Watch controls the timing of independent review and the ready transition
 Kind: project
 Conversation: auto-20270101052600
-Lease-until: 2027-01-01 06:11 +0700
+Lease-until:
 Status: doing
 Waiting-for:
-Updated: 2027-01-01 05:26 +0700
+Updated: 2027-01-01 05:45 +0700
 Branch: gemini/camera-viewer-details
-Last commit: 47435186
+Last commit: e4d3383c
 Plan: -
 
 ## Goal
@@ -30,19 +30,12 @@ In the MICE Cameras page (`apps/camera/`), make the `In use right now: <N>` indi
 - 2027-01-01 (managed task brief): Keep PR 783 drafted with `auto-merge`. AI Watch owns independent approval and the ready transition. Plan review below supersedes the original Camera-only scope for the watcher tag and Hub privacy filter.
 
 ## Doing now
-CI recovery (Codex): GitHub Full QC `53043587116` at `0408f78e` identified undefined `--fg` (Linux 2 and 5), duplicated shared `Face recognition` and reserved Home tile `Photobooth` (Linux 1), and the escalation gate (Linux 4). Camera now uses `--txt`, reuses the shared face label, and translates a contextual Photobooth viewer label. The HTML is rebuilt, the changes are checkpointed and local QC is green.
+2027-01-01 (Codex, architect parent): viewer regression coverage and handoff repair are locally verified. The next gate is quick and full QC on the pushed review-fix commit. App source is identical to the previously verified browser and package builds.
 
-## Paused (user 2027-01-01 01:39 +0700: pause all work, one priority item first)
-- PR 783 is open as DRAFT. Do not mark ready yet. Head before this note: 2078c9b8 (origin/main merged).
-- Left: (1) `python qc/run_qc.py --changed --quiet` after the merge: stopped while waiting for the QC lock, NOT run. (2) Independent review of the diff: stopped, no result; Codex was out of quota until 04:31. (3) Then ready + label auto-merge.
-- Not run: real cameras.
-
-## Resume 2027-01-01 04:35 (claude)
-- Branch was 0 behind origin/main. Committed `docs/systems/qc.md` (systems build file count 643 -> 644).
-- Changed QC, first run: 2000 passed, 1 failed (`check_faces_sight_log`, FileNotFoundError on the `.jpg`). Not from this branch: `apps/faces/sight_log.py` skips pictures when the disk has less than `MIN_FREE_BYTES` (5 GB) free, and E: has 1.54 GB free. The session sets `TMP`/`TEMP`/`TMPDIR` to `.local/ai-scratch` on E:.
-- Proof (switched on and off): same check with `TMPDIR` on C: (38 GB free) passes 48/0; with temp on E: it fails every time.
-- Changed QC with `TMP`/`TEMP`/`TMPDIR` on C:: QC PASS 2042 passed, 0 failed in 73.1s.
-- Follow-up for someone else (not this task): free space on E:, or make the test give `SightLog` a `min_free` of 0 so it does not depend on the PC's disk.
+## Previous checkpoints
+- 01:39 user pause at `2078c9b8` stopped QC while it waited for the lock, and review before results. 04:35 Claude resumed 0 behind origin/main and committed `docs/systems/qc.md` (643 → 644 paths).
+- 04:35 changed QC first run 2000/1: `check_faces_sight_log` could not find the JPG because E: temp had 1.54 GB free; `SightLog` suppresses images below 5 GB. Switched drives: focused check passes 48/0 on C: (38 GB free), fails on E:. Changed QC with C: temp passed 2042/0 in 73.1s. Disk/test cleanup is separate work.
+- CI run `53043587116` at `0408f78e` flagged undefined `--fg` (Linux 2 and 5), duplicated shared `Face recognition` and reserved Home `Photobooth` (Linux 1), and escalation (Linux 4). Repaired CSS token, shared and contextual labels, escalation record, and rebuilt HTML before the prior green checkpoint.
 
 ## File status
 <!-- written by tools/handoff.py sync; you write only the Change and Verification cells -->
@@ -75,9 +68,11 @@ Baseline: 89dacfd7
 | `docs/systems/app-camera.md` | Camera check coverage | modified | check_systems | 9e15e6aa |
 | `docs/systems/hub-media.md` | Hub camera check coverage | modified | check_systems | 9e15e6aa |
 | `docs/systems/qc.md` | Generated check count | modified | check_systems | 87dafd8c |
+| `handoff/tasks/camera-viewer-details.md` | Preserve prior evidence and record the review fix and CI recovery | modified | Line cap, cross-app exception and escalation gates passed | this checkpoint |
 | `main_python/hub_api_cameras.py` | Gate client details by session permission | modified | check_cam_viewers and check_camera_viewers, packaged | f20d9395 |
+| `promt.md` | - | modified | not run | uncommitted |
 | `qc/checks/check_cam_viewers.py` | Verify stream connect and disconnect | modified | check_cam_viewers | c9817ac2 |
-| `qc/checks/check_camera_viewers.py` | Verify viewer types, sessions and refresh | added | check_camera_viewers | 47435186 |
+| `qc/checks/check_camera_viewers.py` | Verify viewer types, sessions, and the CameraApp panel behavior | modified | Node 24 passed; 7/7 deliberate regressions caught, original source restored, changed QC green | this checkpoint |
 | `qc/checks/check_friend_api.py` | Verify face watcher stream tags | modified | check_friend_api | c9817ac2 |
 
 ## Facts found
@@ -96,7 +91,7 @@ Baseline: 89dacfd7
 - The missed-ETA advisor could not open the brief. This worker read it and reconciled its stale implementation item with the branch diff, full handoff and live CI. The remaining work is verification and merge.
 
 ## Next
-1. Follow GitHub quick and full QC for the pushed head and repair any new failure. The build and browser evidence for the patched files is above.
+1. Verify GitHub quick and full QC for the review-fix head and repair any new failure. The prior build and browser evidence covers the unchanged app source.
 2. Keep PR 783 draft with `auto-merge`. On worker exit AI Watch enters its merge tracking phase, runs independent review, marks ready upon approval, and verifies squash merge. Finish time depends on that review.
 
 ## Blocked
@@ -111,6 +106,9 @@ Baseline: 89dacfd7
 - Tried 2027-01-01 05:09:16 codex (architect): Focused web gate before committing the refreshed screenshots and screen source - failed: check_web_look compares against HEAD; worktree proof was newer than HEAD; local run 205/1
 - Tried 2027-01-01 05:09:17 codex (architect): Changed QC after the Camera theme and language fixes - failed: 2037/4; test required app-only translation for a shared key and old Photobooth label, and web proof parser requires console errors 0
 - Stronger 2027-01-01 05:11:26 claude (hard): Verified shared-plus-app translation contract and contextual key, committed screenshot gate, and console-errors-0 proof format. Browser evidence resolves concern about absent Camera labels; preserve null dictionary fallback.
+- Tried 2027-01-01 05:39:25 codex (architect): Consolidated prior task evidence and ran changed QC - failed: 2043/1 at 81.6s, check_one_app_per_pr lost the standalone cross-app reason and Part of marker
+- Tried 2027-01-01 05:39:27 codex (architect): Restored only Cross-app reason and reran changed QC - failed: 2043/1 at 84.0s, check_one_app_per_pr still requires a batch label or Part of marker resolving to an existing task
+- Stronger 2027-01-01 05:40:43 claude (architect): claude answered as advisor, model opus
 
 ## Plan review
 - Round 1, codex: CHANGES
@@ -129,20 +127,10 @@ Baseline: 89dacfd7
 Plan decision: claude - go ahead: all round 1 and round 2 points are fixed in code or tests; the one left (a program that opens the camera itself, without the Hub) is stated in Help in 4 languages and in the PR. The diff still gets a fresh review before auto-merge.
 
 ## Plan review answers (claude, 2027-01-01)
-1. Fixed: `apps/faces/look.py` adds `who=faces` on both paths.
-2. Fixed: `cam_sources.py` reads count and list in one snapshot.
-3. Fixed: `app.js` shows no address until the hub answers again.
-4. Fixed: `check_camera_viewers.py` calls the real guest and login responses and the default face request.
-5. Ownership also covers `main_python/hub_api_cameras.py`, `apps/faces/look.py`, `qc/checks/check_friend_api.py`. This changes the 2026-12-29 scope line: tagging the face reader needs one small edit in `apps/faces/`.
-- Not tried: a real camera. Seen in pictures, older than this branch: empty image icon on `watch.html` with no camera chosen; English button names in Thai Help.
+- Round 1: `apps/faces/look.py` adds `who=faces` on both paths, `cam_sources.py` takes one count/list snapshot, `app.js` hides details until refresh succeeds, and `check_camera_viewers.py` exercises real guest/login responses and the default face request. Scope includes `main_python/hub_api_cameras.py`, `apps/faces/look.py` and `qc/checks/check_friend_api.py` so both apps agree on the watcher identity.
+- Round 2: Help in four languages and the PR explain that direct camera owners do not send anything to the Hub. `app.js` accepts the newest panel refresh, `cam_stream.py` handles both booths (8121, 8131), and `check_cam_viewers.py` checks the roster during a fake-camera stream. Real cameras were untested. The idle `watch.html` empty image icon and English control names in Thai Help predate this branch.
 
-Round 2 answers (claude):
-1. Known limit, not changed: a program that owns the camera by itself sends the Hub nothing. Said in Help (4 languages) and the PR.
-2. Fixed: `app.js` shows only the answer to the newest open.
-3. Fixed: `cam_stream.py` knows both booths (8121, 8131).
-4. Fixed: `qc/checks/check_cam_viewers.py` checks the list while a fake-camera stream is open.
 Cross-app reason: the face watcher in Faces must name itself so the Cameras list in Camera can show it; one without the other shows the wrong name.
-
 Part of `camera-viewer-details`.
 
 ## Review findings
@@ -151,3 +139,7 @@ By gemini, 2027-01-01 05:26 +0700. Fix each one, or write here why it is wrong.
 [qc/checks/check_camera_viewers.py:150](file:///E:/final_proj/MICE/_wt/mice-camera-viewers/qc/checks/check_camera_viewers.py#L150-L166): Frontend viewer behavior is only checked with static substring matches, leaving click-refresh, superseded out-of-order `/api/cameras` responses (required by Plan review round 2 and claimed as "refresh" in File status), pending/error address hiding, HTML escaping, and Escape-to-close completely unverified by QC; add a Node fake-DOM test of `CameraApp` (following `qc/checks/check_camera_need_login.py`) that exercises opening/refreshing `.viewer-toggle`, resolving an older fetch after a newer one without overwriting the newer roster, keeping `v.detail` pending/hidden on fetch failure, escaping HTML in `v.detail`, and closing on Escape.
 
 VERDICT: CHANGES
+
+2027-01-01 (Codex): Fixed with a Node harness driving the real CameraApp click and key handlers on a fake card with deferred `/api/cameras` responses. `tools/sabotage.py` caught 7/7 regressions (wrong refresh URL, out-of-order overwrite, exposure while waiting or on HTTP 401, raw HTML, missing Escape behavior, and a visible pending style), then restored both app files and passed (`wait_for_nu4ak7oa.log`). The first invocation passed empty JSON through `wait_for.py` and ran no tests or mutations (`wait_for_2ji43yhf.log`); recovered with a temporary JSON file. Previous full-qc at `e4d3383c`, Linux 4, failed on the handoff's 153 lines (3171/1). Consolidated historical evidence to meet the 150-line gate.
+- QC logged the six deliberate app.js regressions as failed implementation tries from 05:32:39 to 05:33:48. The sabotage log preserves them as expected failures. Changed QC returned 2043/1 in 81.6s and 84.0s (`wait_for_aa2s7yms.log`, `wait_for_6jzj6uox.log`) because consolidation removed both cross-app markers; restoring only the reason was insufficient. Running `allowed()` against the handoff with and without its original `Part of` line reproduced the pass/failure. Claude confirmed both markers resolve in local and CI checkouts (`wait_for_lrl4rf6_.log`).
+- Final verification with C: temp and Node 24: viewer, handoff, cross-app and escalation checks 329/0 in 50.0s (`wait_for_5mygwmiy.log`); changed QC 2044/0 in 80.6s (`wait_for_0dtph5no.log`). No hardware or new packaged build was needed for the test-only change.

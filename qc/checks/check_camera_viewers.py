@@ -4,6 +4,9 @@ Checks the non-hardware parts of showing who is using each camera when a user
 clicks "In use right now: <N>" on the Cameras page.
 """
 import json
+import re
+import shutil
+import subprocess
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -27,6 +30,103 @@ REQUIRED_STRINGS = (
     "Active right now:",
     "Could not refresh who is using this camera.",
 )
+
+VIEWER_SCRIPT = r"""
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+global.window = {};
+global.document = {
+  addEventListener() {},
+  createElement() {
+    return {textContent: '', get innerHTML() {
+      return this.textContent.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
+    }};
+  },
+};
+new Function(fs.readFileSync(process.argv[1], 'utf8'))();
+
+const requests = [];
+global.fetch = url => new Promise(resolve => requests.push({url, resolve}));
+const response = (...cameras) => ({ok: true, json: async () => ({cameras})});
+const node = () => ({
+  attrs: {}, listeners: {},
+  setAttribute(name, value) { this.attrs[name] = value; },
+  addEventListener(name, fn) { this.listeners[name] = fn; },
+  focus() { this.focused = true; },
+});
+const toggle = node(), panel = node(), count = node();
+panel.hidden = true;
+const controls = {
+  'img.shot': {}, '.ph': {}, '.say': {}, '.shotbtn': {}, '[data-live]': {}, '.face': {},
+  '.viewer-toggle': toggle, '.viewer-panel': panel, '.viewer-count': count,
+};
+const card = {querySelector: key => controls[key] || null, querySelectorAll: () => []};
+const camera = {dev: 'pc:QC', viewers: 1, viewerList: [{kind: 'browser', detail: '192.0.2.10'}]};
+window.cameraApp.bind(card, camera, true, false);
+
+(async () => {
+  const older = toggle.onclick();
+  assert.equal(panel.hidden, false, 'opening the viewer toggle shows the panel');
+  assert.equal(toggle.attrs['aria-expanded'], 'true');
+  assert.match(panel.innerHTML, /class="viewer-detail pending"[^>]*>\(192\.0\.2\.10\)/,
+    'the cached address is pending while refresh is in flight');
+  await toggle.onclick();
+  assert.equal(panel.hidden, true, 'clicking again closes the panel');
+  assert.equal(toggle.attrs['aria-expanded'], 'false');
+  const newer = toggle.onclick();
+  assert.deepEqual(requests.map(r => r.url), ['/api/cameras', '/api/cameras'],
+    'each opening refreshes the roster, while closing sends no request');
+
+  const detail = '<b>Viewer & name</b>';
+  const latest = [{kind: 'browser', detail}, {kind: 'faces'}];
+  requests[1].resolve(response({dev: 'pc:another', viewers: 0},
+    {dev: camera.dev, viewers: 2, viewerList: latest}));
+  await newer;
+  assert.equal(count.textContent, '2', 'a valid refresh updates the viewer count');
+  assert.match(panel.innerHTML, /Face recognition/, 'the matching camera roster is rendered');
+  assert.match(panel.innerHTML, /class="viewer-detail"[^>]*>\(&lt;b&gt;Viewer &amp; name&lt;\/b&gt;\)/,
+    'the fresh detail is visible as escaped text');
+  assert.ok(!panel.innerHTML.includes(detail), 'the raw detail is never emitted as HTML');
+  const latestHTML = panel.innerHTML;
+
+  requests[0].resolve(response({dev: camera.dev, viewers: 1, viewerList: [{kind: 'live'}]}));
+  await older;
+  assert.equal(panel.innerHTML, latestHTML, 'an older response cannot overwrite the visible roster');
+  assert.equal(count.textContent, '2', 'an older response cannot overwrite the count');
+  assert.deepEqual(camera.viewerList, latest, 'an older response cannot overwrite cached viewers');
+
+  await toggle.onclick();
+  const denied = toggle.onclick();
+  assert.match(panel.innerHTML, /class="viewer-detail pending"[^>]*>\(&lt;b&gt;Viewer/,
+    'reopening hides the last successful detail while authorization is rechecked');
+  assert.equal(requests[2].url, '/api/cameras');
+  requests[2].resolve({ok: false, status: 401});
+  await denied;
+  assert.match(panel.innerHTML, /Could not refresh who is using this camera\./);
+  assert.match(panel.innerHTML, /class="viewer-detail pending"[^>]*>\(&lt;b&gt;Viewer/,
+    'a failed refresh leaves the cached detail pending');
+  assert.doesNotMatch(panel.innerHTML, /class="viewer-detail"/,
+    'a failed refresh renders no visible viewer detail');
+  panel.listeners.keydown({key: 'Escape'});
+  assert.equal(panel.hidden, true, 'Escape closes the panel');
+  assert.equal(toggle.attrs['aria-expanded'], 'false');
+  assert.equal(toggle.focused, true, 'Escape returns focus to the viewer toggle');
+  console.log('viewer panel checked');
+})().catch(error => { console.error(error); process.exitCode = 1; });
+"""
+
+
+def _check_viewer_panel(t):
+    node = shutil.which("node")
+    if not node:
+        t.ok(True, "node not installed: camera viewer panel behavior not run", "")
+        return
+    result = subprocess.run([node, "-e", VIEWER_SCRIPT, str(CAM_DIR / "app.js")],
+                            capture_output=True, text=True, encoding="utf-8", timeout=60,
+                            creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+    t.ok(result.returncode == 0 and result.stdout.strip() == "viewer panel checked",
+         "CameraApp refreshes viewer details safely and closes on Escape",
+         result.stderr.strip()[:1500] or "Node exited before completing the viewer checks")
 
 
 def _fake_handler(referer="", ua="", host="127.0.0.1"):
@@ -149,7 +249,7 @@ def run(t):
     t.ok(list(named._viewer_entries) == [1], "tokenless leave keeps the named viewer",
          str(named._viewer_entries))
 
-    # 5. Frontend UI hooks and who= params.
+    # 5. Frontend markup, viewer interactions and who= params.
     app_js = (CAM_DIR / "app.js").read_text(encoding="utf-8")
     t.ok('class="viewer-toggle"' in app_js and 'aria-expanded="false"' in app_js,
          "app.js has clickable viewer toggle")
@@ -164,6 +264,9 @@ def run(t):
     style_css = (CAM_DIR / "style.css").read_text(encoding="utf-8")
     t.ok(".viewer-toggle" in style_css and ".viewer-panel" in style_css,
          "style.css styles viewer toggle and panel")
+    t.ok(bool(re.search(r"\.viewer-detail\.pending\s*\{[^}]*\bvisibility:\s*hidden\s*[;}]", style_css)),
+         "style.css hides pending viewer details")
+    _check_viewer_panel(t)
 
     # 6. Camera translations are layered over the shared language pack.
     for lang in ("th", "ja", "zh"):
