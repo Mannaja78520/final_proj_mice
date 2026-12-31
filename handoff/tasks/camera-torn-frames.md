@@ -2,13 +2,16 @@
 
 <!-- header lines are written by the program (new / claim / renew / sync); add no other line or field here -->
 Owner: claude
-ETA: 2026-12-29 20:00-23:30
+Left: record USB packets while bars are there, read the verdict, then fix or name the hardware
+ETA-why: needs one administrator start by the user, and the fault comes at random (clean gaps up to 50 minutes)
+Late: missed 2026-12-29 20:00-23:30: needs one administrator start by the user, and the fault comes at random (clean gaps up to 50 minutes)
+ETA: unknown
 Kind: project
 Conversation: cmsg_01R7BbYxaTb3Yv9YS3gQaaA3LpmQykk7zmLRPF59Bz6PLx
 Lease-until: 2026-12-31 19:28 +0700
 Status: doing
 Waiting-for:
-Updated: 2026-12-31 18:43 +0700
+Updated: 2026-12-31 18:47 +0700
 Branch: claude/cam-grey-frames-1226
 Last commit: -
 Plan: -
