@@ -12,6 +12,10 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Method:* see whether a program is asking the driver for frames; if not, keep only 2 frames a second.
   - *Numbers:* 1080p source, unread: 94-99% of a core before, 10-21% after; see docs/experiments/experiment-records.md.
   - *By:* 2026-12-31 23:04 claude - Virtual camera uses far less CPU when no program is showing it
+- Plan records the Gemini quota calibration as finished — `docs`
+  - *Problem:* The plan still listed the calibration as open after PR #767 merged.
+  - *Method:* Set A53-4 to done and saved the merge evidence in the task file.
+  - *By:* 2026-12-31 23:52 claude - Plan records the Gemini quota calibration as finished
 
 **Fixed**
 

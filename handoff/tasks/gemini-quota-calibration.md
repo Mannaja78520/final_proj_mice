@@ -74,13 +74,14 @@ Baseline: 5dfd1079
 - 23:40 +0700 claude auto-20261231233057: the head conflicted with main again after #744, #772 and #774, so GitHub ran no checks on `01156aa5`. Merged origin/main `5dfd1079` as `3f9305ed`; the only conflict was `docs/experiments/experiment-records.md` (two sections appended at the same place), both kept whole. Changed QC on `3f9305ed` 1161/0 in 275.4s, with #744's quota reader in the tree.
 - Independent review at 21:50 +0700 on `d3f27dd2`: APPROVE by a fresh claude chat (own vendor, no other was free), PR marked ready at 21:52. The review mark (sha1 of changed lines, as `review_gate.py` computes it) is the same before and after the merge, `e1605175`, so the approval covers the new head.
 - Reviewer's non-blocking finding, accepted: the upgrade drops the old mixed-pool Gemini fits, so until the first clean fit forms `round_need` returns `{}` and no Gemini round is held for its size. Only the 3% floor and the `quota_parallel` bands hold then. The 0/94 replay does not cover this one-time gap. After deploy, watch the first Gemini dispatches; no code change, because an unknown need not blocking is the existing policy.
+- 23:46 +0700 claude auto-20261231233057: PR #767 squash-merged as `fef0b2f9` at 23:44 +0700, head `80294886`, all 11 GitHub checks green (`linux (3)` too, so the partners.json race did not return). The three code files on origin/main equal the branch. Not live yet: AI Watch (pid 11404) runs the main checkout, which is at `a6498ed5`, 2 commits behind, and its `calibration.json` has no `gemini_basis`. A pull there is blocked by local `docs/PLAN.html`, `docs/plan_state.js` and an untracked copy of this task file, which are other sessions' state, so it was left alone. After the next pull and AI Watch restart, expect `gemini_basis: gemini-pool-v1`, then watch the first Gemini dispatches.
 ## Doing now
-Merged main `5dfd1079`; the review approved this change. Waiting for GitHub `quick-qc` and `full-qc` on the new head, then the squash merge of PR #767.
+Nothing. Merged as `fef0b2f9`.
 - `tools/limitwatch/calibration.py`: count only Gemini-model rows (registry `discover.prefix`) from shared AGY transcripts, keep evicted files' last totals once, drop legacy mixed-pool Gemini fits/snapshots via `gemini_basis`, skip stale cached AGY readings by `observed_at`, reset fit intervals when the counter falls. Checked by `qc/checks/check_ai_calibration.py` (fixtures + 2/2 mutation), fixed 94-pair replay, and changed QC (1074/0 in 177.6s).
 - `qc/checks/check_ai_calibration.py`: regression fixtures for mixed models, legacy cache, eviction, falling counter. Checked by changed QC (1074/0 in 177.6s).
 - `qc/checks/check_quota_share.py`: fixture calibration files carry `gemini_basis` so round-fit tests keep their fits. Checked by changed QC (1074/0 in 177.6s).
 ## Next
-Follow PR #767 CI to the squash merge. A red `check_local_program` with the `config/partners.json` error is the known race: rerun the failed job. Then verify the merge on origin/main and mark the task done.
+None for this PR. Main checkout pull and AI Watch restart activate the fix (see the last fact).
 
 ## Tried
 - Tried 2026-12-31 19:26:42 codex (hard): a code change - failed: still red: check_ai_calibration
