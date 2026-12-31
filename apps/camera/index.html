@@ -452,7 +452,7 @@ class CameraApp extends (window.MICE && window.MICE.App ? window.MICE.App : Obje
     const viewerBtn = card.querySelector('.viewer-toggle');
     const viewerCount = card.querySelector('.viewer-count');
     const viewerPanel = card.querySelector('.viewer-panel');
-    if (viewerBtn && viewerPanel) {
+    if (viewerBtn && viewerPanel && viewerBtn.addEventListener) {
       const closeViewers = () => {
         viewerPanel.hidden = true;
         viewerBtn.setAttribute('aria-expanded', 'false');

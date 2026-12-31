@@ -4,18 +4,18 @@
 Owner: claude
 Priority: urgent
 Queue-reason: explicit queue
-Late: missed 2026-12-29 14:50: Backend viewer tracking already committed at e82078ace8e1; finishing UI, QC, web_look and PR (was left: Implement viewer tracking, clickable Camera UI, 4-lang strings, QC and PR)
+Late: missed 2026-12-29 14:50: Backend viewer tracking already committed at e82078ace8e1; finishing UI, QC, web_look and PR (was left: Implement viewer tracking, clickable Camera UI, 4-lang strings, QC and PR) / missed 2026-12-31 19:20: code and viewer check are done; only verification remains (was left: Frontend viewer details UI, watch.html who=window, 4-lang + Help, QC check, changelog, web_look, PR)
 Queue: auto
 Tier: hard
-ETA: 2026-12-31 19:20
-Left: Frontend viewer details UI, watch.html who=window, 4-lang + Help, QC check, changelog, web_look, PR
-ETA-why: Backend viewer tracking already committed at e82078ace8e1; finishing UI, QC, web_look and PR
+ETA: 2027-01-01 00:55
+Left: changed QC, web_look, independent review, PR
+ETA-why: code and viewer check are done; only verification remains
 Kind: project
 Conversation: cmsg_01R7BbYxaTb3Yv9YS3gQaaA327CgA1Tnqkswbmtog65Afq
 Lease-until: 2027-01-01 01:14 +0700
 Status: doing
 Waiting-for:
-Updated: 2027-01-01 00:14 +0700
+Updated: 2027-01-01 00:16 +0700
 Branch: gemini/camera-viewer-details
 Last commit: -
 Plan: -
@@ -58,3 +58,4 @@ Baseline: d9ab3f96
 
 ## Tried
 - Tried 2026-12-31 18:57:25 codex (normal): a code change - failed: still red: check_camera_viewers
+- Stronger 2027-01-01 00:19:02 codex (hard): codex answered as advisor, model gpt-6.3-astra

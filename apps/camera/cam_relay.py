@@ -112,7 +112,11 @@ class CamRelay:
         if token is not None:
             self._viewer_entries.pop(token, None)
         elif self._viewer_entries:
-            self._viewer_entries.pop(next(iter(self._viewer_entries)), None)
+            # a caller that gave no name has no token: drop an unnamed entry
+            # first, so a named viewer is not the one that disappears
+            keys = list(self._viewer_entries)
+            unnamed = [k for k in keys if self._viewer_entries[k]["kind"] == "other"]
+            self._viewer_entries.pop((unnamed or keys)[-1], None)
         if not self.viewers:
             self._viewer_entries.clear()
 
@@ -567,12 +571,7 @@ class FaceStreamChannel:
     def leave(self, token=None):
         with self.parent.cond:
             self.viewers = max(0, self.viewers - 1)
-            if token is not None:
-                self._viewer_entries.pop(token, None)
-            elif self._viewer_entries:
-                self._viewer_entries.pop(next(iter(self._viewer_entries)), None)
-            if not self.viewers:
-                self._viewer_entries.clear()
+            CamRelay._remove_viewer_locked(self, token)
             self.parent.cond.notify_all()
 
     def next_frame(self, seen, timeout=FRAME_WAIT):

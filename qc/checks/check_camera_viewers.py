@@ -110,6 +110,18 @@ def run(t):
         got = cam_stream.identify_viewer(handler, q, snapshot=snap)
         t.ok(got == expected, "identify_viewer %s -> %s" % (q or handler.headers, expected), str(got))
 
+    # 4b. The viewer's address is only for this PC or a logged-in person.
+    hub_src = (CAM_DIR.parents[1] / "main_python" / "hub_api_cameras.py").read_text(encoding="utf-8")
+    t.ok("_viewer_details_allowed" in hub_src and 'detail=""' in hub_src,
+         "GET /api/cameras hides viewer addresses from visitors")
+
+    # 4c. A caller without a token removes an unnamed viewer, not a named one.
+    named = cam_relay.FaceStreamChannel.__new__(cam_relay.FaceStreamChannel)
+    named.viewers, named._viewer_entries = 1, {1: {"kind": "live"}, 2: {"kind": "other"}}
+    cam_relay.CamRelay._remove_viewer_locked(named)
+    t.ok(list(named._viewer_entries) == [1], "tokenless leave keeps the named viewer",
+         str(named._viewer_entries))
+
     # 5. Frontend UI hooks and who= params.
     app_js = (CAM_DIR / "app.js").read_text(encoding="utf-8")
     t.ok('class="viewer-toggle"' in app_js and 'aria-expanded="false"' in app_js,

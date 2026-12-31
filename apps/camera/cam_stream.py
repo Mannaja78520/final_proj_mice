@@ -139,34 +139,34 @@ class CameraStreamService:
         who, detail = identify_viewer(handler, q)
         token = _relay_join(relay, who, detail)
         seen, jpeg = 0, b""
-        if cam_sources.is_hub_read(dev):
-            seen, jpeg = relay.next_frame(0)
-            if jpeg is None:
-                _relay_leave(relay, token)
-                return handler.send_bytes(
-                    json.dumps({"ok": False, "busy": True, "error": relay.why()}).encode(),
-                    code=503, headers=[("Retry-After", str(int(relay.retry_wait()) + 1))])
-
-        handler.send_response(200)
-        handler.send_header("Content-Type",
-                            "multipart/x-mixed-replace; boundary=MICE")
-        handler.send_header("Cache-Control", "no-store")
-        handler.send_header("Connection", "close")
-        handler.close_connection = True
-        handler.end_headers()
-        try:
-            while True:
-                if not jpeg:
-                    seen, jpeg = relay.next_frame(seen)
+        try:                    # everything after join(), so a dropped caller always leaves
+            if cam_sources.is_hub_read(dev):
+                seen, jpeg = relay.next_frame(0)
                 if jpeg is None:
-                    break
-                handler.wfile.write(
-                    b"\r\n--MICE\r\nContent-Type: image/jpeg\r\n"
-                    b"Content-Length: " + str(len(jpeg)).encode() +
-                    b"\r\n\r\n" + jpeg)
-                jpeg = b""
-        except Exception:                                  # noqa: BLE001
-            pass
+                    return handler.send_bytes(
+                        json.dumps({"ok": False, "busy": True, "error": relay.why()}).encode(),
+                        code=503, headers=[("Retry-After", str(int(relay.retry_wait()) + 1))])
+
+            handler.send_response(200)
+            handler.send_header("Content-Type",
+                                "multipart/x-mixed-replace; boundary=MICE")
+            handler.send_header("Cache-Control", "no-store")
+            handler.send_header("Connection", "close")
+            handler.close_connection = True
+            handler.end_headers()
+            try:
+                while True:
+                    if not jpeg:
+                        seen, jpeg = relay.next_frame(seen)
+                    if jpeg is None:
+                        break
+                    handler.wfile.write(
+                        b"\r\n--MICE\r\nContent-Type: image/jpeg\r\n"
+                        b"Content-Length: " + str(len(jpeg)).encode() +
+                        b"\r\n\r\n" + jpeg)
+                    jpeg = b""
+            except Exception:                                  # noqa: BLE001
+                pass
         finally:
             _relay_leave(relay, token)
         return None

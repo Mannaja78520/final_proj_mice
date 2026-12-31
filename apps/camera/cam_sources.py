@@ -354,28 +354,25 @@ def is_hub_read(dev):
 
 
 # ------------------------------------------------------------ the list
-def _viewers(dev):
+def _relays(dev):
+    """Every relay that serves `dev`, also one borrowed from another program
+    that already holds the camera (key "<dev>@peer[:stream]")."""
     if dev.startswith("web:"):
         relay = cam_web.get(dev)
-        return relay.viewers if relay else 0
+        return [relay] if relay else []
     key = dev[5:] if dev.startswith("wifi:") else dev
     with cam_relay.CamRelay._all_lock:
-        r = cam_relay.CamRelay._all.get(key)
-    if not r:
-        return 0
-    return r.total_viewers() if hasattr(r, "total_viewers") else r.viewers
+        return [r for k, r in cam_relay.CamRelay._all.items()
+                if k == key or k.startswith(key + "@peer")]
+
+
+def _viewers(dev):
+    return sum(r.total_viewers() if hasattr(r, "total_viewers") else r.viewers
+               for r in _relays(dev))
 
 
 def _viewer_list(dev):
-    if dev.startswith("web:"):
-        relay = cam_web.get(dev)
-        return relay.viewer_list() if relay and hasattr(relay, "viewer_list") else []
-    key = dev[5:] if dev.startswith("wifi:") else dev
-    with cam_relay.CamRelay._all_lock:
-        r = cam_relay.CamRelay._all.get(key)
-    if not r or not hasattr(r, "viewer_list"):
-        return []
-    return r.viewer_list()
+    return [v for r in _relays(dev) if hasattr(r, "viewer_list") for v in r.viewer_list()]
 
 
 def listing(boards, pc_names):

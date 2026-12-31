@@ -415,7 +415,7 @@ class VirtualCameraManager:
         """Send the newest frame, at most `fps` times a second. While no program
         reads the virtual camera, only IDLE_FPS times: decoding and resizing
         1080p for nobody cost most of a CPU core."""
-                try:
+        try:
             token = relay.join(who="virtual")
         except TypeError:
             relay.join()
