@@ -94,6 +94,9 @@ Baseline: 7ed78127
 - Fixed candidate against the same disposable real FaceReg: publication `declined` in both Google queue and Wi-Fi, one participant and backup request after lost ACK, staged photo cleaned, then a fresh station check-in recognized the declined participant. The Apps Script queue and backup receiver were isolated harnesses. Evidence `wait_for_wuudbi8r.log`; focused QC 130/130 in 8.0 s (`wait_for_jmndlavk.log`); post-`5430a418` changed QC 2,116/2,116 passed in 250.6 s (`wait_for_z7jvekpu.log`).
 
 ## Next
+
+- 2026-12-31 (user said do it, project thread): first fix the two open findings from the Gemini review of d0d7dd8f (.local/ai_watch/gemini-face-google-enroll-review.log in the main checkout): enroll_google_script.gs:231 syncAliases_ needs plain-text format before setValues; enroll.py:516 rows with confirmed no participant must not retry forever. Then merge origin/main. Another thread stacks an enroll.html restyle PR on this branch: never rebase or force-push.
+
 - Keep draft PR #758 labeled `auto-merge`. AI Watch starts independent code review after this managed writer exits, marks it ready on approval, and follows CI and squash merge. The merge gate tracks the code. Keep this task open for the deployment acceptance checks below.
 - Compare Version 4 with branch source and verify owner-only storage. Use an isolated queue or ensure a receipt-specific test cannot consume another guest's record or replace the production alias mirror. Prove one synthetic offline signup transferred once into isolated real FaceReg with exact receipt and consent, staging cleanup, and the separate backup and Wi-Fi fallback. Rebuild and verify the merged Hub on the intended PC. No physical camera needed.
 
