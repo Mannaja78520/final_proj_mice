@@ -26,12 +26,50 @@ function setAuthed(v){
   if (window.MICEGate) MICEGate.apply(authed);
 }
 
+// ---- the Guest switch, and the page a refused visitor asked for --------
+var guestOn = false;
+
+function paintGuestMode(on){
+  guestOn = !!on;
+  $('guestMode').classList.toggle('on', guestOn);
+  $('guestModeState').textContent = guestOn ? 'โหมด Guest: เปิดอยู่' : 'โหมด Guest: ปิดอยู่';
+  $('guestModeWhat').textContent = guestOn
+    ? 'คนที่ไม่ได้เข้าสู่ระบบเปิดได้เฉพาะหน้า Guest และแอปที่เลือกให้ Guest'
+    : 'ปุ่มแอปเปิดแอปได้ตามปกติ หน้า Guest เข้าได้จากปุ่ม ลิงก์ หรือ QR code';
+  $('guestModeBtn').textContent = guestOn ? 'ปิดโหมด Guest' : 'เปิดโหมด Guest';
+  $('guestModeBtn').disabled = false;
+}
+
+async function toggleGuestMode(){
+  $('guestModeBtn').disabled = true;
+  const a = await MICE.Api.post('/api/extensions/show', {on: !guestOn});
+  if (a.ok) return paintGuestMode(!guestOn);
+  paintGuestMode(guestOn);
+  // 401: the wrapper below has already brought up the sign-in card
+  if (!a.needLogin) $('guestModeWhat').textContent = a.says;
+}
+
+// /admin?next=/app/faces/ - show_mode.py sends a refused visitor here. Only a
+// page of this hub: the whole address is returned, so "//other.host" cannot leave.
+function nextPage(){
+  const want = new URLSearchParams(location.search).get('next') || '';
+  if (want[0] !== '/') return '';
+  let u;
+  try { u = new URL(want, location.origin); } catch (e) { return ''; }   // ?next=//[
+  return u.origin === location.origin && u.pathname !== '/admin' ? u.href : '';
+}
+
 // Calls to the hub go through MICE.Api (shared/web/MICE-ui.js): it never
 // throws, so there is no empty catch, and its `says` is already in words.
 async function refreshAuth(){
   const a = await MICE.Api.get('/api/whoami');
   if (!a.ok) return;          // unreachable: the module list says so already
   setAuthed(a.data.authed);
+  paintGuestMode(a.data.showMode);
+  const next = nextPage();
+  if (next && (a.data.authed || !a.data.showMode)) return location.replace(next);
+  $('loginNext').hidden = !next;
+  if (next) $('loginNextPage').textContent = new URL(next).pathname;
   // The hub says so only to a browser on the hub PC itself, and only while a
   // shipped login still works: a stranger on the WiFi is never told it exists.
   const first = !!(a.data.shippedHint && !a.data.authed), fr = $('loginFirstRun');
@@ -70,7 +108,13 @@ async function doLogin(ev){
   $('loginBtn').disabled = false;
   if (a.ok){
     $('loginPass').value = '';
-    setAuthed(true);
+    setAuthed(true);                  // remembered before any page change
+    const next = nextPage();
+    if (next){
+      // the shipped password asks for your own first; the page opens after that box
+      if (!(window.MICEPassword && await MICEPassword.check())) return location.assign(next);
+      openAfterPasswordBox(next);
+    }
     // lets MICE-password.js offer "choose your own password" on the shipped one
     document.dispatchEvent(new CustomEvent('mice-login', {detail: {user: who}}));
     scan(true);                       // the page can do more now — show it
@@ -82,6 +126,14 @@ async function doLogin(ev){
     // A refusal carries the hub's own reason; no answer at all says so.
     $('loginErr').textContent = '⚠ ' + (a.status ? (a.data.error || 'that did not work') : a.says);
   }
+}
+
+function openAfterPasswordBox(next){
+  const box = () => document.querySelector('[data-mice-password]');
+  new MutationObserver((_, seen) => {
+    // one box closes and the next opens a moment later: wait before leaving
+    if (!box()) setTimeout(() => { if (!box()){ seen.disconnect(); location.assign(next); } }, 800);
+  }).observe(document.body, {childList: true});
 }
 
 async function doLogout(){

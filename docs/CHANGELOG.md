@@ -12,6 +12,11 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Method:* first test whether anything listens at the local address (0.3 s) before asking it.
   - *Numbers:* camera question 9.75 s -> 1.3 s with the face app and watcher off, on the owner's PC.
   - *By:* 2026-12-31 19:50 claude - The Voice page no longer waits about ten seconds for a face app that is switched off
+- Guest mode no longer sends app buttons silently to the Guest page; one clear on/off switch — `hub`
+  - *Problem:* with Guest mode on and nobody signed in, an app button on the Hub jumped to the Guest page without saying why.
+  - *Method:* the button now opens sign-in, then the chosen app; Guest mode has its own on/off box at the top of every Hub tab.
+  - *Numbers:* layout shift (slow network, 390 px, Guest on) 0.073 before reserving the box height, 0.031 after.
+  - *By:* 2026-12-31 19:09 claude - Guest mode no longer sends app buttons silently to the Guest page; one clear on/off switch
 - Google face sign-up: keeps a guest's later refusal, sends no plain nicknames to Google, and says when sign-up is closed — `faces`
   - *Problem:* two reviews found that a late retry could undo a guest's refusal, a failed Wi-Fi sign-up could look received, and plain nicknames were copied to Google.
   - *By:* 2026-12-31 19:44 claude - fixed the findings of the Claude and Gemini reviews
