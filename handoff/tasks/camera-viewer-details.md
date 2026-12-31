@@ -2,17 +2,18 @@
 
 <!-- header lines are written by the program (new / claim / renew / sync); add no other line or field here -->
 Owner: gemini
+Late: missed 2026-12-29 14:50: Backend viewer tracking already committed at e82078ace8e1; finishing UI, QC, web_look and PR (was left: Implement viewer tracking, clickable Camera UI, 4-lang strings, QC and PR)
 Queue: auto
 Tier: normal
-ETA: 2026-12-29 14:50
-Left: Implement viewer tracking, clickable Camera UI, 4-lang strings, QC and PR
-ETA-why: Scoped to apps/camera with unit QC + web_look review
+ETA: 2026-12-31 19:20
+Left: Frontend viewer details UI, watch.html who=window, 4-lang + Help, QC check, changelog, web_look, PR
+ETA-why: Backend viewer tracking already committed at e82078ace8e1; finishing UI, QC, web_look and PR
 Kind: project
 Conversation: send-20261231184752
 Lease-until: 2026-12-31 19:32 +0700
 Status: doing
 Waiting-for:
-Updated: 2026-12-31 18:47 +0700
+Updated: 2026-12-31 18:49 +0700
 Branch: gemini/camera-viewer-details
 Last commit: -
 Plan: -
