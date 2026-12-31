@@ -34,7 +34,7 @@ Baseline: 528364d9
 | `qc/checks/check_virtual_cam.py` | idle, reader and probe checks | modified | 63/0 | uncommitted |
 
 ## Facts found
-- `apps/camera/virtual_cam.py` ReaderProbe: UnityCapture signals `UnityCapture_Want` before each frame it reads.
+- `apps/camera/virtual_cam.py` ReaderWatch: UnityCapture signals `UnityCapture_Want` before each frame it reads.
 - `main_python/hub_api_cameras.py` keep_once restarts a stopped virtual camera every 10 s.
 
 ## Done

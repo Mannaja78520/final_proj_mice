@@ -209,7 +209,7 @@ class VirtualCameraDetector:
         }
 
 
-class ReaderProbe:
+class ReaderWatch:
     """Has a program asked the Unity driver for a picture? (Windows)
 
     UnityCapture's reader signals the `Want` event before each frame it takes
@@ -240,10 +240,10 @@ class ReaderProbe:
             self._k.CloseHandle(h)
 
 
-def reader_probe(backend):
+def reader_watch(backend):
     """A probe for this backend, or None when readers cannot be seen."""
     if backend == "unitycapture" and os.name == "nt":
-        return ReaderProbe()
+        return ReaderWatch()
     return None
 
 
@@ -288,13 +288,13 @@ class VirtualCameraManager:
     IDLE_STEP = 0.05      # how soon a new reader is noticed
     READER_GONE = 2.0     # seconds without a request before we call it gone
 
-    def __init__(self, hub=None, camera_factory=None, detector=None, probe_factory=None):
+    def __init__(self, hub=None, camera_factory=None, detector=None, watch_factory=None):
         self._hub = hub
         self._cfg = VirtualCameraConfig(hub)
         self._detector = detector or VirtualCameraDetector(self._cfg)
         self._camera_factory = camera_factory
-        self._probe_factory = probe_factory or (
-            reader_probe if camera_factory is None else lambda backend: None)
+        self._watch_factory = watch_factory or (
+            reader_watch if camera_factory is None else lambda backend: None)
         self._watched = None
         self._lock = threading.Lock()
         self._stop_ev = None
@@ -419,7 +419,7 @@ class VirtualCameraManager:
         seen = 0
         pending = None
         last_rgb = None
-        probe = self._probe_factory(self._backend)
+        probe = self._watch_factory(self._backend)
         step = 1.0 / max(1, self._fps)
         due = 0.0
         asked_at = time.monotonic()

@@ -148,7 +148,7 @@ def run(t):
         camera_factory=lambda width, height, fps, backend: (
             made.append(_FakeVirtualCam(width, height, fps, backend)) or made[-1]
         ),
-        probe_factory=lambda backend: probe,
+        watch_factory=lambda backend: probe,
     )
     mgr._resolve_relay = lambda dev: (_FakeRelay(jpeg), "")
     mgr.READER_GONE = 0.2
@@ -181,7 +181,7 @@ def run(t):
         k.CreateEventW.restype = wintypes.HANDLE
         k.CreateEventW.argtypes = [ctypes.c_void_p, wintypes.BOOL, wintypes.BOOL, wintypes.LPCWSTR]
         k.SetEvent.argtypes = k.CloseHandle.argtypes = [wintypes.HANDLE]
-        real = virtual_cam.ReaderProbe(name)
+        real = virtual_cam.ReaderWatch(name)
         t.eq(real.asked(), False, "no reader has made the event yet")
         h = k.CreateEventW(None, False, False, name)
         try:

@@ -51,7 +51,7 @@ Camera viewer app.
 - `apps/camera/lang/zh.json`
 - `apps/camera/send.html`
 - `apps/camera/style.css`
-- `apps/camera/virtual_cam.py` - Virtual camera device output for apps/camera (Discord / Zoom / Teams / OBS).  [VirtualCameraConfig, VirtualCameraDetector, ReaderProbe, FrameDecoder, VirtualCameraManager]
+- `apps/camera/virtual_cam.py` - Virtual camera device output for apps/camera (Discord / Zoom / Teams / OBS).  [VirtualCameraConfig, VirtualCameraDetector, ReaderWatch, FrameDecoder, VirtualCameraManager]
 - `apps/camera/watch.html`
 - `config/virtual_camera.json`
 - `tools/cam_day.py` - Check every camera the Hub can see: one picture each, saved with its time.
