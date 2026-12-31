@@ -65,6 +65,15 @@
           {
             "type": "command",
             "shell": "powershell",
+            "command": "$s=Join-Path $env:CLAUDE_PROJECT_DIR 'tools\\task_route.py'; if(Test-Path $s){ python $s hook claude }"
+          }
+        ]
+      },
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "shell": "powershell",
             "command": "$in = [Console]::In.ReadToEnd() | ConvertFrom-Json; $p = $in.prompt; if ($p -and $p -notmatch '^\\s*<(task-notification|system-reminder|local-command)' -and $p -notmatch '^\\s*\\[SYSTEM NOTIFICATION') { Add-Content -Encoding utf8 -Path (Join-Path ($env:CLAUDE_PROJECT_DIR -replace '\\\\\\.(claude\\\\worktrees|staging).*$','') 'promt.md') -Value (\"`n### \" + (Get-Date -Format 'yyyy-MM-dd HH:mm') + \"`n\" + $p) }"
           }
         ]
