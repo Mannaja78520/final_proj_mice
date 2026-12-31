@@ -1,7 +1,7 @@
 {
- "taken": "2027-01-01T00:22:02+07:00",
+ "taken": "2027-01-01T00:31:12+07:00",
  "screens": {
-  "apps/faces/enroll.html": "30dde38d3080ee96",
+  "apps/faces/enroll.html": "42814a9ac0c82c18",
   "apps/faces/help/en.html": "e99f2cbd091a65b9",
   "apps/faces/help/ja.html": "44682e8bdec2d011",
   "apps/faces/help/th.html": "cdd44d2030ec0ce4",
@@ -13,7 +13,7 @@
    "name": "p1-phone",
    "page": "/app/faces/enroll.html",
    "w": 390,
-   "sha": "331764b6e625dfb0",
+   "sha": "a0e601b2cffdcde2",
    "overflow": false,
    "blank": false,
    "errors": []
@@ -22,7 +22,7 @@
    "name": "p1-desk",
    "page": "/app/faces/enroll.html",
    "w": 1280,
-   "sha": "a82c21167e085620",
+   "sha": "df11897097e68b3d",
    "overflow": false,
    "blank": false,
    "errors": []
@@ -31,7 +31,7 @@
    "name": "p2-phone",
    "page": "/app/faces/enroll.html|click:#themeBtn",
    "w": 390,
-   "sha": "7bfb54b824561a50",
+   "sha": "274ed721963dac13",
    "overflow": false,
    "blank": false,
    "errors": []
@@ -40,31 +40,49 @@
    "name": "p2-desk",
    "page": "/app/faces/enroll.html|click:#themeBtn",
    "w": 1280,
-   "sha": "7917a907fe59a7fa",
+   "sha": "c9f253a1943d3bd8",
    "overflow": false,
    "blank": false,
    "errors": []
   },
   {
    "name": "p3-phone",
-   "page": "/app/faces/index.html|eval:(d=>{d.open=true;for(let p=d.parentElement;p;p=p.parentElement){p.hidden=false;if(p.tagName===\"DETAILS\")p.open=true}d.scrollIntoView({block:\"center\"})})(document.getElementById(\"bSetup\"))",
+   "page": "/app/faces/enroll.html|eval:(()=>{const b=document.getElementById(\"pubAllowBtn\");b.setAttribute(\"aria-pressed\",\"true\");const r=document.getElementById(\"resultBox\");r.textContent=\"ลงทะเบียนเรียบร้อย (ข้อมูลทดสอบ)\";r.className=\"status show ok\";r.scrollIntoView({block:\"center\"})})()",
    "w": 390,
-   "sha": "790359fbe6f75fec",
+   "sha": "2b6b3ba07c35612d",
    "overflow": false,
    "blank": false,
    "errors": []
   },
   {
    "name": "p3-desk",
-   "page": "/app/faces/index.html|eval:(d=>{d.open=true;for(let p=d.parentElement;p;p=p.parentElement){p.hidden=false;if(p.tagName===\"DETAILS\")p.open=true}d.scrollIntoView({block:\"center\"})})(document.getElementById(\"bSetup\"))",
+   "page": "/app/faces/enroll.html|eval:(()=>{const b=document.getElementById(\"pubAllowBtn\");b.setAttribute(\"aria-pressed\",\"true\");const r=document.getElementById(\"resultBox\");r.textContent=\"ลงทะเบียนเรียบร้อย (ข้อมูลทดสอบ)\";r.className=\"status show ok\";r.scrollIntoView({block:\"center\"})})()",
    "w": 1280,
-   "sha": "ce1fe6df90d0371d",
+   "sha": "68f3746b50acdb3c",
    "overflow": false,
    "blank": false,
    "errors": []
   },
   {
    "name": "p4-phone",
+   "page": "/app/faces/index.html|eval:(d=>{d.open=true;for(let p=d.parentElement;p;p=p.parentElement){p.hidden=false;if(p.tagName===\"DETAILS\")p.open=true}d.scrollIntoView({block:\"center\"})})(document.getElementById(\"bSetup\"))",
+   "w": 390,
+   "sha": "aeaff9e10b86f792",
+   "overflow": false,
+   "blank": false,
+   "errors": []
+  },
+  {
+   "name": "p4-desk",
+   "page": "/app/faces/index.html|eval:(d=>{d.open=true;for(let p=d.parentElement;p;p=p.parentElement){p.hidden=false;if(p.tagName===\"DETAILS\")p.open=true}d.scrollIntoView({block:\"center\"})})(document.getElementById(\"bSetup\"))",
+   "w": 1280,
+   "sha": "e094fb3bec291f4a",
+   "overflow": false,
+   "blank": false,
+   "errors": []
+  },
+  {
+   "name": "p5-phone",
    "page": "/app/faces/help/th.html|eval:[...document.querySelectorAll(\"code\")].find(e=>e.textContent.includes(\"enroll_backup_script\")).scrollIntoView({block:\"center\"})",
    "w": 390,
    "sha": "8eaee9093adc4bc2",
@@ -73,7 +91,7 @@
    "errors": []
   },
   {
-   "name": "p4-desk",
+   "name": "p5-desk",
    "page": "/app/faces/help/th.html|eval:[...document.querySelectorAll(\"code\")].find(e=>e.textContent.includes(\"enroll_backup_script\")).scrollIntoView({block:\"center\"})",
    "w": 1280,
    "sha": "78d8ef652030debb",
@@ -82,7 +100,7 @@
    "errors": []
   },
   {
-   "name": "p5-phone",
+   "name": "p6-phone",
    "page": "/app/faces/help/en.html|eval:[...document.querySelectorAll(\"code\")].find(e=>e.textContent.includes(\"enroll_backup_script\")).scrollIntoView({block:\"center\"})",
    "w": 390,
    "sha": "3eff66d248544ac9",
@@ -91,7 +109,7 @@
    "errors": []
   },
   {
-   "name": "p5-desk",
+   "name": "p6-desk",
    "page": "/app/faces/help/en.html|eval:[...document.querySelectorAll(\"code\")].find(e=>e.textContent.includes(\"enroll_backup_script\")).scrollIntoView({block:\"center\"})",
    "w": 1280,
    "sha": "e59797c5fe817516",
@@ -100,7 +118,7 @@
    "errors": []
   },
   {
-   "name": "p6-phone",
+   "name": "p7-phone",
    "page": "/app/faces/help/ja.html|eval:[...document.querySelectorAll(\"code\")].find(e=>e.textContent.includes(\"enroll_backup_script\")).scrollIntoView({block:\"center\"})",
    "w": 390,
    "sha": "177efe2820091dea",
@@ -109,7 +127,7 @@
    "errors": []
   },
   {
-   "name": "p6-desk",
+   "name": "p7-desk",
    "page": "/app/faces/help/ja.html|eval:[...document.querySelectorAll(\"code\")].find(e=>e.textContent.includes(\"enroll_backup_script\")).scrollIntoView({block:\"center\"})",
    "w": 1280,
    "sha": "35a5322eb33e1a35",
@@ -118,7 +136,7 @@
    "errors": []
   },
   {
-   "name": "p7-phone",
+   "name": "p8-phone",
    "page": "/app/faces/help/zh.html|eval:[...document.querySelectorAll(\"code\")].find(e=>e.textContent.includes(\"enroll_backup_script\")).scrollIntoView({block:\"center\"})",
    "w": 390,
    "sha": "5a1bafacf7ad36be",
@@ -127,7 +145,7 @@
    "errors": []
   },
   {
-   "name": "p7-desk",
+   "name": "p8-desk",
    "page": "/app/faces/help/zh.html|eval:[...document.querySelectorAll(\"code\")].find(e=>e.textContent.includes(\"enroll_backup_script\")).scrollIntoView({block:\"center\"})",
    "w": 1280,
    "sha": "66f14699c9776160",
@@ -143,22 +161,32 @@
   "p3-phone.png: The second header row with the language dropdown and \"แสดงรายละเอียดทางเทคนิค\" checkbox is pushed tightly against the right screen edge with almost no margin while leaving an empty gap on the left.": "Header row of the settings page comes from the shared Hub bar and is unchanged by this branch.",
   "p3-phone.png: Under \"สำรองลง Google Sheet และ Drive\", the green badge says backup is active (\"เปิดการสำรองอยู่\") while both the web app address and secret inputs appear empty, and the helper line \"เพิ่มสคริปต์ เข้าในโปรเจกต์...\" has a stray space and does not name which script to add (same in p3-desk.png).": "The script name is a technical detail hidden by design until that box is ticked; empty boxes keep the saved values, as the line says.",
   "p4-desk.png: Untranslated English labels (\"Places and linked apps\" and \"Faces\") appear inside the Thai help text, and the same page is referred to as \"Reconize\" in one section and \"Faces\" in another (same mixed labels appear in p6-desk.png and p7-desk.png, and the Reconize/Faces naming mix also appears in p5-desk.png).": "Feature labels and the Reconize/Faces naming are the same on main; renaming them is outside this branch.",
-  "p1-phone.png: Under step 2, the \"สุ่ม: EN\" button next to \"สุ่มชื่อ\" is terse and unclear to a first-time visitor about whether tapping it generates an English name or switches the random-name language (same in p1-desk.png, p2-phone.png, and p2-desk.png).": "The random-name language button and its words are the same on main; this branch only restyled the page."
+  "p1-phone.png: Under step 2, the \"สุ่ม: EN\" button next to \"สุ่มชื่อ\" is terse and unclear to a first-time visitor about whether tapping it generates an English name or switches the random-name language (same in p1-desk.png, p2-phone.png, and p2-desk.png).": "The random-name language button and its words are the same on main; this branch only restyled the page.",
+  "p6-desk.png: The word \"new\" is stuck onto the end of headings with no space or badge styling (\"cameranew\", \"placenew\", \"(no Google sign-in)new\"), and the page looks unstyled with text stretching edge-to-edge across the wide screen (same unstyled look and \"cameranew\" in p6-phone.png).": "Raw help fragment opened by itself only for this picture; in the app the Hub help page loads it and styles it (the new tag is a span.tag badge). Same on main; this PR only changes the backup wording.",
+  "p5-desk.png: Untranslated English \"new\" is glued directly onto Thai headings (\"...MICE อื่นnew\", \"รูปใบหน้าจากกล้องnew\"), \"Places and linked apps\" is left in English, the top heading is sliced in half, and the page looks unstyled (same unstyled look and glued \"new\" in p5-phone.png).": "Raw help fragment opened by itself only for this picture; in the app the Hub help page loads it and styles it (the new tag is a span.tag badge). Same on main; this PR only changes the backup wording. The English Places heading also comes from main.",
+  "p7-desk.png: Untranslated English \"new\" is glued directly onto Japanese headings (\"...カメラ共有new\", \"...場所で使うnew\"), \"Places and linked apps\" is left in English, and the page looks unstyled edge-to-edge (p7-phone.png is also unstyled with the bottom heading cut off mid-word).": "Raw help fragment opened by itself only for this picture; in the app the Hub help page loads it and styles it (the new tag is a span.tag badge). Same on main; this PR only changes the backup wording. The English Places heading also comes from main.",
+  "p8-desk.png: Untranslated English \"new\" is glued directly onto Chinese headings (\"...共享摄像头new\", \"...共用一个地点new\"), \"Places and linked apps\" is left in English, the bottom line is sliced off, and the page looks unstyled (same unstyled look and glued \"new\" in p8-phone.png).": "Raw help fragment opened by itself only for this picture; in the app the Hub help page loads it and styles it (the new tag is a span.tag badge). Same on main; this PR only changes the backup wording. The English Places heading also comes from main.",
+  "p4-desk.png: The left navigation sidebar starts far down beside the second card (\"ลงทะเบียนใบหน้า\"), leaving a large empty gap on the left next to the top \"เปิด\" card.": "Settings sidebar layout is the existing Reconize settings page, the same on main; this PR changes only one help sentence in that file.",
+  "p4-phone.png: At the bottom of the card, the green \"เปิดการสำรองอยู่\" status pill has dark green text on a dark green background, making it hard to read.": "Looked at p4-phone: the green status pill is readable, and its style is the shared pill style that this PR does not change.",
+  "p4-phone.png: In the top header, the language dropdown and \"แสดงรายละเอียดทางเทคนิค\" checkbox sit right-aligned between the \"Reconize\" title and its subtitle, breaking the alignment and grouping of the header.": "The Reconize header bar comes from the shared Hub header, unchanged by this PR and the same on main.",
+  "p1-phone.png: In step 2, the \"สุ่ม: EN\" button next to \"สุ่มชื่อ\" mixes English into the Thai form and is unclear to a first-time visitor about whether it picks an English name or switches a setting (same in p1-desk.png, p2-phone.png, p2-desk.png, p3-phone.png, and p3-desk.png).": "The random-name language button and its label are the same on main; this PR only restyles the page, so renaming it is a separate wording decision."
  },
  "look": {
   "by": "gemini",
   "author": "claude",
   "verdict": "FIX",
   "notes": [
-   "p3-desk.png: The left navigation menu starts partway down the page beside the lower QR card instead of aligning with the top \"เปิด\" card, leaving a big empty hole in the upper-left area.",
-   "p3-desk.png: The \"เปิดใช้งาน\" tab is highlighted as active while \"ลงทะเบียนใบหน้า\" is a separate unselected tab, yet the full \"ลงทะเบียนใบหน้า\" QR and backup card is already displayed below the top card (same in p3-phone.png).",
-   "p3-phone.png: The second header row with the language dropdown and \"แสดงรายละเอียดทางเทคนิค\" checkbox is pushed tightly against the right screen edge with almost no margin while leaving an empty gap on the left.",
-   "p3-phone.png: Under \"สำรองลง Google Sheet และ Drive\", the green badge says backup is active (\"เปิดการสำรองอยู่\") while both the web app address and secret inputs appear empty, and the helper line \"เพิ่มสคริปต์ เข้าในโปรเจกต์...\" has a stray space and does not name which script to add (same in p3-desk.png).",
-   "p4-desk.png: Untranslated English labels (\"Places and linked apps\" and \"Faces\") appear inside the Thai help text, and the same page is referred to as \"Reconize\" in one section and \"Faces\" in another (same mixed labels appear in p6-desk.png and p7-desk.png, and the Reconize/Faces naming mix also appears in p5-desk.png).",
-   "p1-phone.png: Under step 2, the \"สุ่ม: EN\" button next to \"สุ่มชื่อ\" is terse and unclear to a first-time visitor about whether tapping it generates an English name or switches the random-name language (same in p1-desk.png, p2-phone.png, and p2-desk.png)."
+   "p6-desk.png: The word \"new\" is stuck onto the end of headings with no space or badge styling (\"cameranew\", \"placenew\", \"(no Google sign-in)new\"), and the page looks unstyled with text stretching edge-to-edge across the wide screen (same unstyled look and \"cameranew\" in p6-phone.png).",
+   "p5-desk.png: Untranslated English \"new\" is glued directly onto Thai headings (\"...MICE อื่นnew\", \"รูปใบหน้าจากกล้องnew\"), \"Places and linked apps\" is left in English, the top heading is sliced in half, and the page looks unstyled (same unstyled look and glued \"new\" in p5-phone.png).",
+   "p7-desk.png: Untranslated English \"new\" is glued directly onto Japanese headings (\"...カメラ共有new\", \"...場所で使うnew\"), \"Places and linked apps\" is left in English, and the page looks unstyled edge-to-edge (p7-phone.png is also unstyled with the bottom heading cut off mid-word).",
+   "p8-desk.png: Untranslated English \"new\" is glued directly onto Chinese headings (\"...共享摄像头new\", \"...共用一个地点new\"), \"Places and linked apps\" is left in English, the bottom line is sliced off, and the page looks unstyled (same unstyled look and glued \"new\" in p8-phone.png).",
+   "p4-desk.png: The left navigation sidebar starts far down beside the second card (\"ลงทะเบียนใบหน้า\"), leaving a large empty gap on the left next to the top \"เปิด\" card.",
+   "p4-phone.png: At the bottom of the card, the green \"เปิดการสำรองอยู่\" status pill has dark green text on a dark green background, making it hard to read.",
+   "p4-phone.png: In the top header, the language dropdown and \"แสดงรายละเอียดทางเทคนิค\" checkbox sit right-aligned between the \"Reconize\" title and its subtitle, breaking the alignment and grouping of the header.",
+   "p1-phone.png: In step 2, the \"สุ่ม: EN\" button next to \"สุ่มชื่อ\" mixes English into the Thai form and is unclear to a first-time visitor about whether it picks an English name or switches a setting (same in p1-desk.png, p2-phone.png, p2-desk.png, p3-phone.png, and p3-desk.png)."
   ],
-  "shots": "b06bf4a94257b1f9",
-  "at": "2027-01-01T00:24:13+07:00"
+  "shots": "1a46ff0dd80be91a",
+  "at": "2027-01-01T00:33:32+07:00"
  },
- "rounds": 2
+ "rounds": 3
 }
