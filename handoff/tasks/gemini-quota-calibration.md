@@ -1,7 +1,7 @@
 # Match Gemini quota calibration to its token pool
 
 <!-- header lines are written by the program (new / claim / renew / sync); add no other line or field here -->
-Owner: codex
+Owner:
 Late: missed 2026-12-31 19:46: check_plan_first passed (380/380 in 147s); changed QC measured 181s on this branch; review and CI merge ETA unknown (was left: Pool regression, migration, replay, changed QC and draft PR) / missed 2027-01-01 00:25: The previous ETA expired before the conflict repair. The calibration is live after PR #767. PR #777 needs two plan files reconciled and changed QC. AI Watch review and exact-head CI timing remain unknown. (was left: Close A53-4 and task record on main via draft PR review and CI)
 ETA: 2027-01-01 06:40
 Left: Reconcile PR #777 and finish local changed QC
@@ -12,12 +12,12 @@ Queue: auto
 Tier: architect
 Kind: project
 Conversation: auto-20270101062434
-Lease-until: 2027-01-01 07:13 +0700
+Lease-until:
 Status: doing
 Waiting-for:
-Updated: 2027-01-01 06:28 +0700
+Updated: 2027-01-01 06:34 +0700
 Branch: claude/gemini-quota-calibration
-Last commit: 06283b61
+Last commit: add20b38
 Plan: A53-4
 
 ## Goal
@@ -39,15 +39,15 @@ Fix demonstrated Gemini quota calibration input mismatches and compare dispatch 
 
 ## File status
 <!-- written by tools/handoff.py sync; you write only the Change and Verification cells -->
-Baseline: fef0b2f9
+Baseline: 42fe4fab
 
 | File | Change | State | Verification | Commit |
 | --- | --- | --- | --- | --- |
-| `docs/CHANGELOG.md` | Generated changelog (`prs: 767`) | modified | changed QC 259/0 in 119.4s on f91fc90d | 9930032d |
-| `docs/PLAN.html` | Mark A53-4 done under AI Watch area A53 | modified | changed QC 259/0 in 119.4s on f91fc90d | 9a8caf21 |
-| `docs/changelog/entries/2026-12-31-gemini-quota-calibration.md` | Link PR #767 in changelog entry | modified | changed QC 259/0 in 119.4s on f91fc90d | 9930032d |
-| `docs/plan_state.js` | Published A53-4 done state | modified | changed QC 259/0 in 119.4s on f91fc90d | 9a8caf21 |
-| `promt.md` | - | modified | not run | uncommitted |
+| `docs/CHANGELOG.md` | Generated changelog (`prs: 767`) | modified | changed QC 262/0 in 118.6s on add20b38 | 9930032d |
+| `docs/PLAN.html` | Mark A53-4 done under AI Watch area A53 | modified | changed QC 262/0 in 118.6s on add20b38 | 9a8caf21 |
+| `docs/changelog/entries/2026-12-31-gemini-quota-calibration.md` | Link PR #767 in changelog entry | modified | changed QC 262/0 in 118.6s on add20b38 | 9930032d |
+| `docs/plan_state.js` | Published A53-4 done state | modified | changed QC 262/0 in 118.6s on add20b38 | 9a8caf21 |
+| `promt.md` | Pre-existing local prompt log, excluded from PR | modified | not run | uncommitted |
 
 ## Facts found
 - calibration.py:288-328 sums a recency-capped set of shared AGY transcript files, with no model filter. quota.py and config/ai_agents.json read separate Gemini Models and Claude and GPT models pools. A sample of 360 recent files included 3,016,028 raw Claude tokens. That sample does not prove contamination of the Dec 29 incident itself.
@@ -76,12 +76,16 @@ Baseline: fef0b2f9
 - 2027-01-01 06:28 +0700 codex auto-20270101062434: board and lease check `CONTINUE` at `06283b61`. #767 merge `fef0b2f9` and all 11 GitHub checks verified. #777 was ready, conflicting, and had no current-head checks. Converted it back to a draft with `auto-merge` retained per the current user instruction. Local rule generation check green. Main runtime was already on `89dacfd7` with AI Watch ON and `gemini_basis: gemini-pool-v1`. The old 23:50 plan marker and untracked calibration draft are superseded; the current local plan marker is 01:42, calibration task is tracked and clean, and a separate routing-task draft would collide with a pull of #784. Leave that other task's local work in place. The only PR conflicts are the shared plan source and generated state.
 
 ## Doing now
-Repair the record-only PR #777 against fetched `origin/main` and run changed QC. Keep the prior A53-4 closure and the new routing plan entry from #784, regenerate the plan and changelog, and verify the final PR diff contains only record changes. Calibration design and acceptance were reviewed under #767. No new design decision is open.
+No implementation pending. Calibration design and acceptance were reviewed under #767. The remaining #777 work is independent review, exact-head GitHub QC, and merge through AI Watch.
+
+## Done
+- 2027-01-01 06:33 +0700: merged fetched `42fe4fab` locally as `add20b38`. Kept #784's routing row; applied only the existing A53-4 closure to the current plan, republished plan state, and regenerated the changelog. The five-file PR diff against `42fe4fab` is record-only and passes `git diff --check`. An index check against the old first parent flagged inherited whitespace in two main files; those files are outside the PR diff.
+- Changed QC `python qc/run_qc.py --changed --quiet --again`: 262/0 in 118.6s (local `qc/last_run.log`). Reverted only known QC-generated output from this worktree. No new production tests or local full QC in this record-only round; prior production replay, mutation and full GitHub QC evidence is retained.
 - `tools/limitwatch/calibration.py`: count only Gemini-model rows (registry `discover.prefix`) from shared AGY transcripts, keep evicted files' last totals once, drop legacy mixed-pool Gemini fits/snapshots via `gemini_basis`, skip stale cached AGY readings by `observed_at`, reset fit intervals when the counter falls. Checked by `qc/checks/check_ai_calibration.py` (fixtures + 2/2 mutation), fixed 94-pair replay, and changed QC (1074/0 in 177.6s).
 - `qc/checks/check_ai_calibration.py`: regression fixtures for mixed models, legacy cache, eviction, falling counter. Checked by changed QC (1074/0 in 177.6s).
 - `qc/checks/check_quota_share.py`: fixture calibration files carry `gemini_basis` so round-fit tests keep their fits. Checked by changed QC (1074/0 in 177.6s).
 ## Next
-Reconcile PR #777, run changed QC, and push to its existing labeled draft so AI Watch can independently review the final diff and track GitHub QC and merge. Production calibration already reports `gemini_basis: gemini-pool-v1`.
+AI Watch follows draft PR #777 through independent review, readiness, exact-head quick/full QC and squash merge. On merge verify A53-4 is done and PR #767 is linked in the changelog on `origin/main`. Production already reports `gemini_basis: gemini-pool-v1`.
 
 ## Tried
 - Tried 2026-12-31 19:26:42 codex (hard): a code change - failed: still red: check_ai_calibration
