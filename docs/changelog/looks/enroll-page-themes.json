@@ -1,0 +1,63 @@
+{
+ "taken": "2026-12-31T11:47:41+00:00",
+ "screens": {
+  "apps/faces/enroll.html": "d7ab321934f8053c",
+  "apps/faces/help/en.html": "f9eb8d923c899735",
+  "apps/faces/help/ja.html": "16e1004fbd65381d",
+  "apps/faces/help/th.html": "b08a03033754eb58",
+  "apps/faces/help/zh.html": "6ba6236c2a38a282",
+  "apps/faces/index.html": "d40142518606797f",
+  "main_python/web/help.html": "717b9d6c32b78e07",
+  "main_python/web/help/style.css": "717b9d6c32b78e07"
+ },
+ "shots": [
+  {
+   "name": "p1-phone",
+   "page": "/",
+   "w": 390,
+   "sha": "00fee591bd3ce9e5",
+   "overflow": false,
+   "blank": false,
+   "errors": []
+  },
+  {
+   "name": "p1-desk",
+   "page": "/",
+   "w": 1280,
+   "sha": "bf30ab4d41d32539",
+   "overflow": false,
+   "blank": false,
+   "errors": []
+  },
+  {
+   "name": "p2-phone",
+   "page": "/|click:#themeBtn",
+   "w": 390,
+   "sha": "c7179a71a6bfdcec",
+   "overflow": false,
+   "blank": false,
+   "errors": []
+  },
+  {
+   "name": "p2-desk",
+   "page": "/|click:#themeBtn",
+   "w": 1280,
+   "sha": "ccd955ef4cc3ad8e",
+   "overflow": false,
+   "blank": false,
+   "errors": []
+  }
+ ],
+ "machine": [
+  "apps/faces/help/en.html: no picture shows its new lines (old copy, or a page that does not use it)",
+  "apps/faces/help/ja.html: no picture shows its new lines (old copy, or a page that does not use it)",
+  "apps/faces/help/th.html: no picture shows its new lines (old copy, or a page that does not use it)",
+  "apps/faces/help/zh.html: no picture shows its new lines (old copy, or a page that does not use it)",
+  "apps/faces/index.html: no picture shows its new lines (old copy, or a page that does not use it)",
+  "main_python/web/help.html: no picture shows its new lines (old copy, or a page that does not use it)",
+  "main_python/web/help/style.css: no picture shows its new lines (old copy, or a page that does not use it)"
+ ],
+ "answers": {},
+ "look": null,
+ "rounds": 0
+}
