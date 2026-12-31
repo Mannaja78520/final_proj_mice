@@ -1,14 +1,14 @@
 # Voice page waits 10 s for the face app that is off
 
 <!-- header lines are written by the program (new / claim / renew / sync); add no other line or field here -->
-Owner: claude
+Owner:
 Tier: normal
 Kind: project
 Conversation: 49d1bb94-f304-4329-be0f-cda5fd6d108e
-Lease-until: 2026-12-31 20:26 +0700
+Lease-until:
 Status: doing
 Waiting-for:
-Updated: 2026-12-31 19:41 +0700
+Updated: 2026-12-31 22:54 +0700
 Branch: claude/voice-camera-wait-1231
 Last commit: -
 Plan: -
@@ -53,3 +53,11 @@ For this handoff file itself, Commit may be `this checkpoint`.>
 ## Blocked
 - nothing
 
+
+## Status check
+- 2027-01-01 00:02 +0700 (claude): Step: PR 773 (commit 6e74ca8c) is open, but GitHub marks it DIRTY, so it has a merge conflict with main and auto-merge is blocked. Blocker: that conflict, which I have not resolved yet. / Pushed: yes, the branch matches origin, so 6e74ca8c 
+- 2026-12-31 23:46 +0700 (claude): Step: PR 773 (commit 6e74ca8c, "voice: do not wait for a face app that is switched off") is open, but GitHub reports it DIRTY (merge conflict with main), so auto-merge is blocked. Blocker: the conflict. I have not resolved it yet. / Pushed:
+- 2026-12-31 23:30 +0700 (claude): Step: PR 773 (voice wait fix, commit 6e74ca8c) is open and pushed, but GitHub marks it DIRTY, so it has a merge conflict with main and will not auto-merge. Blocker: I have not resolved that conflict yet; I need to merge or rebase onto curre
+- 2026-12-31 22:55 +0700 (claude): Step: PR #773 checks all pass, but GitHub reports merge state DIRTY, so auto-merge cannot run. Blocker: a merge conflict with main, which I have not resolved yet. / Last commit `6e74ca8c` is pushed to `origin/claude/voice-camera-wait-1231`.
+- 2026-12-31 20:18 +0700 (claude): Step: PR #768 is open with auto-merge; CI is mostly green (quick-qc, linux 5–8, windows pass; linux 1–4 still pending). No blocker. / Last commit `6e74ca8c` is pushed to origin; the branch matches origin with nothing left to push.
+- 2026-12-31 20:02 +0700 (claude): status query failed: Command '['claude', '--resume', '49d1bb94-f304-4329-be0f-cda5fd6d108e', '-p', '--model', 'haiku', 'Status check on voice-camera-wait: what step are you on, any blocker, and is your last commit pushed? Reply in 2 short l
