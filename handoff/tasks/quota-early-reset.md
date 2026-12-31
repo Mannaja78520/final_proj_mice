@@ -1,19 +1,20 @@
 # Notice an early quota reset and resume waiting work, for every AI
 
 <!-- header lines are written by the program (new / claim / renew / sync); add no other line or field here -->
-Owner:
+Owner: claude
+Priority: urgent
 Left: Run local changed QC on merged source and release draft 744 to AI Watch
 ETA-why: Previous two-job Windows temp run took 1345s. Independent review requires writer exit. Merge time unknown.
-Queue-reason: explicit user pause
+Queue-reason: explicit queue
 Late: missed 2026-12-26 17:15-18:15: Resumed after the computer move. CI and independent review timing is unknown.
 ETA: 2026-12-31 19:19
-Queue: paused
+Queue: auto
 Kind: project
-Conversation: auto-20261231185143
-Lease-until:
+Conversation: 1230a687
+Lease-until: 2026-12-31 23:22 +0700
 Status: doing
 Waiting-for:
-Updated: 2026-12-31 19:10 +0700
+Updated: 2026-12-31 22:37 +0700
 Branch: claude/quota-early-reset
 Tier: architect
 Last commit: c192e058
