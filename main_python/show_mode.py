@@ -6,6 +6,15 @@ decided by hub_auth. Friend apps on their own ports are outside the hub.
 from urllib.parse import quote, unquote
 
 
+# --alone has no sign-in page: what a visitor sees when its app is not open to guests
+SHUT = ("<!doctype html><meta charset='utf-8'><meta name='viewport' content='width=device-width'>"
+        "<title>MICE</title><body style='font-family:sans-serif;padding:24px;line-height:1.6'>"
+        "<p>โหมด Guest เปิดอยู่ และแอพนี้ไม่ได้เปิดให้ Guest ให้ผู้ดูแลเปิด MICE Hub ตัวเต็มแล้วปิดโหมด Guest</p>"
+        "<p>Guest mode is on and this app is not open to guests. An admin can turn it off in the full MICE Hub.</p>"
+        "<p>访客模式已开启，此应用未对访客开放。请管理员在完整版 MICE Hub 中关闭访客模式。</p>"
+        "<p>ゲストモードがオンで、このアプリはゲストに公開されていません。管理者が MICE Hub 本体でオフにしてください。</p>")
+
+
 class ShowMode:
     HOME = "/guest/"
     ADMIN = "/admin"

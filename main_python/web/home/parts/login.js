@@ -54,7 +54,8 @@ async function toggleGuestMode(){
 function nextPage(){
   const want = new URLSearchParams(location.search).get('next') || '';
   if (want[0] !== '/') return '';
-  const u = new URL(want, location.origin);
+  let u;
+  try { u = new URL(want, location.origin); } catch (e) { return ''; }   // ?next=//[
   return u.origin === location.origin && u.pathname !== '/admin' ? u.href : '';
 }
 
@@ -107,8 +108,13 @@ async function doLogin(ev){
   $('loginBtn').disabled = false;
   if (a.ok){
     $('loginPass').value = '';
-    if (nextPage()) return location.assign(nextPage());
-    setAuthed(true);
+    setAuthed(true);                  // remembered before any page change
+    const next = nextPage();
+    if (next){
+      // the shipped password asks for your own first; the page opens after that box
+      if (!(window.MICEPassword && await MICEPassword.check())) return location.assign(next);
+      openAfterPasswordBox(next);
+    }
     // lets MICE-password.js offer "choose your own password" on the shipped one
     document.dispatchEvent(new CustomEvent('mice-login', {detail: {user: who}}));
     scan(true);                       // the page can do more now — show it
@@ -120,6 +126,14 @@ async function doLogin(ev){
     // A refusal carries the hub's own reason; no answer at all says so.
     $('loginErr').textContent = '⚠ ' + (a.status ? (a.data.error || 'that did not work') : a.says);
   }
+}
+
+function openAfterPasswordBox(next){
+  const box = () => document.querySelector('[data-mice-password]');
+  new MutationObserver((_, seen) => {
+    // one box closes and the next opens a moment later: wait before leaving
+    if (!box()) setTimeout(() => { if (!box()){ seen.disconnect(); location.assign(next); } }, 800);
+  }).observe(document.body, {childList: true});
 }
 
 async function doLogout(){

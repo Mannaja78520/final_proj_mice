@@ -291,7 +291,8 @@ def run(t):
     lost = [p for p in ("/guest/", "/admin", "/app/apoe/", "/play/apoe/x", "/mice.js")
             if not sm.allows(p, cards)]
     t.ok(not lost, "the play page, the sign-in and ticked apps stay open", str(lost))
-    F.post(base + "/api/extensions/guest", json.dumps({"ids": ["apoe"]}).encode())
+    import http.client
+    import types
     import urllib.error
     import urllib.request
 
@@ -302,6 +303,39 @@ def run(t):
                 return r.status, r.read().decode(errors="replace")
         except urllib.error.HTTPError as e:
             return e.code, ""
+
+    def hop(path):                              # a visitor, redirects not followed
+        c = http.client.HTTPConnection(base.split("//")[1], timeout=30)
+        c.request("GET", path)
+        r = c.getresponse()
+        r.read()
+        c.close()
+        return r.status, r.getheader("Location")
+
+    every = [a["path"].split("#")[0] for a in json.loads(F.get(base + "/api/apps")[1])["apps"]
+             if a.get("path", "").startswith("/") and a["path"].split("/")[1] not in sm.OPEN]
+    F.post(base + "/api/extensions/guest", json.dumps({"ids": []}).encode())
+    F.post(base + "/api/extensions/show", json.dumps({"on": True}).encode())
+    try:
+        got = {p: hop(p) for p in every}
+        stuck = []                              # the signed-in admin, Guest still on
+        for p in every:
+            with urllib.request.urlopen(F._with_cookie(urllib.request.Request(base + p)), timeout=30) as r:
+                if "/admin?next=" in r.geturl() or "/guest/" in r.geturl():
+                    stuck.append(p)
+        main.ALONE[0] = types.SimpleNamespace(app={"id": "studio", "path": "/studio/"}, port=0,
+                                              other_app_page=lambda *a: None, way_back=lambda: b"")
+        shut_alone = [hop("/studio/")[0], hop("/")[0], hop("/guest/")[1]]
+    finally:
+        main.ALONE[0] = None
+        F.post(base + "/api/extensions/show", json.dumps({"on": False}).encode())
+        F.post(base + "/api/extensions/guest", json.dumps({"ids": None}).encode())
+    bad = {p: g for p, g in got.items() if g != (302, sm.refused_to(p))}
+    t.ok(every and not bad, "every app card refused to a visitor goes to the sign-in that remembers it",
+         "%d cards %s" % (len(every), bad))
+    t.ok(not stuck, "every app card opens for a signed-in admin while Guest mode is on", str(stuck))
+    t.ok(shut_alone == [403, 403, "/studio/"],
+         "--alone with its app shut to guests ends on a page that says so, not in a loop", str(shut_alone))
 
     t.eq(sm.refused_to("/"), "/guest/", "a visitor's front page is the play page")
     t.eq(sm.refused_to("/app/faces/", "lang=en"), "/admin?next=/app/faces/%3Flang%3Den",
