@@ -56,6 +56,7 @@ class LabTestApp extends (window.MICE && window.MICE.App ? window.MICE.App : Obj
     var btn = this.$("reloadBtn");
     if (btn) btn.onclick = function () { self.load(); };
   }
+  say(text) { return window.MICELang ? window.MICELang.say(text) : text; }
   btn(label, cls, fn) {
     var b = document.createElement("button");
     b.type = "button";
@@ -102,7 +103,7 @@ class LabTestApp extends (window.MICE && window.MICE.App ? window.MICE.App : Obj
         self.btn("เช็กความพร้อม", "", function () { self.run(item, "ready"); }),
         self.btn("ซ้อมรัน", "", function () { self.run(item, "dry_run"); }),
         self.btn("รันทดสอบจริง", "primary", function () {
-          if (confirm("ยืนยันรันทดสอบจริง: " + title.textContent + " ?")) self.run(item, "real");
+          if (confirm(self.say("ยืนยันรันทดสอบจริง: " + title.textContent + " ?"))) self.run(item, "real");
         })
       );
       row.append(info, actions);
@@ -126,18 +127,18 @@ class LabTestApp extends (window.MICE && window.MICE.App ? window.MICE.App : Obj
     this.running = true;
     var label = this.nameOf(item);
     this.status.loading("กำลังรัน " + label + " (" + mode + ")…");
-    this.$("labMeta").textContent = "กำลังรัน: " + label + " · โหมด " + mode;
-    this.$("labOut").textContent = "กรุณารอสักครู่…";
+    this.$("labMeta").textContent = this.say("กำลังรัน: " + label + " · โหมด " + mode);
+    this.$("labOut").textContent = this.say("กรุณารอสักครู่…");
     var ans = await MICE.Api.post("/api/lab-tests/run", {id: item.id, mode: mode}, {timeout: 185000});
     this.running = false;
     if (ans.needLogin) {
       this.status.error("เข้าสู่ระบบก่อนรันการทดสอบ", ans.tech);
-      this.$("labOut").textContent = "กรุณาเข้าสู่ระบบในหน้า Hub แล้วลองอีกครั้ง";
+      this.$("labOut").textContent = this.say("กรุณาเข้าสู่ระบบในหน้า Hub แล้วลองอีกครั้ง");
       return;
     }
     var d = ans.data || {};
-    this.$("labMeta").textContent = label + " · โหมด " + mode + " · " + (d.ok ? "ผ่าน" : "ไม่ผ่าน (exit " + d.code + ")");
-    this.$("labOut").textContent = d.output || d.error || ans.says || "(ไม่มีข้อความออก)";
+    this.$("labMeta").textContent = this.say(label + " · โหมด " + mode + " · " + (d.ok ? "ผ่าน" : "ไม่ผ่าน (exit " + d.code + ")"));
+    this.$("labOut").textContent = this.say(d.output || d.error || ans.says || "(ไม่มีข้อความออก)");
     if (ans.ok && d.ok) this.status.ready("ทดสอบผ่าน: " + label);
     else this.status.warn("ทดสอบไม่ผ่าน: " + label, d.error || ans.tech);
   }
