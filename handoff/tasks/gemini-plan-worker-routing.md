@@ -11,12 +11,12 @@ Queue: auto
 Tier: architect
 Kind: project
 Conversation: auto-20270101024522
-Lease-until: 2027-01-01 03:30 +0700
+Lease-until: 2027-01-01 03:35 +0700
 Status: doing
 Waiting-for:
-Updated: 2027-01-01 02:45 +0700
+Updated: 2027-01-01 02:50 +0700
 Branch: claude/gemini-plan-worker-routing
-Last commit: ab345daf
+Last commit: 6915f236
 Plan: gemini-plan-worker-routing
 
 ## Goal
@@ -55,6 +55,7 @@ Separate Gemini planning from execution in AI Watch, replay the two historical F
 - Run scoped regressions, sabotage, changed QC, GitHub draft review and CI. Skills: mice-debugging, mice-contract-check, mice-verification, codebase-design, grill-me/grilling, plain-speak, caveman, token-thrift.
 
 ## Facts found
+- 03:5x +0700 claude: PR #784 head 6915f236 Full QC GREEN (run 53027811683). quick-qc RED only at step "PR states what was not run": body had a bulleted "## Not run" list, tools/pr_body.py needs a `Not run:` line. Body fixed, local pr_body.gap returns ''. ci.yml reads the event payload, so a rerun keeps the old body; this handoff commit triggers a fresh run.
 - 03:20 +0700 claude: committed check_worked stub fix (plan=False), merged origin/main 89dacfd7 clean. check_worked 92/0 in 272.9s. Changed QC 2030 passed 1 failed in 320.3s: only check_escalate (2 open failed tries). Codex advisor hit usage limit (reset 04:31). Gemini advisor APPROVE: stub is the only build_cmd stub, --plan skips with_failed (verified ai_advisor.py:179-184). check_escalate then 77/0 in 31.7s. No code changed after changed QC.
 - 00:54 +0700 merged origin/main 8faea513 at 9ee1a5f2, only conflict was generated CHANGELOG, rebuilt, both entries present, plan_gate and changelog OK. Repeated sabotage proof 2/2 caught by correct assertions without crash. Green after restore.
 
