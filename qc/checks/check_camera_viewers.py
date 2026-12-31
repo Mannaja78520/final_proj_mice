@@ -44,6 +44,10 @@ def run(t):
     if str(CAM_DIR) not in sys.path:
         sys.path.insert(0, str(CAM_DIR))
 
+    for extra in (ROOT / "main_python", ROOT / "apps" / "faces"):
+        if str(extra) not in sys.path:
+            sys.path.append(str(extra))
+
     import cam_relay
     import cam_stream
     import cam_web
@@ -101,6 +105,7 @@ def run(t):
         (_fake_handler(referer="http://127.0.0.1:8080/app/camera/watch.html?dev=pc:A"), {}, False, ("window", "")),
         (_fake_handler(referer="http://127.0.0.1:8080/app/camera/index.html"), {}, False, ("live", "")),
         (_fake_handler(referer="http://127.0.0.1:8080/app/faces/index.html"), {}, False, ("faces", "")),
+        (_fake_handler(referer="http://127.0.0.1:8121/"), {}, False, ("photobooth", "")),
         (_fake_handler(referer="http://127.0.0.1:8131/"), {}, False, ("photobooth", "")),
         (_fake_handler(ua="Python-urllib/3.12"), {}, False, ("program", "Python")),
         (_fake_handler(ua="Lavf/60.3.100"), {}, False, ("program", "FFmpeg")),
@@ -111,9 +116,31 @@ def run(t):
         t.ok(got == expected, "identify_viewer %s -> %s" % (q or handler.headers, expected), str(got))
 
     # 4b. The viewer's address is only for this PC or a logged-in person.
-    hub_src = (CAM_DIR.parents[1] / "main_python" / "hub_api_cameras.py").read_text(encoding="utf-8")
-    t.ok("_viewer_details_allowed" in hub_src and 'detail=""' in hub_src,
-         "GET /api/cameras hides viewer addresses from visitors")
+    import hub_api_cameras
+    row = {"dev": "pc:A", "viewerList": [{"kind": "browser", "detail": "192.168.1.25"}]}
+    real = hub_api_cameras._hub, hub_api_cameras.cameras
+    try:
+        hub_api_cameras.cameras = lambda: [json.loads(json.dumps(row))]
+        for local, login, seen in ((False, False, ""), (False, True, "192.168.1.25"),
+                                   (True, False, "192.168.1.25")):
+            hub_api_cameras._hub = SimpleNamespace(is_self=lambda ip: local)
+            sent = []
+            handler = hub_api_cameras.CamerasRoutes()
+            handler.client_address, handler.logged_in = ("10.0.0.9", 1), lambda: login
+            handler.send_json = sent.append
+            handler.api_cameras("GET", "/api/cameras", {})
+            got = sent[0]["cameras"][0]["viewerList"][0]["detail"] if sent else None
+            t.eq(got, seen, "GET /api/cameras address, this PC=%s login=%s" % (local, login))
+    finally:
+        hub_api_cameras._hub, hub_api_cameras.cameras = real
+
+    # 4d. The face watcher names itself, also with its own face stream off.
+    import look
+    path = look.watcher_path(look.stream_path("pc:A"))
+    from urllib.parse import parse_qs, urlparse
+    got = cam_stream.identify_viewer(_fake_handler(ua="Python-urllib/3.12"),
+                                     parse_qs(urlparse(path).query))
+    t.eq(got, ("faces", ""), "the face watcher is listed as face recognition")
 
     # 4c. A caller without a token removes an unnamed viewer, not a named one.
     named = cam_relay.FaceStreamChannel.__new__(cam_relay.FaceStreamChannel)

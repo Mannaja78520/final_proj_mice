@@ -44,7 +44,7 @@ def identify_viewer(handler, q, snapshot=False):
         kind = "live"
     elif "/app/faces/" in referer:
         kind = "faces"
-    elif "photobooth" in referer.lower() or ":8131/" in referer:
+    elif "photobooth" in referer.lower() or ":8121/" in referer or ":8131/" in referer:
         kind = "photobooth"
     else:
         ua_low = ua.lower()

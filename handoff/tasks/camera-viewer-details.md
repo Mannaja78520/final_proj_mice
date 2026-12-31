@@ -4,20 +4,20 @@
 Owner: claude
 Priority: urgent
 Queue-reason: explicit queue
-Late: missed 2026-12-29 14:50: Backend viewer tracking already committed at e82078ace8e1; finishing UI, QC, web_look and PR (was left: Implement viewer tracking, clickable Camera UI, 4-lang strings, QC and PR) / missed 2026-12-31 19:20: code and viewer check are done; only verification remains (was left: Frontend viewer details UI, watch.html who=window, 4-lang + Help, QC check, changelog, web_look, PR)
+Late: missed 2026-12-29 14:50: Backend viewer tracking already committed at e82078ace8e1; finishing UI, QC, web_look and PR (was left: Implement viewer tracking, clickable Camera UI, 4-lang strings, QC and PR) / missed 2026-12-31 19:20: code and viewer check are done; only verification remains (was left: Frontend viewer details UI, watch.html who=window, 4-lang + Help, QC check, changelog, web_look, PR) / missed 2027-01-01 00:55: plan review round 2 found real points that needed fixes (was left: changed QC, web_look, independent review, PR)
 Queue: auto
-Tier: hard
-ETA: 2027-01-01 00:55
-Left: changed QC, web_look, independent review, PR
-ETA-why: code and viewer check are done; only verification remains
+Tier: architect
+ETA: 2027-01-01 03:15
+Left: QC, commit, independent review of the diff, PR
+ETA-why: plan review round 2 found real points that needed fixes
 Kind: project
 Conversation: cmsg_01R7BbYxaTb3Yv9YS3gQaaA327CgA1Tnqkswbmtog65Afq
-Lease-until: 2027-01-01 01:14 +0700
+Lease-until: 2027-01-01 01:59 +0700
 Status: doing
 Waiting-for:
-Updated: 2027-01-01 00:16 +0700
+Updated: 2027-01-01 01:15 +0700
 Branch: gemini/camera-viewer-details
-Last commit: -
+Last commit: f20d9395
 Plan: -
 
 ## Goal
@@ -32,14 +32,42 @@ In the MICE Cameras page (`apps/camera/`), make the `In use right now: <N>` indi
 1. Track named active viewers in `apps/camera/cam_relay.py`, `apps/camera/cam_web.py`, `apps/camera/cam_stream.py`, `apps/camera/virtual_cam.py`, and expose `viewerList` in `apps/camera/cam_sources.py`.
 2. Add clickable viewer details UI in `apps/camera/app.js`, `apps/camera/style.css`, `apps/camera/watch.html`, rebuild `apps/camera/index.html`, and update 4-language translations/Help (`apps/camera/lang/th.json`, `apps/camera/lang/ja.json`, `apps/camera/lang/zh.json`, `apps/camera/help/en.html`, `apps/camera/help/th.html`, `apps/camera/help/ja.html`, `apps/camera/help/zh.html`).
 3. Add deterministic QC check `qc/checks/check_camera_viewers.py`, register in `docs/systems.json` (`docs/systems/app-camera.md`, `docs/systems/qc.md`), add changelog (`docs/changelog/entries/`, `CHANGELOG.md`), run `tools/web_look.py` (`docs/changelog/looks/`), and run `python qc/run_qc.py --changed --quiet`.
+4. Review fixes (claude): `main_python/hub_api_cameras.py` (who sees viewer addresses; check: `check_camera_viewers`), `apps/faces/look.py` (the face watcher names itself `who=faces`; check: `check_cam_caps`, `check_friend_api`), `qc/checks/check_friend_api.py` (expected path has `&who=faces`; check: itself), `qc/checks/check_cam_viewers.py` (real stream connect and disconnect; check: itself).
+5. Layout shift (claude, 2027-01-01): the open list grew when the refresh added the address. Fix in `apps/camera/app.js` + `style.css`: hidden address keeps its place. Check: Playwright, slow network, demo data, 390 and 1440 px: the late shift is gone. The old load-time shifts of the header and camera grid stay (not from this task).
 
 ## File status
 <!-- written by tools/handoff.py sync; you write only the Change and Verification cells -->
-Baseline: d9ab3f96
+Baseline: fef0b2f9
 
 | File | Change | State | Verification | Commit |
 | --- | --- | --- | --- | --- |
-| `handoff/tasks/camera-viewer-details.md` | Task plan and requirements | pending | not run | this checkpoint |
+| `apps/camera/app.js` | - | modified | not run | uncommitted |
+| `apps/camera/cam_relay.py` | - | modified | not run | f20d9395 |
+| `apps/camera/cam_sources.py` | - | modified | not run | uncommitted |
+| `apps/camera/cam_stream.py` | - | modified | not run | uncommitted |
+| `apps/camera/cam_web.py` | - | modified | not run | 3f0361fc |
+| `apps/camera/help/en.html` | - | modified | not run | uncommitted |
+| `apps/camera/help/ja.html` | - | modified | not run | uncommitted |
+| `apps/camera/help/th.html` | - | modified | not run | uncommitted |
+| `apps/camera/help/zh.html` | - | modified | not run | uncommitted |
+| `apps/camera/index.html` | - | modified | not run | uncommitted |
+| `apps/camera/lang/ja.json` | - | modified | not run | uncommitted |
+| `apps/camera/lang/th.json` | - | modified | not run | uncommitted |
+| `apps/camera/lang/zh.json` | - | modified | not run | uncommitted |
+| `apps/camera/style.css` | - | modified | not run | uncommitted |
+| `apps/camera/virtual_cam.py` | - | modified | not run | f20d9395 |
+| `apps/camera/watch.html` | - | modified | not run | 9e15e6aa |
+| `apps/faces/look.py` | - | modified | not run | uncommitted |
+| `docs/CHANGELOG.md` | - | modified | not run | 9e15e6aa |
+| `docs/changelog/entries/2026-12-31-camera-viewer-details.md` | - | added | not run | uncommitted |
+| `docs/changelog/looks/camera-viewer-details.json` | - | added | not run | uncommitted |
+| `docs/systems/app-camera.md` | - | modified | not run | 9e15e6aa |
+| `docs/systems/hub-media.md` | - | modified | not run | 9e15e6aa |
+| `docs/systems/qc.md` | - | modified | not run | 9e15e6aa |
+| `main_python/hub_api_cameras.py` | - | modified | not run | f20d9395 |
+| `qc/checks/check_cam_viewers.py` | - | modified | not run | uncommitted |
+| `qc/checks/check_camera_viewers.py` | - | added | not run | uncommitted |
+| `qc/checks/check_friend_api.py` | - | modified | not run | uncommitted |
 
 ## Facts found
 - `apps/camera/cam_relay.py:99-116` — `CamRelay.join()`/`leave()` only increment/decrement integer `self.viewers`; `FaceStreamChannel` (lines 507-518) and `WebCamRelay` (`apps/camera/cam_web.py:31-37`) mirror this pattern.
@@ -59,3 +87,35 @@ Baseline: d9ab3f96
 ## Tried
 - Tried 2026-12-31 18:57:25 codex (normal): a code change - failed: still red: check_camera_viewers
 - Stronger 2027-01-01 00:19:02 codex (hard): codex answered as advisor, model gpt-6.3-astra
+- Tried 2027-01-01 00:48:47 claude (hard): a code change - failed: still red: check_web_look
+
+## Plan review
+- Round 1, codex: CHANGES
+  - `config/faces.json:56` disables the face stream by default. `apps/faces/look.py:50–55,128–138` sends untagged requests, so recognition appears as “Other program.” Tag both paths with `who=faces`.
+  - `cam_sources.py:419` reads count and list separately. A concurrent join or leave can make them disagree. Derive both from one snapshot.
+  - `app.js:358–373` displays cached viewer addresses before refresh and retains them on failure, potentially exposing them after session expiry. Clear details until authorization succeeds.
+  - `check_camera_viewers.py:113–116` checks privacy through source strings only. Test actual guest and authenticated responses, plus the default face-recognition request.
+  - The plan omits `main_python/hub_api_cameras.py`, which already contains the privacy change. Include it in ownership and verification.
+- Round 2, codex: CHANGES
+  - The face service can already own a webcam through its direct relay. That path sends no HTTP request, and the Cameras list only reads relays in its own process, so it can show zero during face recognition. [look.py](/E:/final_proj/MICE/_wt/mice-camera-viewers/apps/faces/look.py:153) · [cam_sources.py](/E:/final_proj/MICE/_wt/mice-camera-viewers/apps/camera/cam_sources.py:357)
+  - Closing and reopening the panel starts another refresh. The older response can arrive last and overwrite the newer roster. Ignore superseded responses and test that order. [app.js](/E:/final_proj/MICE/_wt/mice-camera-viewers/apps/camera/app.js:349)
+  - Photobooth detection covers port 8131, which belongs to APOE. The standard booth uses 8121 and falls through to generic classification when it sends that referrer. Cover both configured booths in the test. [cam_stream.py](/E:/final_proj/MICE/_wt/mice-camera-viewers/apps/camera/cam_stream.py:47) · [partners.json](/E:/final_proj/MICE/_wt/mice-camera-viewers/config/partners.json:86)
+  - The new QC check never opens and disconnects a real stream request. Extend the existing fake-camera test to verify `/api/cameras` shows the tagged viewer during the stream and removes it after disconnect. [check_camera_viewers.py](/E:/final_proj/MICE/_wt/mice-camera-viewers/qc/checks/check_camera_viewers.py:99) · [check_cam_viewers.py](/E:/final_proj/MICE/_wt/mice-camera-viewers/qc/checks/check_cam_viewers.py:105)
+  - The Camera and Faces changes need a `Cross-app reason:` plus a batch label or an existing parent reference to pass the merge check. Add that requirement to the plan. [check_one_app_per_pr.py](/E:/final_proj/MICE/_wt/mice-camera-viewers/qc/checks/check_one_app_per_pr.py:21)
+
+## Plan review answers (claude, 2027-01-01)
+1. Fixed: `apps/faces/look.py` adds `who=faces` on both paths.
+2. Fixed: `cam_sources.py` reads count and list in one snapshot.
+3. Fixed: `app.js` shows no address until the hub answers again.
+4. Fixed: `check_camera_viewers.py` calls the real guest and login responses and the default face request.
+5. Ownership also covers `main_python/hub_api_cameras.py`, `apps/faces/look.py`, `qc/checks/check_friend_api.py`. This changes the 2026-12-29 scope line: tagging the face reader needs one small edit in `apps/faces/`.
+- Not tried: a real camera. Seen in pictures, older than this branch: empty image icon on `watch.html` with no camera chosen; English button names in Thai Help.
+
+Round 2 answers (claude):
+1. Known limit, not changed: a program that owns the camera by itself sends the Hub nothing. Said in Help (4 languages) and the PR.
+2. Fixed: `app.js` shows only the answer to the newest open.
+3. Fixed: `cam_stream.py` knows both booths (8121, 8131).
+4. Fixed: `qc/checks/check_cam_viewers.py` checks the list while a fake-camera stream is open.
+5. Cross-app reason: the face watcher in Faces must name itself so the Cameras list in Camera can show it; one without the other shows the wrong name.
+
+Part of `camera-viewer-details`.

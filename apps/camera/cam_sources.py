@@ -366,13 +366,18 @@ def _relays(dev):
                 if k == key or k.startswith(key + "@peer")]
 
 
-def _viewers(dev):
-    return sum(r.total_viewers() if hasattr(r, "total_viewers") else r.viewers
-               for r in _relays(dev))
-
-
-def _viewer_list(dev):
-    return [v for r in _relays(dev) if hasattr(r, "viewer_list") for v in r.viewer_list()]
+def _usage(dev):
+    """(count, list) of who watches `dev`, both from one read per relay so the
+    number on the card never disagrees with the list under it."""
+    count, out = 0, []
+    for r in _relays(dev):
+        if hasattr(r, "viewer_list"):
+            with r.cond:
+                found = r.viewer_list()
+            count, out = count + len(found), out + found
+        else:
+            count += r.viewers
+    return count, out
 
 
 def listing(boards, pc_names):
@@ -415,8 +420,9 @@ def listing(boards, pc_names):
     out = []
     for dev, name, kind, key, more in rows:
         kept = data["cams"].get(key) or {}
+        viewers, watching = _usage(dev)
         d = {"dev": dev, "name": name, "kind": kind, "key": key,
-             "viewers": _viewers(dev), "viewerList": _viewer_list(dev),
+             "viewers": viewers, "viewerList": watching,
              "face": bool(kept.get("face")),
              "keepLive": bool(kept.get("live")), "share": bool(kept.get("share")),
              "live": True, "removable": False, "turn": kept.get("turn", 0),

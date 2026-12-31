@@ -179,13 +179,14 @@ class CameraApp extends (window.MICE && window.MICE.App ? window.MICE.App : Obje
       `<div class="row">` +
         `<label><input type="checkbox" class="face"> Recognise faces with this camera</label>` +
         (live ? `<label class="vcam-lbl"><input type="checkbox" class="vcam"> Share as virtual camera (Discord / Zoom / Teams / OBS)</label>` : '') +
-        `<button type="button" class="viewer-toggle" aria-expanded="false"><span>In use right now:</span> <b class="viewer-count">${c.viewers || 0}</b></button>` +
         (c.kind === 'esp32' ? `<a href="/mod?dev=${enc}">settings</a>` : '') +
         (c.kind !== 'esp32' && c.kind !== 'web' ? `<label>How is it mounted? <select class="turn">` +
           `<option value="0">Straight</option><option value="90">On its side (turn the picture right)</option>` +
           `<option value="270">On its side (turn the picture left)</option><option value="180">Upside down</option></select></label>` +
           `<label><input type="checkbox" class="mirror"> Mirror the picture (left and right swapped)</label>` : '') +
         (c.removable ? `<button class="secondary rm">Remove</button>` : '') +
+        // last in the row, so the list opens right under its button
+        `<button type="button" class="viewer-toggle" aria-expanded="false"><span>In use right now:</span> <b class="viewer-count">${c.viewers || 0}</b></button>` +
       `</div>` +
       `<div class="viewer-panel mini" hidden aria-live="polite"></div>` +
       (live ? `<div class="mini vcam-status" aria-live="polite"></div>` : '') +
@@ -350,18 +351,24 @@ class CameraApp extends (window.MICE && window.MICE.App ? window.MICE.App : Obje
         viewerPanel.hidden = true;
         viewerBtn.setAttribute('aria-expanded', 'false');
       };
+      let asked = 0;   // only the newest answer is shown
       viewerBtn.onclick = async () => {
         const opening = viewerPanel.hidden;
         if (!opening) { closeViewers(); return; }
         viewerPanel.hidden = false;
         viewerBtn.setAttribute('aria-expanded', 'true');
-        this._renderViewerPanel(viewerPanel, c.viewerList || [], c.viewers || 0, false);
+        // until the hub answers, show no address: the login may have ended.
+        // The hidden text keeps its place, so the list does not grow on the answer.
+        const kept = () => (c.viewerList || []).map(v => ({...v, pending: true}));
+        this._renderViewerPanel(viewerPanel, kept(), c.viewers || 0, false);
+        const turn = ++asked;
         try {
           const r = await fetch('/api/cameras');
           if (!r.ok) throw new Error('bad status');
           const d = await r.json();
           const row = Array.isArray(d.cameras) ? d.cameras.find(x => x.dev === c.dev) : null;
           if (!row) throw new Error('missing camera');
+          if (turn !== asked) return;
           c.viewers = Number(row.viewers) || 0;
           c.viewerList = Array.isArray(row.viewerList) ? row.viewerList : [];
           if (viewerCount) viewerCount.textContent = String(c.viewers);
@@ -369,8 +376,8 @@ class CameraApp extends (window.MICE && window.MICE.App ? window.MICE.App : Obje
             this._renderViewerPanel(viewerPanel, c.viewerList, c.viewers, false);
           }
         } catch (_) {
-          if (!viewerPanel.hidden) {
-            this._renderViewerPanel(viewerPanel, c.viewerList || [], c.viewers || 0, true);
+          if (turn === asked && !viewerPanel.hidden) {
+            this._renderViewerPanel(viewerPanel, kept(), c.viewers || 0, true);
           }
         }
       };
@@ -445,10 +452,12 @@ class CameraApp extends (window.MICE && window.MICE.App ? window.MICE.App : Obje
 
   _formatAge(sec) {
     const n = Math.max(0, Math.floor(Number(sec) || 0));
-    if (n < 60) return n + 's';
+    // numbers only, so this is safe as HTML; each unit is its own span to be translated
+    const part = (v, unit) => v + ' <span>' + unit + '</span>';
+    if (n < 60) return part(n, 'sec');
     const m = Math.floor(n / 60);
-    if (m < 60) return m + 'm';
-    return Math.floor(m / 60) + 'h ' + (m % 60) + 'm';
+    if (m < 60) return part(m, 'min');
+    return part(Math.floor(m / 60), 'hr') + ' ' + part(m % 60, 'min');
   }
 
   _renderViewerPanel(panel, list, count, failed) {
@@ -468,9 +477,9 @@ class CameraApp extends (window.MICE && window.MICE.App ? window.MICE.App : Obje
       parts.push('<ul class="viewer-list">' + items.map(v => {
         const label = this.VIEWER_WORDS[v && v.kind] || this.VIEWER_WORDS.other;
         const detail = v && v.detail
-          ? ' <span class="viewer-detail" data-user-text>(' + this.esc(v.detail) + ')</span>'
+          ? ' <span class="viewer-detail' + (v.pending ? ' pending' : '') + '" data-user-text>(' + this.esc(v.detail) + ')</span>'
           : '';
-        const age = '<span class="viewer-age">' + this.esc(this._formatAge(v && v.seconds)) + '</span>';
+        const age = '<span class="viewer-age">' + this._formatAge(v && v.seconds) + '</span>';
         return '<li><span class="viewer-kind"><span>' + this.esc(label) + '</span>' + detail + '</span>' + age + '</li>';
       }).join('') + '</ul>');
     }
