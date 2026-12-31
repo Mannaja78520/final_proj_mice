@@ -9,7 +9,7 @@ var SIGNUP_TAKEN_TAB = 'FaceEnrollTaken';
 var SIGNUP_HEADER = ['Receipt', 'Received', 'Request', 'Drive file', 'State', 'Claim', 'Until', 'Result'];
 var SIGNUP_MAX_BYTES = 1024 * 1024;
 var SIGNUP_BACKUP_MAX_CHARS = 8 * 1024 * 1024;
-var SIGNUP_LIMITS = { pending: 200, daily: 500, leaseMs: 120000, stagingMs: 600000, photoSide: 960 };
+var SIGNUP_LIMITS = { leaseMs: 120000, stagingMs: 600000, photoSide: 960 };
 var SIGNUP_FILE_FIELDS = 'ownedByMe,driveId,shared,trashed,parents,mimeType,sha256Checksum';
 var SIGNUP_RECEIPT = /^r[a-f0-9]{32}$/;
 var SIGNUP_CLAIM = /^l[a-f0-9]{32}$/;
@@ -31,7 +31,10 @@ var SIGNUP_FORM_DEFAULTS = {
   publishConsentLabel: '',
   footerNote: '',
   rulesUrl: '',
-  rulesLinkText: ''
+  rulesLinkText: '',
+  // Intake caps, 0 = no limit (user 2026-12-31). Set them in the FaceEnrollConfig tab; INTAKE_PAUSED stops intake.
+  maxPending: 0,
+  maxPerDay: 0
 };
 
 var COOL_ALIAS_WORDS = {
@@ -108,6 +111,7 @@ function readEnrollConfig_(store) {
     var v = rows[r][1];
     if (!k) continue;
     if (boolKeys[k]) cfg[k] = parseBool_(v, cfg[k]);
+    else if (k === 'maxPending' || k === 'maxPerDay') cfg[k] = Math.max(0, Math.floor(Number(v)) || 0);
     else if (k === 'randomStyle') {
       var st = cleanText_(v, 16).toLowerCase();
       if (st === 'en' || st === 'lang') cfg.randomStyle = st;
@@ -575,8 +579,8 @@ function submitSignup(payload) {
         if (old && old[3]) return signupPublicResult_(old);
         var pending = rows.filter(function (row) { return row[4] === 'queued' || row[4] === 'staging'; }).length;
         var today = rows.filter(function (row) { return now - (Number(row[1]) || 0) < 86400000; }).length;
-        if (pending >= SIGNUP_LIMITS.pending || ((!old || now - Number(old[1]) >= 86400000) &&
-            today >= SIGNUP_LIMITS.daily)) return { status: 'closed', input: true };
+        if ((cfg.maxPending && pending >= cfg.maxPending) || (cfg.maxPerDay && (!old || now - Number(old[1]) >= 86400000) &&
+            today >= cfg.maxPerDay)) return { status: 'closed', input: true };
         id = Drive.Files.generateIds({ count: 1, space: 'drive' }).ids[0];
         if (!id) throw new Error('No FaceReg staging ID');
         var reservation = [payload.receipt, now, encoded, id, 'staging', '', now + SIGNUP_LIMITS.stagingMs, ''];

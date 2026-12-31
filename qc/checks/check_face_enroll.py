@@ -1163,6 +1163,11 @@ def _google_queue_and_recovery(t, recon_base):
             t.eq(_post_json(g_base + "/rpc/submit", cap_payload), {"status": "busy", "input": True},
                  "Apps Script rejects admission when its script lock is busy")
             _post_json(g_base + "/admin/control", {"lockBusy": False})
+            _post_json(g_base + "/admin/control", {"seed": {"state": "queued", "count": 600}})
+            free = {"payload": {**cap_payload["payload"], "receipt": "r" + "46" * 16, "alias": "NoLimit"}}
+            t.eq(_post_json(g_base + "/rpc/submit", free), {"status": "queued"},
+                 "with no cap set, a long queue still accepts signups")
+            _post_json(g_base + "/admin/control", {"configRows": [["maxPending", 200], ["maxPerDay", "500"]]})
             for state, limit in (("queued", 200), ("synced", 500)):
                 _post_json(g_base + "/admin/control", {"seed": {"state": state, "count": limit - 1}})
                 cap_payload["payload"]["alias"] = "LimitGuest-" + state
