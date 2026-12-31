@@ -1,17 +1,17 @@
 # Deploy four-language FaceReg enrollment to Google
 
-Owner: claude
+Owner:
 Late: missed 2026-12-28 10:24: Shard 7 failed check_plan_first on enroll_jpeg_decoder.gs; measured local changed QC is 175s and GitHub Full QC is 169s (was left: Commit reviewed browser evidence, rerun changed QC and push the draft) / missed 2026-12-28 12:55: Public Apps Script Version 4 already exists; review capacity and exact installed revision need verification (was left: Add Admin sheet config, real name, PDF rules link, 2-part PDPA, cool unique aliases, remove solo/group, verify browser + QC)
 ETA: unknown
 Left: AI Watch independent review and merge; confirm private Google storage, run exact-revision signup and backup, then cut over Hub
 ETA-why: Draft source is mergeable and GitHub QC passed. AI Watch needs this managed writer to exit before starting code re-review. Live proof and cutover follow approval.
 Last commit: 4557bbdb
-Queue-reason: wake
+Queue-reason: review_fix
 Priority: urgent
-Updated: 2026-12-30 01:41 +0700
+Updated: 2026-12-29 19:09 +0700
 Queue: auto
-Conversation: auto-20261230014107
-Lease-until: 2026-12-30 02:26 +0700
+Conversation: auto-20261229175852
+Lease-until:
 Status: doing
 Waiting-for:
 Branch: claude/face-google-enroll
@@ -94,6 +94,9 @@ Baseline: 7ed78127
 - Fixed candidate against the same disposable real FaceReg: publication `declined` in both Google queue and Wi-Fi, one participant and backup request after lost ACK, staged photo cleaned, then a fresh station check-in recognized the declined participant. The Apps Script queue and backup receiver were isolated harnesses. Evidence `wait_for_wuudbi8r.log`; focused QC 130/130 in 8.0 s (`wait_for_jmndlavk.log`); post-`5430a418` changed QC 2,116/2,116 passed in 250.6 s (`wait_for_z7jvekpu.log`).
 
 ## Next
+
+- 2026-12-31 (user said do it, project thread): first fix the two open findings from the Gemini review of d0d7dd8f (.local/ai_watch/gemini-face-google-enroll-review.log in the main checkout): enroll_google_script.gs:231 syncAliases_ needs plain-text format before setValues; enroll.py:516 rows with confirmed no participant must not retry forever. Then merge origin/main. Another thread stacks an enroll.html restyle PR on this branch: never rebase or force-push.
+
 - Keep draft PR #758 labeled `auto-merge`. AI Watch starts independent code review after this managed writer exits, marks it ready on approval, and follows CI and squash merge. The merge gate tracks the code. Keep this task open for the deployment acceptance checks below.
 - Compare Version 4 with branch source and verify owner-only storage. Use an isolated queue or ensure a receipt-specific test cannot consume another guest's record or replace the production alias mirror. Prove one synthetic offline signup transferred once into isolated real FaceReg with exact receipt and consent, staging cleanup, and the separate backup and Wi-Fi fallback. Rebuild and verify the merged Hub on the intended PC. No physical camera needed.
 
@@ -135,9 +138,16 @@ Plan decision: codex - All round 1 & 2 plan findings resolved and preserved in g
 - Round 2, codex: CHANGES (all 4 gaps addressed and preserved in git history `76663392`)
 
 ## Review findings
-By gemini, 2026-12-29 19:24 +0700. Fix each one, or write here why it is wrong.
+By codex, 2026-12-29 17:58 +0700. Fix each one, or write here why it is wrong.
 
-apps/faces/enroll_google_script.gs:231 — `syncAliases_` writes aliases to `FaceEnrollTaken` with `setValues` without plain-text cell formatting, so Google Sheets coerces valid numeric (`007`, `1234`), date-like (`2026-01-01`), and boolean (`true`, `false`) aliases to non-string types that `takenAliases_` (`:150`) silently drops via `cleanAlias_`; call `setNumberFormat('@')` on the column-2 staging range before `setValues` and on the column-1 target range before `copyTo`, and simulate Sheets type coercion in `qc/checks/check_face_enroll.py`.
-apps/faces/enroll.py:516 — When a local Wi-Fi `POST /api/people` fails with a 5xx response or timeout without creating the participant, `retry_local_publications()` keeps deferring that one-shot `QR-L-*` row every 60 s forever even after FaceReg confirms `ok=True` with `person=None`, leaking rows in `.local/faces_publication.sqlite3` and permanently polling FaceReg; return `received` from `PublicationJournal.pending()`, discard the row via `close(self.api_base, pid, discard=True)` when FaceReg confirms the participant is absent past a bounded grace window (e.g. 5–10 minutes), and cover this path in `qc/checks/check_face_enroll.py`.
+apps/faces/enroll.py:547 — Wi-Fi enrollment reports success even when FaceReg fails to record a publication refusal. Persist and retry the choice against the existing participant until FaceReg confirms it, and cover this path with a transient-failure test.  
+apps/faces/enroll.html:474 — An Admin label can replace the only biometric consent disclosure, and the event consent visibility and requiredness settings have no effect. Keep the biometric disclosure mandatory and apply those settings to a separate event consent field.  
+apps/faces/enroll.html:613 — The Promise callback reads its own `arguments`, so Google’s random alias request drops the selected language and defaults to Thai. Forward the RPC arguments explicitly and test Chinese and Japanese through the page.  
+apps/faces/enroll.html:701 — A lost upload reply hides **Check registration status** even when Google may have saved the photo. Keep status checking available for the saved receipt until Google confirms whether the guest needs to resubmit.  
+apps/faces/enroll_cloud.py:70 — The alias mirror silently drops names after 5,000, and Unicode-heavy snapshots can exceed the Apps Script request limit before that. Publish complete snapshots in size-bounded batches.  
+apps/faces/enroll_backup_script.gs:58 — The backup web app uses an active spreadsheet binding unavailable to web-app requests, so it can upload the photo and then fail to write the row. Open the configured spreadsheet by ID and verify the deployed backup with synthetic data.  
+handoff/tasks/face-google-enroll.md:108 — Live evidence covers rendering and rejection. Before Hub cutover, verify owner-only storage and use one synthetic receipt on the exact deployed revision to prove offline queueing, exactly-once FaceReg delivery, and staging cleanup.
+
+Repair evidence, 2026-12-29: Wi-Fi journals the choice before creating the participant and returns pending until FaceReg confirms. Biometric consent and configurable event terms are separate. The browser forwards RPC arguments and keeps its receipt after a dropped reply. Alias snapshots become visible after every bounded batch arrives. Backup opens its configured Sheet before a photo write. Initial focused QC hit a reused test receipt (135 passed, two failures, 80.5 s, `wait_for_qal3iw8c.log`); using a distinct fixture yielded 156/156 in 9.4 s (`wait_for_lab3v456.log`). Edge verified Chinese and Japanese RPCs, lost-reply and reload recovery, and 48 language/width cases with no overflow or errors, maximum CLS 0.080 (`wait_for_99v3528y.log`). Live exact-revision queue and backup remain open; Version 4 proves rendering and anonymous rejection. All four mutations were caught and restored (`wait_for_buhfjc24.log`). UTF-8 fixed a capture wrapper error and produced 12 views (largest Help CLS 0.081, `wait_for_nbamel1f.log`). Gemini found clipped list alignment, no backup gap, a page label mismatch, English duplication and Thai wording (`wait_for_mx_day5i.log`); corrected in Help. Real FaceReg c847debd accepted one offline queued photo in the harness but returned 422 for the drawn test portrait (`wait_for_d6yes082.log`). A previously generated synthetic portrait then passed against the same disposable FaceReg commit: one queued receipt, one participant and backup write after lost ACK, publication declined on Google and Wi-Fi, staged photo cleaned, and check-in recognized (`wait_for_zypj4s76.log`).
 
 VERDICT: CHANGES
