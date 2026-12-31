@@ -4,44 +4,45 @@
 Owner: claude
 Kind: project
 Conversation: 49d1bb94-f304-4329-be0f-cda5fd6d108e
-Lease-until: 2026-12-31 23:30 +0700
+Lease-until: 2027-01-01 01:24 +0700
 Status: doing
 Waiting-for:
-Updated: 2026-12-31 22:45 +0700
+Updated: 2026-12-31 23:06 +0700
 Branch: claude/vcam-light-1231
-Last commit: -
+Last commit: 83cda011
 Plan: -
 
 ## Goal
 Owner 2026-12-31, project thread: "ถ้าเราทำให้กล้องมันไวแล้วก็ไม่ค่อยกินทรัพยากรแล้วก็ทำงานได้แบบถึกทนทำได้ไหม". Make the virtual camera output cheaper on the CPU and able to recover by itself.
 
 ## Requirements and decisions
-- Record each agreed requirement or decision, its date and source (chat/thread or document), and supersession when applicable. Keep unresolved questions separate. Do not put private data in this public repo.
+- 2026-12-31, owner, project thread: camera fast, light on the PC and robust. Tests use a made-up source only (another thread uses the real camera).
 
 ## Doing now
-Measure decode, resize and send cost per frame with generated JPEGs (no real camera), then change `apps/camera/virtual_cam.py` and check with `qc/checks/check_virtual_cam.py`. Keep the output size from `config/virtual_camera.json`.
+Idle pump is done and measured. QC, then PR.
 
 ## File status
 <!-- written by tools/handoff.py sync; you write only the Change and Verification cells -->
-Baseline: <starting SHA; reconcile owned commits, working diff and untracked files>
+Baseline: 528364d9
 
 | File | Change | State | Verification | Commit |
 | --- | --- | --- | --- | --- |
-| `<repo/relative/path>` | <short change> | pending | not run | uncommitted |
-
-<One latest row per owned source/generated/test/config/doc file, including additions,
-deletions and renames. Use exact paths; link evidence and label quick/full or
-simulated/hardware. Do not attribute other owners' edits. No edits: say so.
-For this handoff file itself, Commit may be `this checkpoint`.>
+| `apps/camera/virtual_cam.py` | 2 fps while no program reads; own pacing | modified | virtual_cam checks 63/0, end-to-end measurement | uncommitted |
+| `docs/CHANGELOG.md` | built | modified | build ran | uncommitted |
+| `docs/changelog/entries/2026-12-31-vcam-idle.md` | change log entry | added | build ran | uncommitted |
+| `docs/experiments/experiment-records.md` | before/after numbers | modified | not run | uncommitted |
+| `qc/checks/check_virtual_cam.py` | idle, reader and probe checks | modified | 63/0 | uncommitted |
 
 ## Facts found
-- <file:line - what it does / why it matters; so the next AI does not read it again>
+- `apps/camera/virtual_cam.py` ReaderProbe: UnityCapture signals `UnityCapture_Want` before each frame it reads.
+- `main_python/hub_api_cameras.py` keep_once restarts a stopped virtual camera every 10 s.
 
 ## Done
-- <what landed, with PR or commit and how it was verified>
+- Unread 1080p camera: 94-99% of a core before, 10-21% after (docs/experiments/experiment-records.md).
 
 ## Next
-1. <the next concrete step, with the command if there is one>
+1. `python qc/run_qc.py --changed`, push, open the PR.
+2. After merge: rebuild MiceHub on the PC when the user's hub is not in use; try with the real camera.
 
 ## Blocked
-- <what it waits on: robot, user account, a person, a decision; or "nothing">
+- nothing

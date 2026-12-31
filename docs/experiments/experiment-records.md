@@ -4930,3 +4930,19 @@ Same source revision, six expected values, 120-second limit per arm, and checkpo
 All four measured arms returned the same six correct values. Gemini total input, including cache reads, fell 43.5% (132262 to 74789). Claude total input, including cache reads and writes, fell 57.4% (185703 to 79094). These are observed workload counts rather than billing estimates. The raw trial records are under the task worktree's .local/ai-scratch/watch-checkpoint-trial and watch-checkpoint-verified-retry folders.
 
 The first Gemini baseline failed after attempting a denied shell command (10.77 s, 30744 input, 342 output, no cache reads) and is excluded. The initial Claude baseline command succeeded, but the harness assumed the JSON type was the first key on the result line. Parsing the provider record by its type verified the original unchanged baseline answer against all six expected values. The checkpoint used the same prompt, tools and model.
+
+## 2026-12-31 Virtual camera: idle when no program reads it
+
+Setup: this PC (Windows 11), real UnityCapture driver, made-up 1080p and 640x480 JPEGs from a fake relay at 30 fps (no camera opened), ffmpeg dshow as the reader of "Unity Video Capture". CPU is the whole test process, percent of one core. Other sessions were using the PC, so CPU and frame rates vary between runs; old and new were run alternately. Harness: a session scratchpad script, not kept in the repo.
+
+| Source | Phase | Before (CPU, frames/s) | After (CPU, frames/s) |
+| --- | --- | --- | --- |
+| 640x480 | nobody reading | 26%, 29.6 | 10%, 5.4 (includes the first 2 s at full rate) |
+| 640x480 | program reading | 48%, ffmpeg 30 fps | 50%, 28.1, ffmpeg 29 fps |
+| 640x480 | program closed | 54% | 11% |
+| 1920x1080 | nobody reading, run 1 | 94%, 27.2 | 19%, 5.0 |
+| 1920x1080 | program reading, run 1 | 80%, 29.7 | 96%, 17.9 (old pacing: Event.wait) |
+| 1920x1080 | nobody reading, runs 2 and 3 | 99%, 19.2 / 99%, 19.6 | 20%, 4.1 / 21%, 4.0 |
+| 1920x1080 | program reading, runs 2 and 3 | 97%, 19.2 / 99%, 18.0 | 71%, 27.1 / 90%, 16.4 |
+
+Verdict: keep. Unread CPU drops to about a fifth. With a reader the rate is in the same range as before (16-27 against 18-19 frames/s in the alternate runs). The 30 fps seen in run 1 did not repeat for the old code either, so it was the PC's load. A 1080p source can still fill one core while it is read: decode and resize cost stays. Not tried: a real camera, Linux, the OBS backend (no reader detection there, so it behaves as before).
