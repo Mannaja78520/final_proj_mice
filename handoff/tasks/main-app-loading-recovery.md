@@ -10,12 +10,12 @@ Priority: urgent
 Queue: auto
 Tier: hard
 Kind: project
-Conversation: auto-20261230002624
-Lease-until: 2026-12-30 02:18 +0700
+Conversation: auto-20261231183039
+Lease-until: 2026-12-31 19:15 +0700
 Status: doing
 Waiting-for:
 After:
-Updated: 2026-12-30 01:33 +0700
+Updated: 2026-12-31 18:30 +0700
 Branch: claude/main-app-loading-recovery
 Last commit: 476d7b42
 Plan: main-app-loading-recovery
