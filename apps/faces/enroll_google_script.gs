@@ -9,7 +9,8 @@ var SIGNUP_TAKEN_TAB = 'FaceEnrollTaken';
 var DUPLICATE_ALERT_TAB = 'FaceDuplicateAlerts';
 var SIGNUP_HEADER = ['Receipt', 'Received', 'Request', 'Drive file', 'State', 'Claim', 'Until', 'Result'];
 var SIGNUP_MAX_BYTES = 1024 * 1024;
-var SIGNUP_LIMITS = { pending: 200, daily: 500, leaseMs: 120000, stagingMs: 600000, photoSide: 960 };
+var SIGNUP_BACKUP_MAX_CHARS = 8 * 1024 * 1024;
+var SIGNUP_LIMITS = { leaseMs: 120000, stagingMs: 600000, photoSide: 960 };
 var SIGNUP_FILE_FIELDS = 'ownedByMe,driveId,shared,trashed,parents,mimeType,sha256Checksum';
 var SIGNUP_RECEIPT = /^r[a-f0-9]{32}$/;
 var SIGNUP_CLAIM = /^l[a-f0-9]{32}$/;
@@ -31,7 +32,10 @@ var SIGNUP_FORM_DEFAULTS = {
   publishConsentLabel: '',
   footerNote: '',
   rulesUrl: '',
-  rulesLinkText: ''
+  rulesLinkText: '',
+  // Intake caps, 0 = no limit (user 2026-12-31). Set them in the FaceEnrollConfig tab; INTAKE_PAUSED stops intake.
+  maxPending: 0,
+  maxPerDay: 0
 };
 
 var COOL_ALIAS_WORDS = {
@@ -108,6 +112,7 @@ function readEnrollConfig_(store) {
     var v = rows[r][1];
     if (!k) continue;
     if (boolKeys[k]) cfg[k] = parseBool_(v, cfg[k]);
+    else if (k === 'maxPending' || k === 'maxPerDay') cfg[k] = Math.max(0, Math.floor(Number(v)) || 0);
     else if (k === 'randomStyle') {
       var st = cleanText_(v, 16).toLowerCase();
       if (st === 'en' || st === 'lang') cfg.randomStyle = st;
@@ -318,6 +323,21 @@ function signupStore_() {
   }
   var ss = SpreadsheetApp.openById(sheetId);
   return { sheet: ss.getSheetByName(SIGNUP_TAB), folderId: folderId, sheetId: sheetId, book: ss };
+}
+
+// Run once from the editor of the sheet's own script (with enroll_backup_script.gs beside it).
+// Secrets are made here, so nobody types or copies them into the project. Safe to run again.
+function setupOneScript() {
+  var props = PropertiesService.getScriptProperties();
+  var old = props.getProperty('SHARED_SECRET');
+  if (old && !props.getProperty('BACKUP_SECRET')) props.setProperty('BACKUP_SECRET', old);
+  setupSheetAndFolder();
+  var next = { SHEET_ID: SpreadsheetApp.getActiveSpreadsheet().getId() };
+  if (!props.getProperty('FOLDER_ID')) next.FOLDER_ID = DriveApp.createFolder('MICE_Face_Enroll_Queue').getId();
+  if (!props.getProperty('SYNC_SECRET')) next.SYNC_SECRET = (Utilities.getUuid() + Utilities.getUuid()).replace(/-/g, '');
+  if (!props.getProperty('BACKUP_SECRET')) next.BACKUP_SECRET = (Utilities.getUuid() + Utilities.getUuid()).replace(/-/g, '');
+  if (!props.getProperty('INTAKE_PAUSED')) next.INTAKE_PAUSED = 'true';
+  props.setProperties(next);
 }
 
 function requirePrivateStore_(store) {
@@ -561,8 +581,8 @@ function submitSignup(payload) {
         if (old && old[3]) return signupPublicResult_(old);
         var pending = rows.filter(function (row) { return row[4] === 'queued' || row[4] === 'staging'; }).length;
         var today = rows.filter(function (row) { return now - (Number(row[1]) || 0) < 86400000; }).length;
-        if (pending >= SIGNUP_LIMITS.pending || ((!old || now - Number(old[1]) >= 86400000) &&
-            today >= SIGNUP_LIMITS.daily)) return { status: 'closed', input: true };
+        if ((cfg.maxPending && pending >= cfg.maxPending) || (cfg.maxPerDay && (!old || now - Number(old[1]) >= 86400000) &&
+            today >= cfg.maxPerDay)) return { status: 'closed', input: true };
         id = Drive.Files.generateIds({ count: 1, space: 'drive' }).ids[0];
         if (!id) throw new Error('No FaceReg staging ID');
         var reservation = [payload.receipt, now, encoded, id, 'staging', '', now + SIGNUP_LIMITS.stagingMs, ''];
@@ -776,8 +796,11 @@ function appendDuplicateAlerts_(payload) {
 function doPost(e) {
   try {
     var raw = e && e.postData && e.postData.contents;
-    if (typeof raw !== 'string' || raw.length > 262144) return signupJson_({ status: 'invalid' });
+    if (typeof raw !== 'string' || raw.length > SIGNUP_BACKUP_MAX_CHARS) return signupJson_({ status: 'invalid' });
     var payload = JSON.parse(raw);
+    // The MICE PC's backup copy has no action and its own secret (enroll_backup_script.gs).
+    if (payload && !payload.action && typeof backupPost_ === 'function') return backupPost_(payload);
+    if (raw.length > 262144) return signupJson_({ status: 'invalid' });
     var secret = PropertiesService.getScriptProperties().getProperty('SYNC_SECRET') || '';
     if (!sameSecret_(payload && payload.secret, secret)) return signupJson_({ status: 'denied' });
     if (payload.action === 'syncAliases') return signupJson_(syncAliases_(payload));
