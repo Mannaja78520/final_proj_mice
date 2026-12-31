@@ -4980,3 +4980,17 @@ Mean absolute error worsened from 5.176 to 6.001 points for 5h and improved from
 - At 19:29 the same 100 most recent AGY files stayed stable through both reads. Independent per-model sums gave 106,233,605 Gemini and 4,726,692 Claude tokens. Cold and cached collection returned 106,233,605 in 0.2075 and 0.1127 s. Earlier 360-file schema sample had 2,398 Gemini and 57 Claude rows with nonzero usage. Samples taken at different times cannot be subtracted.
 - The first 33 local `gemini-quota-pool-observations.jsonl` readings span 19:01:36 to 19:28:08. At 19:01:36 three worker lifetimes overlapped. Two Helium Medium rounds ended at 19:01:41 and 19:10:01 (598.15 and 824.29 s, 6,858,290 and 5,394,461 raw tokens). A Claude Sonnet 5.5 Medium round ended at 19:10:01 (1,554.43 s, 4,415,447 raw tokens). All three began before sampling.
 - At 19:01:36, 19:10:32 and 19:28:08, Gemini 5h/week remaining was 87.465950/96.866490, 83.907986/95.227000 and 74.902280/93.142240. Claude via AGY was 59.141606/79.570806, 55.797870/77.898940 and 55.797870/77.898940. Independent movement supports separate accounting. These partial pool changes include other activity and cannot be assigned to workers. No extra benchmark workers were launched.
+
+## 2027-01-01 Virtual camera: OpenCV decode, one thread
+
+Setup: this PC, made-up JPEGs (gradient plus noise, quality 85), output 1280x720, 90 frames a run, three runs of each, run alternately. CPU is process time per frame; other sessions were using the PC.
+
+| Source | Pillow (before) | OpenCV default threads | OpenCV 1 thread |
+| --- | --- | --- | --- |
+| 1920x1080 | 23.8 / 26.4 / 24.3 ms | 17.7 / 15.3 / 16.0 ms | 10.4 / 12.0 / 9.9 ms |
+| 1280x720 | 6.4 / 7.8 / 7.6 ms | 4.5 / 4.7 / 4.7 ms | 3.8 / 3.8 / 3.8 ms |
+| 640x480 | 9.9 / 10.6 / 12.0 ms | 8.7 / 7.6 / 8.0 ms | 4.0 / 3.0 / 3.3 ms |
+
+Colour through the real UnityCapture driver (BGR in, read back by ffmpeg): sent (230,120,20), read (229,120,18).
+
+Verdict: keep OpenCV with one thread; Pillow stays as the fallback. These numbers are decode and resize only; a full end-to-end run with a reader was not repeated. Not tried: a real camera, Linux, the packaged exe (it may not load OpenCV and then uses Pillow).
