@@ -6,6 +6,9 @@ Kind: project
 Tier: normal
 Priority: urgent
 Branch: claude/enroll-page-themes
+Updated: 2026-12-31 19:00 +0700
+Last commit: 4879ffd6
+Plan: FACE-GOOGLE
 Waiting-for: face-google-enroll
 
 ## Goal
