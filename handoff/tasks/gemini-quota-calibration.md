@@ -1,7 +1,7 @@
 # Match Gemini quota calibration to its token pool
 
 <!-- header lines are written by the program (new / claim / renew / sync); add no other line or field here -->
-Owner: gemini
+Owner:
 Late: missed 2026-12-31 19:46: check_plan_first passed (380/380 in 147s); changed QC measured 181s on this branch; review and CI merge ETA unknown (was left: Pool regression, migration, replay, changed QC and draft PR)
 ETA: 2027-01-01 00:25
 Left: Close A53-4 and task record on main via draft PR review and CI
@@ -12,12 +12,12 @@ Queue: auto
 Tier: architect
 Kind: project
 Conversation: auto-20261231235621
-Lease-until: 2027-01-01 00:41 +0700
-Status: doing
+Lease-until:
+Status: done
 Waiting-for:
-Updated: 2027-01-01 00:08 +0700
+Updated: 2027-01-01 00:13 +0700
 Branch: claude/gemini-quota-calibration
-Last commit: 3f9305ed
+Last commit: f91fc90d
 Plan: A53-4
 
 ## Goal
@@ -39,19 +39,15 @@ Fix demonstrated Gemini quota calibration input mismatches and compare dispatch 
 
 ## File status
 <!-- written by tools/handoff.py sync; you write only the Change and Verification cells -->
-Baseline: 5dfd1079
+Baseline: fef0b2f9
 
 | File | Change | State | Verification | Commit |
 | --- | --- | --- | --- | --- |
-| `docs/CHANGELOG.md` | Generated changelog | modified | changed QC 1161/0 on 3f9305ed (check_changelog) | 9930032d |
-| `docs/PLAN.html` | A53-4 state under AI Watch area A53 | modified | changed QC 1161/0 on 3f9305ed on d20dcedf | 9a8caf21 |
-| `docs/changelog/entries/2026-12-31-gemini-quota-calibration.md` | Changelog | added | changed QC 1161/0 on 3f9305ed (check_changelog) | 9930032d |
-| `docs/experiments/experiment-records.md` | Fixed and live evidence | modified | 94/94 replay + changed QC 1161/0 on 3f9305ed | 9930032d |
-| `docs/plan_state.js` | Generated A53-4 state | modified | changed QC 1161/0 on 3f9305ed on d20dcedf | 9a8caf21 |
+| `docs/CHANGELOG.md` | Generated changelog (`prs: 767`) | modified | changed QC 259/0 in 119.4s on f91fc90d | 9930032d |
+| `docs/PLAN.html` | Mark A53-4 done under AI Watch area A53 | modified | changed QC 259/0 in 119.4s on f91fc90d | 9a8caf21 |
+| `docs/changelog/entries/2026-12-31-gemini-quota-calibration.md` | Link PR #767 in changelog entry | modified | changed QC 259/0 in 119.4s on f91fc90d | 9930032d |
+| `docs/plan_state.js` | Published A53-4 done state | modified | changed QC 259/0 in 119.4s on f91fc90d | 9a8caf21 |
 | `promt.md` | - | modified | not run | uncommitted |
-| `qc/checks/check_ai_calibration.py` | Pool calibration and regression coverage | modified | 2/2 mutation + changed QC 1161/0 on 3f9305ed | 6889bb7d |
-| `qc/checks/check_quota_share.py` | Pool calibration and regression coverage | modified | changed QC 1161/0 on 3f9305ed | 6889bb7d |
-| `tools/limitwatch/calibration.py` | Pool calibration and regression coverage | modified | 2/2 mutation + 94/94 replay + changed QC 1161/0 on 3f9305ed | 6889bb7d |
 
 ## Facts found
 - calibration.py:288-328 sums a recency-capped set of shared AGY transcript files, with no model filter. quota.py and config/ai_agents.json read separate Gemini Models and Claude and GPT models pools. A sample of 360 recent files included 3,016,028 raw Claude tokens. That sample does not prove contamination of the Dec 29 incident itself.
