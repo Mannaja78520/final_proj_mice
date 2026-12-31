@@ -22,7 +22,7 @@ A hook that sees what kind of work a request is, sends it to the matching depart
 - Related, not started: triage-router-1210 (re-route command, cheap-tier triage). Out of scope here.
 
 ## Doing now
-Files: config/task_types.json (table); tools/task_route.py (classify, brief, hook); tools/gemini_guard.py (Gemini PreInvocation, Claude and Codex UserPromptSubmit); .claude/settings.json (same hook for chats in the repo); tools/limitwatch/lease_dispatch.py (brief in AI Watch worker prompts); docs/systems.json (ownership). Checked by qc/checks/check_task_route.py and check_gemini_guard.py.
+Files: config/task_types.json (table); tools/task_route.py (classify, brief, hook); tools/gemini_guard.py (Gemini PreInvocation, Claude and Codex UserPromptSubmit); .claude/settings.json (same hook for chats in the repo); tools/limitwatch/lease_dispatch.py (brief in AI Watch worker prompts); docs/systems.json (ownership). Why: one table, and every AI and AI Watch worker reads the same brief. Checked by qc/checks/check_task_route.py and check_gemini_guard.py; risk: a hook that errors must never stop a chat (tested).
 QC --changed, then PR with auto-merge. After merge: pull main on the PC and run `python tools/gemini_guard.py install`; Codex asks to trust the new hook once (/hooks).
 
 ## File status
