@@ -5,6 +5,13 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
 
 ## 2027-01-01
 
+**New**
+
+- Decision records started: how MICE links to friends' programs — `docs`
+  - *Problem:* why MICE links to friends' programs this way was spread over code comments.
+  - *Method:* added docs/decisions/ with a first one-page record.
+  - *By:* 2027-01-01 00:47 claude - Decision records started: how MICE links to friends' programs
+
 **Improved**
 
 - Virtual camera needs about half the CPU per frame when OpenCV is on the PC — `camera`
