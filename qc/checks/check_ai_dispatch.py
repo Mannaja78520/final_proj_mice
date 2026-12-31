@@ -63,6 +63,9 @@ def _check_codex_dispatch(t):
         other_cwd = root / "work_other"
         target_cwd.mkdir()
         other_cwd.mkdir()
+        # The test temp directory can live within a real task worktree.
+        subprocess.run(["git", "init", "-q", "-b", "qc-dispatch", str(target_cwd)], check=True,
+                       creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
         rollout_target = root / "rollout_target.jsonl"
         rollout_other = root / "rollout_other.jsonl"
         log_path = root / "logs" / "codex.log"
@@ -162,7 +165,7 @@ def _check_heavy_slot(t):
     sys.path.insert(0, str(F.CODE / "tools"))
     from types import SimpleNamespace as NS
     from limitwatch import lease_dispatch as LD
-    stub = NS(state={"auto_jobs": {"a": {"agent": "codex", "tier": "hard"}}}, _procs={}, _capacity_entries=[],
+    stub = NS(state={"auto_jobs": {"a": {"agent": "codex", "tier": "hard"}}}, _procs={}, _capacity_entries=[], late=NS(running_on=lambda agent: []),
               completion=NS(incoming_jobs=dict, procs=NS(alive=lambda job, proc: True)),
               registry=NS(quota_parallel=lambda *a: 3, tier_weight=lambda tier: 1, max_parallel=lambda agent: 3))
     cls = next(v for v in vars(LD).values() if isinstance(v, type) and "has_capacity" in vars(v))
@@ -183,7 +186,7 @@ def _check_heavy_slot(t):
                   DG.heavy_busy("claude", "hard", Path(tmp) / "mice_heavy")],
                  [True, False, False], "heavy_busy sees only a held heavy Codex slot")
         # has_capacity checks heavy_busy even when auto_jobs/active is empty.
-        empty_stub = NS(state={"auto_jobs": {}}, _procs={}, _capacity_entries=[],
+        empty_stub = NS(state={"auto_jobs": {}}, _procs={}, _capacity_entries=[], late=NS(running_on=lambda agent: []),
                         completion=NS(incoming_jobs=dict, procs=NS(alive=lambda job, proc: False)),
                         registry=NS(quota_parallel=lambda *a: 3, tier_weight=lambda tier: 1, max_parallel=lambda agent: 3))
         orig_busy = LD.heavy_busy

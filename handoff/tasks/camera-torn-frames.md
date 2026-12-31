@@ -84,3 +84,10 @@ Baseline: ecbd0bda
 - Not proven: the cause. No product code changed. PR 747 is a draft with records only; full checks for it not run.
 - Result 18:19-18:24, fault active, 8 s blocks: busy loops on 48 bad of 960, off 22 of 960, so deep processor idle is not needed for the fault. Screen 240 Hz 36 of 799 (31 in the first block), 60 Hz 9 of 882: bad at both rates, so the refresh rate is not the only cause. Copy these to experiment-records.md with the later runs.
 - catch.py ended 18:56, screen back at 240 Hz and brightness 31, no camera program left. All results are in experiment-records.md. Brightness is also bad in both states. Next: the long Ubuntu run (needs the user), then the suspects that need the user's yes.
+
+## 2026-12-31 picked up again (user said go on, 18:41)
+
+- New deciding test, prepared and not run yet: record what Windows' USB layer reports for every camera packet (Microsoft-Windows-USB-UCX event 31: start frame, error count, length and status per packet; headers only, no picture data) while the raw stream is checked for bad pictures. Needs one administrator start by the user: `E:/final_proj/MICE/_out/cam-root/usbtrace.ps1`. `rawlog.py` in the same folder writes the wall time of every bad picture.
+- How to read it: packet errors at the bad times = the signal (cable, port, camera electronics); gaps in the start frame or packets not accessed = Windows or the controller read late; every packet fine but data missing = the camera itself left data out.
+- The Hub reads the camera now as yuyv422 1080p30 (ffmpeg lists only yuyv422 and nv12 for it while the Hub has it open; the MJPG modes were not listed). Not known yet whether that is normal while the camera is shared.
+- rawlog.py needs the camera free, so nobody may view it on the Hub at that time. The trace itself also works while the Hub uses the camera.

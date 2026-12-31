@@ -620,6 +620,9 @@ class Answerer:
     def ask_words(self):
         return tuple(self.answer_cfg().get("askWords") or ())
 
+    def tell_words(self):
+        return tuple(self.answer_cfg().get("tellWords") or ())
+
     def pronouns(self):
         a = self.answer_cfg()
         return tuple(a.get("politePronouns") or DEF_PRONOUNS)
@@ -628,7 +631,7 @@ class Answerer:
         """What the robot says when it has nothing whole to say."""
         said = (self.answer_cfg().get("cannotAnswer") or {})
         got = (said.get(lang) or said.get("th")
-               or "ขออภัยครับ ผมยังไม่เข้าใจคำถามนี้ ลองถามใหม่อีกครั้งได้ไหมครับ")
+               or "อุ๊ย ข้อนี้ผมยังไม่รู้เลยครับ ลองถามอีกแบบได้ไหมครับ หรือถามพี่เจ้าหน้าที่ก็ได้นะ")
         # saved in the male ending: a female voice says it with its own
         return self.manner_saved(got, lang) if lang in said or lang == "th" else got
 
@@ -644,7 +647,7 @@ class Answerer:
             return ""
         if lang == "th":
             keep, me, _w = self.manner_answer("th")
-            reply = one_particle(reply, keep, self.particles(), self.ask_words())
+            reply = one_particle(reply, keep, self.particles(), self.ask_words(), self.tell_words())
             reply = one_pronoun(reply, me, self.pronouns())
         # A verse is lines, not sentences - trimming it to a particle would eat
         # the poem. Its budget is larger for the same reason.

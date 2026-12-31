@@ -323,6 +323,27 @@
    "file": "hub_api_faces.py"
   },
   {
+   "path": "/api/fallback",
+   "method": "GET",
+   "what": "",
+   "params": [],
+   "file": "hub_api_apps.py"
+  },
+  {
+   "path": "/api/fallback",
+   "method": "POST",
+   "what": "",
+   "params": [],
+   "file": "hub_api_apps.py"
+  },
+  {
+   "path": "/api/fallback/reset",
+   "method": "POST",
+   "what": "",
+   "params": [],
+   "file": "hub_api_apps.py"
+  },
+  {
    "path": "/api/flash",
    "method": "GET",
    "what": "",

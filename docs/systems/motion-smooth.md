@@ -24,7 +24,7 @@ One smoothing stage for every move (A54-1): pass through keyframes instead of st
 
 - nothing
 
-## Checks that test it (282)
+## Checks that test it (284)
 
 - `check_accounts`
 - `check_accounts_firmware`
@@ -80,6 +80,7 @@ One smoothing stage for every move (A54-1): pass through keyframes instead of st
 - `check_direct_gate`
 - `check_discovery`
 - `check_driver_waits`
+- `check_escalate`
 - `check_face_enroll`
 - `check_face_openvino`
 - `check_face_ov_pipeline`
@@ -138,6 +139,7 @@ One smoothing stage for every move (A54-1): pass through keyframes instead of st
 - `check_key_click`
 - `check_keyboard_only`
 - `check_lab_noncam`
+- `check_late_challenge`
 - `check_latency`
 - `check_lift_motion`
 - `check_light_lane`

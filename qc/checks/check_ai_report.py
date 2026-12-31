@@ -61,34 +61,50 @@ def run(t):
     t.ok(handoff_fields.problems(head % "tonight"), "a hand-written bad ETA is reported")
     with tempfile.TemporaryDirectory() as tmp:
         task = Path(tmp) / "y.md"
-        task.write_text("# y\n\nOwner: a\nStatus: doing\nUpdated: 2026-12-25 22:00 +0700\nETA: 2026-12-25 22:00\nLate: tests failed\n", encoding="utf-8")
+        task.write_text("# y\n\nOwner: a\nStatus: doing\nUpdated: 2026-12-25 22:00 +0700\nETA: 2026-12-25 22:00\nLate: tests failed\nLeft: two checks\nETA-why: slow PC\n", encoding="utf-8")
         read = ai_status.AiStatus(tmp).read_task(task, ten + 60)
-    t.eq((read["eta"], read["late"], read["overdue"]), ("2026-12-25 22:00", "tests failed", True), "the task file is read")
+    t.eq((read["eta"], read["late"], read["overdue"], read["left"], read["eta_why"]), ("2026-12-25 22:00", "tests failed", True, "two checks", "slow PC"), "the task file is read")
     order = ai_report.report([{"name": "a", "state": "working"}, {"name": "b", "state": "working", "overdue": True}], [], [], [], 24,
                              datetime.datetime.now().astimezone(), "pc")["working"]
     t.eq([r["task"] for r in order], ["b", "a"], "late work is on top")
-    late = got["working"] and dict(got["working"][0], eta="2026-12-24 01:00", overdue=True, late="tests failed")
-    t.contains(ai_report.text(dict(got, working=[late])), "LATE | why: tests failed", "a late task says why")
+    late = got["working"] and dict(got["working"][0], eta="2026-12-24 01:00", overdue=True, late="tests failed", left="two checks", eta_why="slow PC")
+    t.contains(ai_report.text(dict(got, working=[late])), "LATE | left: two checks | because: slow PC | why: tests failed", "a late task says what is left and why")
 
     with tempfile.TemporaryDirectory() as tmp:
         import handoff
+        import handoff_lease
         handoff.TASKS, keep = Path(tmp), handoff.TASKS
         try:
             path = Path(tmp) / "x.md"
             path.write_text("# x\n\nOwner: a\nUpdated: -\nETA: 2026-01-01 10:00\n\n## Goal\n", encoding="utf-8")
-            refused = False
-            try:
-                handoff.cmd_eta("x", "2026-01-02 10:00")
-            except SystemExit:
-                refused = True
-            t.ok(refused, "a passed ETA cannot move without a reason")
-            handoff.cmd_eta("x", "2026-01-02 10:00", "tests failed")
-            handoff.cmd_eta("x", "2026-01-03 10:00", "waiting for CI")
+            soon = datetime.datetime.now(datetime.timezone(datetime.timedelta(hours=7))) + datetime.timedelta(hours=2)    # an ETA without a zone is UTC+7
+            clock = lambda minutes=0: (soon + datetime.timedelta(minutes=minutes)).strftime("%Y-%m-%d %H:%M")
+            wide = clock() + "-" + (soon + datetime.timedelta(minutes=40)).strftime("%H:%M")
+
+            def refused(*args):
+                before = path.read_text(encoding="utf-8")
+                try:
+                    handoff.main(["eta", "x"] + list(args))
+                except SystemExit:
+                    return path.read_text(encoding="utf-8") == before
+                return False
+            left, why = ["--left", "the last two checks"], ["--why", "tests failed twice"]
+            t.ok(refused(clock(), *left), "a finish time without a reason is refused")
+            t.ok(refused(clock(), *why), "a finish time that does not say what is left is refused")
+            t.ok(refused(wide, *left, *why), "a range wider than 30 minutes is refused")
+            t.ok(refused("2026-01-02 10:00", *left, *why), "a time that has already passed is refused")
+            t.ok(refused("unknown"), "a passed time cannot become unknown without a reason")
+            handoff.main(["eta", "x", clock(-20) + "-" + (soon + datetime.timedelta(minutes=5)).strftime("%H:%M")] + left + why)
+            text = path.read_text(encoding="utf-8")
+            handoff.write(path, handoff_lease.set_field(text, "ETA", "2026-01-02 10:00"))
+            handoff.main(["eta", "x", clock().replace(" ", "\n"), "--left", "the merge on GitHub", "--why", "waiting for CI"])
             text = path.read_text(encoding="utf-8")
         finally:
             handoff.TASKS = keep
-    t.contains(text, "ETA: 2026-01-03 10:00", "new time written")
-    t.contains(text, "Late: missed 2026-01-01 10:00: tests failed / missed 2026-01-02 10:00: waiting for CI", "every reason is kept")
+    t.contains(text, "ETA: " + clock(), "new time written")
+    t.contains(text, "Left: the merge on GitHub", "what is left is written")
+    t.contains(text, "ETA-why: waiting for CI", "why it is left is written")
+    t.contains(text, "Late: missed 2026-01-01 10:00: tests failed twice / missed 2026-01-02 10:00: waiting for CI (was left: ", "every reason is kept, with what was left then")
     out = ai_report.text(got)
     t.contains(out, "x.md names y", "memory to check is shown")
     t.contains(out, "1 older blocked", "older tasks are counted in the text")

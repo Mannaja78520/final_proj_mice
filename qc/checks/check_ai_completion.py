@@ -13,6 +13,7 @@ import tempfile
 import threading
 import time
 from pathlib import Path
+from unittest.mock import patch
 
 import qc as F
 
@@ -108,6 +109,12 @@ class World:
 
 
 def run(t):
+    # Real processes and Git, but a disposable queue must not consume the live machine's heavy slot.
+    with patch("limitwatch.lease_dispatch.heavy_busy", return_value=False):
+        _run(t)
+
+
+def _run(t):
     from limitwatch.quota import AgentQuota, QuotaBucket
 
     with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as tmp:
@@ -329,13 +336,52 @@ def run(t):
         got = w.d.check_auto_jobs(NOW + dt.timedelta(minutes=31))
         t.ok(got == [] and not w.d._procs,
              "quota exhaustion alone does not prove the owner stopped", repr(got))
-        # Keep takeover/WIP coverage using simulated trusted stop evidence.
+        # Stop evidence permits takeover, but supplies no dirty snapshot.
         w.d.owner_stopped = lambda *args: True
         got = w.d.check_auto_jobs(NOW + dt.timedelta(minutes=32))
-        subjects = _git(w.repo, "log", "--format=%s", "-6")
-        t.ok(got and got[0][0] == "takeover" and got[0][2] == "codex" and "WIP: gemini" in subjects,
-             "owner hit its limit mid-task: its edit is saved and the receiver takes over", repr((got, subjects, w.events[-4:])))
-        w.wait()
+        try:
+            t.ok(got and got[0][:3] == ("takeover", "demo", "codex")
+                 and _git(w.repo, "show", "origin/claude/demo:kept.py").strip() == "a = 1"
+                 and (w.repo / "kept.py").read_text().strip() == "a = 2",
+                 "an untracked stop permits takeover and retains unproven edits locally", repr(got))
+            w.wait()
+        finally:
+            w.stop_all()
+
+        w = World(tmp, "tracked-send")
+        w.task.write_text(w.task.read_text() + "\n## File status\n| File | Change | State | Verification | Commit |\n"
+                          "| old.py | owned file | modified | not run | uncommitted |\n"
+                          "| half.py | owned file | modified | not run | uncommitted |\n", encoding="utf-8")
+        (w.repo / "old.py").write_text("old = 1\n")
+        _git(w.repo, "add", "-A")
+        _git(w.repo, "commit", "-qm", "before takeover")
+        _git(w.repo, "push", "-q")
+        (w.repo / "old.py").write_text("old = 2\n")
+        _git(w.repo, "add", "old.py")
+        first = w.start("mute", "gemini")
+        try:
+            original = w.jobs.pop("demo")
+            w.d.completion.hand_in(original)
+            (w.repo / "half.py").write_text("half = 1\n")
+            w.d.completion.request({"task": "demo", "agent": "codex", "tier": "simple", "at": NOW.isoformat(),
+                                    "cwd": str(w.repo), "branch": "claude/demo", "log": ""})
+            tracked = w.d.completion.incoming_jobs().get("demo", {})
+            got = w.d.check_auto_jobs(NOW + dt.timedelta(minutes=1))
+            job = w.jobs["demo"]
+            t.ok(got == [] and first.poll() is None and tracked.get("pid") == job.get("pid") == first.pid
+                 and original.get("conversation") == job.get("conversation")
+                 and "old.py" in job.get("pre_dirty", []),
+                 "a pending send preserves the live process and its checkpoint provenance", repr(got))
+            first.kill()
+            first.wait(timeout=10)
+            got = w.d.check_auto_jobs(NOW + dt.timedelta(minutes=2))
+            t.ok(got and got[0] == ("takeover", "demo", "codex", "hard")
+                 and _git(w.repo, "show", "origin/claude/demo:half.py").strip() == "half = 1"
+                 and _git(w.repo, "show", "origin/claude/demo:old.py").strip() == "old = 1"
+                 and _git(w.repo, "diff", "--cached", "--name-only").strip() == "old.py",
+                 "tracked takeover pushes the stopped attempt's work and preserves the preexisting staged file", repr(got))
+        finally:
+            w.stop_all()
 
         w = World(tmp, "released")
         w.d.completion.request({"task": "demo", "agent": "codex", "tier": "hard", "at": NOW.isoformat(),
@@ -418,14 +464,53 @@ def run(t):
         w.start("ack")
         w.wait()
         job = w.jobs["demo"]
-        job["error"], job["same_error"] = "Boom: bad config", 1
-        Path(job["log"] + ".err").write_text("Boom: bad config\n")
+        private_error = "Boom: synthetic-private-stderr-marker"
+        Path(job["log"] + ".err").write_text(private_error + "\n")
+        w.d.completion._same_error("demo", job, 1, False, "error", NOW)
         w.d._procs.pop("demo")
         job["rc"] = 1
         w.d.completion.check(NOW + dt.timedelta(minutes=1))
         t.ok(any("SAME_ERROR" in e for e in w.events) and w.jobs["demo"]["agent"] != "claude",
              "the same error twice: another AI takes it", repr(w.events[-4:]))
+        t.ok(private_error not in json.dumps(w.state) and private_error not in w.task.read_text(),
+             "raw error text cannot enter watcher state or the task file")
         w.stop_all()
+
+        # the same before there is a pull request, with the task file removed; also when the watcher restarted (no exit code)
+        for label, code in (("goneerr", 1), ("goneunread", None)):
+            w = World(tmp, label)
+            w.start("ack")
+            w.wait()
+            job = w.jobs["demo"]
+            Path(job["log"] + ".err").write_text("Boom: bad config\n")
+            w.d.completion._same_error("demo", job, code, False, "error", NOW)
+            w.d._procs.pop("demo")
+            job["rc"] = code
+            w.task.unlink()
+            w.d._cloud_delivery = True
+            w.d._open_prs = {}
+            w.d.completion.check(NOW + dt.timedelta(minutes=1))
+            t.ok(any("SAME_ERROR" in e for e in w.events) and "- Tried " in w.task.read_text(encoding="utf-8")
+                 and w.jobs["demo"]["agent"] != "claude", "removing the task file hides no repeated error (%s)" % label, repr(w.events[-4:]))
+            w.stop_all()
+
+        # the same, but the job was sent to repair its open pull request
+        for label, code in (("repairerr", 1), ("repairunread", None)):
+            w = World(tmp, label)
+            w.start("ack")
+            w.wait()
+            job = w.jobs["demo"]
+            Path(job["log"] + ".err").write_text("Boom: bad config\n")
+            w.d.completion._same_error("demo", job, code, False, "error", NOW)
+            w.d._procs.pop("demo")
+            job["rc"] = code
+            w.task.unlink()                                # and it removed its task file: that is written again first
+            w.d._cloud_delivery = True
+            w.d._open_prs = {job["branch"]: {"mergeable": "CONFLICTING"}}
+            w.d.completion.check(NOW + dt.timedelta(minutes=1))
+            t.ok(any("SAME_ERROR" in e for e in w.events) and w.jobs["demo"]["agent"] != "claude",
+                 "the same error twice on a red pull request: another AI repairs it (%s)" % label, repr(w.events[-4:]))
+            w.stop_all()
 
     with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as tmp:
         # 9. a long task: planned once, one branch + task file per part, parts that depend wait
@@ -489,6 +574,25 @@ def run(t):
         got = w.d.check_auto_jobs(NOW + dt.timedelta(minutes=3))
         t.ok(got == [] and "demo" not in w.jobs,
              "merged proof completes the tracked PR", repr(got))
+
+        w = World(tmp, "merge-pending-limit")
+        w.task.write_text(w.task.read_text() + "\n## File status\n| File | Change | State | Verification | Commit |\n"
+                          "| half.py | owned edit | modified | not run | uncommitted |\n", encoding="utf-8")
+        w.start("ack", "gemini")
+        w.wait()
+        job = w.jobs["demo"]
+        (w.repo / "half.py").write_text("half = 1\n")
+        Path(job["log"] + ".err").write_text("usage limit\n")
+        w.d._procs.pop("demo")
+        job["rc"] = 1
+        w.d._cloud_delivery = True
+        w.d._open_prs = {job["branch"]: {"mergeable": "MERGEABLE"}}
+        got = w.d.check_auto_jobs(NOW + dt.timedelta(minutes=1))
+        saved = w.d.completion.checkpoints.load("demo") or {}
+        t.ok(got == [] and job.get("awaiting_merge") and w.state.get("limited", {}).get("gemini")
+             and saved.get("stop_reason") == "LIMIT_HIT"
+             and _git(w.repo, "show", "origin/claude/demo:half.py").strip() == "half = 1",
+             "quota exit pushes owned work and marks the provider limited before following the open PR", repr(got))
 
 
         # A model that has never attempted the strongest tier may be quota-limited.

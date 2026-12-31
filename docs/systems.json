@@ -159,7 +159,9 @@
         "requirements.txt",
         "requirements.lock",
         "config/app_window.json",
-        "config/partners.json"
+        "config/partners.json",
+        "main_python/hub_fallback.py",
+        "config/hub_fallback.default.json"
       ],
       "depends": [
         "hub-auth",
@@ -362,7 +364,8 @@
         "main_python/app_modes.py",
         "config/app_modes.json",
         "apps/room/",
-        "main_python/command_room.py", "qc/checks/check_command_room.py",
+        "main_python/command_room.py",
+        "qc/checks/check_command_room.py",
         "main_python/tech_room.py",
         "config/room.json"
       ],
@@ -561,7 +564,8 @@
         "tools/help_shots.py",
         "tools/build_page_font.py",
         "docs/help_map.json",
-        "qc/data/help_drift_baseline.json"
+        "qc/data/help_drift_baseline.json",
+        "main_python/web/home/parts/fallback_settings.js"
       ],
       "checks": [
         "check_app_help",
@@ -709,10 +713,12 @@
         "check_ai_roles",
         "check_review_brief",
         "check_review_gate",
+        "check_late_challenge",
         "check_run_usage",
         "check_token_budget",
         "check_quota_share",
-        "check_idle_improve"
+        "check_idle_improve",
+        "check_worker_checkpoints"
       ],
       "depends": []
     },
@@ -990,7 +996,9 @@
         "tools/visual/",
         "tools/land.py",
         "tools/batch_land.py",
-        "tools/ci_qc.py", "tools/task_cost.py", "tools/wait_for.py",
+        "tools/ci_qc.py",
+        "tools/task_cost.py",
+        "tools/wait_for.py",
         "config/batch_qc.json",
         "tools/snapshot.py",
         "tools/save_code_patch.py",
@@ -1010,7 +1018,8 @@
         "config/rc_watchdog.json",
         "config/extra_launchers.json",
         "docs/pc_assistant.md",
-        "qc/checks/check_lab_test_api.py"
+        "qc/checks/check_lab_test_api.py",
+        "qc/checks/check_hub_fallback.py"
       ],
       "depends": []
     },
@@ -1110,6 +1119,7 @@
         "handoff/",
         "tools/handoff_brief.py",
         "tools/worked.py",
+        "tools/escalate.py",
         "tools/ai_report.py",
         "tools/new_job.py",
         "config/cloud_board.json"
@@ -1121,6 +1131,7 @@
         "check_handoff_tidy",
         "check_handoff_fields",
         "check_new_job",
+        "check_escalate",
         "check_web_skills",
         "check_web_look",
         "check_skill_use",

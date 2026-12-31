@@ -68,8 +68,13 @@ def fits(quota, need, floor, now, held=None):
     `held` = {window: percent} that rounds started after this reading already use.
     Unknown quota or unknown need never blocks: the older low-quota rules still apply.
     """
+    return not any(blocking_windows(quota, need, floor, now, held))
+
+
+def blocking_windows(quota, need, floor, now, held=None):
+    """Yield (window, needed percent, available percent) for each bucket that blocks admission."""
     if quota is None or getattr(quota, "status", None) != "ok":
-        return True
+        return
     for bucket in getattr(quota, "buckets", ()) or ():
         want = need.get(getattr(bucket, "window", None))
         left = getattr(bucket, "left_percent", None)
@@ -78,8 +83,7 @@ def fits(quota, need, floor, now, held=None):
             continue
         left = float(left) - (held or {}).get(bucket.window, 0.0)
         if left < FRESH_LEFT and left - want < floor:
-            return False
-    return True
+            yield bucket.window, want, left
 
 
 def rank(agent, quota, running, now):

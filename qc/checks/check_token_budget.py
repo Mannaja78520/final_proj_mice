@@ -70,7 +70,7 @@ def run(t):
          ["go", "extend", "fold", "change"], "the four answers")
 
     def world(tmp, name, spent, boxes="", work=True):
-        w = CC.World(tmp, name)
+        w = CC.World(Path(tmp) / ".local", name)  # Local worktrees still make progress on source files.
         if boxes:
             w.task.write_text(w.task.read_text() + "\n## Acceptance\n" + boxes, newline="\n")
             CC._git(w.repo, "commit", "-qam", "plan")

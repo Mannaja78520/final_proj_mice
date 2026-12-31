@@ -24,6 +24,7 @@ import argparse
 import hashlib
 import io
 import json
+import re
 import sys
 import threading
 import time
@@ -196,7 +197,58 @@ def load(runtime, device_name):
     return {"torch": torch, "model": model, "prompt": prompt, "device": picked, "voice": pitch(wav[0])}
 
 
+# OmniVoice reads the repeat mark ๆ as nothing: ดีๆ came out as ดี in 4 of 4
+# takes, ดีดี was said in full (2026-12-27). Thai has no spaces, so the word
+# to repeat is looked up here; a word not on the list keeps its mark.
+REPEATED = sorted("""ดี ใกล้ ไกล ข้าง ช้า เร็ว เบา ดัง จริง มาก น้อย นาน บ่อย เล่น ต่าง อื่น สั้น ยาว
+    ง่าย ยาก เรื่อย ค่อย สวย เด็ก พี่ น้อง เพื่อน ลุง ป้า ใหญ่ เล็ก สูง ใหม่ เก่า สด ร้อน เย็น เงียบ
+    แรก หลัง สบาย คล้าย เฉย ตรง ชัด ทุก คน วัน อย่าง ลึก กลาง แถว ริม รอบ พวก ไป มา""".split(), key=len, reverse=True)
+
+
+def say_repeats(text):
+    """ดีๆ -> ดีดี, for the words we know."""
+    return re.sub("(%s) ?ๆ" % "|".join(REPEATED), r"\1\1", text)
+
+
+def say_name(text):
+    """The robot's name with its last s: มายซ์ lost it and was heard right in 8 of
+    48 clips, ไมซ์ส์ in 39 of 48 (docs/experiments/experiment-records.md, 2026-12-27)."""
+    return re.sub("(?:มายซ์|ไมซ์)(?!ส์)", "ไมซ์ส์", text)
+
+
+DIGITS = "ศูนย์ หนึ่ง สอง สาม สี่ ห้า หก เจ็ด แปด เก้า".split()
+
+
+def number_words(n):
+    """21 -> ยี่สิบเอ็ด. Up to 9,999,999."""
+    out = ""
+    for size, unit in ((1000000, "ล้าน"), (100000, "แสน"), (10000, "หมื่น"), (1000, "พัน"), (100, "ร้อย"), (10, "สิบ")):
+        d, rest = n // size, n % size
+        if d:
+            out += ({1: "", 2: "ยี่"}.get(d, DIGITS[d]) if size == 10 else DIGITS[d]) + unit
+        n = rest
+    return out + ("เอ็ด" if n == 1 and out else DIGITS[n] if n or not out else "")
+
+
+def say_numbers(text):
+    """Digits in a Thai line -> Thai words: the model read "Welcome2024" wrong in
+    4 of 4 takes and the same number in words right in 4 of 4 (2026-12-27).
+    A code (letters or 0 in front, dashes, very long) is said digit by digit."""
+    if not re.search("[ก-๙]", text):
+        return text
+    each = lambda s: "".join(DIGITS[int(c)] for c in s if c.isdigit())
+    text = re.sub(r"[0-9]+(?:-[0-9]+){2,}|0[0-9]+-[0-9]+", lambda m: " ".join(each(p) for p in m[0].split("-")), text)
+    text = re.sub(r"(?<=[A-Za-z])[0-9]+", lambda m: " " + each(m[0]), text)
+    text = re.sub(r"\b([01]?[0-9]|2[0-4])(?::([0-5][0-9])(?: ?น\.)?|\.([0-5][0-9]) ?น\.)", lambda m: number_words(int(m[1])) + "นาฬิกา"
+                  + (number_words(int(m[2] or m[3])) + "นาที" if int(m[2] or m[3]) else ""), text)
+    text = re.sub(r"(?<=[0-9]),(?=[0-9]{3})", "", text)
+    text = re.sub(r"([0-9])\.([0-9]+)", lambda m: m[1] + "จุด" + each(m[2]), text)
+    return re.sub(r"[0-9]+", lambda m: each(m[0]) if len(m[0]) > 7 or (m[0][0] == "0" and len(m[0]) > 1)
+                  else number_words(int(m[0])), text)
+
+
 def speak(S, text, speed, steps, seed):
+    text = say_numbers(say_repeats(say_name(text)))
     torch, model, prompt = S["torch"], S["model"], S["prompt"]
     guess = (model._estimate_target_tokens(text, prompt.ref_text, prompt.ref_audio_tokens.shape[-1])
              / model.audio_tokenizer.config.frame_rate)

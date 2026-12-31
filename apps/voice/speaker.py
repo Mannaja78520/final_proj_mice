@@ -45,7 +45,7 @@ RATE_RE = re.compile(r"^[+-]\d{1,3}%$")
 PITCH_RE = re.compile(r"^[+-]\d{1,3}Hz$")
 
 
-def one_particle(text, keep, particles=None, ask_words=None):
+def one_particle(text, keep, particles=None, ask_words=None, tell_words=None):
     """One voice, one polite particle.
 
     The robot is one character, and the saved answers all end in ครับ. The
@@ -72,7 +72,11 @@ def one_particle(text, keep, particles=None, ask_words=None):
     if keep == "ค่ะ" and ask_words:
         # A woman says คะ after นะ / ไหม / อะไร, not ค่ะ (PC test 2026-11-04 found
         # "นะค่ะ", "ไหมค่ะ"). The words are DATA: answer.askWords in voice.json.
-        out = re.sub("(%s)ค่ะ" % "|".join(re.escape(w) for w in ask_words), r"\1คะ", out)
+        # answer.tellWords end like one of them but are statements (ชนะค่ะ, ไม่มีอะไรค่ะ);
+        # each starts further left, so the search meets it first.
+        tell = tuple(tell_words or ())
+        out = re.sub("(%s)ค่ะ" % "|".join(re.escape(w) for w in tell + tuple(ask_words)),
+                     lambda m: m.group(0) if m.group(1) in tell else m.group(1) + "คะ", out)
     return out
 
 
@@ -534,7 +538,8 @@ class Speaker:
                     return None, "it speaks only its own saved voice"
                 tempo = self.tempo_of(rate)
                 steps = tcfg.get("omniSteps") or (sjob.get("tune") or {}).get("steps")
-                ident_o = "%s:%s|steps=%s|tempo=%.2f" % (pid, who["id"], steps, tempo)
+                ident_o = "%s:%s|steps=%s|tempo=%.2f%s" % (pid, who["id"], steps, tempo,
+                                                           self.clip_stamp(sjob.get("start") or {}))
                 path = self._cache_path(ident_o, text, rate="", pitch="")
                 # A line made before plays at once, with the helper still closed.
                 if not (self._cached(path, ident_o) or _recent(path)):
@@ -919,6 +924,16 @@ class Speaker:
         """.local folder of a helper, from its script's folder (apps/voice/tts_omni)."""
         return Path(str(start.get("script") or "tts_spark")).parent.name or "tts_spark"
 
+    def clip_stamp(self, start):
+        """Which reference clip the helper copies, for the cache name: a new
+        clip is a new voice, so an old line is never played in the old one.
+        Raise `say` when the helper's text fixes change how a line sounds."""
+        try:
+            s = (self._m().CODE / ".local" / self.helper_folder(start) / "reference.wav").stat()
+        except OSError:
+            return ""
+        return "|clip=%d-%d|say=2" % (s.st_size, s.st_mtime_ns)
+
     def feeling_up(self):
         """Are the manner's preferred feeling services up? Starts them if not
         (so the model loads at boot, not at the first visitor). With an
@@ -997,9 +1012,10 @@ class Speaker:
             return {}
         return agree.get(self.voice_gender(lang) if gender is None else gender) or {}
 
-    def agree_text(self, text, lang, voice="", style=None):
-        """The page's Try (`agree`): a sample said with the ending and self-word
-        of THAT voice's gender, so a man's voice never tries ค่ะ."""
+    def agree_text(self, text, lang, voice="", style=None, person=""):
+        """The page's Try and the camera greeting (`agree`): a line said with the
+        ending and self-word of THAT voice's gender, so a man's voice never tries
+        ค่ะ. `person` = the names in the line, never changed (จ้า is a nickname too)."""
         if lang != "th":
             return text
         g = ""
@@ -1016,8 +1032,30 @@ class Speaker:
         # the manner's own self-word (น้อง MICE says หนู), as a real answer would
         by = (self.style_choice(style)[1].get("answer") or {}).get("pronounByGender") or {}
         w = dict(w, pronoun=by.get(g) or w.get("pronoun"))
-        text = one_particle(text, w.get("particle") or "", self.particles(), self.ask_words())
-        return one_pronoun(text, w.get("pronoun") or "", self.pronouns())
+
+        def fix(part):
+            part = one_particle(part, w.get("particle") or "", self.particles(),
+                                self.ask_words(), self.tell_words())
+            return one_pronoun(part, w.get("pronoun") or "", self.pronouns())
+        names = "|".join(re.escape(n) for n in str(person).split(", ") if n)
+        if not names:
+            return fix(text)
+        parts = re.split("(%s)" % names, text)
+        out = []
+        keep, asks, tells = w.get("particle") or "", self.ask_words(), self.tell_words()
+        for i, p in enumerate(parts):
+            if i % 2:
+                out.append(p)
+                continue
+            q = fix(p)
+            # If a guest name splits right before ครับ (e.g. name "ไหม" inside "ใช่ไหมครับ"),
+            # still check the question word just before the particle.
+            if i and keep == "ค่ะ" and q.startswith("ค่ะ"):
+                before = "".join(out[-2:])
+                if any(before.endswith(aw) for aw in asks) and not any(before.endswith(tw) for tw in tells):
+                    q = "คะ" + q[len("ค่ะ"):]
+            out.append(q)
+        return "".join(out)
 
     def manner_saved(self, text, lang):
         """A saved Thai answer in the manner's own ending and self-word, ONLY
@@ -1027,7 +1065,7 @@ class Speaker:
         if lang != "th" or not ((sty.get("answer") or {}).get("saved") or self.gender_words("th")):
             return text
         keep, me, _w = self.manner_answer("th")
-        text = one_particle(text, keep, self.particles(), self.ask_words())
+        text = one_particle(text, keep, self.particles(), self.ask_words(), self.tell_words())
         return one_pronoun(text, me, self.pronouns())
 
     def style_steps(self, rate, pitch, sty):

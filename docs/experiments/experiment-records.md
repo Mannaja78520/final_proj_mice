@@ -4744,3 +4744,223 @@ Facts: 10 statements true at the end of the summarised part (finished items, ope
 - 17:35-18:56, catch.py, 640x480: 139 short checks (55597 pictures); 7 had bad pictures, all between 18:19 and 18:30. Windows was clean 17:35-18:19 (44 minutes).
 - Suspects switched in random 8 s blocks while the fault was there. 18:19-18:21 four busy loops: on 48 bad of 960, off 22 of 960. 18:22-18:24 screen: 240 Hz 36 of 799 (31 in the first block), 60 Hz 9 of 882. 18:26-18:28 brightness: 100 gave 32 of 809, 31 gave 16 of 960. 18:29-18:31 busy loops again: on 6 of 957, off 2 of 959.
 - Verdict: the fault was there in both states of all three, so processor idle, screen refresh rate and screen brightness are not needed for it. The counts change too much from block to block to compare the two states. The cause is still not proven.
+## 2026-12-27 Voice: why the default voice sounds unnatural (claude)
+
+- Report: the owner listened to one test file of the default OmniVoice voice and said it is not natural. The file was made by calling the helper directly: 12 steps, speed 1.0, a formal announcement line. The sample the owner had liked before was 20 steps with everyday spoken lines, same reference clip.
+- Setup: same laptop and model, helper functions of apps/voice/tts_omni, 4 lines (formal, spoken, teasing, guiding), 3 fixed seeds each, so 12 files per row. One factor changed per row against "20 steps". Pitch spread = standard deviation in semitones inside a file (from the helper's own pitch tracker); pause = total quiet over 0.1 s.
+
+| changed | speech s | median pitch Hz | pitch spread | pause s | make s | tries |
+| --- | --- | --- | --- | --- | --- | --- |
+| 20 steps (base) | 2.61 | 263 | 2.20 | 0.05 | 1.09 | 1.00 |
+| 12 steps (as reported) | 2.58 | 262 | 2.30 | 0.02 | 0.36 | 1.00 |
+| 32 steps | 2.59 | 266 | 2.25 | 0.03 | 1.24 | 1.08 |
+| 12 steps, speed 1.2 | 2.44 | 260 | 2.34 | 0.00 | 0.56 | 1.42 |
+| speed 0.85 | 2.81 | 274 | 2.12 | 0.14 | 0.63 | 1.00 |
+| commas for spaces | 2.68 | 266 | 2.35 | 0.02 | 0.74 | 1.17 |
+| guidance 1.3 | 2.62 | 263 | 2.16 | 0.06 | 0.83 | 1.08 |
+| guidance 3.0 | 2.67 | 270 | 2.35 | 0.08 | 1.04 | 1.08 |
+| new reference ya_mod_1 | 2.79 | 253 | 2.85 | 0.19 | 1.05 | 1.00 |
+| new reference ya_mod_3 | 2.77 | 246 | 2.62 | 0.04 | 1.46 | 1.17 |
+| new reference teen_mod_1 | 2.69 | 247 | 2.67 | 0.09 | 1.66 | 1.42 |
+| new reference teen_mod_3 | 2.78 | 263 | 2.72 | 0.09 | 1.73 | 1.42 |
+
+- The make times are not comparable: two jobs shared the graphics card.
+- The current reference clip is itself flat: pitch spread 1.6. The 16 new references (synthetic, made from a description with a chatty line, no real person) spread 2.0-3.0.
+- On the formal line alone: 1.9-2.4 with the current reference at 12 steps, 3.1-3.4 with ya_mod_1.
+- Speech to text, one judge, 48 files (12 steps and three new references): match 0.94-1.0; one guiding line heard a wrong word for "booth" with ya_mod_3.
+- Verdict: steps, speed, commas and guidance hardly change how flat the voice is; the reference clip does. Whether flatness is what the owner heard is NOT proven until the owner listens.
+- Not run: listening by a person, a room speaker, the new references through the app, the other eight condition sets through speech to text.
+- Files: `.local/voice_samples/natural2-1227/` with make.py and judge.py (not in git).
+
+### Follow-up the same day: the wording was the problem, not only the clip
+
+- Owner's ear, 2026-12-27 14:12: sample B (teen_mod_3) good, sample 0 (current clip) also good, "but the words are still not that natural", naming the formal welcome line. So the flat clip was NOT the main cause.
+- Setup: voice B, helper functions, Thai whisper medium reads each file back. Match = letters in common, 1.0 is identical. One judge, no person.
+- Welcome and other lines, 10 lines x 2 seeds, 20 steps, speed 1.0: 20 of 20 made in 1 try, match 0.93-1.0. Pitch spread: formal welcome 2.77/2.89; spoken welcomes 2.53/2.16, 2.77/2.54, 3.53/2.63; "back again" 3.19/3.33; cannot-answer old 3.29/3.09, new 3.51/3.71. Pitch spread does not separate old from new wording.
+- Whisper heard one extra polite word at the end of 3 of those 20 files.
+- Repeat sign: "กลับดีๆ" heard as "กลับดี" 4 of 4; written out "ดีดี" heard in full 2 of 2. Fixed in the helper (say_repeats).
+- Digits: "Welcome2024" heard wrong 5 of 5 (12 steps, speed 1.2); number written in Thai words heard right 4 of 4, and 3 of 3 through the fixed helper. "8:00 - 17:30" and "1,521" right 2 of 2 each. Fixed in the helper (say_numbers).
+- All 30 real saved lines (23 answers, cannot-answer, 6 face greetings) at the app's 12 steps and speed 1.2: 27 of 30 in 1 try, the rest 2-3 tries, no faults left; match 0.91-1.0 except the WiFi line 0.77 (the digits above).
+- Weak spots left: the robot's name is heard as ไมซ์, ไมค์, ไม้ or Mays, both when written MICE and ไมซ์ (8 takes each); a better spelling was found later the same day, see "The robot's name" below. "มีค่ะ น้ำดื่ม" was slurred in 3 of 3 and was reworded. The lift line heard "พี่เจ้าหน้าที่" wrong with the app's own seed, right with 4 other seeds.
+- Real helper over HTTP with the new clip, 7 lines: 0.37-1.12 s each on the laptop graphics card.
+- Not run: a person judging the 30 lines, a room speaker, the whole voice app with a microphone.
+- Files: `.local/voice_samples/wording-1227/` (not in git).
+
+
+### The robot's name, more spellings (2026-12-27, evening)
+
+- Question: OmniVoice drops the last s of the name, so it sounds like ไม้. Does another spelling keep it?
+- Setup: laptop graphics card, synthetic reference clip B, 12 steps, speed 1.2, 4 or 6 seeds. Two judges: whisper-th-medium reads the clip back; a measure of the hiss after the vowel (s counted from 40 ms). Whisper alone is weak here, ไม้ is a real word.
+- Round 1, 56 clips, 7 spellings, 2 lines, heard with an s: ไมซ์ 8/8, มายซ์ 7/8, MICE 5/8, mice 5/8, ไมส์ 2/8, มายส์ 0/8, ม้ายส์ 0/8. These short lines looked better than real ones.
+- Round 2, 96 clips, 4 real sentences, with and without spaces, 6 seeds, name heard right: มายซ์ (what the app said until now) 8/48, ไมซ์ 19/48. In "น้อง … อยู่ตรงนี้" both 0/12.
+- Round 3, 132 clips, 11 spellings, 2 lines, 6 seeds, hiss of 40 ms or more: มายซ์, มายส์, ไมส์ 0/12, ไมซ์ 1/12, ไมซ 6/12, mysse 6/12, MICE, Mice, มายซ์ส, ไมซ์ส์ 7/12, มายสึ 12/12. Not used: มายสึ (heard as an extra syllable) and ไมซ (heard as ไมโซ or ไม่ซอ). ไมซ์ส์ was read back right 10/12.
+- Round 4, 48 clips, ไมซ์ส์ in the round 2 sentences: 39/48 (6/12, 10/12, 11/12, 12/12 by sentence; with spaces 21/24, without 18/24).
+- Verdict: the OmniVoice helper now writes ไมซ์ส์ (say_name). The weak place left is "น้อง … อยู่ตรงนี้", 6/12. The other feeling voice keeps มายซ์ (right 3/3 on 2026-12-25) and was not tried with the new spelling.
+- Live try on the laptop after the merge (17:42, rebuilt MiceHub.exe, cameras kept off): two camera-style greetings and one line with the name went through the Hub queue and ended done (9.3 s for the first line while the model loaded, then 2.6 and 3.6 s with the playing time). The voice helper alone: 0.48-1.12 s for a new line, 0.03-0.04 s for a repeated one. Four of four lines read back right, ครับ became ค่ะ / คะ, the visitor name จ้า stayed.
+- Not run: a person listening, a room speaker.
+- Files: `.local/voice_samples/wording-1227/real/` (not in git).
+
+## 2026-12-27 Face station: detector size and which chip (claude)
+
+### Setup
+- Windows laptop, Core Ultra 9 275HX, RTX 5070 Ti Laptop, Intel iGPU (GPU.0), Intel NPU; openvino 2026.5.0; InsightFace buffalo_l. No camera was opened: recorded clips and the bench gallery only.
+- Friend app at the code of ChocolateOwO/Face_Regonize PR 15 for the clip runs. Bench: `tools/face_ov_bench.py`, 125 registered people, 640x360 frames.
+
+### Detector size on a clip of people walking past (browser, iGPU detect + NPU recognise forced, runs interleaved)
+| size | visible face without a box, each run % | stray boxes, each run % | scans per second | server ms |
+| --- | --- | --- | --- | --- |
+| 320 | 26.3 / 28.4 / 29.2 / 28.4 | 3.2 / 3.7 / 5.3 / 2.2 | 17.4-22.3 | 12-16 |
+| 384 | 19.2 / 20.2 / 20.9 / 17.7 | 4.8 / 7.3 / 6.6 / 5.1 | 16.4-18.9 | 25-27 |
+| 512 (3 runs) | 18.6 / 19.2 / 19.5 | 9.2-9.6 | 14.3-15.9 | 30-34 |
+
+- Sitting clip: 320 and 384 both 18.4 scans per second, box more than 25 % off 1.3 / 1.4 %, no missing or extra box.
+
+### Bench `size`: faces found of 125 / right / wrong
+| engine, size | 16 px | 20 px | 24 px | 32 px | 48 px | step p50 / p95 ms |
+| --- | --- | --- | --- | --- | --- | --- |
+| CUDA 320 | 28 found | 67/66/1 | 72/71/1 | 109/108/1 | 123/122/1 | 9.7 / 14.3 |
+| CUDA 384 | 66 found | 93/91/1 | 107/106/1 | 121/120/1 | 123/122/1 | 10.6 / 15.8 |
+| iGPU+NPU 320 | 30/30/0 | 67/66/1 | 72/71/1 | 110/109/1 | 123/122/1 | 12.8 / 15.9 |
+| iGPU+NPU 384 | 66/64/0 | 93/91/1 | 107/106/1 | 121/120/1 | 123/122/1 | 17.1 / 20.7 |
+| iGPU+NPU 448 | 82/81/0 | 102/100/1 | 120/119/1 | 123/122/1 | 123/122/1 | 20.7 / 24.0 |
+| iGPU+NPU 512 | 104/102/1 | 115/114/1 | 121/120/1 | 123/122/1 | 123/122/1 | 24.0 / 26.6 |
+
+### Bench `auto`, size 320, 40 s under load
+| engine for both steps | p95 ms | same person % | faces lost |
+| --- | --- | --- | --- |
+| CUDA (used until now) | 42.6 | 99.21 | 0 |
+| OpenVINO iGPU | 22.1 | 99.21 | 0 |
+| OpenVINO NPU | 64.1 | 99.21 | 0 |
+| OpenVINO CPU | 91.7 | 99.21 | 0 |
+| onnxruntime CPU | 998.3 | 99.21 | 0 |
+
+- Then two rounds, step p95 / p99: iGPU+NPU 29.8 / 33.1 and 26.6 / 33.2 ms; iGPU alone 26.3 / 29.7 and 23.9 / 26.9 ms. Late steps 0 of 400 in all four. Package power swung between runs (43.5-66.1 W), so no power verdict.
+- Windows' own `Windows.Media.FaceAnalysis.FaceDetector` on the same clips: 45 of 70 walking faces, 101 of 101 sitting, 0 false of 25 empty pictures, p50 11.3 ms, about 14.7 ms of CPU time per picture. It finds faces but gives no names.
+
+### Verdict
+- iGPU for both steps, size 320: passes the accuracy tolerance and is the fastest under load. Saved as this PC's verdict and checked by starting the engine without forcing: both steps on GPU.0. Deleting `.local/face/face_openvino.json` goes back to CUDA.
+- Size 384 is the best trade-off for walking people (about 28 to 20 % missing, stray boxes about 4 to 6 %) but stays opt-in. A verdict holds for one size only: at 384 the engine started on CUDA.
+- Not measured: a real camera with the new code, eight real cameras, the NUC, `auto` at 384.
+
+## 2026-12-27 Camera greetings: คะ vs ค่ะ endings (claude, recorded by gemini)
+
+### Setup
+- Voice B (OmniVoice), clips generated locally and read back by Thai Whisper.
+- Raw data on this PC only: `.local/voice_samples/wording-1227/real/kha/` (`lines_heard.json`, `lines2_heard.json`, `lines.json`, `p0..p3_{q,s}_{1..5}.wav`).
+
+### Trial 1: initial greeting lines (`lines_heard.json`)
+- 17 lines x 3 seeds = 51 clips: 49/51 exact particle endings as asked.
+- Miss 1 (`entry-known-1_2`): said `อ้าว คุณแมน มาแล้วหรอคะ สวัสดีค่ะ`, heard `อ้าว คุณแมนมาแล้วเหรอคะ` (last words lost; want `['คะ', 'ค่ะ']`, got `['คะ']`, match 0.81).
+- Miss 2 (`exit-known-1_0`): said `อ้าว คุณแมน จะกลับแล้วหรอคะ ไว้เจอกันใหม่นะคะ`, heard `คุณแมนจะกลับแล้ว เราค่าไว้เจอกันใหม่นะคะ` (want `['คะ', 'คะ']`, got `['คะ']`, match 0.86).
+
+### Trial 2: replacement wordings (`lines2_heard.json`)
+6 wordings x 3 names (`แมน`, `ฟ้า`, `กิตติ`) x 2 seeds = 36 clips: 33/36 exact particle endings as asked.
+
+| ID | Wording pattern | Exact endings | Misses |
+| --- | --- | --- | --- |
+| `w1` | `อ้าว คุณ… มาแล้วหรอคะ ยินดีต้อนรับนะคะ` | 5/6 | `w1_1_0` heard `ยินดีต้อนรับนะฮะ` |
+| `w2` | `คุณ… มาแล้วหรอคะ ดีใจจังเลยค่ะ` | 6/6 | none |
+| `w3` | `อ้าว คุณ… มาแล้วหรอคะ` | 6/6 | none |
+| `g1` | `จะกลับแล้วหรอคะ คุณ… ไว้เจอกันใหม่นะคะ` | 4/6 | `g1_0_0`, `g1_2_1` heard `จะกลับแล้วหรอกค่ะ` |
+| `g2` | `เดินทางกลับดีๆ นะคะ คุณ…` | 6/6 | none |
+| `g3` | `กลับบ้านดีๆ นะคะ คุณ…` | 6/6 | none |
+
+### Pitch check (40 clips, `p0..p3_{q,s}_{1..5}.wav`)
+- 4 lines x 5 seeds x 2 endings, last third of the last syllable against the line median:
+  - `คะ`: -1.2 to +3.7 semitones (6 readings near +15 are pitch-tracker errors).
+  - `ค่ะ`: -5.3 to -10.0 semitones in 18 of 20 clips; the other 2 were -0.5 and -1.2.
+- The later whole-line pitch run cut phrases wrongly in places and is not used here.
+
+### Verdict
+- Shipped `apps/faces/rules.json` uses the clean wordings; `config/voice.json` `answer.askWords` / `tellWords` drive `apps/voice/speaker.py` `one_particle` (`ค่ะ` -> `คะ` for questions and `นะ`).
+- Not run: human listening test, room speaker.
+
+## 2026-12-24 Face on the NPU under a live CCTV load (Face_Regonize `feature/visitor-codename`, same PC as 2026-12-02, claude)
+
+Question (user): is the NPU better than the RTX for fast face boxes (CCTV, about 12 scans per second)?
+Setup: Core Ultra 9 275HX, RTX 5070 Ti Laptop 12 GB, Arc iGPU, NPU, OpenVINO 2026.5.0, buffalo_l, det 320. New side: det on `GPU.0`, embed on `NPU`
+(`apps/faces/ov_session.py`, `FACE_OV_FORCE`). Load: one 1280x720 frame with 3 faces, sent to the local server's `recognize-central` at 12/s for 60 s
+(every 6th scan saved), no camera; idle 20 s before each. A VirtualBox VM and other work ran on the PC at the same time.
+
+| Run | nvidia util % | nvidia W | VRAM MB | reply median / p95 ms | scans/s | CPU package W idle / load | total CPU % idle / load |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| CUDA 1 | 15.4 | 25.1 | 1530 | 35.7 / 62.4 | 12.0 | 12.9 / 24.3 | 13.2 / 32.5 |
+| iGPU+NPU 1 | 0.0 | 5.4 | 142 | 65.0 / 98.1 | 12.0 | 45.6 / 36.6 | 80.1 / 56.1 |
+| CUDA 2 | 13.8 | 23.9 | 1556 | 36.6 / 71.2 | 12.0 | 53.7 / 31.9 | 81.7 / 57.4 |
+| iGPU+NPU 2 | 0.0 | 5.4 | 142 | 60.4 / 88.1 | 12.0 | 53.8 / 33.5 | 80.6 / 47.9 |
+| iGPU+NPU 3 | 0.0 | 5.2 | 142 | 68.1 / 99.4 | 12.0 | 23.7 / 41.5 | 33.1 / 72.1 |
+| CUDA 3 | 20.6 | 24.7 | 1514 | 34.7 / 60.4 | 12.0 | 37.9 / 27.7 | 61.5 / 35.7 |
+
+**Accuracy** (421 test photos, 826 faces found by both, 340,725 face pairs, CUDA as reference): found by CUDA only 1, by OpenVINO only 2; embedding cosine
+median 0.9996, min 0.9833. Same-person decisions that change (all on OpenVINO / stored CUDA embedding against a new OpenVINO one):
+at 0.35: 19 / 12 of 4830; at 0.45: 17 / 10 of 4305; at 0.55: 31 / 23 of 3651. One image (all its faces): 16.8 ms CUDA, 30.7 ms OpenVINO, median.
+
+Verdict: at 12 scans/s the iGPU+NPU pair keeps up, takes the NVIDIA card to idle (about 19 W and 1.4 GB VRAM less) and decides almost the same;
+each reply is about 30 ms slower. **Whole-PC power is not concluded**: the CPU package watts (Windows Energy Meter, RAPL) moved with the other load
+(idle 13 to 54 W), so no net saving is claimed. Not tested: the real camera, more than 3 faces (each face is one NPU inference, so a crowd may not keep 12/s).
+The try server for this branch now uses iGPU+NPU.
+
+### 2026-12-24 (later) Every detect + recognise chip pair, same PC and load (claude)
+
+Question (user): is there an NVIDIA + NPU pair (NVIDIA first, NPU checks), and is it better? Same load as above (12 scans/s, 3 faces, 60 s, two rounds),
+switched on the running server with `PUT /api/node/face-device`. The MICE hub and another try server (idle) ran at the same time; package watts move with them.
+
+| Detect + recognise | reply median ms (r1 / r2) | p95 ms | NVIDIA W | CPU package W | scans/s | accuracy vs NVIDIA+NVIDIA: cosine median / min, match decisions changed at 0.45 |
+| --- | --- | --- | --- | --- | --- | --- |
+| iGPU + NPU | 64.2 / 64.4 | 102 / 118 | 6.5 / 7.3 | 39.4 / 33.6 | 11.7 / 12.0 | 0.9996 / 0.9833, 10 of 340,725 |
+| NVIDIA + NPU | 63.5 / 72.9 | 102 / 129 | 16.4 / 16.5 | 35.3 / 34.9 | 12.0 / 11.9 | 1.0000 / 1.0000, 1 of 341,551 |
+| NVIDIA + NVIDIA | 41.4 / 39.0 | 84 / 75 | 28.5 / 28.0 | 40.2 / 36.5 | 12.0 / 12.0 | reference |
+| iGPU + NVIDIA | 44.4 / 42.4 | 87 / 79 | 23.2 / 23.9 | 36.3 / 35.4 | 12.0 / 12.0 | 0.9996 / 0.9833, 10 of 340,725 |
+| CPU + CPU | 2391 / 2179 | 3021 / 3075 | 5.4 / 5.4 | 26.4 / 26.6 | 0.8 / 0.8 | 0.99998 / 0.9988, 4 of 341,551 |
+
+Verdict: NVIDIA + NPU is not better. It is as slow as iGPU + NPU (the NPU recognising each face in turn sets the time) and keeps the NVIDIA card awake.
+Least power: iGPU + NPU (NVIDIA + package about 43 W, against 52 NVIDIA+NPU, 59 iGPU+NVIDIA, 67 NVIDIA), and Auto stays on it. Fastest reply: NVIDIA + NVIDIA.
+The small accuracy difference comes from where detection runs, not from the NPU. CPU alone cannot do live boxes. Accuracy set: 421 photos, about 827 faces.
+
+## 2026-12-28 AI worker checkpoint replay and matched CLI trials
+
+The FaceReg incident recorded 222 Gemini reads across 90 unique paths in three attempts and no commits. One retry had 65 reads across 46 paths, 35 of which had appeared in earlier attempts. The disposable Git replay feeds 65 reads across 46 paths into the watcher. It checks that the stopped attempt leaves its owned work on origin before the next launch, and that the retry receives counts and prior findings. The 19 repeated reads in the replay are repeats within the same attempt.
+
+### Matched Codex trial at 18:03–18:05 Bangkok time
+
+Two fresh, read-only Codex CLI sessions used `gpt-6-luna` at low effort on the same Windows PC. Both investigated the same five files from `d2d49df5` and had 120 seconds per session. The second arm received five verified settings and the path to check for the unresolved stall question. Both returned the same six correct values (`55`, `12`, `20`, `45`, `8`, and `false`, in question order). Both token totals came from the same native rollout collector.
+
+| Metric | Without retained findings | With retained findings |
+| --- | ---: | ---: |
+| Elapsed seconds | 94.95 | 21.39 |
+| Total input tokens | 188785 | 43371 |
+| Cached input tokens | 171566 | 31585 |
+| Uncached input tokens | 17219 | 11786 |
+| Output tokens | 1027 | 146 |
+| Read events | 3 | 0 |
+| Repeated read events within the attempt | 0 | 0 |
+| Search events | 3 | 1 |
+| Error events | 2 | 0 |
+
+Total input fell 77.0%, uncached input 31.6%, and elapsed time 77.5% in this one matched pair. The CLI trial measures use of retained findings. The Git replay covers automatic checkpoint publication and retry launch. This single pair does not estimate savings for other jobs or providers.
+
+Local metrics are in `.local/ai-scratch/watch-checkpoint-trial/codex-baseline.json` and `.local/ai-scratch/watch-checkpoint-trial/codex-checkpoint.json`. The fixed input files are `config/ai_agents.json`, `tools/limitwatch/activity.py`, `tools/limitwatch/completion.py`, `tools/limitwatch/lease_dispatch.py`, and `tools/limitwatch/jobs.py` at the source SHA above.
+
+Pending at 18:01 +0700: Gemini weekly quota was 2% (below the 3% floor) and Claude weekly quota was 0%. Their matched CLI trials still need to run, with Gemini recorded before Claude.
+
+### Matched Gemini and Claude trials, 2026-12-29 20:03–20:06 Bangkok time
+
+Same source revision, six expected values, 120-second limit per arm, and checkpoint brief as the Codex pair. Gemini used gemini-helium-low. Both accepted Gemini sessions explicitly prohibited shell use and allowed direct reads only. Claude used claude-sonnet-5-5 with Read, Grep and Glob. Read usage from the native provider collector in both arms. Models did not report actual effort.
+
+| Provider and metric | Without retained findings | With retained findings |
+| --- | ---: | ---: |
+| Gemini uncached input | 52420 | 15205 |
+| Gemini cache-read input | 79842 | 59584 |
+| Gemini output | 956 | 615 |
+| Gemini elapsed seconds | 17.48 | 13.81 |
+| Gemini read events | 3 | 1 |
+| Claude ordinary input | 14 | 6 |
+| Claude cache-read input | 161393 | 62008 |
+| Claude cache-write input | 24296 | 17080 |
+| Claude output | 2699 | 983 |
+| Claude elapsed seconds | 24.75 | 12.05 |
+| Claude read events | 4 | 1 |
+
+All four measured arms returned the same six correct values. Gemini total input, including cache reads, fell 43.5% (132262 to 74789). Claude total input, including cache reads and writes, fell 57.4% (185703 to 79094). These are observed workload counts rather than billing estimates. The raw trial records are under the task worktree's .local/ai-scratch/watch-checkpoint-trial and watch-checkpoint-verified-retry folders.
+
+The first Gemini baseline failed after attempting a denied shell command (10.77 s, 30744 input, 342 output, no cache reads) and is excluded. The initial Claude baseline command succeeded, but the harness assumed the JSON type was the first key on the result line. Parsing the provider record by its type verified the original unchanged baseline answer against all six expected values. The checkpoint used the same prompt, tools and model.

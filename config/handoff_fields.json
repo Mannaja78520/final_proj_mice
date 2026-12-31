@@ -33,6 +33,8 @@
     "Plan": {},
     "ETA": {"format": "eta"},
     "Late": {},
+    "Left": {},
+    "ETA-why": {},
     "Output": {},
     "Queue": {
       "values": [

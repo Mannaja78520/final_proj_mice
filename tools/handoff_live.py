@@ -28,6 +28,7 @@ import skill_updates
 from limitwatch.agents import AgentRegistry
 from limitwatch.calibration import QuotaCalibrator
 from limitwatch.failover import FailoverPolicy
+from limitwatch.late_challenge import answer_for
 from limitwatch.pinger import AgentPinger
 from limitwatch.quota import QuotaReader
 from limitwatch.worktrees import list_worktrees, main_worktree
@@ -661,7 +662,7 @@ def unpublished_count(root, ref, merged_heads):
 def collect(root, now, brief=False):
     """Everything render() / brief() need, read now. brief skips what its 5 lines do not print."""
     repos = repo_list(root)
-    data = {"now": now, "repos": repos, "fetch_error": fetch(root)}
+    data = {"now": now, "repos": repos, "fetch_error": fetch(root), "root": main_worktree(root)}
     config = registry.load(pathlib.Path(root) / CLOUD_CONFIG, {})
     data["cloud_items"] = config.get("items", []) if isinstance(config, dict) else []
     data["cloud_selection"] = config.get("selection", {}) if isinstance(config, dict) else {}
@@ -756,8 +757,14 @@ def digest(data):
         overdue = bool(due and task.status != "done" and not done_branch and now.timestamp() > due)
         if eta:
             row += " | ETA %s%s%s" % (eta, " LATE" if overdue else "", " | why: " + late if late else "")
+            row += "".join(" | %s: %s" % (word, task.f[key]) for word, key in (("left", "Left"), ("because", "ETA-why")) if task.f.get(key))
+        answer = answer_for(data["root"], name, eta, late, now) if live and eta and data.get("root") else None
+        asked = "%s challenged it: handoff.py check %s --agent <you>" % (answer["agent"], name) if answer else ""
+        if asked and not overdue:
+            row += " | missed %s, %s" % (answer["eta"], asked)
         if overdue and live:        # an older reason in Late does not cover the time that passed now
-            problems.append("LATE task %s: past ETA %s and no new time (handoff.py eta %s <new time> --why ...)" % (name, eta, name))
+            problems.append("LATE task %s: past ETA %s and no new time (handoff.py eta %s <new time> --left ... --why ...)%s" % (
+                name, eta, name, "; " + asked if asked else ""))
         end = task.lease_end()
         if done_branch:
             merged_rows.append("%s | PR of branch %s merged; task file still open (handoff.py tidy) | on %s" % (name, done_branch, copy["source"]))

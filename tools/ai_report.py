@@ -72,7 +72,8 @@ def report(tasks, events, records, stale, hours, now, machine):
     def task_row(t):
         return {"agent": t.get("agent") or "", "model": t.get("model") or "", "task": t.get("name") or "",
                 "doing": t.get("activity") or "", "branch": t.get("branch") or "", "machine": machine,
-                "eta": t.get("eta") or "", "late": t.get("late") or "", "overdue": bool(t.get("overdue"))}
+                "eta": t.get("eta") or "", "late": t.get("late") or "", "left": t.get("left") or "",
+                "eta_why": t.get("eta_why") or "", "overdue": bool(t.get("overdue"))}
 
     def record_row(r):
         return {"at": r.get("at"), "agent": r.get("agent") or "", "task": r.get("task") or "",
@@ -123,6 +124,7 @@ def text(data):
                 out.append("- " + r)
             elif "doing" in r:
                 eta = " | ETA %s%s" % (r["eta"], " LATE" if r["overdue"] else "") if r.get("eta") else ""
+                eta += "".join(" | %s: %s" % (word, r[key]) for word, key in (("left", "left"), ("because", "eta_why")) if r.get(key))
                 late = " | why: %s" % r["late"] if r.get("late") else ""
                 out.append("- %s %s: %s | %s%s%s" % (r["agent"] or "?", r["model"], r["task"], r["doing"][:160], eta, late))
             elif "kind" in r:
