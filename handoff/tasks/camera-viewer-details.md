@@ -1,23 +1,23 @@
 # Show who is using each camera on click
 
 <!-- header lines are written by the program (new / claim / renew / sync); add no other line or field here -->
-Owner: codex
+Owner:
 Priority: urgent
 Queue-reason: review_fix
 Late: missed 2026-12-29 14:50: Backend viewer tracking already committed at e82078ace8e1; finishing UI, QC, web_look and PR (was left: Implement viewer tracking, clickable Camera UI, 4-lang strings, QC and PR) / missed 2026-12-31 19:20: code and viewer check are done; only verification remains (was left: Frontend viewer details UI, watch.html who=window, 4-lang + Help, QC check, changelog, web_look, PR) / missed 2027-01-01 00:55: plan review round 2 found real points that needed fixes (was left: changed QC, web_look, independent review, PR) / missed 2027-01-01 03:15: code and changed QC done; review not started yet (was left: QC, commit, independent review of the diff, PR)
 Queue: auto
 Tier: architect
 ETA: unknown
-Left: Verify GitHub quick-qc and full-qc on main-merge head, then AI Watch independent draft review, ready, and auto-merge
-ETA-why: Main conflict with 42fe4fab resolved and local changed QC passed 2044/0; GitHub CI and AI Watch review timing are external
+Left: Push the review evidence, verify GitHub QC, and let AI Watch obtain independent approval
+ETA-why: The reviewer reported a local file access failure; AI Watch owns the retry and ready transition
 Kind: project
 Conversation: auto-20270101065015
-Lease-until: 2027-01-01 07:35 +0700
+Lease-until:
 Status: doing
 Waiting-for:
-Updated: 2027-01-01 06:50 +0700
+Updated: 2027-01-01 06:58 +0700
 Branch: gemini/camera-viewer-details
-Last commit: e0cfef2b
+Last commit: 619d0ed7
 Plan: -
 
 ## Goal
@@ -30,9 +30,10 @@ In the MICE Cameras page (`apps/camera/`), make the `In use right now: <N>` indi
 - 2027-01-01 (managed task brief): Keep PR 783 drafted with `auto-merge`. AI Watch owns independent approval and the ready transition. Plan review below supersedes the original Camera-only scope for the watcher tag and Hub privacy filter.
 
 ## Doing now
-2027-01-01 (Gemini, architect): Merged `origin/main` (`42fe4fab`) taking `main`'s `docs/PLAN.html` and `docs/plan_state.js`, rebuilt `docs/CHANGELOG.md`, re-drafted PR 783 (`auto-merge` kept), verified local focused + changed QC green, and pushing for GitHub CI and AI Watch draft review.
+2027-01-01 (Codex, architect task): Review access evidence is attached. Push the task checkpoint and verify the draft and its GitHub checks. AI Watch owns the fresh review and ready transition.
 
 ## Previous checkpoints
+- Gemini merged `origin/main` (`42fe4fab`), kept its plan files, rebuilt the changelog, restored draft on PR 783, and pushed after focused and changed QC passed.
 - 01:39 user pause at `2078c9b8` stopped QC while it waited for the lock, and review before results. 04:35 Claude resumed 0 behind origin/main and committed `docs/systems/qc.md` (643 → 644 paths).
 - 04:35 changed QC first run 2000/1: `check_faces_sight_log` could not find the JPG because E: temp had 1.54 GB free; `SightLog` suppresses images below 5 GB. Switched drives: focused check passes 48/0 on C: (38 GB free), fails on E:. Changed QC with C: temp passed 2042/0 in 73.1s. Disk/test cleanup is separate work.
 - CI run `53043587116` at `0408f78e` flagged undefined `--fg` (Linux 2 and 5), duplicated shared `Face recognition` and reserved Home `Photobooth` (Linux 1), and escalation (Linux 4). Repaired CSS token, shared and contextual labels, escalation record, and rebuilt HTML before the prior green checkpoint.
@@ -87,9 +88,10 @@ Baseline: 42fe4fab
 - 04:50 Codex renewal recorded the actual cross-provider takeover, preserving all failed tries. Gemini hard advisor confirmed the E:/C: diagnosis and the missing escalation record at GitHub head `0408f78e` (quick-qc 614/1, `check_escalate`). This narrow consult is separate from independent PR review.
 - The missed-ETA advisor could not open the brief. This worker read it and reconciled its stale implementation item with the branch diff, full handoff and live CI. The remaining work is verification and merge.
 - GitHub `quick-qc` (`53050605269`) and `full-qc` (`53050605292`, all 11 jobs) passed on `36f58bac`, and AI Watch marked PR 783 ready at 05:56 before PR 784 (`42fe4fab`) merged to `main` at 06:24 and conflicted on `docs/PLAN.html` / `docs/plan_state.js`. Merged `42fe4fab` taking `main`'s plan state, rebuilt `docs/CHANGELOG.md`, and re-drafted PR 783 (`auto-merge` retained). Focused gates passed 624/0 in 82.7s (`wait_for_tmyj_wlq.log`); first `--changed` run failed 2002/1 in 81.8s (`wait_for_x2yjec7e.log`) because `TMPDIR` pointed to `E:` (<5 GB free for `check_faces_sight_log`); with `TMPDIR` on `C:` (37.29 GB free), `check_faces_sight_log` passed 48/0 in 8.6s and `--changed --quiet` passed 2044/0 in 83.9s (`wait_for_horaufrh.log`).
+- GitHub `quick-qc` (`53058010275`) and `full-qc` (`53058010294`) passed on `619d0ed7`. The evidence-only checkpoint passed local changed QC 2044/0 in 86.3s using C: temp (`wait_for_rr_uh9cs.log`, incidental shutdown message, exit 0). Task-file whitespace check passed. The existing `promt.md` edits and separate plan-state working edits are outside this checkpoint.
 
 ## Next
-1. Verify GitHub `quick-qc` and `full-qc` on the pushed `origin/main` merge commit and repair any new failure. App and test source are unchanged from green `36f58bac`.
+1. Verify GitHub `quick-qc` and `full-qc` on the pushed review checkpoint and repair any new failure. Camera, Faces watcher, Hub camera API and viewer test files match `36f58bac`.
 2. Keep PR 783 draft with `auto-merge`. On worker exit AI Watch enters its merge tracking phase, runs independent review, marks ready upon approval, and verifies squash merge.
 
 ## Blocked
@@ -137,3 +139,7 @@ By codex, 2027-01-01 06:50 +0700. Fix each one, or write here why it is wrong.
 .local/review/camera-viewer-details.md:1 — The local file reader failed to start, leaving the brief and diff unreviewed. Attach the brief, task file, and changed-file excerpts to unblock review.
 
 VERDICT: CHANGES
+
+- Response (Codex, 2027-01-01): This finding documents a failed read and gives no product defect to repair. Attached the managed brief, complete task text, changed-file list and untruncated patch in `.local/review/camera-viewer-details-evidence.md`. This also addresses the missed-ETA challenge.
+- If a local reader fails again, use the [exact GitHub comparison](https://github.com/Mannaja78520/final_proj_mice/compare/42fe4fab3be7963ca8b9e9c6c5f247099a7d57f2...619d0ed7f2b24eee609f29ab6a0cf2af4f062672), [comparison patch](https://github.com/Mannaja78520/final_proj_mice/compare/42fe4fab3be7963ca8b9e9c6c5f247099a7d57f2...619d0ed7f2b24eee609f29ab6a0cf2af4f062672.diff), and [current task on the PR branch](https://github.com/Mannaja78520/final_proj_mice/blob/gemini/camera-viewer-details/handoff/tasks/camera-viewer-details.md). Start with `apps/camera/cam_stream.py`, `apps/camera/cam_sources.py`, `main_python/hub_api_cameras.py`, `apps/camera/app.js`, and `qc/checks/check_camera_viewers.py` for stream lifetimes, address privacy and stale refresh handling.
+- Scope check: the user asked to resolve the finding and keep the draft. Camera implementation is architect-tier. This checkpoint supplies evidence only. Acceptance requires a readable packet, a pushed task response, and a draft with `auto-merge`. AI Watch owns renewed independent approval and readiness. Prior Gemini approval on `36f58bac` is retained as history.
