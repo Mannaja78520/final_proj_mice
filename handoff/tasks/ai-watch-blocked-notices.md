@@ -1,20 +1,20 @@
 # Surface blocked tasks and show consistent provider readiness
 
 <!-- header lines are written by the program (new / claim / renew / sync); add no other line or field here -->
-Owner: codex
+Owner: gemini
 ETA: unknown
 Left: Verify the revised draft in GitHub and hand it to the managed reviewer
 ETA-why: Direct regressions passed, and local changed QC reached its wait limit after a discovery thread crash
-Queue-reason: explicit queue
+Queue-reason: wake
 Priority: urgent
 Queue: auto
-Tier: architect
+Tier: hard
 Kind: project
-Conversation: auto-20270101120657
-Lease-until: 2027-01-01 13:51 +0700
+Conversation: auto-20270101141532
+Lease-until: 2027-01-01 15:00 +0700
 Status: doing
 Waiting-for:
-Updated: 2027-01-01 13:25 +0700
+Updated: 2027-01-01 14:15 +0700
 Branch: claude/ai-watch-blocked-notices
 Last commit: 805346ae
 Plan: A53-7
