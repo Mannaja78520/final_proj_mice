@@ -8,12 +8,12 @@ ETA-why: phone test passed; building now
 Tier: hard
 Kind: project
 Conversation:
-Lease-until: 2027-01-02 01:36 +0700
+Lease-until: 2027-01-01 23:39 +0700
 Status: doing
 Waiting-for:
-Updated: 2027-01-01 21:53 +0700
+Updated: 2027-01-01 22:54 +0700
 Branch: claude/cam-h264-0101
-Last commit: cfa538763
+Last commit: 60dee987
 Plan: -
 
 ## Goal
@@ -59,3 +59,35 @@ Round 1, 2027-01-01, fresh Claude (opus) subagent: Codex was at its limit until 
 16. aiortc in .github/qc-requirements.txt and tests for the above.
 
 Order: first prove shared H.264 at 3 Mbit to a second device over real WiFi (scratch prototype, made frames). If it fails, stop at fit=auto.
+
+## File status
+<!-- written by tools/handoff.py sync; you write only the Change and Verification cells -->
+Baseline: 3b4b6287
+
+| File | Change | State | Verification | Commit |
+| --- | --- | --- | --- | --- |
+| `.github/qc-requirements.txt` | - | modified | not run | 60dee987 |
+| `apps/camera/app.js` | - | modified | not run | 60dee987 |
+| `apps/camera/cam_rtc.py` | - | added | not run | 60dee987 |
+| `apps/camera/cam_stream.py` | - | modified | not run | 60dee987 |
+| `apps/camera/index.html` | - | modified | not run | 60dee987 |
+| `apps/camera/index.template.html` | - | modified | not run | 60dee987 |
+| `apps/camera/requirements-rtc.txt` | - | added | not run | 60dee987 |
+| `apps/camera/rtc.js` | - | added | not run | 60dee987 |
+| `apps/camera/rtc_service.py` | - | added | not run | 60dee987 |
+| `apps/camera/watch.html` | - | modified | not run | 60dee987 |
+| `config/camera_rtc.json` | - | added | not run | 60dee987 |
+| `docs/CHANGELOG.md` | - | modified | not run | eaeccb85 |
+| `docs/changelog/entries/2027-01-01-h264-slow-viewer-study.md` | - | added | not run | eaeccb85 |
+| `docs/experiments/experiment-records.md` | - | modified | not run | 3c1642c8 |
+| `main_python/main.py` | - | modified | not run | 60dee987 |
+| `main_python/voice_helper.py` | - | modified | not run | 60dee987 |
+| `qc/checks/check_cam_rtc.py` | - | added | not run | 60dee987 |
+
+## Paused 2027-01-01 22:55 (user: grey-bar/USB work comes first)
+- Done since the reboot: one Help sentence in apps/camera/help/{en,th,ja,zh}.html.
+- Not pushed: 60dee9877 and this commit. QC --changed last run crashed (MemoryError) and was not rerun.
+- Next: help build; change-log entry (--by claude, Web skills + Web proof); check Cameras page 390/1280; docs/systems.json + build;
+  aiortc==1.18.1 into Python312 (dry-run first; av 18.1.0 is already there); rebuild MiceHub.exe; FHD Camera by name;
+  QC green, push, draft PR, auto-merge label, review by another AI.
+
