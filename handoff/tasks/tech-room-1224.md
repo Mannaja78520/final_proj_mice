@@ -1,16 +1,16 @@
 # Technician page
 
 <!-- header lines are written by the program (new / claim / renew / sync); add no other line or field here -->
-Owner: gemini
-Queue-reason: resend
-Queue: auto
+Owner:
+Queue-reason:
+Queue:
 Tier: normal
 Kind: project
 Conversation: auto-20270101110719
-Lease-until: 2027-01-01 11:52 +0700
-Status: doing
+Lease-until:
+Status: done
 Waiting-for:
-Updated: 2027-01-01 11:07 +0700
+Updated: 2027-01-01 11:11 +0700
 Branch: claude/tech-room-1224
 Last commit: -
 Plan: -
@@ -64,6 +64,7 @@ Baseline: 73527c9d (origin/main)
 - Reconciled 2027-01-01: all code commits from `claude/tech-room-1224` (`03a5b847`) are already on `origin/main`; only lease-claim commits (`1572c2a9`, `092b2d01`) sat ahead. Lease released as done.
 - Reconciled 2027-01-01 (second resend `f0db9422`): PR #678 confirmed `MERGED` (`f8769f2b944df232fee68e6cfe6f85bae4cfd251`, 2026-12-24T12:49:46Z). Cleared `Queue: auto` and `Queue-reason: resend` to stop `ai_watch` resend loop.
 - Reconciled 2027-01-01 (third resend `5f155466`): root cause confirmed — `handoff/tasks/tech-room-1224.md` is still on `origin/main` with `Status: doing`, and every claim/release bumps `Updated:` past PR #678 `mergedAt` (`2026-12-24T12:49:46Z`), so `tools/limitwatch/lease_dispatch.py:114-138` (`is_done()`) treats this branch as new work. Lease released; stop loop by archiving/closing task file on `origin/main` (or removing stale worktree / setting authorized pause).
+- Reconciled 2027-01-01 (fourth resend `b373949b`): re-verified `gh pr view 678` is `MERGED` (`f8769f2b944df232fee68e6cfe6f85bae4cfd251`, `2026-12-24T12:49:46Z`) and all `tech-room-1224` code files match `origin/main` (`main_python/hub_api_apps.py` only has newer unrelated commits on `origin/main`). Cleared `Queue:` and `Queue-reason:` and released as `done`.
 
 ## Next
 1. None for code delivery (PR #678 already merged). Optional follow-up on `origin/main`: archive `handoff/tasks/tech-room-1224.md` into `docs/archive/tasks_done.md` and try real boards/cameras when available.
