@@ -1,7 +1,7 @@
 # The end-of-turn reminder reads a message with a special line break as one message
 
 <!-- header lines are written by the program (new / claim / renew / sync); add no other line or field here -->
-Owner:
+Owner: claude
 Queue-reason: escalate
 ETA: unknown
 Left: Draft PR, AI Watch independent review, GitHub QC and merge
@@ -9,11 +9,11 @@ ETA-why: Local QC passed. AI Watch starts independent review once the draft exis
 Queue: auto
 Tier: hard
 Kind: project
-Conversation: auto-20270102001623
-Lease-until:
+Conversation: claude dispatch
+Lease-until: 2027-01-02 03:05 +0700
 Status: doing
 Waiting-for:
-Updated: 2027-01-02 00:45 +0700
+Updated: 2027-01-02 02:20 +0700
 Branch: claude/end-guard-lines-0101
 Last commit: 3111e840
 Plan: -
