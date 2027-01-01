@@ -886,7 +886,7 @@ def board_json(data):
                      "state": state, "pr": pr.get("number") if pr else None,
                      "next": "" if state == "done" else _section_line(text, "Next"),
                      "waiting": "" if state in ("done", "merged") else waiting,
-                     "owner": L.vendor(task.owner) if live else "", "updated": task.f.get("Updated", ""),
+                     "owner": L.vendor(task.owner) if state == "working" else "", "updated": task.f.get("Updated", ""),
                      "eta": "" if state == "done" else task.f.get("ETA", "")})
     since = now - datetime.timedelta(days=MERGED_DAYS)
     prs = []

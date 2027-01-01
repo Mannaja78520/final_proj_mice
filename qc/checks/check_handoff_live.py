@@ -474,8 +474,11 @@ def _branch_lease_and_send(t, handoff, L, HL, now):
         HL.run = lambda cmd, cwd, stdin=None: (1, "", "offline") if cmd[0] == "gh" else old_run(cmd, cwd, stdin=stdin)
         with patch.object(HL, "QuotaReader", return_value=None):
             rc, board_out = _call(handoff, "board")
+            rc_json, json_out = _call(handoff, "board", "--json")
         t.ok(rc == 0 and "codex | limited until" in board_out and "gemini | free" in board_out and "claude | unknown" in board_out,
              "board ends with AI status lines from saved watcher state", board_out[-300:])
+        t.ok(rc_json == 0 and "tasks" in json.loads(json_out),
+             "board --json prints the board as JSON", json_out[:200])
     finally:
         HL.run = old_run
         handoff.ROOT, handoff.TASKS = old
