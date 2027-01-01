@@ -9,10 +9,10 @@ Late: missed 2026-12-29 20:00-23:30: needs one administrator start by the user, 
 ETA: unknown
 Kind: project
 Conversation: cmsg_01R7BbYxaTb3Yv9YS3gQaaA3LpmQykk7zmLRPF59Bz6PLx
-Lease-until: 2027-01-01 13:10 +0700
+Lease-until: 2027-01-01 20:06 +0700
 Status: doing
 Waiting-for:
-Updated: 2027-01-01 12:25 +0700
+Updated: 2027-01-01 19:21 +0700
 Branch: claude/cam-grey-frames-1226
 Last commit: -
 Plan: -
@@ -116,6 +116,7 @@ Baseline: ecbd0bda
 - PAUSED by the user 2027-01-01 01:39 (all work, another priority). The watch `pw.py` is stopped; its counts are kept in `pw_log.txt` (scratch folder). The bars came back at 00:45 and were still there at 01:39. Do not resume before the user says so. Next then: compare 00:45 and 00:54 with Windows events, and while bars last run `run_svc.py` (user's click) or a second USB camera. A suspect counts only if the failures go and come back with it.
 - Resumed 2027-01-01 12:11 through the coordinator. The 12-hour camera watch was NOT restarted: auto mode blocked it, it needs the user's own yes. Event logs around 00:45 and 00:54 show no clear trigger (see the records).
 - The user allowed the watch at 12:18 and asked to check the driver first. `pw.py 12` runs since 12:19 until about 00:20 (`pw_log.txt`, stop with `pw_stop.txt`). Driver check done (see the records): drivers healthy, but BIOS .113 came through Windows Update on 2026-12-09, the same morning as the USB drivers. New suspect. Going back with the BIOS or the update needs the user's own yes. Next: overnight Ubuntu run on the same BIOS (user boots it), service switch when bars show.
+- Service test done 13:22 (see the records): vendor services ruled out, bars also on battery and after a restart. PC went down about 14:38, watch restarted 19:21 until 00:20 (`svc_watch.py`). Live camera through the Hub repair: 87 bars in, 0 out. Cause still open. Next, user only: overnight Ubuntu run on the same BIOS, or a second USB camera while bars show.
 - Since 12:52 `svc_watch.py` (scratch folder) replaces `pw.py`: shared reader next to the Hub until 00:20, same `pw_log.txt`, stop with `pw_stop.txt`. The administrator part `svc.ps1` waits until about 15:38; the watcher makes `go.txt` at 5 bad pictures and the service switching starts. Steps in `svc_log.txt`, packets in `usb/usb-0101-123831.etl` (newest 250 MB). Older big recordings moved to `D:/mice_cam_recordings` with `sha256.txt`, because E: was nearly full.
 - After that, each needs the user's yes: KB5135566 removed, an older Intel chipset driver, or a 3-hour Ubuntu run (`E:/camtest/cam.py`). Then a long run after the fix.
 
