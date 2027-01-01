@@ -5219,3 +5219,20 @@ Sharpness, made scenes of 90 frames 1920x1080 (drawn room, three moving figures,
 | H.264 libx264 1920 | 0.834 / 30 | 0.620 / 30 |
 
 Verdict: H.264 costs more of the Hub than MJPEG, so use it only for a viewer that cannot take the full picture. With movement it is far better than fitted MJPEG; in the dark the gain is small. Not measured: real people, real WiFi, delay, a weak viewer device.
+
+## 2027-01-01 H.264 against fitted MJPEG when the whole picture moves all the time
+
+Same PC and versions as the entries above. Scratch script, not in the repo. Made 1920x1080 scene where every pixel moves and shakes in every frame (a simulation, not a real camera). The link limit drops frames that do not fit. SSIM against the source frame.
+
+| path | 2 Mbit: fps / SSIM | 8 Mbit: fps / SSIM |
+|---|---|---|
+| MJPEG 1920 | 0.9 / 0.982 | not measured |
+| MJPEG 854 | 4 / 0.910 | 15.8 / 0.910 |
+| MJPEG 640 | 7.5 / 0.836 | 29.8 / 0.836 |
+| MJPEG 426 (fit, PR 799) | 16.4 / 0.713 | 30 / 0.713 |
+| H.264 libx264 1920 | 30 / 0.661 | 30 / 0.862 |
+| H.264 libx264 1280 | 30 / 0.774 | 30 / 0.917 |
+| H.264 qsv 1920 | 30 / 0.911 | 30 / 0.965 |
+| H.264 qsv 1280 | 30 / 0.904 | 30 / 0.955 |
+
+Verdict: H.264 on the GPU stays clearly better in fast movement. CPU-only H.264 at full size and 2 Mbit is less sharp per frame than fitted MJPEG, so the GPU encoder is needed (or CPU at a smaller size). Not measured: a real camera, real WiFi.
