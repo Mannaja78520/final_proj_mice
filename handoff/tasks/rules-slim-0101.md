@@ -29,11 +29,11 @@ measurements, and give every AI a rule for choosing the model by difficulty.
 - Decision (this task): Ponytail goes into the repo rules, not a plugin: plugins on a PC do not reach cloud sessions, committed files do.
 
 ## Doing now
-Paused 01:39-12:10 by the user, resumed on the user's word. Merged origin/main 12:13; QC `--changed`, then draft PR.
+Paused 01:39-12:10 by the user, resumed on the user's word. Draft PR #786 is open; GitHub quick-qc and full-qc were green on 6c06e5fb. The review's five points are fixed; QC `--changed`, second look, then ready + auto-merge.
 Plan (one PR, rules + the checks that hold them):
 1. Every chat loads CLAUDE.md (23,814 bytes) in each call. Rules that matter only while a task is worked on (leases,
    dispatch, merging, plan commands, model tiers, tests and locks) move word for word to `docs/ai_rules/packs/task_work.md`.
-   Rules for every answer stay. Now CLAUDE.md 15,893, AGENTS.md 18,584, GEMINI.md 16,631, AI_RULES.md 16,394 bytes.
+   Rules for every answer stay. Now CLAUDE.md 16,248, AGENTS.md 18,939, GEMINI.md 16,986, AI_RULES.md 16,749 bytes.
 2. Risk: an AI never opens the pack, so a rule is lost in practice. Against it: a gate line in the first lines of every
    entry file (read the pack BEFORE changing a file, taking, resuming, dispatching, merging or ending a task, and again after
    a compaction), `handoff.py check` and `claim` and Claude's start hook print the same line (`tools/start_note.py`), and the
@@ -49,7 +49,7 @@ Files: `docs/ai_rules/start_here.md`, `docs/ai_rules/subsystem_and_reading.md`, 
 `docs/ai_rules/vendor/claude.md`, `docs/ai_rules/vendor/gemini.md` and the entry files built from it (`CLAUDE.md`, `AGENTS.md`,
 `GEMINI.md`, `AI_RULES.md`); `.claude/settings.json` (point 5; the user's own `~/.claude/settings.json` got the same number by hand on
 2027-01-01, so chats opened in the parent folder have it too); `config/shared_rules.json`, `tools/split_app.py`, `tools/start_note.py`,
-`tools/shared_rules/checked.txt` (written by `share_rules.py confirm` after reading the friend rules again); `docs/systems/` (built);
+`tools/gemini_guard.py` (its short rules also name the pack), `tools/shared_rules/checked.txt` (written by `share_rules.py confirm` after reading the friend rules again); `docs/systems/` (built);
 checks that looked for a moved rule in CLAUDE.md now read the pack: `check_memory.py`, `check_onefile.py`, `check_plan_updates.py`,
 `check_split_app.py`; `check_start_note.py` and `check_read_rules.py` hold the new pointer.
 Way back: revert the PR; nothing outside the rule files, the checks and one setting changes.
@@ -99,9 +99,8 @@ Baseline: d6f3aeea
 - nothing landed yet
 
 ## Next
-1. `python qc/run_qc.py --changed --quiet`: the last run was stopped by the pause before it gave a result; the run before it had
-   two failures (check_plan_updates, plan not naming every file), both fixed since.
-2. Fill `## File status` (`handoff.py sync`), draft PR, independent review by another vendor, ready + auto-merge.
+1. `python qc/run_qc.py --changed --quiet` after the review fixes.
+2. Second look by Gemini, then PR #786 ready + auto-merge, and follow it to merged.
 3. Ask the user: switch off the unused connectors (ChEMBL, Clinical Trials, bioRxiv, PubMed, second Canva)?
 4. Tell the user: `~/.claude/settings.json` CLAUDE_AUTOCOMPACT_PCT_OVERRIDE is now 66 (was 50; put 50 back to undo).
 
@@ -123,3 +122,12 @@ Baseline: d6f3aeea
 - Round 2, gemini: APPROVE
   - All six Round 1 fixes hold in the files: `check_plan_updates.py` reads `task_work.md`, `## Doing now` covers every changed file for `plan_gate.py`, `check_read_rules.py` guards all 19 moved sections plus `Never cut` and `Model for the work`, and `workflow_plan_qc.md` names both model config files.
   - Split-app sync (`config/shared_rules.json`, `tools/split_app.py`, `check_split_app.py`), start pointers (`tools/start_note.py`, `check_start_note.py`), and the remaining rule checks (`check_handoff_first`, `check_memory`, `check_onefile`, `check_ai_model_tiers`, `check_designer_first`, `check_gemini_guard`, `check_systems`) align with the split; run `handoff.py sync` and `share_rules.py confirm` before committing.
+
+## Code review
+- Round 1, gemini (fresh chat, argues against it): CHANGES, five points, all right, all done:
+  1. The shared-memory command was only in the pack, so a question without a task lost it: back in `start_here.md` as point 3, and
+     `check_memory.py` again demands it in the first lines of every entry file.
+  2. "Never cut" in `lean_code.md` could be read as permission to drop config-driven data, modular parts and the check a fix needs: named now.
+  3. `workflow_plan_qc.md` said "build normal" although hard work starts strong: "plan, review and hard work strong".
+  4. `tools/start_note.py` and `tools/gemini_guard.py` named fewer moments than the gate line: same list now, and the guard's short rules name the pack.
+  5. The pack's "How work is run here" spoke to Claude only: it names the command for each AI, and marks what only Claude has.

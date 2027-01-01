@@ -36,7 +36,7 @@ def run(t):
          "no AI is told to read the shared memory when a task starts")
     for name in ENTRY_FILES:
         top = "\n".join((F.CODE / name).read_text(encoding="utf-8").splitlines()[:25])
-        t.ok("tools/memory.py" in top or pack in top, "%s points to the shared memory" % name,
+        t.ok("tools/memory.py" in top, "%s points to the shared memory" % name,
              "that AI never reads or writes the shared memory")
 
     # The validator must really refuse a leaked key and an oversized file (proof it can fail).
