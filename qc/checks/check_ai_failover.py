@@ -430,10 +430,21 @@ def _check_board_send_yield_and_autostart(t, ai_watch, handoff, L, HL, cfg, Agen
                 return AgentQuota(aid, "ok", [QuotaBucket("5h", left, real + dt.timedelta(hours=1))], observed_at=real)
 
         ais = HL.ai_statuses(repo, now, quota_reader=FakeQR())
-        t.ok(any("gemini | paused until" in line and "3 failures in a row" in line for line in ais),
+        t.ok(any("gemini | ON, paused until" in line and "3 failures in a row" in line for line in ais),
              "board shows paused AI and cooldown reason", str(ais))
         t.ok(any("codex |" in line and "2%" in line and "[LOW" in line for line in ais),
              "board shows low quota percent and reset time", str(ais))
+        dispatcher, quotas = HL.provider_readings(repo, now, FakeQR())
+        quotas["codex"] = AgentQuota("codex", "ok", [QuotaBucket("5h", 80, now + dt.timedelta(hours=1))], observed_at=now)
+        held = L.Task("heavy", "Owner: codex\nTier: hard\nLease-until: %s\n" % L.stamp(now + dt.timedelta(minutes=30)))
+        dispatcher._capacity_entries = [(held.name, held, {})]
+        codex = next(line for line in HL.provider_lines(dispatcher, quotas, now, True) if line.startswith("codex |"))
+        t.ok("codex | ON | 5h 80% left" in codex and "slots 1/" in codex and "tier fit none" in codex,
+             "quota can be open when active weight leaves no compatible tier", codex)
+        gated = L.Task(held.name, L.set_field(held.text, "Waiting-for", "person"))
+        dispatcher._capacity_entries = [(gated.name, gated, {})]
+        codex = next(line for line in HL.provider_lines(dispatcher, quotas, now, True) if line.startswith("codex |"))
+        t.ok("slots 0/" in codex and "tier fit simple" in codex, "a person-only lease leaves capacity for independent work", codex)
 
         rendered = HL.render({
             "now": now, "repos": [], "fetch_error": "", "github_error": "", "github": {},
@@ -821,7 +832,7 @@ def _check_worktree_end_to_end(t, ai_watch, Watcher, LeaseDispatcher, AgentRegis
                 new = send(early.stem, "--agent", aid, "--dry-run")
                 t.ok("chosen" in new and "skipped" not in new, "send chooses %s after its early reset" % aid, new)
             ais = HL.ai_statuses(main_repo, observed, quota_reader=RealQuota())
-            t.ok(all(any(line.startswith(aid + " | free |") for line in ais) for aid in reg.ids()),
+            t.ok(all(any(line.startswith(aid + " | ON |") for line in ais) for aid in reg.ids()),
                  "board recognizes early recovery for all four providers", str(ais))
 
             from limitwatch import quota as quota_module
@@ -853,7 +864,7 @@ def _check_worktree_end_to_end(t, ai_watch, Watcher, LeaseDispatcher, AgentRegis
                 out = send(early.stem, "--agent", "codex", "--dry-run", quota=None)
                 t.ok("chosen" in out and "skipped" not in out, "cold send probes live Codex quota after recovery", out)
                 ais = HL.ai_statuses(main_repo, observed)
-                t.ok(any(line.startswith("codex | free | 5h 80% left") for line in ais),
+                t.ok(any(line.startswith("codex | ON | 5h 80% left") for line in ais),
                      "cold board shows live Codex quota after recovery", str(ais))
                 rpc_up = False
                 out = send(early.stem, "--agent", "codex", "--dry-run", quota=None)

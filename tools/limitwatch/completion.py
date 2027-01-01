@@ -336,7 +336,10 @@ class CompletionTracker:
             if big and ours:
                 text = path.read_text(encoding="utf-8")
                 text = L.set_field(L.set_field(text, "Status", "blocked"), "Waiting-for", "person")
-                path.write_bytes((text.rstrip() + "\n\n## Blocked\n%s (%s)\n" % (reason, why)).encode("utf-8"))
+                path.write_bytes((text.rstrip() + "\n\n## Blocked\n"
+                                  "- Decision: Approve splitting the task into smaller deliverables.\n"
+                                  "- Step: Resume implementation within the task's token budget.\n"
+                                  "- Evidence: %s (%s)\n" % (reason, why)).encode("utf-8"))
 
         self.checkpoint(job, now, "BUDGET_FOLD", update_task=requeue)
         self.d.state["auto_jobs"].pop(name, None)
@@ -345,6 +348,9 @@ class CompletionTracker:
             return []
         if big:
             rec["folds"] = 0                                 # sent again by a person = a new start
+            task = self._task(name, job)
+            if task:
+                self.d.notice_person(task)
             self.d.event("BLOCKED %s: %s; saved (%s)" % (name, reason, why))
             return [("blocked", name, job["agent"], job.get("tier"))]
         self.d.event("BUDGET_QUEUE %s: %s; saved, back in the queue (%s)" % (name, why, reason))
@@ -530,6 +536,8 @@ class CompletionTracker:
             d.state["auto_jobs"].pop(name, None)
             return []
         task = L.Task(name, path.read_text(encoding="utf-8"))
+        if self._hold_waiting(name, job, task, now):
+            return []
         owner = d.registry.resolve(task.owner)
         if task.owner:
             if not d.owner_stopped(task, owner, quotas, now):
@@ -595,6 +603,8 @@ class CompletionTracker:
                 actions += self._follow_merge(name, job, now, quotas)
                 continue
             if job.get("waiting"):
+                if self._hold_waiting(name, job, self._task(name, job), now):
+                    continue
                 if job.get("not_before") and now < _t(job["not_before"]):
                     continue
                 actions += self._start_next(name, job, job.get("next") or job["agent"], now, quotas, "WAKE")
@@ -607,6 +617,30 @@ class CompletionTracker:
                 actions += self._check_ended(name, job, rc, now, quotas)
         return actions
 
+    def _task(self, name, job):
+        path = Path(job.get("cwd") or self.d.repo_root) / "handoff" / "tasks" / (name + ".md")
+        local = L.Task(name, path.read_text(encoding="utf-8")) if path.is_file() else None
+        branch = job.get("branch")
+        if branch and not self.d._unsure_reason and not (local and (local.waiting or local.f.get("Queue") == "paused")):
+            for current_name, task, copy in self.d._capacity_entries:
+                if current_name == name and task.branch == branch and task.waiting and not copy.get("unsure"):
+                    return task
+        return local
+
+    def _hold_waiting(self, name, job, task, now, *, ended=False):
+        if not task or not task.waiting:
+            return False
+        d = self.d
+        if ended:
+            self.checkpoint(job, now, "WAITING")
+        d.notice_person(task)
+        review = job.get("review") or {}
+        reviewer = d._procs.get(name + "-review")
+        if not self.procs.alive(review, reviewer):
+            d._procs.pop(name + "-review", None)
+            d.state["auto_jobs"].pop(name, None)
+        return True
+
     def _follow_merge(self, name, job, now, quotas):
         d = self.d
         branch = job.get("branch", "")
@@ -618,6 +652,8 @@ class CompletionTracker:
             d.event("AUTO_DONE %s: merged delivery verified" % name)
             return []
         if d._unsure_reason:
+            return []
+        if self._hold_waiting(name, job, self._task(name, job), now):
             return []
         if OS.waited_too_long(job, now):
             return OS.end(self, name, job, now, "its pull request did not merge within a day")
@@ -746,6 +782,9 @@ class CompletionTracker:
                 d.state["auto_jobs"].pop(name, None)
                 d.event("PAUSED %s: managed worker stopped; work retained" % name)
                 return []
+            if task.waiting and d.registry.enabled(agent):
+                d.notice_person(task)
+                return []
         if job.get("one_shot"):
             return OS.step(self, name, job, popen, now, quotas)
         if not d.registry.enabled(agent):
@@ -848,6 +887,10 @@ class CompletionTracker:
         drop_cached_job(job)
         jobs = d.state["auto_jobs"]
         path = Path(job.get("cwd") or d.repo_root) / "handoff" / "tasks" / (name + ".md")
+        task = self._task(name, job)
+        if self._hold_waiting(name, job, task, now, ended=True):
+            self._record_round_usage(job, rc, now)
+            return []
         if rc == BUSY_CODE or (rc is None and BUSY_MSG in _tail("%s.err" % job.get("log"), offset=job.get("err_offset", 0))):
             if job.get("pending_send"):
                 return self._start_next(name, job, agent, now, quotas, "TAKEOVER")
@@ -858,7 +901,7 @@ class CompletionTracker:
         self._record_round_usage(job, rc, now)
         branch = job.get("branch", "")
         if d._cloud_delivery and branch in d._open_prs:
-            if path.is_file() and L.Task(name, path.read_text(encoding="utf-8")).f.get("Queue") == "paused":
+            if task and task.f.get("Queue") == "paused":
                 jobs.pop(name, None)
                 return []
             worked, output, kind = self._how_it_ended(job, rc)
@@ -903,10 +946,6 @@ class CompletionTracker:
             jobs.pop(name, None)
             d.event("PAUSED %s: explicit user pause" % name)
             return []
-        if task.status == "blocked" and not job.get("one_shot"):
-            jobs.pop(name, None)
-            d.event("BLOCKED %s: needs a person (see its ## Blocked)" % name)
-            return [("blocked", name, agent, job.get("tier"))]
         worked, output, kind = self._how_it_ended(job, rc)
         res = d.failover.record_outcome(agent, name, rc, output, now, tier=job.get("tier"),
                                         is_available_fn=lambda a, t: self._free(a, job, t, quotas))
@@ -1043,8 +1082,10 @@ class CompletionTracker:
         jobs = d.state["auto_jobs"]
         wt = Path(job.get("cwd") or d.repo_root)
         path = wt / "handoff" / "tasks" / (name + ".md")
-        text = path.read_text(encoding="utf-8") if path.is_file() else ""
-        fields = L.fields(text)
+        task = self._task(name, job)
+        if self._hold_waiting(name, job, task, now):
+            return []
+        text, fields = (task.text, task.f) if task else ("", {})
         if fields.get("Queue") == "paused":
             jobs.pop(name, None)
             d.event("PAUSED %s: explicit user pause" % name)

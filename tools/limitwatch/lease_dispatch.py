@@ -275,6 +275,7 @@ class LeaseDispatcher:
         now = now or self.now()
         entries = self.discover_tasks(now, do_fetch=True)
         self._capacity_entries = entries
+        self.observe_person_gates(entries)
         self._quotas = self.quota_reader.read_all(now) if self.quota_reader else None
         if observe_only:
             self.state["baseline_at"] = _iso(now)
@@ -298,7 +299,7 @@ class LeaseDispatcher:
             return []
         actions = []
         for _, task, copy in entries:
-            if task.f.get("Queue") == "paused" or task.status == "blocked" or task.f.get("Waiting-for", "").strip().lower() == "person":
+            if task.f.get("Queue") == "paused" or task.waiting:
                 continue
             if self.is_done(task, copy):
                 self.state["reassigned"].pop(task.name, None)
@@ -325,10 +326,36 @@ class LeaseDispatcher:
         self.refresh_board(now)
         return actions
 
+    def needs_person_notice(self, task):
+        return task.needs_person and self.state.get("person_notified", {}).get(task.name) != task.branch
+
+    def notice_person(self, task):
+        if not self.needs_person_notice(task):
+            return
+        import handoff_live as HL
+        repo = HL.origin_slug(self.repo_root) if self.has_git else None
+        try:
+            self.event(L.person_notice(task, repo))
+        except OSError:
+            return  # an unavailable local log must not hold unrelated tasks
+        self.state.setdefault("person_notified", {})[task.name] = task.branch
+
+    def observe_person_gates(self, entries):
+        if self._unsure_reason:
+            return
+        notified = self.state.setdefault("person_notified", {})
+        for name, task, copy in entries:
+            if copy.get("unsure"):
+                continue
+            if task.needs_person and not self.is_done(task, copy):
+                self.notice_person(task)
+            elif notified.get(name) == task.branch:
+                notified.pop(name)
+
     def _in_flight(self, task, now):
         """Only queued work, or work whose lease ended recently, may be handed on. The watcher now starts by
         itself, and old unfinished task files must not all wake up (and spend quota) the first time it runs."""
-        if task.status == "blocked" or task.f.get("Waiting-for", "").strip().lower() == "person":
+        if task.waiting or task.f.get("Queue") == "paused":
             return False
         if "One-shot" in task.f:
             return False             # one fixed AI, one round: never handed on, never resumed
@@ -377,6 +404,8 @@ class LeaseDispatcher:
         """handoff.py claim --push semantics: create-exclusive lock + push; refused push rolls back."""
         local = L.Task(path.stem, path.read_text(encoding="utf-8"))
         task = self._queued_copy(path, local, authoritative, now, cwd)
+        if task.waiting or task.f.get("Queue") == "paused" or (authoritative and authoritative.waiting):
+            return self._refuse(cwd, path, "task paused or waiting")
         if task.owner and not self.owner_stopped(task, task.owner, self._quotas, now):
             return self._refuse(cwd, path, "owner termination is unverified")
         done = self.is_done(task) if task.status == "done" else None
@@ -395,7 +424,7 @@ class LeaseDispatcher:
         try:
             old = path.read_text(encoding="utf-8")
             current = self._queued_copy(path, L.Task(path.stem, old), authoritative, now, cwd)
-            if current.f.get("Queue") == "paused" or (current.owner and not self.owner_stopped(current, current.owner, self._quotas, now)):
+            if current.waiting or current.f.get("Queue") == "paused" or (current.owner and not self.owner_stopped(current, current.owner, self._quotas, now)):
                 return self._refuse(cwd, path, "task paused or ownership changed")
             if self.is_done(current):
                 return self._refuse(cwd, path, "already delivered")
@@ -695,15 +724,16 @@ class LeaseDispatcher:
         return tier if tier in self.registry.tiers else None
 
     def _is_ready(self, agent_id, now, quotas=None):
-        if not self.registry.enabled(agent_id) or not self.pinger.is_available(agent_id, now):
-            return False
-        if self.failover.is_paused(agent_id, now):
-            return False
-        if quotas is not None:
-            q = quotas.get(agent_id)
-            if q and (q.is_low(self.registry.min_left_percent, now) or self.completion.near_limit(agent_id, quotas, now)):
-                return False
-        return True
+        return not self.readiness_hold(agent_id, now, quotas)
+
+    def readiness_hold(self, agent, now, quotas=None):
+        import handoff_live as HL
+        quota = (quotas or {}).get(agent)
+        hold = HL.ai_skip_reason(self.state, self.registry, self.pinger, self.failover, quota, agent, now)
+        if hold or not quota:
+            return hold
+        near = self.completion.near_limit(agent, quotas, now)
+        return "approaching quota limit until %s" % L.stamp(near[0]) if near else ""
 
     def _read_log_tail(self, log_path):
         if not log_path:
@@ -718,8 +748,8 @@ class LeaseDispatcher:
             return
         text = path.read_text(encoding="utf-8")
         task = L.Task(path.stem, text)
-        if task.f.get("Queue") == "paused" or (task.owner and self.registry.resolve(task.owner) != agent_id):
-            return False  # do not modify explicitly paused or other-owned tasks
+        if task.waiting or task.f.get("Queue") == "paused" or (task.owner and self.registry.resolve(task.owner) != agent_id):
+            return False
         if self.registry.resolve(task.owner) == agent_id:
             text = L.release(text, now, done=False)
         text = L.set_field(L.set_field(text, "Queue", queue), "Queue-reason", reason)
@@ -730,7 +760,7 @@ class LeaseDispatcher:
 
     def _dispatch_task(self, path, task, target, tier, now, jobs, counts, cwd=None, branch="", note=""):
         job_cwd = Path(cwd) if cwd else self.repo_root
-        if not tier or task.f.get("Queue") == "paused" or not self.registry.enabled(target):
+        if not tier or task.waiting or task.f.get("Queue") == "paused" or not self.registry.enabled(target):
             return None
         ok, why = self._claim_and_push(path, target, escalate.start_id("auto", now), now,
                                        cwd=job_cwd, tier=tier, authoritative=task)
@@ -835,12 +865,12 @@ class LeaseDispatcher:
                 tracked.add(name)
         for name, task, _copy in entries:
             agent = self.registry.resolve(task.owner)
-            if name != exclude and name not in tracked and agent and task.status != "done" and task.live(now):
+            if name != exclude and name not in tracked and agent and task.status != "done" and not task.waiting and task.live(now):
                 counts[agent] = counts.get(agent, 0) + 1
         return counts
 
-    def has_capacity(self, agent, now, quotas=None, exclude=None, tier=None, check_round=True):
-        """Account once for running tracked jobs and live leases; never stop existing work."""
+    def capacity_usage(self, agent, now, exclude=None):
+        """Active tiers, slot count and weighted load from one accounting pass."""
         active = {}
         jobs = self.state["auto_jobs"] | self.completion.incoming_jobs()
         for name, job in jobs.items():
@@ -857,17 +887,8 @@ class LeaseDispatcher:
             if name == exclude or name in active or self.registry.resolve(task.owner) != agent:
                 continue
             # Merged work uses no AI, and `release` refuses it: its lease must not block others.
-            if task.live(now) and not self.is_done(task, copy):
+            if task.live(now) and not task.waiting and not self.is_done(task, copy):
                 active[name] = task.f.get("Tier") or self.task_tier(task)
-        if one_at_a_time(agent, tier) and (
-            any(one_at_a_time(agent, held) for held in active.values()) or heavy_busy(agent, tier)
-        ):
-            return False
-        quota = (quotas or {}).get(agent)
-        if check_round and not self.round_fits(agent, tier, quota, now):
-            return False
-        budget = self.registry.quota_parallel(agent, quota, now)
-        weight = self.registry.tier_weight(tier)
         # A legacy handoff can cover several tasks and has no individual tier.
         legacy = sum(job.get("status") == "running"
                      and self.registry.resolve(job.get("provider")) == agent
@@ -875,8 +896,20 @@ class LeaseDispatcher:
                      for job in self.state.get("jobs", []))
         load = sum(self.registry.tier_weight(current) for current in active.values())
         load += legacy * self.registry.tier_weight(None)
+        return tuple(active.values()), len(active) + legacy, load
+
+    def has_capacity(self, agent, now, quotas=None, exclude=None, tier=None, check_round=True, usage=None):
+        """Account once for running tracked jobs and live leases; never stop existing work."""
+        active, count, load = usage if usage is not None else self.capacity_usage(agent, now, exclude)
+        if one_at_a_time(agent, tier) and (any(one_at_a_time(agent, held) for held in active) or heavy_busy(agent, tier)):
+            return False
+        quota = (quotas or {}).get(agent)
+        if check_round and not self.round_fits(agent, tier, quota, now):
+            return False
+        budget = self.registry.quota_parallel(agent, quota, now)
+        weight = self.registry.tier_weight(tier)
         # One difficult task may run alone even when the remaining budget is small.
-        return (budget > 0 and len(active) + legacy < self.registry.max_parallel(agent)
+        return (budget > 0 and count < self.registry.max_parallel(agent)
                 and load + weight <= max(budget, weight))
 
     def round_need(self, agent, tier, now):
@@ -1019,6 +1052,7 @@ class LeaseDispatcher:
         if self._unsure_reason:
             self.event("UNSURE skip auto_dispatch: %s" % self._unsure_reason)
             return []
+        self.observe_person_gates(entries)
         actions = self.check_auto_jobs(now, quotas=quotas)
         if self._unsure_reason:
             self.event("UNSURE skip auto_dispatch: %s" % self._unsure_reason)
@@ -1044,7 +1078,7 @@ class LeaseDispatcher:
                 continue                     # only queued tasks start without a person (handoff.py queue)
             if one_shot.finished(task):
                 continue
-            if copy.get("unsure") or task.name in jobs or task.live(now) or task.status == "blocked" or task.f.get("Waiting-for", "").strip() or self.is_done(task, copy):
+            if copy.get("unsure") or task.name in jobs or task.live(now) or task.waiting or self.is_done(task, copy):
                 continue
             if not self.deps_met(task, entries):
                 continue

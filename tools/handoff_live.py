@@ -27,8 +27,8 @@ import registry
 import skill_updates
 from limitwatch.agents import AgentRegistry
 from limitwatch.calibration import QuotaCalibrator
-from limitwatch.failover import FailoverPolicy
 from limitwatch.late_challenge import answer_for
+from limitwatch.lease_dispatch import LeaseDispatcher
 from limitwatch.pinger import AgentPinger
 from limitwatch.quota import QuotaReader
 from limitwatch.worktrees import list_worktrees, main_worktree
@@ -471,7 +471,7 @@ def resolve_copy(name, copies):
     sigs = set()
     for c in tied:
         t = L.Task(name, c["text"])
-        sigs.add((t.owner, t.status, t.f.get("Lease-until", ""), t.f.get("Queue", "")))
+        sigs.add((t.owner, t.status, t.f.get("Lease-until", ""), t.f.get("Queue", ""), t.waiting_for.lower()))
     if len(sigs) > 1:
         return best, "conflicting copies share the newest Updated timestamp"
     # Prefer a copy with a non-main branch or worktree path when content is identical; keep on_main flag if present.
@@ -601,37 +601,65 @@ def ai_skip_reason(state, reg, pinger, failover, quota, agent_id, now):
     return ""
 
 
-def ai_statuses(root, now, quota_reader=None):
-    """One line per configured AI: state + read-only quota (percent left, local reset, age)."""
+def provider_readings(root, now, quota_reader=None, dispatcher=None):
+    """One read-only quota snapshot with the same recovery rules used for dispatch."""
     cfg_path = agents_config_path(root)
-    if not cfg_path.is_file():
+    if dispatcher is None:
+        if not cfg_path.is_file():
+            return None, {}
+        reg = AgentRegistry.load(cfg_path, main_worktree(root) / "_out" / "ai_watch" / "provider_disabled")
+        state = load_watch_state(root)
+        pinger = AgentPinger(reg, None, root, state, now=lambda: now)
+        dispatcher = LeaseDispatcher(reg, pinger, root, state, now=lambda: now)
+    reader = quota_reader or QuotaReader(dispatcher.registry, now=lambda: now, watch_state=dispatcher.state)
+    return dispatcher, {aid: dispatcher.pinger.read_quota(aid, reader, now) for aid in dispatcher.registry.ids()}
+
+
+def board_capacity(dispatcher, data):
+    """Use the live board's already loaded task and PR evidence for dispatch accounting."""
+    if not dispatcher or data["fetch_error"] or data["github_error"]:
+        return False
+    repos = data["repos"]
+    info = data["github"].get(repos[0]) if repos else None
+    dispatcher._cloud_delivery = bool(info)
+    dispatcher._merged_when = _merged_at(info)
+    dispatcher._open_prs = {pr["headRefName"]: pr for pr in ((info or {}).get("open") or {}).get("nodes", [])}
+    entries = []
+    for name, copies in data["copies"].items():
+        copy, unsure = resolve_copy(name, copies)
+        if unsure:
+            return False
+        entries.append((name, L.Task(name, copy["text"]), copy))
+    dispatcher._capacity_entries = entries
+    return True
+
+
+def provider_lines(dispatcher, quotas, now, capacity_known=False):
+    if dispatcher is None:
         return []
-    reg = AgentRegistry.load(cfg_path, main_worktree(root) / "_out" / "ai_watch" / "provider_disabled")
-    state = load_watch_state(root)
-    pinger = AgentPinger(reg, None, root, state, now=lambda: now)
-    failover = FailoverPolicy(reg, state)
-    qreader = quota_reader if quota_reader is not None else QuotaReader(reg, now=lambda: now, watch_state=state)
+    reg = dispatcher.registry
     lines, extras = [], []
+    max_age = float(reg.cfg.get("quota_parallel", {}).get("max_age_minutes", 30))
     for aid in reg.ids():
-        q = pinger.read_quota(aid, qreader, now)
-        if not reg.enabled(aid):
-            base = "disabled by user"
-        elif failover.is_paused(aid, now):
-            until = failover.pause_until(aid, now)
-            why = failover.pause_reason(aid)
-            base = "paused until %s%s" % (L.stamp(until), " (%s)" % why if why else "")
-        elif aid not in state["availability"] and aid not in state["limited"]:
-            base = "unknown"
-        elif pinger.is_available(aid, now):
-            base = "free"
-        else:
-            base = ai_limit_reason(state, aid, now)
-        max_age = float(reg.cfg.get("quota_parallel", {}).get("max_age_minutes", 30))
+        q = quotas.get(aid)
         qtext = q.format_summary(now, reg.min_left_percent, max_age_minutes=max_age) if q else "quota unknown"
-        lines.append("%s | %s | %s" % (aid, base, qtext))
+        hold = dispatcher.readiness_hold(aid, now, quotas)
+        slots = "slots unknown | tier fit unknown"
+        if capacity_known:
+            usage = dispatcher.capacity_usage(aid, now)
+            _, count, load = usage
+            fits = [tier for tier in reg.tiers if dispatcher.has_capacity(aid, now, quotas, tier=tier, usage=usage)]
+            slots = "slots %d/%d active, weight %d/%d | tier fit %s" % (
+                count, reg.max_parallel(aid), load, reg.quota_parallel(aid, q, now), ", ".join(fits) or "none")
+        lines.append("%s | %s%s | %s | %s" % (
+            aid, "ON" if reg.enabled(aid) else "OFF", ", " + hold if hold else "", qtext, slots))
         if q:
             extras.extend(q.format_extra_pools(now, max_age_minutes=max_age))
     return lines + extras
+
+
+def ai_statuses(root, now, quota_reader=None):
+    return provider_lines(*provider_readings(root, now, quota_reader), now)
 
 
 def ai_calibration_lines(root, now=None):
@@ -666,14 +694,15 @@ def collect(root, now, brief=False):
     data["cloud_selection"] = config.get("selection", {}) if isinstance(config, dict) else {}
     with concurrent.futures.ThreadPoolExecutor(2) as pool:      # GitHub and the AI quota readers are the slow parts
         hub = pool.submit(github, root, repos)
-        ais = pool.submit(ai_statuses, root, now)
+        ais = pool.submit(provider_readings, root, now)
         data["github"], data["github_error"] = hub.result()
-        data["ais"] = ais.result()
+        dispatcher, quotas = ais.result()
     data["cloud_prs"], data["cloud_error"] = cloud_github(root, data["cloud_items"])
     main = data["github"].get(repos[0]) if repos else None
     merged = {n["headRefOid"] for n in ((main or {}).get("merged") or {}).get("nodes", [])}
     branches = refs(root, now, merged)
     data["copies"] = task_copies(root, now, branches)
+    data["ais"] = provider_lines(dispatcher, quotas, now, board_capacity(dispatcher, data))
     data["unpushed"] = []
     for ref, name, _, when, local in branches:
         if local and now.timestamp() - when <= RECENT_DAYS * 86400:
@@ -735,7 +764,7 @@ def digest(data):
     """The board sorted into lists; render() prints them all, brief() only counts and names."""
     now, repos = data["now"], data["repos"]
     problems, working, queued, prs, summary, idle, merged_rows = [], [], [], [], [], [], []
-    running, red = [], []
+    running, red, waiting = [], [], []
     tasks = {}                      # name -> (Task, copy)
     by_branch = {}
     merged = _merged_at(data["github"].get(repos[0])) if repos else {}
@@ -745,6 +774,10 @@ def digest(data):
         task = L.Task(name, copy["text"])
         tasks[name] = (task, copy)
         done_branch = merged_task(task, copy, merged)
+        gate_copy, unsure = resolve_copy(name, copies)
+        gate = L.Task(name, gate_copy["text"])
+        if not unsure and gate.needs_person and not merged_task(gate, gate_copy, merged):
+            problems.append(L.person_notice(gate, repos[0] if repos else None))
         if len(live) > 1 and not done_branch:
             problems.append("CLASH task %s: live leases by %s" % (name, " and ".join(sorted(live))))
         for branch in {task.f.get("Branch", ""), copy["branch"]} - {"", "main"}:
@@ -767,6 +800,8 @@ def digest(data):
         if done_branch:
             merged_rows.append("%s | PR of branch %s merged; task file still open (handoff.py tidy) | on %s" % (name, done_branch, copy["source"]))
             problems.append("MERGED task file still open, task %s: PR of branch %s merged" % (name, done_branch))
+        elif task.waiting or (not unsure and gate.waiting):
+            waiting.append(row + " | waiting for " + (gate.waiting_for or task.waiting_for or "resolution"))
         elif live:
             working.insert(0 if overdue else len(working), row)      # late ones on top
             running.append("%s (%s)" % (name, L.vendor(task.owner)))
@@ -779,7 +814,8 @@ def digest(data):
         elif task.lost(now):
             age = now - end.astimezone()
             age_note = " (expired over %d days)" % RECENT_DAYS if age > datetime.timedelta(days=RECENT_DAYS) else ""
-            problems.append("STALE lease, task %s: %s stopped, lease ended %s%s" % (name, task.owner, task.f.get("Lease-until"), age_note))
+            problems.append("STALE lease, task %s: %s lease ended %s%s; process termination unverified" % (
+                name, task.owner, task.f.get("Lease-until"), age_note))
         else:
             idle.append(row)
     for i, repo in enumerate(repos):
@@ -831,7 +867,7 @@ def digest(data):
     for name, count in data["unpushed"]:
         problems.append("NOT ON GITHUB: branch %s has %d commit(s) only on this PC" % (name, count))
     return {"problems": problems, "working": working, "queued": queued, "prs": prs, "summary": summary,
-            "idle": idle, "running": running, "red": red, "merged": merged_rows}
+            "idle": idle, "running": running, "red": red, "merged": merged_rows, "waiting": waiting}
 
 
 def _short(items, keep=4):
@@ -843,13 +879,13 @@ def brief(data):
     d = digest(data)
     quota = []
     for line in data.get("ais") or []:
-        aid, state, text = (line.split(" | ", 2) + ["", ""])[:3]
+        aid, state, text = (line.split(" | ", 3) + ["", ""])[:3]
         if state == "pool":                                      # extra model pools stay on the full board
             continue
         left = ["%s %s" % w for w in re.findall(r"(\w+) (\d+%)", text.split(" [LOW")[0])]
         word = state.split(" until")[0]
         quota.append("%s %s%s%s" % (aid, " ".join(left) or "quota ?", " LOW" if "[LOW" in text else "",
-                                    "" if word in ("free", "unknown") else " " + word)
+                                    "" if word in ("ON", "free", "unknown") else " " + word)
                      + (" STALE" if "[STALE]" in text else ""))
     warn = [w for w, bad in (("git fetch failed, branches may be old", data["fetch_error"]),
                              ("GitHub NOT read, say nothing about PR or CI", data["github_error"])) if bad]
@@ -887,6 +923,7 @@ def render(data, show_all=False):
         problems = [p for p in problems if not p.startswith("MERGED task file still open")]
     for title, rows in (("PROBLEMS", problems), ("WORKING NOW (live lease): task | owner | until | sha | next | source", working),
                         ("QUEUED (auto-dispatch): task | tier | reason | next | source", queued),
+                        ("WAITING", d["waiting"]),
                         ("OPEN PRS", prs), ("REPOS", summary)):
         out.append("\n== %s (%d)" % (title, len(rows)))
         out += rows or ["none"]

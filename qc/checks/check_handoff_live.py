@@ -352,6 +352,22 @@ def _merged_task_not_working(t, L, HL, now):
     t.ok(any("STALE lease, task live" in p and "expired over 3 days" in p for p in old["problems"]),
          "old expired lease remains a board problem", str(old["problems"]))
     t.ok(any("STALE lease, task live" in p for p in d["problems"]), "an unmerged lapsed task is still flagged STALE", str(d["problems"]))
+    t.ok(any("process termination unverified" in p for p in d["problems"] if "STALE lease, task live" in p),
+         "lease expiry does not assert worker termination", str(d["problems"]))
+
+    gated = task("codex/gated", now, "codex:A")
+    gated = L.set_field(L.set_field(gated, "Queue", "auto"), "Waiting-for", "person")
+    gated += ("\n## Blocked\n- Decision: Approve the local access prompt.\n- Step: Verify the board.\n"
+              "- Evidence: Access approval is pending.\n")
+    waiting = L.set_field(gated, "Waiting-for", "hardware")
+    data = board({"gated": [{"text": gated, "source": "codex/gated", "branch": "codex/gated"}],
+                  "hardware": [{"text": waiting, "source": "codex/gated", "branch": "codex/gated"}]}, [])
+    d = HL.digest(data)
+    notices = [p for p in d["problems"] if p.startswith("NEEDS_PERSON")]
+    t.ok(not d["queued"] and not d["working"] and len(d["waiting"]) == 2,
+         "person and hardware waits stay distinct from live and queued work", str(d))
+    t.ok(len(notices) == 1 and "Approve the local access prompt" in notices[0] and "gated.md#blocked" in notices[0],
+         "only a person wait gets an actionable notice on the board", str(notices))
 
     # Same branch name reused after the merge: a copy written later, or a new open PR, is live work again.
     reused = task("codex/done", now - datetime.timedelta(minutes=2), "codex:A")

@@ -252,9 +252,16 @@ class ReviewGate:
             if r["rounds"] >= self.max_rounds:                    # out of the queue, or it would start again
                 if d.registry.resolve(L.Task(name, text).owner) == job["agent"]:
                     text = L.release(text, now, done=False)
-                for field, value in (("Queue", ""), ("Queue-reason", "review disagreement"), ("Waiting-for", "person")):
+                for field, value in (("Queue", ""), ("Queue-reason", "review disagreement"),
+                                     ("Waiting-for", "person"), ("Updated", L.stamp(now))):
                     text = L.set_field(text, field, value)
+                text = (text.rstrip() + "\n\n## Blocked\n"
+                        "- Decision: Resolve the remaining review findings before resuming.\n"
+                        "- Step: Obtain approval for the draft pull request.\n"
+                        "- Evidence: %d independent reviews requested changes. See ## Review findings.\n" % r["rounds"])
             path.write_bytes(text.encode("utf-8"))
+            if r["rounds"] >= self.max_rounds:
+                d.notice_person(L.Task(name, text))
         if r["rounds"] >= self.max_rounds:
             d.state["auto_jobs"].pop(name, None)
             d.event("REVIEW_STUCK %s: %d reviews asked for changes; its PR stays a draft for a person" % (name, r["rounds"]))

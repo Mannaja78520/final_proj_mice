@@ -387,24 +387,20 @@ def cmd_tokens(args):
 
 
 def cmd_status(args):
+    import handoff_live as HL
     from limitwatch.activity import format_status_line
 
     w = make(args)
     pid = watcher_pid(w)
     print("AI Watch: %s" % ("ON (pid %d)" % pid if pid else "OFF"))
-    if w.registry:
-        for aid in w.registry.ids():
-            print("provider %s: %s" % (aid, "ON" if w.registry.enabled(aid) else "OFF"))
-    for p, until in w.state["limited"].items():
-        t = dt.datetime.fromisoformat(until)
-        if t > w.now():
-            print("limited: %s until %s" % (p, t.astimezone().strftime("%Y-%m-%d %H:%M")))
-    for aid, info in sorted(w.state.get("availability", {}).items()):
-        until = info.get("unavailable_until")
-        if until and not args.all:
-            t = dt.datetime.fromisoformat(until)
-            until = t.astimezone().strftime("%Y-%m-%d %H:%M") if t > w.now() else "- (reset passed, not checked yet)"
-        print("agent %-8s %-11s until=%s" % (aid, info.get("status", "?"), until or "-"))
+    if w.dispatcher:
+        now = w.now()
+        dispatcher, quotas = HL.provider_readings(w.repo_root, now, w.quota_reader, w.dispatcher)
+        entries = dispatcher.discover_tasks(now, do_fetch=True)
+        dispatcher._capacity_entries = entries
+        capacity_known = not dispatcher._unsure_reason and not any(copy.get("unsure") for _, _, copy in entries)
+        for line in HL.provider_lines(dispatcher, quotas, now, capacity_known):
+            print(line)
     for name, rec in sorted(w.state.get("reassigned", {}).items()):
         print("reassigned %-24s %s -> %s" % (name, rec.get("original_agent"), rec.get("current_agent")))
     for name, job in sorted(w.state.get("auto_jobs", {}).items()):

@@ -11,12 +11,12 @@ Queue: auto
 Tier: hard
 Kind: project
 Conversation: auto-20270101120657
-Lease-until: 2027-01-01 12:58 +0700
+Lease-until: 2027-01-01 13:27 +0700
 Status: doing
 Waiting-for:
-Updated: 2027-01-01 12:14 +0700
+Updated: 2027-01-01 12:42 +0700
 Branch: claude/ai-watch-blocked-notices
-Last commit: 01e37b75
+Last commit: b23f33b9
 Plan: A53-7
 
 ## Goal
@@ -39,19 +39,26 @@ Surface blocked tasks and show consistent provider readiness.
 - handoff_live.ai_statuses says free using pinger state alone. AI Watch status prints old availability; dispatch also checks current quota, failover, measured burn, active load and tier fit.
 
 ## File status
+<!-- written by tools/handoff.py sync; you write only the Change and Verification cells -->
+Baseline: d6f3aeea
+
 | File | Change | State | Verification | Commit |
 | --- | --- | --- | --- | --- |
-| handoff/tasks/ai-watch-blocked-notices.md | Scope, acceptance, evidence and handoff | recorded | live board and plan review | this checkpoint |
-| tools/handoff_lease.py | Shared wait metadata and safe notice text | pending | not run | uncommitted |
-| tools/handoff_live.py | Live board notices and common provider status | pending | not run | uncommitted |
-| tools/ai_watch.py | Common provider output and local events | pending | not run | uncommitted |
-| tools/limitwatch/lease_dispatch.py | Wait guards, notice deduplication and slot accounting | pending | not run | uncommitted |
-| tools/limitwatch/completion.py | Hold gates before exits, wakes and PR repairs | pending | not run | uncommitted |
-| qc/checks/check_ai_completion.py | Gate replay and event delivery | pending | not run | uncommitted |
-| qc/checks/check_ai_failover.py | Quota recovery and capacity output regression | pending | not run | uncommitted |
-| qc/checks/check_handoff_live.py | Board gates and stale lease status | pending | not run | uncommitted |
-| docs/changelog/entries/2027-01-01-ai-watch-blocked-notices.md | Internal changelog | pending | not run | uncommitted |
-| docs/CHANGELOG.md | Generated changelog | pending | not run | uncommitted |
+| `docs/CHANGELOG.md` | Generated changelog | modified | not run | uncommitted |
+| `docs/changelog/entries/2027-01-01-ai-watch-blocked-notices.md` | Internal changelog | added | not run | uncommitted |
+| `qc/checks/check_ai_completion.py` | Gate replay and event delivery | modified | not run | uncommitted |
+| `qc/checks/check_ai_failover.py` | Quota recovery and capacity output regression | modified | not run | uncommitted |
+| `qc/checks/check_handoff_live.py` | Board gates and stale lease status | modified | not run | uncommitted |
+| `tools/ai_watch.py` | Common provider output and local events | modified | not run | uncommitted |
+| `tools/handoff_lease.py` | Shared wait metadata and safe notice text | modified | not run | uncommitted |
+| `tools/handoff_live.py` | Live board notices and common provider status | modified | not run | uncommitted |
+| `tools/limitwatch/completion.py` | Hold gates before exits, wakes and PR repairs | modified | not run | uncommitted |
+| `tools/limitwatch/lease_dispatch.py` | Wait guards, notice deduplication and slot accounting | modified | not run | uncommitted |
+| `tools/limitwatch/review_gate.py` | - | modified | not run | uncommitted |
+| `tools/limitwatch/watcher.py` | - | modified | not run | uncommitted |
 
 ## Next
 1. Write isolated regression cases and run them against the current source before applying the fix.
+
+## Status check
+- 2027-01-01 12:35 +0700 (codex): status query failed: Command '['codex', 'exec', '--skip-git-repo-check', '-m', 'gpt-6-luna', '-c', 'model_reasoning_effort=low', 'resume', 'auto-20270101120657', 'Status check on ai-watch-blocked-notices: what step are you on, any blocker,

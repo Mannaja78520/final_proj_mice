@@ -35,6 +35,10 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Problem:* Gemini launched Carbon to edit architect tasks and Neon to plan a split.
   - *Method:* Select Carbon only for explicit read-only planning. Use Neon for hard and architect workers and exclude old Carbon rounds from their quota forecast.
   - *By:* 2027-01-01 00:29 codex - Reserve Gemini Carbon for explicit AI Watch planning
+- Show AI Watch blockers and available capacity clearly — `tools`
+  - *Problem:* A recorded person gate could still send a worker back to a pull request, and recovered quota looked like an open worker slot.
+  - *Method:* Hold waiting tasks, post one local notice for each person gate, and show provider quota and worker capacity separately.
+  - *By:* 2027-01-01 12:35 codex - Show AI Watch blockers and available capacity clearly
 
 ## 2026-12-31
 

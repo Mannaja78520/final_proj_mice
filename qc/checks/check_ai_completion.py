@@ -150,6 +150,86 @@ def _gemini_replay(t, tmp):
             t.ok("--model" not in argv, incident + " no stale model override")
 
 
+def _person_gate_replay(t, tmp):
+    import handoff_lease as L
+    from handoff_live import load_watch_state
+    from limitwatch.lease_dispatch import LeaseDispatcher
+    from limitwatch.pinger import AgentPinger
+    from limitwatch.reset_time import ResetClock
+    from limitwatch.watcher import Watcher
+
+    w = World(tmp, "person-gate")
+    watcher = Watcher.__new__(Watcher)
+    watcher.now, watcher.state = lambda: NOW, w.state
+    watcher.out = w.repo / "_out" / "ai_watch"
+    watcher.out.mkdir(parents=True)
+    watcher.state_path = watcher.out / "state.json"
+    watcher.state["events"] = []
+    w.d.event = watcher.event
+    w.start("ack")
+    w.wait()
+    blocked = (w.task.read_text() + "\n## Blocked\n"
+               "- Decision: Approve the one-time access request in the operator console.\n"
+               "- Step: Verify the board connection.\n"
+               "- Evidence: The operator console reports approval pending.\n")
+    blocked = L.set_field(blocked, "Waiting-for", "person")
+    w.task.write_text(blocked, encoding="utf-8")
+    w.d._cloud_delivery = True
+    w.d._open_prs = {"claude/demo": {"mergeable": "CONFLICTING"}}
+    job = w.jobs["demo"]
+    Path(job["log"] + ".err").write_text("Permission denied. Private diagnostic PRIVATE_TEST_PAYLOAD\n", encoding="utf-8")
+    job["pending_send"] = {"agent": "gemini", "tier": "hard"}
+    with patch.object(w.d, "_launch", wraps=w.d._launch) as launch:
+        w.d.check_auto_jobs(NOW + dt.timedelta(minutes=1))
+        w.d.tick(NOW + dt.timedelta(minutes=2))
+        for state in ({"waiting": True, "not_before": (NOW + dt.timedelta(hours=5)).isoformat()},
+                      {"awaiting_merge": True}, {"after": "claude"}):
+            w.jobs["demo"] = dict(job, pid=None, **state)
+            w.d.check_auto_jobs(NOW + dt.timedelta(minutes=3))
+            t.ok("demo" not in w.jobs, "person gate holds tracked job in " + next(iter(state)))
+        w.d.tick(NOW + dt.timedelta(hours=2))
+    notice_file = watcher.out / "events.log"
+    notices = [line for line in notice_file.read_text(encoding="utf-8").splitlines() if " NEEDS_PERSON demo " in line]
+    t.ok(not launch.called and "demo" not in w.jobs and w.task.read_text() == blocked,
+         "recorded person gate prevents PR repair, pending takeover and lease redispatch", repr(watcher.state["events"][-7:]))
+    t.ok(len(notices) == 1 and all(word in notices[0] for word in (
+         "Approve the one-time access request", "Verify the board connection", "approval pending", "demo.md#blocked")),
+         "one actionable notice across completion and discovery", repr(notices))
+    t.ok(all("PRIVATE_TEST_PAYLOAD" not in notice for notice in notices), "the notice omits raw process output")
+    watcher.save()
+    saved = load_watch_state(w.repo)
+    restarted = LeaseDispatcher(w.reg, AgentPinger(w.reg, ResetClock({}), w.repo, saved), w.repo, saved,
+                                event_fn=watcher.event)
+    unchanged = L.Task("demo", blocked)
+    restarted.observe_person_gates([("demo", unchanged, {})])
+    t.eq(notice_file.read_text(encoding="utf-8").count(" NEEDS_PERSON demo "), 1, "deduplication survives restart")
+    denied = restarted._claim_and_push(w.task, "gemini", "send-test", NOW, force_release_limited=True, cwd=w.repo)
+    t.ok(not denied[0] and w.task.read_text() == blocked, "forced transfer preserves the person gate", repr(denied))
+    device_wait = L.Task("demo", L.set_field(blocked, "Waiting-for", "hardware"))
+    restarted.observe_person_gates([("demo", device_wait, {})])
+    t.eq(notice_file.read_text(encoding="utf-8").count(" NEEDS_PERSON demo "), 1, "hardware waits do not page a person")
+    restarted.observe_person_gates([("demo", unchanged, {})])
+    t.eq(notice_file.read_text(encoding="utf-8").count(" NEEDS_PERSON demo "), 2, "a new person gate after resolution gets a notice")
+
+    other = w.repo.parent / "independent"
+    _git(w.repo, "worktree", "add", "-qb", "claude/independent", str(other), "origin/main")
+    other_task = other / "handoff" / "tasks" / "independent.md"
+    other_task.parent.mkdir(parents=True)
+    other_task.write_text(TASK.replace("claude/demo", "claude/independent").replace("Queue: auto", "Queue: auto\nTier: simple"),
+                          encoding="utf-8", newline="\n")
+    _git(other, "add", "handoff")
+    _git(other, "commit", "-qm", "queue independent task")
+    _git(other, "push", "-q", "-u", "origin", "claude/independent")
+    w.d.auto_dispatch(NOW + dt.timedelta(hours=2, minutes=1))
+    t.ok("independent" in w.jobs and "demo" not in w.jobs, "an independent queued task starts while the person gate waits")
+    if "independent" in w.jobs:
+        w.wait()
+        Path(w.jobs["independent"]["log"] + ".err").write_text("Permission denied.\n", encoding="utf-8")
+        w.d.check_auto_jobs(NOW + dt.timedelta(hours=2, minutes=2))
+    t.ok("NEEDS_PERSON independent" not in notice_file.read_text(encoding="utf-8"), "generic permission errors do not declare person gates")
+    w.stop_all()
+
+
 def _run(t):
     from limitwatch.quota import AgentQuota, QuotaBucket
 
@@ -592,6 +672,8 @@ def _run(t):
         got = w.d.check_auto_jobs(NOW + dt.timedelta(minutes=1))
         t.ok(got == [] and "demo" not in w.jobs and "Queue: paused" in w.task.read_text(),
              "paused task never requeues after worker exit", repr(got))
+
+        _person_gate_replay(t, tmp)
 
         # A pushed implementation remains pending while its PR is open.
         w = World(tmp, "merge-pending")
