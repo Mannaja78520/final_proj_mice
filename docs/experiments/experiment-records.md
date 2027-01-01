@@ -5194,3 +5194,28 @@ Sharpness: 90 raw frames from "FHD Camera" (1920x1080, held in memory, never sav
 At 8 Mbit: MJPEG 854 q70 at 30 fps 34.8 / 0.954 (still); H.264 qsv 1920 42.5 / 0.980.
 
 Result: both hypotheses hold on these inputs. Sharing is the large gain; the GPU saves a little more CPU and is clearly sharper than ultrafast libx264 at 1920. Not measured: moving people, a low-light scene, WebRTC over real WiFi, delay, a weak viewer device.
+
+## 2027-01-01 H.264 against today's MJPEG: Hub cost, and sharpness with movement and low light
+
+Same PC and versions as the entry above. Scratch scripts, not in the repo. Correction to the entry above: its CPU table fed the encoder raw frames, so it left out decoding the camera's JPEG, which is the largest cost.
+
+Hub cost, made 1920x1080 30 fps JPEG input (198 KB a frame), H.264 at 4 Mbit shared, viewers in another process, 10 s, all at about 30 fps. CPU is % of one core, RAM is peak working set.
+
+| path | 1 viewer CPU / RAM | 8 viewers CPU / RAM | GPU (video engine) |
+|---|---|---|---|
+| MJPEG full (today) | 2% / 53 MB | 12% / 54 MB | none |
+| MJPEG fit 426 (PR 799) | 19% / 56 MB | 18% / 56 MB | none |
+| H.264 libx264 | 92% / 131 MB | 96% / 155 MB | none |
+| H.264 qsv encode, CPU JPEG decode | 70% / 226 MB | 78% / 251 MB | 11% |
+| H.264 qsv encode + mjpeg_qsv decode | 23% / 302 MB | 36% / 321 MB | 18% |
+
+Sharpness, made scenes of 90 frames 1920x1080 (drawn room, three moving figures, sensor noise; "dark" is 0.22 light with more noise), scored against the noisy frame: SSIM / fps at 2 Mbit.
+
+| path | people moving | dark |
+|---|---|---|
+| MJPEG 426 q55 | 0.603 / 17 | 0.576 / 30 |
+| MJPEG 1920 q80 | 0.956 / 0.8 | 0.824 / 0.7 |
+| H.264 qsv 1920 | 0.881 / 30 | 0.631 / 30 |
+| H.264 libx264 1920 | 0.834 / 30 | 0.620 / 30 |
+
+Verdict: H.264 costs more of the Hub than MJPEG, so use it only for a viewer that cannot take the full picture. With movement it is far better than fitted MJPEG; in the dark the gain is small. Not measured: real people, real WiFi, delay, a weak viewer device.
