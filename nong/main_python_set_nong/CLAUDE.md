@@ -1,8 +1,8 @@
 # Project rules
 
-- **QC after every change — and add to it.** `python ../../qc/run_qc.py --quick`
-  while iterating (~3 s), the full `run_qc.py` before calling anything done
-  (~1 min, drives a real browser). **Whenever we add a feature or fix a bug,
+- **QC after every change — and add to it.** `python ../../qc/run_qc.py --changed
+  --quiet` while iterating and before a push; the full suite runs on GitHub
+  (on the PC only when GitHub is down). **Whenever we add a feature or fix a bug,
   add its check to `code/qc/checks/`** — the runner discovers `check_*.py` by
   itself, so covering something new is one new file, and the suite grows with
   the project instead of going stale. A new check only counts once you have
@@ -10,8 +10,9 @@
   the very bug it was written for until it reproduced the real user action.
   Assert on what reached the module (`fake_serial.wire`), never on what the UI
   says about itself. See `code/qc/README.md`.
-- **Document every feature in `main_python/web/help.html`** — the offline
-  Features & help page the hub serves at `/help` and links from its main page.
+- **Document every feature in the Help page** served at `/help`: edit
+  `main_python/web/help/parts/` (all four languages), then run
+  `python tools/build_web.py`; never edit the built `help.html`.
   This is enforced: the `docs` QC check fails when a command, module type,
   servo preset or QC area exists that the page does not describe. Update the
   page in the SAME change as the feature, not afterwards.

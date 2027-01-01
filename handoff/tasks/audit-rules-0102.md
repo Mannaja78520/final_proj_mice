@@ -1,0 +1,51 @@
+# Fix conflicting and duplicated AI rule files
+
+<!-- header lines are written by the program (new / claim / renew / sync); add no other line or field here. Part of a bigger task or waiting for one: python tools/handoff.py link <name> --part-of X --after Y -->
+Owner: claude
+Kind: project
+Conversation:
+Lease-until:
+Status: doing
+Waiting-for:
+Updated: 2027-01-01 17:35 +0000
+Branch: claude/project-thread-mz752g
+Last commit: fb472e1c
+Plan: -
+
+## Goal
+Fix every finding of the prompt audit (user 2027-01-02: "แก้เลยแก้ทั้งหมด").
+
+## Requirements and decisions
+- 2027-01-02, user in thread: fix all audit findings. Keep the default demo login in the web-page-check skill: automation needs it and the product asks to change it at first login.
+
+## Doing now
+QC --changed, then push and PR. Files are listed below.
+
+## File status
+<!-- written by tools/handoff.py sync; you write only the Change and Verification cells -->
+Baseline: fb472e1c
+
+| File | Change | State | Verification | Commit |
+| --- | --- | --- | --- | --- |
+| `.claude/agents/qc-runner.md` | description matches body | modified | see Done | uncommitted |
+| `.claude/settings.json` | session-start note points to HANDOFF.md | modified | see Done | uncommitted |
+| `.claude/skills/web-page-check/SKILL.md` | use own worktree | modified | see Done | uncommitted |
+| `HANDOFF.md` | repeated rules become pointers | modified | see Done | uncommitted |
+| `docs/CHANGELOG.md` | generated | modified | see Done | uncommitted |
+| `docs/PLAN.html` | - | modified | not run | uncommitted |
+| `docs/ai_rules/packs/qc_and_merge.md` | repeated tier rule removed | modified | see Done | uncommitted |
+| `docs/changelog/entries/2027-01-01-audit-rules-0102.md` | change-log entry | added | see Done | uncommitted |
+| `docs/plan_state.js` | - | modified | not run | uncommitted |
+| `nong/main_python_set_nong/CLAUDE.md` | QC and Help rules agree with shared | modified | see Done | uncommitted |
+
+## Facts found
+- `qc/checks/check_read_rules.py` pins the size and required phrases of the generated rule files.
+
+## Done
+- Edits above; `build_ai_rules.py --check` OK.
+
+## Next
+1. Finish QC, open the PR, follow CI.
+
+## Blocked
+- nothing

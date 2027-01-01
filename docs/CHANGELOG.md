@@ -109,6 +109,10 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Problem:* the open viewer list went stale and could keep viewer addresses after logout.
   - *Method:* one refresh at a time every 3 seconds; answers asked before logout are stripped.
   - *By:* 2027-01-01 12:29 claude - Camera: the open viewer list stays current and forgets addresses after logout
+- AI rule files no longer contradict each other — `tools`
+  - *Problem:* the session-start note, the web check skill, the Studio rules and the QC runner contradicted the shared rules.
+  - *Method:* point them at the shared rules; replace rules written twice in HANDOFF.md and the QC pack with pointers.
+  - *By:* 2027-01-01 17:31 claude - AI rule files no longer contradict each other
 
 ## 2026-12-31
 
