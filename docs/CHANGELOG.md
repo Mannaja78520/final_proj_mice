@@ -15,7 +15,7 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
 - A model on this PC takes small coding jobs while the PC is idle — `ai`
   - *Problem:* a local job that ran over its time left its model and child programs running.
   - *Method:* tools/local_ai.py starts the job with Popen and stops the process tree with taskkill when the time limit is hit; check_local_ai has a timeout test.
-  - *Numbers:* check_local_ai 14 passed, 0 failed.
+  - *Numbers:* check_local_ai 14 passed, 0 failed; tools/local_ai.py run 4/4 passed (gface 134s, ext 187s, cam 468s, booth 239s); Muse EQ2 repo bench 6/6 passed.
   - *By:* 2027-01-01 12:20 claude - A model on this PC takes small coding jobs while the PC is idle
 - Decision records started: how MICE links to friends' programs — `docs`
   - *Problem:* why MICE links to friends' programs this way was spread over code comments.

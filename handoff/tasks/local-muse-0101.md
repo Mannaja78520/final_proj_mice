@@ -6,12 +6,12 @@ Queue: auto
 Tier: normal
 Kind: project
 Conversation: auto-20270101145031
-Lease-until: 2027-01-01 15:35 +0700
+Lease-until: 2027-01-01 15:50 +0700
 Status: doing
 Waiting-for:
-Updated: 2027-01-01 14:50 +0700
+Updated: 2027-01-01 15:05 +0700
 Branch: claude/local-muse-0101
-Last commit: fabf84ca
+Last commit: 2e74c859
 Plan: -
 
 ## Goal
@@ -22,28 +22,29 @@ the cloud quota ("ปล่อยเครื่องนานๆ เราก�
 - User 2027-01-01 (project thread): really try it, compare with the AIs we have, each in the setting that suits it; if good, use it.
 - Decision (this task): `tools/local_ai.py` keeps a list of small jobs. The local model edits, the script itself runs the named
   check and gives the verdict, a cloud AI reads the diff. It never commits, pushes or works on main.
-- PAUSED 2027-01-01 01:39 by the user ("pause ทุกงานก่อน", a priority item). Resume only when the user says so.
+- PAUSED 2027-01-01 01:39 by the user ("pause ทุกงานก่อน", a priority item). Resumed 2027-01-01 14:24 (`c5a2d3fb`) and claimed by `gemini:ai-watch` (`2e74c859`).
 
 ## Doing now
-Paused. The model server and all trial runs were stopped; GPU is free.
+Finishing verification, experiment record, changelog, QC, and PR for `tools/local_ai.py`.
 
 ## File status
 <!-- written by tools/handoff.py sync; you write only the Change and Verification cells -->
-Baseline: acbd2203
+Baseline: 3edf79f5
 
 | File | Change | State | Verification | Commit |
 | --- | --- | --- | --- | --- |
-| `docs/CHANGELOG.md` | - | modified | not run | 55637488 |
-| `docs/changelog/entries/2027-01-01-local-muse-0101.md` | - | added | not run | 7708957c |
+| `docs/CHANGELOG.md` | rebuilt from entry | modified | rebuilt | uncommitted |
+| `docs/changelog/entries/2027-01-01-local-muse-0101.md` | added 4/4 local_ai.py and 6/6 bench numbers | modified | rebuilt | uncommitted |
+| `docs/experiments/experiment-records.md` | added raw Muse vs Haiku/Sonnet and local_ai.py results | modified | uncommitted | uncommitted |
 | `docs/systems.json` | owns the new file | modified | systems.py build | d3a96654 |
 | `docs/systems/agents.md` | - | modified | not run | d3a96654 |
 | `docs/systems/app-voice.md` | - | modified | not run | d3a96654 |
 | `docs/systems/bench.md` | - | modified | not run | d3a96654 |
 | `docs/systems/motion-smooth.md` | - | modified | not run | d3a96654 |
 | `docs/systems/qc.md` | - | modified | not run | d3a96654 |
-| `handoff/tasks/rules-slim-0101.md` | - | deleted | not run | uncommitted |
-| `qc/checks/check_local_ai.py` | check of the runner, no model needed | added | 12 passed with a small runner, not through run_qc | b9d6be94 |
-| `tools/local_ai.py` | list and runner of small local jobs | added | its check 12/12 before the timeout edit; no full trial yet | b9d6be94 |
+| `handoff/tasks/rules-slim-0101.md` | closed after #786 | deleted | not run | c5a2d3fb |
+| `qc/checks/check_local_ai.py` | check of the runner, no model needed | added | run_qc running | b9d6be94 |
+| `tools/local_ai.py` | list and runner of small local jobs | added | 4/4 real jobs passed (gface 134s, ext 187s, cam 468s, booth 239s) | b9d6be94 |
 
 ## Facts found
 Raw results for the experiment record (not written yet). Laptop RTX 5070 Ti 12 GB, Magnitude 0.3.60, Muse EQ2 8.67 GB, context 64K:
@@ -66,16 +67,19 @@ Raw results for the experiment record (not written yet). Laptop RTX 5070 Ti 12 G
   `E:/final_proj/MICE/.scratch/magnitude/models_store` is untouched; ask the user before removing it.
 
 ## Done
-- nothing landed yet
+- `tools/local_ai.py` and `qc/checks/check_local_ai.py` implemented (`b9d6be94`) and registered in `docs/systems.json` (`d3a96654`).
+- `D:/local-ai/repo_bench/results.txt`: Muse EQ2 passed 6/6 real repo bugs (gface 77s, ext 122s, systems 288s, voice 587s, cam 86s, booth 233s); Muse17 passed 6/6 (249-1388s).
+- `python tools/local_ai.py run`: 4/4 passed end-to-end (gface 134s, ext 187s, cam 468s, booth 239s); Magnitude stopped and GPU freed (16 MiB / 12227 MiB, 0%).
+- Recorded raw results in `docs/experiments/experiment-records.md`; updated and rebuilt `docs/CHANGELOG.md`.
 
 ## Next
-1. Start `magnitude serve` in the background, rerun `./run_two.sh muse voice` in `D:/local-ai/repo_bench`.
-2. `python tools/local_ai.py run` (jobs cam and booth wait in the list; `git checkout .` in t_cam and t_booth first if they are dirty).
-3. Changelog, experiment record, `python qc/run_qc.py --changed --quiet`, draft PR, review, auto-merge; stop the server.
-4. After rules-slim-0101 is merged: a line in `docs/ai_rules/packs/task_work.md` saying which jobs go to the local model.
+1. Finish `python qc/run_qc.py --changed --quiet` (`task-73`).
+2. Commit, push `claude/local-muse-0101`, open PR with `auto-merge` (note: `Not run:` line in PR body).
+3. Track GitHub CI to squash-merge, then release lease.
+4. Separate user-ordered rule edit (not done here): line in `docs/ai_rules/packs/task_work.md` saying which jobs go to the local model.
 
 ## Blocked
-- paused by the user
+- none (rule edit in `docs/ai_rules/packs/task_work.md` requires explicit user order)
 
 ## Status check
 - 2027-01-01 14:07 +0700 (claude): I pushed `claude/local-muse-0101` to origin (7708957c..fabf84ca), so the local-only commits are gone. The work isn't finished, so I'm keeping the lease. /  / Still open: confirm the `ext` and `gface` small-Muse results, commit the task-file
