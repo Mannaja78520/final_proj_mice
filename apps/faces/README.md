@@ -52,6 +52,19 @@ The watcher retries pending alerts while Sheet sync is enabled, even if QR enrol
 | `Kittifirst/Photobooth-APOE` | Downstream | Dual-mode Face Gate checks `/present` + links guests to `/enroll` |
 | `apps/camera` | Upstream | Shared camera frames via Hub `cam_relay` (`/api/dev/cam.stream`) |
 
+## What Face_Regonize has today
+
+Read in their code on 2027-01-01, not run live. MICE uses a route only once their `/openapi.json` lists it.
+
+| Their route | `main` (c847deb) | `feature/visitor-codename` |
+| --- | --- | --- |
+| `POST /api/look`, `GET /api/node/{id}/present`, `call_as` | yes | yes |
+| `POST /api/visitors/identify`, `GET /api/visitors` | no | yes |
+| `/api/zones/names`, `/present`, `/players`, `/plays` (camera places, "who is playing") | no | yes |
+
+- A PC that runs their `main` has no codenames, camera places or player picking.
+- Their `/api/look` never keeps a picture. The "keep pictures" switch then only keeps MICE's own sighting pictures.
+
 ## Reuse & Modding
 
 - Configuration lives in `config/` (`config/partners.json`, `config/faces.json`) and machine-private `.local/` files rather than hardcoded URLs.

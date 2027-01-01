@@ -1,0 +1,101 @@
+{
+ "taken": "2027-01-01T19:00:41+07:00",
+ "screens": {
+  "apps/camera/help/th.html": "9d98b1e0678149e9",
+  "apps/camera/watch.html": "a992dd7237a03af8"
+ },
+ "shots": [
+  {
+   "name": "p1-phone",
+   "page": "/app/camera/watch.html",
+   "w": 390,
+   "sha": "16d587edc273a51e",
+   "overflow": false,
+   "blank": false,
+   "errors": []
+  },
+  {
+   "name": "p1-desk",
+   "page": "/app/camera/watch.html",
+   "w": 1280,
+   "sha": "9dc9b12c3e16714a",
+   "overflow": false,
+   "blank": false,
+   "errors": []
+  },
+  {
+   "name": "p2-phone",
+   "page": "/app/camera/watch.html?dev=web:qc-none&name=Very-long-camera-name-Very-long-camera-name-Very-long-camera-name|wait:2500",
+   "w": 390,
+   "sha": "f37981c173e2a42e",
+   "overflow": false,
+   "blank": false,
+   "errors": [
+    "console: Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+   ]
+  },
+  {
+   "name": "p2-desk",
+   "page": "/app/camera/watch.html?dev=web:qc-none&name=Very-long-camera-name-Very-long-camera-name-Very-long-camera-name|wait:2500",
+   "w": 1280,
+   "sha": "d8a9b907e1385d0c",
+   "overflow": false,
+   "blank": false,
+   "errors": [
+    "console: Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+   ]
+  },
+  {
+   "name": "p3-phone",
+   "page": "/app/camera/help/th.html",
+   "w": 390,
+   "sha": "646230bc0dd922e3",
+   "overflow": false,
+   "blank": false,
+   "errors": []
+  },
+  {
+   "name": "p3-desk",
+   "page": "/app/camera/help/th.html",
+   "w": 1280,
+   "sha": "9c0a1604023b49f9",
+   "overflow": false,
+   "blank": false,
+   "errors": []
+  }
+ ],
+ "machine": [
+  "p2-phone: console: Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
+  "p2-desk: console: Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+ ],
+ "answers": {
+  "p2-phone: console: Failed to load resource: the server responded with a status of 503 (Service Unavailable)": "Expected: the test asks for a camera that does not exist, the hub answers 503 and the page says it is retrying.",
+  "p2-desk: console: Failed to load resource: the server responded with a status of 503 (Service Unavailable)": "Expected: same missing-camera test as 1.",
+  "p3-phone.png: Two broken image icons appear instead of pictures (\"แผงภาพสดจากกล้อง\" under section 1 and \"เพิ่มกล้องเครือข่าย\" further down, which is also indented to the right).": "Help pictures are filled in by the Hub help viewer; the fragment opened alone has none; not changed here.",
+  "p3-desk.png: Under \"เพิ่มกล้องที่ไม่ใช่บอร์ด ESP32\", the last line says \"ช่องในหน้าเพิ่มกล้อง: “ชนิด” คือชนิดของกล้อง และ “ลิงก์” คือลิงก์ของกล้อง\", which awkwardly defines each Thai button name using the exact same word.": "Short field glossary line kept so the translation keys stay one to one; wording is correct.",
+  "p3-desk.png: Internal developer text is shown to visitors, including \"code/apps/camera · served at /app/camera/ · list: GET /api/cameras\" at the top and an unfinished note \"(รอฝั่งเพื่อนทำ)\" with \"Face_Regonize\" under \"ใช้กับการจำใบหน้า\".": "Older help text not part of this change; Face_Regonize is the real repo name.",
+  "p3-desk.png: The page appears completely unstyled in default serif text stretching edge-to-edge across the full 1280 px width, with numbered items under section 1 packed together without spacing.": "Help files are fragments styled by the Hub help viewer.",
+  "p3-phone.png: The page appears unstyled with cramped spacing between numbered steps under section 1, mixed English headings (\"Cameras\", \"Live Stream & Relay\"), and an extra space inside \"“ + เพิ่มกล้อง”\".": "Same as 8; the plus sign spacing matches the button label.",
+  "p2-phone.png: The wrapped two-line camera name in the top-left header sits very close to the top and bottom edges of the dark bar.": "A 70-letter made-up name; the bar still shows all of it without overlap.",
+  "p3-desk.png: The same two broken image icons (\"แผงภาพสดจากกล้อง\" and indented \"เพิ่มกล้องเครือข่าย\") appear in the upper part of the page.": "Same as 3: help pictures are filled by the Hub help viewer, not by the fragment opened alone.",
+  "p3-phone.png: Raw developer path and API text (\"code/apps/camera · served at /app/camera/ · list: GET /api/cameras\") sits at the top of the page above the main heading.": "Older help text, outside this small change; not introduced by this branch at all."
+ },
+ "look": {
+  "by": "gemini",
+  "author": "claude",
+  "verdict": "FIX",
+  "notes": [
+   "p3-phone.png: Two broken image icons appear instead of pictures (\"แผงภาพสดจากกล้อง\" under section 1 and \"เพิ่มกล้องเครือข่าย\" further down, which is also indented to the right).",
+   "p3-desk.png: The same two broken image icons (\"แผงภาพสดจากกล้อง\" and indented \"เพิ่มกล้องเครือข่าย\") appear in the upper part of the page.",
+   "p3-desk.png: Under \"เพิ่มกล้องที่ไม่ใช่บอร์ด ESP32\", the last line says \"ช่องในหน้าเพิ่มกล้อง: “ชนิด” คือชนิดของกล้อง และ “ลิงก์” คือลิงก์ของกล้อง\", which awkwardly defines each Thai button name using the exact same word.",
+   "p3-desk.png: Internal developer text is shown to visitors, including \"code/apps/camera · served at /app/camera/ · list: GET /api/cameras\" at the top and an unfinished note \"(รอฝั่งเพื่อนทำ)\" with \"Face_Regonize\" under \"ใช้กับการจำใบหน้า\".",
+   "p3-phone.png: Raw developer path and API text (\"code/apps/camera · served at /app/camera/ · list: GET /api/cameras\") sits at the top of the page above the main heading.",
+   "p3-desk.png: The page appears completely unstyled in default serif text stretching edge-to-edge across the full 1280 px width, with numbered items under section 1 packed together without spacing.",
+   "p3-phone.png: The page appears unstyled with cramped spacing between numbered steps under section 1, mixed English headings (\"Cameras\", \"Live Stream & Relay\"), and an extra space inside \"“ + เพิ่มกล้อง”\".",
+   "p2-phone.png: The wrapped two-line camera name in the top-left header sits very close to the top and bottom edges of the dark bar."
+  ],
+  "shots": "17d1234f5cfeaeb6",
+  "at": "2027-01-01T19:01:38+07:00"
+ },
+ "rounds": 2
+}
