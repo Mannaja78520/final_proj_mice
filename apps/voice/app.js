@@ -292,7 +292,7 @@ class VoiceApp extends (typeof MICE !== 'undefined' && MICE.App ? MICE.App : Obj
         }, 10000);
       };
       img.hidden = false;
-      img.src = "/api/dev/cam.stream?dev=" + encodeURIComponent(s.dev);
+      img.src = "/api/dev/cam.stream?fit=auto&dev=" + encodeURIComponent(s.dev);
       return;
     }
     this.stopImg();

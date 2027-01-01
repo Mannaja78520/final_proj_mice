@@ -4,12 +4,12 @@
 Owner: claude
 Kind: project
 Conversation:
-Lease-until: 2027-01-01 13:04 +0700
+Lease-until: 2027-01-01 14:59 +0700
 Status: doing
 Waiting-for:
-Updated: 2027-01-01 12:19 +0700
+Updated: 2027-01-01 14:14 +0700
 Branch: claude/cam-webrtc-0101
-Last commit: -
+Last commit: fca923e5
 Plan: -
 
 ## Goal
@@ -24,11 +24,25 @@ Harness outside the repo: made-up 720p30 frames, real cam_relay fan-out, headles
 
 ## File status
 <!-- written by tools/handoff.py sync; you write only the Change and Verification cells -->
-Baseline: <starting SHA; reconcile owned commits, working diff and untracked files>
+Baseline: c4f1c2c1
 
 | File | Change | State | Verification | Commit |
 | --- | --- | --- | --- | --- |
-| `<repo/relative/path>` | <short change> | pending | not run | uncommitted |
+| `apps/camera/app.js` | - | modified | not run | uncommitted |
+| `apps/camera/cam_stream.py` | - | modified | not run | uncommitted |
+| `apps/camera/help/en.html` | - | modified | not run | uncommitted |
+| `apps/camera/help/ja.html` | - | modified | not run | uncommitted |
+| `apps/camera/help/th.html` | - | modified | not run | uncommitted |
+| `apps/camera/help/zh.html` | - | modified | not run | uncommitted |
+| `apps/camera/index.html` | - | modified | not run | uncommitted |
+| `apps/camera/watch.html` | - | modified | not run | uncommitted |
+| `apps/voice/app.js` | - | modified | not run | uncommitted |
+| `apps/voice/index.html` | - | modified | not run | uncommitted |
+| `apps/voice/index.legacy.html` | - | modified | not run | uncommitted |
+| `docs/CHANGELOG.md` | - | modified | not run | uncommitted |
+| `docs/changelog/entries/2027-01-01-cam-fit-screen.md` | - | added | not run | uncommitted |
+| `docs/experiments/experiment-records.md` | - | modified | not run | uncommitted |
+| `qc/checks/check_cam_fit.py` | - | added | not run | uncommitted |
 
 <One latest row per owned source/generated/test/config/doc file, including additions,
 deletions and renames. Use exact paths; link evidence and label quick/full or

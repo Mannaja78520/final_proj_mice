@@ -4994,3 +4994,49 @@ Setup: this PC, made-up JPEGs (gradient plus noise, quality 85), output 1280x720
 Colour through the real UnityCapture driver (BGR in, read back by ffmpeg): sent (230,120,20), read (229,120,18).
 
 Verdict: keep OpenCV with one thread; Pillow stays as the fallback. These numbers are decode and resize only; a full end-to-end run with a reader was not repeated. Not tried: a real camera, Linux, the packaged exe (it may not load OpenCV and then uses Pillow).
+
+## 2027-01-01 Live view for slow screens: MJPEG, per-viewer size, WebRTC
+
+Setup: this PC (24 threads). Made-up 1280x720 frames at 30 fps (gradient, noise, moving circle; JPEG quality 85, about 170 kB a frame), the real `cam_relay` fan-out, headless Chrome with a canvas reading a time stamp in the picture. Latency is publish to picture on screen, one clock. `current` = MJPEG as on main, `fit` = `fit=auto` (this change), WebRTC = aiortc 1.18.1 with its default bitrate (software encoders). Link cap = a proxy on this PC (TCP 8 kB pieces; UDP with a 150 ms queue), not real WiFi. "1 core" = Chrome pinned to one core, which is not a slow phone. Hardware video decode/encode was not forced or checked. One run per row, 12 s after 6 s warm-up; other sessions used the PC. Bandwidth of uncapped WebRTC rows without the proxy reads 0 (not counted).
+
+| mode | cap Mbit/s | Chrome cores | fps | p50 ms | p95 ms | width | Mbit/s | Chrome CPU % of one core |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| current | - | all | 30.1 | 45 | 50 | 1280 | 39.9 | 64.4 |
+| fit | - | all | 30.0 | 46 | 50 | 1280 | 39.9 | 103.7 |
+| webrtc:H264 | - | all | 30.0 | 47 | 56 | 1280 | 1.5 | 36.7 |
+| webrtc:VP8 | - | all | 28.5 | 100 | 116 | 1280 | 2.4 | 66.4 |
+| current | - | 1 | 29.1 | 49 | 66 | 1280 | 40.4 | 41.2 |
+| fit | - | 1 | 27.7 | 45 | 76 | 1280 | 39.9 | 54.6 |
+| webrtc:H264 | - | 1 | 28.8 | 73 | 92 | 1280 | 1.4 | 36.9 |
+| webrtc:VP8 | - | 1 | 29.5 | 91 | 114 | 1280 | 0.8 | 35.0 |
+| current | 8 | all | 5.6 | 572 | 615 | 1280 | 8.1 | 37.3 |
+| fit | 8 | all | 24.5 | 321 | 347 | 854 | 7.4 | 55.3 |
+| webrtc:H264 | 8 | all | 29.9 | 74 | 96 | 1280 | 1.4 | 75.8 |
+| webrtc:VP8 | 8 | all | 28.7 | 109 | 141 | 1280 | 2.2 | 46.7 |
+| current | 8 | 1 | 5.5 | 573 | 618 | 1280 | 7.9 | 31.6 |
+| fit | 8 | 1 | 27.5 | 274 | 330 | 640 | 6.5 | 33.0 |
+| webrtc:H264 | 8 | 1 | 28.3 | 84 | 120 | 1280 | 1.4 | 37.1 |
+| webrtc:VP8 | 8 | 1 | 28.6 | 95 | 129 | 1280 | 1.9 | 35.4 |
+| current | 3 | all | 2.2 | 1425 | 1494 | 1280 | 3.2 | 44.0 |
+| fit | 3 | all | 28.9 | 396 | 718 | 426 | 2.8 | 33.6 |
+| webrtc:H264 | 3 | all | 29.6 | 90 | 118 | 1280 | 1.4 | 51.6 |
+| webrtc:VP8 | 3 | all | 29.4 | 112 | 152 | 1280 | 1.5 | 46.0 |
+| current | 3 | 1 | 2.2 | 1436 | 1515 | 1280 | 3.6 | 33.4 |
+| fit | 3 | 1 | 18.0 | 713 | 772 | 640 | 2.9 | 32.0 |
+| webrtc:H264 | 3 | 1 | 28.5 | 119 | 150 | 1280 | 1.2 | 43.7 |
+| webrtc:VP8 | 3 | 1 | 28.0 | 116 | 143 | 1280 | 1.0 | 36.8 |
+
+Hub CPU, no cap, second run with OpenCV on one thread (percent of one core above the idle made-up camera; noise is about +-15):
+
+| mode | viewers | fps each | p50 ms | p95 ms | Hub CPU % |
+| --- | --- | --- | --- | --- | --- |
+| current | 1 | 29.9 | 46 | 56 | 6.4 |
+| fit | 1 | 29.4 | 50 | 56 | 2.7 |
+| webrtc:H264 | 1 | 30.0 | 62 | 78 | 113.4 |
+| webrtc:VP8 | 1 | 29.0 | 100 | 116 | 42.7 |
+| current | 4 | 30.1 | 47 | 56 | 15.5 |
+| fit | 4 | 30.1 | 46 | 53 | -6.8 |
+| webrtc:H264 | 4 | 20.4 | 166 | 208 | 324.5 |
+| webrtc:VP8 | 4 | 12.1 | 257 | 596 | 10.5 |
+
+Verdict: ship `fit`. At an 8 Mbit/s cap it went from 5.6 fps / 0.57 s to 24-28 fps / 0.27-0.32 s, at 3 Mbit/s from 2.2 fps / 1.4 s to 18-29 fps / 0.4-0.7 s, with a smaller picture. WebRTC was better on delay (about 0.1 s) and bandwidth (1-2 Mbit/s) but H264 cost the Hub about 1.1 core per viewer (4 viewers: 3.2 cores, 20 fps) and needs aiortc and open UDP; not added, the owner decides. Not tried: real WiFi, a real weak device, an old TV, a real camera, hardware encoders, the packaged exe.

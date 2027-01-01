@@ -577,7 +577,7 @@ const _VoiceApp = class _VoiceApp extends (typeof MICE !== "undefined" && MICE.A
         }, 1e4);
       };
       img.hidden = false;
-      img.src = "/api/dev/cam.stream?dev=" + encodeURIComponent(s.dev);
+      img.src = "/api/dev/cam.stream?fit=auto&dev=" + encodeURIComponent(s.dev);
       return;
     }
     this.stopImg();

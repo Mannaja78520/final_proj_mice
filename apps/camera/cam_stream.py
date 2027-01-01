@@ -5,8 +5,12 @@ capture (cam_sources.py), shared fan-out (cam_relay.py), and MJPEG/JPEG
 delivery in one place. The hub keeps /api/dev/cam.stream and /api/dev/cam.jpg
 working by delegating here with no duplicate functions.
 """
+import io
 import json
+import socket
 import sys
+import threading
+import time
 from pathlib import Path
 
 _HERE = Path(__file__).resolve().parent
@@ -92,6 +96,72 @@ def _relay_leave(relay, token):
         relay.leave()
 
 
+# A slow screen or weak WiFi (user 2027-01-01): a viewer that asks with
+# fit=auto gets a smaller picture while the network cannot take the full one,
+# the way a video site changes quality without restarting. Measured by how long
+# sending takes. Without fit=auto nothing changes: programs keep the original.
+FIT_SIZES = (None, (854, 70), (640, 60), (426, 55))   # (width, JPEG quality)
+FIT_SNDBUF = 64 * 1024      # a big send buffer is old pictures waiting in line
+FIT_WINDOW = 1.5            # seconds between decisions
+FIT_DOWN = 0.6              # sending took this share of the time: go smaller
+FIT_UP = 0.15               # this little: try one step bigger
+FIT_UP_WAIT = 6.0           # seconds at one size before trying bigger
+
+_small = {}                 # (id(relay), step) -> (seq, jpeg): made once, shared
+_small_lock = threading.Lock()
+
+
+def smaller(relay, seq, jpeg, step):
+    """`jpeg` at FIT_SIZES[step]; the original when it cannot be made smaller."""
+    if not step:
+        return jpeg
+    key = (id(relay), step)
+    with _small_lock:
+        got = _small.get(key)
+        if got and got[0] == seq:
+            return got[1]
+        try:
+            from PIL import Image
+            width, quality = FIT_SIZES[step]
+            with Image.open(io.BytesIO(jpeg)) as img:
+                if img.width > width:
+                    size = (width, max(1, img.height * width // img.width))
+                    img.draft("RGB", size)
+                    buf = io.BytesIO()
+                    img.convert("RGB").resize(size, Image.BILINEAR).save(
+                        buf, "JPEG", quality=quality)
+                    jpeg = buf.getvalue()
+        except Exception:                                  # noqa: BLE001 - no PIL, odd bytes
+            pass
+        _small[key] = (seq, jpeg)
+        return jpeg
+
+
+class Fit:
+    """Which size ONE viewer gets, from how long its sends block."""
+
+    def __init__(self, now=None):
+        self.step = 0
+        self.wait = FIT_UP_WAIT
+        self.since = self.start = time.monotonic() if now is None else now
+        self.busy = 0.0
+        self.tried_up = False
+
+    def sent(self, seconds, now=None):
+        now = time.monotonic() if now is None else now
+        self.busy += seconds
+        span = now - self.start
+        if span < FIT_WINDOW:
+            return
+        share, self.busy, self.start = self.busy / span, 0.0, now
+        if share > FIT_DOWN and self.step < len(FIT_SIZES) - 1:
+            # Bigger did not hold: wait longer before trying it again.
+            self.wait = min(60.0, self.wait * 2) if self.tried_up else FIT_UP_WAIT
+            self.step, self.since, self.tried_up = self.step + 1, now, False
+        elif share < FIT_UP and self.step and now - self.since >= self.wait:
+            self.step, self.since, self.tried_up = self.step - 1, now, True
+
+
 class CameraStreamService:
     """Serves MJPEG live streams and single JPEG frames for all camera types."""
 
@@ -155,15 +225,26 @@ class CameraStreamService:
             handler.close_connection = True
             handler.end_headers()
             try:
+                fit = None
+                if (q.get("fit") or [""])[0] == "auto":
+                    fit = Fit()
+                    conn = getattr(handler, "connection", None)
+                    if conn is not None:
+                        conn.setsockopt(socket.SOL_SOCKET, socket.SO_SNDBUF, FIT_SNDBUF)
                 while True:
                     if not jpeg:
                         seen, jpeg = relay.next_frame(seen)
                     if jpeg is None:
                         break
+                    if fit:
+                        jpeg = smaller(relay, seen, jpeg, fit.step)
+                        began = time.monotonic()
                     handler.wfile.write(
                         b"\r\n--MICE\r\nContent-Type: image/jpeg\r\n"
                         b"Content-Length: " + str(len(jpeg)).encode() +
                         b"\r\n\r\n" + jpeg)
+                    if fit:
+                        fit.sent(time.monotonic() - began)
                     jpeg = b""
             except Exception:                                  # noqa: BLE001
                 pass
