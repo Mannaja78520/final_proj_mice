@@ -1,20 +1,20 @@
 # System map: what connects to what, impact of a change, why an app will not open
 
 <!-- header lines are written by the program (new / claim / renew / sync); add no other line or field here -->
-Owner: claude
+Owner: gemini
 Late: missed 2027-01-02 00:28: last changed QC run took about 15 min, plus fixes (was left: Run changed QC after web_look/plan fixes, commit final handoff status, push and open draft PR with auto-merge)
-Queue-reason: wait
+Queue-reason: wake
 ETA: 2027-01-02 03:15
 Left: full changed QC, PR
 ETA-why: last changed QC run took about 15 min, plus fixes
 Queue: auto
 Tier: hard
 Kind: project
-Conversation: claude dispatch
-Lease-until: 2027-01-02 03:12 +0700
+Conversation: auto-20270102024023
+Lease-until: 2027-01-02 03:25 +0700
 Status: doing
 Waiting-for:
-Updated: 2027-01-02 02:28 +0700
+Updated: 2027-01-02 02:40 +0700
 Branch: claude/system-map
 Last commit: 292c9e77
 Plan: -
