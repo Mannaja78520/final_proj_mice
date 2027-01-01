@@ -1,14 +1,15 @@
 # System map: what connects to what, impact of a change, why an app will not open
 
 <!-- header lines are written by the program (new / claim / renew / sync); add no other line or field here -->
-Owner: claude
+Owner: gemini:ai-watch
+Queue: auto
 Tier: hard
 Kind: project
-Conversation:
-Lease-until: 2027-01-01 23:39 +0700
+Conversation: auto-20270101234606
+Lease-until: 2027-01-02 00:31 +0700
 Status: doing
 Waiting-for:
-Updated: 2027-01-01 22:54 +0700
+Updated: 2027-01-01 23:46 +0700
 Branch: claude/system-map
 Last commit: 77454d7e
 Plan: -
