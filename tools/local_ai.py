@@ -27,11 +27,13 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 JOBS = ROOT / ".local" / "local_ai"
+FINDER = ROOT / ".local" / "local_ai_finder.json"      # not in JOBS: every .json there is a job
 BASE = "http://127.0.0.1:10100/inference"
 MODEL = "hf:magnitudedev/Muse-Glimmer-1.5-30B-Magnitude/EQ2/Muse-Glimmer-1.5-30B-EQ2.gguf"
 USUAL = {"start": ["magnitude", "serve"], "base": BASE, "model": MODEL}
 MINUTES = 40                   # longest time for one job; the measured ones took 1 to 4 minutes
-# The question that was measured. Asked only for bugs it is sure of, the model keeps quiet about some that it did notice.
+# The two texts that were measured. Asked only for bugs it is sure of, the model keeps quiet about some that it did notice.
+FIND_SYSTEM = "You review code for a small team. You report only real bugs."
 FIND = """Below is a piece of a real project. Somebody reported that it goes wrong for a user. List the 3 most likely real bugs, the most likely first. A stronger reviewer checks your list afterwards, so a good suspicion counts even when you are not sure.
 For each: the line of code, the situation, what goes wrong, how sure you are in percent. Be short.
 
@@ -84,9 +86,8 @@ def model_env(base=None):
 
 
 def finder():
-    """The model that searches for bugs: .local/local_ai/finder.json (start, base, model) names a stronger one where a PC has it."""
-    own = JOBS / "finder.json"
-    return json.loads(own.read_text(encoding="utf-8")) if own.is_file() else USUAL
+    """The model that searches for bugs: FINDER (start, base, model) names a stronger one where a PC has it."""
+    return json.loads(FINDER.read_text(encoding="utf-8")) if FINDER.is_file() else USUAL
 
 
 def up(m):
@@ -139,8 +140,8 @@ def piece(target):
 
 
 def suspects(target, text, m):
-    body = {"model": m["model"], "messages": [{"role": "user", "content": FIND % (target, text)}], "temperature": 1.0, "top_p": 0.95,
-            "top_k": 64, "max_tokens": 16000, "reasoning_effort": "low"}
+    body = {"model": m["model"], "messages": [{"role": "system", "content": FIND_SYSTEM}, {"role": "user", "content": FIND % (target, text)}],
+            "temperature": 1.0, "top_p": 0.95, "top_k": 64, "max_tokens": 16000, "reasoning_effort": "low"}
     ask = urllib.request.Request(m["base"] + "/v1/chat/completions", json.dumps(body).encode(),
                                  {"Content-Type": "application/json", "Authorization": "Bearer local"})
     with urllib.request.urlopen(ask, timeout=MINUTES * 60) as r:
@@ -222,7 +223,7 @@ def work(job, exe):
 
 def line(job):
     took = " %ss" % job["seconds"] if job.get("seconds") else ""
-    note = job.get("why") or ("read it: git -C \"%s\" diff" % job["cwd"] if job["state"] == "passed" else "")
+    note = job.get("why") or ("read it, new files too: git -C \"%s\" status, then diff" % job["cwd"] if job["state"] == "passed" else "")
     return "%-8s %s%s%s" % (job["state"], job["name"], took, "  " + note if note else "")
 
 

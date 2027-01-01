@@ -52,7 +52,7 @@ Baseline: d684a9b6
 - Bench folders on this PC only: `D:/local-ai/repo_bench` (bugs to fix), `D:/local-ai/review_bench` (pieces to search, `answers.jsonl` holds every answer).
 
 ## Done
-- `find` works with the 17 GB model through `.local/local_ai/finder.json` (kept in the main checkout on this PC; it names `llama-server.exe` in `E:/final_proj/MICE/.scratch/magnitude/llama/bin` and the model in `D:/local-ai/llama_models`).
+- `find` works with the 17 GB model through `.local/local_ai_finder.json` (kept in the main checkout on this PC; it names `llama-server.exe` in `E:/final_proj/MICE/.scratch/magnitude/llama/bin` and the model in `D:/local-ai/llama_models`).
 - All runs of the comparison are in the experiment record. First real search: 9 suspicions in 3 files, each read against the code, no proven bug.
 - PR 798 (the first real job of the local model) is merged.
 
@@ -61,3 +61,9 @@ Baseline: d684a9b6
 
 ## Blocked
 - nothing
+
+## Plan review
+- Round 1, codex: CHANGES
+  - (fixed: own file `.local/local_ai_finder.json`, tested) `finder.json` shares the job directory. `list` and `run` load it as a job and fail on missing fields, while `add finder` can overwrite it. Store the config outside the job queue and test all three commands with the config present. [tools/local_ai.py](<E:/final_proj/MICE/mice_system/.staging/local-muse-use-0101/tools/local_ai.py:187>)
+  - (fixed: the line says status, then diff, new files too) A job that only creates files can pass, but the suggested `git diff` omits untracked files. Make the review instructions surface new files and test a passing job that only creates a file. [tools/local_ai.py](<E:/final_proj/MICE/mice_system/.staging/local-muse-use-0101/tools/local_ai.py:212>)
+  - (fixed: `find` sends the same system text now, and the shipped command ran again on two pieces of the comparison) The benchmark sent a system message that `find` omits. Match the benchmark messages or rerun the comparison with the shipped prompt before using its scores to set routing rules. [review.py](<D:/local-ai/review_bench/review.py:25>) · [tools/local_ai.py](<E:/final_proj/MICE/mice_system/.staging/local-muse-use-0101/tools/local_ai.py:141>)

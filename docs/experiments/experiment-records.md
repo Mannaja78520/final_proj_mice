@@ -5148,7 +5148,7 @@ Second run of the four pieces that were hard to find (cam, gface, update, calib)
 | muse17 | 4 of 4 | 7 of 8 | 147 to 236 s |
 | muse | 0 of 4 (update: only a neighbouring fault, the date text formats) | 2 of 8 | 52 to 65 s |
 
-So for the search muse17 is used (`tools/local_ai.py find` with `.local/local_ai/finder.json` on this PC), for fixing the smaller and 2 to 4 times faster muse.
+So for the search muse17 is used (`tools/local_ai.py find` with `.local/local_ai_finder.json` on this PC), for fixing the smaller and 2 to 4 times faster muse.
 
 ### First real job
 
