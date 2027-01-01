@@ -12,9 +12,9 @@ Conversation:
 Lease-until: 2027-01-01 20:32 +0700
 Status: doing
 Waiting-for:
-Updated: 2027-01-01 20:59 +0700
+Updated: 2027-01-01 21:00 +0700
 Branch: claude/local-muse-use-0101
-Last commit: 7e91c0e5
+Last commit: 5d5a53d7
 Plan: -
 
 ## Goal
@@ -42,14 +42,14 @@ Baseline: d684a9b6
 | --- | --- | --- | --- | --- |
 | `docs/CHANGELOG.md` | built | modified | check_changelog | 7e91c0e5 |
 | `docs/ai_rules/packs/task_work.md` | one line: which jobs the local model gets | modified | check_read_rules 27 passed | 7e91c0e5 |
-| `docs/archive/tasks_done.md` | - | modified | not run | 7e91c0e5 |
+| `docs/archive/tasks_done.md` | rows for PR 789, 792, 798 | modified | read | 7e91c0e5 |
 | `docs/changelog/entries/2027-01-01-local-muse-use-0101.md` | change log | added | check_changelog | 7e91c0e5 |
-| `docs/experiments/experiment-records.md` | comparison with Opus 5.5 | modified | read against the raw result files | uncommitted |
-| `handoff/tasks/claude-token-count-0101.md` | - | deleted | not run | 7e91c0e5 |
+| `docs/experiments/experiment-records.md` | comparison with Opus 5.5 | modified | read against the raw result files | 5d5a53d7 |
+| `handoff/tasks/claude-token-count-0101.md` | closed, PR 798 merged | deleted | board | 7e91c0e5 |
 | `handoff/tasks/local-muse-0101.md` | closed, PR 792 merged | deleted | board | 490a025c |
 | `handoff/tasks/no-min-gain-0101.md` | closed, PR 789 merged | deleted | board | 490a025c |
-| `qc/checks/check_local_ai.py` | tests of find, finder.json, new files | modified | 21 passed | 7e91c0e5 |
-| `tools/local_ai.py` | find, finder.json, new files | modified | check_local_ai 21 passed, real run on 3 files | 7e91c0e5 |
+| `qc/checks/check_local_ai.py` | tests of find, finder.json, new files | modified | 25 passed | 7e91c0e5 |
+| `tools/local_ai.py` | find, finder.json, new files | modified | check_local_ai 25 passed, real runs on 3 files and 3 past bugs | 7e91c0e5 |
 
 ## Facts found
 - Bench folders on this PC only: `D:/local-ai/repo_bench` (bugs to fix), `D:/local-ai/review_bench` (pieces to search, `answers.jsonl` holds every answer).
