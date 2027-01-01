@@ -3,6 +3,7 @@
 python tools/local_ai.py add <name> "<what to do>" --cwd <worktree> --check <qc check> [<qc check> ...]
 python tools/local_ai.py run [name]      work the waiting jobs one after the other (loads the model, unloads it again)
 python tools/local_ai.py list            what waits, what passed, what failed
+python tools/local_ai.py find <file>[:<function>] ...    the three most likely bugs of each piece, kept in .local/local_ai/suspects.md
 
 WHY (user 2027-01-01): "leave the machine on for long and it keeps working, without waiting for the cloud reset". Measured
 that day (docs/experiments/experiment-records.md): Muse Glimmer 1.5 30B on the 12 GB card fixed real bugs of this repo.
@@ -13,6 +14,7 @@ and edit files in that folder and run QC there, nothing else. Pick checks withou
 big QC place, and the model holds the graphics memory while it waits. Needs Magnitude with the model and the Claude Code program.
 """
 import argparse
+import ast
 import json
 import os
 import re
@@ -28,6 +30,14 @@ JOBS = ROOT / ".local" / "local_ai"
 BASE = "http://127.0.0.1:10100/inference"
 MODEL = "hf:magnitudedev/Muse-Glimmer-1.5-30B-Magnitude/EQ2/Muse-Glimmer-1.5-30B-EQ2.gguf"
 MINUTES = 40                   # longest time for one job; the measured ones took 1 to 4 minutes
+# The question that was measured. Asked only for bugs it is sure of, the model keeps quiet about some that it did notice.
+FIND = """Below is a piece of a real project. Somebody reported that it goes wrong for a user. List the 3 most likely real bugs, the most likely first. A stronger reviewer checks your list afterwards, so a good suspicion counts even when you are not sure.
+For each: the line of code, the situation, what goes wrong, how sure you are in percent. Be short.
+
+```
+# %s
+%s
+```"""
 NO_WINDOW = getattr(subprocess, "CREATE_NO_WINDOW", 0)
 SYSTEM = ("You are a careful programmer working in a Python and JavaScript repository on Windows. Use the tools to look at the code, "
           "change it and run the check. Search before reading; read only the part you need. Make the smallest change that fully "
@@ -108,6 +118,56 @@ def stop(p):
             p.terminate()
 
 
+def piece(target):
+    """The text of FILE or of FILE:function (Python only; the longest one when a name comes twice)."""
+    path, _, name = target.rpartition(":") if re.search(r":\w+$", target) else (target, "", "")
+    text = Path(path).read_text(encoding="utf-8")
+    if not name:
+        return text
+    found = [n for n in ast.walk(ast.parse(text)) if getattr(n, "name", "") == name and hasattr(n, "end_lineno")]
+    if not found:
+        raise ValueError("no function %s in %s" % (name, path))
+    n = max(found, key=lambda n: n.end_lineno - n.lineno)
+    return "\n".join(text.splitlines()[n.lineno - 1:n.end_lineno])
+
+
+def suspects(target, text):
+    body = {"model": MODEL, "messages": [{"role": "user", "content": FIND % (target, text)}], "temperature": 1.0, "top_p": 0.95,
+            "top_k": 64, "max_tokens": 16000, "reasoning_effort": "low"}
+    ask = urllib.request.Request(BASE + "/v1/chat/completions", json.dumps(body).encode(),
+                                 {"Content-Type": "application/json", "Authorization": "Bearer local"})
+    with urllib.request.urlopen(ask, timeout=MINUTES * 60) as r:
+        return json.load(r)["choices"][0]["message"].get("content") or "no answer"
+
+
+def find(targets):
+    """Suspicions, not findings: most of them are wrong, so a stronger AI checks each one against the code."""
+    try:
+        todo = [(t, piece(t)) for t in targets]
+    except (OSError, ValueError, SyntaxError) as e:
+        print("not started: %s" % e)
+        return 1
+    server, why = serve()
+    if why:
+        print(why)
+        return 1
+    bad = 0
+    JOBS.mkdir(parents=True, exist_ok=True)
+    try:
+        for target, text in todo:
+            try:
+                said = suspects(target, text)
+            except (OSError, ValueError, KeyError) as e:
+                said, bad = "no answer: %s" % e, 1
+            out = "## %s  %s\n%s\n" % (target, time.strftime("%Y-%m-%d %H:%M"), said)
+            with open(JOBS / "suspects.md", "a", encoding="utf-8") as f:
+                f.write(out + "\n")
+            print(out, flush=True)
+    finally:
+        stop(server)
+    return bad
+
+
 def load(name):
     return json.loads((JOBS / (name + ".json")).read_text(encoding="utf-8"))
 
@@ -169,7 +229,10 @@ def main(argv=None):
     a.add_argument("--check", nargs="+", required=True)
     sub.add_parser("run").add_argument("name", nargs="?")
     sub.add_parser("list")
+    sub.add_parser("find").add_argument("target", nargs="+")
     args = ap.parse_args(argv)
+    if args.cmd == "find":
+        return find(args.target)
     if args.cmd == "list":
         print("\n".join(map(line, jobs())) or "no jobs")
         return 0

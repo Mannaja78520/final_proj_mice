@@ -83,6 +83,28 @@ def run(t):
             time.sleep(5)
             t.ok(not late.exists(), "and the program it had started is stopped too")
 
+        # find: reads first, so a wrong name loads no model; one piece without an answer does not lose the others
+        src = Path(box) / "s.py"
+        src.write_text("def a():\n    return 1\n\n\nclass B:\n    def a(self):\n        x = 2\n        return x\n", encoding="utf-8")
+        t.eq(A.piece("%s:a" % src), "    def a(self):\n        x = 2\n        return x", "find takes the longest function of that name")
+        t.eq(A.piece(str(src)), src.read_text(encoding="utf-8"), "without a name it takes the whole file, also with a drive letter")
+        kept = A.JOBS, A.serve, A.suspects
+        began = []
+
+        def answer(target, text):
+            if target.endswith(":a"):
+                raise OSError("busy")
+            return "1. line 7"
+
+        A.JOBS, A.serve, A.suspects = Path(box) / "jobs", lambda: began.append(1) or (None, ""), answer
+        try:
+            t.eq((A.find(["%s:zz" % src]), began), (1, []), "a name that is not there stops before the model is loaded")
+            t.eq(A.find(["%s:a" % src, str(src)]), 1, "a piece without an answer is reported as a failure")
+            said = (A.JOBS / "suspects.md").read_text(encoding="utf-8")
+        finally:
+            A.JOBS, A.serve, A.suspects = kept
+        t.ok("no answer: busy" in said and "1. line 7" in said, "and the next piece is still asked and kept", said)
+
     argv = A.command("claude", dict(job, checks=["check_a"]))
     allowed = argv[argv.index("--allowedTools") + 1:argv.index("--permission-mode")]
     t.eq([x for x in allowed if x.startswith("Bash")], ["Bash(python qc/run_qc.py:*)"], "the only command it may run is QC")
