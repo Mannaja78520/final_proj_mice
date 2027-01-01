@@ -4710,6 +4710,93 @@ Facts: 10 statements true at the end of the summarised part (finished items, ope
 - Empty temporary folder with `--ignore-user-config --ignore-rules --sandbox read-only`: answered once; rollout token_count input 12,274, cached 6,272, output 15. A separate empty-folder call recorded input 15,150, cached 11,520, output 5; its exact flags were not recorded.
 - Verdict: isolated folder avoids the observed repo-instruction behavior; a measured before/after reduction cannot be established from these runs.
 
+## 2026-12-27 Grey bars: raw FHD Camera stream against the decoded path
+
+- Setup: laptop FHD Camera (USB 5986:1193), 1080p unless said. "raw" = MJPG read from usbvideo.sys, bad = restart marker or end marker missing. "decoded" = NV12 through Windows' Frame Server, bad = 8 px rows of exact 128/128/128. Each cell is bad/frames.
+- 13:10-13:16 raw: 0/596; then 0/296 base, 0/296 CPU, 0/296 RAM, 0/296 720p, 0/296 480p, 0 in the exposure and sharpness runs. Files 460-536 KB at the 1080p defaults.
+- About 13:16-13:18 decoded: base 0/296, CPU 0/295, RAM 0/296, iGPU 0/295, NPU 0/296, all together 3/293.
+- 13:18-13:20, all loads on, raw and decoded in turn: raw 4/266, 3/266, 5/266, 2/266; decoded 19/264, 13/265, 1/265, 9/265. Raw files 173-217 KB.
+- 13:20-13:28 raw: CPU+iGPU 4/535, iGPU+NPU 0/535, CPU+NPU 2/536, CPU+RAM 13/535, again 8/595, 720p 6/416, 480p 7/416, 6 RAM 4/596, 24 CPU 7/566, 2 RAM 1/456, 8 CPU + 2 RAM 15/377, 16 CPU 3/377. Lost bytes per bad place 278-2,504.
+- 13:28-13:30 raw, load off/on in turn (8 CPU + 2 RAM): off 5/197, on 2/197, off 1/197, on 3/197, off 3/197, on 8/197, on at idle priority 5/197.
+- 13:30-13:32 raw: off 7/276, off 1/276, off 1/277, on 0/277, off 0/277, off 0/276. File size back to 515 KB.
+- 13:32-13:41 raw: 0 bad in 8 x 197 (three with load, up to 100 C), in 9 camera-control settings, under iGPU+NPU, Wi-Fi send, disk scan, and Bluetooth search.
+- Verdict: data is lost before Windows decodes the picture. Load is not the switch. The trigger is unknown; the fault comes in periods. Camera, cable and USB transfer are not separated.
+- Watch 13:39-14:24, raw 1080p, 10 s runs (about 197 frames): 0 bad until 14:22, then 0-2 bad per run. The camera's quality step (sum of its quantization table) went from 152 to 354-468 at 14:21.
+- 14:29-14:30, 7 s each, sizes in turn, bad per about 137 frames: 1080p 7, 17, 11; 640x480 11, 5, 2; 1280x720 11, 18, 2. 640x480 is only 1.9 MB/s at quality step 152. The place of the loss is spread over the picture.
+- Motion, 640x480, 14:30-14:33, 97 bad of 2508 (mean grey difference between the two frames before): under 0.5: 61/1777 = 3.4%; 0.5-1.0: 4/160 = 2.5%; 1.0 and up: 32/571 = 5.6%. 1080p, 14:23-14:24 and 14:27-14:28: 9 bad of 1716, under 0.5: 5/1035, 0.5-1.0: 2/419, 1.0 and up: 2/262.
+- Contrast 8 against 32: 0/580 against 0/696. Sharpness 0 against 3: 0/408 against 2/408. Weak period, no conclusion.
+- The video endpoint is isochronous (0x81, up to 3 x 980 bytes per 125 us), which has no retry.
+- Verdict, updated: neither motion nor a big picture is needed for the loss. The trigger is still unknown.
+- Guided test 14:39-14:45, raw 640x480, one run of 6317 frames, 334 bad. Per step, bad/frames: waving fast 70/1199 (5.8%), sitting still 81/1198 (6.8%), phone in airplane mode and far away 70/1199 (5.8%), phone beside the screen 37/1199 (3.1%), start and get-ready steps 76/1522. The losses come in bursts (0 in some 10 s blocks, 49 in one): 239 single frames, 33 pairs, 8 triples, one of 5. No clear period. The run just before (14:36-14:38): 46/1884.
+- Screen refresh (60 against 240 Hz, 14:47) and brightness (14:49): INVALID, not "0 bad". A clock overflow in the test script put no frame in any block. To do again.
+- Driver history, read 14:54-14:58: usbvideo.sys, USBXHCI.SYS, UsbHub3.sys and ucx01000.sys were replaced on 2026-12-09 at 06:37 (inf version 10.0.26100.10248). The oldest record of grey bars found in the repo is from 2026-12-24, and no camera recording from before 2026-12-09 was found. The order in time fits a driver fault but does not prove it. Studio Effects and the Frame Server are not in the raw path, so they are not needed for the fault.
+- The user reports grey bars from a phone camera through the Windows share as well. Not measured here. That picture comes over Wi-Fi, so it can be another fault that looks the same.
+- Verdict, updated: motion and a near phone do not raise the loss. Camera, cable, USB circuit and Windows driver are still not separated. A run of the same camera under another system (Linux from a USB stick) would separate the driver from the hardware. Not run.
+- Windows Camera app: the user looked and saw grey bars there too (told 15:33). Seen by eye, no count.
+- Ubuntu run 15:54-16:14 (kernel 7.0.0-31-generic, same laptop, camera and port, incomplete frames kept with nodrop=1, 20 blocks of one minute, 1920x1080 and 640x480 in turn): 0 bad of 23901. USB driver counters per block: about 479,670 packets, 0 errors, 0 invalid. One skipped picture number per block, always in its first 10 s (the start of the stream). About 20 pictures/s, files 515-570 KB and 88-104 KB. The saved first minute: 1194 frames, 0 lost.
+- Verdict, updated: this points to the Windows side, but does not prove it. Windows also had a clean period of about 50 minutes, and the PC was restarted between the two systems, so a state cleared by the restart is an open explanation. Decisive next: the same blocks in Windows after the restart (boot 16:49).
+- Windows after the restart, 16:54-17:14 (boot 16:49), same 20 blocks, raw path: 297 bad of 23900. Bad per block, 1920 and 640 in turn: 0 0 0 0 3 0 1 14 24 29 20 1 0 0 1 20 90 94 0 0. The 1080p quality step moved from 152 to 250-576 in the bad blocks and was back at 152 at 17:12; 640x480 stayed at 152. All at 20.0 pictures/s.
+- 17:16-17:21, 640x480: 1 bad of 5992.
+- Verdict, updated: the same camera, port and sizes gave 0 of 23901 in Ubuntu and 297 of 23900 in Windows within 80 minutes, with a restart on both sides. A restart does not clear the fault. This points to the Windows side but is weak evidence: the fault comes in periods, and Windows itself was clean for 50 minutes the same day (13:32-14:22), so 20 clean minutes in Ubuntu can be chance. The camera or its cable is not ruled out.
+- 17:21-17:23, 640x480 with a log of the PC state: 29 bad of 1995, in 18 of 38 log steps. No value (CPU, disk, network, interrupts, input, any program) followed the bad steps clearly; the largest rank correlation was -0.40 among about 40 values, so it can be chance.
+- 17:24-17:30, suspects switched in random 8 s blocks: screen 60 Hz 4 bad of 800, 240 Hz 2 of 959, all in the first blocks; brightness 31 and 100: 0 of 1835; control: 0 of 1918. The fault ended by itself, so this decides nothing.
+- 17:34, infrared half of the camera streaming at the same time (640x360, 15/s): 0 bad of 799, without it 0 of 799. Quiet period, so it only shows that the infrared stream does not start the fault. An earlier infrared run at 17:32 is invalid: the infrared stream did not open (error 1169).
+- 17:35-18:56, catch.py, 640x480: 139 short checks (55597 pictures); 7 had bad pictures, all between 18:19 and 18:30. Windows was clean 17:35-18:19 (44 minutes).
+- Suspects switched in random 8 s blocks while the fault was there. 18:19-18:21 four busy loops: on 48 bad of 960, off 22 of 960. 18:22-18:24 screen: 240 Hz 36 of 799 (31 in the first block), 60 Hz 9 of 882. 18:26-18:28 brightness: 100 gave 32 of 809, 31 gave 16 of 960. 18:29-18:31 busy loops again: on 6 of 957, off 2 of 959.
+- Verdict: the fault was there in both states of all three, so processor idle, screen refresh rate and screen brightness are not needed for it. The counts change too much from block to block to compare the two states. The cause is still not proven.
+## 2026-12-31 Grey bars: USB packet record of the FHD Camera in Windows
+
+- Setup: same laptop, camera (USB 5986:1193) and port, on mains power. Windows event trace of the USB host controller (UCX, status of every video packet) with the raw stream read from usbvideo.sys at the same time. Only counts kept, no pictures.
+- Short trace 18:50: 40,378 failed of 692,224 packets (5.8%).
+- 20-minute trace 18:57-19:18 (1239 s): 9,298,947 packets good, 411,644 failed with 0xC0030000 (4.2%), 1 failed with 0xC0000011. For comparison Ubuntu 2026-12-27 counted 0 errors in about 479,670 packets per one-minute block.
+- The failed share is 0 at the start, rises to about 9% at 415-550 s, is 0 at 975-1000 s, rises again and is 0 from about 1170 s. Bad pictures follow it.
+- Longest run of failed packets in the 50 ms of a picture, bad/pictures: none 0/4262; 1-3 0/47; 4-5 15/9651 (0.2%); 6-7 126/6194 (2.0%); 8 175/611 (28.6%); 9 152/732 (20.8%); 10 and more 38/203 (18.7%). One packet slot is 125 us, so 8 is 1 ms.
+- 97% of the 506 bad pictures have a failed run of 6 or more; 33.5% of the good ones have one too. A run of 8 or more: 71.7% of the bad, 5.4% of the good.
+- The failures repeat every 2.0142 ms (496.463-496.475 Hz) in both traces and sit in a window of about 0.5-0.6 ms (width at half height). Runs of 8-9 are longer than that window: they are in its tails, this is not explained yet. 32768 Hz / 66 = 496.485 Hz is close (20-44 ppm), which hints at a 2 ms timer on a 32.768 kHz clock. That is a guess.
+- Other devices on the same controller (keyboard and mouse receivers, Bluetooth, keyboard light): their transfers do not clearly line up with the failures.
+- Challenge by an AI of another vendor: agrees with a periodic failure of USB delivery and with the host side as the leading idea. It does not accept "the host does not ask in time", a named driver, or the clock as proven. 0xC0030000 would fit a missed service slot, and damage on the wire would normally give 0xC0000011; no Microsoft text was found that confirms this.
+- Windows history: KB5135566 on 2026-12-09 replaced usbvideo, usbxhci, ucx01000, usbhub3 and usbccgp together; Intel, Killer, NVIDIA and MSI drivers came the same day, VirtualBox 7.2.22 and Intel graphics on 2026-12-12. No picture record from before 2026-12-09 exists. No public report of this fault with that update was found.
+- Verdict: the grey bars are lost USB packets, in a regular beat, before the picture is decoded. Random cable noise, sensor and decoder do not fit. The Windows side (driver, power management or host controller) is the leading suspect, not proven. Not run: switching charger, keyboard and mouse, USB power saving, VirtualBox and usbipd filters, or the update off and on; a Ubuntu run of hours.
+- Unplug test 19:33-19:40, 1080p, 20 s runs, bad pictures of about 397, in order. Busy CPU on, off, on, off (runs overlap the steps by about 2 s): 29, 15, 30, 5. Charger out, plugging in, in, out, back in: 0, 0 of 379, 6, 1, 4, then 7 with the charger in. USB keyboard and mouse out: 0; back in: 1, 1, 1; out: 14, 2, 4; back in: 28, 26.
+- The run with 4 bad pictures had the keyboard and mouse out for its whole 20 s. So these two are not needed for the fault. Charger: few bad pictures in both states, no conclusion. Busy CPU: more with it on here and in one of two earlier tests, so it may make the fault worse; the fault also comes without it.
+- Mistake in this test: the USB packets were NOT recorded. The script read an old "running" status and did not start the recorder. Only the picture counts exist.
+- Found while checking: the FHD Camera is set as "Shared" in usbipd 5.3.0 (since 2026-03-09), and usbipd uses the USB filter driver VBoxUSBMon. That driver was replaced by version 7.2.22 when VirtualBox was updated on 2026-12-12, 12 days before the oldest record of the bars. A suspect that fits the dates, not proven. Next test (done below): this filter and USB power saving off and on in turn, with the packets recorded.
+- Switch test 19:47-19:52, 1080p, packets recorded (2,424,138 good, 30,773 failed with 0xC0030000, 1 with 0xC0000011). Failed share before switching 3.92%. USB power saving off, on, five times: 2.96, 2.55, 2.31, 2.03, 1.79, 1.47, 0.88, 0.93, 0.54, 0.69%. usbipd and VBoxUSBMon stopped, started, four times: 1.07, 1.15, 1.18, 0.83, 0.51, 0.07, 0.00, 0.00%. The share fell slowly and did not follow either switch, so neither is needed for the fault. All settings were put back.
+- Bad pictures of about 397 in that test, per 20 s run: 13, 11, 5, 6, 0, 0, 1, 1, 5, 1, 0, 0, 0, 0, 0.
+- The beat does not come from the camera's picture clock: the camera's picture time stayed at 50.0400 ms (66.720 ms at 15/s), the failures are spread evenly over the picture, and the beat stayed at 496.47 Hz when the picture rate changed.
+- The beat gets slower when the failed share rises, 20 s slices: correlation -0.89 (52 slices, 20-minute trace) and -0.87 (13 slices, switch test). About 496.473 Hz at 0.5%, 496.4655 Hz at 8.2%, 496.462 Hz at 9.3%. One slice breaks the rule (496.467 Hz, 0.28%). A 32.768 kHz crystal slows down when it warms up, so heat inside the laptop is one idea. It is a guess.
+- Other USB devices on the controller, 20 s slices of the 20-minute trace: no transfer kind follows the failed share (strongest correlation -0.31, that is less traffic with more failures).
+- Intel lists erratum 010 for the 800 Series chipset: the USB controller can miss USB 2.0 isochronous IN packets under traffic on several ports, no workaround and no fix. Source: Intel document 832375, read only through a search summary because the site refused the direct read. The summary says it was seen only with a USB 3.2 Bulk Stream device. None is in use here, so it shows that such a loss can happen in this chipset, not that it is this case.
+- Heat and load test 19:58-20:34, five steps of 7 minutes, 1080p, 20 s runs of about 397 pictures. Load = all but two processor threads busy at idle priority (CPU 92-100%). Bad pictures: idle 0 in 19 runs; load 0 in 19 runs (85-96 C); idle 0 in 19 runs; load 0 in the first 5 runs, then 4, 5, 27, 11, 12, 7, 13, 6, 6, 4, 12, 32, 0, 7 (from 20:22:09 to 20:27); idle 6, 0, 15, 1, then 0 in 15 runs (up to 97 C with 0 bad). Verdict: a busy or hot processor alone does not start the fault. The heat of the USB chip itself was not measured, so that idea stays open.
+- Windows jobs near the 20:22 start: automatic maintenance ran 20:20:47-20:25:28. On this day it also ran at 18:40, 18:49, 19:14 and 20:31, and it did not run at the 19:33 and 19:47 faults, so it is not needed for the fault. The Quick Share job starts at 20:22:10, but it repeats every 15 minutes and most of its starts had no fault. Not run: Intel, MSI, Nahimic and Killer background services off and on (prepared, needs one administrator start).
+- Service test 20:37-23:37, 1080p, 531 runs of 20 s, about 397 pictures each (about 210,000): 0 bad. The fault never came, so no service was switched off; that test is still not run. All suspect drivers, KB5135566 and the background services were in place and running the whole time, on mains power.
+- USB packets in the same 3 hours: the recorder keeps only the newest part. From about 21:43 to 23:38 it holds 404,000 camera requests with 0 failed packets, so the 2 ms beat was absent, not just too weak to see.
+- What this changes: Windows can be clean for 3 hours, so the clean 20-minute Ubuntu run of 2026-12-27 does not show that Windows or its driver is the cause. The driver stays a suspect, no stronger than the camera, its cable or electrical noise inside the laptop. Fault times that day: 18:50, 18:57-19:18, 19:33-19:40, 19:47-19:50, 20:22-20:28; none from 20:28 to 23:37.
+- Now watching without a switch: `pw.py` in the scratch folder reads the camera shared next to the Hub (Windows Frame Server, read only), 20 s of every minute, and writes counts with processor load, charger and minutes since the last key press. Checked with a drawn bar: a 64-pixel bar is found, plain noise is not.
+- Result of that watch, 2026-12-31 23:48 to 2027-01-01 01:39 (stopped early, the user paused all work): 2,391 bad of 46,054 pictures in 112 runs. The first bad pictures came at 00:45. The worst minutes were 00:55-01:04 (up to 281 of 399 at 00:59) with the laptop on mains power, processor load 43-98% and nobody touching it (no key or mouse for 6 to 15 minutes). Bars were still there at 01:39 (26 of 399). USB packets were not recorded and no suspect was switched.
+- Windows event logs 00:38-01:12 against that watch: nothing stands out as the start. Around 00:45 there are an Edge component check, Wi-Fi driver information and the download service; around 00:54 an app clean-up that also ran at 00:42 without bars, and key store entries. No USB, camera, driver or power event was seen. The virtual switch, PowerShell and Security logs were left out. One 20 s sample on 2027-01-01 12:11: 0 bad of 599 pictures at 84% processor load.
+- Driver check 2027-01-01, read only: the camera and its whole USB path use only Microsoft's own drivers (usbvideo, usbccgp, usbhub3, usbxhci, ucx01000, all 10.0.26100.10248), signatures valid, no device error, no driver of another maker in the camera's driver stack. All were replaced on 2026-12-09 at 06:37 by KB5135566; the version before was 10.0.26100.10068 for usbvideo. The old driver package was removed from the driver store the same morning, so Device Manager has no older camera driver to go back to. Files for undoing the update are still there for usbvideo and usbhub3, none was seen for usbxhci; whether the update can really be removed was not tested.
+- New finding in that check: the laptop's BIOS changed the same morning. Windows Update installed the MSI firmware package E17S3IMS 1.0.1.3 (BIOS .113, dated 2026-10-06) on 2026-12-09 at 05:42, and .113 is the BIOS running now. The package before it was .112. So the date 2026-12-09 fits the BIOS as well as the Windows drivers, and the two cannot be told apart by date. Ubuntu on 2026-12-27 ran on the same new BIOS; its 20 clean minutes are too short to clear the BIOS.
+- Web search 2027-01-01: no report found of this fault with KB5135566 or with this laptop's BIOS. What the check cannot tell: a healthy, signed driver can still have a fault, so it neither clears nor proves the driver. Separating test: a long Ubuntu run, overnight, on the same BIOS. Bars there = not the Windows driver.
+- Watch 2027-01-01 from 12:19, same reader: 0 bad in every minute to 12:27, then bad pictures of about 599 per minute from 12:28: 86, 82, 107, 177, 242, 97, 165, 68, 79, 39, 22 (12:38). Processor load 58-100%. The service test was armed at 12:38:33 by the user, the raw reader then saw 3 of 403 and 1 of 412, and 0 in all runs to 12:49. The bars had faded by themselves before any service was switched, so that test is still not run. It stays armed until about 15:38 and starts by itself when 5 or more bad pictures come in one run.
+- Service test, run 2027-01-01 13:22:45 to 13:28:32 while bars showed (trace to the end, 8,520,064 packets, only failure code 0xC0030000). Each group of vendor services was stopped 4 times for 12 s and started again. Failed packets with the group off: Intel (dptftcs, ipfsvc) 1.25, 3.06, 2.11, 3.40%; MSI (4 services) 2.50, 2.66, 3.80, 1.14%; Nahimic and Killer (4 services) 3.02, 0.36, 3.47, 0.00%. With them on again: 0.00 to 3.59%. The faults rose and faded slowly and did not follow any switch, so these 10 running services are not needed for the fault. All 10 run again. Before the fault: 0.008% of 5,744,768 packets.
+- Watch 13:00 to 14:38 the same day: 1,138 bad of 62,114 pictures, in groups at 13:22-13:27, 13:35, 14:00, 14:07, 14:14-14:18 and 14:33-14:35. The last group was on battery (18 bad of 2,112), so the mains adapter is not needed. The PC went down without a clean shutdown (event 41 at the 14:43 start, cause not known), which ended the watch. Restarted 19:21: 49 of 396, 29 of 398, 8 of 394, so the fault is still there after a restart.
+- Repair in the Hub (Mender of PR 743, code of origin/main) fed with live FHD Camera pictures 19:22 to 19:24: 87 of 2,377 pictures had a bar, 0 had one after the repair. Median 4.8 and 5.4 ms, p95 30.0 and 8.6 ms with the processor at 62-81%. Pictures were re-encoded to JPEG from the shared reader, so this is the real camera and the real repair code but not the running Hub. Other programs that open the camera themselves still get the bars.
+- Repair looked at by eye, 20:56 to 21:02: 112 of 9,051 live pictures had a bar, 0 after the repair. Median step at the edge of the strip: 33.4 grey levels with the bar, 2.3 after the repair, 1.7 in the picture near it. Still scenes look whole. In fast movement the strip from the picture before is shifted and shows as a thin line for one picture. Same limits as the test above.
+- From 19:21 to 21:42 the bars were there in 135 of 141 runs (4,905 bad of 55,909 pictures). In this state a 2 hour Ubuntu run tells much more than the 20 minute one, if Windows shows bars again right after it.
+- Roll back check, nothing changed: Windows lists one matching driver each for the camera (usbvideo.inf), the composite device (usb.inf) and the host controller 8086:7F6E (usbxhci.inf), all Microsoft 10.0.26100.10248. So there is no older driver to pick. Only removing the Windows update is left. The package list shows 10253, 10251, 10248 and 1742, not the earlier 10068, so it is not known whether removal brings the old USB driver back.
+- Old pictures: 7 stills of 2026-09-22 and 1 of 2026-12-14 in the Camera Roll have no bar. Too few to say that the fault was absent then.
+
+- Ubuntu run 2027-01-01 22:10:58-22:45:20 (kernel 7.0.0-31, same BIOS .113, camera at 1080p, 10 minutes idle then 10 minutes all cores busy, in turn): the bars are there too, so the Windows camera driver is not needed for the fault. Idle 20 minutes: 1,115 bad of 22,432 pictures and 25 waits of 3 s without a picture. Busy 14 minutes: 3,050 bad of 12,133 and 80 waits. Minutes 1-12 clean, 13-24 bad (four of them idle), 25-32 clean, 33-34 bad. Both bad periods began 2-3 minutes into the load; the fault also went on without load.
+- End of that run: camera (port 4) error -110 at 22:45:26. Then ports 7 (22:47:10) and 8 (22:49:18), the external mouse and keyboard, disconnected and every try to start them again failed with -110, also after the port power cycle. Camera, mouse and keyboard share one USB controller (8086:7F6E). The mouse worked again after the restart into Windows. The user says that the ports died by themselves, no cable was touched. The kernel log kept only 22:31:43 and later: 1,920 controller messages in four bursts, all for the camera; 1,667 status 13, 189 status 1, 1 status 4. No "HC died" line.
+- BIOS check 2027-01-01: installed E17S3IMS.113. MSI's support page for this model offers only .113 (2026-11-06) and an Intel ME firmware tool, no older BIOS. BIOS stays a suspect, not proven. Nothing was flashed. Windows logged no USB controller error.
+- Intel's 800-series chipset errata (document 832375, read 2027-01-01, https://edc.intel.com/content/www/us/en/design/products/platforms/details/arrow-lake-s/800-series-chipset-family-platform-controller-hub-pch-specification-upd/errata-details/), all "No Fix" and without a workaround: 010, with traffic on several ports the USB controller can miss the time slot of USB 2.0 isochronous IN devices, so packets are lost (Intel saw it only with a USB 3.2 bulk stream device); 009, several split transaction errors can hang the controller; 007, a full-speed port can stay dead after an unplug until the controller is reset (seen only in a synthetic test). 010 fits the bars and a hung controller fits the dead ports. Both are guesses: the pages read do not name this laptop's chipset.
+- Windows after the 22:52 restart, load test cut short at about 23:12 because the user restarts the laptop: no bar in about 7 minutes of full load (0 of 5932 pictures, about 82 C) and none in the idle reads before it. Load alone again did not start the fault; too short to clear it.
+- Challenge by a second AI: the kernel messages before the end are all for the camera and do not by themselves show a fault of the whole controller; camera or cable is less likely, not excluded. Deciding test: count the controller's result code per packet under Linux while bars show. Missed Service Error = host side (camera and cable nearly cleared), USB Transaction Error = camera, cable or signal, Babble Detected = the camera sends too much. `E:/camtest/cam.py` now records this and the full kernel log. Tried on Linux without a camera first; `E:/camtest/cam.py` was then run with the camera, next point.
+- Deciding test, Ubuntu 2027-01-01 23:32:01-23:39:02 (booted 23:28:38, kernel and BIOS as before, 1080p, all cores busy from the start, `cam.py --find`). Results of the controller for the camera's video endpoint, per minute (bad pictures / Missed Service Error / USB Transaction Error / Ring Overrun): minutes 1-3 0 / 0 / 0 / 0; minute 4 9 of 1,196 / 72 / 1 / 0; minute 5 97 of 1,196 / 982 / 4 / 0; minute 6 472 of 1,078 / 2,033 / 52 / 2; minute 7 105 of 179 / 809 / 15 / 3, and no picture after its first 10 s. Total 683 bad of 7,255, 3,896 missed services against 72 transaction errors. The load was the same all the time, so the load alone did not set the start. No over-current, "HC died" or thermal line in the kernel log.
+- What the code means: the xHCI specification (4.10.3.2) says that the controller could not finish the transfer in its time slot, for example because of slow memory access (DMA) or a full event ring. Requests that software posts too late normally also give a Ring Overrun (4.10.3.1); there were none in minutes 4 and 5 against 1,054 missed services. So the computer side is strongly favoured: the USB controller in the chipset, its path to memory, its power or heat, or the firmware. The camera and its cable are much less likely, not excluded: slow memory access alone does not explain the 72 transaction errors, which fit a signal, clock or power fault. Not separated: BIOS, chip, power and heat. That the dead mouse and keyboard ports are the same fault is likely, not proven.
+- Guess, not tested: the chipset slows itself in a fixed beat as it warms up. Test: in a bad period switch the fans to full and back, and see whether the bars follow. Windows count running again since 23:44. A second AI argued against this: late software and a babbling camera are unlikely, the heat idea is weak because minute 5 had 50 clean seconds at the same load and two Windows load tests stayed clean. Its next test: a wired USB microphone or headset on the same controller, recorded together with the camera in a bad period. Both miss their slots at the same moments = shared controller, clock or power; only the camera fails in 3 or more bad minutes = check the camera module, its port and supply first.
+
 ## 2026-12-27 Voice: why the default voice sounds unnatural (claude)
 
 - Report: the owner listened to one test file of the default OmniVoice voice and said it is not natural. The file was made by calling the helper directly: 12 steps, speed 1.0, a formal announcement line. The sample the owner had liked before was 20 steps with everyday spoken lines, same reference clip.
@@ -5236,3 +5323,111 @@ Same PC and versions as the entries above. Scratch script, not in the repo. Made
 | H.264 qsv 1280 | 30 / 0.904 | 30 / 0.955 |
 
 Verdict: H.264 on the GPU stays clearly better in fast movement. CPU-only H.264 at full size and 2 Mbit is less sharp per frame than fitted MJPEG, so the GPU encoder is needed (or CPU at a smaller size). Not measured: a real camera, real WiFi.
+
+## 2027-01-01 Mix languages, second round: pose smoothing and grey-bar search on numpy (claude, lang-hotspots-2)
+
+Setup: this PC, busy with other sessions, made-up poses and pictures, best of 3 (smoothing) and 30 (search) runs.
+
+| Job | Plain Python | numpy |
+| --- | --- | --- |
+| `motion_smooth.Smoother.vias`, 120 keys x 8 joints | 211 ms | 68 ms |
+| grey-bar line search, 640x480 | 0.26 ms | 0.11 ms |
+| grey-bar line search, 1280x720 | 0.69 ms | 0.10 ms |
+| grey-bar line search, 1920x1080 | 1.45 ms | 0.13 ms |
+
+Same answers: 42900 via speeds on 200 made-up dances, 0 differ. The whole `grey_lines` at 1080p is 8.5 ms, mostly the JPEG decode, so a picture is at most about 15 % quicker there. The earlier 401 ms for the smoothing was on a busier PC with other poses.
+
+Verdict: keep both. No compiled code of our own: numpy is already required, so nothing new to install. Not tried: a real camera with grey bars, a real robot, the packaged exe.
+
+## 2027-01-01 Local Muse Glimmer 1.5 30B vs Opus 5.5: fixing and finding bugs (local-muse-use-0101)
+
+Same PC, same method as the section above: a real past bug of this repo is put back, the model works alone, and the real QC check judges. Cloud models through Claude Code with the same short prompt. USD is the API price that Claude Code reports; the local model costs no quota. "muse" is the 8.67 GB build (Magnitude), "muse17" the 17 GB build split between graphics card and RAM. Every answer and diff stays in `D:/local-ai/repo_bench` and `D:/local-ai/review_bench` on this PC.
+
+### Fix the bug: 10 bugs, one run each
+
+| Bug (its check) | Opus 5.5 | Haiku | muse | muse17 |
+| --- | --- | --- | --- | --- |
+| gface | pass, 30 s | pass, 25 s | pass, 77 s | pass, 249 s |
+| ext | pass, 26 s | pass, 35 s | pass, 122 s | pass, 558 s |
+| cam | pass, 88 s | pass, 30 s | pass, 86 s | pass, 299 s |
+| systems | pass, 325 s | pass, 57 s | pass, 288 s | pass, 873 s |
+| voice | pass, 104 s | pass, 92 s | pass, 587 s | pass, 1388 s |
+| booth | pass, 109 s | pass, 52 s, $0.010 | pass, 233 s | pass, 945 s |
+| update | pass, 62 s, $0.292 | pass, 65 s, $0.018 | pass, 280 s | pass, 799 s |
+| gacha | pass, 90 s, $0.267 | pass, 49 s, $0.014 | pass, 261 s | pass, 669 s |
+| endguard | pass, 73 s, $0.259 | pass, 86 s, $0.017 | pass, 355 s | not run |
+| calib | pass, 134 s, $0.586 | pass, 375 s, $0.089 | pass, 521 s | not run |
+
+Opus 5.5 cost $0.05 to $0.36 on each of the first six. Sonnet passed cam (16 s, $0.042) and booth (45 s, $0.085) after its quota came back, so 6 of 6 of the first six.
+
+### What the checks did not catch
+
+Two of the four hard bugs have a case that the QC check does not test. I wrote one extra test for each.
+
+| Extra case | Opus 5.5 | Haiku | muse | muse17 |
+| --- | --- | --- | --- | --- |
+| gacha: two people press at the same moment | right | finishes, but under the wrong person | still jams | right |
+| update: build time in Thai time, release time in UTC | offers the update | offers the update | does not offer a real update | does not offer a real update |
+
+Changed lines in the diff (Opus 5.5 / Haiku / muse): update 36 / 48 / 57, gacha 23 / 17 / 32, endguard 87 / 62 / 153, calib 93 / 126 / 56.
+
+### Find the bug: 7 pieces of code with a real past bug, 3 clean pieces, no hint
+
+| Model and question | Found | False alarm on clean code | Time each |
+| --- | --- | --- | --- |
+| Opus 5.5, "name a bug only if sure" | 6 of 7 (missed gface) | 0 of 3 | 7 to 26 s |
+| Opus 5.5, "three most likely bugs" | 7 of 7 | always names three | 14 to 102 s |
+| muse, "name a bug only if sure" | 3 of 7, and another real bug in the update code | 0 of 3 | 35 to 253 s |
+| muse, "three most likely bugs" | 5 of 7 (missed cam and calib) | always names three | 80 to 342 s |
+| muse17, "three most likely bugs" | 6 of 7 (missed gface) | always names three | 118 to 304 s |
+
+Second run of the four pieces that were hard to find (cam, gface, update, calib), "three most likely bugs":
+
+| Model | Found in the second run | Found in both runs together | Time each |
+| --- | --- | --- | --- |
+| muse17 | 4 of 4 | 7 of 8 | 147 to 236 s |
+| muse | 0 of 4 (update: only a neighbouring fault, the date text formats) | 2 of 8 | 52 to 65 s |
+
+So for the search muse17 is used (`tools/local_ai.py find` with `.local/local_ai_finder.json` in the main checkout on this PC), for fixing the smaller and 2 to 4 times faster muse.
+
+### The command as people use it: the line that says what the code is for
+
+In the comparison every piece started with one line about the code. The first version of `tools/local_ai.py find` did not send such a line. Same three pieces, functions that work together in one piece, muse17:
+
+| Piece | Without the line | With the line, run 1 | With the line, run 2 | Time each |
+| --- | --- | --- | --- | --- |
+| calib | missed | named first, 70% | named first, 75% | about 3 to 4 minutes |
+| gacha | missed the jam, named the wrong person (third) | named first, 85% | named first, 85% | about 2 to 3 minutes |
+| update | named first, 80% | named first, 85% | named first, 85% | about 3 to 5 minutes |
+
+So the command now asks for that line (`--about`). Without it the scores above do not hold.
+
+### First real job
+
+`tools/local_ai.py run` gave muse a real open bug: the Claude quota calibration counted one message several times. 759 s, no quota, `check_ai_calibration` from 41 passed, 5 failed to 46 passed, 0 failed. The diff had 29 lines added, 9 removed. The full check run then found one mistake (2 lines too many, `check_quota_share` crashed), and Codex found one thing that the task text had not asked for (tokens of the local model were counted as Claude's). Claude fixed both. On the newest 50 Claude transcripts of this PC the total went from 811.0 M to 360.4 M tokens; Codex and Gemini totals did not change.
+
+### First real search
+
+`tools/local_ai.py find` with muse17 on three files of today that nobody had complained about (`tools/continuity.py`, `apps/camera/cam_relay.py`, `apps/faces/enroll_cloud.py`, 1,304 lines): 19 minutes, 9 suspicions. Claude checked each against the code: no proven bug. 8 were wrong, harmless or meant to be so; 1 is a weak spot without a known way to reach it (`_run_duplicate_alerts` catches fewer kinds of errors than its neighbour `run`). So the search is for a place where a fault was reported, not for combing healthy files.
+
+Verdict: muse17 is about as good as Opus 5.5 at naming the bug in a piece of code that somebody reported (6 of 7 and then 4 of 4, Opus 5.5 7 of 7), 3 to 8 times slower and without quota. At fixing, both local builds pass every check like Opus 5.5, but leave cases that no check covers; muse17 left fewer than muse. So: local models for small fixes with a red check and for the first search after a report; Opus 5.5 or stronger for hard fixes and for reading the diff. Haiku passes the same checks fast and for about a cent when there is cloud quota, and also left one wrong case.
+
+Limits: one run per cell except the second search run, so a difference of a few seconds means nothing. The extra cases were written by the person who read the diffs, after reading them. Both ways of asking were tried on the same 10 pieces. Not tested: Opus 5.6, Codex and Gemini on these bugs, muse at high effort on the whole set (it thought too long on the first pieces), and speed with Voice closed.
+
+## 2027-01-02 Grey bars: made on demand with disk reading, removed with the fan
+
+- Setup: same laptop (BIOS E17S3IMS.113), camera and port, Windows, mains power, 1920x1080, 20 s reads of about 396 pictures. bad/pictures. Two SSDs: Micron 2500 (C:, E:) behind the chipset that also holds the camera's USB controller, WD SN5000 (D:) on the processor. Temperatures: processor zone, Micron sensor, WD composite sensor; the chipset has no readable sensor.
+- 2027-01-01 23:49-23:51 all cores busy: 0/2384. 23:52-23:58 uneven load with a virus scan running: 288/7133. The load guard failed once: 102 C, load stopped.
+- Gentle processor load, fan Auto: MSI Center "Extreme Performance" 0/11116, "MSI AI Engine" 0/12249. Load swings (10 busy programs on and off), AI Engine: 0/8727.
+- 00:47 memory copying and disk reading added, AI Engine: 0/3172 for 3 minutes, then 904/2771, up to 263/396.
+- 00:56-01:08 parts switched: with disk reading up to 388/396, also at 14% processor use and 66 C (343/395). Reading off and on three times: bad falls in each pause (to 42, 0 and 0 per read) and comes back in each reading part.
+- Correction: until 01:17 the part called diskE followed a folder link and read the WD disk, not the Micron. Labels diskE = WD, diskC = Micron.
+- Extreme Performance with both disks read: up to 254/399, so the AI Engine mode is not needed.
+- One disk: Micron only, right after both: 119, 44, 3 per read. WD only: 0/5953 in 5 minutes, WD at 68 and then 83 C. Both again at 01:25: 21/397 in the first full read, then up to 356/399 (2458/3567).
+- Fan, both disks read all the time: Cooler Boost at 01:28:53: 363, 303, 246, 162, 39, 10, 16, 4, 2, 0. Auto at 01:33:15: 0, 6, 65, 182, 249, 304, 283, 357. Cooler Boost at 01:36:24: 0 from 01:38:53 (0/2374).
+- Own fan curve, both fans: about 101% (second point left at 36%): 0/1986, then bars again after 2.5 minutes, 522/1978. About 126%: 2665/4357, no recovery in 4 minutes.
+- Cooler Boost at 01:49:52: 0 from 01:51:39, then 0/29749 until 02:19 with both disks read at 1.6-1.9 GB/s.
+- In the Cooler Boost rounds Micron stayed at 70-75 C and the WD at about 82 C while the bars went away. So neither the SSD sensors nor the processor zone show the part that matters.
+- The swap file is on the WD disk; peak use since start 189 MB, so it did not cause these bars.
+- Verdict: too little cooling inside the PC brings the bars, shown by three fan rounds on and one return to Auto. Which part overheats (chipset is the guess) and why (fan curve of the BIOS, thermal contact, worn part) is not known. MSI Center settings may carry over into Ubuntu (told by the user), so the Ubuntu runs say nothing about the mode.
+- Not run: the same test in Ubuntu with Cooler Boost, the dead USB ports under heat, a normal working day with the fan raised, a look inside the PC.

@@ -12,10 +12,23 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Method:* config/task_types.json maps words (Thai and English) to subsystem headers, skills, steps and reminders; tools/task_route.py hands that to Claude and Codex (UserPromptSubmit), Gemini (PreInvocation) and AI Watch workers. It only advises.
   - *Numbers:* SKILL.md text of the five web skills QC demands is about 46.5 kB (roughly 11.6k tokens, estimated as bytes/4); a brief is under 1 kB per request.
   - *By:* 2027-01-01 00:38 claude - A request gets its task type: files, skills, steps and reminders
+- Reminders before risky commands and a trial rule checker — `tools`
+  - *Problem:* rules about pushing, deleting, cameras and motors were forgotten at the moment they mattered, and chats opened above the repo had no edit gate.
+  - *Method:* a one-line reminder before such a command, the same guard above the repo (Claude), and a 10-task trial of a second reader before delivery.
+  - *By:* 2027-01-01 18:36 claude - Reminders before risky commands and a trial rule checker
+- No code change before the ask is questioned — `tools`
+  - *Problem:* 'disagree before you start' was only text, and text is forgotten.
+  - *Method:* the task file records what was checked and objected; QC and a Claude edit hook ask for it.
+  - *By:* 2027-01-01 18:24 claude - No code change before the ask is questioned
 - The choose-your-password box can stay quiet for the rest of today — `hub`
   - *Problem:* the choose-your-password box had no clear way to stay away for the rest of the day.
   - *Method:* new button, quiet until local midnight on that browser; Remind me later now waits one hour instead of 24.
   - *By:* 2027-01-01 14:16 claude - The choose-your-password box can stay quiet for the rest of today
+- The model on this PC also searches code for likely bugs — `ai`
+  - *Problem:* the model on this PC could only be asked to change code, and nobody had measured which jobs it is good enough for.
+  - *Method:* `tools/local_ai.py find FILE:function,function --about "<what the code is for>"` lists the three most likely bugs of a piece of code; a stronger AI checks them. `.local/local_ai_finder.json` in the main checkout can name a stronger model of this PC for it. The rules now say which jobs go to the local model.
+  - *Numbers:* the 17 GB model found 6 of 7 reported bugs and 4 of 4 in a second run (Opus 5.5: 7 of 7); on healthy files its 9 answers were false alarms. See docs/experiments/experiment-records.md, 2027-01-01.
+  - *By:* 2027-01-01 17:50 claude - The model on this PC also searches code for likely bugs
 - A model on this PC takes small coding jobs while the PC is idle — `ai`
   - *Problem:* a local job that ran over its time left its model and child programs running.
   - *Method:* tools/local_ai.py starts the job with Popen and stops the process tree with taskkill when the time limit is hit; check_local_ai has a timeout test.
@@ -56,6 +69,11 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Method:* the limit is gone; faster with equal or better quality is enough. It stays only for RL training that we run ourselves. So that noise does not win, the speech and the Ollama chip choice need the win in two rounds, and both keep their earlier measurements.
   - *Numbers:* none new; a voice PC measures its speech model once more, because its pass rule changed.
   - *By:* 2027-01-01 13:25 claude - Any real gain counts, even 1%
+- Dances start sooner: the pose smoothing is about three times faster — `hub`
+  - *Problem:* The pose smoothing and the grey-bar search ran their sample loops in plain Python.
+  - *Method:* numpy (C loops) does the same maths; the plain loops stay for a PC without numpy.
+  - *Numbers:* 120 poses x 8 joints 211 ms to 68 ms; grey-bar search at 1080p 1.45 ms to 0.13 ms (the whole check 8.5 ms, mostly JPEG decode) (docs/experiments/experiment-records.md).
+  - *By:* 2027-01-01 21:43 claude - Dances start sooner: the pose smoothing is about three times faster
 - Finished work on the task-type hook is filed in the archive (#782) — `docs`
   - *Method:* the finished task file is removed and one archive line says what was not tried (Gemini and Codex hooks in a live chat).
   - *By:* 2027-01-01 01:50 claude - Finished work on the task-type hook is filed in the archive
@@ -64,6 +82,10 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Method:* The Hub times each send and gives that one screen a smaller picture; programs keep the original.
   - *Numbers:* See docs/experiments/experiment-records.md (2027-01-01).
   - *By:* 2027-01-01 12:47 claude - Live view fits itself to a slow screen
+- Board records what a task is part of, waits for, and who looks after it — `agents`
+  - *Problem:* the board did not say which task waits on which or what it was split from.
+  - *Method:* `handoff.py link` and `new --part-of/--after`; `board --json` carries part_of, after and owner.
+  - *By:* 2027-01-01 19:10 claude - Board records what a task is part of, waits for, and who looks after it
 
 **Fixed**
 
@@ -75,6 +97,10 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Problem:* on a phone, joint names and the Help search hint were cut off, some hints were half English, and the guest notice showed a raw path.
   - *Method:* wrap the names, shorten the hint, add the missing translations, show the app's name.
   - *By:* 2027-01-01 12:17 claude - Fixed joint names, the Help search hint, mixed-language hints and the guest sign-in notice on phones
+- Project hooks run on Linux and cloud sessions too — `tools`
+  - *Problem:* the repo's Claude hooks were PowerShell only, so on Linux and in cloud sessions no guard ran.
+  - *Method:* run them through bash; the two inline scripts became tools/hooks.py.
+  - *By:* 2027-01-01 18:08 claude - Project hooks run on Linux and cloud sessions too
 - Measured H.264 for slow camera viewers — `camera`
   - *Problem:* a slow viewer gets a small, soft camera picture or very few frames.
   - *Method:* measured H.264 on the GPU against fitted MJPEG before building it; no product code changed yet.
@@ -84,6 +110,10 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Problem:* Gemini launched Carbon to edit architect tasks and Neon to plan a split.
   - *Method:* Select Carbon only for explicit read-only planning. Use Neon for hard and architect workers and exclude old Carbon rounds from their quota forecast.
   - *By:* 2027-01-01 00:29 codex - Reserve Gemini Carbon for explicit AI Watch planning
+- Notes about Reconize now say what their program really has — `faces`
+  - *Problem:* comments said Reconize had none of the asked features; some are there now.
+  - *Method:* read their code and updated comments and the Faces README.
+  - *By:* 2027-01-01 12:47 claude - Notes about Reconize now say what their program really has
 - 22 finished tasks closed on the board — `tools`
   - *Problem:* tasks whose PR had merged still showed as open on the board.
   - *Method:* checked each file, then `handoff.py tidy --close`; one line each stays in docs/archive/tasks_done.md.
@@ -93,10 +123,18 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Method:* a message that stands in several transcript rows counts once, and a file that leaves the newest 50 keeps its tokens in the total. Numbers saved by the old counting are thrown away once.
   - *Numbers:* 6 transcripts were counted 2.1 to 2.7 times too high; 8 of 34 steps of the total went down.
   - *By:* 2027-01-01 17:52 claude - Claude quota numbers count every message once
+- Camera: no broken picture in the single-camera window, Thai guide uses Thai button names — `camera`
+  - *Problem:* the single-camera window showed a broken picture icon, and the Thai guide named buttons in English.
+  - *Method:* hide the picture when there is no stream, add a link back, use the Thai button names.
+  - *By:* 2027-01-01 18:57 claude - Camera: no broken picture in the single-camera window, Thai guide uses Thai button names
 - Camera: the open viewer list stays current and forgets addresses after logout — `camera`
   - *Problem:* the open viewer list went stale and could keep viewer addresses after logout.
   - *Method:* one refresh at a time every 3 seconds; answers asked before logout are stripped.
   - *By:* 2027-01-01 12:29 claude - Camera: the open viewer list stays current and forgets addresses after logout
+- AI rule files no longer contradict each other — `tools`
+  - *Problem:* the session-start note, the web check skill, the Studio rules and the QC runner contradicted the shared rules.
+  - *Method:* point them at the shared rules; replace rules written twice in HANDOFF.md and the QC pack with pointers.
+  - *By:* 2027-01-01 17:31 claude - AI rule files no longer contradict each other
 
 ## 2026-12-31
 
@@ -225,6 +263,11 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
 - Recorded the live try of the new greetings through the Hub — `voice`
   - *Numbers:* 4 of 4 lines read back right; a new line takes 0.48-1.12 s, a repeated one 0.03-0.04 s (docs/experiments/experiment-records.md, 2026-12-27).
   - *By:* 2026-12-27 17:45 claude - Recorded the live try of the new greetings through the Hub
+- Found where the grey bars in the PC camera picture start — `camera`
+  - *Problem:* grey bars pass through the PC camera picture at times; it was not known where they start.
+  - *Method:* read the raw camera stream before Windows decodes it. Pieces of the picture are already missing there. On 2026-12-31 a record of every USB packet showed why: packets fail in a regular beat of about 2 ms, and a picture breaks when about 1 ms in a row is lost. On 2027-01-01 Ubuntu showed the same bars, and the USB controller itself reported that it could not take the camera data in time. So the computer side is the likely place, and the Windows driver is not needed for the fault. On 2027-01-02 the bars could be made on demand by reading both disks hard, and full fan speed (MSI Center, Cooler Boost) removed them: 0 bad of 29,749 pictures in 28 minutes under the same load. So too little cooling inside the PC brings the bars. Which part gets too hot is not known yet; the app still paints the bars over.
+  - *Numbers:* docs/experiments/experiment-records.md, sections 2026-12-27, 2026-12-31 and 2027-01-02 Grey bars.
+  - *By:* 2026-12-27 13:44 claude - Found where the grey bars in the PC camera picture start
 - Several natural camera greetings with คะ for questions — `faces`
   - *Problem:* Camera greetings used only one line per case and turned question endings like หรอค่ะ into statements instead of คะ.
   - *Method:* Allowed one greeting per line in `apps/faces/rules.json` / `apps/faces/rules.py` (picked randomly, never the same line twice in a row), replaced single-line inputs with auto-sizing multi-line textareas in `apps/faces/index.html` (`ResizeObserver` fits wrapped lines on narrow screens), added `answer.tellWords` alongside `answer.askWords` in `config/voice.json` for `apps/voice/speaker.py` `one_particle`, and updated 4-language labels and Help pages.
