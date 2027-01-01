@@ -102,6 +102,46 @@ def _check_gemini_pool(t, cal, path, quota, clock):
     t.eq(fits["week"]["normal"]["tokens_per_percent"], 200, "re-anchor absent window after drop")
 
 
+def _check_claude_count(t, cal, folder):
+    """Claude Code writes one row per content block and repeats the whole message's usage in each (2.1 to 2.7 times too many)."""
+    def row(mid, n, model="claude-sonnet"):
+        return json.dumps({"type": "assistant", "message": {"id": mid, "model": model, "usage": {"input_tokens": n}}})
+
+    path, other = folder / "s1.jsonl", folder / "s2.jsonl"
+    path.write_text("\n".join([row("m1", 100), row("m1", 100), row("m2", 30), row("m1", 100),
+                               row("m9", 5000, "muse")]) + "\n", encoding="utf-8")
+    t.eq(cal.collect()["tokens"]["claude"], 130, "a Claude message in several rows counts once, and the model on this PC does not count")
+
+    # A state saved by the old counting: never used, never kept, also not its file totals.
+    old = cal.load_state()
+    old.pop("claude_basis", None)
+    for v in old["file_cache"].values():
+        if v["tokens"] == 130:
+            v["tokens"] = 330
+            v.pop("basis", None)
+    fit = {"5h": {"normal": {"tokens_per_percent": 999, "n": 9}}}
+    old["fits_by_kind"]["claude"], old["fits"]["claude"] = fit, {"5h": fit["5h"]["normal"]}
+    old["snapshots"]["claude"] = [{"ts": "2026-12-11T01:00:00+00:00", "tokens": 330, "buckets": {}}]
+    codex = cal.tokens_per_percent("codex")
+    cal.save_state(old)
+    t.eq(cal.tokens_per_percent("claude"), {}, "ignore Claude fits of the old counting before the first collection")
+    t.eq(cal.tokens_per_percent("codex"), codex, "other providers keep their fits")
+    state = cal.collect()
+    t.eq(state["tokens"]["claude"], 130, "recount a Claude file cached by the old counting at the same size and time")
+    t.eq(state["snapshots"].get("claude") or [], [], "old Claude snapshots are dropped")
+    state["fits_by_kind"]["claude"] = fit
+    cal.save_state(state)
+    t.eq(cal.tokens_per_percent("claude"), {"5h": 999}, "fits of the new counting are kept")
+
+    cal.cfg["sources"]["claude"]["max_files"] = 1
+    other.write_text(row("m3", 7) + "\n", encoding="utf-8")
+    os.utime(other, (path.stat().st_mtime + 5,) * 2)
+    gemini = cal.load_state()["tokens"].get("gemini")
+    state = cal.collect()
+    t.eq(state["tokens"]["claude"], 137, "a Claude file that falls out of max_files keeps its tokens in the total")
+    t.eq(state["tokens"].get("gemini"), gemini, "the Claude total takes nothing from the Gemini files")
+
+
 def run(t):
     import handoff_live as HL
     from limitwatch.calibration import QuotaCalibrator
@@ -192,6 +232,7 @@ def run(t):
         t.eq(used, [10.0, 11.0], "quota history keeps every claude reading in order (append-only)")
 
         _check_gemini_pool(t, cal, gemini_file, qmap2["gemini"], clock)
+        _check_claude_count(t, cal, claude_file.parent)
 
         # claude_usage: the official `claude -p /usage` text gives 5h and week, with no model call
         seen = []
