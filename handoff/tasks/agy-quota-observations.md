@@ -1,21 +1,21 @@
 # Record separate Claude-through-AGY quota observations
 
 <!-- header lines are written by the program (new / claim / renew / sync); add no other line or field here -->
-Owner: gemini
+Owner:
 Late: missed 2027-01-01 13:20: origin/main merged #798 into calibration.py; reconciling conflicts, re-verifying checks and changed QC (~25m) (was left: Finish changed QC (33 checks under PC RAM/CPU polite pacing), verify check_ai_watch load flake, push, open draft PR)
-ETA: 2027-01-02 05:30
-Left: Merge origin/main (#798 claude-dedupe-v1), run changed QC, push and open draft PR with auto-merge
-ETA-why: origin/main merged #798 into calibration.py; reconciling conflicts, re-verifying checks and changed QC (~25m)
+ETA: 2027-01-02 05:55
+Left: AI Watch independent review on draft PR #818, GitHub quick-qc + full-qc squash-merge, post-deploy live check
+ETA-why: Draft PR #818 opened with auto-merge; awaiting independent review, CI (~15m) and post-merge watcher tick (~10m)
 Queue-reason: waiting for provider capacity
 Priority: urgent
 Queue: auto
 Tier: architect
 Kind: project
 Conversation: send-20270102045905
-Lease-until: 2027-01-02 05:54 +0700
+Lease-until:
 Status: doing
 Waiting-for:
-Updated: 2027-01-02 05:17 +0700
+Updated: 2027-01-02 05:26 +0700
 After: gemini-quota-calibration
 Branch: claude/agy-quota-observations
 Last commit: 52984bbd
@@ -53,7 +53,7 @@ Checked `tools/limitwatch/calibration.py`, `tools/limitwatch/quota.py`, `config/
 5. Post-deployment verification after merge (once main checkout updates and live AI Watch ticks): confirm `quota_history.jsonl` records a fresh `claude_agy` observation-only row (`pool: "Claude and GPT models"`, `observed_at`, `left_percent`/`used_percent`/`resets_at`, no `tokens`), `calibration.json` records `claude_basis: "claude-dedupe-guard-v1"` with no `claude_agy` fit, and new native Claude snapshots carry parsed non-null `resets_at`.
 
 ## Doing now
-Changed QC (`1539/0`, 285.4s) and `check_escalate` (`77/0`, 43.9s) green on merged head (`CLAUDE_BASIS = "claude-dedupe-guard-v1"`). Pushing branch and opening draft PR with `auto-merge` for AI Watch independent review.
+Draft PR #818 (`https://github.com/Mannaja78520/final_proj_mice/pull/818`, label `auto-merge`) opened on `97e6f0630` and left as draft for AI Watch independent review -> ready -> GitHub `quick-qc` + `full-qc` -> squash-merge -> post-deployment live watcher verification.
 
 ## Facts found
 - Existing quota_history held 2,004 Claude CLI and 3,199 Gemini snapshots at inspection, zero Claude-through-AGY snapshots despite seven worker usage rows. The temporary direct AGY sampler captures both separate pools now.
@@ -99,7 +99,7 @@ Baseline: d0680207
 | `tools/limitwatch/quota.py` | Carry AGY pool on AgentQuota, parse modern/legacy Claude /usage via ResetClock.zone | modified | changed QC 1539/0 + live /usage + 4/4 sabotage | 52984bbd |
 
 ## Next
-1. Leave the draft PR with label `auto-merge` open so AI Watch runs independent review, marks it ready, and follows GitHub `quick-qc` + `full-qc` to squash-merge.
+1. Leave draft PR #818 (`auto-merge`) as a draft so AI Watch runs independent review, marks it ready, and follows GitHub `quick-qc` + `full-qc` to squash-merge.
 2. Post-deployment verification after merge and live main pull: confirm `quota_history.jsonl` records a fresh `claude_agy` observation-only row (`pool: "Claude and GPT models"`, `observed_at`, `left_percent`/`used_percent`/`resets_at`, no `tokens`), `calibration.json` records `claude_basis: "claude-dedupe-guard-v1"` with no `claude_agy` fit, and new native Claude snapshots carry parsed non-null `resets_at`.
 
 ## Tried
