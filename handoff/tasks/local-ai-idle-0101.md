@@ -19,6 +19,7 @@ User, 2027-01-01 (20:59 to 21:57): the model on this PC (Muse) works small and m
 ## Requirements and decisions
 - 2027-01-01, user in chat: work only when the PC is free, AI Watch decides; new work brings its own test; hard work and planning stay with the cloud models.
 - 2027-01-01, user in chat: "ได้ก็ช่วยงานที่ไม่มีเช็คอะไรได้เลยนะ". Jobs without a check only read and answer; the answer is marked "nobody checked it". Never a code change.
+- 2027-01-01 22:02, user in chat: use Muse for middle jobs too, like Sonnet, Haiku or GPT Terra. Only small fixes are measured so far, so first give it real middle jobs (red test first, diff read by a stronger AI), write down result and time, and keep the routing where it holds up.
 - Prasan needs no change: its Board tab reads `tools/handoff.py board --json`, which now also lists the jobs of the local model.
 
 ## Doing now
@@ -54,6 +55,8 @@ For this handoff file itself, Commit may be `this checkpoint`.>
 2. Measure the 17 GB model on the CPU only against the normal split, then `long.py`.
 3. Merge main and PR 794 here, doc line for reading jobs, experiment record, real pause tries, `run_qc.py --changed`, PR.
 4. PR for `claude/end-guard-lines-0101`; follow PR 794 (body text in `D:/local-ai/rules/pr_use.md`, its `QCRESULT` must be filled).
+
+5. Real middle jobs for Muse (see the decision of 22:02); then the routing line in `docs/ai_rules/packs/task_work.md` and the model config.
 
 ## Blocked
 - nothing
