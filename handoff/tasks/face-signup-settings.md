@@ -13,7 +13,7 @@ The one live sign-up script has those settings and its three tabs exist in the o
 
 ## Doing now
 - What: settings, questions and wording tabs; answers tab.
-- Files: apps/faces (enroll.html, enroll_google_script.gs, README.md, help), qc/checks/check_face_enroll.py.
+- Files: apps/faces/enroll.html, apps/faces/enroll_google_script.gs, apps/faces/README.md, apps/faces/help/th.html, apps/faces/help/en.html, apps/faces/help/zh.html, apps/faces/help/ja.html (the friend Help copy too), qc/checks/check_face_enroll.py.
 - How checked: check_face_enroll, browser pictures, then the live page after deploy.
 
 ## File status
