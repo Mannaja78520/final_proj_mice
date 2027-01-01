@@ -742,15 +742,16 @@ class LeaseDispatcher:
         log = self.log_path(target, task.name)
         try:
             prompt, attempt = self.prepare_launch(task, job_cwd, log, target, branch or task.branch, now, note=note)
+            effort = self.launch_effort(target, tier, job_cwd, task.name)
             proc = self._launch(target, task.name, prompt, section=section, cwd=job_cwd, tier=tier,
-                                attempt_start=attempt["started_at"],
+                                attempt_start=attempt["started_at"], tier_effort=effort,
                                 tier_model=self.registry.tier_model(target, tier))
         except OSError as e:             # the lease must not stay on a job that never ran
             self._requeue_task(path, target, "launch failed", now)
             self.failover.record_outcome(target, task.name, 127, str(e), now, tier=tier)
             self.event("LAUNCH_FAILED %s -> %s: %s" % (task.name, target, e))
             return None
-        self._track(task, target, tier, proc, log, job_cwd, branch or task.branch, now, jobs, attempt)
+        self._track(task, target, tier, proc, log, job_cwd, branch or task.branch, now, jobs, attempt, effort)
         counts[target] = counts.get(target, 0) + 1
         return proc
 
@@ -775,11 +776,18 @@ class LeaseDispatcher:
         attempt["conversation"] = held.f.get("Conversation", "")
         return " ".join(filter(None, (note, prompt, brief_note))), attempt
 
-    def _track(self, task, agent, tier, proc, log, cwd, branch, now, jobs, attempt):
+    def launch_effort(self, agent, tier, cwd, name):
+        """Effort for this start, from the claimed task file: any `## Tried` line keeps the tier's higher effort
+        across hand-over and wake (tools/escalate.py)."""
+        path = Path(cwd) / "handoff" / "tasks" / (name + ".md")
+        text = path.read_text(encoding="utf-8") if path.is_file() else ""
+        return self.registry.launch_effort(agent, tier, escalate.ever_failed(text))
+
+    def _track(self, task, agent, tier, proc, log, cwd, branch, now, jobs, attempt, effort=None):
         self._procs[task.name] = proc
-        model, effort = self.registry.resolve_tier(agent, tier)
+        model, tier_effort = self.registry.resolve_tier(agent, tier)
         job = {"task": task.name, "agent": agent, "tier": tier, "at": _iso(now),
-               "requested_model": model, "requested_effort": effort,
+               "requested_model": model, "requested_effort": effort or tier_effort,
                "pid": getattr(proc, "pid", None), "log": log, "cwd": str(cwd), "branch": branch}
         job.update(attempt)
         self.completion.start_record(job, now)
@@ -810,8 +818,9 @@ class LeaseDispatcher:
             section = "tier_dispatch"
         try:
             prompt, attempt = self.prepare_launch(task, cwd, log, agent, task.branch, now, key=key)
+            effort = self.launch_effort(agent, tier, cwd, task.name)
             proc = self._launch(agent, task.name, prompt, section=section, cwd=cwd,
-                                attempt_start=attempt["started_at"],
+                                attempt_start=attempt["started_at"], tier_effort=effort,
                                 tier=tier, tier_model=self.registry.tier_model(agent, tier))
         except OSError as e:
             path = Path(cwd) / "handoff" / "tasks" / (task.name + ".md")
@@ -819,7 +828,7 @@ class LeaseDispatcher:
             self.failover.record_outcome(agent, task.name, 127, str(e), now, tier=tier)
             self.event("LAUNCH_FAILED %s -> %s: %s" % (task.name, agent, e))
             return None
-        self._track(task, agent, tier, proc, log, cwd, task.branch, now, self.state["auto_jobs"], attempt)
+        self._track(task, agent, tier, proc, log, cwd, task.branch, now, self.state["auto_jobs"], attempt, effort)
         return proc
 
     def running_jobs(self, entries=(), now=None, exclude=None):

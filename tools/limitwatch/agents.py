@@ -259,6 +259,13 @@ class AgentRegistry:
         _, effort = self.resolve_tier(agent_id, tier)
         return effort or ""
 
+    def launch_effort(self, agent_id, tier, failed_before):
+        """Effort of a managed worker start (user 2027-01-01): the first implementation try uses the agent's
+        `first_try_efforts`; once any try of the task failed, the tier's own effort. Planners and advisors keep it."""
+        first = ((self.agents.get(agent_id) or {}).get("first_try_efforts") or {}).get(tier)
+        effort = self.tier_effort(agent_id, tier)
+        return first if first and effort and not failed_before else effort
+
     @property
     def fresh_resume(self):
         return bool(self.cfg.get("fresh_resume", True))

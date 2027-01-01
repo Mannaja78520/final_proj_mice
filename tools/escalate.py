@@ -52,6 +52,11 @@ def open_tries(text):
     return still_open(lines(text))
 
 
+def ever_failed(text):
+    """Any failed try at all, also one a Stronger line closed: the next start keeps the higher effort."""
+    return any(x[0] == "Tried" for x in lines(text))
+
+
 def _add(text, line):
     eol = "\r\n" if "\r\n" in text else "\n"
     text = text.replace("\r\n", "\n")
@@ -105,15 +110,19 @@ def better(text, ai, tier, registry, own=True):
     """Would `ai` at `tier` be another or a stronger mind than the one that failed last? True when nothing is open.
     `own`: the program picks the model by tier. In a chat a person opened, a Tier in a file changes no model, so
     there only another vendor counts."""
-    tries = open_tries(text)
+    found = lines(text)
+    tries = still_open(found)
     if not tries:
         return True
     failed_ai, failed_tier = tries[-1][2], tries[-1][3]
     if not registry.same_vendor(failed_ai, ai):            # another vendor sees other things; hard is enough for that
         return bool(registry.resolve(ai)) and rank(tier) >= min(rank(failed_tier), rank("hard"))
     now_id, was_id = registry.resolve(ai), registry.resolve(failed_ai)
-    return bool(own and rank(tier) > rank(failed_tier)
-                and registry.resolve_tier(was_id, failed_tier) != registry.resolve_tier(now_id, tier))
+    # shortcut: a Tried line has no effort; the only Tried line ever is taken as a first try (first-try effort)
+    was_first = sum(x[0] == "Tried" for x in found) == 1
+    was = (registry.resolve_tier(was_id, failed_tier)[0], registry.launch_effort(was_id, failed_tier, not was_first))
+    now = (registry.resolve_tier(now_id, tier)[0], registry.launch_effort(now_id, tier, True))
+    return bool(own and rank(tier) >= rank(failed_tier) and was != now)   # same tier counts when the effort rose
 
 
 def order(text, agents, tier, registry):
@@ -138,7 +147,7 @@ def credit(text, ai, registry, now):
         return text                                        # started before the failure: still the one that failed
     if not better(text, ai, tier, registry, own):
         return text
-    model, effort = registry.resolve_tier(registry.resolve(ai), tier) if own else (None, None)
+    model, effort = (registry.resolve_tier(registry.resolve(ai), tier)[0], registry.launch_effort(registry.resolve(ai), tier, True)) if own else (None, None)
     how = "%s works on it now, model %s, effort %s" % (ai, model or "of its own chat", effort or "of its own chat")
     return stronger(text, ai, how, now, tier)
 
