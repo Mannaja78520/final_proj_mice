@@ -15,7 +15,6 @@
     "thinking": false
   },
   "decisionRule": {
-    "minSpeedupRatio": 1.02,
     "maxQualityScoreDrop": 0,
     "maxInventedIncrease": 0,
     "maxPoliteDrop": 0,

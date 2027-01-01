@@ -55,7 +55,7 @@ def usable(cfg, dev, name):
 def key(cfg, mid, version, devs):
     """A new chip, driver set, OpenVINO version, model revision or pass rule measures again."""
     row = cfg["models"].get(mid) or {}
-    rule = json.dumps([cfg.get("candidates"), cfg.get("exactSlack", 0), cfg.get("minimumGain", 0), cfg.get("deviceNameMust"),
+    rule = json.dumps([cfg.get("candidates"), cfg.get("exactSlack", 0), cfg.get("deviceNameMust"),
                        driver_identity(int(time.monotonic() // 60))], sort_keys=True)
     return "|".join([mid, row.get("revision", ""), cfg.get("weightFormat", ""), version or "",
                      ",".join("%s=%s" % d for d in sorted(devs)), "rule=%08x" % (zlib.crc32(rule.encode()) & 0xffffffff)])

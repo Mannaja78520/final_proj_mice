@@ -122,11 +122,7 @@ class Backend:
         g, c = secs(gpu), secs(cpu)
         if gpu and gpu.get("ok") and not gpu.get("onGpu"):
             g = None
-        sys.path.insert(0, str(ROOT / "main_python"))
-        from ai_jobs import load_jobs
-
-        gain = load_jobs(ROOT)["jobs"]["llm"]["tolerance"]["minimumGain"]
-        choice = "gpu" if g is not None and (c is None or g < c and g <= c * (1 - gain)) else "cpu"
+        choice = "gpu" if g is not None and (c is None or g < c) else "cpu"
         why = "measured one answer: built-in GPU %s, CPU %s -> %s" % (
             "%.1f s" % g if g is not None else "failed/not used", "%.1f s" % c if c is not None else "failed",
             "GPU" if choice == "gpu" else "CPU")

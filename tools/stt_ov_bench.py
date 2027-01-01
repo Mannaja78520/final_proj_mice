@@ -48,7 +48,7 @@ def score(texts, reference):
     return {"similarity": round(sum(sims) / len(sims), 4) if sims else 0.0, "exact": exact}
 
 
-def decide(bar, tried, exact_slack=0, minimum_gain=0):
+def decide(bar, tried, exact_slack=0):
     """bar/tried rows: {similarity, exact, seconds, ok, ...}. The best passing candidate or None, and why.
 
     Passing = character similarity >= the bar (every character counts, no slack), exact clips
@@ -57,8 +57,7 @@ def decide(bar, tried, exact_slack=0, minimum_gain=0):
     so a strict exact count measured noise, not quality (config/ai_jobs.json exactSlack).
     """
     ok = [c for c in tried if c.get("ok") and c["similarity"] >= bar["similarity"]
-          and c["exact"] >= bar["exact"] - exact_slack and c["seconds"] < bar["seconds"]
-          and c["seconds"] <= bar["seconds"] * (1 - minimum_gain)]
+          and c["exact"] >= bar["exact"] - exact_slack and c["seconds"] < bar["seconds"]]
     if not ok:
         why = "no candidate was as accurate and faster than the CPU path (sim %.3f, %d exact, %.2f s)" % (
             bar["similarity"], bar["exact"], bar["seconds"])
@@ -237,7 +236,7 @@ def measure(mid, cfg, verdicts):
         for dev, _name in devs:
             if dev.split(".")[0] == cand["device"] and ovw.usable(cfg, dev, _name):
                 tried.append(candidate(mid, cfg, cand, dev, lang, paths, reference))
-    choice, why = decide(bar, tried, cfg["exactSlack"], cfg["minimumGain"])
+    choice, why = decide(bar, tried, cfg["exactSlack"])
     row = {"key": k, "choice": choice, "why": why, "bar": bar, "tried": tried, "clips": len(paths),
            "at": time.strftime("%Y-%m-%d %H:%M:%S"), **extra, "referenceTexts": reference}
     verdicts.put(mid, row)

@@ -17,7 +17,7 @@ Owner 2027-01-01, project chat: "ลองสิแล้วไวกว่า�
 
 ## Requirements and decisions
 - 2027-01-01, owner: daily, when free. This task stays open until the owner stops it.
-- One experiment per run: hypothesis, fixed inputs, before and after alternated, three runs. Under 2% gain ends that approach, not the task.
+- One experiment per run: hypothesis, fixed inputs, before and after alternated, three runs. No real gain ends that approach, not the task; any real gain is taken, even 1% (user 2027-01-01).
 - Made-up pictures and fake cameras only unless the owner allows the real one.
 
 ## Doing now
