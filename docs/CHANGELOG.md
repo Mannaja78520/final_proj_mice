@@ -12,6 +12,11 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Method:* config/task_types.json maps words (Thai and English) to subsystem headers, skills, steps and reminders; tools/task_route.py hands that to Claude and Codex (UserPromptSubmit), Gemini (PreInvocation) and AI Watch workers. It only advises.
   - *Numbers:* SKILL.md text of the five web skills QC demands is about 46.5 kB (roughly 11.6k tokens, estimated as bytes/4); a brief is under 1 kB per request.
   - *By:* 2027-01-01 00:38 claude - A request gets its task type: files, skills, steps and reminders
+- A model on this PC takes small coding jobs while the PC is idle — `ai`
+  - *Problem:* a local job that ran over its time left its model and child programs running.
+  - *Method:* tools/local_ai.py starts the job with Popen and stops the process tree with taskkill when the time limit is hit; check_local_ai has a timeout test.
+  - *Numbers:* check_local_ai 14 passed, 0 failed; tools/local_ai.py run 4/4 passed (gface 134s, ext 187s, cam 468s, booth 239s); Muse EQ2 repo bench 6/6 passed.
+  - *By:* 2027-01-01 12:20 claude - A model on this PC takes small coding jobs while the PC is idle
 - handoff board can answer as data (board --json) for Prasan — `tools`
   - *Problem:* the live board was only text in a terminal, so a person could not see it on a page.
   - *Method:* `handoff.py board --json` gives tasks and merged PRs as data; a tick comes only from a merged PR.
@@ -94,6 +99,10 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
 
 **Fixed**
 
+- Lab Test and Prize machines presets follow the selected language — `web`
+  - *Problem:* with English selected, Lab Test run messages, result placeholder, and Prize machines quick-preset names still showed Thai.
+  - *Method:* Lab Test run messages and Prize machines preset names go through MICELang.say; Lab Test #labOut changed from <pre> to <div role="log"> so MICE-lang.js translates its placeholder, and nameOf() uses MICELang.current(); missing en/ja/zh texts added. Web skills: webapp-design, impeccable, agent-browser, break-ui, fix-layout-shift Web proof: /app/lab-test/, /app/gacha/, /?hubTab=tools, /studio/, 390 and 1280 px, console errors 0, clicked Gacha preset button in en/zh/ja and verified zero Thai UI leftovers and no overflow UI impact: unchanged - Thai source copy stays the same; this fix only adds en/ja/zh translations and routes existing Thai strings through MICELang Cross-app reason: Both apps/gacha and apps/lab-test share the same language-following fix from the demo hub audit (no Thai leftovers when en/zh/ja is selected).
+  - *By:* 2026-12-31 18:48 claude - Lab Test and Prize machines presets follow the selected language
 - The Voice page no longer waits about ten seconds for a face app that is switched off — `voice`
   - *Problem:* every question about the camera waited for Windows to refuse several requests to apps that were not running.
   - *Method:* first test whether anything listens at the local address (0.3 s) before asking it.
