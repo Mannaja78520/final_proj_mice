@@ -487,6 +487,29 @@ def grey_lines(jpeg):
     with Image.open(io.BytesIO(jpeg)) as img:
         img.draft("YCbCr", (img.width // 8, img.height // 8))   # one pixel a block: cheap
         planes = img.convert("YCbCr").split()
+    try:
+        return _grey_runs_np(planes)
+    except ImportError:
+        return _grey_runs_py(planes)
+
+
+def _grey_runs_np(planes):
+    """The same search as _grey_runs_py in numpy (C), several times quicker."""
+    import numpy as np
+    y, u, v = (np.asarray(p) == 128 for p in planes)
+    flat = y & u & v
+
+    def lines(a):                              # lines holding BAR_RUN in a row
+        if a.shape[1] < BAR_RUN:
+            return set()
+        run = a[:, BAR_RUN - 1:].copy()
+        for k in range(BAR_RUN - 1):
+            run &= a[:, k:k + run.shape[1]]
+        return set(np.flatnonzero(run.any(axis=1)).tolist())
+    return lines(flat), lines(flat.T)
+
+
+def _grey_runs_py(planes):
     mask = [bytearray(p.point([1 if v == 128 else 0 for v in range(256)]).tobytes())
             for p in planes]
     w, h = planes[0].size

@@ -69,6 +69,11 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Method:* the limit is gone; faster with equal or better quality is enough. It stays only for RL training that we run ourselves. So that noise does not win, the speech and the Ollama chip choice need the win in two rounds, and both keep their earlier measurements.
   - *Numbers:* none new; a voice PC measures its speech model once more, because its pass rule changed.
   - *By:* 2027-01-01 13:25 claude - Any real gain counts, even 1%
+- Dances start sooner: the pose smoothing is about three times faster — `hub`
+  - *Problem:* The pose smoothing and the grey-bar search ran their sample loops in plain Python.
+  - *Method:* numpy (C loops) does the same maths; the plain loops stay for a PC without numpy.
+  - *Numbers:* 120 poses x 8 joints 211 ms to 68 ms; grey-bar search at 1080p 1.45 ms to 0.13 ms (the whole check 8.5 ms, mostly JPEG decode) (docs/experiments/experiment-records.md).
+  - *By:* 2027-01-01 21:43 claude - Dances start sooner: the pose smoothing is about three times faster
 - Finished work on the task-type hook is filed in the archive (#782) — `docs`
   - *Method:* the finished task file is removed and one archive line says what was not tried (Gemini and Codex hooks in a live chat).
   - *By:* 2027-01-01 01:50 claude - Finished work on the task-type hook is filed in the archive
