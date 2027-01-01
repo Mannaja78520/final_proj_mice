@@ -14,6 +14,7 @@ Settings: config/ai_agents.json `review`, and the `review` argv of each agent.
 import datetime as dt
 import hashlib
 import json
+import os
 import re
 import subprocess
 from pathlib import Path
@@ -144,6 +145,11 @@ class ReviewGate:
                 self.d.event("%s %s: PR %s" % ("REVIEW_RELEASE" if ok else "REVIEW_RELEASE_FAILED", name, pr.get("number")))
             return []
         self.hold(name, job, pr, now)
+        pending = r.get("pending_changes")
+        if pending:
+            if pending["oid"] == r["oid"]:
+                return self._apply_changes(name, job, now, quotas)
+            r.pop("pending_changes")
         if r.get("pid"):
             key = name + "-review"
             popen = self.d._procs.get(key)
@@ -246,14 +252,22 @@ class ReviewGate:
             d.event("REVIEW_OK %s: %s approved the change of %s" % (name, who, job["agent"]))
             return []
         r["rounds"] = int(r.get("rounds") or 0) + 1
+        r["pending_changes"] = {"oid": r["oid"], "findings": answer[-6000:], "agent": who}
+        return self._apply_changes(name, job, now, quotas)
+
+    def _apply_changes(self, name, job, now, quotas):
+        d, r = self.d, job["review"]
+        pending = r["pending_changes"]
         stuck = r["rounds"] >= self.max_rounds
         path = self._task_file(name, job)
-        if path.is_file():
-            original = path.read_text(encoding="utf-8")
-            text = with_findings(original, answer[-6000:], who, L.stamp(now))
+
+        def write_findings(file, source, original):
+            current = file.read_text(encoding="utf-8") if file.is_file() else None
+            if current != original:
+                return False
+            text = with_findings(source, pending["findings"], pending["agent"], L.stamp(now))
             if stuck:
-                if d.registry.resolve(L.Task(name, text).owner) == job["agent"]:
-                    text = L.release(text, now, done=False)
+                text = L.release(text, now, done=False)
                 for field, value in (("Status", "blocked"), ("Queue", ""), ("Queue-reason", "review disagreement"),
                                      ("Waiting-for", "person"), ("Updated", L.stamp(now))):
                     text = L.set_field(text, field, value)
@@ -262,24 +276,36 @@ class ReviewGate:
                         "- Step: Obtain approval for the draft pull request.\n"
                         "- Evidence: %d independent reviews requested changes. See ## Review findings.\n" % r["rounds"])
 
-                def write_gate(file):
-                    if file.read_text(encoding="utf-8") != original:
-                        return False
-                    file.write_bytes(text.encode("utf-8"))
-                    return True
+            file.parent.mkdir(parents=True, exist_ok=True)
+            file.write_bytes(text.encode("utf-8"))
+            return True
 
-                result = d.completion.checkpoint(job, now, "REVIEW_STUCK", reviewed_head=r.get("oid"),
-                                                 update_task=write_gate)
-            if path.read_text(encoding="utf-8") == original:
-                path.write_bytes(text.encode("utf-8"))
+        lock = d.repo_root / ".local" / "handoff_locks" / (name + ".lock")
+        lock.parent.mkdir(parents=True, exist_ok=True)
+        try:
+            fd = os.open(lock, os.O_CREAT | os.O_EXCL | os.O_WRONLY)
+        except FileExistsError:
+            return []
+        try:
             if stuck:
-                local_path = None if result and result.get("state") == "pushed" else path
-                d.notice_person(L.Task(name, path.read_text(encoding="utf-8")), local_path=local_path)
+                result = d.completion.checkpoint(job, now, "REVIEW_STUCK", reviewed_head=pending["oid"],
+                                                 update_task=write_findings)
+                if result is None:
+                    return []
+            else:
+                reviewed = d.completion.reviewed_task(job, path, pending["oid"])
+                if reviewed is None or not write_findings(path, *reviewed):
+                    return []
+        finally:
+            os.close(fd)
+            lock.unlink(missing_ok=True)
+        r.pop("pending_changes")
         if stuck:
+            d.notice_person(L.Task(name, path.read_text(encoding="utf-8")), local_path=path)
             d.state["auto_jobs"].pop(name, None)
             d.event("REVIEW_STUCK %s: %d reviews asked for changes; its PR stays a draft for a person" % (name, r["rounds"]))
             return [("blocked", name, job["agent"], job.get("tier"))]
-        d.event("REVIEW_CHANGES %s: %s found problems; %s goes back to them" % (name, who, job["agent"]))
+        d.event("REVIEW_CHANGES %s: %s found problems; %s goes back to them" % (name, pending["agent"], job["agent"]))
         job.pop("awaiting_merge", None)
         job["note"] = ("An independent review asked for changes: read %s in the task file first. Fix each finding or "
                        "write there why it is wrong, then push. Leave the PR a draft." % HEADING.strip("# "))

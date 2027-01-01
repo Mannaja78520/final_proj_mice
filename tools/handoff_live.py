@@ -445,6 +445,13 @@ def newest(copies):
     return max(copies, key=lambda c: _updated(c["text"]) or OLDEST)
 
 
+def person_gate_ref(task, copies):
+    """Return the published ref containing the selected gate when its exact text is available."""
+    refs = {c["source"] for c in copies
+            if c["source"] in ("main", c.get("branch")) and c["text"].strip() == task.text.strip()}
+    return next((ref for ref in (task.branch, "main", *sorted(refs)) if ref in refs), None)
+
+
 def _started_from_queue(task, copy):
     return bool(task.owner and task.branch and copy.get("branch") == task.branch and task.status == "doing"
                 and task.f.get("Queue") == "auto")
@@ -781,9 +788,9 @@ def digest(data):
         gate_copy, unsure = resolve_copy(name, copies)
         gate = L.Task(name, gate_copy["text"])
         if not unsure and gate.needs_person and not merged_task(gate, gate_copy, merged):
-            on_origin = any(c["source"] == gate.branch and c["text"].strip() == gate.text.strip() for c in copies)
-            local_path = gate_copy.get("path") if not on_origin else None
-            problems.append(L.person_notice(gate, repos[0] if repos else None, local_path=local_path))
+            ref = person_gate_ref(gate, copies)
+            problems.append(L.person_notice(gate, repos[0] if repos else None, ref=ref,
+                                            local_path=None if ref else gate_copy.get("path")))
         if len(live) > 1 and not done_branch:
             problems.append("CLASH task %s: live leases by %s" % (name, " and ".join(sorted(live))))
         for branch in {task.f.get("Branch", ""), copy["branch"]} - {"", "main"}:

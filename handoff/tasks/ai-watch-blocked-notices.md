@@ -4,20 +4,20 @@
 Owner: codex
 Late: missed 2027-01-01 19:00: PR #787 conflicts with main, current head has no CI, and a replay proved that a local-only blocker emits a stale GitHub link (was left: Independent AI Watch review of draft PR #787, ready, squash-merge) / missed 2027-01-01 20:04: AI Watch takes over after the managed writer exits. The independent reviewer and GitHub run times are not known. (was left: Finish restored-code QC and push the reviewed draft checkpoint)
 ETA: unknown
-Left: Independent review, GitHub quick and full QC, then squash merge of draft PR #787
-ETA-why: AI Watch takes over after the managed writer exits. The independent reviewer and GitHub run times are not known.
+Left: Fix and verify five review findings, then push draft PR #787 for independent review
+ETA-why: The review crosses Git ownership, work recovery and dispatch. Previous changed QC took 26 minutes. Independent review and merge time is unknown.
 Queue-reason: review_fix
 Priority: urgent
 Queue: auto
 Tier: architect
 Kind: project
 Conversation: auto-20270101201819
-Lease-until: 2027-01-01 21:03 +0700
+Lease-until: 2027-01-01 22:02 +0700
 Status: doing
 Waiting-for:
-Updated: 2027-01-01 20:18 +0700
+Updated: 2027-01-01 20:47 +0700
 Branch: claude/ai-watch-blocked-notices
-Last commit: 46126359
+Last commit: 539de8db
 Plan: A53-7
 
 ## Goal
@@ -28,6 +28,7 @@ Surface blocked tasks and show consistent provider readiness.
 - Hard because changes affect several managed task transitions. Keep unrelated tasks and providers scoped. Compare fixed fixtures, no paid worker trials solely for measurement.
 
 ## Doing now
+2027-01-01 (codex, auto-20270101201819): Resolve all five findings below. Use the exact reviewed Git head and writer conversation for writes, recover committed deletions only after checking ownership, run draft and reviewer timeout safeguards during waits, verify the link against origin or the checkout, and test the voice handoff. Scope is AI Watch and its QC. No live provider trials are required. Using mice-debugging, mice-contract-check, mice-verification and token-thrift.
 2027-01-01 (codex, auto-20270101185037): Reviewed the draft at `fe9465ce`, fixed three notice regressions, reconciled with `origin/main`, and verified code at `790ed288`. AI Watch owns independent approval and readiness on the pushed checkpoint.
 
 1. In `tools/handoff_lease.py` and `tools/limitwatch/completion.py`, hold recorded waits before worker exit, wake, lost owner and open PR repair. Check the blocked and ordinary paths in `qc/checks/check_ai_completion.py`.
@@ -36,6 +37,9 @@ Surface blocked tasks and show consistent provider readiness.
 4. Run changed QC and verify the generated system map. Leave the labeled draft for AI Watch's independent review and verify delivery through GitHub.
 
 ## Facts found
+- 20:32 (codex): The first focused replay passed 36/36 in 109.38 s with the fixes. Its baseline had 26 passes and 10 failures in 113.61 s, covering deleted task recovery, draft and timeout handling, published links and legacy voice text. The replay loaded the old review module after the completion module imported it. The corrected replay loads it first and tests a remote-only head move separately from the newer conversation.
+- 20:44 (codex): The corrected baseline had 27 passes and 15 failures in 149.09 s. It reproduced a newer conversation getting blocked and a notice firing after a remote-only head move. It also reproduced every previously confirmed failure. The `CHANGES` verdict was verified in each of the three exhaustion fixtures.
+- 20:48 (codex): The corrected fixed replay passed all 42 assertions in 212.00 s. It preserved both stale-review cases, restored and published the missing task, held and timed out a reviewer, linked both published refs, and kept the legacy voice step and evidence. Compile and whitespace checks passed on the scoped files. Changed QC started and reports CPU and RAM deferrals. Logs are in `.local/ai-scratch/wait_for_obb_n1iz.log`, `wait_for_ewtr7yy7.log` and `qc/last_run.log`.
 - 19:00 (codex): PR #787 remained a labeled draft at `fe9465ce` and GitHub ran no checks on that conflicting head. Main at `7de574c10` conflicts in the generated changelog and `check_handoff_live.py`. Rebuilt the changelog and kept both the readiness assertions and main's JSON board check.
 - 19:06 (codex): A focused baseline replay gave 13 passes and 3 failures in 90.97 s. Completion and discovery each emitted a stale target for a local-only blocker, then deduplicated any correction. A structured blocker containing only a decision emitted an empty step. Both notice paths now carry the local path and the dispatcher confirms it contains the same gate before linking to it.
 - 19:13 (codex): The first fixed replay passed 15 of 16 assertions. Its completion fixture successfully pushed to its bare origin, so a local-only assertion could not exercise the failure. The corrected fixture made the push fail, verified the blocker was absent from origin, and checked both a valid local link and a stale checkout. An intermediate fixture run exposed a redundant `decode()` on Git's text output. With that fixed, all 18 assertions passed in 81.58 s. Merge commit `3f707eaa` incorporates `7de574c10`. Changed QC took the shared lock at 19:12:39.
@@ -64,28 +68,28 @@ Baseline: 7de574c1
 | File | Change | State | Verification | Commit |
 | --- | --- | --- | --- | --- |
 | `docs/CHANGELOG.md` | Generated changelog | modified | Changelog built | 805346ae |
-| `docs/PLAN.html` | A53-7 tracked in the plan and handed to AI Watch | modified | Scoped diff checked | uncommitted |
+| `docs/PLAN.html` | A53-7 tracked in the plan and handed to AI Watch | modified | Updated review handoff, changed QC not run | uncommitted |
 | `docs/changelog/entries/2027-01-01-ai-watch-blocked-notices.md` | Internal changelog | added | Changelog built | 805346ae |
-| `docs/plan_state.js` | Published A53-7 plan status | modified | Generated by plan tool | uncommitted |
+| `docs/plan_state.js` | Published A53-7 plan status | modified | Generated by plan tool, changed QC not run | uncommitted |
 | `docs/systems/agents.md` | Generated map lists check_review_gate | modified | check_systems passed; GitHub full-qc passed at d17a18d4 | d17a18d4 |
 | `promt.md` | unrelated local prompt log, outside the PR | modified | not applicable | uncommitted |
-| `qc/checks/check_ai_completion.py` | Person-gate, independent dispatch and notice replay | modified | Focused replay 18/18 in 81.58 s; full check 113/113 in 291.1 s; mutation caught and restored green | 790ed288 |
+| `qc/checks/check_ai_completion.py` | Replay published branch, main and legacy voice notices | modified | Corrected focused replay 42/42; changed QC running | uncommitted |
 | `qc/checks/check_ai_dispatch.py` | Bind shared readiness in dispatch fixture | modified | Local changed QC 3013 passed (3 unrelated reruns passed); GitHub quick-qc and full-qc passed at d17a18d4 | 7e7a1a29 |
 | `qc/checks/check_ai_failover.py` | Tier fits and manual dispatch guards | modified | Local changed QC 3013 passed (3 unrelated reruns passed); GitHub quick-qc and full-qc passed at d17a18d4 | 7e7a1a29 |
 | `qc/checks/check_handoff_live.py` | Live board behavior, link and stale lease expectations | modified | Changed QC 3094/3094 including main's retained JSON board assertion | 7e7a1a29 |
 | `qc/checks/check_report_fix.py` | Add current queue and notice methods to fixture | modified | Local changed QC 3013 passed (3 unrelated reruns passed); GitHub quick-qc and full-qc passed at d17a18d4 | 7e7a1a29 |
-| `qc/checks/check_review_gate.py` | Verify exhausted review gate after release | modified | Local changed QC 3013 passed (3 unrelated reruns passed); GitHub quick-qc and full-qc passed at d17a18d4 | 7e7a1a29 |
+| `qc/checks/check_review_gate.py` | Replay stale review ownership, deleted task recovery and waiting review timeout | modified | Corrected focused replay 42/42; changed QC running | uncommitted |
 | `tools/ai_watch.py` | Use a read-only provider snapshot with configured watcher state | modified | Local changed QC 3013 passed (3 unrelated reruns passed); GitHub quick-qc and full-qc passed at d17a18d4 | 7e7a1a29 |
 | `tools/handoff.py` | Reject timed and person waits during queue and send | modified | Local changed QC 3013 passed (3 unrelated reruns passed); GitHub quick-qc and full-qc passed at d17a18d4 | 7e7a1a29 |
-| `tools/handoff_lease.py` | Shared wait metadata and actionable notice text | modified | Focused replay 18/18; changed QC 3094/3094 | 790ed288 |
-| `tools/handoff_live.py` | Live board notices and common provider status | modified | Local changed QC 3013 passed (3 unrelated reruns passed); GitHub quick-qc and full-qc passed at d17a18d4 | 7e7a1a29 |
-| `tools/limitwatch/completion.py` | Hold gates in running, exit, wake and PR repair paths | modified | Focused replay 18/18; changed QC 3094/3094; mutation caught and restored green | 790ed288 |
-| `tools/limitwatch/lease_dispatch.py` | Hold waits, deduplicate notices and share slot accounting | modified | Focused replay 18/18; changed QC 3094/3094 | 790ed288 |
-| `tools/limitwatch/review_gate.py` | Checkpoint exhausted review gate with verified ownership | modified | Local changed QC 3013 passed (3 unrelated reruns passed); GitHub quick-qc and full-qc passed at d17a18d4 | 7e7a1a29 |
+| `tools/handoff_lease.py` | Use legacy next action and blocker evidence | modified | Corrected focused replay 42/42; changed QC running | uncommitted |
+| `tools/handoff_live.py` | Verify the published ref for board notices | modified | Corrected focused replay 42/42; changed QC running | uncommitted |
+| `tools/limitwatch/completion.py` | Verify reviewed ownership, recover task from Git and enforce draft and reviewer safeguards | modified | Corrected focused replay 42/42; changed QC running | uncommitted |
+| `tools/limitwatch/lease_dispatch.py` | Verify and use published refs and local notice paths | modified | Corrected focused replay 42/42; changed QC running | uncommitted |
+| `tools/limitwatch/review_gate.py` | Apply changes only to the reviewed head and writer under the task lock | modified | Corrected focused replay 42/42; changed QC running | uncommitted |
 | `tools/limitwatch/watcher.py` | Deliver notice to local log with Watcher active | modified | Local changed QC 3013 passed (3 unrelated reruns passed); GitHub quick-qc and full-qc passed at d17a18d4 | 805346ae |
 
 ## Next
-1. After writer `auto-20270101185037` exits, AI Watch takes the open draft PR #787 through independent review, marks it ready on approval, and verifies GitHub quick QC, full QC and the squash-merge. Review this checkpoint and the code at `790ed288` together. Leave the draft state until approval.
+1. Finish changed QC and push the 42-assertion review fix to PR #787. After writer `auto-20270101201819` exits, AI Watch takes the labeled draft through independent review, marks it ready on approval, and verifies GitHub quick QC, full QC and the squash-merge. Leave it a draft for that review.
 
 ## Status check
 - 2027-01-01 12:35 +0700 (codex): status query failed: Command '['codex', 'exec', '--skip-git-repo-check', '-m', 'gpt-6-luna', '-c', 'model_reasoning_effort=low', 'resume', 'auto-20270101120657', 'Status check on ai-watch-blocked-notices: what step are you on, any blocker,
@@ -118,12 +122,22 @@ By codex, 2027-01-01 20:18 +0700. Fix each one, or write here why it is wrong.
 
 tools/limitwatch/review_gate.py:273, the fallback writes the blocker even when checkpointing rejects ownership, so a stale reviewer can clear a newer same-provider lease. Verify the owner, conversation, and reviewed head before any write.
 
+Fixed. Both the current branch tips and the reviewed writer identity must match before applying the verdict under the task lock. A rejected checkpoint does not fall back to writing the file.
+
 tools/limitwatch/review_gate.py:250, if the final repair removed the task file with `handoff.py done`, review exhaustion drops the job without recording a blocker or notifying the operator. Restore the task from Git after verifying ownership, then persist and report the gate.
+
+Fixed. Recover the committed task from the deletion parent after the same checks, then checkpoint the blocker with the verdict and report its location.
 
 tools/limitwatch/completion.py:670, a wait returns before the review gate can enforce draft status or time out an active reviewer. Keep those safeguards active while suppressing writer redispatch.
 
+Fixed. A waiting task still enforces the draft hold and reaps a timed-out reviewer before removing the job. The wait suppresses redispatch.
+
 tools/limitwatch/lease_dispatch.py:364, discovery can log a temporary checkout path for a published blocker or link to a task branch that does not exist when the gate is on `origin/main`. Link to the verified ref containing the gate and use the checkout path for unpublished gates.
 
+Fixed. Discovery and completion use the published ref that contains the gate, including `main`, and use a validated checkout path when the blocker exists only locally.
+
 tools/handoff_lease.py:176, legacy blockers discard the recorded `## Next` step and substitute generic text. Use the available step and blocker evidence, and cover the existing voice-recording handoff in QC.
+
+Fixed. Notice text uses the recorded next step and available blocker evidence. The replay includes the existing voice-recording handoff.
 
 VERDICT: CHANGES

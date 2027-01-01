@@ -150,6 +150,32 @@ def _gemini_replay(t, tmp):
             t.ok("--model" not in argv, incident + " no stale model override")
 
 
+def _published_person_gates(t, tmp):
+    import handoff_lease as L
+
+    w = World(tmp, "published-person-gates")
+    gate = L.set_field(TASK, "Waiting-for", "person") + "\n## Blocked\n- Approve the access request.\n"
+    w.task.write_text(gate, encoding="utf-8")
+    _git(w.repo, "commit", "-qam", "branch blocker")
+    _git(w.repo, "push", "-q", "origin", "HEAD")
+    _git(w.repo, "checkout", "-q", "main")
+    w.task.parent.mkdir(parents=True, exist_ok=True)
+    main_task = w.task.with_name("main-gate.md")
+    main_task.write_text(L.set_field(gate, "Branch", "claude/missing"), encoding="utf-8")
+    _git(w.repo, "add", str(main_task))
+    _git(w.repo, "commit", "-qm", "main blocker")
+    _git(w.repo, "push", "-q", "origin", "HEAD")
+    _git(w.repo, "checkout", "-q", "claude/demo")
+    w.d.merged_prs_fn = lambda root: ((), (), "")
+    with patch("handoff_live.origin_slug", return_value="owner/repo"):
+        w.d.observe_person_gates(w.d.discover_tasks(NOW))
+    notices = "\n".join(w.events)
+    t.contains(notices, "https://github.com/owner/repo/blob/claude%2Fdemo/handoff/tasks/demo.md#blocked",
+               "a published gate links to its branch even when discovery selects the checkout")
+    t.contains(notices, "https://github.com/owner/repo/blob/main/handoff/tasks/main-gate.md#blocked",
+               "a gate published only on main links to main")
+
+
 def _person_gate_replay(t, tmp):
     import handoff_lease as L
     from limitwatch.lease_dispatch import LeaseDispatcher
@@ -224,11 +250,15 @@ def _person_gate_replay(t, tmp):
     notices = notice_file.read_text(encoding="utf-8")
     t.ok(notices.count(" NEEDS_PERSON demo ") == 3 and "Approve the revised access request" in notices,
          "a changed decision on the same branch gets a new notice")
-    t.ok(str(w.task) not in notices.splitlines()[-1], "a stale checkout does not replace the remote decision link")
+    t.ok(str(w.task) not in notices.splitlines()[-1], "the revised notice does not link to a stale checkout")
     legacy = L.Task("demo", blocked.split("\n## Blocked\n")[0] + "\n## Blocked\n- Confirm the board address.\n")
     t.contains(L.person_notice(legacy), "decision: Confirm the board address.", "legacy blocker supplies the actual decision")
     decision_only = L.Task("demo", "Waiting-for: person\n\n## Blocked\n- Decision: Confirm the account.\n")
     t.contains(L.person_notice(decision_only), "step: Continue after the recorded decision", "missing Next has a usable fallback")
+    voice = L.Task("voice-own-recording", (F.CODE / "handoff/tasks/voice-own-recording.md").read_text(encoding="utf-8"))
+    voice_notice = L.person_notice(voice)
+    t.contains(voice_notice, "step: When a recording is in that folder: cut usable parts", "legacy voice gate keeps its Next step")
+    t.contains(voice_notice, "evidence: ## Blocked in the task file", "legacy voice notice points to its blocker evidence")
 
     other = w.repo.parent / "independent"
     _git(w.repo, "worktree", "add", "-qb", "claude/independent", str(other), "origin/main")
@@ -703,6 +733,7 @@ def _run(t):
              "paused task never requeues after worker exit", repr(got))
 
         _person_gate_replay(t, tmp)
+        _published_person_gates(t, tmp)
 
         # A pushed implementation remains pending while its PR is open.
         w = World(tmp, "merge-pending")

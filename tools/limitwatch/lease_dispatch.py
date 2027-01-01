@@ -206,7 +206,10 @@ class LeaseDispatcher:
                 copy, unsure = HL.resolve_copy(name, copies)
                 if unsure:
                     copy = dict(copy, unsure=unsure)
-                found.append((name, L.Task(name, copy["text"]), copy))
+                task = L.Task(name, copy["text"])
+                if task.needs_person:
+                    copy = dict(copy, person_ref=HL.person_gate_ref(task, copies))
+                found.append((name, task, copy))
             return found
         if not self.tasks_dir.exists():
             return []
@@ -334,21 +337,31 @@ class LeaseDispatcher:
     def needs_person_notice(self, task):
         return task.needs_person and self.state.get("person_notified", {}).get(task.name) != self.person_notice_key(task)
 
-    def notice_person(self, task, *, local_path=None):
+    def notice_person(self, task, *, local_path=None, ref=None):
         if not self.needs_person_notice(task):
             return
         key = self.person_notice_key(task)
-        if local_path:
+        import handoff_live as HL
+        repo = HL.origin_slug(self.repo_root) if self.has_git else None
+        if repo and not ref:
+            for branch in dict.fromkeys((task.branch, "main")):
+                if not branch:
+                    continue
+                rc, text, _ = self._default_git("show", "origin/%s:handoff/tasks/%s.md" % (branch, task.name))
+                if rc == 0 and text.strip() == task.text.strip():
+                    ref = branch
+                    break
+        if ref and repo:
+            local_path = None
+        elif local_path:
             try:
                 local = L.Task(task.name, Path(local_path).read_text(encoding="utf-8"))
             except OSError:
                 local = None
             if not local or not local.needs_person or self.person_notice_key(local) != key:
                 local_path = None
-        import handoff_live as HL
-        repo = HL.origin_slug(self.repo_root) if self.has_git else None
         try:
-            self.event(L.person_notice(task, repo, local_path=local_path))
+            self.event(L.person_notice(task, repo, ref=ref, local_path=local_path))
         except OSError:
             return  # an unavailable local log must not hold unrelated tasks
         self.state.setdefault("person_notified", {})[task.name] = key
@@ -361,7 +374,7 @@ class LeaseDispatcher:
             if copy.get("unsure"):
                 continue
             if task.needs_person and not self.is_done(task, copy):
-                self.notice_person(task, local_path=copy.get("path"))
+                self.notice_person(task, local_path=copy.get("path"), ref=copy.get("person_ref"))
             else:
                 notified.pop(name, None)
 

@@ -411,7 +411,7 @@ class CompletionTracker:
                     and rec.get("owner") == task.owner and rec.get("lease_until") == task.f.get("Lease-until")
                     and rec.get("procs") == [[pid, born]])
 
-    def _checkpoint_owner(self, job, task_path, reviewed_head=None):
+    def _checkpoint_owner(self, job, task_path):
         """Only the current attempt on the intended branch may publish worker edits."""
         branch = job.get("branch", "")
         cwd = task_path.parents[2]
@@ -421,14 +421,12 @@ class CompletionTracker:
             return False
         local = L.Task(task_path.stem, task_path.read_text(encoding="utf-8"))
         conversation = local.f.get("Conversation", "")
-        released_review = bool(reviewed_head and not local.owner and not local.waiting
-                               and local.f.get("Queue") != "paused")
-        if not released_review and self.d.registry.resolve(local.owner) != job["agent"]:
+        if self.d.registry.resolve(local.owner) != job["agent"]:
             return False
         expected = job.get("conversation")
-        if not released_review and expected and conversation != expected:
+        if expected and conversation != expected:
             return False
-        if not released_review and not expected and not self._legacy_lease_matches(job, local):
+        if not expected and not self._legacy_lease_matches(job, local):
             return False
         ref = "refs/heads/" + branch
         rc, out, _ = self.d._default_git("ls-remote", "--exit-code", "origin", ref, cwd=cwd)
@@ -439,12 +437,37 @@ class CompletionTracker:
         if rc or self.d._default_git("merge-base", "--is-ancestor", sha, "HEAD", cwd=cwd)[0]:
             return False
         remote = L.Task(task_path.stem, text)
-        if released_review:
-            # The managed reviewer may checkpoint its gate only on the exact unowned head it read.
-            _, head, _ = self.d._default_git("rev-parse", "HEAD", cwd=cwd)
-            return (sha == reviewed_head == head.strip() and not remote.owner and not remote.waiting
-                    and remote.f.get("Queue") != "paused")
         return remote.owner == local.owner and remote.f.get("Conversation", "") == conversation
+
+    def reviewed_task(self, job, path, reviewed_head):
+        """Read the reviewed writer's task, including a committed deletion, without changing the checkout."""
+        branch, cwd = job.get("branch", ""), path.parents[2]
+        git = self.d._default_git
+        if not reviewed_head or is_protected_branch(branch):
+            return None
+        rc, current, _ = git("symbolic-ref", "--quiet", "--short", "HEAD", cwd=cwd)
+        if rc or current.strip() != branch or git("rev-parse", "HEAD", cwd=cwd)[1].strip() != reviewed_head:
+            return None
+        rc, remote, _ = git("ls-remote", "--exit-code", "origin", "refs/heads/" + branch, cwd=cwd)
+        if rc or remote.split()[:1] != [reviewed_head]:
+            return None
+        text = self._task_from_git(path)
+        if text is None:
+            return None
+        original = path.read_text(encoding="utf-8") if path.is_file() else None
+        committed = L.Task(path.stem, text)
+        local = L.Task(path.stem, original) if original is not None else committed
+        for task in (committed, local):
+            if task.waiting or task.f.get("Queue") == "paused":
+                return None
+            if task.owner and self.d.registry.resolve(task.owner) != job["agent"]:
+                return None
+            expected = job.get("conversation")
+            if expected and task.f.get("Conversation", "") != expected:
+                return None
+            if not expected and not self._legacy_lease_matches(job, task):
+                return None
+        return local.text, original
 
     def checkpoint(self, job, now, reason, update_task=None, reviewed_head=None):
         """Preserve an attempt before its lease changes and record what a fresh session can use."""
@@ -473,13 +496,20 @@ class CompletionTracker:
             return
         relative_task = "handoff/tasks/%s.md" % job.get("task", "")
         task_path = Path(cwd) / relative_task
-        if update_task is not None or job.get("conversation"):
-            if not self._checkpoint_owner(job, task_path, reviewed_head):
+        if reviewed_head:
+            reviewed = self.reviewed_task(job, task_path, reviewed_head)
+            if reviewed is None:
+                self.d.event("WIP_LOCAL %s: reviewed task ownership or head changed" % job["task"])
+                return
+            if update_task is None or update_task(task_path, *reviewed) is False:
+                return
+        elif update_task is not None or job.get("conversation"):
+            if not self._checkpoint_owner(job, task_path):
                 self.d.event("WIP_LOCAL %s: attempt ownership could not be verified" % job["task"])
                 return
         if not task_path.is_file():
             return
-        if update_task is not None and update_task(task_path) is False:
+        if not reviewed_head and update_task is not None and update_task(task_path) is False:
             return
         import handoff_fields as HF
         owned = {relative_task}
@@ -645,12 +675,18 @@ class CompletionTracker:
         if not task or not task.waiting:
             return False
         d = self.d
+        self.review.hold_running(name, job, d._open_prs.get(job.get("branch", "")), now)
         checkpoint = self.checkpoint(job, now, "WAITING") if ended else None
         local_path = None if (checkpoint or {}).get("state") == "pushed" else self._task_path(name, job)
         d.notice_person(task, local_path=local_path)
         review = job.get("review") or {}
         reviewer = d._procs.get(name + "-review")
-        if not self.procs.alive(review, reviewer):
+        alive = self.procs.alive(review, reviewer)
+        if alive and _t(review.get("at")) and now - _t(review["at"]) >= dt.timedelta(minutes=self.review.minutes):
+            if self.procs.stop(review, reviewer):
+                d.event("REVIEW_STOPPED %s: reviewer timed out while the task waits" % name)
+                alive = False
+        if not alive:
             d._procs.pop(name + "-review", None)
             d.state["auto_jobs"].pop(name, None)
         return True
@@ -706,17 +742,25 @@ class CompletionTracker:
 
     def _bring_back(self, name, job):
         """The path of the task file; a file that the worker removed is written again from git."""
-        d, cwd = self.d, Path(job.get("cwd") or self.d.repo_root)
-        relative = "handoff/tasks/%s.md" % name
-        path = cwd / relative
+        path = self._task_path(name, job)
         if not path.is_file():
-            rc, deletion, _ = d._default_git("log", "-1", "--diff-filter=D", "--format=%H", "--", relative, cwd=cwd)
-            rc_head, text, _ = d._default_git("show", "HEAD:" + relative, cwd=cwd)
-            if rc_head != 0 and rc == 0 and deletion.strip():
-                rc_head, text, _ = d._default_git("show", deletion.strip() + "^:" + relative, cwd=cwd)
-            if rc_head == 0:
+            text = self._task_from_git(path)
+            if text is not None:
+                path.parent.mkdir(parents=True, exist_ok=True)
                 path.write_bytes(text.encode("utf-8"))
         return path
+
+    def _task_from_git(self, path):
+        cwd = path.parents[2]
+        relative = path.relative_to(cwd).as_posix()
+        git = self.d._default_git
+        rc, text, _ = git("show", "HEAD:" + relative, cwd=cwd)
+        if rc:
+            rc, deletion, _ = git("log", "-1", "--diff-filter=D", "--format=%H", "--", relative, cwd=cwd)
+            if rc or not deletion.strip():
+                return None
+            rc, text, _ = git("show", deletion.strip() + "^:" + relative, cwd=cwd)
+        return text if rc == 0 else None
 
     # ---- worked memory --------------------------------------------------------------
     def _task_title(self, cwd, name):

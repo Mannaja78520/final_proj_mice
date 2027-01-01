@@ -8,6 +8,7 @@ import json
 import sys
 import tempfile
 from pathlib import Path
+from unittest.mock import patch
 
 import qc as F
 
@@ -55,16 +56,80 @@ def _step(w, C, minute, quotas=None):
     return got
 
 
+def _exhaustion(t, tmp, label):
+    import handoff_lease as L
+
+    w, C = _world(tmp, label, "code.py:1 wrong value\nVERDICT: CHANGES")
+    gate = w.d.completion.review
+    job = w.jobs["demo"]
+    gate.max_rounds = 1
+    previous = w.task.read_text(encoding="utf-8")
+    if label == "deleted":
+        C._git(w.repo, "rm", str(w.task))
+        C._git(w.repo, "commit", "-qm", "writer removed its task")
+        C._git(w.repo, "push", "-q", "origin", "HEAD")
+        w.pr(C, draft=True)
+    t.ok(any(action[0] == "review" for action in _step(w, C, 1)), label + " starts an independent reviewer")
+    w.wait()
+    if label in ("new-conversation", "new-head"):
+        new = L.claim(previous, "claude", C.NOW, "auto-newer-writer", 45)
+        if label == "new-head":
+            other = w.repo.parent / "other"
+            C._git(w.repo, "worktree", "add", "-q", "--detach", str(other), "HEAD")
+            (other / "code.py").write_text("x = 2\n", encoding="utf-8")
+            C._git(other, "commit", "-qam", "new writer moved origin")
+            C._git(other, "push", "-q", "origin", "HEAD:refs/heads/claude/demo")
+            new = previous
+        else:
+            w.task.write_text(new, encoding="utf-8")
+        t.eq(_step(w, C, 2), [], label + " does not return a blocker or redispatch")
+        t.eq(w.task.read_text(encoding="utf-8"), new, label + " leaves the task file untouched")
+        t.ok(not any("NEEDS_PERSON" in event for event in w.events), label + " emits no stale notice")
+    else:
+        t.eq(_step(w, C, 2), [("blocked", "demo", "claude", "hard")], "a removed task becomes blocked")
+        rc, restored, error = w.d._default_git("show", "origin/claude/demo:handoff/tasks/demo.md")
+        t.ok(rc == 0 and "Waiting-for: person" in restored and "code.py:1 wrong value" in restored and "## Next" in restored,
+             "exhaustion restores the task and publishes the review findings", restored or error)
+        t.ok(any("NEEDS_PERSON demo" in event for event in w.events), "the restored blocker gets a notice")
+    t.eq(job["review"].get("rounds"), 1, label + " consumes the CHANGES verdict")
+    w.stop_all()
+
+
+def _waiting_review(t, tmp):
+    import handoff_lease as L
+
+    w, C = _world(tmp, "waiting-review", "VERDICT: CHANGES")
+    _step(w, C, 1)
+    w.wait()
+    job = w.jobs["demo"]
+    reviewer = w.d._procs["demo-review"]
+    w.task.write_text(L.set_field(w.task.read_text(encoding="utf-8"), "Waiting-for", "person"), encoding="utf-8")
+    w.gh.clear()
+    with patch.object(w.d.completion.procs, "alive", return_value=True), \
+            patch.object(w.d.completion.procs, "stop", return_value=True) as stop, \
+            patch.object(w.d, "_launch") as launch:
+        t.eq(_step(w, C, 6), [], "a person wait holds an active review")
+        t.eq(w.gh, [["pr", "ready", "7", "--undo"]], "the waiting hard PR is kept draft")
+        t.ok("demo" in w.jobs and not stop.called, "a reviewer stays tracked before the timeout")
+        _step(w, C, 30)
+        t.eq(stop.call_args_list, [((job["review"], reviewer), {})], "a waiting review is stopped at its timeout")
+        t.ok("demo" not in w.jobs and "demo-review" not in w.d._procs and not launch.called,
+             "a timed-out reviewer is reaped without starting a writer or another reviewer")
+    w.stop_all()
+
+
+def pr(self, mod, draft):
+    self.d._open_prs = {"claude/demo": {
+        "number": 7, "headRefOid": mod._git(self.repo, "rev-parse", "HEAD").strip(), "isDraft": draft,
+        "mergeable": "MERGEABLE", "labels": {"nodes": [{"name": "auto-merge"}]}}}
+
+
 def run(t):
     import check_ai_completion as C
     from limitwatch.planner import parse_plan
     from limitwatch.quota import AgentQuota, QuotaBucket
     from limitwatch.review_gate import verdict, with_findings
 
-    def pr(self, mod, draft):
-        self.d._open_prs = {"claude/demo": {
-            "number": 7, "headRefOid": mod._git(self.repo, "rev-parse", "HEAD").strip(), "isDraft": draft,
-            "mergeable": "MERGEABLE", "labels": {"nodes": [{"name": "auto-merge"}]}}}
     C.World.pr = pr
 
     # the answer
@@ -76,6 +141,10 @@ def run(t):
          "the task keeps one current findings section", twice)
 
     with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as tmp:
+        for label in ("new-conversation", "new-head", "deleted"):
+            _exhaustion(t, tmp, label)
+        _waiting_review(t, tmp)
+
         # a head that git cannot read yet is held too, and a Thai diff is readable
         w, _ = _world(tmp, "unread", "VERDICT: APPROVE")
         w.d._open_prs["claude/demo"]["headRefOid"] = "f" * 40
