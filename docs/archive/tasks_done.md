@@ -138,3 +138,4 @@ file stays in the git history: `git log --diff-filter=D -- handoff/tasks/<task>.
 | 2026-12-31 23:17 +0700 | `face-duplicate-report-multi-embed` | PR 772 merged 2026-12-31 | PR 772 merged. Not run: live Apps Script and Sheet, live FaceReg, real cameras. |
 | 2027-01-01 00:18 +0700 | `quota-early-reset` | PR 744 merged 2026-12-31 | PR 744 merged. Not run: a real one-window Codex quota reply. |
 | 2027-01-01 01:15 +0700 | `face-one-apps-script` | PR 771 merged 2027-01-01; web app version 4 live, intake open, one Apps Script left | Passed with a disposable Reconize only. Not run: a real phone, the real Reconize, a real backup row, the duplicate alert on the live Sheet. |
+| 2027-01-01 01:37 +0700 | `task-route` | PR 782 merged 2027-01-01 | Nothing required. Gemini and Codex hooks not tried in a live chat; Codex asks the user to trust the hook once. |
