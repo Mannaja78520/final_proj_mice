@@ -60,6 +60,8 @@ def _decide(t, bench):
     got, why = bench.decide(bar, [gpu5, gpu1, npu1])
     t.ok(got == {"device": "GPU.0", "beams": 5} and "0.754" in why and "0.741" in why,
          "laptop numbers: iGPU fp16 beam 5 passes, the faster but worse NPU/beam 1 do not", repr((got, why)))
+    got = [bool(bench.decide(bar, [dict(gpu5, seconds=s)])[0]) for s in (7.82, 7.9)]
+    t.ok(got == [True, False], "1% faster with equal quality is taken, equal speed is not", repr(got))
     slow = dict(gpu5, seconds=99.0)
     got, _, second = bench.confirm(bar, [gpu5], 0, lambda row: (bar, row))
     t.ok(got and len(second) == 1, "a gain that shows again in the second round is taken", repr(got))

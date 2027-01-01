@@ -62,6 +62,7 @@ def run(t):
              "a failed GPU run does not win", "")
         for gpu, cpu, want, label in (((5.9, 5.9), (6.0, 6.1), "gpu", "a small gain that shows in every round is taken"),
                                       ((5.94, 6.138), (6.0, 6.2), "gpu", "a 1% gain in both rounds counts when the PC itself got slower"),
+                                      ((6.0, 6.0), (6.0, 6.0), "cpu", "equal speed is not a gain"),
                                       ((5.9, 6.2), (6.0, 6.1), "cpu", "one faster GPU run of two is noise, not a gain")):
             with patch.object(ob, "measure", side_effect=[dict(ok=True, seconds=s, onGpu=i == 0)
                                                           for pair in zip(gpu, cpu) for i, s in enumerate(pair)]):
