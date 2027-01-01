@@ -2,7 +2,7 @@
 
 <!-- header lines are written by the program (new / claim / renew / sync); add no other line or field here -->
 Owner: claude
-Tier: hard
+Tier: architect
 Kind: project
 Conversation:
 Lease-until: 2027-01-01 17:48 +0700
@@ -23,10 +23,9 @@ Owner 2027-01-01, project chat: asked whether streaming can adapt like https://y
 ## Doing now
 Harness outside the repo: made-up 720p30 frames, real cam_relay fan-out, headless Chrome clients with CPU and link limits. Compare current MJPEG, per-viewer adaptive MJPEG, aiortc WebRTC. Then build the winner in apps/camera/cam_stream.py, checked by a new QC case.
 - apps/camera/cam_stream.py: fit=auto viewers get a smaller picture when sending is slow (qc/checks/check_cam_fit.py).
-- apps/camera/app.js, apps/camera/watch.html, apps/voice/app.js: our live views ask for fit=auto (check_camera_web, check_voice_cam).
+- apps/camera/app.js, apps/camera/watch.html: our live views ask for fit=auto (check_camera_web, check_web_look).
 - apps/camera/help/th.html, apps/camera/help/en.html, apps/camera/help/ja.html, apps/camera/help/zh.html: one Help sentence (check_app_help).
-- apps/camera/index.html, apps/voice/index.html, apps/voice/index.legacy.html: built by tools/build_web.py (check_build_web).
-- qc/checks/check_voice_view.py: the expected live url now ends with &fit=auto (the check itself).
+- apps/camera/index.html: built by tools/build_web.py (check_build_web).
 - docs/CHANGELOG.md, docs/changelog/entries/2027-01-01-cam-fit-screen.md, docs/experiments/experiment-records.md: records.
 
 ## File status
@@ -75,3 +74,14 @@ For this handoff file itself, Commit may be `this checkpoint`.>
 
 ## Tried
 - Tried 2027-01-01 18:17:30 claude (normal): a code change - failed: still red: check_voice_view, check_one_app_per_pr
+- Tried 2027-01-01 18:21:44 claude (hard): a code change - failed: still red: check_one_app_per_pr
+
+## Plan review
+- Round 1, gemini: CHANGES
+  - Simpler scope: drop the 1-line `apps/voice/` edit (`apps/voice/app.js`, rebuilt HTML, `check_voice_view.py`) from this PR instead of adding a placeholder parent task ([live-view-slow-devices.md](file:///E:/final_proj/MICE/mice_system/.staging/cam-webrtc/handoff/tasks/live-view-slow-devices.md), empty `Owner:`, same branch, template text) to get past `check_one_app_per_pr`.
+  - Wrong assumption / bug in [cam_stream.py](file:///E:/final_proj/MICE/mice_system/.staging/cam-webrtc/apps/camera/cam_stream.py#L106-L135): `_small` is keyed by `(id(relay), step)` and never evicted; deleted relays ([cam_web.py](file:///E:/final_proj/MICE/mice_system/.staging/cam-webrtc/apps/camera/cam_web.py#L65-L69), [cam_sources.py](file:///E:/final_proj/MICE/mice_system/.staging/cam-webrtc/apps/camera/cam_sources.py#L165)) leak JPEGs and Python can reuse `id(relay)` on a new camera at `seq=1`, serving another camera's frame. Cache on `relay` (or `WeakKeyDictionary`) and avoid holding one global `_small_lock` across PIL encode for all cameras.
+  - Bug in [cam_stream.py](file:///E:/final_proj/MICE/mice_system/.staging/cam-webrtc/apps/camera/cam_stream.py#L218-L240): `conn.setsockopt(SO_SNDBUF)` runs after HTTP 200 headers inside the bare `except Exception: pass`, so any `OSError` kills the stream silently; isolate it in its own `try/except OSError`.
+  - Wrong assumption in [cam_stream.py](file:///E:/final_proj/MICE/mice_system/.staging/cam-webrtc/apps/camera/cam_stream.py#L124-L130): `if img.width > width` makes `FIT_SIZES` steps 1 (`854`) and 2 (`640`) no-ops for 640px cameras ([cameras.json](file:///E:/final_proj/MICE/mice_system/.staging/cam-webrtc/config/cameras.json#L24-L32) `link`/`demo`), wasting two `FIT_WINDOW` intervals sending unchanged JPEGs before step 3 (`426`) takes effect.
+  - Missed files/tracking in [cam-stream-adaptive.md](file:///E:/final_proj/MICE/mice_system/.staging/cam-webrtc/handoff/tasks/cam-stream-adaptive.md#L24-L62): names nonexistent `check_voice_cam` (actual check is `check_voice_view`), omits `qc/checks/check_voice_view.py` and `handoff/tasks/live-view-slow-devices.md` from `## File status`, and leaves every row `not run`.
+  - Missing test in [check_cam_fit.py](file:///E:/final_proj/MICE/mice_system/.staging/cam-webrtc/qc/checks/check_cam_fit.py#L35-L126): `_Handler.connection = None` never tests `setsockopt` or `OSError` tolerance, nor cache isolation when a relay is replaced, nor 640px input downscaling.
+- Answer 2027-01-01 claude: all findings taken. Voice edit and placeholder parent dropped (voice is a follow-up PR after this merges); cache moved onto the relay with a lock per relay; setsockopt has its own except; a narrow camera is recompressed; tests added.

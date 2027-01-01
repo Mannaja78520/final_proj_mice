@@ -107,33 +107,30 @@ FIT_DOWN = 0.6              # sending took this share of the time: go smaller
 FIT_UP = 0.15               # this little: try one step bigger
 FIT_UP_WAIT = 6.0           # seconds at one size before trying bigger
 
-_small = {}                 # (id(relay), step) -> (seq, jpeg): made once, shared
-_small_lock = threading.Lock()
-
-
 def smaller(relay, seq, jpeg, step):
     """`jpeg` at FIT_SIZES[step]; the original when it cannot be made smaller."""
     if not step:
         return jpeg
-    key = (id(relay), step)
-    with _small_lock:
-        got = _small.get(key)
+    # Kept on the relay itself: it goes when the relay goes, and one camera never waits for another.
+    cache = relay.__dict__.setdefault("_small", {})
+    with relay.__dict__.setdefault("_small_lock", threading.Lock()):
+        got = cache.get(step)
         if got and got[0] == seq:
             return got[1]
         try:
             from PIL import Image
             width, quality = FIT_SIZES[step]
+            buf = io.BytesIO()
             with Image.open(io.BytesIO(jpeg)) as img:
-                if img.width > width:
-                    size = (width, max(1, img.height * width // img.width))
-                    img.draft("RGB", size)
-                    buf = io.BytesIO()
-                    img.convert("RGB").resize(size, Image.BILINEAR).save(
-                        buf, "JPEG", quality=quality)
-                    jpeg = buf.getvalue()
+                # A camera already this narrow is only compressed harder.
+                size = (min(width, img.width), max(1, img.height * min(width, img.width) // img.width))
+                img.draft("RGB", size)
+                img.convert("RGB").resize(size, Image.BILINEAR).save(buf, "JPEG", quality=quality)
+            if buf.tell() < len(jpeg):
+                jpeg = buf.getvalue()
         except Exception:                                  # noqa: BLE001 - no PIL, odd bytes
             pass
-        _small[key] = (seq, jpeg)
+        cache[step] = (seq, jpeg)
         return jpeg
 
 
@@ -230,7 +227,10 @@ class CameraStreamService:
                     fit = Fit()
                     conn = getattr(handler, "connection", None)
                     if conn is not None:
-                        conn.setsockopt(socket.SOL_SOCKET, socket.SO_SNDBUF, FIT_SNDBUF)
+                        try:
+                            conn.setsockopt(socket.SOL_SOCKET, socket.SO_SNDBUF, FIT_SNDBUF)
+                        except OSError:         # a smaller buffer only helps; the stream goes on
+                            pass
                 while True:
                     if not jpeg:
                         seen, jpeg = relay.next_frame(seen)

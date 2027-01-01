@@ -33,12 +33,15 @@ class _Relay:
 class _Handler:
     """Takes `pause` seconds to send each picture, like a weak WiFi link."""
 
-    connection = None
     client_address = ("127.0.0.1", 0)
 
     def __init__(self, cs, pause, clock):
         self.pause, self.clock, self.got = pause, clock, []
         self.wfile = self
+        self.connection = self
+
+    def setsockopt(self, *_a):
+        raise OSError("this socket refuses")
 
     def write(self, data):
         self.clock[0] += self.pause
@@ -90,6 +93,12 @@ def run(t):
          "one picture is made smaller once, for every viewer who needs it", "made again")
     t.eq(cam_stream.smaller(relay, 2, b"not a picture", 2), b"not a picture",
          "bytes that cannot be resized are passed on as they are")
+
+    other = io.BytesIO()
+    Image.new("RGB", (640, 360), (200, 40, 40)).save(other, "JPEG", quality=100)
+    got = cam_stream.smaller(_Relay(full), 1, other.getvalue(), 2)
+    t.ok(width(got) == 640 and len(got) < len(other.getvalue()),
+         "a replaced camera gets its own picture, and a 640 one is compressed harder", str((width(got), len(got))))
 
     saved = (cam_sources.is_hub_read, cam_sources.relay_for, cam_stream.time)
     clock = [0.0]
