@@ -54,8 +54,13 @@ Baseline: origin/main c4f1c2c1, then merged main after PR #786
 - nothing
 
 ## Plan review
+Plan decision: claude - all seven findings of both rounds were checked against the code and written into the records; the hub-to-hub merge limit is recorded, its code fix is not part of a documents task.
 - Round 1, codex: CHANGES
   - Split apps inherit the ADR rule without `docs/decisions/`. Link to the canonical MICE index and verify the reference in both fresh builds and rule syncs. The existing generated-file check only checks for drift. [split_app.py](E:/final_proj/MICE/mice_system/.staging/adr-ai-reads/tools/split_app.py:124) · [share_rules.py](E:/final_proj/MICE/mice_system/.staging/adr-ai-reads/tools/share_rules.py:115)
   - ADR 0003 says standalone apps never look for a hub. `way_back()` explicitly looks up the hub by app ID. Say the hub is optional and qualify capability-based discovery as service lookup. [alone.py](E:/final_proj/MICE/mice_system/.staging/adr-ai-reads/main_python/alone.py:96)
   - ADR 0004 caps each board at three routes. `modules_everywhere()` appends remote-hub routes to the same row. Drop the cap. [hub_modules.py](E:/final_proj/MICE/mice_system/.staging/adr-ai-reads/main_python/hub_modules.py:290)
   - ADR 0005 adds a universal `*.default.json` rule that HANDOFF rule 8 never set. The build ships `config/voice.json` and `config/page_access.json`. Keep the accepted rule about one configuration source. [HANDOFF.md](E:/final_proj/MICE/mice_system/.staging/adr-ai-reads/HANDOFF.md:120) · [MiceHub.spec](E:/final_proj/MICE/mice_system/.staging/adr-ai-reads/MiceHub.spec:73)
+- Round 2, codex: CHANGES
+  - ADR 0004 overstates cross-hub deduplication. `/api/mine` drops the chip and cable key, so remote RS485 boards with the same ID and type can merge into one row. Record this limit and reserve a two-hub regression test for the implementation fix. [API payload](/E:/final_proj/MICE/mice_system/.staging/adr-ai-reads/main_python/main.py:2945) · [Merge key](/E:/final_proj/MICE/mice_system/.staging/adr-ai-reads/main_python/hub_modules.py:42)
+  - ADR 0003 should allow configured endpoints. The face watcher uses `peers.where()`, which prefers a live configured address before trying capability discovery. [Caller](/E:/final_proj/MICE/mice_system/.staging/adr-ai-reads/apps/faces/service.py:1497) · [Lookup](/E:/final_proj/MICE/mice_system/.staging/adr-ai-reads/main_python/peers.py:146)
+  - ADR 0003 promises camera sharing whenever another app owns the camera. Sharing requires a stream, and existing QC verifies the busy response when none is available. [Camera check](/E:/final_proj/MICE/mice_system/.staging/adr-ai-reads/qc/checks/check_camera_standalone.py:83)
