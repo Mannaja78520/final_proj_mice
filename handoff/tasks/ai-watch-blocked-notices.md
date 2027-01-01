@@ -2,18 +2,21 @@
 
 <!-- header lines are written by the program (new / claim / renew / sync); add no other line or field here -->
 Owner: codex
+ETA: unknown
+Left: Replay person gates, align provider output, verify and land draft PR
+ETA-why: Cross-path behavior and independent review duration are not measured
 Queue-reason: explicit queue
 Priority: urgent
 Queue: auto
 Tier: hard
 Kind: project
 Conversation: auto-20270101120657
-Lease-until: 2027-01-01 12:51 +0700
+Lease-until: 2027-01-01 12:58 +0700
 Status: doing
 Waiting-for:
-Updated: 2027-01-01 12:06 +0700
+Updated: 2027-01-01 12:14 +0700
 Branch: claude/ai-watch-blocked-notices
-Last commit: -
+Last commit: 01e37b75
 Plan: A53-7
 
 ## Goal
@@ -24,14 +27,31 @@ Surface blocked tasks and show consistent provider readiness.
 - Hard because changes affect several managed task transitions. Keep unrelated tasks and providers scoped. Compare fixed fixtures, no paid worker trials solely for measurement.
 
 ## Plan
-1. Fetch and reconcile the live lease and origin baseline. Trace the affected state machine and independent entry points, record concrete file ownership before editing, and get independent plan review.
-2. Replay tech-room-1224 and a permission-limited job; a true person gate emits one actionable notice and does not consume four launches. Trace canonical blocked status, checkpoint, watchers, board, provider quota and formatters; prove pre-fix behavior. Test available provider with no weighted slots, independent job progressing while another waits, and lost-owner records. Reuse existing local notification channel; verify an actual event arrives and never expose protected payloads.
-3. Prove the regression with scoped checks and mutation, update one changelog entry, run changed QC, open a draft with auto-merge and follow exact-head independent review and GitHub QC through verified merge.
+1. Replay an explicit person gate in the tracked exit, waiting/backoff, open PR and lost-owner paths. Preserve managed review and merge reconciliation for normal PRs.
+2. Use task metadata to stop writers and publish a single redacted, actionable notice on the existing local board and AI Watch events. Separate provider switch, quota, weighted load, and tier fit using dispatcher data.
+3. Prove the failed behavior and fix in isolated fixtures. Run changed QC. Open a draft labeled auto-merge for AI Watch review and verify delivery.
+
+## Facts found
+- Live lease codex/auto-20270101120657; fetched task branch matches 01e37b75, rule generation clean. Correct remote branch includes claude/ prefix.
+- Local events.log 2027-01-01 10:57–11:15 shows one REASSIGN and four RESEND launches of tech-room-1224 before 5afc3f94 recorded the person gate. Its old merge/reopened interpretation is separate from holding a recorded gate.
+- completion._check_ended diverts open PRs before its late Status-only test. _start_next may requeue a waiting writer; final claim can also bypass verdict on forced reassignment. Lost owner alone cannot prove a person gate.
+- Claude plan review (configured architect tier, 2027-01-01) confirmed the above exit path and advised distinguishing person from idle/hardware waits. Local response: .local/ai_watch/briefs/blocked-notices-plan-review.txt. Provider status still requires local verification.
+- handoff_live.ai_statuses says free using pinger state alone. AI Watch status prints old availability; dispatch also checks current quota, failover, measured burn, active load and tier fit.
 
 ## File status
 | File | Change | State | Verification | Commit |
 | --- | --- | --- | --- | --- |
-| handoff/tasks/ai-watch-blocked-notices.md | User requirements, plan and acceptance | recorded | live board | uncommitted |
+| handoff/tasks/ai-watch-blocked-notices.md | Scope, acceptance, evidence and handoff | recorded | live board and plan review | this checkpoint |
+| tools/handoff_lease.py | Shared wait metadata and safe notice text | pending | not run | uncommitted |
+| tools/handoff_live.py | Live board notices and common provider status | pending | not run | uncommitted |
+| tools/ai_watch.py | Common provider output and local events | pending | not run | uncommitted |
+| tools/limitwatch/lease_dispatch.py | Wait guards, notice deduplication and slot accounting | pending | not run | uncommitted |
+| tools/limitwatch/completion.py | Hold gates before exits, wakes and PR repairs | pending | not run | uncommitted |
+| qc/checks/check_ai_completion.py | Gate replay and event delivery | pending | not run | uncommitted |
+| qc/checks/check_ai_failover.py | Quota recovery and capacity output regression | pending | not run | uncommitted |
+| qc/checks/check_handoff_live.py | Board gates and stale lease status | pending | not run | uncommitted |
+| docs/changelog/entries/2027-01-01-ai-watch-blocked-notices.md | Internal changelog | pending | not run | uncommitted |
+| docs/CHANGELOG.md | Generated changelog | pending | not run | uncommitted |
 
 ## Next
-1. Claim managed worktree, collect exact evidence and fill owned source/test paths.
+1. Write isolated regression cases and run them against the current source before applying the fix.
