@@ -3,20 +3,20 @@
 <!-- header lines are written by the program (new / claim / renew / sync); add no other line or field here -->
 Owner: codex
 ETA: unknown
-Left: Replay person gates, align provider output, verify and land draft PR
-ETA-why: Cross-path behavior and independent review duration are not measured
+Left: Verify the revised draft in GitHub and hand it to the managed reviewer
+ETA-why: Direct regressions passed, and local changed QC reached its wait limit after a discovery thread crash
 Queue-reason: explicit queue
 Priority: urgent
 Queue: auto
-Tier: hard
+Tier: architect
 Kind: project
 Conversation: auto-20270101120657
-Lease-until: 2027-01-01 13:27 +0700
+Lease-until: 2027-01-01 13:51 +0700
 Status: doing
 Waiting-for:
-Updated: 2027-01-01 12:42 +0700
+Updated: 2027-01-01 13:25 +0700
 Branch: claude/ai-watch-blocked-notices
-Last commit: b23f33b9
+Last commit: 805346ae
 Plan: A53-7
 
 ## Goal
@@ -26,10 +26,11 @@ Surface blocked tasks and show consistent provider readiness.
 - User chat 2027-01-01, approved fix: Send each actual person blocker through an existing authorized local board/chat notification surface with task link, concrete decision, blocked step and evidence. Deduplicate and never resend a writer on a still-unresolved person gate. Other eligible and independent tasks continue. Eliminate contradictory readiness by reporting quota recovery, enabled state, active slots and task fit separately. Use already-authorized access; do not bypass safety or approval checks.
 - Hard because changes affect several managed task transitions. Keep unrelated tasks and providers scoped. Compare fixed fixtures, no paid worker trials solely for measurement.
 
-## Plan
-1. Replay an explicit person gate in the tracked exit, waiting/backoff, open PR and lost-owner paths. Preserve managed review and merge reconciliation for normal PRs.
-2. Use task metadata to stop writers and publish a single redacted, actionable notice on the existing local board and AI Watch events. Separate provider switch, quota, weighted load, and tier fit using dispatcher data.
-3. Prove the failed behavior and fix in isolated fixtures. Run changed QC. Open a draft labeled auto-merge for AI Watch review and verify delivery.
+## Doing now
+1. In `tools/handoff_lease.py` and `tools/limitwatch/completion.py`, hold recorded waits before worker exit, wake, lost owner and open PR repair. Check the blocked and ordinary paths in `qc/checks/check_ai_completion.py`.
+2. In `tools/handoff.py` and `tools/limitwatch/lease_dispatch.py`, block queue, send and claim on an active wait, and deduplicate notices by decision. In `tools/limitwatch/watcher.py`, write the local event, and in `tools/limitwatch/review_gate.py`, retain and checkpoint the human decision when the review budget ends. Check claims, independent dispatch and review expiry in `qc/checks/check_ai_failover.py`, `qc/checks/check_ai_dispatch.py`, `qc/checks/check_report_fix.py` and `qc/checks/check_review_gate.py`.
+3. In `tools/handoff_live.py` and `tools/ai_watch.py`, share provider switch, quota and slot accounting. Check fresh, limited and unknown provider states through `qc/checks/check_handoff_live.py` and `qc/checks/check_ai_failover.py`.
+4. Run changed QC and verify the generated system map. Leave the labeled draft for AI Watch's independent review and verify delivery through GitHub.
 
 ## Facts found
 - Live lease codex/auto-20270101120657; fetched task branch matches 01e37b75, rule generation clean. Correct remote branch includes claude/ prefix.
@@ -37,6 +38,10 @@ Surface blocked tasks and show consistent provider readiness.
 - completion._check_ended diverts open PRs before its late Status-only test. _start_next may requeue a waiting writer; final claim can also bypass verdict on forced reassignment. Lost owner alone cannot prove a person gate.
 - Claude plan review (configured architect tier, 2027-01-01) confirmed the above exit path and advised distinguishing person from idle/hardware waits. Local response: .local/ai_watch/briefs/blocked-notices-plan-review.txt. Provider status still requires local verification.
 - handoff_live.ai_statuses says free using pinger state alone. AI Watch status prints old availability; dispatch also checks current quota, failover, measured burn, active load and tier fit.
+- Isolated person-gate replay passed 12 assertions. Disabling the completion hold in memory failed 3 assertions covering waiting/backoff, after/takeover, and state preservation. The full local `check_ai_completion` run exceeded its 600-second check limit.
+- Draft [PR #787](https://github.com/Mannaja78520/final_proj_mice/pull/787) was opened at `805346ae` with `auto-merge`. First Quick QC run `53096762657` passed 614 assertions and reported a stale Studio map. Full QC run `53096762749` reported that map, missing plan paths, lost claim reason, outdated board text, and two fixture crashes. Windows passed. The unrelated flash check failed in parallel and passed on retry.
+- The Studio map treated the fixture's `state.json` string as a reference to Studio `state.js`. Renaming the arbitrary test file restored the system map without adding a Studio change.
+- Gemini's independent plan review identified manual dispatch, revised decisions, tier gating, review checkpoints, and read-only status as missed paths. The second checkpoint addresses them. The authorized notification surface is the local handoff board and its AI Watch event log. Prasan and scheduled morning reporting are outside this task's delivery criteria.
 
 ## File status
 <!-- written by tools/handoff.py sync; you write only the Change and Verification cells -->
@@ -44,21 +49,50 @@ Baseline: d6f3aeea
 
 | File | Change | State | Verification | Commit |
 | --- | --- | --- | --- | --- |
-| `docs/CHANGELOG.md` | Generated changelog | modified | not run | uncommitted |
-| `docs/changelog/entries/2027-01-01-ai-watch-blocked-notices.md` | Internal changelog | added | not run | uncommitted |
-| `qc/checks/check_ai_completion.py` | Gate replay and event delivery | modified | not run | uncommitted |
-| `qc/checks/check_ai_failover.py` | Quota recovery and capacity output regression | modified | not run | uncommitted |
-| `qc/checks/check_handoff_live.py` | Board gates and stale lease status | modified | not run | uncommitted |
-| `tools/ai_watch.py` | Common provider output and local events | modified | not run | uncommitted |
-| `tools/handoff_lease.py` | Shared wait metadata and safe notice text | modified | not run | uncommitted |
-| `tools/handoff_live.py` | Live board notices and common provider status | modified | not run | uncommitted |
-| `tools/limitwatch/completion.py` | Hold gates before exits, wakes and PR repairs | modified | not run | uncommitted |
-| `tools/limitwatch/lease_dispatch.py` | Wait guards, notice deduplication and slot accounting | modified | not run | uncommitted |
-| `tools/limitwatch/review_gate.py` | - | modified | not run | uncommitted |
-| `tools/limitwatch/watcher.py` | - | modified | not run | uncommitted |
+| `docs/CHANGELOG.md` | Generated changelog | modified | Changelog built | 805346ae |
+| `docs/PLAN.html` | A53-7 tracked in the plan | modified | Scoped diff checked | uncommitted |
+| `docs/changelog/entries/2027-01-01-ai-watch-blocked-notices.md` | Internal changelog | added | Changelog built | 805346ae |
+| `docs/plan_state.js` | Published A53-7 plan status | modified | Generated by plan tool | uncommitted |
+| `qc/checks/check_ai_completion.py` | Person-gate, independent dispatch and notice replay | modified | Initial 14 passed; revised check pending | uncommitted |
+| `qc/checks/check_ai_dispatch.py` | Bind shared readiness in dispatch fixture | modified | 50 passed | uncommitted |
+| `qc/checks/check_ai_failover.py` | Tier fits and manual dispatch guards | modified | Revised check pending | uncommitted |
+| `qc/checks/check_handoff_live.py` | Live board behavior, link and stale lease expectations | modified | 61 passed before latest link change | uncommitted |
+| `qc/checks/check_report_fix.py` | Add current queue and notice methods to fixture | modified | 34 passed | uncommitted |
+| `qc/checks/check_review_gate.py` | Verify exhausted review gate after release | modified | 40 passed before released-lease regression | uncommitted |
+| `tools/ai_watch.py` | Use a read-only provider snapshot with configured watcher state | modified | GitHub pending | uncommitted |
+| `tools/handoff.py` | Reject timed and person waits during queue and send | modified | GitHub pending | uncommitted |
+| `tools/handoff_lease.py` | Shared wait metadata and actionable notice text | modified | Live board run; branch URL HTTP 200 | uncommitted |
+| `tools/handoff_live.py` | Live board notices and common provider status | modified | Live board regression | uncommitted |
+| `tools/limitwatch/completion.py` | Hold gates in running, exit, wake and PR repair paths | modified | Initial isolation passed; revised check pending | uncommitted |
+| `tools/limitwatch/lease_dispatch.py` | Hold waits, deduplicate notices and share slot accounting | modified | Direct dispatch and replay passed | uncommitted |
+| `tools/limitwatch/review_gate.py` | Checkpoint exhausted review gate with verified ownership | modified | Revised check pending | uncommitted |
+| `tools/limitwatch/watcher.py` | Deliver notice to local log with Watcher active | modified | Direct replay passed | 805346ae |
 
 ## Next
-1. Write isolated regression cases and run them against the current source before applying the fix.
+1. Verify changed QC and the next GitHub runs on draft PR #787. Leave it a draft so AI Watch can review, mark it ready, and verify the merge.
 
 ## Status check
 - 2027-01-01 12:35 +0700 (codex): status query failed: Command '['codex', 'exec', '--skip-git-repo-check', '-m', 'gpt-6-luna', '-c', 'model_reasoning_effort=low', 'resume', 'auto-20270101120657', 'Status check on ai-watch-blocked-notices: what step are you on, any blocker,
+
+## Tried
+- Tried 2027-01-01 13:07:54 codex (hard): Run the whole completion check on the local PC first - failed: The check hit its 600-second process limit while local QC repeatedly deferred for CPU and RAM. The isolated 12-assertion replay and three-failure mutation supplied narrower evidence.
+- Tried 2027-01-01 13:08:01 codex (architect): Use draft head 805346ae to verify the integration in GitHub CI - failed: GitHub quick run 53096762657 and full run 53096762749 found the stale generated map, missing paths in the plan, four assertion or fixture regressions. Windows passed.
+- Stronger 2027-01-01 13:19:41 gemini (hard): Use isolated regressions then GitHub CI and address independently identified manual dispatch, revised decision, review durability, and tier/status gaps.
+
+## Plan review
+- Round 1, gemini: CHANGES
+  - `tools/ai_report.py:29,98` only reads `BROKEN_EVENTS = ("GIVE_UP", "BLOCKED", "LOOP")` (and `main_python/ai_status.py:13` ignores `Waiting-for`), so `NEEDS_PERSON` notices emitted by `notice_person()` never reach Prasan or morning reports.
+  - `tools/limitwatch/lease_dispatch.py:301-313` deduplicates `person_notified[task.name]` on `task.branch` alone, silently dropping an updated `## Blocked` decision or a second person gate reached on the same branch between ticks; key on a hash of the notice/blocked content instead.
+  - `tools/handoff_live.py:604-611` computes `tier fit` from `has_capacity()` without checking `readiness_hold` or `enabled`, so `OFF` (where `q=None` yields `budget=1`), `limited`, `paused`, and low-quota providers still print `tier fit simple, normal, hard, architect`—and neither `check_ai_failover.py` nor `check_handoff_live.py` tests `provider_lines` on `OFF`/limited/low-quota with `capacity_known=True`.
+  - `tools/limitwatch/review_gate.py:251-265` writes `Waiting-for: person` and `## Blocked` only locally without committing/pushing or setting `Status: blocked`, leaving the notice's GitHub `#blocked` link and other PCs without the gate; `qc/checks/check_review_gate.py` also lacks assertions for `## Blocked` and `NEEDS_PERSON`.
+  - `tools/handoff.py:222-246,698-770` misses `task.waiting`: `send --dry-run` still chooses an AI, `send` can requeue or register a pending takeover on a person-gated task, `queue` sets `Queue: auto` on waiting tasks, and `send` still calls `ai_skip_reason` instead of `readiness_hold` (missing `near_limit`).
+  - `tools/ai_watch.py:431-438` passes the live `w.dispatcher` into `provider_readings` and runs `discover_tasks(do_fetch=True)` during read-only `status` (allowing `QUOTA BACK` writes to `events.log` without saving `state.json`), and `tools/limitwatch/completion.py:782-784` returns early on `task.waiting` before stall/loop/budget/near-limit guards, letting a hung worker run indefinitely.
+- Round 2, gemini: CHANGES
+  - `tools/handoff_lease.py` calls `quote(task.branch, safe="")`, encoding `/` in prefixed branches (`claude/...`, `codex/...`) as `%2F` so every GitHub `#blocked` link 404s; use `safe="/"` and assert the full URL in `check_handoff_live.py`.
+  - `tools/limitwatch/review_gate.py` publishes `REVIEW_STUCK` through `d.completion.checkpoint()`, whose `_checkpoint_owner()` (`completion.py`) rejects released leases (`Owner:` empty, normal PR flow), silently falling back to an unpushed local write while `notice_person` links to `origin#blocked`; `check_review_gate.py` never checks `origin` or a released-lease writer.
+  - `tools/ai_watch.py` calls `HL.provider_readings(w.repo_root, now, w.quota_reader)`, ignoring `--config`/`--out` switches and state while passing `w.quota_reader` (bound to `w.state`), and still runs `discover_tasks(do_fetch=True)` during read-only `status` (redundant right after `tick`); no check tests `cmd_status` with a configured dispatcher.
+  - `tools/limitwatch/completion.py` reads only local `task_path` instead of `self._task(name, job)` (missing remote/other-worktree `Waiting-for: person`), still skips stall/loop/budget/near-limit guards when `_stop()` returns `False`, and leaves the killed worker's lease and `Queue: auto` set; `_check_running`'s `task.waiting` path is untested in `check_ai_completion.py`.
+  - Missing tests for new paths: `check_ai_failover.py` does not test `Watcher.has_active_work()` staying alive while `needs_person_notice` is true and auto-stopping once notified, and nothing tests `handoff.py send` blocking on `near_limit` via `readiness_hold`.
+  - `ai-watch-blocked-notices.md` still lists `docs/systems/studio.md` as `modified | uncommitted` (contradicting `## Facts found` that Studio is untouched) and omits modified `tools/handoff.py` and `qc/checks/check_review_gate.py`.
+
+Plan decision: codex - Keep the notice on the authorized local board and event log. The named branch URLs with either escaped or literal separators returned HTTP 200 on PR #787. Respect configured AI Watch state, hold a verified remote wait in a running worker, and publish an exhausted review gate only on the unchanged managed review head after release. Use the real local path if publishing is unavailable. A separate AI must still review the code before readiness.

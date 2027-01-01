@@ -395,7 +395,7 @@ def cmd_status(args):
     print("AI Watch: %s" % ("ON (pid %d)" % pid if pid else "OFF"))
     if w.dispatcher:
         now = w.now()
-        dispatcher, quotas = HL.provider_readings(w.repo_root, now, w.quota_reader, w.dispatcher)
+        dispatcher, quotas = HL.provider_readings(w.repo_root, now, w.quota_reader, registry=w.registry, state=w._load())
         entries = dispatcher.discover_tasks(now, do_fetch=True)
         dispatcher._capacity_entries = entries
         capacity_known = not dispatcher._unsure_reason and not any(copy.get("unsure") for _, _, copy in entries)

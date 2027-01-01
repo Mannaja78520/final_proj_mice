@@ -415,8 +415,7 @@ def task_copies(root, now, branches):
         tree, wt_branch = wt["path"], wt.get("branch", "")
         for f in (tree / "handoff" / "tasks").glob("*.md"):
             try:
-                if now.timestamp() - f.stat().st_mtime > 86400:
-                    continue
+                recent = now.timestamp() - f.stat().st_mtime <= 86400
                 text = f.read_text(encoding="utf-8", errors="replace")
             except OSError:
                 continue
@@ -426,10 +425,12 @@ def task_copies(root, now, branches):
                 if upd is None or upd.timestamp() <= gone[f.stem]:
                     continue
             task = L.Task(f.stem, text)
+            if not recent and not task.needs_person:
+                continue
             queued = task.f.get("Queue", "").strip().lower() in ("auto", "paused")
             end = task.lease_end()
             recent_lease = end is not None and now - end.astimezone() <= datetime.timedelta(hours=24)
-            if mine or task.live(now) or queued or recent_lease:
+            if task.needs_person or mine or task.live(now) or queued or recent_lease:
                 copies.setdefault(f.stem, []).append({
                     "text": text,
                     "source": "checkout " + tree.name,
@@ -601,18 +602,18 @@ def ai_skip_reason(state, reg, pinger, failover, quota, agent_id, now):
     return ""
 
 
-def provider_readings(root, now, quota_reader=None, dispatcher=None):
+def provider_readings(root, now, quota_reader=None, *, registry=None, state=None):
     """One read-only quota snapshot with the same recovery rules used for dispatch."""
-    cfg_path = agents_config_path(root)
-    if dispatcher is None:
+    if registry is None:
+        cfg_path = agents_config_path(root)
         if not cfg_path.is_file():
             return None, {}
-        reg = AgentRegistry.load(cfg_path, main_worktree(root) / "_out" / "ai_watch" / "provider_disabled")
-        state = load_watch_state(root)
-        pinger = AgentPinger(reg, None, root, state, now=lambda: now)
-        dispatcher = LeaseDispatcher(reg, pinger, root, state, now=lambda: now)
-    reader = quota_reader or QuotaReader(dispatcher.registry, now=lambda: now, watch_state=dispatcher.state)
-    return dispatcher, {aid: dispatcher.pinger.read_quota(aid, reader, now) for aid in dispatcher.registry.ids()}
+        registry = AgentRegistry.load(cfg_path, main_worktree(root) / "_out" / "ai_watch" / "provider_disabled")
+    state = load_watch_state(root) if state is None else state
+    pinger = AgentPinger(registry, None, root, state, now=lambda: now)
+    dispatcher = LeaseDispatcher(registry, pinger, root, state, now=lambda: now)
+    reader = quota_reader or QuotaReader(registry, now=lambda: now, watch_state=state)
+    return dispatcher, {aid: pinger.read_quota(aid, reader, now) for aid in registry.ids()}
 
 
 def board_capacity(dispatcher, data):
@@ -621,6 +622,8 @@ def board_capacity(dispatcher, data):
         return False
     repos = data["repos"]
     info = data["github"].get(repos[0]) if repos else None
+    if repos and not info:
+        return False
     dispatcher._cloud_delivery = bool(info)
     dispatcher._merged_when = _merged_at(info)
     dispatcher._open_prs = {pr["headRefName"]: pr for pr in ((info or {}).get("open") or {}).get("nodes", [])}
@@ -648,7 +651,8 @@ def provider_lines(dispatcher, quotas, now, capacity_known=False):
         if capacity_known:
             usage = dispatcher.capacity_usage(aid, now)
             _, count, load = usage
-            fits = [tier for tier in reg.tiers if dispatcher.has_capacity(aid, now, quotas, tier=tier, usage=usage)]
+            fits = [] if hold else [tier for tier in reg.tiers
+                                    if dispatcher.has_capacity(aid, now, quotas, tier=tier, usage=usage)]
             slots = "slots %d/%d active, weight %d/%d | tier fit %s" % (
                 count, reg.max_parallel(aid), load, reg.quota_parallel(aid, q, now), ", ".join(fits) or "none")
         lines.append("%s | %s%s | %s | %s" % (
@@ -777,7 +781,9 @@ def digest(data):
         gate_copy, unsure = resolve_copy(name, copies)
         gate = L.Task(name, gate_copy["text"])
         if not unsure and gate.needs_person and not merged_task(gate, gate_copy, merged):
-            problems.append(L.person_notice(gate, repos[0] if repos else None))
+            on_origin = any(c["source"] == gate.branch and c["text"].strip() == gate.text.strip() for c in copies)
+            local_path = gate_copy.get("path") if not on_origin else None
+            problems.append(L.person_notice(gate, repos[0] if repos else None, local_path=local_path))
         if len(live) > 1 and not done_branch:
             problems.append("CLASH task %s: live leases by %s" % (name, " and ".join(sorted(live))))
         for branch in {task.f.get("Branch", ""), copy["branch"]} - {"", "main"}:

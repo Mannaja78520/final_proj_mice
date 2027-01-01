@@ -156,12 +156,13 @@ def next_step(text, width=80):
     return re.sub(r"^[0-9]+[.)]\s*|^[-*]\s*", "", first)[:width]
 
 
-def person_notice(task, repo=None):
+def person_notice(task, repo=None, *, local_path=None):
     """Summarize the operator handoff from its curated task fields."""
     from limitwatch.activity import redact_text
 
     path = "handoff/tasks/%s.md" % task.name
-    link = "https://github.com/%s/blob/%s/%s" % (repo, quote(task.branch, safe=""), quote(path)) if repo else path
+    link = str(local_path) if local_path else (
+        "https://github.com/%s/blob/%s/%s" % (repo, quote(task.branch, safe=""), quote(path)) if repo else path)
     sections = re.findall(r"^## Blocked[^\S\n]*\n(.*?)(?=^## |\Z)", task.text, re.M | re.S)
     lines = [line.strip().lstrip("-* ") for line in (sections[-1] if sections else "").splitlines() if line.strip()]
     explicit = {}
@@ -169,10 +170,11 @@ def person_notice(task, repo=None):
         key, _, value = line.partition(":")
         if key.lower() in ("decision", "step", "evidence") and value.strip():
             explicit[key.lower()] = value.strip()
+    legacy = lines[0] if lines and not explicit else ""
     details = (
-        explicit.get("decision") or "Resolve the recorded person gate",
-        explicit.get("step") or next_step(task.text, width=240),
-        explicit.get("evidence") or (lines[0] if lines else "Waiting-for: person in the task header"),
+        explicit.get("decision") or legacy or "Resolve the recorded person gate",
+        explicit.get("step") or ("Continue after the recorded decision" if legacy else next_step(task.text, width=240)),
+        explicit.get("evidence") or "Waiting-for: person in the task header",
     )
     return "NEEDS_PERSON %s | decision: %s | step: %s | evidence: %s | %s%s" % (
         task.name, *(redact_text(detail).replace("|", "/") for detail in details), link, "#blocked" if sections else "")

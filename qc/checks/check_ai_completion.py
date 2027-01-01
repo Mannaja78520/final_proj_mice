@@ -152,7 +152,6 @@ def _gemini_replay(t, tmp):
 
 def _person_gate_replay(t, tmp):
     import handoff_lease as L
-    from handoff_live import load_watch_state
     from limitwatch.lease_dispatch import LeaseDispatcher
     from limitwatch.pinger import AgentPinger
     from limitwatch.reset_time import ResetClock
@@ -163,7 +162,7 @@ def _person_gate_replay(t, tmp):
     watcher.now, watcher.state = lambda: NOW, w.state
     watcher.out = w.repo / "_out" / "ai_watch"
     watcher.out.mkdir(parents=True)
-    watcher.state_path = watcher.out / "state.json"
+    watcher.state_path = watcher.out / "watcher-state"
     watcher.state["events"] = []
     w.d.event = watcher.event
     w.start("ack")
@@ -197,7 +196,7 @@ def _person_gate_replay(t, tmp):
          "one actionable notice across completion and discovery", repr(notices))
     t.ok(all("PRIVATE_TEST_PAYLOAD" not in notice for notice in notices), "the notice omits raw process output")
     watcher.save()
-    saved = load_watch_state(w.repo)
+    saved = watcher._load()
     restarted = LeaseDispatcher(w.reg, AgentPinger(w.reg, ResetClock({}), w.repo, saved), w.repo, saved,
                                 event_fn=watcher.event)
     unchanged = L.Task("demo", blocked)
@@ -210,6 +209,13 @@ def _person_gate_replay(t, tmp):
     t.eq(notice_file.read_text(encoding="utf-8").count(" NEEDS_PERSON demo "), 1, "hardware waits do not page a person")
     restarted.observe_person_gates([("demo", unchanged, {})])
     t.eq(notice_file.read_text(encoding="utf-8").count(" NEEDS_PERSON demo "), 2, "a new person gate after resolution gets a notice")
+    revised = L.Task("demo", blocked.replace("one-time access request", "revised access request"))
+    restarted.observe_person_gates([("demo", revised, {})])
+    notices = notice_file.read_text(encoding="utf-8")
+    t.ok(notices.count(" NEEDS_PERSON demo ") == 3 and "Approve the revised access request" in notices,
+         "a changed decision on the same branch gets a new notice")
+    legacy = L.Task("demo", blocked.split("\n## Blocked\n")[0] + "\n## Blocked\n- Confirm the board address.\n")
+    t.contains(L.person_notice(legacy), "decision: Confirm the board address.", "legacy blocker supplies the actual decision")
 
     other = w.repo.parent / "independent"
     _git(w.repo, "worktree", "add", "-qb", "claude/independent", str(other), "origin/main")
@@ -228,6 +234,16 @@ def _person_gate_replay(t, tmp):
         w.d.check_auto_jobs(NOW + dt.timedelta(hours=2, minutes=2))
     t.ok("NEEDS_PERSON independent" not in notice_file.read_text(encoding="utf-8"), "generic permission errors do not declare person gates")
     w.stop_all()
+
+    running = World(tmp, "person-gate-running")
+    worker = running.start("hang")
+    try:
+        running.d._capacity_entries = [("demo", unchanged, {})]
+        running.d.completion._check_running("demo", running.jobs["demo"], worker, NOW, {})
+        t.ok(worker.poll() is not None and "demo" not in running.jobs,
+             "a known remote person gate stops the tracked writer without launching a replacement")
+    finally:
+        running.stop_all()
 
 
 def _run(t):

@@ -12,6 +12,7 @@ Implements the watcher's four lease actions on top of tools/handoff_lease.py:
   and write the answer into the task file instead of guessing.
 """
 import datetime as dt
+from hashlib import sha256
 import os
 import re
 import subprocess
@@ -326,19 +327,23 @@ class LeaseDispatcher:
         self.refresh_board(now)
         return actions
 
-    def needs_person_notice(self, task):
-        return task.needs_person and self.state.get("person_notified", {}).get(task.name) != task.branch
+    def person_notice_key(self, task):
+        notice = "%s\n%s" % (task.branch, L.person_notice(task))
+        return sha256(notice.encode("utf-8")).hexdigest()
 
-    def notice_person(self, task):
+    def needs_person_notice(self, task):
+        return task.needs_person and self.state.get("person_notified", {}).get(task.name) != self.person_notice_key(task)
+
+    def notice_person(self, task, *, local_path=None):
         if not self.needs_person_notice(task):
             return
         import handoff_live as HL
         repo = HL.origin_slug(self.repo_root) if self.has_git else None
         try:
-            self.event(L.person_notice(task, repo))
+            self.event(L.person_notice(task, repo, local_path=local_path))
         except OSError:
             return  # an unavailable local log must not hold unrelated tasks
-        self.state.setdefault("person_notified", {})[task.name] = task.branch
+        self.state.setdefault("person_notified", {})[task.name] = self.person_notice_key(task)
 
     def observe_person_gates(self, entries):
         if self._unsure_reason:
@@ -349,8 +354,8 @@ class LeaseDispatcher:
                 continue
             if task.needs_person and not self.is_done(task, copy):
                 self.notice_person(task)
-            elif notified.get(name) == task.branch:
-                notified.pop(name)
+            else:
+                notified.pop(name, None)
 
     def _in_flight(self, task, now):
         """Only queued work, or work whose lease ended recently, may be handed on. The watcher now starts by
@@ -404,8 +409,10 @@ class LeaseDispatcher:
         """handoff.py claim --push semantics: create-exclusive lock + push; refused push rolls back."""
         local = L.Task(path.stem, path.read_text(encoding="utf-8"))
         task = self._queued_copy(path, local, authoritative, now, cwd)
-        if task.waiting or task.f.get("Queue") == "paused" or (authoritative and authoritative.waiting):
-            return self._refuse(cwd, path, "task paused or waiting")
+        gate = authoritative if authoritative and authoritative.waiting else task
+        if gate.waiting or task.f.get("Queue") == "paused":
+            code, why = gate.verdict(new_owner, now, done_on_origin=False)
+            return self._refuse(cwd, path, "%s - %s" % (code, why))
         if task.owner and not self.owner_stopped(task, task.owner, self._quotas, now):
             return self._refuse(cwd, path, "owner termination is unverified")
         done = self.is_done(task) if task.status == "done" else None

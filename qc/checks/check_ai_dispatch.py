@@ -169,6 +169,7 @@ def _check_heavy_slot(t):
               completion=NS(incoming_jobs=dict, procs=NS(alive=lambda job, proc: True)),
               registry=NS(quota_parallel=lambda *a: 3, tier_weight=lambda tier: 1, max_parallel=lambda agent: 3))
     cls = next(v for v in vars(LD).values() if isinstance(v, type) and "has_capacity" in vars(v))
+    stub.capacity_usage = cls.capacity_usage.__get__(stub)
     got = [cls.has_capacity(stub, agent, None, tier=tier, check_round=False)
            for agent, tier in (("codex", "architect"), ("codex", "normal"), ("claude", "hard"))]
     t.eq(got, [False, True, True], "one heavy Codex job holds back only another heavy Codex job")
@@ -189,6 +190,7 @@ def _check_heavy_slot(t):
         empty_stub = NS(state={"auto_jobs": {}}, _procs={}, _capacity_entries=[], late=NS(running_on=lambda agent: []),
                         completion=NS(incoming_jobs=dict, procs=NS(alive=lambda job, proc: False)),
                         registry=NS(quota_parallel=lambda *a: 3, tier_weight=lambda tier: 1, max_parallel=lambda agent: 3))
+        empty_stub.capacity_usage = cls.capacity_usage.__get__(empty_stub)
         orig_busy = LD.heavy_busy
         LD.heavy_busy = lambda agent, tier: agent == "codex" and tier in ("hard", "architect")
         try:

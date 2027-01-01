@@ -246,23 +246,36 @@ class ReviewGate:
             d.event("REVIEW_OK %s: %s approved the change of %s" % (name, who, job["agent"]))
             return []
         r["rounds"] = int(r.get("rounds") or 0) + 1
+        stuck = r["rounds"] >= self.max_rounds
         path = self._task_file(name, job)
         if path.is_file():
-            text = with_findings(path.read_text(encoding="utf-8"), answer[-6000:], who, L.stamp(now))
-            if r["rounds"] >= self.max_rounds:                    # out of the queue, or it would start again
+            original = path.read_text(encoding="utf-8")
+            text = with_findings(original, answer[-6000:], who, L.stamp(now))
+            if stuck:
                 if d.registry.resolve(L.Task(name, text).owner) == job["agent"]:
                     text = L.release(text, now, done=False)
-                for field, value in (("Queue", ""), ("Queue-reason", "review disagreement"),
+                for field, value in (("Status", "blocked"), ("Queue", ""), ("Queue-reason", "review disagreement"),
                                      ("Waiting-for", "person"), ("Updated", L.stamp(now))):
                     text = L.set_field(text, field, value)
                 text = (text.rstrip() + "\n\n## Blocked\n"
                         "- Decision: Resolve the remaining review findings before resuming.\n"
                         "- Step: Obtain approval for the draft pull request.\n"
                         "- Evidence: %d independent reviews requested changes. See ## Review findings.\n" % r["rounds"])
-            path.write_bytes(text.encode("utf-8"))
-            if r["rounds"] >= self.max_rounds:
-                d.notice_person(L.Task(name, text))
-        if r["rounds"] >= self.max_rounds:
+
+                def write_gate(file):
+                    if file.read_text(encoding="utf-8") != original:
+                        return False
+                    file.write_bytes(text.encode("utf-8"))
+                    return True
+
+                result = d.completion.checkpoint(job, now, "REVIEW_STUCK", reviewed_head=r.get("oid"),
+                                                 update_task=write_gate)
+            if path.read_text(encoding="utf-8") == original:
+                path.write_bytes(text.encode("utf-8"))
+            if stuck:
+                local_path = None if result and result.get("state") == "pushed" else path
+                d.notice_person(L.Task(name, path.read_text(encoding="utf-8")), local_path=local_path)
+        if stuck:
             d.state["auto_jobs"].pop(name, None)
             d.event("REVIEW_STUCK %s: %d reviews asked for changes; its PR stays a draft for a person" % (name, r["rounds"]))
             return [("blocked", name, job["agent"], job.get("tier"))]

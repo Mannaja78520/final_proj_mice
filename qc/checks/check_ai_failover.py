@@ -435,6 +435,13 @@ def _check_board_send_yield_and_autostart(t, ai_watch, handoff, L, HL, cfg, Agen
         t.ok(any("codex |" in line and "2%" in line and "[LOW" in line for line in ais),
              "board shows low quota percent and reset time", str(ais))
         dispatcher, quotas = HL.provider_readings(repo, now, FakeQR())
+        held_lines = HL.provider_lines(dispatcher, quotas, now, True)
+        t.ok(all("tier fit none" in next(line for line in held_lines if line.startswith(aid + " |"))
+                 for aid in ("codex", "gemini")), "low quota and cooldown leave no startable tier", str(held_lines))
+        dispatcher.registry.set_enabled("claude", False)
+        off = next(line for line in HL.provider_lines(dispatcher, quotas, now, True) if line.startswith("claude |"))
+        t.ok("claude | OFF" in off and "tier fit none" in off, "disabled provider has no startable tier", off)
+        dispatcher.registry.set_enabled("claude", True)
         quotas["codex"] = AgentQuota("codex", "ok", [QuotaBucket("5h", 80, now + dt.timedelta(hours=1))], observed_at=now)
         held = L.Task("heavy", "Owner: codex\nTier: hard\nLease-until: %s\n" % L.stamp(now + dt.timedelta(minutes=30)))
         dispatcher._capacity_entries = [(held.name, held, {})]
@@ -1044,6 +1051,14 @@ def _check_worktree_end_to_end(t, ai_watch, Watcher, LeaseDispatcher, AgentRegis
             waits.write_text(text, encoding="utf-8")
             out = send("task-waits", "--tier", "normal")
             t.ok("not sent: BLOCKED" in out and no_start("task-waits"), "a claim refused before its commit leaves no branch behind", out)
+            out = send("task-waits", "--tier", "normal", "--dry-run")
+            t.ok("not sent: BLOCKED" in out and "chosen " not in out, "manual dry run respects an existing wait", out)
+            try:
+                handoff.cmd_queue("task-waits", "normal")
+            except SystemExit as exc:
+                t.contains(str(exc), "not queued: BLOCKED", "manual queue respects an existing wait")
+            else:
+                t.ok(False, "manual queue respects an existing wait")
             waits.unlink()
             cloud = new_file.parent / "task-cloud.md"
             cloud.write_text(queued("task-cloud", "").replace(L.stamp(now), real), encoding="utf-8")

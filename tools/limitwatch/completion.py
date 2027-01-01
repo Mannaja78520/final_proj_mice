@@ -410,7 +410,7 @@ class CompletionTracker:
                     and rec.get("owner") == task.owner and rec.get("lease_until") == task.f.get("Lease-until")
                     and rec.get("procs") == [[pid, born]])
 
-    def _checkpoint_owner(self, job, task_path):
+    def _checkpoint_owner(self, job, task_path, reviewed_head=None):
         """Only the current attempt on the intended branch may publish worker edits."""
         branch = job.get("branch", "")
         cwd = task_path.parents[2]
@@ -420,12 +420,14 @@ class CompletionTracker:
             return False
         local = L.Task(task_path.stem, task_path.read_text(encoding="utf-8"))
         conversation = local.f.get("Conversation", "")
-        if self.d.registry.resolve(local.owner) != job["agent"]:
+        released_review = bool(reviewed_head and not local.owner and not local.waiting
+                               and local.f.get("Queue") != "paused")
+        if not released_review and self.d.registry.resolve(local.owner) != job["agent"]:
             return False
         expected = job.get("conversation")
-        if expected and conversation != expected:
+        if not released_review and expected and conversation != expected:
             return False
-        if not expected and not self._legacy_lease_matches(job, local):
+        if not released_review and not expected and not self._legacy_lease_matches(job, local):
             return False
         ref = "refs/heads/" + branch
         rc, out, _ = self.d._default_git("ls-remote", "--exit-code", "origin", ref, cwd=cwd)
@@ -436,26 +438,34 @@ class CompletionTracker:
         if rc or self.d._default_git("merge-base", "--is-ancestor", sha, "HEAD", cwd=cwd)[0]:
             return False
         remote = L.Task(task_path.stem, text)
+        if released_review:
+            # The managed reviewer may checkpoint its gate only on the exact unowned head it read.
+            _, head, _ = self.d._default_git("rev-parse", "HEAD", cwd=cwd)
+            return (sha == reviewed_head == head.strip() and not remote.owner and not remote.waiting
+                    and remote.f.get("Queue") != "paused")
         return remote.owner == local.owner and remote.f.get("Conversation", "") == conversation
 
-    def checkpoint(self, job, now, reason, update_task=None):
+    def checkpoint(self, job, now, reason, update_task=None, reviewed_head=None):
         """Preserve an attempt before its lease changes and record what a fresh session can use."""
         try:
-            task_only = self.d.has_git and (not job.get("conversation") or not isinstance(job.get("pre_dirty"), list))
+            task_only = self.d.has_git and (bool(reviewed_head) or not job.get("conversation")
+                                           or not isinstance(job.get("pre_dirty"), list))
             if task_only:
-                self.d.event("WIP_LOCAL %s: no verified pre-launch snapshot" % job["task"])
+                if not reviewed_head:
+                    self.d.event("WIP_LOCAL %s: no verified pre-launch snapshot" % job["task"])
                 if update_task is None:
                     return
-            result = self.save_wip(job, update_task=update_task, task_only=task_only)
+            result = self.save_wip(job, update_task=update_task, task_only=task_only, reviewed_head=reviewed_head)
             if not task_only and (result is not None or not self.d.has_git):
                 job["activity"] = observe_job(job, now=now)
                 self.checkpoints.save(job["task"], job, now, reason, wip_info=result)
+            return result
         except OSError:
             self.d.event("WIP_LOCAL %s: checkpoint could not be written" % job["task"])
         finally:
             drop_cached_job(job)
 
-    def save_wip(self, job, update_task=None, task_only=False):
+    def save_wip(self, job, update_task=None, task_only=False, reviewed_head=None):
         """Checkpoint only owned task files; retain unrelated staged and local work."""
         cwd = job.get("cwd")
         if not (self.d.has_git and cwd) or is_protected_branch(job.get("branch", "")):
@@ -463,13 +473,13 @@ class CompletionTracker:
         relative_task = "handoff/tasks/%s.md" % job.get("task", "")
         task_path = Path(cwd) / relative_task
         if update_task is not None or job.get("conversation"):
-            if not self._checkpoint_owner(job, task_path):
+            if not self._checkpoint_owner(job, task_path, reviewed_head):
                 self.d.event("WIP_LOCAL %s: attempt ownership could not be verified" % job["task"])
                 return
         if not task_path.is_file():
             return
-        if update_task is not None:
-            update_task(task_path)
+        if update_task is not None and update_task(task_path) is False:
+            return
         import handoff_fields as HF
         owned = {relative_task}
         if not task_only:
@@ -771,9 +781,8 @@ class CompletionTracker:
         if activity["last_event_at"] or self.log_size(job) > int(job.get("log_offset", 0)) + int(job.get("err_offset", 0)):
             job["activity_seen"] = True
         self.review.hold_running(name, job, d._open_prs.get(job.get("branch", "")), now)
-        task_path = Path(job.get("cwd") or d.repo_root) / "handoff" / "tasks" / (name + ".md")
-        if task_path.is_file():
-            task = L.Task(name, task_path.read_text(encoding="utf-8"))
+        task = self._task(name, job)
+        if task:
             if task.f.get("Queue") == "paused":
                 if not self._stop(job, popen, now):
                     return []
@@ -782,8 +791,11 @@ class CompletionTracker:
                 d.state["auto_jobs"].pop(name, None)
                 d.event("PAUSED %s: managed worker stopped; work retained" % name)
                 return []
-            if task.waiting and d.registry.enabled(agent):
-                d.notice_person(task)
+            if task.waiting:
+                if self._stop(job, popen, now):
+                    self._hold_waiting(name, job, task, now, ended=True)
+                else:
+                    d.notice_person(task)
                 return []
         if job.get("one_shot"):
             return OS.step(self, name, job, popen, now, quotas)

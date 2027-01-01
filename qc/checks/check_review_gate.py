@@ -136,8 +136,13 @@ def run(t):
             if "demo" not in w.jobs:
                 break
             w.jobs["demo"]["awaiting_merge"] = True
-            (w.repo / "code.py").write_text("x = %d\n" % (minute + 5))
-            C._git(w.repo, "commit", "-qam", "fix %d" % minute) if not w.jobs["demo"].get("review", {}).get("pid") else None
+            if not w.jobs["demo"].get("review", {}).get("pid"):
+                if sum(action[0] == "review_fix" for action in seen) == 2:
+                    import handoff_lease as L
+                    w.task.write_text(L.release(w.task.read_text(encoding="utf-8"), C.NOW), encoding="utf-8")
+                (w.repo / "code.py").write_text("x = %d\n" % (minute + 5))
+                C._git(w.repo, "commit", "-qam", "fix %d" % minute)
+                C._git(w.repo, "push", "-q", "origin", "HEAD:claude/demo")
             w.pr(C, draft=True)
             minute += 6
         kinds = [a[0] for a in seen]
@@ -146,6 +151,11 @@ def run(t):
         t.ok(kinds.count("review_fix") == 2 and kinds[-1] == "blocked" and "demo" not in w.jobs,
              "the third refusal stops the loop", repr(kinds))
         t.ok("Waiting-for: person" in body and "Queue: auto" not in body, "and waits for a person, out of the queue", body[:400])
+        t.ok("Status: blocked" in body and "## Blocked" in body
+             and any("NEEDS_PERSON demo" in event and "remaining review findings" in event for event in w.events),
+             "review exhaustion records the person decision and emits a notice", repr(w.events[-5:]))
+        remote_body = C._git(w.repo, "show", "origin/claude/demo:handoff/tasks/demo.md")
+        t.contains(remote_body, "Waiting-for: person", "the exhausted review publishes its gate after the writer releases")
         t.ok(["pr", "ready", "7"] not in w.gh, "a refused PR is never marked ready", repr(w.gh))
         w.stop_all()
 

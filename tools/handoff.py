@@ -228,6 +228,8 @@ def cmd_queue(name, tier=None):
     from limitwatch.roles import Roles
     tiers = AgentRegistry.load(_live().agents_config_path(ROOT)).tiers
     task = L.Task(name, text)
+    if task.waiting:
+        sys.exit("not queued: BLOCKED - task is waiting: %s" % (task.waiting_for or "Status blocked"))
     tier = tier or task.f.get("Tier") or Roles().tier(task)
     if tier not in tiers:
         sys.exit("assess this task first: specify an eligible tier: " + ", ".join(tiers))
@@ -772,6 +774,8 @@ def _send(a, popen_fn, git_fn, quota_reader):
     task = _truth(path, a.agent, now)
     if finder.is_done(task):
         sys.exit("refused: STOP - %s is already done" % path.stem)
+    if task.waiting:
+        sys.exit("not sent: BLOCKED - task is waiting: %s" % (task.waiting_for or "Status blocked"))
     held = task.owner and task.live(now) and task.owner != a.agent
     if held and a.dry_run:
         sys.exit("refused: HANDS_OFF - %s holds a live lease until %s" % (task.owner, task.f.get("Lease-until", "")))
@@ -811,7 +815,7 @@ def _send(a, popen_fn, git_fn, quota_reader):
     for aid in candidates:
         snapshot = pinger.limit_snapshot(aid)
         q = pinger.read_quota(aid, qreader, now)
-        why = live.ai_skip_reason(state, registry, pinger, failover, q, aid, now)
+        why = dispatcher.readiness_hold(aid, now, {aid: q})
         if not why and not registry.takes(aid, task.f.get("Role"), task.f.get("Written-by")):
             why = "role requires an independent reviewer"
         if not why and not dispatcher.has_capacity(aid, now, {aid: q}, task.name, tier,
@@ -831,7 +835,7 @@ def _send(a, popen_fn, git_fn, quota_reader):
         if not a.dry_run and task.f.get("Kind", "project") == "project":
             text = path.read_text(encoding="utf-8")
             current = L.Task(path.stem, text)
-            if current.f.get("Queue") == "paused" or current.owner:
+            if current.waiting or current.f.get("Queue") == "paused" or current.owner:
                 sys.exit("no free AI; task is paused or owned")
             for key, value in (("Queue", "auto"), ("Tier", tier), ("Kind", "project"),
                                ("Queue-reason", "waiting for provider capacity"), ("Updated", L.stamp(now))):
