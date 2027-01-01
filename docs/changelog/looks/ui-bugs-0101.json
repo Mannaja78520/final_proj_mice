@@ -1,5 +1,5 @@
 {
- "taken": "2027-01-01T12:26:25+07:00",
+ "taken": "2027-01-01T12:29:17+07:00",
  "screens": {
   "main_python/web/help.html": "bbf39f5a2bf0ff57",
   "main_python/web/help/index.template.html": "bbf39f5a2bf0ff57",
@@ -14,7 +14,7 @@
    "name": "p1-phone",
    "page": "/studio/",
    "w": 390,
-   "sha": "86673ee5dd0bc048",
+   "sha": "eedb23f610ddad49",
    "overflow": false,
    "blank": false,
    "errors": []
@@ -23,7 +23,7 @@
    "name": "p1-desk",
    "page": "/studio/",
    "w": 1280,
-   "sha": "562b10a9c0e78660",
+   "sha": "42c96658a1266ccc",
    "overflow": false,
    "blank": false,
    "errors": []
@@ -32,7 +32,7 @@
    "name": "p2-phone",
    "page": "/help",
    "w": 390,
-   "sha": "139f7039317e897a",
+   "sha": "7c6733eb68790ae7",
    "overflow": false,
    "blank": false,
    "errors": []
@@ -73,22 +73,10 @@
   "p3-phone: console: Failed to load resource: the server responded with a status of 401 (Unauthorized)",
   "p3-desk: console: Failed to load resource: the server responded with a status of 401 (Unauthorized)"
  ],
- "answers": {},
- "look": {
-  "by": "gemini",
-  "author": "claude",
-  "verdict": "FIX",
-  "notes": [
-   "p1-desk.png: At the bottom left, keyframe card \"0 ท่าเริ่มต้น\" is cut off right below \"T 1000 ค้างไว้ 0\", clipping its bottom border and the lower line (\"ขั้นต่ำ 80 มิลลิวินาที\" and music icon) that appears on p1-phone.png.",
-   "p2-desk.png: Near the bottom of the \"ทำความรู้จักหน้าต่างๆ\" box, Thai prose mixes untranslated English names and typos (\"หน้าแอป (กล้อง Voice Reconize Photobooth All-Jao)\" and \"MICE เปิดด้วยหน้าตา Reconize\"), and the \"ใช้แอปที่ติดตั้งไว้\" intro leaves \"Help\" in English.",
-   "p3-phone.png: In the \"เข้าสู่ระบบเพื่อควบคุม\" card, the Thai word \"ของฮับ\" splits mid-word across two lines (\"ต้องใช้รหัสผ่านข\" on line 1 and \"องฮับ\" on line 2).",
-   "p2-desk.png: Help uses different Thai names than the live screens—the sidebar and \"ใช้แอปที่ติดตั้งไว้\" say \"เครื่องแจกของ\" while Hub (p3-desk.png, p3-phone.png) says \"ตู้จ่ายรางวัล\", the photo card says English \"STOP\" instead of \"หยุดทันที\" or \"หยุด\", and \"ทำความรู้จักหน้าต่างๆ\" names the header buttons \"หยุด, รายงาน, ทางลัด และ ช่วยเหลือ\" instead of \"หยุดทันที\", \"แจ้งปัญหา\", \"ปุ่มลัด\", and \"คู่มือ\".",
-   "p1-desk.png: In the Timeline area (also on p1-phone.png), two different buttons share the identical Thai label \"ทำซ้ำ\" (one on the top row beside \"ลบ\" and \"↷ ทำซ้ำ\" on the second row), and the keyframe card labels duration with a single English letter \"T\" next to Thai \"ค้างไว้\".",
-   "p2-desk.png: In the \"ทำความรู้จักหน้าต่างๆ\" box, the Nong Studio paragraph mentions technical jargon \"YAML\" and a \"แท็บ โค้ด\" tab that does not exist in Nong Studio (p1-desk.png, p1-phone.png), and omits a space after the ellipsis (\"บันทึกไว้...บนมือถือ\").",
-   "p3-phone.png: In the orange notice inside \"เข้าสู่ระบบเพื่อควบคุม\" (also on p3-desk.png), the bare name \"Nong Studio\" sits right before the link \"ไปหน้า Guest\" with no separator or connecting words (\"...จะเปิดให้ทันที Nong Studio ไปหน้า Guest\"), making it awkward to read."
-  ],
-  "shots": "44f731446f2395a7",
-  "at": "2027-01-01T12:28:20+07:00"
+ "answers": {
+  "p3-phone: console: Failed to load resource: the server responded with a status of 401 (Unauthorized)": "Expected: the picture script logs out before reloading, so one 401 is logged.",
+  "p3-desk: console: Failed to load resource: the server responded with a status of 401 (Unauthorized)": "Expected: the picture script logs out before reloading, so one 401 is logged."
  },
+ "look": null,
  "rounds": 2
 }
