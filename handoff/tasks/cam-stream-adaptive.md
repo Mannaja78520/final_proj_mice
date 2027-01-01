@@ -4,12 +4,12 @@
 Owner: claude
 Kind: project
 Conversation:
-Lease-until: 2027-01-01 14:59 +0700
+Lease-until: 2027-01-01 17:18 +0700
 Status: doing
 Waiting-for:
-Updated: 2027-01-01 14:14 +0700
+Updated: 2027-01-01 16:57 +0700
 Branch: claude/cam-webrtc-0101
-Last commit: fca923e5
+Last commit: 8c2db03d
 Plan: -
 
 ## Goal
@@ -21,28 +21,37 @@ Owner 2027-01-01, project chat: asked whether streaming can adapt like https://y
 
 ## Doing now
 Harness outside the repo: made-up 720p30 frames, real cam_relay fan-out, headless Chrome clients with CPU and link limits. Compare current MJPEG, per-viewer adaptive MJPEG, aiortc WebRTC. Then build the winner in apps/camera/cam_stream.py, checked by a new QC case.
+- apps/camera/cam_stream.py: fit=auto viewers get a smaller picture when sending is slow (qc/checks/check_cam_fit.py).
+- apps/camera/app.js, apps/camera/watch.html, apps/voice/app.js: our live views ask for fit=auto (check_camera_web, check_voice_cam).
+- apps/camera/help/th.html, apps/camera/help/en.html, apps/camera/help/ja.html, apps/camera/help/zh.html: one Help sentence (check_app_help).
+- apps/camera/index.html, apps/voice/index.html, apps/voice/index.legacy.html: built by tools/build_web.py (check_build_web).
+- docs/CHANGELOG.md, docs/changelog/entries/2027-01-01-cam-fit-screen.md, docs/experiments/experiment-records.md: records.
 
 ## File status
 <!-- written by tools/handoff.py sync; you write only the Change and Verification cells -->
-Baseline: c4f1c2c1
+Baseline: 3edf79f5
 
 | File | Change | State | Verification | Commit |
 | --- | --- | --- | --- | --- |
-| `apps/camera/app.js` | - | modified | not run | uncommitted |
-| `apps/camera/cam_stream.py` | - | modified | not run | uncommitted |
-| `apps/camera/help/en.html` | - | modified | not run | uncommitted |
-| `apps/camera/help/ja.html` | - | modified | not run | uncommitted |
-| `apps/camera/help/th.html` | - | modified | not run | uncommitted |
-| `apps/camera/help/zh.html` | - | modified | not run | uncommitted |
-| `apps/camera/index.html` | - | modified | not run | uncommitted |
-| `apps/camera/watch.html` | - | modified | not run | uncommitted |
+| `apps/camera/app.js` | - | modified | not run | 9f5a941d |
+| `apps/camera/cam_stream.py` | - | modified | not run | 9f5a941d |
+| `apps/camera/help/en.html` | - | modified | not run | 9f5a941d |
+| `apps/camera/help/ja.html` | - | modified | not run | 9f5a941d |
+| `apps/camera/help/th.html` | - | modified | not run | 9f5a941d |
+| `apps/camera/help/zh.html` | - | modified | not run | 9f5a941d |
+| `apps/camera/index.html` | - | modified | not run | 9f5a941d |
+| `apps/camera/watch.html` | - | modified | not run | 9f5a941d |
 | `apps/voice/app.js` | - | modified | not run | uncommitted |
 | `apps/voice/index.html` | - | modified | not run | uncommitted |
 | `apps/voice/index.legacy.html` | - | modified | not run | uncommitted |
-| `docs/CHANGELOG.md` | - | modified | not run | uncommitted |
+| `docs/CHANGELOG.md` | - | modified | not run | 9f5a941d |
 | `docs/changelog/entries/2027-01-01-cam-fit-screen.md` | - | added | not run | uncommitted |
-| `docs/experiments/experiment-records.md` | - | modified | not run | uncommitted |
-| `qc/checks/check_cam_fit.py` | - | added | not run | uncommitted |
+| `docs/experiments/experiment-records.md` | - | modified | not run | 9f5a941d |
+| `docs/systems/app-camera.md` | - | modified | not run | uncommitted |
+| `docs/systems/hub-media.md` | - | modified | not run | uncommitted |
+| `docs/systems/motion-smooth.md` | - | modified | not run | uncommitted |
+| `docs/systems/qc.md` | - | modified | not run | uncommitted |
+| `qc/checks/check_cam_fit.py` | - | added | not run | 9f5a941d |
 
 <One latest row per owned source/generated/test/config/doc file, including additions,
 deletions and renames. Use exact paths; link evidence and label quick/full or
