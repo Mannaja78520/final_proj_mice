@@ -93,7 +93,7 @@ Baseline: fb472e1c
 - Ran `python qc/run_qc.py --changed --quiet` (3,972 passed, 1 external-store race in `check_worked` while concurrent workers ran; isolated `check_worked` passed 92/92).
 
 ## Next
-1. Draft PR #805 (https://github.com/Mannaja78520/final_proj_mice/pull/805), label `auto-merge`, stays draft: AI Watch has another AI review it, then marks it ready. After ready: track GitHub quick-qc + full-qc to squash-merge.
+1. Open the PR with auto-merge and follow it to merge. Changed QC 2027-01-02: 4172 passed, 0 failed; `check_system_map` "map.json is current" failed once in the parallel run and passed alone 2/2 (cause not known).
 
 ## Blocked
 - nothing
