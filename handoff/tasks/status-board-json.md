@@ -2,6 +2,7 @@
 
 <!-- header lines are written by the program (new / claim / renew / sync); add no other line or field here -->
 Owner: claude:board-0101
+Tier: hard
 Kind: project
 Conversation: board-0101
 Lease-until: 2027-01-01 13:15 +0700
@@ -39,3 +40,6 @@ Baseline: 58f0f988
 | `tools/handoff.py` | board --json | modified | check_handoff_live, ran it on the live repo | uncommitted |
 | `tools/handoff_live.py` | board_json(), merged PR titles | modified | check_handoff_live | uncommitted |
 
+## Tried
+- Tried 2027-01-01 13:00:41 claude (normal): a code change - failed: still red: check_worked
+- 2027-01-01 13:10 claude: check_worked timed out at 600 s twice (in --changed and alone) with about 10 other run_qc processes on this PC. Guess, not proven: load, not this change (`board --json` only adds an option). Wrong idea: running it again right away. Next: wait until the other QC runs end, then run it once; if it still times out, run it on origin/main to compare and ask the advisor. Not pushed while red.
