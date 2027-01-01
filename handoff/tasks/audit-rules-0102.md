@@ -31,6 +31,7 @@ Baseline: fb472e1c
 | `.claude/settings.json` | session-start note points to HANDOFF.md | modified | see Done | uncommitted |
 | `.claude/skills/web-page-check/SKILL.md` | use own worktree | modified | see Done | uncommitted |
 | `HANDOFF.md` | repeated rules become pointers | modified | see Done | uncommitted |
+| `tools/shared_rules/checked.txt` | friend rules re-read, no change needed | done | CI linux 7 | this checkpoint |
 | `docs/CHANGELOG.md` | generated | modified | see Done | uncommitted |
 | `docs/PLAN.html` | - | modified | not run | uncommitted |
 | `docs/ai_rules/packs/qc_and_merge.md` | repeated tier rule removed | modified | see Done | uncommitted |
