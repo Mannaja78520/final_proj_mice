@@ -7,9 +7,9 @@ Conversation:
 Lease-until:
 Status: doing
 Waiting-for:
-Updated: 2027-01-01 19:10 +0700
+Updated: 2027-01-01 21:32 +0700
 Branch: claude/timings-0101
-Last commit: -
+Last commit: 39f898d0
 Plan: -
 
 ## Goal
@@ -23,11 +23,42 @@ QC `--changed`, then push and PR. Left after it: old merged work without tests (
 
 ## File status
 <!-- written by tools/handoff.py sync; you write only the Change and Verification cells -->
-Baseline: <starting SHA; reconcile owned commits, working diff and untracked files>
+Baseline: 7de574c1
 
 | File | Change | State | Verification | Commit |
 | --- | --- | --- | --- | --- |
-| `<repo/relative/path>` | <short change> | pending | not run | uncommitted |
+| `AGENTS.md` | - | modified | not run | 39f898d0 |
+| `AI_RULES.md` | - | modified | not run | 39f898d0 |
+| `CLAUDE.md` | - | modified | not run | 39f898d0 |
+| `GEMINI.md` | - | modified | not run | 39f898d0 |
+| `apps/faces/service.py` | - | modified | not run | 39f898d0 |
+| `apps/voice/service.py` | - | modified | not run | 39f898d0 |
+| `docs/CHANGELOG.md` | - | modified | not run | 39f898d0 |
+| `docs/ai_rules/start_here.md` | - | modified | not run | 39f898d0 |
+| `docs/changelog/entries/2027-01-01-timings.md` | - | added | not run | 39f898d0 |
+| `docs/systems.json` | - | modified | not run | 39f898d0 |
+| `docs/systems/ai-watch.md` | - | modified | not run | 39f898d0 |
+| `docs/systems/app-camera.md` | - | modified | not run | 39f898d0 |
+| `docs/systems/app-voice.md` | - | modified | not run | 39f898d0 |
+| `docs/systems/hub-net.md` | - | modified | not run | 39f898d0 |
+| `docs/systems/hub-show.md` | - | modified | not run | 39f898d0 |
+| `docs/systems/hub-support.md` | - | modified | not run | 39f898d0 |
+| `docs/systems/hub-web.md` | - | modified | not run | 39f898d0 |
+| `docs/systems/motion-smooth.md` | - | modified | not run | 39f898d0 |
+| `docs/systems/qc.md` | - | modified | not run | 39f898d0 |
+| `docs/systems/studio.md` | - | modified | not run | 39f898d0 |
+| `main_python/main.py` | - | modified | not run | 39f898d0 |
+| `main_python/route_latency.py` | - | modified | not run | 39f898d0 |
+| `main_python/timelog.py` | - | added | not run | 39f898d0 |
+| `qc/checks/check_changelog.py` | - | modified | not run | 39f898d0 |
+| `qc/checks/check_timings.py` | - | added | not run | 39f898d0 |
+| `qc/checks/check_ui_0101.py` | - | added | not run | 39f898d0 |
+| `qc/run_qc.py` | - | modified | not run | 39f898d0 |
+| `tools/idle_improve.py` | - | modified | not run | 39f898d0 |
+| `tools/shared_rules/checked.txt` | - | modified | not run | 39f898d0 |
+| `tools/shared_rules/friend_rules.md` | - | modified | not run | 39f898d0 |
+| `tools/shared_rules/prasan_AGENTS.md` | - | modified | not run | 39f898d0 |
+| `tools/timings.py` | - | added | not run | 39f898d0 |
 
 <One latest row per owned source/generated/test/config/doc file, including additions,
 deletions and renames. Use exact paths; link evidence and label quick/full or
