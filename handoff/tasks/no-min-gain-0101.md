@@ -82,7 +82,8 @@ Baseline: c4f1c2c1
 - apps/voice/ov_whisper.py:58 - the pass rule is part of the saved key, so each voice PC measures its speech model once more after this change.
 
 ## Done
-- nothing merged yet
+- PR 786 merged 2027-01-01 13:37; origin/main merged into this branch.
+- Review by Gemini 2027-01-01 13:37: two findings, both fixed: one timed answer could pick the GPU on noise (tools/ollama_backend.py and tools/ollama_serve.py now time two alternated rounds and the GPU must win both), and a sentence in HANDOFF.md pointed at the wrong thing.
 
 ## Next
 1. QC --changed, draft PR after PR 786 is merged, review by another vendor, auto-merge

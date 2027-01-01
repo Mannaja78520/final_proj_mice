@@ -19,6 +19,11 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
 
 **Improved**
 
+- A song starts playing on the robot speaker much sooner — `hub`
+  - *Problem:* Mixing and resampling a WAV file ran in plain Python loops, 2.6 s for a 60 s song.
+  - *Method:* numpy (C loops) does the same maths with the same bytes out; plain Python stays for a PC without numpy.
+  - *Numbers:* 60 s stereo 44.1 kHz 2611 ms to 349 ms; 10 s mono 24 kHz 168 ms to 31 ms (docs/experiments/experiment-records.md).
+  - *By:* 2027-01-01 12:30 claude - A song starts playing on the robot speaker much sooner
 - Virtual camera needs about half the CPU per frame when OpenCV is on the PC — `camera`
   - *Problem:* decoding and resizing each picture was the biggest cost while a program watched.
   - *Method:* decode and resize with OpenCV on one thread when the PC has it; Pillow otherwise.

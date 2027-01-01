@@ -5026,9 +5026,24 @@ First call: median 97,834 tokens. System prompt about 60.7k characters, skill li
 
 | Entry file | Before | After |
 | --- | ---: | ---: |
-| `CLAUDE.md` | 23,814 bytes | 15,893 bytes |
-| `AGENTS.md` | 26,276 | 18,584 |
-| `GEMINI.md` | 24,323 | 16,631 |
-| `AI_RULES.md` | 22,746 | 16,394 |
+| `CLAUDE.md` | 23,814 bytes | 16,248 bytes |
+| `AGENTS.md` | 26,276 | 18,939 |
+| `GEMINI.md` | 24,323 | 16,986 |
+| `AI_RULES.md` | 22,746 | 16,749 |
 
 Verdict: the rules were about a sixth of what we can change; connectors nobody uses here (ChEMBL, Clinical Trials, bioRxiv, PubMed, a second Canva) are the next part and are the user's to switch off. A chat that changes files reads the pack once and pays about the old size; every other chat pays a third less for rules. Not measured: a live token count per chat after the change.
+
+## 2027-01-01 Mix languages: where our own Python is slow (claude, lang-hotspots)
+
+Setup: this PC (Core Ultra 9 275HX), busy with other sessions (processor load 93 %, GPU 100 %), made-up sound and pictures, best of 3 to 20 runs, wall time. Script: a throw-away bench calling the app functions.
+
+| Job | Before | After |
+| --- | --- | --- |
+| `stream_audio.wav_pcm`, 60 s stereo 44.1 kHz to 22.05 kHz | 2611 ms | 349 ms (numpy) |
+| `stream_audio.wav_pcm`, 10 s mono 24 kHz to 22.05 kHz | 168 ms | 31 ms (numpy) |
+| `cam_relay.Mender.mend`, one picture 640x480 / 1280x720 / 1920x1080 | 1.5 / 3.7 / 9.6 ms | not changed yet |
+| `motion_smooth.Smoother.vias`, 120 keys x 8 joints | 401 ms | not changed yet |
+
+`grey_lines` on 1920x1080: 5.6 ms of 7.8 ms is the JPEG decode (already C), so porting its Python part can gain about 2 ms a picture at most.
+
+Verdict: keep numpy for the WAV path. No new compiled language for these: the heavy engines are already C/C++, and numpy needs no compiler at install. Not tried: a real board speaker, the packaged exe.
