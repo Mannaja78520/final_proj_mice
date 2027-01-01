@@ -69,7 +69,7 @@ class Backend:
 
     def key(self):
         return json.dumps([sorted((a["name"], a.get("driver", "")) for a in self.adapters),
-                           self.version(), self.model], ensure_ascii=False)
+                           self.version(), self.model, "two rounds"], ensure_ascii=False)
 
     def saved(self):
         try:
@@ -130,6 +130,12 @@ class Backend:
                 "at": time.strftime("%Y-%m-%d %H:%M:%S")}
 
     def save(self, result):
+        """Save the new result; the ones before it stay in "earlier" (measurements are never thrown away)."""
+        try:
+            old = json.loads(self.state_path.read_text(encoding="utf-8"))
+            result = dict(result, earlier=old.pop("earlier", []) + [old])
+        except (OSError, ValueError):
+            pass
         self.state_path.parent.mkdir(parents=True, exist_ok=True)
         self.state_path.write_text(json.dumps(result, indent=1), encoding="utf-8")
 
@@ -181,12 +187,11 @@ def measure(env, model, wait=60):
 
 
 def measure_both(gpu_env, cpu_env, model, rounds=2):
-    """(slowest GPU run, fastest CPU run) of alternated rounds: the GPU then wins only if it was faster every time."""
+    """(GPU run, CPU run) of the alternated round that was worst for the GPU: it wins only if it was faster in every round."""
     runs = [(measure(gpu_env, model), measure(cpu_env, model)) for _ in range(rounds)]
-    bad = [g for g, _ in runs if not g.get("ok") or not g.get("onGpu")]
-    good = [c for _, c in runs if c.get("ok")]
-    return (bad[0] if bad else max((g for g, _ in runs), key=lambda r: r["seconds"]),
-            min(good, key=lambda r: r["seconds"]) if good else runs[0][1])
+    bad = [r for r in runs if not r[0].get("ok") or not r[0].get("onGpu")]
+    both = [r for r in runs if r[1].get("ok")]
+    return (bad or sorted(both, key=lambda r: r[1]["seconds"] - r[0]["seconds"]) or runs)[0]
 
 
 def low_priority_kwargs():

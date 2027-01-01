@@ -21,7 +21,7 @@ Remove the minimum-gain limit (2%) everywhere; keep it only for RL training that
 - Recorded results in docs/experiments and old change-log entries stay as they are.
 
 ## Doing now
-Plan: reword the rule in docs/ai_rules/start_here.md, docs/ai_rules/packs/task_work.md, docs/ai_rules/packs/rl_experiments.md, HANDOFF.md, handoff/memory/token-saving-rules.md, handoff/tasks/triage-router-1210.md and handoff/tasks/camera-speed.md; build CLAUDE.md, AGENTS.md, GEMINI.md, AI_RULES.md; drop the setting from config/ai_jobs.json, config/llm_runtime_choice.json, config/llm_nvidia_runtimes.json and from apps/voice/ov_whisper.py, tools/stt_ov_bench.py, tools/ollama_backend.py, tools/ollama_serve.py (two alternated rounds, the GPU must win both), tools/llm_runtime_choice.py, tools/llm_nvidia_bench.py, tools/ai_latency.py. The pickers then ask only: faster, and quality not worse. Checks: qc/checks/check_llm_nvidia_bench.py, qc/checks/check_llm_runtime_choice.py and qc/checks/check_ollama_igpu_choice.py get a 1% case that must win and an equal-speed case that must not.
+Plan: reword the rule in docs/ai_rules/start_here.md, docs/ai_rules/packs/task_work.md, docs/ai_rules/packs/rl_experiments.md, HANDOFF.md, handoff/memory/token-saving-rules.md, handoff/tasks/triage-router-1210.md and handoff/tasks/camera-speed.md; build CLAUDE.md, AGENTS.md, GEMINI.md, AI_RULES.md; drop the setting from config/ai_jobs.json, config/llm_runtime_choice.json, config/llm_nvidia_runtimes.json and from apps/voice/ov_whisper.py, tools/stt_ov_bench.py, tools/ollama_backend.py, tools/ollama_serve.py (two alternated rounds, the GPU must win both), tools/llm_runtime_choice.py, tools/llm_nvidia_bench.py, tools/ai_latency.py. Both self-measuring pickers need the win in two rounds and keep earlier measurements (qc/checks/check_stt_openvino.py). The pickers then ask only: faster, and quality not worse. Checks: qc/checks/check_llm_nvidia_bench.py, qc/checks/check_llm_runtime_choice.py and qc/checks/check_ollama_igpu_choice.py get a 1% case that must win and an equal-speed case that must not.
 
 ## File status
 <!-- written by tools/handoff.py sync; you write only the Change and Verification cells -->
@@ -69,3 +69,19 @@ Baseline: acbd2203
 
 ## Blocked
 - nothing
+
+## Plan review
+- Round 1, codex: CHANGES
+  - Ollama rejects repeatable 1% wins when the timing ranges overlap. GPU times of 5.94 and 6.138 s beat their paired CPU times of 6.0 and 6.2 s, but the slowest GPU loses to the fastest CPU. Compare complete pairs and test a failed CPU run too. [ollama_backend.py](E:/final_proj/MICE/mice_system/.staging/no-min-gain-0101/tools/ollama_backend.py:183)
+  - Existing Ollama verdicts bypass the new benchmark because the cache key still contains only adapter, driver, version and model. Version the benchmark protocol and retain the old measurements. [ollama_backend.py](E:/final_proj/MICE/mice_system/.staging/no-min-gain-0101/tools/ollama_backend.py:70)
+  - The STT recheck replaces the previous per-model benchmark row with `startedAt` before it has a result. Preserve the old timings and transcripts when starting a recheck. [ov_whisper.py](E:/final_proj/MICE/mice_system/.staging/no-min-gain-0101/apps/voice/ov_whisper.py:150)
+  - STT times the CPU once before all candidates. NVIDIA accepts a single p50, and Intel’s alone and loaded p50s measure different conditions. Require repeat wins from alternating runs under matching conditions and test that a one-round win is rejected. [STT](E:/final_proj/MICE/mice_system/.staging/no-min-gain-0101/tools/stt_ov_bench.py:233) · [NVIDIA](E:/final_proj/MICE/mice_system/.staging/no-min-gain-0101/tools/llm_nvidia_bench.py:172) · [Intel](E:/final_proj/MICE/mice_system/.staging/no-min-gain-0101/tools/llm_runtime_choice.py:72)
+  - Ollama records token counts but discards the answer text, so a faster wrong answer can win. Check the benchmark answer against the expected answer before accepting the speed gain. [ollama_backend.py](E:/final_proj/MICE/mice_system/.staging/no-min-gain-0101/tools/ollama_backend.py:164)
+  - The NVIDIA registry still tells readers that a candidate must be at least 2% faster. Update the note to match the decision rule. [llm_nvidia_runtimes.json](E:/final_proj/MICE/mice_system/.staging/no-min-gain-0101/config/llm_nvidia_runtimes.json:2)
+- Answers to round 1:
+  - Ollama pairs: fixed. The round that was worst for the GPU decides, so a 1% gain in both rounds counts; a failed CPU run does not hide a faster CPU. Both are tested.
+  - Ollama cache: fixed. The key names the two-round test, and save() keeps every earlier result.
+  - Speech row: fixed. Verdicts.put keeps each finished measurement in "earlier". Tested.
+  - Repeat: speech fixed, the winner must beat a newly timed CPU run a second time (confirm), tested. Intel needs no change: _worst_ratio compares alone with alone and loaded with loaded, and the candidate must win both, so it is already two rounds. NVIDIA stays as it is: a person runs it by hand on recorded files of 15 answers each, and nothing switches by itself.
+  - Ollama answer text: not changed. Both sides run the same model file at temperature 0, only the chip differs, and no limit on the gain ever checked this.
+  - NVIDIA note: fixed.

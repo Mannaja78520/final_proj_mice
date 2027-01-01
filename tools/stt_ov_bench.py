@@ -150,11 +150,17 @@ def reference_and_bar(mid, lang, paths):
         return "".join(s.text for s in segs).strip()
     reference, _ = timed(ref_text, paths)
     del ref
+    bar, texts = cpu_bar(mid, lang, paths, reference)
+    return reference, bar, {"reference": "ct2 %s" % ("cuda float16" if cuda else "cpu float32"), "texts": texts}
+
+
+def cpu_bar(mid, lang, paths, reference):
+    """The CPU path as the Voice runs it: (row to beat, its texts)."""
+    from faster_whisper import WhisperModel
     shipped = _ShippedListener()
     cpu = WhisperModel(mid, device="cpu", compute_type="int8")
     texts, latency = timed(lambda p: shipped.text(cpu, p, lang), paths)
-    bar = dict(score(texts, reference), **latency, ok=True, path="ct2 cpu int8 (as the Voice runs it)")
-    return reference, bar, {"reference": "ct2 %s" % ("cuda float16" if cuda else "cpu float32"), "texts": texts}
+    return dict(score(texts, reference), **latency, ok=True, path="ct2 cpu int8 (as the Voice runs it)"), texts
 
 
 def candidate(mid, cfg, cand, device, lang, paths, reference):
@@ -168,6 +174,24 @@ def candidate(mid, cfg, cand, device, lang, paths, reference):
     except Exception as e:                                      # noqa: BLE001 - e.g. NPU refuses a shape
         row.update(ok=False, error="%s: %s" % (e.__class__.__name__, str(e)[:200]))
     return row
+
+
+def confirm(bar, tried, exact_slack, again):
+    """decide(), but the winner must win a second round too; else the next best one gets its turn.
+
+    again(row) -> (bar, row) measured once more. Returns choice, why and the second rounds.
+    """
+    left, rounds = list(tried), []
+    while True:
+        choice, why = decide(bar, left, exact_slack)
+        if not choice:
+            return None, why + (" (a first win did not show again)" if rounds else ""), rounds
+        row = next(c for c in left if c["device"] == choice["device"] and c["beams"] == choice["beams"])
+        bar2, row2 = again(row)
+        rounds.append({"bar": bar2, "tried": row2})
+        if decide(bar2, [row2], exact_slack)[0]:
+            return choice, why, rounds
+        left.remove(row)
 
 
 def venv_exe(venv, name):
@@ -236,8 +260,10 @@ def measure(mid, cfg, verdicts):
         for dev, _name in devs:
             if dev.split(".")[0] == cand["device"] and ovw.usable(cfg, dev, _name):
                 tried.append(candidate(mid, cfg, cand, dev, lang, paths, reference))
-    choice, why = decide(bar, tried, cfg["exactSlack"])
-    row = {"key": k, "choice": choice, "why": why, "bar": bar, "tried": tried, "clips": len(paths),
+    choice, why, second = confirm(bar, tried, cfg["exactSlack"], lambda row: (
+        cpu_bar(mid, lang, paths, reference)[0],
+        candidate(mid, cfg, {"beams": row["beams"]}, row["device"], lang, paths, reference)))
+    row = {"key": k, "choice": choice, "why": why, "bar": bar, "tried": tried, "secondRound": second, "clips": len(paths),
            "at": time.strftime("%Y-%m-%d %H:%M:%S"), **extra, "referenceTexts": reference}
     verdicts.put(mid, row)
     ovw.log("stt %s: %s" % (mid, why))

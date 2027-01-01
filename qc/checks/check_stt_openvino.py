@@ -60,6 +60,11 @@ def _decide(t, bench):
     got, why = bench.decide(bar, [gpu5, gpu1, npu1])
     t.ok(got == {"device": "GPU.0", "beams": 5} and "0.754" in why and "0.741" in why,
          "laptop numbers: iGPU fp16 beam 5 passes, the faster but worse NPU/beam 1 do not", repr((got, why)))
+    slow = dict(gpu5, seconds=99.0)
+    got, _, second = bench.confirm(bar, [gpu5], 0, lambda row: (bar, row))
+    t.ok(got and len(second) == 1, "a gain that shows again in the second round is taken", repr(got))
+    got, why, second = bench.confirm(bar, [gpu5], 0, lambda row: (bar, slow))
+    t.ok(got is None and "did not show again" in why, "a gain of one round only is not taken", why)
     got, _ = bench.decide(bar, [dict(gpu5, seconds=8.5)])
     t.ok(got is None, "as accurate but slower than the CPU path: not used", repr(got))
     got, _ = bench.decide(bar, [dict(gpu5, exact=0, similarity=0.80)])
@@ -297,6 +302,11 @@ def _listener(t, bench):
 
 def _no_clips(t, ovw, bench, cfg, tmp):
     """NUC 2026-12-03: a broken audio decoder gave 0 clips and the verdict stuck for ever."""
+    book = ovw.Verdicts(tmp / "kept.json")
+    for row in ({"key": "a", "choice": None, "why": "old"}, {"key": "b", "startedAt": 1}, {"key": "b", "choice": None}):
+        book.put(MID, row)
+    t.ok([r["why"] for r in book.get(MID).get("earlier", [])] == ["old"],
+         "a new measurement keeps the finished one before it", repr(book.get(MID)))
     book = ovw.Verdicts(tmp / "noclips.json")
     keep = ovw.devices, bench.export, bench.clips
     ovw.devices, bench.export, bench.clips = (lambda: DEVS), (lambda m, c: True), (lambda c: [])
