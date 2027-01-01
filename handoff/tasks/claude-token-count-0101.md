@@ -49,7 +49,7 @@ Baseline: c8496dd7
 - Known limits, both there before: an old chat that is opened again brings its whole past total in one step, and a forked chat repeats the messages of the first chat in a second file.
 
 ## Next
-1. QC, pull request, merge.
+1. Merge of the pull request. `run_qc.py --changed`: 1242 passed, 0 failed.
 
 ## Blocked
 - nothing
