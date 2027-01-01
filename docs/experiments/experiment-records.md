@@ -5147,3 +5147,24 @@ Hub CPU, no cap, second run with OpenCV on one thread (percent of one core above
 Verdict: ship `fit`. At an 8 Mbit/s cap it went from 5.6 fps / 0.57 s to 24-28 fps / 0.27-0.32 s, at 3 Mbit/s from 2.2 fps / 1.4 s to 18-29 fps / 0.4-0.7 s, with a smaller picture. WebRTC was better on delay (about 0.1 s) and bandwidth (1-2 Mbit/s) but H264 cost the Hub about 1.1 core per viewer (4 viewers: 3.2 cores, 20 fps) and needs aiortc and open UDP; not added, the owner decides. Not tried: real WiFi, a real weak device, an old TV, a real camera, hardware encoders, the packaged exe.
 
 Not explained: at 3 Mbit with a one-core client, fit stayed at 640 wide with 18 fps and 713 ms instead of going down to 426. The size step was not logged, so it is unknown whether the run ended early or the queue built up past the Hub socket. The code changed after these runs (backoff fix, narrow pictures recompressed); the runs were not repeated.
+
+## 2027-01-01 Live view fitted to the screen: packaged exe and the real laptop camera
+
+Setup: `MiceHub.exe` built from branch claude/cam-webrtc-0101 (PyInstaller 6.21.0), run from a scratch folder on port 8791, camera "FHD Camera" only (1920x1080), a socket client on the same PC reading at a capped rate for 20 s; fps and size are from the last 10 s. The LAN rows go to the PC's own WiFi address, so they do not cross the radio.
+
+| Address | Client rate | fit | fps | Width | Average KB per frame |
+|---|---|---|---|---|---|
+| 127.0.0.1 | free | off | 30.0 | 1920 | 119 |
+| 127.0.0.1 | free | on | 30.1 | 1920 | 120 |
+| 127.0.0.1 | 250 KB/s | off | 2.0 | 1920 | 119 |
+| 127.0.0.1 | 250 KB/s | on | 28.9 | 426 | 8 |
+| 127.0.0.1 | 100 KB/s | on | 11.5 | 426 | 8 |
+| 192.168.100.26 | free | off | 29.9 | 1920 | 128 |
+| 192.168.100.26 | free | on | 30.0 | 1920 | 130 |
+| 192.168.100.26 | 250 KB/s | off | 2.0 | 1920 | 127 |
+| 192.168.100.26 | 250 KB/s | on | 28.5 | 426 | 9 |
+| 192.168.100.26 | 100 KB/s | on | 11.4 | 426 | 9 |
+
+Chrome on the same PC, `watch.html` at 390 and 1280 px: the picture showed, 0 console errors. It was 1280 wide there, not 1920; why was not checked. Delay was not measured. Not tried: a second device over real WiFi, an old TV.
+
+Verdict: the packaged hub fits the real camera picture to a slow reader and leaves a fast one at full size.

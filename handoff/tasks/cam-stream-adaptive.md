@@ -73,6 +73,7 @@ For this handoff file itself, Commit may be `this checkpoint`.>
 ## Tried
 - Tried 2027-01-01 18:17:30 claude (normal): a code change - failed: still red: check_voice_view, check_one_app_per_pr
 - Tried 2027-01-01 18:21:44 claude (hard): a code change - failed: still red: check_one_app_per_pr
+- Stronger 2027-01-01 19:51:12 gemini (hard): plan review round 1: the red check_one_app_per_pr came from the one-line voice edit; drop it from this PR instead of a placeholder parent task. Done, check is green.
 
 ## Plan review
 - Round 1, gemini: CHANGES
