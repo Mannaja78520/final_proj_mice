@@ -1,14 +1,14 @@
 # Live view: suit slow devices (measure adaptive MJPEG and WebRTC, build the winner)
 
 <!-- header lines are written by the program (new / claim / renew / sync); add no other line or field here -->
-Owner: claude
+Owner:
 Tier: architect
 Kind: project
 Conversation:
-Lease-until: 2027-01-01 19:47 +0700
+Lease-until:
 Status: doing
 Waiting-for:
-Updated: 2027-01-01 19:02 +0700
+Updated: 2027-01-01 19:43 +0700
 Branch: claude/cam-webrtc-0101
 Last commit: 208a6fea
 Plan: -
