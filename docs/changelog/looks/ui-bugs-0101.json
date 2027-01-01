@@ -75,8 +75,26 @@
  ],
  "answers": {
   "p3-phone: console: Failed to load resource: the server responded with a status of 401 (Unauthorized)": "Expected: the picture script logs out before reloading, so one 401 is logged.",
-  "p3-desk: console: Failed to load resource: the server responded with a status of 401 (Unauthorized)": "Expected: the picture script logs out before reloading, so one 401 is logged."
+  "p3-desk: console: Failed to load resource: the server responded with a status of 401 (Unauthorized)": "Expected: the picture script logs out before reloading, so one 401 is logged.",
+  "p3-phone.png: Under the \"เข้าสู่ระบบเพื่อควบคุม\" heading, the Thai word \"ของฮับ\" is split mid-word across two lines (\"ต้องใช้รหัสผ่านข\" on the first line and \"องฮับ\" on the next).": "Browser line breaking of Thai text; unchanged by this work and still readable.",
+  "p2-desk.png: In the \"ทำความรู้จักหน้าต่างๆ\" box, the last two paragraphs mix untranslated and misspelled English (\"Voice Reconize Photobooth All-Jao\", \"Reconize\") with awkward Thai jargon (\"เชลล์มืด\") instead of normal Thai terms for dark mode and the app names.": "Older Thai Help wording and product names; not part of these layout fixes.",
+  "p1-desk.png: At the bottom-left of the timeline area, the \"0 ท่าเริ่มต้น\" keyframe card is cut off at the bottom edge of the screen so its bottom border and the \"ขั้นต่ำ 80 มิลลิวินาที\" row are missing.": "The timeline panel is capped at 38vh and scrolls inside by design (style.css #timeline).",
+  "p2-desk.png: In the \"ทำความรู้จักหน้าต่างๆ\" box and the red-stop picture card, the guide refers to header buttons as \"หยุด, รายงาน, ทางลัด และ ช่วยเหลือ\" and \"STOP\", which do not match the actual Thai Hub buttons (\"หยุดทันที\", \"แจ้งปัญหา\", \"ปุ่มลัด\", \"คู่มือ\").": "Older wording differences in the Thai Help; for the Help language task.",
+  "p1-phone.png: Inside the \"0 ท่าเริ่มต้น\" keyframe card at the bottom, the timing input is labeled with only the English letter \"T\" next to Thai \"ค้างไว้\", which is unclear to a non-technical Thai visitor (same in p1-desk.png).": "The T label was there before this change; not part of these layout fixes."
  },
- "look": null,
- "rounds": 2
+ "look": {
+  "by": "gemini",
+  "author": "claude",
+  "verdict": "FIX",
+  "notes": [
+   "p3-phone.png: Under the \"เข้าสู่ระบบเพื่อควบคุม\" heading, the Thai word \"ของฮับ\" is split mid-word across two lines (\"ต้องใช้รหัสผ่านข\" on the first line and \"องฮับ\" on the next).",
+   "p2-desk.png: In the \"ทำความรู้จักหน้าต่างๆ\" box, the last two paragraphs mix untranslated and misspelled English (\"Voice Reconize Photobooth All-Jao\", \"Reconize\") with awkward Thai jargon (\"เชลล์มืด\") instead of normal Thai terms for dark mode and the app names.",
+   "p1-desk.png: At the bottom-left of the timeline area, the \"0 ท่าเริ่มต้น\" keyframe card is cut off at the bottom edge of the screen so its bottom border and the \"ขั้นต่ำ 80 มิลลิวินาที\" row are missing.",
+   "p2-desk.png: In the \"ทำความรู้จักหน้าต่างๆ\" box and the red-stop picture card, the guide refers to header buttons as \"หยุด, รายงาน, ทางลัด และ ช่วยเหลือ\" and \"STOP\", which do not match the actual Thai Hub buttons (\"หยุดทันที\", \"แจ้งปัญหา\", \"ปุ่มลัด\", \"คู่มือ\").",
+   "p1-phone.png: Inside the \"0 ท่าเริ่มต้น\" keyframe card at the bottom, the timing input is labeled with only the English letter \"T\" next to Thai \"ค้างไว้\", which is unclear to a non-technical Thai visitor (same in p1-desk.png)."
+  ],
+  "shots": "7cf9c8acfef1da3c",
+  "at": "2027-01-01T14:30:06+07:00"
+ },
+ "rounds": 3
 }
