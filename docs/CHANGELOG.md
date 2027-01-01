@@ -12,6 +12,11 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Method:* config/task_types.json maps words (Thai and English) to subsystem headers, skills, steps and reminders; tools/task_route.py hands that to Claude and Codex (UserPromptSubmit), Gemini (PreInvocation) and AI Watch workers. It only advises.
   - *Numbers:* SKILL.md text of the five web skills QC demands is about 46.5 kB (roughly 11.6k tokens, estimated as bytes/4); a brief is under 1 kB per request.
   - *By:* 2027-01-01 00:38 claude - A request gets its task type: files, skills, steps and reminders
+- The model on this PC also searches code for likely bugs — `ai`
+  - *Problem:* the model on this PC could only be asked to change code, and nobody had measured which jobs it is good enough for.
+  - *Method:* `tools/local_ai.py find FILE:function` lists the three most likely bugs of a piece of code; a stronger AI checks them. The rules now say which jobs go to the local model.
+  - *Numbers:* it found 5 of 7 bugs (Opus 5.5: 7 of 7), see docs/experiments/experiment-records.md, 2027-01-01.
+  - *By:* 2027-01-01 17:50 claude - The model on this PC also searches code for likely bugs
 - A model on this PC takes small coding jobs while the PC is idle — `ai`
   - *Problem:* a local job that ran over its time left its model and child programs running.
   - *Method:* tools/local_ai.py starts the job with Popen and stops the process tree with taskkill when the time limit is hit; check_local_ai has a timeout test.
