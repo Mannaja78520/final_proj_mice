@@ -85,12 +85,11 @@ class RuntimeChoice:
         if reference is None:
             return self._verdict(report, fallback, fallback, "incomplete Ollama CPU evidence")
 
-        max_ratio = 1 - self.policy["minimumGain"]
         ollama = fallback
         for name in self.policy["ollamaRuntimes"]:
             run = runs.get(name)
             if (run and self._quality_at_least(run, reference)
-                    and self._worst_ratio(run, runs[ollama]) <= max_ratio):
+                    and self._worst_ratio(run, runs[ollama]) < 1):
                 ollama = name
 
         baseline = runs[ollama]
@@ -99,7 +98,7 @@ class RuntimeChoice:
             run = runs.get(name)
             if run and self._quality_at_least(run, reference) and self._quality_at_least(run, baseline):
                 ratio = self._worst_ratio(run, baseline)
-                if ratio <= max_ratio:
+                if ratio < 1:
                     qualified.append((ratio, name))
         if qualified:
             ratio, winner = min(qualified)

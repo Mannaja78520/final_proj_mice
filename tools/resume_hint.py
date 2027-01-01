@@ -45,6 +45,16 @@ def start_note(root=ROOT):
         return "RULES and MEMORY were not checked (%r)." % e
 
 
+def last_sessions(root=ROOT):
+    """A new account or PC has no chat history: point it at the page tools/continuity.py keeps (ADR 0002)."""
+    try:
+        import continuity
+        page = continuity.save(root)
+        return "CONTINUE: read %s (where the last sessions stopped, any account)." % page if page.is_file() else ""
+    except Exception as e:                                   # noqa: BLE001
+        return "LAST SESSIONS were not read (%r)." % e
+
+
 def hint(root=ROOT):
     tasks = doing_tasks(root)
     hb = None
@@ -52,7 +62,7 @@ def hint(root=ROOT):
         hb = json.loads((root / ".local" / "rc_heartbeat.json").read_text(encoding="utf-8"))
     except (OSError, ValueError):
         pass
-    start = start_note(root)
+    start = " ".join(x for x in (last_sessions(root), start_note(root)) if x)
     if not tasks:
         return " ".join(x for x in (start, ENSURE) if x)
     lines = ["RESUME: this session may be a reconnect. Unfinished work is marked 'Doing now' in handoff/tasks: "

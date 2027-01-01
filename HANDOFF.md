@@ -2,7 +2,7 @@
 
 Run `python tools/handoff.py board` BEFORE you report status or take work (user 2026-12-10, all AIs): live across every repo, PR, CI and lease; add repo: `board add owner/name`. Then `check <task> --agent <you>` | `claim ... --push` | `renew` every step | `release [--done]`.
 
-The one place any AI (Claude, Codex/GPT, Gemini) starts from. Rules, where things are, how to hand off. Open work lives in one file per task under `handoff/tasks/`. History is in `docs/BRIDGE.md` and `docs/PLAN.html` (no need to read them to start).
+The one place any AI (Claude, Codex/GPT, Gemini) starts from. Rules, where things are, how to hand off. Open work lives in one file per task under `handoff/tasks/`. History is in `docs/BRIDGE.md` and `docs/PLAN.html` (no need to read them to start). **New Claude account or PC (ADR 0002):** run `python tools/continuity.py show` before you take work; to move PCs copy the whole folder (`.local/continuity/` is not in git).
 
 ## How to pick up
 
@@ -77,7 +77,9 @@ Every line printed stays in the context and is paid again on every later call.
 - Read pointers/summaries first, open only the needed class/method, reuse
   modules and earlier results.
 - Experiments: numeric budget + stop rule before starting (default max 3
-  rounds, stop if gain < 2%). It ends that trial, not a requested fix/delivery.
+  rounds). It ends that trial, not a requested fix/delivery. Any real gain
+  without a quality loss counts, even 1%; the 2% stop limit is only for RL we
+  train ourselves (user 2027-01-01).
 - No polling: wait in one call, `python tools/wait_for.py -- <command>` (or
   `--pr N`, `--file f`, `--pid N`); run it blocking or in the background.
   Without that tool: `--done-file`, and check every 5-10 min, tail only.

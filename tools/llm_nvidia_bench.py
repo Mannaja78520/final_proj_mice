@@ -7,8 +7,8 @@ Follows the same opt-in pattern as tools/stt_ov_bench.py:
 - Runtime registry and decision thresholds live in config/llm_nvidia_runtimes.json.
 - Shipped Voice default stays Ollama llama.cpp CUDA; Ollama is always the fallback.
 - A candidate wins ONLY if Thai quality (PR #305 rubric: score/30, invented claims,
-  polite endings) is NOT worse than the Ollama baseline AND total p50 is faster by
-  at least decisionRule.minSpeedupRatio (default 1.02, i.e. >= 2% gain).
+  polite endings) is NOT worse than the Ollama baseline AND total p50 is faster.
+  Any real gain counts, even 1% (user 2027-01-01).
 - Timed runs must serialize through .local/perf/BENCH_LOCK.
 """
 from __future__ import annotations
@@ -155,7 +155,6 @@ class NvidiaBenchDecider:
 
     def decide(self, baseline: dict[str, Any], candidates: list[dict[str, Any]]) -> Decision:
         rule = self.registry.decision_rule
-        min_speedup = float(rule.get("minSpeedupRatio", 1.02))
         max_drop = int(rule.get("maxQualityScoreDrop", 0))
         max_inv_inc = int(rule.get("maxInventedIncrease", 0))
         max_polite_drop = int(rule.get("maxPoliteDrop", 0))
@@ -174,7 +173,7 @@ class NvidiaBenchDecider:
             if cand_t <= 0 or base_t <= 0:
                 continue
             speedup = base_t / cand_t
-            if speedup < min_speedup:
+            if speedup <= 1:
                 continue
             if int(cand["score_30"]) < base_score - max_drop:
                 continue
@@ -189,7 +188,7 @@ class NvidiaBenchDecider:
                 winner=fallback,
                 fallback=fallback,
                 passed=False,
-                reason=f"no candidate met Thai quality bar ({base_score}/30, inv<={base_inv}) and >={min_speedup:.2f}x speedup over {fallback} ({base_t:.3f}s)",
+                reason=f"no candidate met Thai quality bar ({base_score}/30, inv<={base_inv}) and was faster than {fallback} ({base_t:.3f}s)",
                 speedup=1.0,
             )
 
