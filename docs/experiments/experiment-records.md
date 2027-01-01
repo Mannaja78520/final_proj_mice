@@ -5099,6 +5099,127 @@ After `tools/local_ai.py run` finished, Magnitude stopped and GPU memory returne
 
 Verdict: Muse EQ2 passed 6/6 real repo bugs (86-587 s) and 4/4 jobs through `tools/local_ai.py run` (134-468 s) at $0 cloud quota; slower than Haiku (25-92 s) and Sonnet (23-74 s) when cloud quota is available, but works when cloud quota is exhausted. Diffs for `gface`, `ext`, `cam`, and `booth` were minimal and exact. Not tested: Muse as a code reviewer, speed with Voice closed.
 
+
+## 2027-01-01 Live view for slow screens: MJPEG, per-viewer size, WebRTC
+
+Setup: this PC (24 threads). Made-up 1280x720 frames at 30 fps (gradient, noise, moving circle; JPEG quality 85, about 170 kB a frame), the real `cam_relay` fan-out, headless Chrome with a canvas reading a time stamp in the picture. Latency is publish to picture on screen, one clock. `current` = MJPEG as on main, `fit` = `fit=auto` (this change), WebRTC = aiortc 1.18.1 with its default bitrate (software encoders). Link cap = a proxy on this PC (TCP 8 kB pieces; UDP with a 150 ms queue), not real WiFi. "1 core" = Chrome pinned to one core, which is not a slow phone. Hardware video decode/encode was not forced or checked. One run per row, 12 s after 6 s warm-up; other sessions used the PC. Bandwidth of uncapped WebRTC rows without the proxy reads 0 (not counted).
+
+| mode | cap Mbit/s | Chrome cores | fps | p50 ms | p95 ms | width | Mbit/s | Chrome CPU % of one core |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| current | - | all | 30.1 | 45 | 50 | 1280 | 39.9 | 64.4 |
+| fit | - | all | 30.0 | 46 | 50 | 1280 | 39.9 | 103.7 |
+| webrtc:H264 | - | all | 30.0 | 47 | 56 | 1280 | 1.5 | 36.7 |
+| webrtc:VP8 | - | all | 28.5 | 100 | 116 | 1280 | 2.4 | 66.4 |
+| current | - | 1 | 29.1 | 49 | 66 | 1280 | 40.4 | 41.2 |
+| fit | - | 1 | 27.7 | 45 | 76 | 1280 | 39.9 | 54.6 |
+| webrtc:H264 | - | 1 | 28.8 | 73 | 92 | 1280 | 1.4 | 36.9 |
+| webrtc:VP8 | - | 1 | 29.5 | 91 | 114 | 1280 | 0.8 | 35.0 |
+| current | 8 | all | 5.6 | 572 | 615 | 1280 | 8.1 | 37.3 |
+| fit | 8 | all | 24.5 | 321 | 347 | 854 | 7.4 | 55.3 |
+| webrtc:H264 | 8 | all | 29.9 | 74 | 96 | 1280 | 1.4 | 75.8 |
+| webrtc:VP8 | 8 | all | 28.7 | 109 | 141 | 1280 | 2.2 | 46.7 |
+| current | 8 | 1 | 5.5 | 573 | 618 | 1280 | 7.9 | 31.6 |
+| fit | 8 | 1 | 27.5 | 274 | 330 | 640 | 6.5 | 33.0 |
+| webrtc:H264 | 8 | 1 | 28.3 | 84 | 120 | 1280 | 1.4 | 37.1 |
+| webrtc:VP8 | 8 | 1 | 28.6 | 95 | 129 | 1280 | 1.9 | 35.4 |
+| current | 3 | all | 2.2 | 1425 | 1494 | 1280 | 3.2 | 44.0 |
+| fit | 3 | all | 28.9 | 396 | 718 | 426 | 2.8 | 33.6 |
+| webrtc:H264 | 3 | all | 29.6 | 90 | 118 | 1280 | 1.4 | 51.6 |
+| webrtc:VP8 | 3 | all | 29.4 | 112 | 152 | 1280 | 1.5 | 46.0 |
+| current | 3 | 1 | 2.2 | 1436 | 1515 | 1280 | 3.6 | 33.4 |
+| fit | 3 | 1 | 18.0 | 713 | 772 | 640 | 2.9 | 32.0 |
+| webrtc:H264 | 3 | 1 | 28.5 | 119 | 150 | 1280 | 1.2 | 43.7 |
+| webrtc:VP8 | 3 | 1 | 28.0 | 116 | 143 | 1280 | 1.0 | 36.8 |
+
+Hub CPU, no cap, second run with OpenCV on one thread (percent of one core above the idle made-up camera; noise is about +-15):
+
+| mode | viewers | fps each | p50 ms | p95 ms | Hub CPU % |
+| --- | --- | --- | --- | --- | --- |
+| current | 1 | 29.9 | 46 | 56 | 6.4 |
+| fit | 1 | 29.4 | 50 | 56 | 2.7 |
+| webrtc:H264 | 1 | 30.0 | 62 | 78 | 113.4 |
+| webrtc:VP8 | 1 | 29.0 | 100 | 116 | 42.7 |
+| current | 4 | 30.1 | 47 | 56 | 15.5 |
+| fit | 4 | 30.1 | 46 | 53 | -6.8 |
+| webrtc:H264 | 4 | 20.4 | 166 | 208 | 324.5 |
+| webrtc:VP8 | 4 | 12.1 | 257 | 596 | 10.5 |
+
+Verdict: ship `fit`. At an 8 Mbit/s cap it went from 5.6 fps / 0.57 s to 24-28 fps / 0.27-0.32 s, at 3 Mbit/s from 2.2 fps / 1.4 s to 18-29 fps / 0.4-0.7 s, with a smaller picture. WebRTC was better on delay (about 0.1 s) and bandwidth (1-2 Mbit/s) but H264 cost the Hub about 1.1 core per viewer (4 viewers: 3.2 cores, 20 fps) and needs aiortc and open UDP; not added, the owner decides. Not tried: real WiFi, a real weak device, an old TV, a real camera, hardware encoders, the packaged exe.
+
+Not explained: at 3 Mbit with a one-core client, fit stayed at 640 wide with 18 fps and 713 ms instead of going down to 426. The size step was not logged, so it is unknown whether the run ended early or the queue built up past the Hub socket. The code changed after these runs (backoff fix, narrow pictures recompressed); the runs were not repeated.
+
+## 2027-01-01 Live view fitted to the screen: packaged exe and the real laptop camera
+
+Setup: `MiceHub.exe` built from branch claude/cam-webrtc-0101 (PyInstaller 6.21.0), run from a scratch folder on port 8791, camera "FHD Camera" only (1920x1080), a socket client on the same PC reading at a capped rate for 20 s; fps and size are from the last 10 s. The LAN rows go to the PC's own WiFi address, so they do not cross the radio.
+
+| Address | Client rate | fit | fps | Width | Average KB per frame |
+|---|---|---|---|---|---|
+| 127.0.0.1 | free | off | 30.0 | 1920 | 119 |
+| 127.0.0.1 | free | on | 30.1 | 1920 | 120 |
+| 127.0.0.1 | 250 KB/s | off | 2.0 | 1920 | 119 |
+| 127.0.0.1 | 250 KB/s | on | 28.9 | 426 | 8 |
+| 127.0.0.1 | 100 KB/s | on | 11.5 | 426 | 8 |
+| 192.168.100.26 | free | off | 29.9 | 1920 | 128 |
+| 192.168.100.26 | free | on | 30.0 | 1920 | 130 |
+| 192.168.100.26 | 250 KB/s | off | 2.0 | 1920 | 127 |
+| 192.168.100.26 | 250 KB/s | on | 28.5 | 426 | 9 |
+| 192.168.100.26 | 100 KB/s | on | 11.4 | 426 | 9 |
+
+Chrome on the same PC, `watch.html` at 390 and 1280 px: the picture showed, 0 console errors. It was 1280 wide there, not 1920; why was not checked. Delay was not measured. Not tried: a second device over real WiFi, an old TV.
+
+Verdict: the packaged hub fits the real camera picture to a slow reader and leaves a fast one at full size.
+
+## 2027-01-01 Shared H.264 encode and sharpness at the same bandwidth (not built into the Hub)
+
+Hypothesis: one H.264 encode shared by all viewers costs far less CPU than one per viewer, and looks sharper than fitted MJPEG at the same bandwidth. Budget: one round each. Stop rule: drop any part with little gain. Hub PC (Core Ultra 7 155H), aiortc 1.18.1, PyAV 18.1.0, scratch scripts (not in the repo).
+
+CPU (made-up 1280x720 30 fps, loopback, % of one core, viewers in another process, all rows with a result held about 30 fps):
+
+| viewers | encode per viewer | shared libx264 | shared h264_qsv | shared h264_nvenc |
+|---|---|---|---|---|
+| 1 | 71 | 21 | 6 | 6 |
+| 4 | 257 | 27 | 10 | 10 |
+| 8 | 407 | 20 | 12 | 7 |
+| 16 | no result in 2 minutes | 17 | 22 | 18 |
+
+Sharpness: 90 raw frames from "FHD Camera" (1920x1080, held in memory, never saved), a still scene, plus a made camera pan cut from the same frames. Every picture scaled back to 1920x1080; luma PSNR dB / block SSIM. MJPEG fps is bandwidth divided by frame size (not a network run).
+
+| 2 Mbit | fps | still | pan |
+|---|---|---|---|
+| MJPEG 426 q55 (what fit picks) | 28 | 30.1 / 0.899 | 30.6 / 0.905 |
+| H.264 libx264 1280 | 30 | 37.0 / 0.964 | 36.9 / 0.960 |
+| H.264 qsv 1920 | 30 | 40.7 / 0.974 | 40.6 / 0.974 |
+| H.264 nvenc 1920 | 30 | 40.5 / 0.974 | 40.7 / 0.974 |
+
+At 8 Mbit: MJPEG 854 q70 at 30 fps 34.8 / 0.954 (still); H.264 qsv 1920 42.5 / 0.980.
+
+Result: both hypotheses hold on these inputs. Sharing is the large gain; the GPU saves a little more CPU and is clearly sharper than ultrafast libx264 at 1920. Not measured: moving people, a low-light scene, WebRTC over real WiFi, delay, a weak viewer device.
+
+## 2027-01-01 H.264 against today's MJPEG: Hub cost, and sharpness with movement and low light
+
+Same PC and versions as the entry above. Scratch scripts, not in the repo. Correction to the entry above: its CPU table fed the encoder raw frames, so it left out decoding the camera's JPEG, which is the largest cost.
+
+Hub cost, made 1920x1080 30 fps JPEG input (198 KB a frame), H.264 at 4 Mbit shared, viewers in another process, 10 s, all at about 30 fps. CPU is % of one core, RAM is peak working set.
+
+| path | 1 viewer CPU / RAM | 8 viewers CPU / RAM | GPU (video engine) |
+|---|---|---|---|
+| MJPEG full (today) | 2% / 53 MB | 12% / 54 MB | none |
+| MJPEG fit 426 (PR 799) | 19% / 56 MB | 18% / 56 MB | none |
+| H.264 libx264 | 92% / 131 MB | 96% / 155 MB | none |
+| H.264 qsv encode, CPU JPEG decode | 70% / 226 MB | 78% / 251 MB | 11% |
+| H.264 qsv encode + mjpeg_qsv decode | 23% / 302 MB | 36% / 321 MB | 18% |
+
+Sharpness, made scenes of 90 frames 1920x1080 (drawn room, three moving figures, sensor noise; "dark" is 0.22 light with more noise), scored against the noisy frame: SSIM / fps at 2 Mbit.
+
+| path | people moving | dark |
+|---|---|---|
+| MJPEG 426 q55 | 0.603 / 17 | 0.576 / 30 |
+| MJPEG 1920 q80 | 0.956 / 0.8 | 0.824 / 0.7 |
+| H.264 qsv 1920 | 0.881 / 30 | 0.631 / 30 |
+| H.264 libx264 1920 | 0.834 / 30 | 0.620 / 30 |
+
+Verdict: H.264 costs more of the Hub than MJPEG, so use it only for a viewer that cannot take the full picture. With movement it is far better than fitted MJPEG; in the dark the gain is small. Not measured: real people, real WiFi, delay, a weak viewer device.
+
 ## 2027-01-01 Local Muse Glimmer 1.5 30B vs Opus 5.5: fixing and finding bugs (local-muse-use-0101)
 
 Same PC, same method as the section above: a real past bug of this repo is put back, the model works alone, and the real QC check judges. Cloud models through Claude Code with the same short prompt. USD is the API price that Claude Code reports; the local model costs no quota. "muse" is the 8.67 GB build (Magnitude), "muse17" the 17 GB build split between graphics card and RAM. Every answer and diff stays in `D:/local-ai/repo_bench` and `D:/local-ai/review_bench` on this PC.

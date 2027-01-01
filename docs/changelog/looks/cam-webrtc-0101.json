@@ -1,0 +1,180 @@
+{
+ "taken": "2027-01-01T16:59:43+07:00",
+ "screens": {
+  "apps/camera/app.js": "0dd28380d7f6bed1",
+  "apps/camera/help/en.html": "72f51e82d5a4fa1b",
+  "apps/camera/help/ja.html": "b44c6b9ee8cdae7e",
+  "apps/camera/help/th.html": "6df0bf629b699fa0",
+  "apps/camera/help/zh.html": "84ec2ea06f0db175",
+  "apps/camera/index.html": "0dd28380d7f6bed1",
+  "apps/camera/watch.html": "59ada8f34ccd82a2",
+  "apps/voice/app.js": "3097d55c910b3e4f",
+  "apps/voice/index.html": "3097d55c910b3e4f"
+ },
+ "shots": [
+  {
+   "name": "p1-phone",
+   "page": "/app/camera/|wait:2500",
+   "w": 390,
+   "sha": "763b992d2fbed718",
+   "overflow": false,
+   "blank": false,
+   "errors": []
+  },
+  {
+   "name": "p1-desk",
+   "page": "/app/camera/|wait:2500",
+   "w": 1280,
+   "sha": "d17ebdf3ca071a09",
+   "overflow": false,
+   "blank": false,
+   "errors": []
+  },
+  {
+   "name": "p2-phone",
+   "page": "/app/camera/watch.html?dev=pc%3A&name=PC%20camera|wait:3500",
+   "w": 390,
+   "sha": "05e193792a140158",
+   "overflow": false,
+   "blank": false,
+   "errors": []
+  },
+  {
+   "name": "p2-desk",
+   "page": "/app/camera/watch.html?dev=pc%3A&name=PC%20camera|wait:3500",
+   "w": 1280,
+   "sha": "a8dbf8988fbe53da",
+   "overflow": false,
+   "blank": false,
+   "errors": []
+  },
+  {
+   "name": "p3-phone",
+   "page": "/app/camera/help/th.html",
+   "w": 390,
+   "sha": "0d630eb8a3f6342f",
+   "overflow": false,
+   "blank": false,
+   "errors": []
+  },
+  {
+   "name": "p3-desk",
+   "page": "/app/camera/help/th.html",
+   "w": 1280,
+   "sha": "db3e68b783ac5081",
+   "overflow": false,
+   "blank": false,
+   "errors": []
+  },
+  {
+   "name": "p4-phone",
+   "page": "/app/camera/help/en.html",
+   "w": 390,
+   "sha": "4b0e5969c7fd7afa",
+   "overflow": false,
+   "blank": false,
+   "errors": []
+  },
+  {
+   "name": "p4-desk",
+   "page": "/app/camera/help/en.html",
+   "w": 1280,
+   "sha": "ed50905ebf473bb4",
+   "overflow": false,
+   "blank": false,
+   "errors": []
+  },
+  {
+   "name": "p5-phone",
+   "page": "/app/camera/help/ja.html",
+   "w": 390,
+   "sha": "4334087469ca730a",
+   "overflow": false,
+   "blank": false,
+   "errors": []
+  },
+  {
+   "name": "p5-desk",
+   "page": "/app/camera/help/ja.html",
+   "w": 1280,
+   "sha": "c6131a6bd0856c1e",
+   "overflow": false,
+   "blank": false,
+   "errors": []
+  },
+  {
+   "name": "p6-phone",
+   "page": "/app/camera/help/zh.html",
+   "w": 390,
+   "sha": "fd95aa8882d35a31",
+   "overflow": false,
+   "blank": false,
+   "errors": []
+  },
+  {
+   "name": "p6-desk",
+   "page": "/app/camera/help/zh.html",
+   "w": 1280,
+   "sha": "ad8ac6ecaa1815c3",
+   "overflow": false,
+   "blank": false,
+   "errors": []
+  },
+  {
+   "name": "p7-phone",
+   "page": "/app/voice/|wait:2500",
+   "w": 390,
+   "sha": "a7ac66f6d0d0bd3a",
+   "overflow": false,
+   "blank": false,
+   "errors": [
+    "console: Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+   ]
+  },
+  {
+   "name": "p7-desk",
+   "page": "/app/voice/|wait:2500",
+   "w": 1280,
+   "sha": "34a7da9f66ff99f4",
+   "overflow": false,
+   "blank": false,
+   "errors": [
+    "console: Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+   ]
+  }
+ ],
+ "machine": [
+  "p7-phone: console: Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
+  "p7-desk: console: Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+ ],
+ "answers": {
+  "p7-phone: console: Failed to load resource: the server responded with a status of 503 (Service Unavailable)": "The demo hub has no voice helper running, so the Voice page request returns 503 by design here; not touched by this change.",
+  "p7-desk: console: Failed to load resource: the server responded with a status of 503 (Service Unavailable)": "The demo hub has no voice helper running, so the Voice page request returns 503 by design here; not touched by this change.",
+  "p3-phone.png, p3-desk.png, p4-phone.png, p4-desk.png, p5-phone.png, p5-desk.png, p6-phone.png, p6-desk.png: Two broken images appear near the top of every camera Help page (under Point 1 live stream box and under Add a network camera), showing broken-image icons and alt text instead of pictures.": "The Help files are fragments; the Help shell fills data-shot images from shots.json. Opened alone they have no source. This change added one sentence only.",
+  "p3-desk.png, p4-desk.png, p5-desk.png, p6-desk.png, p3-phone.png, p4-phone.png, p5-phone.png, p6-phone.png: All four Help pages render as unstyled default browser serif text with no spacing or readable column width, creating cramped edge-to-edge lines across the 1280 px desktop screen.": "The Help files are fragments styled by the hub Help shell; opened alone they have no stylesheet. This change did not touch layout.",
+  "p3-phone.png, p3-desk.png, p4-phone.png, p4-desk.png, p5-phone.png, p5-desk.png, p6-phone.png, p6-desk.png: A raw English technical line (\"code/apps/camera · served at /app/camera/ · list: GET /api/cameras\") sits at the top of every Help page, and the Thai, Japanese, and Chinese page titles start with the English word \"Cameras\".": "That header line and title text exist on origin/main already; this change added one sentence. Out of scope for this PR.",
+  "p3-phone.png, p3-desk.png: The Thai Help page mixes English button labels (\"Add a camera\", \"Add\", \"Settings\", \"Look again\") into Thai instructions even though the Thai app uses Thai labels (\"+ เพิ่มกล้อง\", \"ดูอีกครั้ง\").": "Those button labels are in the Thai Help text on origin/main already; this change did not touch them. Out of scope for this PR.",
+  "p3-desk.png, p4-desk.png, p5-desk.png, p6-desk.png: An internal note (\"รอฝั่งเพื่อนทำ\" / \"waiting for the friend's side\") and raw misspelled name (\"Face_Regonize\") appear in the face recognition section of the Help pages.": "That face recognition section is unchanged from origin/main; not part of this change. Out of scope for this PR.",
+  "p1-phone.png: Most of the screen below the login box is a large empty dark space showing only \"กำลังค้นหากล้อง... ใช้เวลาไม่กี่วินาที\" with no cameras listed, and the status label beside \"+ เพิ่มกล้อง\" is cut off as \"กำลังมอง...\".": "The demo hub has no cameras and this page layout is unchanged from origin/main; only the stream URL parameter differs.",
+  "p2-phone.png, p2-desk.png: The top bar mixes languages, showing the English label \"PC camera\" on the left alongside Thai buttons (\"กลับซ้ายขวา\", \"เต็มจอ\") on the right.": "PC camera is the device name passed in the test URL, not a UI label; the toolbar is unchanged by this change.",
+  "p1-phone.png, p7-phone.png: The language dropdown (\"ไทย\") and checkbox row in the phone header are indented away from the left edge instead of aligning with the controls above, and in p7-phone.png the Thai word \"โปรแกรมฮับ\" in the notice card breaks mid-word across lines (\"โปรแกร\" / \"รมฮับ\").": "Header spacing and the Thai line break are unchanged from origin/main; this change touches only the stream URL and one Help sentence."
+ },
+ "look": {
+  "by": "gemini",
+  "author": "claude",
+  "verdict": "FIX",
+  "notes": [
+   "p3-phone.png, p3-desk.png, p4-phone.png, p4-desk.png, p5-phone.png, p5-desk.png, p6-phone.png, p6-desk.png: Two broken images appear near the top of every camera Help page (under Point 1 live stream box and under Add a network camera), showing broken-image icons and alt text instead of pictures.",
+   "p3-desk.png, p4-desk.png, p5-desk.png, p6-desk.png, p3-phone.png, p4-phone.png, p5-phone.png, p6-phone.png: All four Help pages render as unstyled default browser serif text with no spacing or readable column width, creating cramped edge-to-edge lines across the 1280 px desktop screen.",
+   "p3-phone.png, p3-desk.png, p4-phone.png, p4-desk.png, p5-phone.png, p5-desk.png, p6-phone.png, p6-desk.png: A raw English technical line (\"code/apps/camera · served at /app/camera/ · list: GET /api/cameras\") sits at the top of every Help page, and the Thai, Japanese, and Chinese page titles start with the English word \"Cameras\".",
+   "p3-phone.png, p3-desk.png: The Thai Help page mixes English button labels (\"Add a camera\", \"Add\", \"Settings\", \"Look again\") into Thai instructions even though the Thai app uses Thai labels (\"+ เพิ่มกล้อง\", \"ดูอีกครั้ง\").",
+   "p3-desk.png, p4-desk.png, p5-desk.png, p6-desk.png: An internal note (\"รอฝั่งเพื่อนทำ\" / \"waiting for the friend's side\") and raw misspelled name (\"Face_Regonize\") appear in the face recognition section of the Help pages.",
+   "p1-phone.png: Most of the screen below the login box is a large empty dark space showing only \"กำลังค้นหากล้อง... ใช้เวลาไม่กี่วินาที\" with no cameras listed, and the status label beside \"+ เพิ่มกล้อง\" is cut off as \"กำลังมอง...\".",
+   "p2-phone.png, p2-desk.png: The top bar mixes languages, showing the English label \"PC camera\" on the left alongside Thai buttons (\"กลับซ้ายขวา\", \"เต็มจอ\") on the right.",
+   "p1-phone.png, p7-phone.png: The language dropdown (\"ไทย\") and checkbox row in the phone header are indented away from the left edge instead of aligning with the controls above, and in p7-phone.png the Thai word \"โปรแกรมฮับ\" in the notice card breaks mid-word across lines (\"โปรแกร\" / \"รมฮับ\")."
+  ],
+  "shots": "779e630a7be0e52e",
+  "at": "2027-01-01T17:02:53+07:00"
+ },
+ "rounds": 1
+}
