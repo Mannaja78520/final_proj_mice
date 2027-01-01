@@ -2,6 +2,9 @@
 
 <!-- header lines are written by the program (new / claim / renew / sync); add no other line or field here -->
 Owner: gemini:ai-watch
+ETA: 2027-01-02 00:20
+Left: Run changed QC, refresh web_look if required, fix failures, sync file status, push and open draft PR with auto-merge
+ETA-why: Second review fixes and main merge have not run changed QC yet
 Queue: auto
 Tier: hard
 Kind: project
@@ -9,16 +12,17 @@ Conversation: auto-20270101234606
 Lease-until: 2027-01-02 00:31 +0700
 Status: doing
 Waiting-for:
-Updated: 2027-01-01 23:46 +0700
+Updated: 2027-01-02 00:08 +0700
 Branch: claude/system-map
-Last commit: 77454d7e
+Last commit: f4cc05e5
 Plan: -
 
 ## Goal
 User 2027-01-01 (project chat): a map of the system: which app links to which, by which API, what a change affects, why an app does not open; AI reads it before editing; a buyer can click through what the system does.
 
 ## Requirements and decisions
-- Record each agreed requirement or decision, its date and source (chat/thread or document), and supersession when applicable. Keep unresolved questions separate. Do not put private data in this public repo.
+- 2027-01-01 (user, project chat): auto-generate the system map from code/configs into `apps/room/map.json`, show buyer + technician views on `apps/room/map.html`, print `affects:` in `tools/systems.py which`, and gate drift in `check_system_map`.
+- 2027-01-01 (Plan review R1 codex + R2 claude): Hub routes resolved from `main_python/api_index.json` + `main_python/*.py`, unowned calls fail `check_system_map`, Ollama added as outside program, browser test scoped to map/CSS changes, `which` catches map errors.
 
 ## Doing now
 tools/system_map.py + config/system_map.json generate apps/room/map.json from code and configs; apps/room/map.html shows it (buyer view, technician view); `tools/systems.py which` prints what a file affects; qc/checks/check_system_map.py fails when map.json is stale.
@@ -35,7 +39,7 @@ Files, why, how checked:
 
 ## File status
 <!-- written by tools/handoff.py sync; you write only the Change and Verification cells -->
-Baseline: 8f88cb2b
+Baseline: fb472e1c
 
 | File | Change | State | Verification | Commit |
 | --- | --- | --- | --- | --- |
@@ -54,36 +58,36 @@ Baseline: 8f88cb2b
 | `config/system_map.json` | - | added | not run | 053631a1 |
 | `docs/CHANGELOG.md` | - | modified | not run | bb9256a6 |
 | `docs/changelog/entries/2027-01-01-system-map.md` | - | added | not run | bb9256a6 |
-| `docs/changelog/looks/system-map.json` | - | added | not run | d0537fd8 |
+| `docs/changelog/looks/system-map.json` | - | added | not run | uncommitted |
 | `docs/systems.json` | - | modified | not run | af3daec4 |
+| `docs/systems/agents.md` | - | modified | not run | a4cd2f00 |
 | `docs/systems/app-gacha.md` | - | modified | not run | af3daec4 |
+| `docs/systems/app-voice.md` | - | modified | not run | a4cd2f00 |
 | `docs/systems/bench.md` | - | modified | not run | af3daec4 |
 | `docs/systems/fw-core.md` | - | modified | not run | af3daec4 |
 | `docs/systems/hub-apps.md` | - | modified | not run | af3daec4 |
+| `docs/systems/hub.md` | - | modified | not run | a4cd2f00 |
 | `docs/systems/installer.md` | - | modified | not run | af3daec4 |
+| `docs/systems/qc.md` | - | modified | not run | a4cd2f00 |
 | `qc/checks/check_system_map.py` | - | added | not run | 053631a1 |
 | `qc/data/scope.json` | - | modified | not run | ca447567 |
 | `tools/system_map.py` | - | added | not run | 053631a1 |
 | `tools/systems.py` | - | modified | not run | 053631a1 |
 
-<One latest row per owned source/generated/test/config/doc file, including additions,
-deletions and renames. Use exact paths; link evidence and label quick/full or
-simulated/hardware. Do not attribute other owners' edits. No edits: say so.
-For this handoff file itself, Commit may be `this checkpoint`.>
-
 ## Facts found
-- The map is generated: tools/system_map.py build -> apps/room/map.json; hand-written words only in config/system_map.json.
-- Screenshots 2027-01-01 (QC hub, headless Edge): 1280 and 390 px, console errors 0, no sideways scroll.
-- <file:line - what it does / why it matters; so the next AI does not read it again>
+- The map is generated: `tools/system_map.py build` -> `apps/room/map.json`; hand-written descriptions live in `config/system_map.json`.
+- Screenshots 2027-01-01 (QC hub, headless Edge): 1280 and 390 px, console errors 0, no sideways scroll; refreshed after `map.js` edit (`docs/changelog/looks/system-map.json`, 14 shots, cross-vendor reviewed and all 8 notes answered).
+- `check_voice_move` + `check_voice_settings` failed once under 96% CPU during parallel `--changed` QC, then passed 50/50 in isolation (53.7s).
 
 ## Done
-- <what landed, with PR or commit and how it was verified>
+- System map builder, UI, 4-lang strings/Help, `systems.py which` impact output, and Round 1/2 review fixes committed (`af3daec4`..`a4cd2f00`); `check_system_map` passed 16/16.
+- Updated `docs/changelog/looks/system-map.json` (14 fresh screenshots + cross-vendor review + 8 answers) and recorded `Plan decision:` under `## Plan review`.
 
 ## Next
-1. Paused for a laptop reboot (2027-01-01 22:05). All pushed, second review fixes in the last commit; `lost` calls are empty. Run `python qc/run_qc.py --changed --quiet` (not run since those fixes), shoot and review pictures again if check_web_look asks (apps/room/map.js and lang changed), then open the PR with auto-merge.
+1. Run `python qc/run_qc.py --changed --quiet` to verify green, update File status verification, push `claude/system-map`, and open a draft PR with label `auto-merge` for AI Watch independent review.
 
 ## Blocked
-- <what it waits on: robot, user account, a person, a decision; or "nothing">
+- nothing
 
 ## Tried
 - Tried 2027-01-01 20:23:49 claude (normal): a code change - failed: still red: check_web_skills
@@ -115,3 +119,4 @@ For this handoff file itself, Commit may be `this checkpoint`.>
   - 3 fixed: an unowned call is reported as lost and the check fails on it; Ollama is on the map as an outside program.
   - 4 fixed: the browser part runs only when `apps/room/map.*` or `room.css` change.
   - 5 fixed: `which` catches map errors and prints "affects: unknown"; the "affects" line is tested.
+Plan decision: gemini:ai-watch - keep the current plan and implementation; all 5 Round 1 (codex) and 5 Round 2 (claude) findings are implemented and verified by check_system_map (16 passed).

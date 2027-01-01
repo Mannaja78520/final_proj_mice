@@ -1,5 +1,5 @@
 {
- "taken": "2027-01-01T19:15:44+07:00",
+ "taken": "2027-01-02T00:06:42+07:00",
  "screens": {
   "apps/room/help/en.html": "f20805916840b44c",
   "apps/room/help/ja.html": "0ed6f9626c190775",
@@ -7,7 +7,7 @@
   "apps/room/help/zh.html": "00edc2bc00cfff55",
   "apps/room/index.html": "6f4c9fdede565229",
   "apps/room/map.html": "24799e56e107aa3c",
-  "apps/room/map.js": "d710114b52e46397",
+  "apps/room/map.js": "f6dc28b670668d81",
   "apps/room/room.css": "049fe52fa87e00cc"
  },
  "shots": [
@@ -15,7 +15,7 @@
    "name": "p1-phone",
    "page": "/app/room/map.html",
    "w": 390,
-   "sha": "af3f5ad6cd746cf2",
+   "sha": "b1c7f2a0e1d1e1e8",
    "overflow": false,
    "blank": false,
    "errors": []
@@ -24,13 +24,31 @@
    "name": "p1-desk",
    "page": "/app/room/map.html",
    "w": 1280,
-   "sha": "3ad31ac8973fb38c",
+   "sha": "0c4c47f83aae4606",
    "overflow": false,
    "blank": false,
    "errors": []
   },
   {
    "name": "p2-phone",
+   "page": "/app/room/map.html#voice",
+   "w": 390,
+   "sha": "34f9db6d5f3232d1",
+   "overflow": false,
+   "blank": false,
+   "errors": []
+  },
+  {
+   "name": "p2-desk",
+   "page": "/app/room/map.html#voice",
+   "w": 1280,
+   "sha": "ef37f6c2efb96361",
+   "overflow": false,
+   "blank": false,
+   "errors": []
+  },
+  {
+   "name": "p3-phone",
    "page": "/app/room/",
    "w": 390,
    "sha": "5dc288425b054c90",
@@ -39,7 +57,7 @@
    "errors": []
   },
   {
-   "name": "p2-desk",
+   "name": "p3-desk",
    "page": "/app/room/",
    "w": 1280,
    "sha": "6b2a9812bd41377a",
@@ -48,73 +66,73 @@
    "errors": []
   },
   {
-   "name": "p3-phone",
-   "page": "/help#room",
-   "w": 390,
-   "sha": "ec63d4557ed4c035",
-   "overflow": false,
-   "blank": false,
-   "errors": []
-  },
-  {
-   "name": "p3-desk",
-   "page": "/help#room",
-   "w": 1280,
-   "sha": "31921acf2d74f784",
-   "overflow": false,
-   "blank": false,
-   "errors": []
-  },
-  {
    "name": "p4-phone",
-   "page": "/help#room|eval:new HelpApps().section({id:'room',anchor:'room'},'en').then(s=>document.getElementById('room').replaceWith(s))|wait:1500",
+   "page": "/help#room",
    "w": 390,
-   "sha": "cda0d25ed7665185",
+   "sha": "6127dabb18759417",
    "overflow": false,
    "blank": false,
    "errors": []
   },
   {
    "name": "p4-desk",
-   "page": "/help#room|eval:new HelpApps().section({id:'room',anchor:'room'},'en').then(s=>document.getElementById('room').replaceWith(s))|wait:1500",
+   "page": "/help#room",
    "w": 1280,
-   "sha": "e256a041df4012b3",
+   "sha": "7afd49fae3106870",
    "overflow": false,
    "blank": false,
    "errors": []
   },
   {
    "name": "p5-phone",
-   "page": "/help#room|eval:new HelpApps().section({id:'room',anchor:'room'},'zh').then(s=>document.getElementById('room').replaceWith(s))|wait:1500",
+   "page": "/help#room|eval:new HelpApps().section({id:'room',anchor:'room'},'en').then(s=>document.getElementById('room').replaceWith(s))|wait:1500",
    "w": 390,
-   "sha": "a157899d79dc3ada",
+   "sha": "e80d9e9db87da275",
    "overflow": false,
    "blank": false,
    "errors": []
   },
   {
    "name": "p5-desk",
-   "page": "/help#room|eval:new HelpApps().section({id:'room',anchor:'room'},'zh').then(s=>document.getElementById('room').replaceWith(s))|wait:1500",
+   "page": "/help#room|eval:new HelpApps().section({id:'room',anchor:'room'},'en').then(s=>document.getElementById('room').replaceWith(s))|wait:1500",
    "w": 1280,
-   "sha": "fbe1dd2ecb707815",
+   "sha": "4e121cca2a73767d",
    "overflow": false,
    "blank": false,
    "errors": []
   },
   {
    "name": "p6-phone",
-   "page": "/help#room|eval:new HelpApps().section({id:'room',anchor:'room'},'ja').then(s=>document.getElementById('room').replaceWith(s))|wait:1500",
+   "page": "/help#room|eval:new HelpApps().section({id:'room',anchor:'room'},'zh').then(s=>document.getElementById('room').replaceWith(s))|wait:1500",
    "w": 390,
-   "sha": "3839c425845de931",
+   "sha": "a61486f87e44ca7e",
    "overflow": false,
    "blank": false,
    "errors": []
   },
   {
    "name": "p6-desk",
+   "page": "/help#room|eval:new HelpApps().section({id:'room',anchor:'room'},'zh').then(s=>document.getElementById('room').replaceWith(s))|wait:1500",
+   "w": 1280,
+   "sha": "db74f9c813982e9c",
+   "overflow": false,
+   "blank": false,
+   "errors": []
+  },
+  {
+   "name": "p7-phone",
+   "page": "/help#room|eval:new HelpApps().section({id:'room',anchor:'room'},'ja').then(s=>document.getElementById('room').replaceWith(s))|wait:1500",
+   "w": 390,
+   "sha": "63e35cacb6744005",
+   "overflow": false,
+   "blank": false,
+   "errors": []
+  },
+  {
+   "name": "p7-desk",
    "page": "/help#room|eval:new HelpApps().section({id:'room',anchor:'room'},'ja').then(s=>document.getElementById('room').replaceWith(s))|wait:1500",
    "w": 1280,
-   "sha": "03d5e2156fff1b4a",
+   "sha": "143adcb6b07e0633",
    "overflow": false,
    "blank": false,
    "errors": []
@@ -126,21 +144,32 @@
   "p1-phone.png: Mixed language and an apparent spelling mistake appear on the Thai page: \"Reconize\" (missing \"g\") and \"Photobooth\" are in English while the other buttons are in Thai, including \"ตู้ถ่ายรูป APOE\" right next to \"Photobooth\".": "Reconize and Photobooth are the registered names of those apps, shown the same way on the Hub; this change does not rename apps.",
   "p1-desk.png: The same mixed language and apparent misspelling (\"Reconize\" and \"Photobooth\" in English) appear on the Thai ring diagram alongside Thai labels such as \"ตู้ถ่ายรูป APOE\" and \"ระบบจดจำใบหน้า\".": "Same as 2: registered app names.",
   "p2-phone.png: Adding \"แผนผังระบบ\" pushes the phone header onto 3 uneven rows, splitting the three header links across row 1 (\"แผนผังระบบ\") and row 2 (\"หน้าช่าง\", \"คู่มือ\") and leaving a large empty gap to the left of the language picker on row 3.": "The header is the shared Hub header and the new link matches its two neighbours; on 390 px it wraps with no sideways scroll.",
-  "p3-phone.png: The new Help bullet calls it a button (\"ปุ่ม แผนผังระบบ\", and \"System map button\" / \"“系统地图”按钮\" / \"「システムマップ」ボタン\" in p4-phone.png through p6-desk.png), whereas in Command room (p2-phone.png, p2-desk.png) it is styled as a plain underlined text link rather than a button.": "Header links use the shared btn class and the Help calls them buttons; the shared header style draws them as links, which this change does not alter."
+  "p3-phone.png: The new Help bullet calls it a button (\"ปุ่ม แผนผังระบบ\", and \"System map button\" / \"“系统地图”按钮\" / \"「システムマップ」ボタン\" in p4-phone.png through p6-desk.png), whereas in Command room (p2-phone.png, p2-desk.png) it is styled as a plain underlined text link rather than a button.": "Header links use the shared btn class and the Help calls them buttons; the shared header style draws them as links, which this change does not alter.",
+  "p5-phone.png: The Command room illustration above the bullets is a broken image marked “room.” The same placeholder appears on p5-desk.png and on both Chinese and Japanese Help screenshots.": "Screenshot eval artifact: web_look replaced #room via HelpApps().section() without re-running data-shot image hydration; the real Help page loads apps/room/help/img/{lang}-*-room-list.webp cleanly (as seen in p4-desk.png) and this branch did not touch the image tag.",
+  "p5-phone.png: The Command room instructions are in English, but the heading, navigation, search, and language selector are in Thai. The same mismatch appears on p5-desk.png and around the Chinese and Japanese articles.": "Screenshot eval artifact: web_look.py shoot runs with --lang th and injected the en/zh/ja #room article into the Thai Help shell to verify all 4 language files in one pass; switching the language picker translates the whole page.",
+  "p1-phone.png: The system map shows a list of buttons with no visible connections and a large empty area beneath them.": "Intentional responsive layout (apps/room/room.css): on phones (<=640px) the wide SVG ring is replaced by wrap-around part pills; tapping a part opens its connections card right below (shown in p2-phone.png). p1-phone shows the unselected initial state.",
+  "p1-desk.png: Connection lines crisscross the map and run through labels near the robot and camera, making individual connections hard to follow.": "In the unselected overview all links are drawn in muted line colour and every label has a 5px background-coloured stroke halo (paint-order: stroke) so text stays readable; choosing any part highlights only its links in accent blue (shown in p2-desk.png).",
+  "p2-desk.png: With Voice selected, labels such as Camera and Photobooth fade until they are hard to read.": "Intentional focus dimming (.far opacity 0.4) so the selected part and its connected partners stand out; every part stays clickable or reachable by keyboard, and clearing the selection restores full contrast.",
+  "p3-phone.png: Below the Command room header, a small loading message is the only content in a mostly empty screen. p3-desk.png shows the same state.": "The demo hub /api/room scan takes longer than web_look's 1.5s capture wait; this branch only added the System map link to apps/room/index.html and did not change Command room loading.",
+  "p4-phone.png: Text inside the Command room illustration above the Thai Help bullets is too small to read, including the card labels and status badges.": "Pre-existing Command room Help illustration (apps/room/help/img/), untouched by this branch; this change only added one bullet line at the bottom of the list.",
+  "p2-phone.png: The Voice detail card explains how some apps work with Voice, while entries such as MICE Hub and the face recognition system are bare links. The desktop card has the same gaps.": "By design: plain-language pair descriptions come from config/room.json for buyer-facing pairs, while plumbing links (Hub, local AI) stay clean links in buyer view and show exact /api/... calls when Show technical details is checked."
  },
  "look": {
-  "by": "gemini",
-  "author": "claude",
+  "by": "codex",
+  "author": "gemini",
   "verdict": "FIX",
   "notes": [
-   "p1-desk.png: Connecting lines in the upper half of the ring diagram pass directly behind and across the labels for \"หุ่นยนต์และเครื่องต่าง ๆ\", \"รีโมตและมอนิเตอร์\", \"เสียง\", \"เกม All-Jao\", and \"กล้อง\", making those labels cluttered and harder to read.",
-   "p1-phone.png: Mixed language and an apparent spelling mistake appear on the Thai page: \"Reconize\" (missing \"g\") and \"Photobooth\" are in English while the other buttons are in Thai, including \"ตู้ถ่ายรูป APOE\" right next to \"Photobooth\".",
-   "p1-desk.png: The same mixed language and apparent misspelling (\"Reconize\" and \"Photobooth\" in English) appear on the Thai ring diagram alongside Thai labels such as \"ตู้ถ่ายรูป APOE\" and \"ระบบจดจำใบหน้า\".",
-   "p2-phone.png: Adding \"แผนผังระบบ\" pushes the phone header onto 3 uneven rows, splitting the three header links across row 1 (\"แผนผังระบบ\") and row 2 (\"หน้าช่าง\", \"คู่มือ\") and leaving a large empty gap to the left of the language picker on row 3.",
-   "p3-phone.png: The new Help bullet calls it a button (\"ปุ่ม แผนผังระบบ\", and \"System map button\" / \"“系统地图”按钮\" / \"「システムマップ」ボタン\" in p4-phone.png through p6-desk.png), whereas in Command room (p2-phone.png, p2-desk.png) it is styled as a plain underlined text link rather than a button."
+   "p5-phone.png: The Command room illustration above the bullets is a broken image marked “room.” The same placeholder appears on p5-desk.png and on both Chinese and Japanese Help screenshots.",
+   "p5-phone.png: The Command room instructions are in English, but the heading, navigation, search, and language selector are in Thai. The same mismatch appears on p5-desk.png and around the Chinese and Japanese articles.",
+   "p1-phone.png: The system map shows a list of buttons with no visible connections and a large empty area beneath them.",
+   "p1-desk.png: Connection lines crisscross the map and run through labels near the robot and camera, making individual connections hard to follow.",
+   "p2-desk.png: With Voice selected, labels such as Camera and Photobooth fade until they are hard to read.",
+   "p3-phone.png: Below the Command room header, a small loading message is the only content in a mostly empty screen. p3-desk.png shows the same state.",
+   "p4-phone.png: Text inside the Command room illustration above the Thai Help bullets is too small to read, including the card labels and status badges.",
+   "p2-phone.png: The Voice detail card explains how some apps work with Voice, while entries such as MICE Hub and the face recognition system are bare links. The desktop card has the same gaps."
   ],
-  "shots": "340bf1712db9ec91",
-  "at": "2027-01-01T19:17:56+07:00"
+  "shots": "f30b213db44f60ef",
+  "at": "2027-01-02T00:07:37+07:00"
  },
- "rounds": 2
+ "rounds": 3
 }
