@@ -2,18 +2,18 @@
 
 <!-- header lines are written by the program (new / claim / renew / sync); add no other line or field here -->
 Owner: claude
-ETA: 2027-01-02 05:30
-Left: real pause tries, experiment record, QC, review, merge
-ETA-why: the tries need the graphics card alone and QC waits for its place behind other runs
+ETA: 2027-01-02 06:30
+Left: one job seen going on after a pause and finishing, then ready and merge
+ETA-why: a person uses the PC since 03:17; the job only starts after 5 quiet minutes
 Tier: normal
 Kind: project
 Conversation:
-Lease-until: 2027-01-02 03:44 +0700
+Lease-until: 2027-01-02 04:34 +0700
 Status: doing
 Waiting-for:
-Updated: 2027-01-02 02:59 +0700
+Updated: 2027-01-02 03:50 +0700
 Branch: claude/local-ai-idle-0101
-Last commit: d8b42aed
+Last commit: 9990bee4
 Plan: -
 
 ## Goal
@@ -41,7 +41,7 @@ User, 2027-01-01 (20:59 to 21:57): the model on this PC (Muse) works small and m
 
 ## File status
 <!-- written by tools/handoff.py sync; you write only the Change and Verification cells -->
-Baseline: b8cec953
+Baseline: ebc6c3b1
 
 | File | Change | State | Verification | Commit |
 | --- | --- | --- | --- | --- |

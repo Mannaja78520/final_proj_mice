@@ -104,7 +104,8 @@ def refuse(cwd, checks, session=""):
 
 
 def command(exe, job):
-    """Claude Code as the hands of the local model. --bare: no plugins, hooks or rule files, they would fill its small memory."""
+    """Claude Code as the hands of the local model. --safe-mode: no plugins, hooks or rule files, they would fill its
+    small memory. Not --bare: that silently takes Grep, Glob and Write away too (2.1.346), and the model then counted log lines by eye."""
     text, system, tools, allowed = job["text"], READ_SYSTEM, "Read,Grep,Glob", ["Read", "Grep", "Glob"]
     if job["checks"]:
         check = "python qc/run_qc.py --no-build %s" % " ".join(job["checks"])
@@ -113,7 +114,7 @@ def command(exe, job):
     talk = ["--session-id", job["session"]]
     if job.get("begun"):
         talk, text = ["--resume", job["session"]], "You were stopped because the PC was needed. Go on with the same job from where you were.\n\n" + text
-    return [exe, "--bare", "-p", text, *talk, "--model", MODEL, "--system-prompt", system, "--tools", tools, "--allowedTools", *allowed,
+    return [exe, "--safe-mode", "-p", text, *talk, "--model", MODEL, "--system-prompt", system, "--tools", tools, "--allowedTools", *allowed,
             "--permission-mode", "acceptEdits", "--output-format", "json", "--max-turns", "60"]
 
 
@@ -174,8 +175,8 @@ def release(server, m=USUAL):
     model goes, in under a second."""
     if server:
         stop(server)
-    elif m is USUAL:
-        subprocess.run([shutil.which("magnitude") or "magnitude", "models", "stop"], capture_output=True, creationflags=NO_WINDOW)
+    elif m is USUAL and shutil.which("magnitude"):
+        subprocess.run([shutil.which("magnitude"), "models", "stop"], capture_output=True, creationflags=NO_WINDOW)
 
 
 def stop(p):
@@ -379,6 +380,9 @@ def start_when_free(cfg, python, flags):
     """AI Watch asks this at every look: start `run --free` when a job can go on, nothing runs yet and the PC is free."""
     if not any(j["state"] in OPEN and j.get("retry_at", 0) < time.time() for j in jobs()):
         return ""
+    needed = JOBS / "pc_needed"             # without a rest the model is loaded again and again between two short looks of another program
+    if needed.is_file() and time.time() - needed.stat().st_mtime < cfg["idle_minutes"] * 60:
+        return ""
     with dispatch_lock(JOBS) as nobody_else:
         if not nobody_else:
             return ""
@@ -407,6 +411,8 @@ def run_jobs(name="", free=False):
         busy = pc_free.Busy(settings(), int(BASE.split(":")[2].split("/")[0]))
     server, why = serve(busy=busy)
     if why:
+        if free:
+            (JOBS / "pc_needed").touch()
         print(why)
         return 1
     bad = 0
@@ -417,6 +423,8 @@ def run_jobs(name="", free=False):
             print(line(job), flush=True)
             bad += job["state"] not in ("passed", "answered")
             if job["state"] in OPEN:
+                if free:
+                    (JOBS / "pc_needed").touch()
                 break
     finally:
         release(server)

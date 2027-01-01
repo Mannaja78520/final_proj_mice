@@ -20,10 +20,12 @@ def run(t):
     import pc_free as P
     from types import SimpleNamespace
 
-    now = {"idle": 3600000, "full": False, "charger": True, "pad": False, "qc": "", "use": {MINE: 99.0}}
+    now = {"idle": 3600000, "full": False, "charger": True, "room": 12000, "pad": False, "qc": "", "use": {MINE: 99.0}}
 
     class Card:
         def read(self):
+            if now["use"] is None:
+                raise OSError("the graphics counters cannot be read")
             return dict(now["use"])
 
     def looks(n=2, **change):
@@ -37,6 +39,7 @@ def run(t):
         return first, out
 
     with mock.patch.object(P, "Gpu", Card), mock.patch.object(P, "charger", lambda: now["charger"]), \
+            mock.patch.object(P, "card_free", lambda: now["room"]), \
             mock.patch.object(P, "controller", lambda: now["pad"]), \
             mock.patch.object(P, "family", lambda pid: {pid}), mock.patch.object(P, "program", lambda pid: "game.exe"), \
             mock.patch.object(P.polite, "user_idle_ms", lambda: now["idle"]), mock.patch.object(P.time, "sleep", lambda s: None), \
@@ -65,7 +68,32 @@ def run(t):
         t.contains(P.why_not(), "game.exe", "nothing starts while another program works on the card")
         now.update(use={}, qc="a QC run uses the PC")
         t.contains(P.why_not(), "QC run", "nothing starts beside a big QC run")
-        now["qc"] = ""
+        now.update(qc="", room=3000)
+        t.contains(P.why_not(), "memory of the graphics card", "nothing starts while another program holds the card's memory without using it")
+        now["room"] = None
+        t.eq(P.why_not(), "", "a PC without an NVIDIA card is not asked for its memory")
+        now["room"] = 12000
+        t.contains(looks(use=None)[1][0], "cannot be read", "counters that fail stop the job in the normal way, not with a crash")
+
+        # After it gave the PC back it rests: two short looks that see nothing must not load the model again and again.
+        import tempfile
+        from pathlib import Path
+        with tempfile.TemporaryDirectory(prefix="qc_pc_rest_", ignore_cleanup_errors=True) as box, \
+                mock.patch.object(local_ai, "JOBS", Path(box)), mock.patch.object(local_ai.subprocess, "Popen") as began, \
+                mock.patch.object(local_ai.shutil, "which", lambda x: x), mock.patch.object(local_ai, "release"):
+            (Path(box) / "a.json").write_text('{"name": "a", "state": "paused", "text": "x"}', encoding="utf-8")
+            begin = lambda: bool(local_ai.start_when_free(P.USUAL, "python", 0))                       # noqa: E731
+            t.ok(begin(), "a paused job goes on when the PC is free")
+            with mock.patch.object(local_ai, "serve", lambda busy: (None, "game.exe uses the graphics card")):
+                local_ai.run_jobs(free=True)
+            t.ok(not begin(), "the PC was needed a moment ago: it rests")
+            os.utime(Path(box) / "pc_needed", (1, 1))
+            t.ok(begin(), "and goes on after the rest")
+            with mock.patch.object(local_ai, "serve", lambda busy: (None, "")), \
+                    mock.patch.object(local_ai, "work", lambda job, exe, busy: dict(job, why="game.exe uses the graphics card")):
+                local_ai.run_jobs(free=True)
+            t.ok(not begin(), "the same after a job that had to stop in the middle")
+            t.eq(began.call_count, 2, "started twice, not four times")
         t.contains(looks(qc="a QC run uses the PC")[1][0], "QC run", "and a job that works stops for one")
     def pad(buttons, stick):
         def state(n, room):
@@ -115,3 +143,8 @@ def run(t):
         t.ok(not Watcher.has_active_work(quiet), "and may end when every job is finished")
     if os.name == "nt" and os.environ.get("CI") != "true":
         t.ok(MINE in P.family(MINE), "a program belongs to its own family")
+        gpu = P.Gpu()
+        gpu.card = None
+        t.ok(gpu.read(), "Windows lists the programs on every graphics chip")
+        gpu.card = 1
+        t.eq(dict(gpu.read()), {}, "only the card of the model counts: the Claude app draws on the other chip")

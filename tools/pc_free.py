@@ -12,6 +12,7 @@ import ctypes
 import os
 import re
 import struct
+import subprocess
 import sys
 import time
 from collections import defaultdict
@@ -19,19 +20,34 @@ from pathlib import Path
 
 import polite
 
-USUAL = {"idle_minutes": 5, "gpu_percent": 15, "probe_seconds": 3}
-PID = re.compile(r"pid_(\d+)_")
+USUAL = {"idle_minutes": 5, "gpu_percent": 15, "card_free_mb": 10500, "probe_seconds": 3}
+PID = re.compile(r"pid_(\d+)_luid_0x\w+?_0x(\w+?)_")
 WINDOWS = 4                     # "System": moves graphics memory for other programs, also while our own model loads
 
 
+def card():
+    """Windows' id of the graphics card with the most memory of its own, the one the model runs on, or None."""
+    import winreg
+    found = []
+    with winreg.OpenKey(winreg.HKEY_LOCAL_MACHINE, r"SOFTWARE\Microsoft\DirectX") as all_of_them:
+        for n in range(winreg.QueryInfoKey(all_of_them)[0]):
+            try:
+                with winreg.OpenKey(all_of_them, winreg.EnumKey(all_of_them, n)) as one:
+                    found.append([winreg.QueryValueEx(one, v)[0] for v in ("DedicatedVideoMemory", "LastSeen", "AdapterLuid")])
+            except OSError:
+                pass                        # not a card
+    return max(found)[2] if found else None
+
+
 class Gpu:
-    """Per program: how busy it kept its busiest part of a graphics chip since the last look, in percent."""
+    """Per program: how busy it kept its busiest part of the model's graphics card since the last look, in percent. Drawing on the
+    screen by the other chip (the Claude app itself, 2027-01-02) takes nothing from the model."""
 
     class _Item(ctypes.Structure):
         _fields_ = [("name", ctypes.c_wchar_p), ("status", ctypes.c_ulong), ("value", ctypes.c_double)]
 
     def __init__(self):
-        self.pdh = ctypes.WinDLL("pdh")
+        self.pdh, self.card = ctypes.WinDLL("pdh"), card()
         self.query, self.counter = ctypes.c_void_p(), ctypes.c_void_p()
         if self.pdh.PdhOpenQueryW(None, None, ctypes.byref(self.query)) or self.pdh.PdhAddEnglishCounterW(
                 self.query, r"\GPU Engine(*)\Utilization Percentage", None, ctypes.byref(self.counter)):
@@ -48,9 +64,21 @@ class Gpu:
             raise OSError("the graphics counters cannot be read")
         use = defaultdict(float)
         for item in ctypes.cast(room, ctypes.POINTER(self._Item))[:count.value]:
-            pid = int(PID.match(item.name)[1])
+            pid, chip = PID.match(item.name).groups()
+            if self.card is not None and int(chip, 16) != self.card & 0xFFFFFFFF:
+                continue
+            pid = int(pid)
             use[pid] = max(use[pid], item.value)
         return use
+
+
+def card_free():
+    """Free memory of the graphics card in MB, or None on a PC without an NVIDIA card. A model that waits for work uses no time there, only memory."""
+    try:
+        return int(subprocess.run(["nvidia-smi", "--query-gpu=memory.free", "--format=csv,noheader,nounits"], capture_output=True, text=True,
+                                  creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0)).stdout.split()[0])
+    except (OSError, ValueError, IndexError):
+        return None
 
 
 def family(pid):
@@ -113,7 +141,10 @@ class Busy:
         if service:
             ours |= family(service)
         touched, self.touched = self.touched, idle is None or idle < self.cfg["probe_seconds"] * 1000
-        now = self.gpu.read()
+        try:
+            now = self.gpu.read()
+        except OSError as e:
+            return str(e)
         before, self.before = self.before, now
         if self.touched and touched:
             return "somebody uses the PC"
@@ -145,6 +176,9 @@ def why_not(cfg=None):
         return "somebody used the PC in the last %g minutes" % cfg["idle_minutes"]
     if tests():
         return tests()
+    free = card_free()
+    if free is not None and free < cfg["card_free_mb"]:
+        return "another program holds the memory of the graphics card"
     busy = Busy(cfg)
     for _ in range(3):
         time.sleep(1)

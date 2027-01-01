@@ -202,7 +202,10 @@ def run(t):
             t.eq(stopped.call_count, 1, "a look at the PC that fails leaves no model server behind")
 
         # Magnitude's service may run all day; then a finished job must still give the graphics memory back.
-        with mock.patch.object(A.subprocess, "run") as ran:
+        with mock.patch.object(A.subprocess, "run") as ran, mock.patch.object(A.shutil, "which", lambda x: None):
+            A.release(None)
+            t.ok(not ran.called, "a PC without Magnitude has nothing to give back")
+        with mock.patch.object(A.subprocess, "run") as ran, mock.patch.object(A.shutil, "which", lambda x: x):
             A.release(None)
             t.eq(ran.call_args[0][0][1:], ["models", "stop"], "a service that was already running only drops the model")
             ran.reset_mock()
@@ -259,7 +262,7 @@ def run(t):
     argv = A.command("claude", dict(job, session="s", checks=["check_a"]))
     allowed = argv[argv.index("--allowedTools") + 1:argv.index("--permission-mode")]
     t.eq([x for x in allowed if x.startswith("Bash")], ["Bash(python qc/run_qc.py:*)"], "the only command it may run is QC")
-    t.ok("--bare" in argv and "bypassPermissions" not in argv, "it runs without plugins and with permissions on")
+    t.ok("--safe-mode" in argv and "--bare" not in argv and "bypassPermissions" not in argv, "it runs without plugins, with every tool it is given and with permissions on")
     env = A.model_env({"PATH": "p", "ANTHROPIC_AUTH_TOKEN": "secret", "CLAUDE_CODE_OAUTH_TOKEN": "secret"})
     t.ok("secret" not in json.dumps(env) and env["ANTHROPIC_BASE_URL"].startswith("http://127.0.0.1:"),
          "no cloud login reaches it, and it talks only to this PC")
