@@ -186,6 +186,11 @@ input[aria-invalid="true"]{border-color:var(--en-err)}
 @media (prefers-reduced-motion:reduce){
   *{transition:none!important;animation:none!important}
 }
+.questions{border:0;padding:0;margin:0;min-width:0;display:flex;flex-direction:column;gap:22px}
+.questions[hidden]{display:none}
+.questions .field>.consent{font-weight:400;font-size:14px}
+.questions .field>.consent::before{content:none}
+.questions .consent+.consent{margin-top:0}
 </style>
 </head>
 <body>
@@ -236,6 +241,8 @@ input[aria-invalid="true"]{border-color:var(--en-err)}
       <input id="realNameInput" name="real_name" type="text" maxlength="80" autocomplete="name" enterkeyhint="done" aria-invalid="false" placeholder="ใส่ชื่อ-นามสกุลจริงหรือไม่ใส่ก็ได้">
     </div>
 
+    <fieldset id="questionFields" class="questions" hidden></fieldset>
+
     <label class="consent" for="consentBox">
       <input id="consentBox" name="consent" type="checkbox" required aria-invalid="false">
       <span id="tConsent">ข้าพเจ้ายินยอมให้ระบบเก็บภาพใบหน้าเพื่อใช้ระบุตัวตนและเข้าร่วมกิจกรรม Photobooth, เกม และระบบเสียงภายในงานนี้ (PDPA)</span>
@@ -254,13 +261,14 @@ input[aria-invalid="true"]{border-color:var(--en-err)}
       </div>
     </div>
 
+    <a id="rulesLink" class="rules-link" href="#" target="_blank" rel="noopener noreferrer" hidden>ดูฉบับเต็มได้ที่นี่</a>
+
     <button type="submit" id="submitBtn" class="btn primary">ลงทะเบียนและเริ่มเล่นเลย</button>
     <div id="resultBox" class="status" role="status" aria-live="polite"></div>
     <button type="button" id="statusBtn" class="btn" hidden></button>
 
     <div id="footerBlock" class="footer-note" hidden>
       <p id="footerNoteText" hidden></p>
-      <a id="rulesLink" class="rules-link" href="#" target="_blank" rel="noopener noreferrer" hidden>ดูกฎและเงื่อนไขฉบับเต็ม (PDF)</a>
     </div>
   </form>
 </main>
@@ -294,7 +302,7 @@ input[aria-invalid="true"]{border-color:var(--en-err)}
       pubConsent: 'ความยินยอมในการเผยแพร่ภาพถ่ายและข้อมูลกิจกรรม (PDPA — กรุณาเลือก 1 ข้อ)',
       pubAllow: 'ยินยอมเผยแพร่',
       pubDecline: 'ไม่ยินยอมเผยแพร่',
-      rulesLink: 'กดดูกฎและเงื่อนไขฉบับเต็ม (PDF)',
+      rulesLink: 'ดูฉบับเต็มได้ที่นี่',
       submit: 'ลงทะเบียนและเริ่มเล่นเลย',
       sending: 'กำลังส่งข้อมูลเข้าสู่ระบบ...',
       needPhoto: 'กรุณาถ่ายหรือเลือกรูปใบหน้าก่อน',
@@ -305,6 +313,7 @@ input[aria-invalid="true"]{border-color:var(--en-err)}
       eventConsent: 'กรุณาตรวจสอบข้อกำหนดการเข้าร่วมกิจกรรมแล้วส่งอีกครั้ง',
       publicationPending: 'ระบบกำลังตรวจสอบการบันทึกตัวเลือกการเผยแพร่ กรุณาติดต่อเจ้าหน้าที่ก่อนลงทะเบียนซ้ำ',
       notSaved: 'การลงทะเบียนยังไม่ถึงระบบใบหน้า กรุณากดส่งอีกครั้ง',
+      needAnswer: 'กรุณาตอบ: ',
       needPubConsent: 'กรุณาเลือกว่ายินยอมหรือไม่ยินยอมให้เผยแพร่ภาพ (PDPA)',
       done: 'ลงทะเบียนสำเร็จ! ชื่อของคุณคือ: ',
       doneSub: ' — กลับไปที่ตู้ Photobooth หรือเกมเพื่อเริ่มเล่นได้เลย',
@@ -335,7 +344,7 @@ input[aria-invalid="true"]{border-color:var(--en-err)}
       pubConsent: 'PDPA consent for sharing event photos & media (choose one)',
       pubAllow: 'Consent to share',
       pubDecline: 'Do not share',
-      rulesLink: 'Read full rules & terms (PDF)',
+      rulesLink: 'Read the full terms here',
       submit: 'Register & Start Playing',
       sending: 'Submitting to face service...',
       needPhoto: 'Please take or choose a face photo first.',
@@ -346,6 +355,7 @@ input[aria-invalid="true"]{border-color:var(--en-err)}
       eventConsent: 'Please review the event consent terms and submit again.',
       publicationPending: 'Your photo-sharing choice is still being checked. Please ask event staff before registering again.',
       notSaved: 'Your registration did not reach the face server. Please send it again.',
+      needAnswer: 'Please answer: ',
       needPubConsent: 'Please choose Consent or Do not share for PDPA publication.',
       done: 'Registered! Your alias is: ',
       doneSub: ' — You can now use the Photobooth or game.',
@@ -376,7 +386,7 @@ input[aria-invalid="true"]{border-color:var(--en-err)}
       pubConsent: '活动照片与影像公开授权（PDPA，请任选一项）',
       pubAllow: '同意公开',
       pubDecline: '不同意公开',
-      rulesLink: '查看完整规则与条款（PDF）',
+      rulesLink: '在此查看完整条款',
       submit: '完成注册并开始',
       sending: '正在提交...',
       needPhoto: '请先拍摄或选择照片。',
@@ -387,6 +397,7 @@ input[aria-invalid="true"]{border-color:var(--en-err)}
       eventConsent: '请查看活动同意条款并重新提交。',
       publicationPending: '系统正在确认您的照片公开选项。重新登记前，请联系工作人员。',
       notSaved: '登记信息未送达人脸系统，请重新提交。',
+      needAnswer: '请回答：',
       needPubConsent: '请选择是否同意公开活动照片（PDPA）。',
       done: '注册成功！您的昵称：',
       doneSub: ' — 现在可以开始体验拍照亭或游戏。',
@@ -417,7 +428,7 @@ input[aria-invalid="true"]{border-color:var(--en-err)}
       pubConsent: '写真・記録の公開に関する同意（PDPA・いずれかを選択）',
       pubAllow: '公開に同意する',
       pubDecline: '公開に同意しない',
-      rulesLink: '規約・ルール全文を見る（PDF）',
+      rulesLink: '全文はこちら',
       submit: '登録して開始',
       sending: '送信中...',
       needPhoto: '先に顔写真を撮影または選択してください。',
@@ -428,6 +439,7 @@ input[aria-invalid="true"]{border-color:var(--en-err)}
       eventConsent: 'イベント参加の同意事項を確認して、もう一度送信してください。',
       publicationPending: '写真公開の選択を確認しています。再登録する前にスタッフにお尋ねください。',
       notSaved: '登録が顔認証サーバーに届きませんでした。もう一度送信してください。',
+      needAnswer: '回答してください: ',
       needPubConsent: '公開への同意または不同意を選択してください（PDPA）。',
       done: '登録完了！ニックネーム: ',
       doneSub: ' — フォトブースやゲームを始められます。',
@@ -450,6 +462,7 @@ input[aria-invalid="true"]{border-color:var(--en-err)}
       consentIssue: 'ยืนยันความยินยอมไม่ได้ กรุณาติดต่อเจ้าหน้าที่',
       busy: 'ระบบยังรับคำขอไม่ได้ กรุณาลองอีกครั้ง',
       closed: 'ตอนนี้ปิดรับลงทะเบียนออนไลน์ กรุณาใช้หน้าลงทะเบียน Wi-Fi ที่งาน หรือสอบถามเจ้าหน้าที่',
+      question: 'กรุณาตอบคำถามที่บังคับให้ครบ',
       pendingCheck: 'ยังตรวจสถานะไม่ได้ กรุณาลองอีกครั้ง',
       retryUpload: 'อัปโหลดรูปไม่สำเร็จ เลือกรูปแล้วส่งอีกครั้งได้เลย',
       photoRead: 'เปิดรูปนี้ไม่ได้ กรุณาเลือกรูปอื่น'
@@ -468,6 +481,7 @@ input[aria-invalid="true"]{border-color:var(--en-err)}
       consentIssue: 'Consent could not be confirmed. Please ask event staff.',
       busy: 'Registration is busy. Please try sending again.',
       closed: 'Online sign-up is closed right now. Use the Wi-Fi sign-up page at the venue or ask event staff.',
+      question: 'Please answer the required questions.',
       pendingCheck: 'Status is temporarily unavailable. Please check again.',
       retryUpload: 'The photo upload did not finish. Choose a photo and send it again.',
       photoRead: 'Could not open this photo. Choose another one.'
@@ -486,6 +500,7 @@ input[aria-invalid="true"]{border-color:var(--en-err)}
       consentIssue: '无法确认同意，请联系活动工作人员。',
       busy: '注册系统繁忙，请重试。',
       closed: '目前暂停在线注册。请使用现场 Wi-Fi 注册页面，或咨询工作人员。',
+      question: '请回答必填问题。',
       pendingCheck: '暂时无法查询状态，请稍后重试。',
       retryUpload: '照片未能上传完成。请选择照片并重新提交。',
       photoRead: '无法打开这张照片，请选择其他照片。'
@@ -504,6 +519,7 @@ input[aria-invalid="true"]{border-color:var(--en-err)}
       consentIssue: '同意を確認できませんでした。イベントスタッフにお問い合わせください。',
       busy: '登録が混み合っています。もう一度お試しください。',
       closed: '現在オンライン登録は受け付けていません。会場の Wi-Fi 登録ページを使うか、スタッフにお尋ねください。',
+      question: '必須の質問に回答してください。',
       pendingCheck: '一時的に状況を確認できません。もう一度お試しください。',
       retryUpload: '写真のアップロードが完了しませんでした。写真を選んでもう一度送信してください。',
       photoRead: 'この写真を開けません。別の写真を選んでください。'
@@ -529,8 +545,11 @@ input[aria-invalid="true"]{border-color:var(--en-err)}
     publishConsentLabel: '',
     footerNote: '',
     rulesUrl: '',
-    rulesLinkText: ''
+    rulesLinkText: '',
+    texts: {},
+    questions: []
   };
+  var answers = {};
   var randomStyle = 'en';
   var publishConsent = '';
   var photoDataUrl = '';
@@ -564,7 +583,8 @@ input[aria-invalid="true"]{border-color:var(--en-err)}
   };
 
   var $ = function(id){ return document.getElementById(id); };
-  function t(k){ return (googleRunner && CLOUD_TEXT[lang][k]) || TEXT[lang][k] || CLOUD_TEXT[lang][k] || k; }
+  function own(k){ return (formCfg.texts[lang] || {})[k] || ''; }
+  function t(k){ return own(k) || (googleRunner && CLOUD_TEXT[lang][k]) || TEXT[lang][k] || CLOUD_TEXT[lang][k] || k; }
   function cleanAlias(s){ return s.normalize ? s.normalize('NFC').trim() : s.trim(); }
 
   function renderPhoto(){
@@ -584,26 +604,107 @@ input[aria-invalid="true"]{border-color:var(--en-err)}
     $('tAliasLbl').textContent = t(formCfg.aliasRequired ? 'aliasLblReq' : 'aliasLblOpt');
     $('tRealNameLbl').textContent = t(formCfg.realNameRequired ? 'realNameLblReq' : 'realNameLblOpt');
     $('tConsent').textContent = t('consent');
-    $('tEventConsent').textContent = formCfg.eventConsentLabel;
-    $('tPubConsent').textContent = formCfg.publishConsentLabel || t('pubConsent');
+    $('tEventConsent').textContent = eventLabel();
+    renderQuestions();
+    $('tPubConsent').textContent = own('pubConsent') || formCfg.publishConsentLabel || t('pubConsent');
     $('randStyleBtn').hidden = (lang === 'en');
     $('randStyleBtn').textContent = t(randomStyle === 'lang' ? 'randStyleLang' : 'randStyleEn');
-    var hasNote = !!formCfg.footerNote;
+    var note = own('footerNote') || formCfg.footerNote;
+    var hasNote = !!note;
     var hasUrl = /^https?:\/\/\S+$/i.test(formCfg.rulesUrl || '');
-    $('footerNoteText').textContent = formCfg.footerNote || '';
+    $('footerNoteText').textContent = note || '';
     $('footerNoteText').hidden = !hasNote;
     if (hasUrl){
       $('rulesLink').href = formCfg.rulesUrl;
-      $('rulesLink').textContent = formCfg.rulesLinkText || t('rulesLink');
+      $('rulesLink').textContent = own('rulesLink') || formCfg.rulesLinkText || t('rulesLink');
       $('rulesLink').hidden = false;
     } else {
       $('rulesLink').hidden = true;
     }
-    $('footerBlock').hidden = !(hasNote || hasUrl);
+    $('footerBlock').hidden = !hasNote;
+  }
+
+  function eventLabel(){
+    var texts = formCfg.texts;
+    return own('eventConsent') || formCfg.eventConsentLabel || (texts.th || {}).eventConsent
+      || (texts.en || {}).eventConsent || '';
   }
 
   function eventConsentVisible(){
-    return !!(formCfg.eventConsentShow && formCfg.eventConsentLabel);
+    return !!(formCfg.eventConsentShow && eventLabel());
+  }
+
+  // Answers are kept by choice number, so switching language keeps what the guest picked.
+  function pick(map){
+    return map[lang] && map[lang].length ? map[lang] : map.th && map.th.length ? map.th : map.en || [];
+  }
+
+  function questionLabel(q){ return q.label[lang] || q.label.th || q.label.en || q.key; }
+
+  function el(tag, props){ return Object.assign(document.createElement(tag), props || {}); }
+
+  function renderQuestions(){
+    var host = $('questionFields');
+    host.textContent = '';
+    host.hidden = !formCfg.questions.length;
+    formCfg.questions.forEach(function(q){
+      var field = el('div', {className: 'field'});
+      var id = 'q_' + q.key;
+      field.appendChild(el('label', {htmlFor: id,
+        textContent: questionLabel(q) + (q.required ? ' *' : '')}));
+      var choices = q.type === 'text' ? [] : pick(q.choices);
+      if (q.type === 'multi'){
+        choices.forEach(function(text, i){
+          var row = el('label', {className: 'consent'});
+          var box = el('input', {type: 'checkbox', id: i ? id + '_' + i : id,
+            checked: (answers[q.key] || []).indexOf(i) >= 0});
+          box.addEventListener('change', function(){
+            var list = (answers[q.key] || []).filter(function(n){ return n !== i; });
+            if (box.checked) list.push(i);
+            answers[q.key] = list;
+            row.className = box.checked ? 'consent on' : 'consent';
+          });
+          row.className = box.checked ? 'consent on' : 'consent';
+          row.appendChild(box);
+          row.appendChild(el('span', {textContent: text}));
+          field.appendChild(row);
+        });
+      } else if (q.type === 'choice'){
+        var select = el('select', {id: id});
+        select.appendChild(el('option', {value: '', textContent: '-'}));
+        choices.forEach(function(text, i){ select.appendChild(el('option', {value: String(i), textContent: text})); });
+        select.value = answers[q.key] === undefined ? '' : String(answers[q.key]);
+        select.addEventListener('change', function(){
+          if (select.value === '') delete answers[q.key];
+          else answers[q.key] = Number(select.value);
+          select.setAttribute('aria-invalid', 'false');
+        });
+        field.appendChild(select);
+      } else {
+        var input = el('input', {type: 'text', id: id, maxLength: 200, value: answers[q.key] || ''});
+        input.addEventListener('input', function(){
+          answers[q.key] = input.value;
+          input.setAttribute('aria-invalid', 'false');
+        });
+        field.appendChild(input);
+      }
+      host.appendChild(field);
+    });
+  }
+
+  // What is sent: the wording the guest saw. Returns the first required question left empty instead.
+  function collectAnswers(){
+    var out = {};
+    var missing = null;
+    formCfg.questions.forEach(function(q){
+      var value = answers[q.key];
+      if (q.type === 'choice') value = value === undefined ? '' : pick(q.choices)[value] || '';
+      else if (q.type === 'multi') value = (value || []).map(function(i){ return pick(q.choices)[i]; }).filter(Boolean);
+      else value = cleanAlias(value || '');
+      if (value.length) out[q.key] = value;
+      else if (q.required && !missing) missing = q;
+    });
+    return {values: out, missing: missing};
   }
 
   function applyLang(next){
@@ -703,13 +804,13 @@ input[aria-invalid="true"]{border-color:var(--en-err)}
   function loadFormConfig(){
     function accept(d){
       if (!d || !d.form) return;
-      var oldLabel = formCfg.eventConsentLabel;
+      var oldLabel = eventLabel();
       var keys = Object.keys(formCfg);
       for (var i = 0; i < keys.length; i++){
         if (d.form[keys[i]] !== undefined) formCfg[keys[i]] = d.form[keys[i]];
       }
       randomStyle = formCfg.randomStyle === 'lang' ? 'lang' : 'en';
-      if (oldLabel !== formCfg.eventConsentLabel || !eventConsentVisible()) $('eventConsentBox').checked = false;
+      if (oldLabel !== eventLabel() || !eventConsentVisible()) $('eventConsentBox').checked = false;
       $('eventConsentBox').parentNode.className = 'consent';
       applyFormConfig();
     }
@@ -756,7 +857,7 @@ input[aria-invalid="true"]{border-color:var(--en-err)}
     var finished = state === 'synced';
     var closed = queued || finished;
     ['pickPhotoBtn', 'aliasInput', 'randBtn', 'randStyleBtn', 'realNameInput',
-      'consentBox', 'eventConsentBox', 'pubAllowBtn', 'pubDeclineBtn'].forEach(function(id){
+      'questionFields', 'consentBox', 'eventConsentBox', 'pubAllowBtn', 'pubDeclineBtn'].forEach(function(id){
       $(id).disabled = closed || cloudSending;
     });
     $('submitBtn').disabled = closed || cloudSending;
@@ -782,7 +883,7 @@ input[aria-invalid="true"]{border-color:var(--en-err)}
     if (result.status === 'missing') result = {status: fromStatus ? 'retryUpload' : 'pendingCheck'};
     if (result.status === 'invalid') result = {status: 'busy'};
     if (result.status === 'consent') result = {status: 'consentIssue', input: result.input};
-    if (result.status === 'eventConsent') loadFormConfig();
+    if (result.status === 'eventConsent' || result.status === 'question') loadFormConfig();
     cloudResult = result;
     renderCloudResult(result);
     if (result.status === 'queued') {
@@ -947,6 +1048,14 @@ input[aria-invalid="true"]{border-color:var(--en-err)}
       return;
     }
     $('realNameInput').setAttribute('aria-invalid', 'false');
+    var asked = collectAnswers();
+    if (asked.missing){
+      var input = $('q_' + asked.missing.key);
+      input.setAttribute('aria-invalid', 'true');
+      showResult('err', t('needAnswer') + questionLabel(asked.missing));
+      input.focus();
+      return;
+    }
     var consentVal = $('consentBox').checked === true;
     if (!consentVal){
       $('consentBox').setAttribute('aria-invalid', 'true');
@@ -975,9 +1084,10 @@ input[aria-invalid="true"]{border-color:var(--en-err)}
       publish_consent: formCfg.publishConsentShow ? (publishConsent || 'declined') : 'declined',
       photo_b64: photoDataUrl
     };
+    if (Object.keys(asked.values).length) payload.answers = asked.values;
     if (eventConsentVisible()){
       payload.event_consent = eventConsent.checked;
-      payload.event_consent_label = formCfg.eventConsentLabel;
+      payload.event_consent_label = eventLabel();
     }
     if (googleRunner){
       if (!$('submitBtn').disabled) submitToCloud(payload);

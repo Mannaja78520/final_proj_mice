@@ -34,6 +34,10 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Method:* config/task_types.json maps words (Thai and English) to subsystem headers, skills, steps and reminders; tools/task_route.py hands that to Claude and Codex (UserPromptSubmit), Gemini (PreInvocation) and AI Watch workers. It only advises.
   - *Numbers:* SKILL.md text of the five web skills QC demands is about 46.5 kB (roughly 11.6k tokens, estimated as bytes/4); a brief is under 1 kB per request.
   - *By:* 2027-01-01 00:38 claude - A request gets its task type: files, skills, steps and reminders
+- Sign-up questions, wording and consents are set in the Google Sheet — `faces`
+  - *Problem:* changing a sign-up question or wording needed a code edit and redeploy.
+  - *Method:* settings, question and wording tabs in the one Google Sheet, answers in a private tab.
+  - *By:* 2027-01-01 22:22 claude - Sign-up questions, wording and consents are set in the Google Sheet
 - Reminders before risky commands and a trial rule checker — `tools`
   - *Problem:* rules about pushing, deleting, cameras and motors were forgotten at the moment they mattered, and chats opened above the repo had no edit gate.
   - *Method:* a one-line reminder before such a command, the same guard above the repo (Claude), and a 10-task trial of a second reader before delivery.
