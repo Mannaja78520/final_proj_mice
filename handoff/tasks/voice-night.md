@@ -11,9 +11,9 @@ Conversation:
 Lease-until: 2027-01-02 06:01 +0700
 Status: doing
 Waiting-for:
-Updated: 2027-01-02 06:02 +0700
+Updated: 2027-01-02 06:20 +0700
 Branch: claude/voice-night
-Last commit: d35b6664
+Last commit: 97ba5336
 Plan: -
 
 ## Goal
@@ -44,15 +44,16 @@ Baseline: 3d598051
 | `apps/voice/help/ja.html` | - | modified | not run | d35b6664 |
 | `apps/voice/help/th.html` | - | modified | not run | d35b6664 |
 | `apps/voice/help/zh.html` | - | modified | not run | d35b6664 |
-| `apps/voice/listener.py` | - | modified | not run | d35b6664 |
-| `apps/voice/local_llm.py` | - | modified | not run | d35b6664 |
+| `apps/voice/listener.py` | - | modified | not run | 97ba5336 |
+| `apps/voice/local_llm.py` | - | modified | not run | 58de8862 |
 | `config/voice_providers.json` | - | modified | not run | d35b6664 |
-| `docs/CHANGELOG.md` | - | modified | not run | d35b6664 |
-| `docs/changelog/entries/2027-01-02-voice-gpu-memory.md` | - | added | not run | d35b6664 |
+| `docs/CHANGELOG.md` | - | modified | not run | 58de8862 |
+| `docs/changelog/entries/2027-01-02-voice-gpu-memory.md` | - | added | not run | 58de8862 |
 | `docs/changelog/looks/voice-night.json` | - | added | not run | d35b6664 |
 | `docs/systems.json` | - | modified | not run | 9eb4b25b |
 | `docs/systems/app-voice.md` | - | modified | not run | 9eb4b25b |
-| `tools/voice_chain_bench.py` | - | added | not run | 9eb4b25b |
+| `qc/checks/check_voice_helper.py` | - | modified | not run | 97ba5336 |
+| `tools/voice_chain_bench.py` | - | added | not run | 97ba5336 |
 
 <One latest row per owned source/generated/test/config/doc file, including additions,
 deletions and renames. Use exact paths; link evidence and label quick/full or
