@@ -37,6 +37,11 @@
             "type": "command",
             "shell": "powershell",
             "command": "$s=Join-Path $env:CLAUDE_PROJECT_DIR 'tools\\end_guard.py'; if(Test-Path $s){ python $s }"
+          },
+          {
+            "type": "command",
+            "shell": "powershell",
+            "command": "$s=Join-Path $env:CLAUDE_PROJECT_DIR 'tools\\continuity.py'; if($env:CLAUDE_PROJECT_DIR -and (Test-Path $s)){ python $s hook }"
           }
         ]
       }
