@@ -1,22 +1,22 @@
 # Recover Main app launches and share animated loading UI
 
 <!-- header lines are written by the program (new / claim / renew / sync); add no other line or field here -->
-Owner: claude
+Owner: codex
 Late: missed 2026-12-30 03:30: only a generated file conflicts; review round about 30-60 min (was left: AI Watch re-review of draft PR 764, then ready and merge)
 ETA: 2026-12-31 20:00
 Left: merge main (CHANGELOG conflict), QC, push, AI Watch re-review, merge
 ETA-why: only a generated file conflicts; review round about 30-60 min
-Queue-reason: repair_pr
+Queue-reason: explicit queue
 Priority: urgent
 Queue: auto
 Tier: hard
 Kind: project
-Conversation: auto-20261231183039
-Lease-until: 2026-12-31 19:30 +0700
+Conversation: auto-20270102044051
+Lease-until: 2027-01-02 05:25 +0700
 Status: doing
 Waiting-for:
 After:
-Updated: 2026-12-31 18:45 +0700
+Updated: 2027-01-02 04:40 +0700
 Branch: claude/main-app-loading-recovery
 Last commit: ad272753
 Plan: main-app-loading-recovery
