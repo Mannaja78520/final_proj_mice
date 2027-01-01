@@ -11,7 +11,6 @@ be added or changed without editing code.
 
 - Settings, lists and choices go in `config/*.json` and registries, with one source
   and no copies.
-- Factory values that ship are `*.default.json`; values a user sets stay out of git.
 - This applies to new work. Old code is not rewritten only for this.
 
 ## Consequences

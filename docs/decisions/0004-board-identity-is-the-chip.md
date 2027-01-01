@@ -9,7 +9,7 @@ board can also be reached by USB, RS485 and WiFi at the same time.
 
 ## Decision
 
-- Identity is the chip (eFuse MAC). One chip is one row, with up to three routes.
+- Identity is the chip (eFuse MAC). One chip is one row, with every route to it, also through another PC's hub.
 - The id only has to be unique on one cable. The group separates companies.
 - Duplicate ids are found by chip and moved to free ids.
 

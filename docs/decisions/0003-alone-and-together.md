@@ -9,9 +9,9 @@ programs run, they should still help each other.
 
 ## Decision
 
-- `--alone <app>` runs one app on its own port. It never looks for a hub and never needs one.
+- `--alone <app>` runs one app on its own port. It needs no hub; when one runs on the PC, the app links back to it.
 - The hub is the same program with every app switched on. There is no second code base.
-- A program finds a neighbour by what it can do (`caps` in `app.json`), not by name or port.
+- A program finds a neighbour through a service lookup, by what it can do (`caps` in `app.json`) or which app it is, never by a fixed port.
 - One program owns each camera; the others read that program's stream.
 
 ## Consequences

@@ -52,3 +52,10 @@ Baseline: origin/main c4f1c2c1, then merged main after PR #786
 
 ## Blocked
 - nothing
+
+## Plan review
+- Round 1, codex: CHANGES
+  - Split apps inherit the ADR rule without `docs/decisions/`. Link to the canonical MICE index and verify the reference in both fresh builds and rule syncs. The existing generated-file check only checks for drift. [split_app.py](E:/final_proj/MICE/mice_system/.staging/adr-ai-reads/tools/split_app.py:124) · [share_rules.py](E:/final_proj/MICE/mice_system/.staging/adr-ai-reads/tools/share_rules.py:115)
+  - ADR 0003 says standalone apps never look for a hub. `way_back()` explicitly looks up the hub by app ID. Say the hub is optional and qualify capability-based discovery as service lookup. [alone.py](E:/final_proj/MICE/mice_system/.staging/adr-ai-reads/main_python/alone.py:96)
+  - ADR 0004 caps each board at three routes. `modules_everywhere()` appends remote-hub routes to the same row. Drop the cap. [hub_modules.py](E:/final_proj/MICE/mice_system/.staging/adr-ai-reads/main_python/hub_modules.py:290)
+  - ADR 0005 adds a universal `*.default.json` rule that HANDOFF rule 8 never set. The build ships `config/voice.json` and `config/page_access.json`. Keep the accepted rule about one configuration source. [HANDOFF.md](E:/final_proj/MICE/mice_system/.staging/adr-ai-reads/HANDOFF.md:120) · [MiceHub.spec](E:/final_proj/MICE/mice_system/.staging/adr-ai-reads/MiceHub.spec:73)
