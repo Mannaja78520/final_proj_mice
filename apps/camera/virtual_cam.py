@@ -462,12 +462,12 @@ class VirtualCameraManager:
         seen = 0
         pending = None
         last_rgb = None
-        probe = self._watch_factory(self._backend)
         step = 1.0 / max(1, self._fps)
         due = 0.0
         asked_at = time.monotonic()
         sent_at = 0.0
         try:
+            probe = self._watch_factory(self._backend)   # inside: a failure still leaves
             while not stop_ev.is_set():
                 idle = False
                 if probe is not None:

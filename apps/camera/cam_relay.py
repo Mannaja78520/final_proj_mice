@@ -149,6 +149,8 @@ class CamRelay:
 
     def leave(self, token=None):
         with self.cond:
+            if token is not None and token not in self._viewer_entries:
+                return                    # left already: do not take another's place
             self.viewers = max(0, self.viewers - 1)
             self._remove_viewer_locked(token)
             self.cond.notify_all()
@@ -570,6 +572,8 @@ class FaceStreamChannel:
 
     def leave(self, token=None):
         with self.parent.cond:
+            if token is not None and token not in self._viewer_entries:
+                return
             self.viewers = max(0, self.viewers - 1)
             CamRelay._remove_viewer_locked(self, token)
             self.parent.cond.notify_all()

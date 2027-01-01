@@ -103,10 +103,9 @@ window.cameraApp.bind(card, camera, true, false);
   requests[2].resolve({ok: false, status: 401});
   await denied;
   assert.match(panel.innerHTML, /Could not refresh who is using this camera\./);
-  assert.match(panel.innerHTML, /class="viewer-detail pending"[^>]*>\(&lt;b&gt;Viewer/,
-    'a failed refresh leaves the cached detail pending');
-  assert.doesNotMatch(panel.innerHTML, /class="viewer-detail"/,
-    'a failed refresh renders no visible viewer detail');
+  assert.doesNotMatch(panel.innerHTML, /viewer-detail|Viewer &amp; name/,
+    'a failed refresh leaves no address in the page');
+  assert.ok(camera.viewerList.every(v => !v.detail), 'and none in the cached list');
   panel.listeners.keydown({key: 'Escape'});
   assert.equal(panel.hidden, true, 'Escape closes the panel');
   assert.equal(toggle.attrs['aria-expanded'], 'false');
@@ -172,6 +171,9 @@ def run(t):
     relay.leave(tok2)
     t.ok(relay.viewers == 2 and all(e["kind"] != "program" for e in relay.viewer_list()),
          "leave(token) removes exact entry", str(relay.viewer_list()))
+    relay.leave(tok2)
+    t.ok(relay.viewers == 2 and len(relay.viewer_list()) == 2,
+         "leaving twice does not remove another viewer", str(relay.viewer_list()))
     relay.leave(tok1)
     relay.leave()
     t.ok(relay.viewers == 0 and relay.viewer_list() == [], "relay clears entries at zero", str(relay.viewer_list()))

@@ -40,6 +40,10 @@ class CameraApp extends (window.MICE && window.MICE.App ? window.MICE.App : Obje
     }).catch(() => { this.$('otherDevice').hidden = true; });
     const gone = e => {
       if (e.detail && e.detail.authed) document.querySelectorAll('.need-login').forEach(n => n.remove());
+      else if (e.detail) {   // logged out: no viewer address stays in this tab
+        (this.cams || []).forEach(c => (c.viewerList || []).forEach(v => { delete v.detail; }));
+        document.querySelectorAll('.viewer-detail').forEach(n => n.remove());
+      }
     };
     document.addEventListener('mice-auth', gone);
     document.addEventListener('mice-login', gone);
@@ -347,7 +351,9 @@ class CameraApp extends (window.MICE && window.MICE.App ? window.MICE.App : Obje
     const viewerCount = card.querySelector('.viewer-count');
     const viewerPanel = card.querySelector('.viewer-panel');
     if (viewerBtn && viewerPanel && viewerBtn.addEventListener) {
+      let timer = 0;   // an open list keeps itself up to date
       const closeViewers = () => {
+        clearInterval(timer);
         viewerPanel.hidden = true;
         viewerBtn.setAttribute('aria-expanded', 'false');
       };
@@ -361,6 +367,14 @@ class CameraApp extends (window.MICE && window.MICE.App ? window.MICE.App : Obje
         // The hidden text keeps its place, so the list does not grow on the answer.
         const kept = () => (c.viewerList || []).map(v => ({...v, pending: true}));
         this._renderViewerPanel(viewerPanel, kept(), c.viewers || 0, false);
+        clearInterval(timer);
+        timer = setInterval(() => {
+          if (viewerPanel.isConnected === false) clearInterval(timer);   // card was redrawn
+          else ask();
+        }, 3000);
+        await ask();
+      };
+      const ask = async () => {
         const turn = ++asked;
         try {
           const r = await fetch('/api/cameras');
@@ -377,7 +391,9 @@ class CameraApp extends (window.MICE && window.MICE.App ? window.MICE.App : Obje
           }
         } catch (_) {
           if (turn === asked && !viewerPanel.hidden) {
-            this._renderViewerPanel(viewerPanel, kept(), c.viewers || 0, true);
+            // the login may have ended: forget the addresses, do not just hide them
+            c.viewerList = (c.viewerList || []).map(({detail, ...v}) => v);
+            this._renderViewerPanel(viewerPanel, c.viewerList, c.viewers || 0, true);
           }
         }
       };
@@ -470,7 +486,7 @@ class CameraApp extends (window.MICE && window.MICE.App ? window.MICE.App : Obje
       if (Number(count) > 0) {
         parts.push('<div class="viewer-empty"><span>Active right now:</span> <b class="viewer-count">' +
           this.esc(count) + '</b></div>');
-      } else {
+      } else if (!failed) {
         parts.push('<div class="viewer-empty"><span>Nobody is watching right now.</span></div>');
       }
     } else {
