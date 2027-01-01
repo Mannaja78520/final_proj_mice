@@ -1,0 +1,93 @@
+{
+ "taken": "2027-01-01T12:19:06+07:00",
+ "screens": {
+  "main_python/web/help.html": "bbf39f5a2bf0ff57",
+  "main_python/web/help/index.template.html": "bbf39f5a2bf0ff57",
+  "main_python/web/home/parts/login.js": "fca2fa59478dc4b2",
+  "main_python/web/home/parts/top.html": "65f80c502db4853e",
+  "main_python/web/hub.html": "4f7d332baa7f0382",
+  "nong/main_python_set_nong/web/style.css": "d1df69c980b96430"
+ },
+ "shots": [
+  {
+   "name": "p1-phone",
+   "page": "/studio/",
+   "w": 390,
+   "sha": "d595cc5e51a56495",
+   "overflow": false,
+   "blank": false,
+   "errors": []
+  },
+  {
+   "name": "p1-desk",
+   "page": "/studio/",
+   "w": 1280,
+   "sha": "7774ddc0e8c240ce",
+   "overflow": false,
+   "blank": false,
+   "errors": []
+  },
+  {
+   "name": "p2-phone",
+   "page": "/help",
+   "w": 390,
+   "sha": "7c6733eb68790ae7",
+   "overflow": false,
+   "blank": false,
+   "errors": []
+  },
+  {
+   "name": "p2-desk",
+   "page": "/help",
+   "w": 1280,
+   "sha": "3afbe575321e6a39",
+   "overflow": false,
+   "blank": false,
+   "errors": []
+  },
+  {
+   "name": "p3-phone",
+   "page": "/admin?next=/studio/|eval:(async()=>{const j={'Content-Type':'application/json'};await fetch('/api/login',{method:'POST',headers:j,body:JSON.stringify({user:'admin',password:'qc-test-password'})});await fetch('/api/extensions/show',{method:'POST',headers:j,body:JSON.stringify({on:true})});await fetch('/api/logout',{method:'POST'});setTimeout(()=>location.reload(),100)})()|wait:3000",
+   "w": 390,
+   "sha": "f842bb302817b0cd",
+   "overflow": false,
+   "blank": false,
+   "errors": [
+    "console: Failed to load resource: the server responded with a status of 401 (Unauthorized)"
+   ]
+  },
+  {
+   "name": "p3-desk",
+   "page": "/admin?next=/studio/|eval:(async()=>{const j={'Content-Type':'application/json'};await fetch('/api/login',{method:'POST',headers:j,body:JSON.stringify({user:'admin',password:'qc-test-password'})});await fetch('/api/extensions/show',{method:'POST',headers:j,body:JSON.stringify({on:true})});await fetch('/api/logout',{method:'POST'});setTimeout(()=>location.reload(),100)})()|wait:3000",
+   "w": 1280,
+   "sha": "d8ea5c328ba918e0",
+   "overflow": false,
+   "blank": false,
+   "errors": [
+    "console: Failed to load resource: the server responded with a status of 401 (Unauthorized)"
+   ]
+  }
+ ],
+ "machine": [
+  "p3-phone: console: Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+  "p3-desk: console: Failed to load resource: the server responded with a status of 401 (Unauthorized)"
+ ],
+ "answers": {},
+ "look": {
+  "by": "gemini",
+  "author": "claude",
+  "verdict": "FIX",
+  "notes": [
+   "p1-phone.png: The dark bar holding the red stop button (\"หยุด\") and help button (\"คู่มือ\") sits on top of the pose slider panel, hiding the panel title and cutting off the top half of the first joint label (\"ไหล่ซ้าย ก้ม/เงย\").",
+   "p3-phone.png: In the \"โมดูลของคุณ\" section at the bottom, the ID numbers next to the yellow \"nong\" badge in both the \"nong-far\" and \"nong-test\" cards are squished and cut off against the \"เปิดหน้าควบคุม\" button so only a sliver of \"#\" is readable, and the star icon floats centered alone on an empty line above each module name.",
+   "p1-phone.png: Inside the \"0 ท่าเริ่มต้น\" keyframe card at the bottom, both hand-pose dropdowns cut off the last character of \"ตะแคงมือ\", displaying \"ซ้าย ตะแคงมื\" and \"ขวา ตะแคงมื\".",
+   "p1-desk.png: Inside the \"0 ท่าเริ่มต้น\" keyframe card at the bottom left, both hand-pose dropdowns cut off the last character of \"ตะแคงมือ\", displaying \"ซ้าย ตะแคงมื\" and \"ขวา ตะแคงมื\".",
+   "p3-phone.png: In the \"เข้าสู่ระบบเพื่อควบคุม\" card, the Thai word \"ของฮับ\" breaks mid-word across two lines (\"ต้องใช้รหัสผ่านข\" followed by \"องฮับ\").",
+   "p3-phone.png: In the tab bar below the sign-in card, the fourth tab (\"เฟิร์มแวร์\") is faded and clipped at the right edge with no clear visual cue that more tabs exist off-screen.",
+   "p2-desk.png: The Thai help guide mixes in English button and theme names (\"Top / Front / 3D\", \"Midnight\", \"STOP\") that do not match the Thai labels shown in the app (\"บน\", \"หน้า\", \"เที่ยงคืน\", \"หยุด\")."
+  ],
+  "shots": "ea4eb18601ce039f",
+  "at": "2027-01-01T12:20:40+07:00"
+ },
+ "rounds": 1
+}
