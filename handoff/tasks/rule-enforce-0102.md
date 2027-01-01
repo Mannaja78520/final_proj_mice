@@ -92,6 +92,7 @@ For this handoff file itself, Commit may be `this checkpoint`.>
   - (outside-expert Opus subagent)
   - (a fresh chat of the writer's own AI: no other one was free)
 
+Plan decision: claude - all five round 2 points are fixed and have a check; go on with PR 1.
+
 ## Tried
 - Tried 2027-01-01 18:10:32 claude (normal): a code change - failed: still red: check_hooks_portable
-Plan decision: claude - all five round 2 points are fixed and have a check; go on with PR 1.
