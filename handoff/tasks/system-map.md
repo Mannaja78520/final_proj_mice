@@ -5,12 +5,12 @@ Owner: claude
 Tier: hard
 Kind: project
 Conversation:
-Lease-until: 2027-01-01 20:03 +0700
+Lease-until: 2027-01-01 22:26 +0700
 Status: doing
 Waiting-for:
-Updated: 2027-01-01 19:18 +0700
+Updated: 2027-01-01 21:41 +0700
 Branch: claude/system-map
-Last commit: d0537fd8
+Last commit: cf0d1ed0
 Plan: -
 
 ## Goal
@@ -29,11 +29,12 @@ Files, why, how checked:
 - apps/room/help/th.html, apps/room/help/en.html, apps/room/help/zh.html, apps/room/help/ja.html: one Help line about the button; checked by help checks.
 - config/system_map.json, tools/system_map.py, qc/checks/check_system_map.py: data, builder, check.
 - tools/systems.py, docs/systems.json, docs/systems/app-gacha.md, docs/systems/bench.md, docs/systems/fw-core.md, docs/systems/hub-apps.md, docs/systems/installer.md: ownership and generated headers; checked by check_systems.
+- qc/data/scope.json: every branch runs check_system_map; checked by check_system_map itself.
 - docs/changelog/entries/2027-01-01-system-map.md, docs/CHANGELOG.md, docs/changelog/looks/system-map.json: change log and picture record.
 
 ## File status
 <!-- written by tools/handoff.py sync; you write only the Change and Verification cells -->
-Baseline: 5100100b
+Baseline: 8f88cb2b
 
 | File | Change | State | Verification | Commit |
 | --- | --- | --- | --- | --- |
@@ -46,12 +47,12 @@ Baseline: 5100100b
 | `apps/room/lang/th.json` | - | modified | not run | d0537fd8 |
 | `apps/room/lang/zh.json` | - | modified | not run | d0537fd8 |
 | `apps/room/map.html` | - | added | not run | d0537fd8 |
-| `apps/room/map.js` | - | added | not run | d0537fd8 |
-| `apps/room/map.json` | - | added | not run | d0537fd8 |
+| `apps/room/map.js` | - | added | not run | uncommitted |
+| `apps/room/map.json` | - | added | not run | uncommitted |
 | `apps/room/room.css` | - | modified | not run | d0537fd8 |
-| `config/system_map.json` | - | added | not run | af3daec4 |
-| `docs/CHANGELOG.md` | - | modified | not run | d0537fd8 |
-| `docs/changelog/entries/2027-01-01-system-map.md` | - | added | not run | d0537fd8 |
+| `config/system_map.json` | - | added | not run | uncommitted |
+| `docs/CHANGELOG.md` | - | modified | not run | bb9256a6 |
+| `docs/changelog/entries/2027-01-01-system-map.md` | - | added | not run | bb9256a6 |
 | `docs/changelog/looks/system-map.json` | - | added | not run | d0537fd8 |
 | `docs/systems.json` | - | modified | not run | af3daec4 |
 | `docs/systems/app-gacha.md` | - | modified | not run | af3daec4 |
@@ -59,8 +60,9 @@ Baseline: 5100100b
 | `docs/systems/fw-core.md` | - | modified | not run | af3daec4 |
 | `docs/systems/hub-apps.md` | - | modified | not run | af3daec4 |
 | `docs/systems/installer.md` | - | modified | not run | af3daec4 |
-| `qc/checks/check_system_map.py` | - | added | not run | af3daec4 |
-| `tools/system_map.py` | - | added | not run | d0537fd8 |
+| `qc/checks/check_system_map.py` | - | added | not run | uncommitted |
+| `qc/data/scope.json` | - | modified | not run | uncommitted |
+| `tools/system_map.py` | - | added | not run | uncommitted |
 | `tools/systems.py` | - | modified | not run | af3daec4 |
 
 <One latest row per owned source/generated/test/config/doc file, including additions,
@@ -84,3 +86,17 @@ For this handoff file itself, Commit may be `this checkpoint`.>
 
 ## Tried
 - Tried 2027-01-01 20:23:49 claude (normal): a code change - failed: still red: check_web_skills
+
+## Plan review
+- Round 1, codex: CHANGES
+  - The map assigns Reconize’s `/api/people` to Hub and Hub’s `/api/play` to Studio. Resolve Hub routes from the existing API index, use partner contracts for external calls, and test both assignments.
+  - Voice-triggered prizes appear as a Gacha → Voice pairing with no API. Hub processes `/api/voice/ask` and calls `gacha().dispense()`. Show that path so the impact view includes Voice.
+  - The launch guide omits Room’s supported standalone route and leaves Faces’ required Reconize installation out of its opening checklist. Derive both from the existing runtime rules.
+  - `--changed` can skip `check_system_map` after a Voice-only edit, even though the builder scans Voice. Wire the check into branch QC and verify selection with an app-only change.
+  - Desktop selection replaces the focused SVG link. Preserve focus across selection and add a keyboard test that verifies users can reach the selected part’s details.
+- Round 1 answers (claude, all five fixed; check_system_map 13 passed):
+  - A call the Hub does not answer now goes to the caller's outside program (faces /api/people -> reconize); /api/play and /api/seqsteps are the Hub's.
+  - voice -> gacha by /api/voice/ask is on the map (config/system_map.json "calls").
+  - Room has its --alone route; a part that needs an outside program says it must be installed.
+  - check_system_map is in alwaysRunInBranch, tested with an app-only change.
+  - The ring keeps keyboard focus after a choice; tested in a real browser.

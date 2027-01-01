@@ -95,15 +95,28 @@ def build(code=CODE):
     def link(a, b):
         return links.setdefault((a, b), {"from": a, "to": b, "apis": [], "does": ""})
 
+    # what the Hub itself answers: a call to anything else goes to the caller's outside program
+    served = {a.split("/")[2] for a in _apis(_sources(code / "main_python"))}
     for src, used in calls.items():
+        friends = [x for x in nodes[src]["needs"] if x in nodes and nodes[x]["kind"] == "friend"]
         for api in sorted(used):
-            dst = owners.get(api.split("/")[2], "hub")
+            group = api.split("/")[2]
+            dst = owners.get(group) or ("hub" if group in served else friends[0] if len(friends) == 1 else None)
             if dst != src and dst in nodes:
                 link(src, dst)["apis"].append(api)
     for aid, n in nodes.items():
         for need in n["needs"]:
             if need in nodes:
                 link(aid, need)
+                if nodes[need]["kind"] == "friend":
+                    n["open"].append("%s must be installed and running" % nodes[need]["name"])
+    # what code cannot show: a call the Hub turns into work for another part
+    for extra in cfg.get("calls", []):
+        if extra["from"] in nodes and extra["to"] in nodes:
+            link(extra["from"], extra["to"])["apis"] += extra["apis"]
+    for nid, more in cfg.get("open", {}).items():
+        if nid in nodes:
+            nodes[nid]["open"] += more
     for pair in _json(code, "config/room.json").get("pairs", []):
         a, b = pair["a"], pair["b"]
         if a in nodes and b in nodes:

@@ -7,7 +7,25 @@ reads from the code now.
 import json
 import sys
 
+import browser
+import fake_serial
 import qc as F
+
+# a wide frame, so the ring is the list on screen: choose a part, then look where the keyboard is
+DRIVER = """<!doctype html><meta charset="utf-8">
+<iframe id="f" src="/app/room/map.html" style="width:1000px;height:800px"></iframe><script>
+window.addEventListener('load', function(){ setTimeout(function(){
+  var w = document.getElementById('f').contentWindow, d = w.document;
+  var a = d.querySelector('#map-ring a[href="#voice"]');
+  if (!a) return qcMark('MAP ring=missing');
+  a.focus(); w.location.hash = '#voice';
+  setTimeout(function(){
+    var now = d.activeElement;
+    qcMark('MAP focus=' + (now && now.getAttribute('href') === '#voice' ? 'kept' : 'lost') +
+           ' card=' + (d.querySelector('#map-one h2') ? 'shown' : 'missing'));
+  }, 500);
+}, 2500); });
+</script>"""
 
 AREA = "tooling"
 TITLE = "system map: current, every part explained, impact named"
@@ -42,3 +60,18 @@ def run(t):
     t.ok({"gacha", "all-jao"} <= set(hit), "a prize route change names the app and its caller", str(hit))
     t.ok("boards" in m.impact("firmware/src/core/Identity.cpp", F.CODE, data)["apps"],
          "a firmware change names the boards")
+    t.ok("/api/people" in link.get(("faces", "reconize"), []), "a call the Hub does not answer goes to the outside program")
+    t.ok("/api/voice/ask" in link.get(("voice", "gacha"), []), "a voice question that gives a prize is on the map")
+
+    import scope
+    picked = scope.decide_branch(F.CODE, ["apps/voice/app.js"])
+    t.ok("check_system_map" in picked[1], "a change in any app runs this check", str(picked))
+
+    if not browser.available():
+        return
+    fake_serial.reset()
+    base, _main = F.start_hub()
+    browser.raw_page(DRIVER, base, seconds=20)
+    said = [x for x in fake_serial.qc_marks if x.startswith("MAP ")]
+    t.ok(said and "focus=kept" in said[-1] and "card=shown" in said[-1],
+         "choosing a part with the keyboard keeps the focus and shows its details", str(said))

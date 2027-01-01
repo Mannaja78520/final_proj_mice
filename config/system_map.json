@@ -36,6 +36,10 @@
     "faces": "faces", "gacha": "gacha", "games": "gacha", "lab-tests": "lab-test",
     "room": "room", "tech-room": "room", "voice": "voice",
     "dev": "boards", "modules": "boards", "ports": "boards", "scan": "boards", "usb": "boards",
-    "play": "studio", "seqsteps": "studio"
-  }
+    "play": "hub", "seqsteps": "hub"
+  },
+
+  // Links the code scan cannot see, and extra ways to open a part.
+  "calls": [ { "from": "voice", "to": "gacha", "apis": ["/api/voice/ask"] } ],
+  "open": { "room": ["without the Hub: MiceHub.exe --alone room --port 8657"] }
 }

@@ -54,7 +54,10 @@ class SystemMapPage {
                this.svg("title", {}, n.name));
       return a;
     });
-    this.$("ring").replaceChildren(...lines, ...dots);
+    // redrawing removes the focused link: give the keyboard its place back
+    const ring = this.$("ring"), held = ring.contains(document.activeElement) && document.activeElement.getAttribute("href");
+    ring.replaceChildren(...lines, ...dots);
+    if (held) ring.querySelector('a[href="' + held + '"]').focus();
   }
 
   list(title, rows, className) {
