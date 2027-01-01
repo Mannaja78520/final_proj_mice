@@ -5,12 +5,12 @@ Owner: claude
 Tier: normal
 Kind: rules
 Conversation: e04f0e06
-Lease-until: 2027-01-01 15:09 +0700
+Lease-until: 2027-01-01 18:07 +0700
 Status: doing
 Waiting-for:
-Updated: 2027-01-01 14:24 +0700
+Updated: 2027-01-01 17:22 +0700
 Branch: claude/no-min-gain-0101
-Last commit: f0ebf7a5
+Last commit: 8526a2a9
 Plan: -
 
 ## Goal
@@ -25,7 +25,7 @@ Plan: reword the rule in docs/ai_rules/start_here.md, docs/ai_rules/packs/task_w
 
 ## File status
 <!-- written by tools/handoff.py sync; you write only the Change and Verification cells -->
-Baseline: ba3d4300
+Baseline: 267b3d2d
 
 | File | Change | State | Verification | Commit |
 | --- | --- | --- | --- | --- |
@@ -48,7 +48,7 @@ Baseline: ba3d4300
 | `qc/checks/check_llm_nvidia_bench.py` | a 1% gain must win, equal speed or one lucky run must not | modified | QC --changed 2027-01-01 14:04: 5334 passed; its 7 failures (voice_settings, voice_identify, plan_first) fixed or green when run again alone | f29be7a5 |
 | `qc/checks/check_llm_runtime_choice.py` | a 1% gain must win, equal speed or one lucky run must not | modified | QC --changed 2027-01-01 14:04: 5334 passed; its 7 failures (voice_settings, voice_identify, plan_first) fixed or green when run again alone | f29be7a5 |
 | `qc/checks/check_ollama_igpu_choice.py` | a 1% gain must win, equal speed or one lucky run must not | modified | QC --changed 2027-01-01 14:04: 5334 passed; its 7 failures (voice_settings, voice_identify, plan_first) fixed or green when run again alone | 4940b9ef |
-| `qc/checks/check_stt_openvino.py` | - | modified | not run | 4940b9ef |
+| `qc/checks/check_stt_openvino.py` | pass rule without the limit | modified | 52 passed; `run_qc.py --changed`: 5384 passed, 0 failed | 4940b9ef |
 | `tools/ai_latency.py` | faster with equal quality is enough | modified | QC --changed 2027-01-01 14:04: 5334 passed; its 7 failures (voice_settings, voice_identify, plan_first) fixed or green when run again alone | f29be7a5 |
 | `tools/llm_nvidia_bench.py` | faster with equal quality is enough | modified | QC --changed 2027-01-01 14:04: 5334 passed; its 7 failures (voice_settings, voice_identify, plan_first) fixed or green when run again alone | f29be7a5 |
 | `tools/llm_runtime_choice.py` | faster with equal quality is enough | modified | QC --changed 2027-01-01 14:04: 5334 passed; its 7 failures (voice_settings, voice_identify, plan_first) fixed or green when run again alone | f29be7a5 |
