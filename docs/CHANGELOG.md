@@ -10,7 +10,6 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
 - RS485 boards on two PCs with the same ID stay two rows — `hub`
   - *Problem:* two RS485 boards on different PCs with one ID and type showed as one row.
   - *Method:* each PC now sends the chip; a board without one is told apart by PC and cable.
-  - *Numbers:* (optional) measured before/after; link docs/experiments/.
   - *By:* 2027-01-02 02:29 claude - RS485 boards on two PCs with the same ID stay two rows
 
 ## 2027-01-01
