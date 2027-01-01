@@ -1,14 +1,14 @@
 # Live board as JSON for the Prasan board tab
 
 <!-- header lines are written by the program (new / claim / renew / sync); add no other line or field here -->
-Owner: claude:board-0101
+Owner:
 Tier: hard
 Kind: project
 Conversation: board-0101
-Lease-until: 2027-01-01 14:36 +0700
+Lease-until:
 Status: doing
 Waiting-for:
-Updated: 2027-01-01 13:51 +0700
+Updated: 2027-01-01 14:00 +0700
 Branch: claude/status-board-json
 Last commit: 612671ef
 Plan: -
