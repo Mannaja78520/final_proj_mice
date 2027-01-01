@@ -1,16 +1,16 @@
 # Voice: shorter wait for a new spoken answer
 
 <!-- header lines are written by the program (new / claim / renew / sync); add no other line or field here. Part of a bigger task or waiting for one: python tools/handoff.py link <name> --part-of X --after Y -->
-Owner: claude
+Owner:
 ETA: 2027-01-02 05:25
 Left: changed QC, PR, auto-merge
 ETA-why: changed QC takes 15-25 min on this PC
 Kind: project
 Conversation:
-Lease-until: 2027-01-02 05:34 +0700
+Lease-until:
 Status: doing
 Waiting-for:
-Updated: 2027-01-02 04:49 +0700
+Updated: 2027-01-02 05:08 +0700
 Branch: claude/voice-speed2
 Last commit: 626d6b36
 Plan: -
