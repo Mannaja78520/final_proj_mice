@@ -1,15 +1,15 @@
 # Technician page
 
 <!-- header lines are written by the program (new / claim / renew / sync); add no other line or field here -->
-Owner: gemini:ai-watch
+Owner:
 Queue: auto
 Tier: normal
 Kind: project
 Conversation: auto-20270101105543
-Lease-until: 2027-01-01 11:40 +0700
-Status: doing
+Lease-until:
+Status: done
 Waiting-for:
-Updated: 2027-01-01 10:55 +0700
+Updated: 2027-01-01 10:58 +0700
 Branch: claude/tech-room-1224
 Last commit: -
 Plan: -
@@ -59,9 +59,11 @@ Baseline: 73527c9d (origin/main)
 
 ## Done
 - Page, API and links built; browser click-through and worst-case data tried (changelog Web proof).
+- PR #678 (`feat(room): technician page next to the command room`) merged to `origin/main` as `f8769f2b944df232fee68e6cfe6f85bae4cfd251` on 2026-12-24T12:49:46Z with `quick-qc`, `linux (1..8)`, `windows`, and `full-qc` green.
+- Reconciled 2027-01-01: all code commits from `claude/tech-room-1224` (`03a5b847`) are already on `origin/main`; only lease-claim commits (`1572c2a9`, `092b2d01`) sat ahead. Lease released as done.
 
 ## Next
-1. Draft PR; the user looks before any merge (no auto-merge label).
+1. None for code delivery (PR #678 already merged). Optional follow-up on `origin/main`: archive `handoff/tasks/tech-room-1224.md` into `docs/archive/tasks_done.md` and try real boards/cameras when available.
 
 ## Blocked
 - User's look at the page. Real boards and cameras not tried.
