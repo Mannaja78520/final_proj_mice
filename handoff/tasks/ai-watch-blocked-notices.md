@@ -1,7 +1,7 @@
 # Surface blocked tasks and show consistent provider readiness
 
 <!-- header lines are written by the program (new / claim / renew / sync); add no other line or field here -->
-Owner: claude
+Owner:
 ETA: 2027-01-01 19:00
 Left: Independent AI Watch review of draft PR #787, ready, squash-merge
 ETA-why: Builder QC and all GitHub checks passed on d17a18d4; review and merge are owned by AI Watch
@@ -11,7 +11,7 @@ Queue: auto
 Tier: hard
 Kind: project
 Conversation: auto-20270101163018
-Lease-until: 2027-01-01 17:48 +0700
+Lease-until:
 Status: doing
 Waiting-for:
 Updated: 2027-01-01 17:07 +0700
