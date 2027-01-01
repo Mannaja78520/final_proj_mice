@@ -22,16 +22,13 @@ The rules that matter are enforced by a program, on Windows and Linux, without t
 - Same: trial the before-delivery checker on 10 tasks, count findings and tokens, remove it if not worth it.
 
 ## Doing now
-Plan (what, which files, how it is checked):
-- `.claude/settings.json`: every hook runs through bash (Git Bash on Windows) and picks python3 or python. Check: new QC runs each line on Linux.
-- `tools/hooks.py` (new): ports the two inline PowerShell hooks (plan note, prompt log) and adds the guard: deny a code edit while this branch's task file has no objection record; add a reminder before risky commands. Any error means no opinion (fail open).
-- `config/rule_reminders.json` (new): the command patterns and the reminder lines.
-- `tools/plan_gate.py`: `objection_gap`: `## Objections` needs real text naming what was checked, cited repo paths must exist. Only for branches started after this lands.
-- `handoff/TEMPLATE.md`: the new section.
-- `tools/rule_check.py` (new): prints the brief for a cheap second AI and records findings and tokens in `docs/experiments/rule_check_trial.md`.
-- `docs/ai_rules/packs/task_work.md`: two lines for the above.
-- `qc/checks/check_rule_enforce.py` (new), `qc/checks/check_gemini_guard.py` (new wiring text), `docs/systems.json`, `docs/systems/`, changelog.
-Limits: talk without a file edit is not judged; a PC without Git Bash runs no repo hooks; Codex and Gemini are covered by QC only.
+Split in two (review round 1). PR 1, this one: portable hooks, behaviour unchanged. Files, why, check:
+- `.claude/settings.json`, `firmware/.claude/settings.json`, `main_python/.claude/settings.json`, `nong/main_python_set_nong/.claude/settings.json`, `scient_test/.claude/settings.json`: bash instead of PowerShell. Check: check_hooks_portable runs each line.
+- `tools/hooks.py`: the two inline scripts as Python. Check: same.
+- `tools/plan_gate.py`: settings.json and hooks.py are risky files now.
+- `qc/checks/check_hooks_portable.py`, `qc/checks/check_gemini_guard.py`, `docs/systems.json`, `docs/systems/`: the checks and ownership.
+Known limit: a Windows PC without Git Bash runs no repo hooks.
+PR 2, after PR 1 merges: objection gate (also in gemini_guard.book_entry for the parent folder; repo and branch from the edited file; no opinion on no task, main, old branch, notes), reminders, tools/rule_check.py trial, idle_improve task text.
 
 ## File status
 <!-- written by tools/handoff.py sync; you write only the Change and Verification cells -->
@@ -57,3 +54,15 @@ For this handoff file itself, Commit may be `this checkpoint`.>
 
 ## Blocked
 - <what it waits on: robot, user account, a person, a decision; or "nothing">
+
+## Plan review
+- Round 1, claude: CHANGES
+  - Parent-folder sessions use gemini_guard.book_entry: wire the new guard there too
+  - Resolve repo and branch from the edited file, not from CLAUDE_PROJECT_DIR
+  - Say what is allowed (no task, main, old branch, notes); new marker for old branches
+  - Pick python like git_guard (python, python3, py) and keep the file-exists test
+  - Bash-only drops hooks on a Windows PC without Git Bash: say so
+  - Four more settings files log prompts with PowerShell; idle_improve writes task files
+  - Split: portable hooks first, then the gate; add settings.json and hooks.py to RISK
+  - (outside-expert Opus subagent)
+  - (a fresh chat of the writer's own AI: no other one was free)

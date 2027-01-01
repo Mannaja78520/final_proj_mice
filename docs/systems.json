@@ -1052,6 +1052,7 @@
         "tools/handoff_lease.py",
         "tools/git_guard.py",
         "tools/gemini_guard.py",
+        "tools/hooks.py",
         "tools/end_guard.py",
         "tools/codex_dispatch.py",
         "tools/gemini_dispatch.py",
@@ -1145,6 +1146,7 @@
         "check_skill_updates",
         "check_ai_failover",
         "check_end_guard",
+        "check_hooks_portable",
         "check_worked",
         "check_ai_report"
       ],

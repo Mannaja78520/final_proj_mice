@@ -187,7 +187,7 @@ def run(t):
     t.eq((G.judge("powershell -NoProfile -Command git push origin main") or [""])[0], "deny", "an unquoted shell line is read too")
     settings = json.loads((F.CODE / ".claude" / "settings.json").read_text(encoding="utf-8"))
     wired = json.dumps(settings.get("hooks", {}).get("PreToolUse"))
-    t.ok("Bash|PowerShell" in wired and "gemini_guard.py" in wired and "$s claude" in wired, "Claude is wired to it", wired[:200])
+    t.ok("Bash|PowerShell" in wired and "tools/gemini_guard.py" in wired and "claude; fi" in wired, "Claude is wired to it", wired[:200])
     for c in FRIENDS:
         t.eq((G.judge(c) or [""])[0], "force_ask", "a friend's repo asks the person: " + c[:50])
         t.eq((G.judge(c, full=True) or [""])[0], "force_ask", "also in a Full access turn: " + c[:50])

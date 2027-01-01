@@ -84,6 +84,10 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Problem:* on a phone, joint names and the Help search hint were cut off, some hints were half English, and the guest notice showed a raw path.
   - *Method:* wrap the names, shorten the hint, add the missing translations, show the app's name.
   - *By:* 2027-01-01 12:17 claude - Fixed joint names, the Help search hint, mixed-language hints and the guest sign-in notice on phones
+- Project hooks run on Linux and cloud sessions too — `tools`
+  - *Problem:* the repo's Claude hooks were PowerShell only, so on Linux and in cloud sessions no guard ran.
+  - *Method:* run them through bash; the two inline scripts became tools/hooks.py.
+  - *By:* 2027-01-01 18:08 claude - Project hooks run on Linux and cloud sessions too
 - Reserve Gemini Carbon for explicit AI Watch planning — `ai-watch`
   - *Problem:* Gemini launched Carbon to edit architect tasks and Neon to plan a split.
   - *Method:* Select Carbon only for explicit read-only planning. Use Neon for hard and architect workers and exclude old Carbon rounds from their quota forecast.
