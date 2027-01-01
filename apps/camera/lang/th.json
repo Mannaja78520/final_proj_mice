@@ -82,6 +82,20 @@
   "Face recognition is not running, so nobody is counted.": "ระบบจำหน้าไม่ได้ทำงาน จึงไม่ได้นับคน",
   "Mirror the picture (left and right swapped)": "กลับภาพซ้ายขวา (เหมือนกระจก)",
   "⇋ Mirror": "⇋ กลับซ้ายขวา",
-  "Log in on the Cameras page, then press Mirror again.": "เข้าสู่ระบบที่หน้ากล้อง แล้วกดกลับซ้ายขวาอีกครั้ง"
+  "Log in on the Cameras page, then press Mirror again.": "เข้าสู่ระบบที่หน้ากล้อง แล้วกดกลับซ้ายขวาอีกครั้ง",
+  "Cameras page live view": "ดูสดบนหน้ากล้อง",
+  "Separate window": "หน้าต่างแยก",
+  "Virtual camera": "กล้องเสมือน",
+  "Photobooth camera view": "ภาพจากกล้องตู้ถ่ายรูป",
+  "Taking a picture": "กำลังถ่ายภาพ",
+  "Web browser": "เว็บเบราว์เซอร์",
+  "Other program": "โปรแกรมอื่น",
+  "sec": "วิ",
+  "min": "นาที",
+  "hr": "ชม.",
+  "Other viewer": "ผู้ดูอื่น",
+  "Nobody is watching right now.": "ตอนนี้ไม่มีใครเปิดดูอยู่",
+  "Active right now:": "กำลังใช้งานอยู่:",
+  "Could not refresh who is using this camera.": "อัปเดตรายชื่อผู้ใช้งานกล้องนี้ไม่สำเร็จ"
  }
 }

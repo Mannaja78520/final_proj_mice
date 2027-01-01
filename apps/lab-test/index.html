@@ -43,7 +43,7 @@
 <div class="card">
   <h2>ผลการรันล่าสุด</h2>
   <div id="labMeta" class="mini">ยังไม่ได้รันการทดสอบ</div>
-  <pre id="labOut" class="lab-log">เลือกการทดสอบด้านบนเพื่อดูผลลัพธ์</pre>
+  <div id="labOut" class="lab-log" role="log">เลือกการทดสอบด้านบนเพื่อดูผลลัพธ์</div>
 </div>
 
 <script>
@@ -68,7 +68,8 @@ class LabTestApp extends (window.MICE && window.MICE.App ? window.MICE.App : Obj
   // The list's own names: the page's language, then English.
   nameOf(item) {
     var lang = "th";
-    try { lang = (localStorage.getItem("MICE.lang") || localStorage.getItem("mice.lang")) || "th"; } catch (e) { /* private mode */ }
+    if (window.MICELang && typeof window.MICELang.current === "function") lang = window.MICELang.current();
+    else { try { lang = (localStorage.getItem("MICE.lang") || localStorage.getItem("mice.lang")) || "th"; } catch (e) { /* private mode */ } }
     var n = item.names || {};
     return n[lang] || n.en || n.th || item.id;
   }

@@ -1,34 +1,42 @@
 /**
- * MICE QR Face Enrollment — Google Sheet & Drive Backup Web App
+ * MICE QR Face Enrollment - Google Sheet & Drive backup.
+ *
+ * Add this file to the SAME Apps Script project as enroll_google_script.gs (one project, one web app).
+ * That script's doPost hands backup copies (messages without an action) to backupPost_.
  *
  * Setup (once):
- * 1. Create a Google Sheet -> Extensions -> Apps Script -> paste this file.
- * 2. Run setupSheetAndFolder() once to create the header row & Drive photo folder.
- * 3. Deploy -> New deployment -> Web app -> Execute as: Me, Who has access: Anyone.
- * 4. Faces page -> Copy to Google Sheet and Drive: paste the /exec URL and the secret, tick the
+ * 1. Run setupSheetAndFolder() from the bound editor to save the private Sheet and folder IDs.
+ *    In Project Settings, set BACKUP_SECRET to the same secret used by the Faces page.
+ * 2. Faces page -> Copy to Google Sheet and Drive: paste the web app /exec URL and the secret, tick the
  *    box and save. They stay in .local/ on that PC; never write them in config/ (public repo).
  */
 
 var SHEET_NAME = 'FaceEnrollLog';
 var FOLDER_NAME = 'MICE_Face_Enroll_Photos';
-var SHARED_SECRET = ''; // Set a long random one and type the same on the Faces page; never commit it
+var BACKUP_HEADER = [
+  'Timestamp', 'Participant ID', 'Person ID', 'Alias', 'Consent', 'Party Mode',
+  'Group Size', 'Drive Photo URL', 'Real Name', 'Publish Consent', 'Event Consent', 'Event Consent Label'
+];
 
 function setupSheetAndFolder() {
   var ss = SpreadsheetApp.getActiveSpreadsheet();
+  if (!ss) throw new Error('Run setup in the spreadsheet’s bound script editor');
+  var props = PropertiesService.getScriptProperties();
+  var id = props.getProperty('BACKUP_FOLDER_ID');
+  var folder = id ? DriveApp.getFolderById(id) : getOrCreateFolder_();
+  backupSheet_(ss);
+  props.setProperties({ BACKUP_SHEET_ID: ss.getId(), BACKUP_FOLDER_ID: folder.getId() });
+}
+
+function backupSheet_(ss) {
   var sheet = ss.getSheetByName(SHEET_NAME) || ss.insertSheet(SHEET_NAME);
   if (sheet.getLastRow() === 0) {
-    sheet.appendRow([
-      'Timestamp',
-      'Participant ID',
-      'Person ID',
-      'Alias',
-      'Consent',
-      'Party Mode',
-      'Group Size',
-      'Drive Photo URL'
-    ]);
+    sheet.appendRow(BACKUP_HEADER);
+  } else if (sheet.getLastColumn() < BACKUP_HEADER.length) {
+    var prior = sheet.getLastColumn();
+    sheet.getRange(1, prior + 1, 1, BACKUP_HEADER.length - prior).setValues([BACKUP_HEADER.slice(prior)]);
   }
-  getOrCreateFolder_();
+  return sheet;
 }
 
 function getOrCreateFolder_() {
@@ -36,12 +44,19 @@ function getOrCreateFolder_() {
   return it.hasNext() ? it.next() : DriveApp.createFolder(FOLDER_NAME);
 }
 
-function doPost(e) {
+function backupPost_(payload) {
   try {
-    var payload = JSON.parse((e && e.postData && e.postData.contents) || '{}');
-    if (SHARED_SECRET && payload.secret !== SHARED_SECRET) {
+    var props = PropertiesService.getScriptProperties();
+    var secret = props.getProperty('BACKUP_SECRET');
+    if (!secret || !payload || payload.secret !== secret) {
       return jsonOut_({ ok: false, error: 'unauthorized' });
     }
+    var sheetId = props.getProperty('BACKUP_SHEET_ID');
+    var folderId = props.getProperty('BACKUP_FOLDER_ID');
+    if (!sheetId || !folderId) return jsonOut_({ ok: false, error: 'backup is not configured' });
+    var ss = SpreadsheetApp.openById(sheetId);
+    var folder = DriveApp.getFolderById(folderId);
+    var sheet = backupSheet_(ss);
     var photoUrl = '';
     if (payload.photo_b64) {
       var raw = String(payload.photo_b64);
@@ -50,25 +65,28 @@ function doPost(e) {
       var bytes = Utilities.base64Decode(raw);
       var safeName = (payload.participant_id || 'guest') + '_' + (payload.alias || 'face') + '.jpg';
       var blob = Utilities.newBlob(bytes, 'image/jpeg', safeName);
-      var file = getOrCreateFolder_().createFile(blob);
+      var file = folder.createFile(blob);
       photoUrl = file.getUrl();
     }
-    var ss = SpreadsheetApp.getActiveSpreadsheet();
-    var sheet = ss.getSheetByName(SHEET_NAME) || ss.insertSheet(SHEET_NAME);
-    if (sheet.getLastRow() === 0) setupSheetAndFolder();
     sheet.appendRow([
       payload.timestamp || new Date().toISOString(),
       payload.participant_id || '',
       payload.person_id || '',
       payload.alias || '',
       payload.consent || 'consented',
-      payload.party_mode || 'solo',
-      payload.group_size || 1,
-      photoUrl
-    ]);
+      payload.party_mode || '',
+      payload.group_size || '',
+      photoUrl,
+      payload.real_name || '',
+      payload.publish_consent || 'declined',
+      typeof payload.event_consent === 'boolean' ? payload.event_consent : '',
+      payload.event_consent_label || ''
+    ].map(function (value) {
+      return typeof value === 'string' && /^\s*[=+\-@]/.test(value) ? "'" + value : value;
+    }));
     return jsonOut_({ ok: true, photo_url: photoUrl });
-  } catch (err) {
-    return jsonOut_({ ok: false, error: String(err) });
+  } catch (_) {
+    return jsonOut_({ ok: false, error: 'backup failed' });
   }
 }
 

@@ -39,15 +39,34 @@ Baseline: origin/main
 
 | File | Change | State | Verification | Commit |
 | --- | --- | --- | --- | --- |
+| apps/gacha/index.html | preset fields via MICELang.say | committed | en/zh/ja Playwright probe + web_look | a1bf45c7 |
+| apps/gacha/lang/en.json | preset translations | committed | lang.py check | a1bf45c7 |
+| apps/gacha/lang/ja.json | preset translations | committed | lang.py check | a1bf45c7 |
+| apps/gacha/lang/zh.json | preset translations | committed | lang.py check | a1bf45c7 |
+| apps/lab-test/index.html | run messages via say; #labOut div[role=log] so MICE-lang translates placeholder; nameOf uses MICELang.current() | uncommitted | en/zh/ja Playwright probe + web_look | uncommitted |
+| apps/lab-test/lang/en.json | run message translations | committed | lang.py check | a1bf45c7 |
+| apps/lab-test/lang/ja.json | run message translations | committed | lang.py check | a1bf45c7 |
+| apps/lab-test/lang/zh.json | run message translations | committed | lang.py check | a1bf45c7 |
+| docs/changelog/entries/2026-12-31-web-lang-mix.md | add Web skills and Web proof lines | uncommitted | pending QC | uncommitted |
+| docs/changelog/looks/web-lang-mix.json | web_look en shots (4 pages, 390+1280) + cross-vendor review & answers | uncommitted | reviewed by codex/claude (0 language-mix notes; 8 pre-existing answered) | uncommitted |
 
 ## Facts found
 - Before screenshots: taken by claude on 2026-12-31 on a demo hub (web_look.demo_hub).
+- Earlier commit a1bf45c7 fixed Lab Test run messages and Gacha preset fields + en/ja/zh packs; PR #766 opened, conflicting on generated files docs/CHANGELOG.md, docs/PLAN.html, docs/plan_state.js.
+- Remaining root cause found with Edge Playwright probe: `#labOut` in `apps/lab-test/index.html` was `<pre>`, which `shared/web/MICE-lang.js` skips (`SKIP.PRE = 1`), so `"เลือกการทดสอบด้านบนเพื่อดูผลลัพธ์"` stayed Thai in English mode.
+- Also `nameOf(item)` read `localStorage` directly instead of `MICELang.current()`, missing Hub default and locked-app language.
+- Hub Home (`/?hubTab=tools`), Studio (`/studio/`), and Gacha (`/app/gacha/`) already show 0 Thai UI leftovers in `en`, `zh`, and `ja` (remaining Thai strings in `.texts.json` are hidden multilingual voice-keyword input values).
+- Clicking Gacha preset `giveaway` sets `evName='Souvenir giveaway'` (en), `'纪念品赠送'` (zh), `'記念品プレゼント'` (ja) with 0 Thai in `#presetNotice`.
+- Visual check of `web_look` English screenshots (`p1-desk.png`–`p4-desk.png`): all 4 pages render cleanly in English, 0 overflow, 0 console errors.
 
 ## Done
-- nothing yet
+- Audited all 4 target pages (`/`, `/?hubTab=tools`, `/studio/`, `/app/lab-test/`, `/app/gacha/`) in `en`, `zh`, `ja` at 390 and 1280 px via Edge Playwright.
+- Fixed `apps/lab-test/index.html`: changed `#labOut` from `<pre>` to `<div class="lab-log" role="log">` and updated `nameOf()` to use `MICELang.current()`.
+- Re-shot `web_look` in English (8 shots, 0 overflow, 0 console errors) and visually verified `p1-desk.png`–`p4-desk.png`.
+- Added mandatory `Web skills:` and `Web proof:` lines to `docs/changelog/entries/2026-12-31-web-lang-mix.md`.
 
 ## Next
-1. Read docs/web_style.md, then find the hardcoded Thai strings in the pages listed above.
+1. Merge `origin/main` to resolve generated-file conflicts, rebuild changelog, run `web_look.py review`, run `python qc/run_qc.py --changed --quiet`, push, label `auto-merge` on PR #766.
 
 ## Blocked
 - nothing

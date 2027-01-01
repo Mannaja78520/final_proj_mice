@@ -205,9 +205,16 @@
     <p>ファイルは表全体を置き換えます。ファイルで消した行はここでも消えます。読み込みにはログインが必要です。</p>
   </div>
   <div class="f"><h3>QR 顔登録チェックイン（Google ログイン不要）<span class="tag t-new">new</span></h3>
-    <p>Hub 経由で <code>/app/faces/enroll.html</code>（または単体ウォッチャーの <code>/enroll</code>）を開くと、来場者が QR から自撮り・ニックネーム重複チェック・PDPA 同意を行い、フォトブースやゲームをすぐに開始できます。</p>
-    <p>Google スプレッドシートとドライブに自動でコピーを残すには、<code>apps/faces/enroll_backup_script.gs</code> を Google アカウントに入れてウェブアプリとしてデプロイします。次に Faces ページの<b>顔を登録する</b>タブを開き、ウェブアプリのアドレスとシークレットを貼り付け、<b>Google スプレッドシートとドライブにコピーを残す</b>にチェックを入れて<b>コピー設定を保存</b>を押します（ログインが必要です）。同じタブに QR コードと登録ページへのリンクがあります。</p>
-    <p>設定は <b>Google スプレッドシートとドライブへコピー</b>（Copy to Google Sheet and Drive）にあります。<b>Google ウェブアプリのアドレスとシークレット</b>（Google web app address and secret）を開き、アドレスと<b>シークレット</b>（Web app secret）を入力します。</p>
+    <p>来場者はスマートフォンで<b>顔を登録する</b>タブの QR コードを読み取るだけで、Google ログインなしで登録画面を開けます。タイ語・英語・中国語・日本語を切り替え、1 人分の鮮明な顔写真を撮影または選択し、重複しないニックネームを入力またはランダム作成（既定は英語、表示言語に切り替え可能）できます。スタッフ確認用の氏名は任意入力で、本人確認に顔写真を使用することへの同意が必要です。別途イベント規約が表示されたら確認し、写真の公開可否を選んでください（公開に同意しなくても登録できます）。管理者は HTML を編集せず、スプレッドシートの <code>FaceEnrollConfig</code> タブから各項目の表示・必須設定、フッター案内、規約全文 PDF リンクを変更できます。登録ページの ☀/☾ ボタンでライトとダークを切り替えられます。選んだ設定は端末に保存されます。</p>
+    <p><b>Google 優先登録とオフライン待機同期。</b> <code>apps/faces/enroll_google_script.gs</code>、<code>apps/faces/enroll_jpeg_decoder.gs</code>、 <code>apps/faces/enroll.html</code> を 1 つの Google Apps Script ウェブアプリ（下のバックアップ用スクリプトも同じプロジェクト）としてデプロイし、Drive API v3 サービスを有効にし、所有者だけがアクセスできるスプレッドシートとドライブフォルダー（スクリプトプロパティ <code>SHEET_ID</code>、<code>FOLDER_ID</code>、<code>SYNC_SECRET</code>）を設定したうえで、MICE PC の <code>.local/faces_enroll_cloud.json</code> に <code>/exec</code> アドレスと同期シークレットを保存します。MICE が一時的にオフラインでも Google 側で安全に待機キューへ受け付け、MICE 復帰後にウォッチャーが重複なく FaceReg へ同期します。FaceReg の登録完了後にのみ完了が表示され、待機中は<b>登録状況を確認</b>ボタンで確認できます。アップロードが中断した場合は、同じタブで再度確認してください。写真が届いていなければ、10 分後に再送できます。会場の Wi-Fi に接続したスマートフォンでは、MICE Hub の<b>ローカル Wi-Fi 予備ページ</b>を開き、QR コードを読み取ります。Hub の登録ページは <code>/app/faces/enroll.html</code> です。単体モードの <code>/enroll</code> は MICE PC 本体で開きます。</p>
+    <h4 class="enroll-rollback-title">会場 Wi-Fi からの登録に戻す</h4>
+    <ol class="enroll-rollback">
+      <li>Apps Script のプロパティ <code>INTAKE_PAUSED</code> を <code>true</code> に設定し、新規の参加者には<b>ローカル Wi-Fi 予備ページ</b>を案内します。</li>
+      <li>非公開のスプレッドシートで <code>FaceEnrollQueue</code> タブを開きます。<code>queued</code> または <code>staging</code> の行がなく、写真ファイルを示す <code>Drive file</code> 列が空になるまで MICE Hub（単体動作時は Faces ウォッチャー）を起動したままにします。</li>
+      <li>重複の通知をスプレッドシートに送っている場合は、会場 Wi-Fi での新規登録を一時停止し、処理中の登録が終わるまで待ちます。FaceReg 管理者が <code>GET /api/duplicates/<wbr>sheet-alerts</code> を実行して HTTP 200 と空の一覧（<code>[]</code>）を受け取るまで、ウォッチャーを起動したままにします。</li>
+      <li><code>.local/faces_enroll_cloud.json</code> の <code>on</code> を <code>false</code> にして、MICE Hub のメイン QR コードを会場 Wi-Fi 用に戻します。会場 Wi-Fi での登録を再開します。</li>
+    </ol>
+    <p><b>Google スプレッドシートとドライブへのバックアップ。</b> Google スプレッドシートとドライブに自動でコピーを残すには、<code>apps/faces/enroll_backup_script.gs</code> を登録ページと同じ Apps Script プロジェクトに追加します。シート、スクリプト、ウェブアドレスは一つで済みます。次に Reconize ページの<b>顔を登録する</b>タブを開き、ウェブアプリのアドレスとシークレットを貼り付け、<b>Google スプレッドシートとドライブにコピーを残す</b>にチェックを入れて<b>コピー設定を保存</b>を押します（ログインが必要です）。設定は<b>Google スプレッドシートとドライブへコピー</b>の下の<b>Google ウェブアプリのアドレスとシークレット</b>を開き、アドレスと<b>シークレット</b>を入力します。 バックアップをデプロイする前に、スプレッドシートに紐づいた Apps Script エディタで <code>setupSheetAndFolder()</code> を実行し、スクリプト プロパティの <code>BACKUP_SECRET</code> に同じシークレットを設定してください。</p>
   </div>
   <div class="f"><h3>単体動作と他の MICE アプリとのカメラ共有<span class="tag t-new">new</span></h3>
     <p>顔認識ウォッチャーは MICE Hub や Camera アプリがなくても単体で動作し、<code>GET /health</code> でバージョン付きヘルス情報（<code>schemaVersion</code>、<code>standalone</code>、<code>hubPresent</code>、<code>cameraAppPresent</code>）を返します。MICE Camera アプリが開いている場合は共有ストリームを読み取り、開いていない場合は最初のアプリが物理カメラを使用し、2 つ目のアプリには共有のため MICE Camera アプリのインストールまたは起動を促す通知を表示します。</p>

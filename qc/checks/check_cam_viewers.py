@@ -127,8 +127,17 @@ def run(t):
     t.ok(direct_refused,
          "the camera itself still allows only one watcher",
          "if the fake accepts two, two viewers prove nothing about the relay")
+    import cam_sources
+    count, listed = cam_sources._usage(dev)
+    t.ok(count == 1 and len(listed) == 1, "the list names the viewer while the stream is open",
+         "%s %s" % (count, listed))
     probed.set()
     first.join(timeout=30)
+    end = time.time() + 5            # the server notices the hang-up a moment later
+    while cam_sources._usage(dev)[0] and time.time() < end:
+        time.sleep(0.1)
+    t.ok(not cam_sources._usage(dev)[1], "a viewer leaves the list after it disconnects",
+         str(cam_sources._usage(dev)))
 
     # ---- two viewers through the hub, at the same time ----------------
     a, b = {}, {}

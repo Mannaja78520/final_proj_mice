@@ -4930,3 +4930,82 @@ Same source revision, six expected values, 120-second limit per arm, and checkpo
 All four measured arms returned the same six correct values. Gemini total input, including cache reads, fell 43.5% (132262 to 74789). Claude total input, including cache reads and writes, fell 57.4% (185703 to 79094). These are observed workload counts rather than billing estimates. The raw trial records are under the task worktree's .local/ai-scratch/watch-checkpoint-trial and watch-checkpoint-verified-retry folders.
 
 The first Gemini baseline failed after attempting a denied shell command (10.77 s, 30744 input, 342 output, no cache reads) and is excluded. The initial Claude baseline command succeeded, but the harness assumed the JSON type was the first key on the result line. Parsing the provider record by its type verified the original unchanged baseline answer against all six expected values. The checkpoint used the same prompt, tools and model.
+
+## 2026-12-31 Virtual camera: idle when no program reads it
+
+Setup: this PC (Windows 11), real UnityCapture driver, made-up 1080p and 640x480 JPEGs from a fake relay at 30 fps (no camera opened), ffmpeg dshow as the reader of "Unity Video Capture". CPU is the whole test process, percent of one core. Other sessions were using the PC, so CPU and frame rates vary between runs; old and new were run alternately. Harness: a session scratchpad script, not kept in the repo.
+
+| Source | Phase | Before (CPU, frames/s) | After (CPU, frames/s) |
+| --- | --- | --- | --- |
+| 640x480 | nobody reading | 26%, 29.6 | 10%, 5.4 (includes the first 2 s at full rate) |
+| 640x480 | program reading | 48%, ffmpeg 30 fps | 50%, 28.1, ffmpeg 29 fps |
+| 640x480 | program closed | 54% | 11% |
+| 1920x1080 | nobody reading, run 1 | 94%, 27.2 | 19%, 5.0 |
+| 1920x1080 | program reading, run 1 | 80%, 29.7 | 96%, 17.9 (old pacing: Event.wait) |
+| 1920x1080 | nobody reading, runs 2 and 3 | 99%, 19.2 / 99%, 19.6 | 20%, 4.1 / 21%, 4.0 |
+| 1920x1080 | program reading, runs 2 and 3 | 97%, 19.2 / 99%, 18.0 | 71%, 27.1 / 90%, 16.4 |
+
+Verdict: keep. Unread CPU drops to about a fifth. With a reader the rate is in the same range as before (16-27 against 18-19 frames/s in the alternate runs). The 30 fps seen in run 1 did not repeat for the old code either, so it was the PC's load. A 1080p source can still fill one core while it is read: decode and resize cost stays. Not tried: a real camera, Linux, the OBS backend (no reader detection there, so it behaves as before).
+
+## 2026-12-31 Gemini calibration and admission replay
+
+All times UTC+7. Compared 32e28953 and 6889bb7d on the same Windows checkout.
+One deterministic pass per version. Stop if the baseline cannot reproduce logged Gemini forecasts.
+Local inputs in the main checkout under `.local/ai_watch/gemini-quota-replay/` (SHA-256 prefixes)
+were `events.log` ad66518170be, `quota_history.jsonl` 7c2499328254 and `token_usage.jsonl` 1f06f1cc98fb.
+The task checkout retains `.local/ai_watch/gemini-replay-analysis.py` and `gemini-replay-1798720143647034200.json` locally.
+
+- For each Dec 29 WAIT_QUOTA event, use the preceding 200 or fewer snapshots, last sample at most 360 seconds old, 0.5 point minimum change, and only completed usage rows available by that time. Use the existing hard-tier P75 over task medians, raw tokens including cache reads, share.fits with the 3-point reserve and original reset times. No recorded holds available, so neither replay adds holds.
+- Of 3,176 snapshots, 61 usage rows and 144 waits, 94 waits met freshness, 50 lacked a recent sample. Both logged Gemini forecasts matched for all 94 after separating an adjacent Codex forecast in eight messages. Both versions admitted 0/94. Elapsed 0.078 s through replay and round comparison. This selected set contains only waits.
+- At 17:31:45, 30,088,264 raw tokens with 43.4893/60.7829 points left (5h/week) needed 152.160/38.006 points before and 159.369/42.522 after. Across waits the median moved from 146.596/37.974 to 153.371/42.009. The Main round never ran on Gemini in these events. No actual cost can be assigned to it.
+- History lacks per-model counts. Replay isolates the adjacent-counter guard, including falls above an older pending anchor. It cannot replay the new per-file counter or undo historical pool mixing. A prior drop-only diagnostic used a different guard. In the last 200 samples, 18/194 same-reset 5h and 20/198 weekly steps fell, including 12 and 13 respectively while usage rose.
+
+For conversion alone, multiply the pre-start point cost per token by each round's recorded raw total. Compare with account change between the nearest outside observations within six minutes of each endpoint. Of 61 rows, 4 lacked elapsed time, 23 more lacked usage, 5 lacked brackets, 21 had another logged Gemini round inside the bracket. Of 16 remaining window pairs, 6 lacked a consistent reset or window, 1 had no prior fit, 1 had no positive change. Unlogged work and reporting lag remain possible.
+
+| December end | Model | Raw tokens | Window | Before | After | Observed points |
+| --- | --- | ---: | --- | ---: | ---: | ---: |
+| 24 18:12 | Helium Medium | 2826763 | week | 1.254 | 1.293 | 6.126 |
+| 24 20:44 | Helium Medium | 10278058 | 5h | 19.099 | 18.845 | 22.778 |
+| 24 20:44 | Helium Medium | 10278058 | week | 2.816 | 4.909 | 6.959 |
+| 26 16:27 | Helium Medium | 907468 | 5h | 9.164 | 3.494 | 11.193 |
+| 27 20:06 | Helium Medium | 2017454 | 5h | 10.054 | 7.633 | 0.298 |
+| 28 11:02 | Carbon High | 13275852 | 5h | 57.726 | 57.523 | 52.487 |
+| 28 11:02 | Carbon High | 13275852 | week | 16.343 | 16.252 | 12.427 |
+| 29 22:06 | Carbon High | 13407574 | week | 31.307 | 18.607 | 14.170 |
+
+Mean absolute error worsened from 5.176 to 6.001 points for 5h and improved from 7.517 to 3.786 weekly. Four comparisons per window cannot justify changing model policy. The overlapping Dec 24 Neon High round (30.09M, 31.54/7.85 points) and partial Dec 29 duplicate run (43.16 points) stay outside this comparison.
+
+### Independent pool observations on Dec 31
+
+- At 19:29 the same 100 most recent AGY files stayed stable through both reads. Independent per-model sums gave 106,233,605 Gemini and 4,726,692 Claude tokens. Cold and cached collection returned 106,233,605 in 0.2075 and 0.1127 s. Earlier 360-file schema sample had 2,398 Gemini and 57 Claude rows with nonzero usage. Samples taken at different times cannot be subtracted.
+- The first 33 local `gemini-quota-pool-observations.jsonl` readings span 19:01:36 to 19:28:08. At 19:01:36 three worker lifetimes overlapped. Two Helium Medium rounds ended at 19:01:41 and 19:10:01 (598.15 and 824.29 s, 6,858,290 and 5,394,461 raw tokens). A Claude Sonnet 5.5 Medium round ended at 19:10:01 (1,554.43 s, 4,415,447 raw tokens). All three began before sampling.
+- At 19:01:36, 19:10:32 and 19:28:08, Gemini 5h/week remaining was 87.465950/96.866490, 83.907986/95.227000 and 74.902280/93.142240. Claude via AGY was 59.141606/79.570806, 55.797870/77.898940 and 55.797870/77.898940. Independent movement supports separate accounting. These partial pool changes include other activity and cannot be assigned to workers. No extra benchmark workers were launched.
+
+## 2027-01-01 Virtual camera: OpenCV decode, one thread
+
+Setup: this PC, made-up JPEGs (gradient plus noise, quality 85), output 1280x720, 90 frames a run, three runs of each, run alternately. CPU is process time per frame; other sessions were using the PC.
+
+| Source | Pillow (before) | OpenCV default threads | OpenCV 1 thread |
+| --- | --- | --- | --- |
+| 1920x1080 | 23.8 / 26.4 / 24.3 ms | 17.7 / 15.3 / 16.0 ms | 10.4 / 12.0 / 9.9 ms |
+| 1280x720 | 6.4 / 7.8 / 7.6 ms | 4.5 / 4.7 / 4.7 ms | 3.8 / 3.8 / 3.8 ms |
+| 640x480 | 9.9 / 10.6 / 12.0 ms | 8.7 / 7.6 / 8.0 ms | 4.0 / 3.0 / 3.3 ms |
+
+Colour through the real UnityCapture driver (BGR in, read back by ffmpeg): sent (230,120,20), read (229,120,18).
+
+Verdict: keep OpenCV with one thread; Pillow stays as the fallback. These numbers are decode and resize only; a full end-to-end run with a reader was not repeated. Not tried: a real camera, Linux, the packaged exe (it may not load OpenCV and then uses Pillow).
+
+## 2027-01-01 Mix languages: where our own Python is slow (claude, lang-hotspots)
+
+Setup: this PC (Core Ultra 9 275HX), busy with other sessions (processor load 93 %, GPU 100 %), made-up sound and pictures, best of 3 to 20 runs, wall time. Script: a throw-away bench calling the app functions.
+
+| Job | Before | After |
+| --- | --- | --- |
+| `stream_audio.wav_pcm`, 60 s stereo 44.1 kHz to 22.05 kHz | 2611 ms | 349 ms (numpy) |
+| `stream_audio.wav_pcm`, 10 s mono 24 kHz to 22.05 kHz | 168 ms | 31 ms (numpy) |
+| `cam_relay.Mender.mend`, one picture 640x480 / 1280x720 / 1920x1080 | 1.5 / 3.7 / 9.6 ms | not changed yet |
+| `motion_smooth.Smoother.vias`, 120 keys x 8 joints | 401 ms | not changed yet |
+
+`grey_lines` on 1920x1080: 5.6 ms of 7.8 ms is the JPEG decode (already C), so porting its Python part can gain about 2 ms a picture at most.
+
+Verdict: keep numpy for the WAV path. No new compiled language for these: the heavy engines are already C/C++, and numpy needs no compiler at install. Not tried: a real board speaker, the packaged exe.

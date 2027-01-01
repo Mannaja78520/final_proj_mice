@@ -20,6 +20,78 @@ import cam_relay                                           # noqa: E402
 import cam_sources                                         # noqa: E402
 
 
+def identify_viewer(handler, q, snapshot=False):
+    """Classify a stream/snapshot viewer as (kind, detail) for the Cameras card."""
+    who = ((q.get("who") or [""])[0] or "").strip().lower()
+    stream = ((q.get("stream") or [""])[0] or "").strip().lower()
+    headers = getattr(handler, "headers", None) or {}
+    referer = str(headers.get("Referer") or "")
+    ua = str(headers.get("User-Agent") or "")
+    addr = getattr(handler, "client_address", None)
+    host = str(addr[0]) if isinstance(addr, (tuple, list)) and addr else ""
+    remote = host if host and host not in ("127.0.0.1", "::1", "localhost") else ""
+
+    kind, detail = "", ""
+    if who in ("live", "window", "faces", "virtual", "photobooth", "snapshot"):
+        kind = who
+    elif snapshot:
+        kind = "snapshot"
+    elif stream == "face":
+        kind = "faces"
+    elif "/app/camera/watch.html" in referer:
+        kind = "window"
+    elif "/app/camera/" in referer:
+        kind = "live"
+    elif "/app/faces/" in referer:
+        kind = "faces"
+    elif "photobooth" in referer.lower() or ":8121/" in referer or ":8131/" in referer:
+        kind = "photobooth"
+    else:
+        ua_low = ua.lower()
+        for needle, label in (
+            ("python", "Python"),
+            ("urllib", "Python"),
+            ("requests", "Python"),
+            ("httpx", "Python"),
+            ("lavf", "FFmpeg"),
+            ("ffmpeg", "FFmpeg"),
+            ("vlc", "VLC"),
+            ("obs", "OBS"),
+            ("opencv", "OpenCV"),
+            ("curl", "curl"),
+        ):
+            if needle in ua_low:
+                kind, detail = "program", label
+                break
+        if not kind:
+            if any(b in ua_low for b in ("mozilla", "chrome", "edg/", "safari", "firefox")):
+                kind = "browser"
+            else:
+                kind = "program"
+                first = ua.strip().split(" ", 1)[0].split("/", 1)[0][:24]
+                if first:
+                    detail = first
+
+    if remote:
+        detail = ("%s · %s" % (detail, remote)) if detail else remote
+    return kind or "other", detail[:80]
+
+
+def _relay_join(relay, who, detail):
+    try:
+        return relay.join(who=who, detail=detail)
+    except TypeError:
+        relay.join()
+        return None
+
+
+def _relay_leave(relay, token):
+    try:
+        relay.leave(token)
+    except TypeError:
+        relay.leave()
+
+
 class CameraStreamService:
     """Serves MJPEG live streams and single JPEG frames for all camera types."""
 
@@ -64,38 +136,39 @@ class CameraStreamService:
                     "open this module over WiFi", 501)
             relay = cam_relay.CamRelay.get(addr)
 
-        relay.join()
+        who, detail = identify_viewer(handler, q)
+        token = _relay_join(relay, who, detail)
         seen, jpeg = 0, b""
-        if cam_sources.is_hub_read(dev):
-            seen, jpeg = relay.next_frame(0)
-            if jpeg is None:
-                relay.leave()
-                return handler.send_bytes(
-                    json.dumps({"ok": False, "busy": True, "error": relay.why()}).encode(),
-                    code=503, headers=[("Retry-After", str(int(relay.retry_wait()) + 1))])
-
-        handler.send_response(200)
-        handler.send_header("Content-Type",
-                            "multipart/x-mixed-replace; boundary=MICE")
-        handler.send_header("Cache-Control", "no-store")
-        handler.send_header("Connection", "close")
-        handler.close_connection = True
-        handler.end_headers()
-        try:
-            while True:
-                if not jpeg:
-                    seen, jpeg = relay.next_frame(seen)
+        try:                    # everything after join(), so a dropped caller always leaves
+            if cam_sources.is_hub_read(dev):
+                seen, jpeg = relay.next_frame(0)
                 if jpeg is None:
-                    break
-                handler.wfile.write(
-                    b"\r\n--MICE\r\nContent-Type: image/jpeg\r\n"
-                    b"Content-Length: " + str(len(jpeg)).encode() +
-                    b"\r\n\r\n" + jpeg)
-                jpeg = b""
-        except Exception:                                  # noqa: BLE001
-            pass
+                    return handler.send_bytes(
+                        json.dumps({"ok": False, "busy": True, "error": relay.why()}).encode(),
+                        code=503, headers=[("Retry-After", str(int(relay.retry_wait()) + 1))])
+
+            handler.send_response(200)
+            handler.send_header("Content-Type",
+                                "multipart/x-mixed-replace; boundary=MICE")
+            handler.send_header("Cache-Control", "no-store")
+            handler.send_header("Connection", "close")
+            handler.close_connection = True
+            handler.end_headers()
+            try:
+                while True:
+                    if not jpeg:
+                        seen, jpeg = relay.next_frame(seen)
+                    if jpeg is None:
+                        break
+                    handler.wfile.write(
+                        b"\r\n--MICE\r\nContent-Type: image/jpeg\r\n"
+                        b"Content-Length: " + str(len(jpeg)).encode() +
+                        b"\r\n\r\n" + jpeg)
+                    jpeg = b""
+            except Exception:                                  # noqa: BLE001
+                pass
         finally:
-            relay.leave()
+            _relay_leave(relay, token)
         return None
 
     def serve_jpg(self, handler, dev, q):
@@ -107,11 +180,12 @@ class CameraStreamService:
             relay, why = cam_sources.relay_for(dev, self._pc_cfg(), stream=stream)
             if relay is None:
                 return handler.send_err(why, 503)
-            relay.join()
+            who, detail = identify_viewer(handler, q, snapshot=True)
+            token = _relay_join(relay, who, detail)
             try:
                 _seen, jpeg = relay.next_frame(0)
             finally:
-                relay.leave()
+                _relay_leave(relay, token)
             if jpeg is None:
                 return handler.send_err(relay.why(), 503)
             return handler.send_bytes(jpeg, "image/jpeg")

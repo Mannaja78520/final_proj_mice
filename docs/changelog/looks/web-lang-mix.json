@@ -1,15 +1,15 @@
 {
- "taken": "2026-12-31T18:54:48+07:00",
+ "taken": "2027-01-01T13:28:44+07:00",
  "screens": {
   "apps/gacha/index.html": "dfa7683174482d30",
-  "apps/lab-test/index.html": "528047c0dea59bf2"
+  "apps/lab-test/index.html": "f538fb71e0254284"
  },
  "shots": [
   {
    "name": "p1-phone",
    "page": "/app/lab-test/",
    "w": 390,
-   "sha": "49785387288e5a16",
+   "sha": "b099794b557b2f4a",
    "overflow": false,
    "blank": false,
    "errors": []
@@ -18,7 +18,7 @@
    "name": "p1-desk",
    "page": "/app/lab-test/",
    "w": 1280,
-   "sha": "7478deade9c9e92d",
+   "sha": "748742a5fec2bdbc",
    "overflow": false,
    "blank": false,
    "errors": []
@@ -27,7 +27,7 @@
    "name": "p2-phone",
    "page": "/app/gacha/",
    "w": 390,
-   "sha": "e9f76d31afdb1e76",
+   "sha": "35907ae352e85e5d",
    "overflow": false,
    "blank": false,
    "errors": []
@@ -36,7 +36,43 @@
    "name": "p2-desk",
    "page": "/app/gacha/",
    "w": 1280,
-   "sha": "b9a1b9891a3c4785",
+   "sha": "fc7d2a2dec4dc501",
+   "overflow": false,
+   "blank": false,
+   "errors": []
+  },
+  {
+   "name": "p3-phone",
+   "page": "/?hubTab=tools",
+   "w": 390,
+   "sha": "9d495e9bd7230558",
+   "overflow": false,
+   "blank": false,
+   "errors": []
+  },
+  {
+   "name": "p3-desk",
+   "page": "/?hubTab=tools",
+   "w": 1280,
+   "sha": "fae79732bed9f7bd",
+   "overflow": false,
+   "blank": false,
+   "errors": []
+  },
+  {
+   "name": "p4-phone",
+   "page": "/studio/",
+   "w": 390,
+   "sha": "b3b0f3345279fd27",
+   "overflow": false,
+   "blank": false,
+   "errors": []
+  },
+  {
+   "name": "p4-desk",
+   "page": "/studio/",
+   "w": 1280,
+   "sha": "6d75ee5af889b9b4",
    "overflow": false,
    "blank": false,
    "errors": []
@@ -49,22 +85,32 @@
   "p2-phone.png: In the \"แจกรางวัล\" card, the selected option inside the \"ชนิด\" dropdown (\"ยังไม่มีชนิดรางวัล เพิ่มได้ในแท็บ “ตู้และชนิดรางวั\") is cut off on the right before the dropdown arrow.": "Pre-existing layout of the empty select in the demo hub (no prize types); this change touches no CSS. Belongs to the web-empty-states task.",
   "p1-phone.png: In the \"รายการทดสอบ\" card, the fourth test title mixes the English word \"jam\" into Thai (\"ตู้กาชาปอง (หมุน/ปล่อยลูก/jam)\").": "jam is the data name from config/lab_tests.d (a technical term for a stuck ball); not part of this change.",
   "p2-desk.png: The logged-in status card (\"เข้าสู่ระบบแล้ว super_admin\") near the top has an empty vertical gap below its single row of controls, making the box look unevenly spaced.": "Pre-existing login-card spacing in shared styles (shared/web is owned by another thread); no CSS changed here.",
-  "p1-desk.png: In the \"รายการทดสอบ\" card, the fourth test title mixes the English word \"jam\" into Thai (\"ตู้กาชาปอง (หมุน/ปล่อยลูก/jam)\").": "Same as 4: jam is the data name from config/lab_tests.d, not part of this change."
+  "p1-desk.png: In the \"รายการทดสอบ\" card, the fourth test title mixes the English word \"jam\" into Thai (\"ตู้กาชาปอง (หมุน/ปล่อยลูก/jam)\").": "Same as 4: jam is the data name from config/lab_tests.d, not part of this change.",
+  "p4-phone.png: The Stop and Help bar covers the top of the pose controls.": "Pre-existing Studio phone layout (not changed by web-lang-mix); out of scope for language-following fix.",
+  "p4-phone.png: Both left shoulder sliders have the same truncated label, “L shoulder ...”. The right shoulder sliders have the same problem.": "Pre-existing Studio phone slider label width (not changed by web-lang-mix); out of scope for language-following fix.",
+  "p2-desk.png: The header says no prize machines were found, but the blue Give button still looks ready to use.": "Pre-existing empty-state button behavior on Prize machines; belongs to task web-empty-states.",
+  "p2-phone.png: The Prize type dropdown cuts off the setup instruction after “Machines,” leaving out part of the tab name.": "Pre-existing empty select truncation on 390 px in demo hub; belongs to task web-empty-states.",
+  "p1-desk.png: The subtitle says technical details are on, but the “Show technical details” box is unchecked. The phone screenshot shows the same mismatch.": "Pre-existing copy: means the Lab Test tile in Hub Tools is shown when technical details are on, not the checkbox inside this page.",
+  "p3-phone.png: “Firmware” fades into the right edge of the navigation bar and is hard to read.": "Pre-existing Hub tab-bar scroll fade on 390 px; shared/web is owned by another thread.",
+  "p4-desk.png: The bottom edge of the pose panel cuts through the next control below “L elbow roll.”": "Pre-existing scrollable Studio pose panel (not changed by web-lang-mix); out of scope.",
+  "p3-desk.png: The last Tools row has one card on the left and two card-widths of empty space beside it.": "Pre-existing 3-column Hub Tools grid with 10 installed apps; out of scope for web-lang-mix."
  },
  "look": {
-  "by": "gemini",
-  "author": "claude_agy",
+  "by": "codex",
+  "author": "gemini",
   "verdict": "FIX",
   "notes": [
-   "p2-phone.png: In the quick presets card near the top, the heading mixes English into Thai (\"พรีเซตงานกิจกรรมเริ่มต้น (Quick Event Presets)\") and the instruction line below ends with the English word \"Save\".",
-   "p2-desk.png: In the quick presets card near the top, the heading mixes English into Thai (\"พรีเซตงานกิจกรรมเริ่มต้น (Quick Event Presets)\") and the instruction line below ends with the English word \"Save\".",
-   "p2-phone.png: In the \"แจกรางวัล\" card, the selected option inside the \"ชนิด\" dropdown (\"ยังไม่มีชนิดรางวัล เพิ่มได้ในแท็บ “ตู้และชนิดรางวั\") is cut off on the right before the dropdown arrow.",
-   "p1-phone.png: In the \"รายการทดสอบ\" card, the fourth test title mixes the English word \"jam\" into Thai (\"ตู้กาชาปอง (หมุน/ปล่อยลูก/jam)\").",
-   "p1-desk.png: In the \"รายการทดสอบ\" card, the fourth test title mixes the English word \"jam\" into Thai (\"ตู้กาชาปอง (หมุน/ปล่อยลูก/jam)\").",
-   "p2-desk.png: The logged-in status card (\"เข้าสู่ระบบแล้ว super_admin\") near the top has an empty vertical gap below its single row of controls, making the box look unevenly spaced."
+   "p4-phone.png: The Stop and Help bar covers the top of the pose controls.",
+   "p4-phone.png: Both left shoulder sliders have the same truncated label, “L shoulder ...”. The right shoulder sliders have the same problem.",
+   "p2-desk.png: The header says no prize machines were found, but the blue Give button still looks ready to use.",
+   "p2-phone.png: The Prize type dropdown cuts off the setup instruction after “Machines,” leaving out part of the tab name.",
+   "p1-desk.png: The subtitle says technical details are on, but the “Show technical details” box is unchecked. The phone screenshot shows the same mismatch.",
+   "p3-phone.png: “Firmware” fades into the right edge of the navigation bar and is hard to read.",
+   "p4-desk.png: The bottom edge of the pose panel cuts through the next control below “L elbow roll.”",
+   "p3-desk.png: The last Tools row has one card on the left and two card-widths of empty space beside it."
   ],
-  "shots": "9023125267aea94a",
-  "at": "2026-12-31T18:55:46+07:00"
+  "shots": "d99fbc351155a97c",
+  "at": "2027-01-01T13:30:15+07:00"
  },
- "rounds": 1
+ "rounds": 2
 }
