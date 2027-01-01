@@ -2,18 +2,19 @@
 
 <!-- header lines are written by the program (new / claim / renew / sync); add no other line or field here -->
 Owner: claude:cam-h264
-Queue-reason: explicit user pause
-Queue: paused
+Priority: urgent
+Queue-reason: explicit queue
+Queue: auto
 ETA: 2027-01-02 00:30
 Left: helper process, hub route, page switch, check, Help, review, PR
 ETA-why: phone test passed; building now
 Tier: hard
 Kind: project
 Conversation:
-Lease-until: 2027-01-01 23:39 +0700
+Lease-until: 2027-01-02 05:23 +0700
 Status: doing
 Waiting-for:
-Updated: 2027-01-01 22:55 +0700
+Updated: 2027-01-02 02:53 +0700
 Branch: claude/cam-h264-0101
 Last commit: 60dee987
 Plan: -
