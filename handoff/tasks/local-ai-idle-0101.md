@@ -35,7 +35,7 @@ User, 2027-01-01 (20:59 to 21:57): the model on this PC (Muse) works small and m
 ## Doing now
 1. `tools/pc_free.py`, `qc/checks/check_pc_free.py`: is the PC free (input, game, graphics load, memory).
 2. `tools/local_ai.py`, `qc/checks/check_local_ai.py`: queue, pause and go on, `run --free`, reading jobs, `read`, `rows`, `release`.
-3. `tools/ai_watch.py`, `tools/limitwatch/watcher.py`, `tools/rc_watchdog.ps1`, `config/ai_watch.json`: AI Watch starts it.
+3. `tools/ai_watch.py`, `tools/limitwatch/watcher.py`, `tools/rc_watchdog.ps1`, `config/ai_watch.json`, `qc/checks/check_late_challenge.py`, `qc/checks/check_idle_improve.py` (their stand-in watcher gets settings): AI Watch starts it.
 4. `tools/handoff.py`: its jobs on the board, text and data.
 5. `docs/ai_rules/packs/task_work.md`, `docs/systems.json`, change log entry, `docs/experiments/experiment-records.md`, `docs/archive/tasks_done.md`, `tools/shared_rules/checked.txt` (friend rules read again after the rule line).
 
