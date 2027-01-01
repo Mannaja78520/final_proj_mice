@@ -1,22 +1,22 @@
 # Recover Main app launches and share animated loading UI
 
 <!-- header lines are written by the program (new / claim / renew / sync); add no other line or field here -->
-Owner:
+Owner: codex
 Late: missed 2026-12-30 03:30: only a generated file conflicts; review round about 30-60 min (was left: AI Watch re-review of draft PR 764, then ready and merge) / missed 2026-12-31 20:00: Eight merge conflicts and the independent review queue determine delivery time (was left: merge main (CHANGELOG conflict), QC, push, AI Watch re-review, merge)
 ETA: unknown
 Left: AI Watch independent review, GitHub QC, merge and origin/main verification
 ETA-why: Review starts after this managed worker exits; reviewer and CI availability determine the finish time
-Queue-reason: explicit queue
+Queue-reason: review_fix
 Priority: urgent
 Queue: auto
 Tier: hard
 Kind: project
-Conversation: auto-20270102044051
-Lease-until:
+Conversation: auto-20270102051329
+Lease-until: 2027-01-02 05:58 +0700
 Status: doing
 Waiting-for:
 After:
-Updated: 2027-01-02 05:07 +0700
+Updated: 2027-01-02 05:13 +0700
 Branch: claude/main-app-loading-recovery
 Last commit: 31f804c5
 Plan: main-app-loading-recovery
@@ -122,12 +122,20 @@ None.
 Plan decision: claude - plan round 1 points 1 to 5 and round 2 points 1 to 4 fixed with proofs; round 2 points 5 and 6 first deferred, then done in the round 4 code review (repo browser check; exe built, not run as a hub during the hardware pause).
 
 ## Review findings
-- Round 3, claude (2026-12-29 23:51): CHANGES, 1 point: Open now did nothing under a strict pop-up setting. Fixed 00:55 with `Wait.openNow` (wait_check.py case 15).
-- Round 4, codex code review (2026-12-30 00:27, .local/ai_watch log): CHANGES. Answers (claude, 01:05), all in c69d67d9:
-  1. Stop ended only the attempt that launched the parts. Agreed: `_attempts` keeps every attempt that asked since the last Stop; `forget()` halts all; `_ended()` is checked under `_lock` at entry and again before each Popen. Proof: check_stop_chooser try1/try2 fail with the old file, pass with the new.
-  2. All-Jao start had no attempt id. Agreed: `/api/all-jao/start` passes `try`; `Partner._start` adds `try` to a custom startPath. Proof: check_wait_open `jao_try`.
-  3. Open now made a white tab, a second press another. Agreed: `handoff()` writes "Opening {name}…" in the page's colours and language into the tab; a second press focuses `run.tab`. Proof: check_wait_open `late_blank` 1 tab with that text, `late_colour`; both fail with the old file.
-  4. All-Jao's whole wait had no recovery before failure. Agreed: `openGames` has the 30 s slow state over the whole open (`partner.opts.slowAfter`), Try again calls `restart()`, a run token drops older answers. Proof: `jao_slow`, `jao_tabs`.
-  5. Head stayed "blocked" after Open now worked; All-Jao head stayed "Opening". Agreed: `_send` and All-Jao `opened()` set ready. Proof: `allowed_stat` fails with the fix off; `jao_stat`.
-  6. No repo browser check. Done: qc/checks/check_wait_open.py, 20 cases on the real pages (hub answers and pop-up rule replaced in the page, throwaway partner list): 20/20; with the old MICE-ui.js and All-Jao page 7 fail.
-  7. Exe rebuild and smoke test. Built with the spec into .local/exe_build (tracked exe untouched); bundle check: MiceHub.exe 45.5 MB built 00:57, its PYZ `partner_launch` has `_ended` and `forget`, `stop_chooser` calls `forget`. NOT run as a second hub: hardware testing is user-paused (handoff/tasks/lab-hardware-1023.md) and a side-port hub still runs scan_modules and route_probe_loop, which reach real boards. The Stop code it bundles is the module check_stop_chooser proves.
+By codex, 2027-01-02 05:13 +0700. Fix each one, or write here why it is wrong.
+
+main_python/stop_chooser.py:102, Stop invalidates launch attempts after both process sweeps, so a process adopted after the sweeps take their snapshots can survive. Block starts for the selected apps before either sweep and keep them blocked through cleanup.
+
+shared/web/MICE-ui.js:877, A superseded poll can send a fresh start request after its replacement finishes, potentially restarting an app after Stop. End superseded polls and assert that releasing a stale response sends no further POST.
+
+shared/web/MICE-ui.js:949, Back to Hub leaves the launch active while navigation is pending, so a late response can still open a tab. Invalidate the attempt when Back is clicked and on page exit.
+
+apps/all-jao/index.html:130, The visitor loader has no slow state, so Try again and Back appear only after failure. Apply the same timed recovery and stale-result checks as the staff flow.
+
+apps/all-jao/index.html:84, A five-second proxy timeout silently opens the direct game URL, bypassing the Hub’s prize hook even if the proxy would have answered. Keep the Hub route on a timeout and offer retry.
+
+shared/web/MICE-ui.js:885, The loader stays indeterminate even when the Hub reports which launch parts are ready. Display that measured count when the response supplies it.
+
+main_python/partner_launch.py:300, Every launch ID is retained for the Hub’s lifetime, including successful attempts and IDs moved to `_halted`. Bound retention and expire IDs after their supported polling window.
+
+VERDICT: CHANGES
