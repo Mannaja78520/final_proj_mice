@@ -7,6 +7,11 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
 
 **Improved**
 
+- Voice: the robot's own voice starts loading when Voice starts — `hub`
+  - *Problem:* the robot's own voice started loading only at the first new line, so that line was spoken by another voice.
+  - *Method:* Voice start and the model preload now also start the own-voice helper.
+  - *Numbers:* helper load 40-74 s on the owner's laptop (docs/experiments/experiment-records.md, 2027-01-02).
+  - *By:* 2027-01-02 04:41 claude - Voice: the robot's own voice starts loading when Voice starts
 - Voice answers a saved question about 0.7 s sooner — `hub`
   - *Problem:* a conversation turn always waited 1.5 s of quiet, also after a saved question already heard whole.
   - *Method:* the helper marks a whole saved question; the page then waits conversation.completeSilenceMs (800, 0 = off).

@@ -94,6 +94,18 @@ def run(t):
             t.ok(not made, "an answer that plays its own recorded clip is not spoken in advance",
                  "asked %r" % made)
 
+            # The robot's own voice loads for ~40 s: /preload starts it too, so
+            # the first new answer is not spoken by the stand-in (2027-01-02).
+            woke = []
+            brain.feeling_ready = lambda pid, prov: woke.append(pid)
+            brain.preload = lambda force=False: True      # the big models: not this check's job
+            _post(port, "/preload", {})
+            t.ok(not woke, "a chosen online voice starts no helper", "started %r" % woke)
+            brain.cfg["tts"]["voices"]["th"] = "person:nong"
+            _post(port, "/preload", {})
+            t.ok(woke == ["omni"], "/preload starts the chosen own voice's helper", "started %r" % woke)
+            brain.cfg["tts"]["voices"]["th"] = "th-TH-PremwadeeNeural"
+
             brain.cfg["tts"]["preSpeak"] = False
             brain.cfg["faqAskAgain"] = 0
             made.clear()
