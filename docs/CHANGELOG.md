@@ -12,6 +12,10 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Method:* config/task_types.json maps words (Thai and English) to subsystem headers, skills, steps and reminders; tools/task_route.py hands that to Claude and Codex (UserPromptSubmit), Gemini (PreInvocation) and AI Watch workers. It only advises.
   - *Numbers:* SKILL.md text of the five web skills QC demands is about 46.5 kB (roughly 11.6k tokens, estimated as bytes/4); a brief is under 1 kB per request.
   - *By:* 2027-01-01 00:38 claude - A request gets its task type: files, skills, steps and reminders
+- The choose-your-password box can stay quiet for the rest of today — `hub`
+  - *Problem:* the choose-your-password box had no clear way to stay away for the rest of the day.
+  - *Method:* new button, quiet until local midnight on that browser; Remind me later now waits one hour instead of 24.
+  - *By:* 2027-01-01 14:16 claude - The choose-your-password box can stay quiet for the rest of today
 - The model on this PC also searches code for likely bugs — `ai`
   - *Problem:* the model on this PC could only be asked to change code, and nobody had measured which jobs it is good enough for.
   - *Method:* `tools/local_ai.py find FILE:function,function --about "<what the code is for>"` lists the three most likely bugs of a piece of code; a stronger AI checks them. `.local/local_ai_finder.json` in the main checkout can name a stronger model of this PC for it. The rules now say which jobs go to the local model.
@@ -67,6 +71,10 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Problem:* any chat that mentioned a branch name lent it its skills, so a skill claim passed unopened.
   - *Method:* only a chat that edited, committed or ran in the branch counts; a new look also needs frontend-design.
   - *By:* 2027-01-01 00:32 claude - The web skill check no longer borrows skills from other chats
+- Fixed joint names, the Help search hint, mixed-language hints and the guest sign-in notice on phones — `web`
+  - *Problem:* on a phone, joint names and the Help search hint were cut off, some hints were half English, and the guest notice showed a raw path.
+  - *Method:* wrap the names, shorten the hint, add the missing translations, show the app's name.
+  - *By:* 2027-01-01 12:17 claude - Fixed joint names, the Help search hint, mixed-language hints and the guest sign-in notice on phones
 - Reserve Gemini Carbon for explicit AI Watch planning — `ai-watch`
   - *Problem:* Gemini launched Carbon to edit architect tasks and Neon to plan a split.
   - *Method:* Select Carbon only for explicit read-only planning. Use Neon for hard and architect workers and exclude old Carbon rounds from their quota forecast.
