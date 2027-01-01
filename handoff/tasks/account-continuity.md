@@ -2,6 +2,9 @@
 
 <!-- header lines are written by the program (new / claim / renew / sync); add no other line or field here -->
 Owner: claude
+ETA: 2027-01-01 13:45
+Left: tool, ADR 0002, HANDOFF section, fresh-session test, PR
+ETA-why: just started
 Kind: project
 Conversation: cmsg_01R7BbYxaTb3Yv9YS3gQaaA3Bi4H8aByzKpEyWqu4BZWg9
 Lease-until: 2027-01-01 13:18 +0700
@@ -13,13 +16,13 @@ Last commit: -
 Plan: -
 
 ## Goal
-<the user's ask, in their words if possible>
+Switching Claude account (or PC) and opening the same folder continues the work with no manual steps. ADR for it.
 
 ## Requirements and decisions
-- Record each agreed requirement or decision, its date and source (chat/thread or document), and supersession when applicable. Keep unresolved questions separate. Do not put private data in this public repo.
+- 2027-01-01, user via project thread: no setup steps; account notes, open chats and scheduled tasks kept in the folder and updated by themselves; private data never committed; build on HANDOFF/handoff.py; write an ADR.
 
 ## Doing now
-<written and pushed BEFORE each step: what you are about to do, the files, the approach>
+QC, then a fresh headless session with no prior context, then the PR. Files: tools/continuity.py, memory.py, resume_hint.py, start_note.py, .claude/settings.json, HANDOFF.md, ADR 0002, check_continuity.
 
 ## File status
 <!-- written by tools/handoff.py sync; you write only the Change and Verification cells -->
@@ -35,13 +38,16 @@ simulated/hardware. Do not attribute other owners' edits. No edits: say so.
 For this handoff file itself, Commit may be `this checkpoint`.>
 
 ## Facts found
-- <file:line - what it does / why it matters; so the next AI does not read it again>
+- ~/.claude/projects/<slug>/*.jsonl: threads have entrypoint claude-desktop; headless workers sdk-cli.
+- Scheduled task timer is kept by the app, not in SKILL.md, so only the prompt is copied.
 
 ## Done
-- <what landed, with PR or commit and how it was verified>
+- tool, wiring, ADR 0002, check written; real run saved 27 threads and 95 notes locally.
 
 ## Next
-1. <the next concrete step, with the command if there is one>
+1. `python qc/run_qc.py --changed --quiet`, fresh-session test, PR.
+2. After merge: main checkout E:/final_proj/MICE/mice_system is behind and dirty, so the hooks act only once it is updated.
 
 ## Blocked
-- <what it waits on: robot, user account, a person, a decision; or "nothing">
+- nothing
+

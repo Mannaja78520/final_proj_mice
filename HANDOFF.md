@@ -4,6 +4,18 @@ Run `python tools/handoff.py board` BEFORE you report status or take work (user 
 
 The one place any AI (Claude, Codex/GPT, Gemini) starts from. Rules, where things are, how to hand off. Open work lives in one file per task under `handoff/tasks/`. History is in `docs/BRIDGE.md` and `docs/PLAN.html` (no need to read them to start).
 
+## Another Claude account or another PC (user 2027-01-01, ADR 0002)
+
+Open this folder and say "continue". Nothing to set up on the same PC.
+
+- A new session runs `python tools/continuity.py show` before it takes work: the last
+  sessions (what the user asked, what each last told them), scheduled tasks and how to go on.
+  `python tools/memory.py list` also shows the notes older accounts saved.
+- It saves by itself: at Claude session start and end, and on every `memory.py list`.
+- It is private and stays in `.local/continuity/` (git ignores it). To move to another PC,
+  copy the whole project folder; a `git clone` does not carry it.
+- Not carried: chat history, connectors and sign-ins, permissions, scheduled task timers.
+
 ## How to pick up
 
 1. Open work = the files in `handoff/tasks/` on main, plus open PRs and

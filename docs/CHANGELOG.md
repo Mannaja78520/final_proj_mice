@@ -16,6 +16,10 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Problem:* why MICE links to friends' programs this way was spread over code comments.
   - *Method:* added docs/decisions/ with a first one-page record.
   - *By:* 2027-01-01 00:47 claude - Decision records started: how MICE links to friends' programs
+- Another Claude account or PC continues from the project folder — `tools`
+  - *Problem:* notes, open chats and scheduled tasks were known only to one Claude account or one PC.
+  - *Method:* tools/continuity.py keeps a private copy in .local/continuity/ that a new session reads (ADR 0002).
+  - *By:* 2027-01-01 12:40 claude - Another Claude account or PC continues from the project folder
 
 **Improved**
 
