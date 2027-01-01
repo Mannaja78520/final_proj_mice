@@ -1,10 +1,10 @@
 # Measure speed and errors of every app, fix them when idle, always report gaps
 
 <!-- header lines are written by the program (new / claim / renew / sync); add no other line or field here -->
-Owner: claude
+Owner:
 Kind: project
 Conversation:
-Lease-until: 2027-01-01 23:39 +0700
+Lease-until:
 Status: doing
 Waiting-for:
 Updated: 2027-01-01 22:54 +0700
