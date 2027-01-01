@@ -123,7 +123,7 @@ class Backend:
         if gpu and gpu.get("ok") and not gpu.get("onGpu"):
             g = None
         choice = "gpu" if g is not None and (c is None or g < c) else "cpu"
-        why = "measured one answer: built-in GPU %s, CPU %s -> %s" % (
+        why = "measured one answer, twice: built-in GPU %s, CPU %s -> %s" % (
             "%.1f s" % g if g is not None else "failed/not used", "%.1f s" % c if c is not None else "failed",
             "GPU" if choice == "gpu" else "CPU")
         return {"key": self.key(), "choice": choice, "why": why, "gpu": gpu, "cpu": cpu,
@@ -178,6 +178,15 @@ def measure(env, model, wait=60):
             proc.wait(10)
         except subprocess.TimeoutExpired:
             proc.kill()
+
+
+def measure_both(gpu_env, cpu_env, model, rounds=2):
+    """(slowest GPU run, fastest CPU run) of alternated rounds: the GPU then wins only if it was faster every time."""
+    runs = [(measure(gpu_env, model), measure(cpu_env, model)) for _ in range(rounds)]
+    bad = [g for g, _ in runs if not g.get("ok") or not g.get("onGpu")]
+    good = [c for _, c in runs if c.get("ok")]
+    return (bad[0] if bad else max((g for g, _ in runs), key=lambda r: r["seconds"]),
+            min(good, key=lambda r: r["seconds"]) if good else runs[0][1])
 
 
 def low_priority_kwargs():

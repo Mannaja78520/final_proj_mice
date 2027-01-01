@@ -8,10 +8,10 @@ ETA-why: QC waits its turn on a busy PC
 Tier: hard
 Kind: rules
 Conversation: e04f0e06-0a9c-4ad9-9af0-c8c76cb00316
-Lease-until: 2027-01-01 14:12 +0700
+Lease-until: 2027-01-01 14:18 +0700
 Status: doing
 Waiting-for:
-Updated: 2027-01-01 12:36 +0700
+Updated: 2027-01-01 13:33 +0700
 Branch: claude/rules-slim-0101
 Last commit: a552a050
 Plan: -

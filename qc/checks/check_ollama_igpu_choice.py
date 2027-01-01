@@ -14,6 +14,7 @@ import shutil
 import sys
 import tempfile
 from pathlib import Path
+from unittest.mock import patch
 
 import qc as F
 
@@ -58,6 +59,12 @@ def run(t):
         t.ok(bad["choice"] == "cpu", "a GPU run that never reached the GPU (Ollama fell back) does not win", repr(bad))
         t.ok(nuc.decide({"ok": False, "error": "x"}, {"ok": True, "seconds": 6.0})["choice"] == "cpu",
              "a failed GPU run does not win", "")
+        for gpu, cpu, want, label in (((5.9, 5.9), (6.0, 6.1), "gpu", "a small gain that shows in every round is taken"),
+                                      ((5.9, 6.2), (6.0, 6.1), "cpu", "one faster GPU run of two is noise, not a gain")):
+            with patch.object(ob, "measure", side_effect=[dict(ok=True, seconds=s, onGpu=i == 0)
+                                                          for pair in zip(gpu, cpu) for i, s in enumerate(pair)]):
+                got = nuc.decide(*ob.measure_both({}, {}, "m"))
+            t.ok(got["choice"] == want, label, repr(got))
         t.ok(be(["Intel(R) Arc(TM) Graphics"], version="0.40.0").choose()["bench"],
              "a new Ollama version measures again", "")
         got = be(["Intel(R) Arc(TM) Graphics", "NVIDIA GeForce RTX 4060"]).choose()
