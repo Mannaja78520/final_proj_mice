@@ -4,12 +4,12 @@
 Owner: claude
 Kind: project
 Conversation:
-Lease-until: 2027-01-01 18:49 +0700
+Lease-until: 2027-01-01 19:14 +0700
 Status: doing
 Waiting-for:
 Updated: 2027-01-01 18:29 +0700
 Branch: claude/system-map
-Last commit: 5100100b
+Last commit: af3daec4
 Plan: -
 
 ## Goal
@@ -27,30 +27,30 @@ Baseline: 5100100b
 
 | File | Change | State | Verification | Commit |
 | --- | --- | --- | --- | --- |
-| `apps/room/help/en.html` | - | modified | not run | uncommitted |
-| `apps/room/help/ja.html` | - | modified | not run | uncommitted |
-| `apps/room/help/th.html` | - | modified | not run | uncommitted |
-| `apps/room/help/zh.html` | - | modified | not run | uncommitted |
-| `apps/room/index.html` | - | modified | not run | uncommitted |
-| `apps/room/lang/ja.json` | - | modified | not run | uncommitted |
-| `apps/room/lang/th.json` | - | modified | not run | uncommitted |
-| `apps/room/lang/zh.json` | - | modified | not run | uncommitted |
-| `apps/room/map.html` | - | added | not run | uncommitted |
-| `apps/room/map.js` | - | added | not run | uncommitted |
-| `apps/room/map.json` | - | added | not run | uncommitted |
-| `apps/room/room.css` | - | modified | not run | uncommitted |
-| `config/system_map.json` | - | added | not run | uncommitted |
-| `docs/CHANGELOG.md` | - | modified | not run | uncommitted |
-| `docs/changelog/entries/2027-01-01-system-map.md` | - | added | not run | uncommitted |
-| `docs/systems.json` | - | modified | not run | uncommitted |
-| `docs/systems/app-gacha.md` | - | modified | not run | uncommitted |
-| `docs/systems/bench.md` | - | modified | not run | uncommitted |
-| `docs/systems/fw-core.md` | - | modified | not run | uncommitted |
-| `docs/systems/hub-apps.md` | - | modified | not run | uncommitted |
-| `docs/systems/installer.md` | - | modified | not run | uncommitted |
-| `qc/checks/check_system_map.py` | - | added | not run | uncommitted |
-| `tools/system_map.py` | - | added | not run | uncommitted |
-| `tools/systems.py` | - | modified | not run | uncommitted |
+| `apps/room/help/en.html` | - | modified | not run | af3daec4 |
+| `apps/room/help/ja.html` | - | modified | not run | af3daec4 |
+| `apps/room/help/th.html` | - | modified | not run | af3daec4 |
+| `apps/room/help/zh.html` | - | modified | not run | af3daec4 |
+| `apps/room/index.html` | - | modified | not run | af3daec4 |
+| `apps/room/lang/ja.json` | - | modified | not run | af3daec4 |
+| `apps/room/lang/th.json` | - | modified | not run | af3daec4 |
+| `apps/room/lang/zh.json` | - | modified | not run | af3daec4 |
+| `apps/room/map.html` | - | added | not run | af3daec4 |
+| `apps/room/map.js` | - | added | not run | af3daec4 |
+| `apps/room/map.json` | - | added | not run | af3daec4 |
+| `apps/room/room.css` | - | modified | not run | af3daec4 |
+| `config/system_map.json` | - | added | not run | af3daec4 |
+| `docs/CHANGELOG.md` | - | modified | not run | af3daec4 |
+| `docs/changelog/entries/2027-01-01-system-map.md` | - | added | not run | af3daec4 |
+| `docs/systems.json` | - | modified | not run | af3daec4 |
+| `docs/systems/app-gacha.md` | - | modified | not run | af3daec4 |
+| `docs/systems/bench.md` | - | modified | not run | af3daec4 |
+| `docs/systems/fw-core.md` | - | modified | not run | af3daec4 |
+| `docs/systems/hub-apps.md` | - | modified | not run | af3daec4 |
+| `docs/systems/installer.md` | - | modified | not run | af3daec4 |
+| `qc/checks/check_system_map.py` | - | added | not run | af3daec4 |
+| `tools/system_map.py` | - | added | not run | af3daec4 |
+| `tools/systems.py` | - | modified | not run | af3daec4 |
 
 <One latest row per owned source/generated/test/config/doc file, including additions,
 deletions and renames. Use exact paths; link evidence and label quick/full or
