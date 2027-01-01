@@ -38,6 +38,13 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
 
 ## 2026-12-31
 
+**New**
+
+- Show who is using each camera when clicking In use right now — `camera`
+  - *Problem:* The Cameras page only showed a numeric count ("In use right now: N") with no way to see which screens or features were using a camera.
+  - *Method:* Track named active viewers with backward-compatible join(who, detail)/leave(token) in cam_relay.py, cam_web.py, cam_stream.py, and virtual_cam.py; expose viewerList inside /api/cameras via cam_sources.py; make the count a toggleable panel in apps/camera/app.js with Escape close, refresh-on-open, error fallback, HTML escaping, tabular-nums, 4-language strings, Help parity, and qc/checks/check_camera_viewers.py.
+  - *By:* 2026-12-31 18:51 gemini - Show who is using each camera when clicking In use right now
+
 **Improved**
 
 - Virtual camera uses far less CPU when no program is showing it — `camera`

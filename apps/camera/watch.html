@@ -43,7 +43,7 @@ html,body{height:100%;margin:0;background:#000;color:#fff}
   };
   function start() {
     say.textContent = tries ? 'reconnecting…' : 'connecting…';
-    img.src = '/api/dev/cam.stream?dev=' + encodeURIComponent(dev) + '&t=' + Date.now();
+    img.src = '/api/dev/cam.stream?dev=' + encodeURIComponent(dev) + '&who=window&t=' + Date.now();
   }
   img.onload = function () { say.textContent = ''; tries = 0; };
   // A stream ends when the camera goes quiet or the hub restarts: ask again,
