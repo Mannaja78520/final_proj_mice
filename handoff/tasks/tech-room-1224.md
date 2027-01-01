@@ -1,14 +1,14 @@
 # Technician page
 
 <!-- header lines are written by the program (new / claim / renew / sync); add no other line or field here -->
-Owner:
-Queue-reason:
-Queue:
+Owner: gemini
+Queue-reason: resend
+Queue: auto
 Tier: normal
 Kind: project
-Conversation: auto-20270101110719
-Lease-until:
-Status: done
+Conversation: auto-20270101111134
+Lease-until: 2027-01-01 11:56 +0700
+Status: doing
 Waiting-for:
 Updated: 2027-01-01 11:11 +0700
 Branch: claude/tech-room-1224
