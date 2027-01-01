@@ -2,6 +2,7 @@
 
 <!-- header lines are written by the program (new / claim / renew / sync); add no other line or field here -->
 Owner: claude
+Tier: hard
 Kind: project
 Conversation:
 Lease-until: 2027-01-01 20:03 +0700
@@ -80,3 +81,6 @@ For this handoff file itself, Commit may be `this checkpoint`.>
 
 ## Blocked
 - <what it waits on: robot, user account, a person, a decision; or "nothing">
+
+## Tried
+- Tried 2027-01-01 20:23:49 claude (normal): a code change - failed: still red: check_web_skills
