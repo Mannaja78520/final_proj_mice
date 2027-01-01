@@ -263,6 +263,11 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
 - Recorded the live try of the new greetings through the Hub — `voice`
   - *Numbers:* 4 of 4 lines read back right; a new line takes 0.48-1.12 s, a repeated one 0.03-0.04 s (docs/experiments/experiment-records.md, 2026-12-27).
   - *By:* 2026-12-27 17:45 claude - Recorded the live try of the new greetings through the Hub
+- Found where the grey bars in the PC camera picture start — `camera`
+  - *Problem:* grey bars pass through the PC camera picture at times; it was not known where they start.
+  - *Method:* read the raw camera stream before Windows decodes it. Pieces of the picture are already missing there. On 2026-12-31 a record of every USB packet showed why: packets fail in a regular beat of about 2 ms, and a picture breaks when about 1 ms in a row is lost. On 2027-01-01 Ubuntu showed the same bars, and the USB controller itself reported that it could not take the camera data in time. So the computer side is the likely place, and the Windows driver is not needed for the fault. On 2027-01-02 the bars could be made on demand by reading both disks hard, and full fan speed (MSI Center, Cooler Boost) removed them: 0 bad of 29,749 pictures in 28 minutes under the same load. So too little cooling inside the PC brings the bars. Which part gets too hot is not known yet; the app still paints the bars over.
+  - *Numbers:* docs/experiments/experiment-records.md, sections 2026-12-27, 2026-12-31 and 2027-01-02 Grey bars.
+  - *By:* 2026-12-27 13:44 claude - Found where the grey bars in the PC camera picture start
 - Several natural camera greetings with คะ for questions — `faces`
   - *Problem:* Camera greetings used only one line per case and turned question endings like หรอค่ะ into statements instead of คะ.
   - *Method:* Allowed one greeting per line in `apps/faces/rules.json` / `apps/faces/rules.py` (picked randomly, never the same line twice in a row), replaced single-line inputs with auto-sizing multi-line textareas in `apps/faces/index.html` (`ResizeObserver` fits wrapped lines on narrow screens), added `answer.tellWords` alongside `answer.askWords` in `config/voice.json` for `apps/voice/speaker.py` `one_particle`, and updated 4-language labels and Help pages.
