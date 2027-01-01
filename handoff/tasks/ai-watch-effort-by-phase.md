@@ -1,20 +1,20 @@
 # Choose Codex and Claude effort by execution phase
 
 <!-- header lines are written by the program (new / claim / renew / sync); add no other line or field here -->
-Owner: claude_agy
+Owner: gemini
 ETA: 2027-01-02 06:30
 Left: code, QC checks, rule sentence, changelog, PR
 ETA-why: 5 source files plus 2 checks; similar ai-watch tier changes took ~1.5 h
-Queue-reason: waiting for provider capacity
+Queue-reason: wake
 Priority: urgent
 Queue: auto
 Tier: hard
 Kind: project
-Conversation: auto-20270102045232
-Lease-until: 2027-01-02 05:37 +0700
+Conversation: auto-20270102061517
+Lease-until: 2027-01-02 07:00 +0700
 Status: doing
 Waiting-for:
-Updated: 2027-01-02 04:59 +0700
+Updated: 2027-01-02 06:15 +0700
 Branch: claude/ai-watch-effort-by-phase
 Last commit: -
 Plan: A53-6
