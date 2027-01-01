@@ -1,21 +1,21 @@
 # Surface blocked tasks and show consistent provider readiness
 
 <!-- header lines are written by the program (new / claim / renew / sync); add no other line or field here -->
-Owner: codex
+Owner: claude_agy
 Late: missed 2027-01-01 19:00: PR #787 conflicts with main, current head has no CI, and a replay proved that a local-only blocker emits a stale GitHub link (was left: Independent AI Watch review of draft PR #787, ready, squash-merge) / missed 2027-01-01 20:04: AI Watch takes over after the managed writer exits. The independent reviewer and GitHub run times are not known. (was left: Finish restored-code QC and push the reviewed draft checkpoint)
 ETA: unknown
 Left: Fix and verify five review findings, then push draft PR #787 for independent review
 ETA-why: The review crosses Git ownership, work recovery and dispatch. Previous changed QC took 26 minutes. Independent review and merge time is unknown.
-Queue-reason: review_fix
+Queue-reason: wake
 Priority: urgent
 Queue: auto
 Tier: architect
 Kind: project
-Conversation: auto-20270101201819
-Lease-until: 2027-01-01 22:02 +0700
+Conversation: auto-20270101234606
+Lease-until: 2027-01-02 00:31 +0700
 Status: doing
 Waiting-for:
-Updated: 2027-01-01 20:47 +0700
+Updated: 2027-01-01 23:46 +0700
 Branch: claude/ai-watch-blocked-notices
 Last commit: 539de8db
 Plan: A53-7
