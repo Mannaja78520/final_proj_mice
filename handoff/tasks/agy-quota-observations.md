@@ -1,20 +1,20 @@
 # Record separate Claude-through-AGY quota observations
 
 <!-- header lines are written by the program (new / claim / renew / sync); add no other line or field here -->
-Owner:
+Owner: gemini
 ETA: 2027-01-01 13:20
 Left: Finish changed QC (33 checks under PC RAM/CPU polite pacing), verify check_ai_watch load flake, push, open draft PR
 ETA-why: PC RAM at 0.8-2.5 GB and CPU 100% from concurrent suites paced run_qc to 1 check at a time (~20m)
-Queue-reason: token limit, turn 2
+Queue-reason: waiting for provider capacity
 Priority: urgent
 Queue: auto
 Tier: architect
 Kind: project
-Conversation: auto-20270101120657
-Lease-until:
+Conversation: send-20270102045905
+Lease-until: 2027-01-02 05:44 +0700
 Status: doing
 Waiting-for:
-Updated: 2027-01-01 13:12 +0700
+Updated: 2027-01-02 04:59 +0700
 After: gemini-quota-calibration
 Branch: claude/agy-quota-observations
 Last commit: afc57291
