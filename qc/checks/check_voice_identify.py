@@ -6,8 +6,9 @@ frame it scans, plus a history row and an attendance row, which is what
 filled the disk. So the Voice page takes ONE frame from the device it is open
 on and asks the face app with `?persist=false`: no stored image, no rows.
 
-That flag was a LOCAL PATCH to their code, never theirs. Their folder was
-reset to their own version on 2026-09-29 and the patch went with it - and
+That flag was once only our LOCAL PATCH. Their folder was reset to their own
+version on 2026-09-29 and the patch went with it (their main has its own now,
+c847deb, but an older copy may not) - and
 FastAPI ignores a query it does not know, so the flag kept being sent while
 every frame was kept again. So the frame now goes only to a face app whose own
 /openapi.json lists the option (config/partners.json `look`), and otherwise

@@ -1,4 +1,5 @@
 """tools/local_ai.py: the local model gets a job only in its own branch, and only the check says that it worked."""
+import io
 import json
 import os
 import subprocess
@@ -6,6 +7,7 @@ import sys
 import tempfile
 import time
 from pathlib import Path
+from unittest import mock
 
 import qc as F
 
@@ -61,6 +63,9 @@ def run(t):
         t.contains(A.refuse(str(repo), ["check_a"]), "not committed", "a folder with open changes is refused")
         t.eq(work("a.txt")["state"], "failed", "and no second job is worked on top of them")
         git(repo, "checkout", "-q", "--", ".")
+        (repo / "new.txt").write_text("x")
+        t.contains(A.refuse(str(repo), ["check_a"]), "not committed", "a new file that git does not know yet counts as an open change")
+        (repo / "new.txt").unlink()
         got = work("b.txt")
         t.eq((got["state"], got["why"]), ("failed", "the check is red"), "the model's own word does not count, the check does")
         (repo / "b.txt").unlink()
@@ -82,6 +87,46 @@ def run(t):
         if os.name == "nt":
             time.sleep(5)
             t.ok(not late.exists(), "and the program it had started is stopped too")
+
+        # find: reads first, so a wrong name loads no model; one piece without an answer does not lose the others
+        src = Path(box) / "s.py"
+        src.write_text("def a():\n    return 1\n\n\nclass B:\n    def a(self):\n        x = 2\n        return x\n", encoding="utf-8")
+        t.eq(A.piece("%s:a" % src), "    def a(self):\n        x = 2\n        return x", "find takes the longest function of that name")
+        t.eq(A.piece("%s:a,B" % src).count("x = 2"), 2, "functions that work together go as one piece")
+        t.eq(A.piece(str(src)), src.read_text(encoding="utf-8"), "without a name it takes the whole file, also with a drive letter")
+        kept = A.JOBS, A.ROOT, A.serve, A.suspects
+        began, asked, heads = [], [], []
+
+        def answer(target, text, m):
+            asked.append(m["model"])
+            heads.append(target)
+            if target.endswith(":a"):
+                raise OSError("busy")
+            return "1. line 7"
+
+        tree = Path(box) / "fresh"
+        git(repo, "worktree", "add", str(tree), "-b", "fresh")
+        A.JOBS, A.ROOT, A.serve, A.suspects = Path(box) / "jobs", tree, lambda m: began.append(1) or (None, ""), answer
+        try:
+            t.eq((A.find(["%s:zz" % src]), began), (1, []), "a name that is not there stops before the model is loaded")
+            t.eq(A.find(["%s:a" % src, str(src)]), 1, "a piece without an answer is reported as a failure")
+            said = (A.JOBS / "suspects.md").read_text(encoding="utf-8")
+            (repo / ".local").mkdir()
+            (repo / ".local" / "local_ai_finder.json").write_text('{"start": ["big"], "base": "http://127.0.0.1:1", "model": "big"}', encoding="utf-8")
+            A.find([str(src)], "makes numbers")
+        finally:
+            A.JOBS, A.ROOT, A.serve, A.suspects = kept
+        t.ok("no answer: busy" in said and "1. line 7" in said, "and the next piece is still asked and kept", said)
+        t.eq(heads[-1], str(src) + ": makes numbers", "what the code is for goes to the model with it")
+        t.eq(asked, [A.MODEL, A.MODEL, "big"], "the finder file of the main checkout counts in a fresh worktree too")
+        with mock.patch.object(A.urllib.request, "urlopen", lambda *a, **k: io.BytesIO(b'{"choices": [{"message": {"content": ""}}]}')):
+            A.JOBS, A.serve = Path(box) / "jobs", lambda m: (None, "")
+            try:
+                t.eq(A.find([str(src), str(src)]), 1, "an empty text from the model is a failure, not an answer")
+            finally:
+                A.JOBS, A.serve = kept[0], kept[2]
+        said = (Path(box) / "jobs" / "suspects.md").read_text(encoding="utf-8")
+        t.eq(said.count("no answer: the model sent an empty text"), 2, "and the next piece is still asked")
 
     argv = A.command("claude", dict(job, checks=["check_a"]))
     allowed = argv[argv.index("--allowedTools") + 1:argv.index("--permission-mode")]
