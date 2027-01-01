@@ -1,0 +1,50 @@
+# Claude quota calibration counts every message once
+
+<!-- header lines are written by the program (new / claim / renew / sync); add no other line or field here -->
+Owner: claude
+Tier: normal
+Kind: project
+Conversation:
+Lease-until: 2027-01-01 18:15 +0700
+Status: doing
+Waiting-for:
+Updated: 2027-01-01 17:30 +0700
+Branch: claude/claude-token-count-0101
+Last commit: -
+Plan: -
+
+## Goal
+User, 2027-01-01: "เอามาใช้กับงานเราได้เอาเช็คปัญหาเอาเขียนโค้ดอะไรก็ได้" (use the local model for our own work, to find problems and to write code). First real job: the quota calibration counts Claude tokens too many times.
+
+## Requirements and decisions
+- 2027-01-01: the stronger AI writes the red check, the local model writes the fix with `tools/local_ai.py`, the stronger AI reads the diff.
+- `quota_history.jsonl` and every recorded experiment stay as they are.
+
+## Doing now
+1. `qc/checks/check_ai_calibration.py`: red test for the wrong count (5 red lines before the fix).
+2. `tools/limitwatch/calibration.py`: fix written by the local model, read and corrected by Claude.
+3. `docs/changelog/entries/2027-01-01-claude-token-count-0101.md` and the built change log, `docs/systems/` if stale.
+
+Checked with `check_ai_calibration`, `check_quota_share`, then `run_qc.py --changed`.
+
+## File status
+<!-- written by tools/handoff.py sync; you write only the Change and Verification cells -->
+Baseline: fddd87f2d
+
+| File | Change | State | Verification | Commit |
+| --- | --- | --- | --- | --- |
+| `qc/checks/check_ai_calibration.py` | red test for the wrong count | modified | 41 passed, 5 failed before the fix | uncommitted |
+
+## Facts found
+- `tools/limitwatch/calibration.py` `_sum_file_tokens`: Claude Code writes one transcript row per content block, each with the usage of the whole message. Measured on 6 transcripts: the sum is 2.1 to 2.7 times too high. In the 8 newest transcripts 859 repeated rows had the same numbers as the first row and none differed, so counting a message id once is enough.
+- `_collect_transcripts`: for Claude the total falls when a file drops out of `max_files` (50). In the live state 8 of 34 steps between Claude readings went down. PR 767 fixed this for Gemini only.
+- Effect: tokens per percent is too high, so a round looks cheaper than it is.
+
+## Done
+- nothing yet
+
+## Next
+1. `python tools/local_ai.py run claude-token-count`
+
+## Blocked
+- nothing
