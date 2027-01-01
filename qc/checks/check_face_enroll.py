@@ -861,6 +861,27 @@ def _google_queue_and_recovery(t, recon_base):
     t.ok(len(made.get("SYNC_SECRET", "")) >= 32 and got.get("same") and got.get("made") == 1,
          "one-time setup makes the sync secret itself and can run again", ran.stderr[-300:])
 
+    tabs_js = (
+        "const vm=require('vm'),fs=require('fs'),tabs={},ticks=[];"
+        "const book={getSheetByName:n=>tabs[n]||null,insertSheet:n=>{const rows=[];return tabs[n]={"
+        "getLastRow:()=>rows.length,getDataRange:()=>({getValues:()=>rows}),setFrozenRows(){},autoResizeColumns(){},"
+        "getRange:(r,c,h,w)=>({setValues:v=>rows.push(...v),insertCheckboxes:()=>ticks.push([n,r,c,h,w])})}}};"
+        "const c=vm.createContext({SpreadsheetApp:{openById:()=>book},"
+        "PropertiesService:{getScriptProperties:()=>({getProperty:()=>'sheet'})}});"
+        "vm.runInContext(fs.readFileSync(process.argv[1],'utf8'),c);c.setupFormTabs();c.setupFormTabs();"
+        "console.log(JSON.stringify({cfg:c.readEnrollConfig_({book}),ticks:ticks.length}))")
+    ran = subprocess.run([node, "-e", tabs_js, str(gs_file)], capture_output=True, text=True, encoding="utf-8",
+                         timeout=30, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+    made = json.loads(ran.stdout or "{}")
+    cfg = made.get("cfg", {})
+    food = (cfg.get("questions") or [{}])[0]
+    t.ok([q.get("key") for q in cfg.get("questions", [])] == ["food"] and food.get("required")
+         and food.get("type") == "multi+text" and len(food.get("choices", {}).get("th", [])) == 3,
+         "new tabs start with only the food question: three ticks plus typing, required", ran.stderr[-300:])
+    t.ok(cfg.get("eventConsentShow") and not cfg.get("eventConsentRequired")
+         and cfg["texts"]["en"].get("eventConsent") and made.get("ticks") == 2,
+         "new tabs offer an optional research consent with tick boxes, and a second run changes nothing", made)
+
     secret = "S" * 48
     with tempfile.TemporaryDirectory() as tmp:
         harness = Path(tmp) / "gs_harness.js"

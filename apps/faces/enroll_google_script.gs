@@ -657,7 +657,7 @@ function stagedPhoto_(store, id, digest) {
 function queueStaged_(store, index) {
   store.sheet.getRange(index + 2, 5, 1, 3).setValues([['queued', '', 0]]);
   // The answers also stay in the queue row, so a failure here must not fail the registration.
-  try { saveAnswers_(store, store.sheet.getRange(index + 2, 1, 1, 3).getValues()[0]); } catch (_) {}
+  try { saveAnswers_(store, store.sheet.getRange(index + 2, 1, 1, 3).getValues()[0]); } catch (e) { console.error('FaceEnrollAnswers row not written: ' + e); }
   return { status: 'queued' };
 }
 
