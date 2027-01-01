@@ -217,9 +217,9 @@ class FaceLink:
         """Whether the face app PROMISES to keep nothing of one frame.
 
         Their upload stores the frame, a history row and an attendance row.
-        `persist=false` was a local patch to their code, never theirs, and
-        resetting their folder to their own version removed it (2026-09-29).
-        FastAPI ignores a query it does not know, so sending the flag proves
+        `persist=false` was once only our local patch, and resetting their folder
+        removed it (2026-09-29); their main has its own now (c847deb). An older
+        copy may not, and FastAPI ignores a query it does not know, so sending the flag proves
         nothing: only their own /openapi.json listing it counts. Returns
         (True|False|None, why, detail); None = could not ask (app off).
         """

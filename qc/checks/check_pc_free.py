@@ -19,7 +19,7 @@ def run(t):
     import local_ai
     import pc_free as P
 
-    now = {"idle": 3600000, "full": False, "charger": True, "use": {MINE: 99.0}}
+    now = {"idle": 3600000, "full": False, "charger": True, "qc": "", "use": {MINE: 99.0}}
 
     class Card:
         def read(self):
@@ -38,7 +38,7 @@ def run(t):
     with mock.patch.object(P, "Gpu", Card), mock.patch.object(P, "charger", lambda: now["charger"]), \
             mock.patch.object(P, "family", lambda pid: {pid}), mock.patch.object(P, "program", lambda pid: "game.exe"), \
             mock.patch.object(P.polite, "user_idle_ms", lambda: now["idle"]), mock.patch.object(P.time, "sleep", lambda s: None), \
-            mock.patch.object(idle_improve, "fullscreen", lambda: now["full"]):
+            mock.patch.object(idle_improve, "fullscreen", lambda: now["full"]), mock.patch.object(P, "tests", lambda: now["qc"]):
         t.eq(looks(), ("", ["", ""]), "its own work on the card is not a reason to stop")
         t.eq(looks(use={MINE: 99.0, GAME: 40.0})[1][-1], "game.exe uses the graphics card", "another program on the card stops it")
         t.eq(looks(use={MINE: 99.0, GAME: 8.0})[1], ["", ""], "a little drawing does not")
@@ -53,6 +53,14 @@ def run(t):
         t.eq(P.why_not({"idle_minutes": 3}), "", "the time is a setting")
         now.update(idle=3600000, use={GAME: 60.0})
         t.contains(P.why_not(), "game.exe", "nothing starts while another program works on the card")
+        now.update(use={}, qc="a QC run uses the PC")
+        t.contains(P.why_not(), "QC run", "nothing starts beside a big QC run")
+        t.eq(looks()[1], ["", ""], "a job that already works goes on")
+    P.tests()                                   # puts qc/lib on the path
+    import runlock
+    for held, want in (({"pid": MINE}, "a QC run uses the PC"), ({"pid": 0}, ""), (None, "")):
+        with mock.patch.object(runlock, "holder", lambda: held):
+            t.eq(P.tests(), want, "the lock counts only while its program lives: %s" % held)
 
     cfg = json.loads((F.CODE / "config" / "ai_watch.json").read_text(encoding="utf-8"))["local_jobs"]
     t.ok(set(P.USUAL) <= set(cfg) and cfg["idle_minutes"] >= 1, "the settings file has every setting", str(cfg))

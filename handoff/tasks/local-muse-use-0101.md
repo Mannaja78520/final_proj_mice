@@ -4,17 +4,17 @@
 Owner: claude
 Late: missed 2027-01-01 20:30: about 40 answers of 2 to 5 minutes, one at a time on the card (was left: hard bugs on both models, record, rule line, PR)
 ETA: 2027-01-02 00:10
-Left: loop, notes and long-input tests, record, QC, merge
+Left: CI green, merge
 ETA-why: about 40 answers of 2 to 5 minutes, one at a time on the card
 Tier: normal
 Kind: project
 Conversation:
-Lease-until: 2027-01-01 20:32 +0700
+Lease-until: 2027-01-01 22:39 +0700
 Status: doing
 Waiting-for:
-Updated: 2027-01-01 21:00 +0700
+Updated: 2027-01-01 21:54 +0700
 Branch: claude/local-muse-use-0101
-Last commit: 5d5a53d7
+Last commit: 7e7253de
 Plan: -
 
 ## Goal
@@ -31,12 +31,13 @@ User, 2027-01-01: "เทียบความฉลาดด้วยก็ไ�
 4. `docs/experiments/experiment-records.md`: the comparison with Opus 5.5 (10 real bugs to fix, 10 pieces to search), small and 17 GB model, raw numbers.
 5. `docs/changelog/entries/2027-01-01-local-muse-use-0101.md` and the built change log; `docs/systems/` if stale.
 6. `handoff/tasks/local-muse-0101.md` and `handoff/tasks/no-min-gain-0101.md` closed: PR 792 and PR 789 are merged.
+7. `tools/shared_rules/checked.txt`: the friend rules were read again after the new rule line; written by `tools/share_rules.py confirm`.
 
 Checked with `check_local_ai`, `check_read_rules`, `check_plan_first`, then `run_qc.py --changed`.
 
 ## File status
 <!-- written by tools/handoff.py sync; you write only the Change and Verification cells -->
-Baseline: d684a9b6
+Baseline: a64306ab
 
 | File | Change | State | Verification | Commit |
 | --- | --- | --- | --- | --- |
@@ -48,8 +49,9 @@ Baseline: d684a9b6
 | `handoff/tasks/claude-token-count-0101.md` | closed, PR 798 merged | deleted | board | 7e91c0e5 |
 | `handoff/tasks/local-muse-0101.md` | closed, PR 792 merged | deleted | board | 490a025c |
 | `handoff/tasks/no-min-gain-0101.md` | closed, PR 789 merged | deleted | board | 490a025c |
-| `qc/checks/check_local_ai.py` | tests of find, finder.json, new files | modified | 25 passed | 7e91c0e5 |
+| `qc/checks/check_local_ai.py` | tests of find, finder.json, new files | modified | 25 passed | 4676f755 |
 | `tools/local_ai.py` | find, finder.json, new files | modified | check_local_ai 25 passed, real runs on 3 files and 3 past bugs | 7e91c0e5 |
+| `tools/shared_rules/checked.txt` | - | modified | not run | 4676f755 |
 
 ## Facts found
 - Bench folders on this PC only: `D:/local-ai/repo_bench` (bugs to fix), `D:/local-ai/review_bench` (pieces to search, `answers.jsonl` holds every answer).

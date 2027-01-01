@@ -19,8 +19,7 @@
         "hooks": [
           {
             "type": "command",
-            "shell": "powershell",
-            "command": "$in = [Console]::In.ReadToEnd() | ConvertFrom-Json; Add-Content -Encoding utf8 -Path (Join-Path $env:CLAUDE_PROJECT_DIR 'promt.md') -Value (\"`n### \" + (Get-Date -Format 'yyyy-MM-dd HH:mm') + \"`n\" + $in.prompt)"
+            "command": "f=\"$CLAUDE_PROJECT_DIR/../tools/hooks.py\"; if [ -n \"$CLAUDE_PROJECT_DIR\" ] && [ -f \"$f\" ]; then for p in python3 python py; do \"$p\" -c \"\" >/dev/null 2>&1 </dev/null && break; done; \"$p\" \"$f\" log-prompt; fi"
           }
         ]
       }

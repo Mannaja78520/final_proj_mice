@@ -124,13 +124,14 @@ body.page { font-family: "MICE Thai", "MICE Emoji", "MICE Signs", "MICE Names", 
   /* a module row is name / type / address / buttons — stack it so nothing is
      squeezed to a few characters, and let the buttons span the width */
   .mod{flex-wrap:wrap;gap:6px}
-  .mod .nm{width:100%}
+  .mod .nm{flex:1 1 60%;min-width:0}
+  .mod button.pin{flex:0 0 auto}
   .mod button{flex:1 1 auto}
   h2 button{float:none!important;display:block;margin-top:var(--sp-2);width:100%}
 }
 @media (max-width:430px){
   body{padding:9px}
-  .mod .ip{font-size:11px;word-break:break-word}
+  .mod .ip{font-size:11px;word-break:break-word;flex:1 1 100%}
 }
 
 /* Tabs. The cards do not move in the DOM — they are shown or hidden by their

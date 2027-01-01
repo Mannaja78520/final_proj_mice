@@ -13,12 +13,12 @@ QC suite. This is the same machinery `qc/run_qc.py` uses; nothing new to install
 
 ```python
 import sys
-sys.path.insert(0, r"<root>\.staging\main\qc")
-sys.path.insert(0, r"<root>\.staging\main\qc\lib")
+sys.path.insert(0, r"<worktree>\qc")       # your task worktree: <root>\.staging\<task>
+sys.path.insert(0, r"<worktree>\qc\lib")
 
 import browser, fake_serial, qc as F
 
-base, main = F.start_hub()          # staging hub on a free port, logged out
+base, main = F.start_hub()          # this worktree's hub on a free port, logged out
 # ...or reuse an already-running hub: base = "http://127.0.0.1:8642"
 
 DRIVER = """
@@ -40,8 +40,7 @@ browser.kill()
   `fake_serial.qc_marks`. Always end the driver with `qcMark("done")`.
 - Assert on what reached the module (`fake_serial.wire`, `fake_wifi.MODULE.cmds`),
   never on what the page says about itself.
-- ONE QC-driven process at a time — never while a gate, promote or another
-  check run is live (they share the fake serial port and the marks list).
+- ONE QC-driven process at a time — never while another check run is live (they share the fake serial port and the marks list).
 - Headless Edge must exist; `browser.available()` says so. `browser.kill()`
   cleans up if a run leaves a browser behind.
 - Login-gated pages: POST `/api/login` JSON `{"user":"manny","password":"12345678"}`

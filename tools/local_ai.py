@@ -366,10 +366,10 @@ def run_jobs(name="", free=False):
     if not exe:
         print("Claude Code is not installed on this PC")
         return 1
-    busy = lambda: ""                                                                                 # noqa: E731
+    busy = wait = lambda: ""                                                                          # noqa: E731
     if free:
         import pc_free
-        busy = pc_free.Busy(settings())
+        busy, wait = pc_free.Busy(settings()), pc_free.tests
     server, why = serve(busy=busy)
     if why:
         print(why)
@@ -381,7 +381,7 @@ def run_jobs(name="", free=False):
             save(job)
             print(line(job), flush=True)
             bad += job["state"] not in ("passed", "answered")
-            if job["state"] in OPEN:
+            if job["state"] in OPEN or wait():
                 break
     finally:
         release(server)

@@ -14,6 +14,7 @@ import re
 import sys
 import time
 from collections import defaultdict
+from pathlib import Path
 
 import polite
 
@@ -98,12 +99,23 @@ class Busy:
         return ""
 
 
+def tests():
+    """A big QC run is on. Two heavy loads at once overheat the laptop until its USB ports lose data (measured 2027-01-02), so a
+    model is not loaded beside one. A job that already works goes on: loading the model twice is more heat than its last minutes."""
+    sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "qc" / "lib"))
+    import runlock
+    now = runlock.holder()
+    return "a QC run uses the PC" if now and runlock.pid_alive(now.get("pid")) else ""
+
+
 def why_not(cfg=None):
-    """Why background work must not START now, or ''. Takes three looks, unless the keyboard already gives the answer."""
+    """Why background work must not START now, or ''. Takes three looks, unless the keyboard or a QC run already gives the answer."""
     cfg = dict(USUAL, **(cfg or {}))
     idle = polite.user_idle_ms()
     if idle is None or idle < cfg["idle_minutes"] * 60000:
         return "somebody used the PC in the last %g minutes" % cfg["idle_minutes"]
+    if tests():
+        return tests()
     busy = Busy(cfg)
     for _ in range(3):
         time.sleep(1)
