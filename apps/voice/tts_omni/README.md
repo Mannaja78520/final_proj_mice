@@ -18,4 +18,7 @@ python -m venv .local\tts_omni\venv
 ```
 
 The voice app starts `server.py` by itself (`config/voice_providers.json`).
+When the chosen voice is an own voice it starts with Voice and with the model
+preload, because it loads for 40 s or more. Idle unload closes it like the other
+models.
 The first start downloads the model into `hf/`.

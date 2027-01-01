@@ -18,7 +18,8 @@ model), speech out.
   main reads 0.51-0.59). Any OpenVINO error = CPU reload. `check_stt_openvino`.
 
 - Conversation caps speech at 30 s after onset, waits up to 10 s for speech,
-  and uses 1.5 s of elapsed quiet to finish a turn. It is turn-taking; it
+  and uses 1.5 s of elapsed quiet to finish a turn. A whole saved question
+  (`complete` from /transcribe) needs only `conversation.completeSilenceMs` (800, 0 = off). It is turn-taking; it
   waits for its own reply and the rig to finish before reopening the mic.
 - Fast device voice is a visible Voice setting (`tts.fastDeviceVoice`). A
   cached server reply wins first; after 650 ms an installed same-language

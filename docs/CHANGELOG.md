@@ -5,6 +5,19 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
 
 ## 2027-01-02
 
+**Improved**
+
+- Voice: the robot's own voice starts loading when Voice starts — `hub`
+  - *Problem:* the robot's own voice started loading only at the first new line, so that line was spoken by another voice.
+  - *Method:* Voice start and the model preload now also start the own-voice helper.
+  - *Numbers:* helper load 40-74 s on the owner's laptop (docs/experiments/experiment-records.md, 2027-01-02).
+  - *By:* 2027-01-02 04:41 claude - Voice: the robot's own voice starts loading when Voice starts
+- Voice answers a saved question about 0.7 s sooner — `hub`
+  - *Problem:* a conversation turn always waited 1.5 s of quiet, also after a saved question already heard whole.
+  - *Method:* the helper marks a whole saved question; the page then waits conversation.completeSilenceMs (800, 0 = off).
+  - *Numbers:* wait after the last word 1.5 s to about 0.8 s (simulated microphone); 284 of 302 saved questions qualify. docs/experiments/experiment-records.md.
+  - *By:* 2027-01-02 02:37 claude - Voice answers a saved question about 0.7 s sooner
+
 **Fixed**
 
 - RS485 boards on two PCs with the same ID stay two rows — `hub`
@@ -21,6 +34,10 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Method:* config/task_types.json maps words (Thai and English) to subsystem headers, skills, steps and reminders; tools/task_route.py hands that to Claude and Codex (UserPromptSubmit), Gemini (PreInvocation) and AI Watch workers. It only advises.
   - *Numbers:* SKILL.md text of the five web skills QC demands is about 46.5 kB (roughly 11.6k tokens, estimated as bytes/4); a brief is under 1 kB per request.
   - *By:* 2027-01-01 00:38 claude - A request gets its task type: files, skills, steps and reminders
+- Sign-up questions, wording and consents are set in the Google Sheet — `faces`
+  - *Problem:* changing a sign-up question or wording needed a code edit and redeploy.
+  - *Method:* settings, question and wording tabs in the one Google Sheet, answers in a private tab.
+  - *By:* 2027-01-01 22:22 claude - Sign-up questions, wording and consents are set in the Google Sheet
 - Reminders before risky commands and a trial rule checker — `tools`
   - *Problem:* rules about pushing, deleting, cameras and motors were forgotten at the moment they mattered, and chats opened above the repo had no edit gate.
   - *Method:* a one-line reminder before such a command, the same guard above the repo (Claude), and a 10-task trial of a second reader before delivery.
