@@ -13,6 +13,13 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Numbers:* wait after the last word 1.5 s to about 0.8 s (simulated microphone); 284 of 302 saved questions qualify. docs/experiments/experiment-records.md.
   - *By:* 2027-01-02 02:37 claude - Voice answers a saved question about 0.7 s sooner
 
+**Fixed**
+
+- RS485 boards on two PCs with the same ID stay two rows — `hub`
+  - *Problem:* two RS485 boards on different PCs with one ID and type showed as one row.
+  - *Method:* each PC now sends the chip; a board without one is told apart by PC and cable.
+  - *By:* 2027-01-02 02:29 claude - RS485 boards on two PCs with the same ID stay two rows
+
 ## 2027-01-01
 
 **New**
@@ -79,6 +86,11 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Method:* the limit is gone; faster with equal or better quality is enough. It stays only for RL training that we run ourselves. So that noise does not win, the speech and the Ollama chip choice need the win in two rounds, and both keep their earlier measurements.
   - *Numbers:* none new; a voice PC measures its speech model once more, because its pass rule changed.
   - *By:* 2027-01-01 13:25 claude - Any real gain counts, even 1%
+- Dances start sooner: the pose smoothing is about three times faster — `hub`
+  - *Problem:* The pose smoothing and the grey-bar search ran their sample loops in plain Python.
+  - *Method:* numpy (C loops) does the same maths; the plain loops stay for a PC without numpy.
+  - *Numbers:* 120 poses x 8 joints 211 ms to 68 ms; grey-bar search at 1080p 1.45 ms to 0.13 ms (the whole check 8.5 ms, mostly JPEG decode) (docs/experiments/experiment-records.md).
+  - *By:* 2027-01-01 21:43 claude - Dances start sooner: the pose smoothing is about three times faster
 - Finished work on the task-type hook is filed in the archive (#782) — `docs`
   - *Method:* the finished task file is removed and one archive line says what was not tried (Gemini and Codex hooks in a live chat).
   - *By:* 2027-01-01 01:50 claude - Finished work on the task-type hook is filed in the archive
@@ -114,6 +126,10 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Problem:* comments said Reconize had none of the asked features; some are there now.
   - *Method:* read their code and updated comments and the Faces README.
   - *By:* 2027-01-01 12:47 claude - Notes about Reconize now say what their program really has
+- The end-of-turn reminder finds the newest message with any line break in it — `ai`
+  - *Problem:* a newest message with a special line break inside (U+2028, U+2029 or U+0085, common in pasted text) was skipped, so the reminder reported the work of an older turn.
+  - *Method:* the transcript is cut into rows only at a real new line. Written by the model on this PC (Muse, 203 seconds), with the red check written first; a stronger AI read the change.
+  - *By:* 2027-01-01 22:00 claude - The end-of-turn reminder finds the newest message with any line break in it
 - 22 finished tasks closed on the board — `tools`
   - *Problem:* tasks whose PR had merged still showed as open on the board.
   - *Method:* checked each file, then `handoff.py tidy --close`; one line each stays in docs/archive/tasks_done.md.
