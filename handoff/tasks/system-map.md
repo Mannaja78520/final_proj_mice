@@ -1,18 +1,18 @@
 # System map: what connects to what, impact of a change, why an app will not open
 
 <!-- header lines are written by the program (new / claim / renew / sync); add no other line or field here -->
-Owner:
+Owner: claude
 ETA: 2027-01-02 00:28
 Left: Run changed QC after web_look/plan fixes, commit final handoff status, push and open draft PR with auto-merge
 ETA-why: Previous --changed run took ~11 minutes under parallel load
 Queue: auto
 Tier: hard
 Kind: project
-Conversation: auto-20270101234606
-Lease-until:
+Conversation: claude dispatch
+Lease-until: 2027-01-02 01:15 +0700
 Status: doing
 Waiting-for:
-Updated: 2027-01-02 00:27 +0700
+Updated: 2027-01-02 00:30 +0700
 Branch: claude/system-map
 Last commit: a592628e
 Plan: -
