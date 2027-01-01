@@ -5150,6 +5150,18 @@ Second run of the four pieces that were hard to find (cam, gface, update, calib)
 
 So for the search muse17 is used (`tools/local_ai.py find` with `.local/local_ai_finder.json` in the main checkout on this PC), for fixing the smaller and 2 to 4 times faster muse.
 
+### The command as people use it: the line that says what the code is for
+
+In the comparison every piece started with one line about the code. The first version of `tools/local_ai.py find` did not send such a line. Same three pieces, functions that work together in one piece, muse17:
+
+| Piece | Without the line | With the line, run 1 | With the line, run 2 | Time each |
+| --- | --- | --- | --- | --- |
+| calib | missed | named first, 70% | named first, 75% | about 3 to 4 minutes |
+| gacha | missed the jam, named the wrong person (third) | named first, 85% | named first, 85% | about 2 to 3 minutes |
+| update | named first, 80% | named first, 85% | named first, 85% | about 3 to 5 minutes |
+
+So the command now asks for that line (`--about`). Without it the scores above do not hold.
+
 ### First real job
 
 `tools/local_ai.py run` gave muse a real open bug: the Claude quota calibration counted one message several times. 759 s, no quota, `check_ai_calibration` from 41 passed, 5 failed to 46 passed, 0 failed. The diff had 29 lines added, 9 removed. The full check run then found one mistake (2 lines too many, `check_quota_share` crashed), and Codex found one thing that the task text had not asked for (tokens of the local model were counted as Claude's). Claude fixed both. On the newest 50 Claude transcripts of this PC the total went from 811.0 M to 360.4 M tokens; Codex and Gemini totals did not change.

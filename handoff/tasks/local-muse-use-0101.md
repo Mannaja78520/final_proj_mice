@@ -2,18 +2,19 @@
 
 <!-- header lines are written by the program (new / claim / renew / sync); add no other line or field here -->
 Owner: claude
-ETA: 2027-01-01 20:30
-Left: hard bugs on both models, record, rule line, PR
-ETA-why: the 17 GB model needs 5 to 25 minutes per item
+Late: missed 2027-01-01 20:30: about 40 answers of 2 to 5 minutes, one at a time on the card (was left: hard bugs on both models, record, rule line, PR)
+ETA: 2027-01-02 00:10
+Left: loop, notes and long-input tests, record, QC, merge
+ETA-why: about 40 answers of 2 to 5 minutes, one at a time on the card
 Tier: normal
 Kind: project
 Conversation:
 Lease-until: 2027-01-01 20:32 +0700
 Status: doing
 Waiting-for:
-Updated: 2027-01-01 19:47 +0700
+Updated: 2027-01-01 20:59 +0700
 Branch: claude/local-muse-use-0101
-Last commit: 97b5a63a
+Last commit: 7e91c0e5
 Plan: -
 
 ## Goal
@@ -39,14 +40,16 @@ Baseline: d684a9b6
 
 | File | Change | State | Verification | Commit |
 | --- | --- | --- | --- | --- |
-| `docs/CHANGELOG.md` | built | modified | check_changelog | c471cf3f |
-| `docs/ai_rules/packs/task_work.md` | one line: which jobs the local model gets | modified | check_read_rules 27 passed | c471cf3f |
-| `docs/changelog/entries/2027-01-01-local-muse-use-0101.md` | change log | added | check_changelog | c471cf3f |
-| `docs/experiments/experiment-records.md` | comparison with Opus 5.5 | modified | read against the raw result files | c471cf3f |
+| `docs/CHANGELOG.md` | built | modified | check_changelog | 7e91c0e5 |
+| `docs/ai_rules/packs/task_work.md` | one line: which jobs the local model gets | modified | check_read_rules 27 passed | 7e91c0e5 |
+| `docs/archive/tasks_done.md` | - | modified | not run | 7e91c0e5 |
+| `docs/changelog/entries/2027-01-01-local-muse-use-0101.md` | change log | added | check_changelog | 7e91c0e5 |
+| `docs/experiments/experiment-records.md` | comparison with Opus 5.5 | modified | read against the raw result files | uncommitted |
+| `handoff/tasks/claude-token-count-0101.md` | - | deleted | not run | 7e91c0e5 |
 | `handoff/tasks/local-muse-0101.md` | closed, PR 792 merged | deleted | board | 490a025c |
 | `handoff/tasks/no-min-gain-0101.md` | closed, PR 789 merged | deleted | board | 490a025c |
-| `qc/checks/check_local_ai.py` | tests of find, finder.json, new files | modified | 21 passed | b171782b |
-| `tools/local_ai.py` | find, finder.json, new files | modified | check_local_ai 21 passed, real run on 3 files | b171782b |
+| `qc/checks/check_local_ai.py` | tests of find, finder.json, new files | modified | 21 passed | 7e91c0e5 |
+| `tools/local_ai.py` | find, finder.json, new files | modified | check_local_ai 21 passed, real run on 3 files | 7e91c0e5 |
 
 ## Facts found
 - Bench folders on this PC only: `D:/local-ai/repo_bench` (bugs to fix), `D:/local-ai/review_bench` (pieces to search, `answers.jsonl` holds every answer).
@@ -68,7 +71,8 @@ Baseline: d684a9b6
   - (fixed: the line says status, then diff, new files too) A job that only creates files can pass, but the suggested `git diff` omits untracked files. Make the review instructions surface new files and test a passing job that only creates a file. [tools/local_ai.py](<E:/final_proj/MICE/mice_system/.staging/local-muse-use-0101/tools/local_ai.py:212>)
   - (fixed: `find` sends the same system text now, and the shipped command ran again on two pieces of the comparison) The benchmark sent a system message that `find` omits. Match the benchmark messages or rerun the comparison with the shipped prompt before using its scores to set routing rules. [review.py](<D:/local-ai/review_bench/review.py:25>) · [tools/local_ai.py](<E:/final_proj/MICE/mice_system/.staging/local-muse-use-0101/tools/local_ai.py:141>)
 - Round 2, codex: CHANGES
-  - `find` reads its config from the current worktree. Only this worktree had it among 115 checked, so the others silently use the smaller model. Resolve the PC-level config through `RepoLayout.real` and test from a fresh worktree. [local_ai.py](<E:/final_proj/MICE/mice_system/.staging/local-muse-use-0101/tools/local_ai.py:28>)
-  - Several benchmark items bundled cooperating functions, and `gface` bundled two files. The shipped command sends each target separately. Validate the recommended workflow before using those scores to set the routing rule. [make.py](<D:/local-ai/review_bench/make.py:16>) · [local_ai.py](<E:/final_proj/MICE/mice_system/.staging/local-muse-use-0101/tools/local_ai.py:165>)
-  - A response with empty content prints `no answer` and exits successfully. Count it as a failed target and test that the next target still runs. [local_ai.py](<E:/final_proj/MICE/mice_system/.staging/local-muse-use-0101/tools/local_ai.py:148>)
-  - The two closed tasks are missing from the task archive. Record their merged PRs and any remaining work there before landing the deletions. [tasks_done.md](<E:/final_proj/MICE/mice_system/.staging/local-muse-use-0101/docs/archive/tasks_done.md>)
+  - (fixed: read from the main checkout, tested from a fresh worktree) `find` reads its config from the current worktree. Only this worktree had it among 115 checked, so the others silently use the smaller model. Resolve the PC-level config through `RepoLayout.real` and test from a fresh worktree. [local_ai.py](<E:/final_proj/MICE/mice_system/.staging/local-muse-use-0101/tools/local_ai.py:28>)
+  - (fixed: `find` takes `FILE:function,function` as one piece, and the shipped command ran again on three pieces. It missed two until it also got one line about the code, as in the comparison; with that line 6 of 6, so `--about` is required) Several benchmark items bundled cooperating functions, and `gface` bundled two files. The shipped command sends each target separately. Validate the recommended workflow before using those scores to set the routing rule. [make.py](<D:/local-ai/review_bench/make.py:16>) · [local_ai.py](<E:/final_proj/MICE/mice_system/.staging/local-muse-use-0101/tools/local_ai.py:165>)
+  - (fixed and tested) A response with empty content prints `no answer` and exits successfully. Count it as a failed target and test that the next target still runs. [local_ai.py](<E:/final_proj/MICE/mice_system/.staging/local-muse-use-0101/tools/local_ai.py:148>)
+  - (fixed, with PR 798's task) The two closed tasks are missing from the task archive. Record their merged PRs and any remaining work there before landing the deletions. [tasks_done.md](<E:/final_proj/MICE/mice_system/.staging/local-muse-use-0101/docs/archive/tasks_done.md>)
+Plan decision: claude - all four points of round 2 are fixed. One limit stays: a fault that needs two files (gface) cannot go as one piece; it was the one piece of the seven that the 17 GB model missed in its first run.
