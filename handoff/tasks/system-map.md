@@ -2,21 +2,21 @@
 
 <!-- header lines are written by the program (new / claim / renew / sync); add no other line or field here -->
 Owner: gemini
-Late: missed 2027-01-02 00:28: last changed QC run took about 15 min, plus fixes (was left: Run changed QC after web_look/plan fixes, commit final handoff status, push and open draft PR with auto-merge)
+Late: missed 2027-01-02 00:28: last changed QC run took about 15 min, plus fixes (was left: Run changed QC after web_look/plan fixes, commit final handoff status, push and open draft PR with auto-merge) / missed 2027-01-02 03:15: conflict fix + changed QC ~15 min + CI ~10 min (was left: full changed QC, PR)
 Queue-reason: wake
-ETA: 2027-01-02 03:15
-Left: full changed QC, PR
-ETA-why: last changed QC run took about 15 min, plus fixes
+ETA: 2027-01-02 04:15
+Left: finish changed QC solo retries, re-run 4 TMPDIR-affected checks cleanly, push draft PR #805 and wait for GitHub CI green
+ETA-why: changed QC under heavy PC load + GitHub CI ~10 min
 Queue: auto
 Tier: hard
 Kind: project
 Conversation: auto-20270102031413
-Lease-until: 2027-01-02 03:59 +0700
+Lease-until: 2027-01-02 04:36 +0700
 Status: doing
 Waiting-for:
-Updated: 2027-01-02 03:14 +0700
+Updated: 2027-01-02 03:55 +0700
 Branch: claude/system-map
-Last commit: 292c9e77
+Last commit: dd7576e1
 Plan: -
 
 ## Goal
@@ -27,22 +27,11 @@ User 2027-01-01 (project chat): a map of the system: which app links to which, b
 - 2027-01-01 (Plan review R1 codex + R2 claude): Hub routes resolved from `main_python/api_index.json` + `main_python/*.py`, unowned calls fail `check_system_map`, Ollama added as outside program, browser test scoped to map/CSS changes, `which` catches map errors.
 
 ## Doing now
-tools/system_map.py + config/system_map.json generate apps/room/map.json from code and configs; apps/room/map.html shows it (buyer view, technician view); `tools/systems.py which` prints what a file affects; qc/checks/check_system_map.py fails when map.json is stale.
-
-Files, why, how checked:
-- apps/room/map.html, apps/room/map.js, apps/room/room.css, apps/room/map.json: the new page; checked by pictures, worst-case data and layout-shift runs.
-- apps/room/index.html: one button to the map; checked by picture.
-- apps/room/lang/th.json, apps/room/lang/zh.json, apps/room/lang/ja.json: new words; checked by check_system_map and help/language checks.
-- shared/web/lang/th.json, shared/web/lang/zh.json, shared/web/lang/ja.json: `Features & help` (Help app tile name) lives in the shared pack, not the room pack; checked by check_language.
-- apps/room/help/th.html, apps/room/help/en.html, apps/room/help/zh.html, apps/room/help/ja.html: one Help line about the button; checked by help checks.
-- config/system_map.json, tools/system_map.py, qc/checks/check_system_map.py: data, builder, check.
-- tools/systems.py, docs/systems.json, docs/systems/app-gacha.md, docs/systems/bench.md, docs/systems/fw-core.md, docs/systems/hub-apps.md, docs/systems/installer.md: ownership and generated headers; checked by check_systems.
-- qc/data/scope.json: every branch runs check_system_map; checked by check_system_map itself.
-- docs/changelog/entries/2027-01-01-system-map.md, docs/CHANGELOG.md, docs/changelog/looks/system-map.json: change log and picture record.
+Resolved `origin/main` merge conflict (`docs/experiments/rule_check_trial.md`), fixed the parallel-QC `map.json` flake (`tools/system_map.py` skips `_qc*` browser driver pages beside Studio) and missing `qcMark('done')` in `check_system_map.py`; verifying sabotage + changed QC, then pushing draft PR #805 (`auto-merge`) to CI green for AI Watch independent review.
 
 ## File status
 <!-- written by tools/handoff.py sync; you write only the Change and Verification cells -->
-Baseline: fb472e1c
+Baseline: e4f9d5d8
 
 | File | Change | State | Verification | Commit |
 | --- | --- | --- | --- | --- |
@@ -62,6 +51,7 @@ Baseline: fb472e1c
 | `docs/CHANGELOG.md` | rebuilt changelog | modified | --changed QC pass | bb9256a6 |
 | `docs/changelog/entries/2027-01-01-system-map.md` | changelog + Web skills/proof | added | check_web_skills 20/20 + --changed QC | bb9256a6 |
 | `docs/changelog/looks/system-map.json` | 14 fresh shots + review + 8 answers | added | check_web_look pass | a592628e |
+| `docs/experiments/rule_check_trial.md` | record system-map checker trial row | modified | merged origin/main + checker trial clean | c37b3e81 |
 | `docs/systems.json` | register system map files | modified | check_systems pass (--changed QC) | af3daec4 |
 | `docs/systems/agents.md` | rebuilt system header | modified | check_systems pass (--changed QC) | a4cd2f00 |
 | `docs/systems/app-gacha.md` | rebuilt system header | modified | check_systems pass (--changed QC) | af3daec4 |
@@ -72,12 +62,12 @@ Baseline: fb472e1c
 | `docs/systems/hub.md` | rebuilt system header | modified | check_systems pass (--changed QC) | a4cd2f00 |
 | `docs/systems/installer.md` | rebuilt system header | modified | check_systems pass (--changed QC) | af3daec4 |
 | `docs/systems/qc.md` | rebuilt system header | modified | check_systems pass (--changed QC) | a4cd2f00 |
-| `qc/checks/check_system_map.py` | 16 assertions (map/impact/focus) | added | check_system_map 16/16 pass | 053631a1 |
+| `qc/checks/check_system_map.py` | 17 assertions (map/impact/focus/_qc skip + done) | added | sabotage 1/1 caught + check_system_map 17/17 | dd7576e1 |
 | `qc/data/scope.json` | run check_system_map on branches | modified | check_system_map 16/16 pass | ca447567 |
 | `shared/web/lang/ja.json` | add Help tile name `Features & help` | modified | check_language 35/35 | 292c9e77 |
 | `shared/web/lang/th.json` | add Help tile name `Features & help` | modified | check_language 35/35 | 292c9e77 |
 | `shared/web/lang/zh.json` | add Help tile name `Features & help` | modified | check_language 35/35 | 292c9e77 |
-| `tools/system_map.py` | map builder + impact CLI | added | check_system_map 16/16 pass | 053631a1 |
+| `tools/system_map.py` | map builder + impact CLI; skip _qc* temp files | added | sabotage 1/1 caught + check_system_map 17/17 | dd7576e1 |
 | `tools/systems.py` | print affects line in which | modified | check_system_map 16/16 pass | 053631a1 |
 
 ## Facts found
@@ -86,14 +76,15 @@ Baseline: fb472e1c
 - 2027-01-02 00:35 claude: PR #805 quick-qc failed at `PR states what was not run` (body had no `Not run:` line and garbled backticks). Body rewritten from `.github/pull_request_template.md`; `tools/pr_body.py` passes locally. The step reads the event payload, so a new push is needed for a fresh run.
 - 2027-01-02 01:20 claude: GitHub full QC linux (2) failed `check_language` twice (706ea7ac2, cf717eba3): room packs carried `MICE Hub` (already shared; room copy overrode zh `MICE 中心` and ja `MICE ハブ`) and the Help tile name `Features & help`. Local `--changed` did not select `check_language`. Fix: removed both from room packs, added `Features & help` to shared th/zh/ja with the Home wording. Local: check_language 35/35, check_systems 20/20, check_one_app_per_pr 7/7, check_ui_needs_lang 8/8, check_system_map 16/16 (FLAKY in crowd: 60 s msedge cleanup timeout under load; alone 2/2).
 - `check_voice_move` + `check_voice_settings` failed once under 96% CPU during parallel `--changed` QC, then passed 50/50 in isolation (53.7s).
+- 2027-01-02 03:24 gemini: Root cause of parallel-QC `apps/room/map.json is current` flake proven: `qc/lib/browser.py` (`page`/`raw_page`), `check_cast_mix.py`, `check_page_version.py` write temporary `_qc*.html` driver pages into `nong/main_python_set_nong/web/` (Studio's `root`). `tools/system_map.py:_sources` scanned them and injected test-only `/api/...` links into Studio (reproduced with `_qcraw_proof_tmp.html` containing `/api/voice/status`: match flipped True->False->True). Also `check_system_map.py` `DRIVER` never sent `qcMark('done')`, wasting 150s grace per run (~180s -> ~55s fixed).
 
 ## Done
-- System map builder, UI, 4-lang strings/Help, `systems.py which` impact output, and Round 1/2 review fixes committed (`af3daec4`..`a4cd2f00`); `check_system_map` 16/16 pass.
-- Refreshed `docs/changelog/looks/system-map.json` (`a592628e`: 14 shots, cross-vendor review, 8 answers) and added `Plan decision:`; `check_plan_first` + `check_web_look` + `check_handoff_first` + `check_web_skills` 346/346 pass.
-- Ran `python qc/run_qc.py --changed --quiet` (3,972 passed, 1 external-store race in `check_worked` while concurrent workers ran; isolated `check_worked` passed 92/92).
+- System map builder, UI, 4-lang strings/Help, `systems.py which` impact output, R1/R2 review fixes, and `web_look` (14 shots, cross-vendor reviewed, 8 answers) committed.
+- Merged `origin/main` (`e4f9d5d8a` -> `efc9ff054`), kept both `rule_check_trial.md` rows, rebuilt `docs/CHANGELOG.md` (`apps/room/map.json` and `docs/systems/` unchanged).
+- Fixed parallel-QC `_qc*` scan race in `tools/system_map.py` + regression check + `qcMark('done')` in `qc/checks/check_system_map.py`.
 
 ## Next
-1. Open the PR with auto-merge and follow it to merge. Changed QC 2027-01-02: 4172 passed, 0 failed; `check_system_map` "map.json is current" failed once in the parallel run and passed alone 2/2 (cause not known).
+1. Finish `sabotage.py`, rule checker, and `--changed` QC, push `claude/system-map`, and confirm draft PR #805 (`auto-merge`) is conflict-free and GitHub CI green for AI Watch independent review.
 
 ## Blocked
 - nothing
