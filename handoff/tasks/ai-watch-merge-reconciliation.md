@@ -8,12 +8,12 @@ Queue: auto
 Tier: hard
 Kind: project
 Conversation: auto-20270101204144
-Lease-until: 2027-01-01 21:26 +0700
+Lease-until: 2027-01-01 21:34 +0700
 Status: doing
 Waiting-for:
-Updated: 2027-01-01 20:41 +0700
+Updated: 2027-01-01 20:49 +0700
 Branch: claude/ai-watch-merge-reconciliation
-Last commit: -
+Last commit: 7c9ea3f9
 Plan: A53-8
 
 ## Goal
@@ -29,9 +29,12 @@ Reconcile merged tasks and block unsafe auto-merge.
 3. Prove the regression with scoped checks and mutation, update one changelog entry, run changed QC, open a draft with auto-merge and follow exact-head independent review and GitHub QC through verified merge.
 
 ## File status
+<!-- written by tools/handoff.py sync; you write only the Change and Verification cells -->
+Baseline: 7de574c1
+
 | File | Change | State | Verification | Commit |
 | --- | --- | --- | --- | --- |
-| handoff/tasks/ai-watch-merge-reconciliation.md | User requirements, plan and acceptance | recorded | live board | uncommitted |
+| `promt.md` | - | modified | not run | uncommitted |
 
 ## Next
 1. Claim managed worktree, collect exact evidence and fill owned source/test paths.
