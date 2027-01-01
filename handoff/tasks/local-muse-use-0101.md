@@ -8,12 +8,12 @@ ETA-why: the 17 GB model needs 5 to 25 minutes per item
 Tier: normal
 Kind: project
 Conversation:
-Lease-until: 2027-01-01 18:13 +0700
+Lease-until: 2027-01-01 19:28 +0700
 Status: doing
 Waiting-for:
-Updated: 2027-01-01 17:31 +0700
+Updated: 2027-01-01 18:43 +0700
 Branch: claude/local-muse-use-0101
-Last commit: -
+Last commit: e3ae0228
 Plan: -
 
 ## Goal
@@ -35,11 +35,17 @@ Checked with `check_local_ai`, `check_read_rules`, `check_plan_first`, then `run
 
 ## File status
 <!-- written by tools/handoff.py sync; you write only the Change and Verification cells -->
-Baseline: fddd87f2d
+Baseline: fddd87f2
 
 | File | Change | State | Verification | Commit |
 | --- | --- | --- | --- | --- |
-| `handoff/tasks/local-muse-use-0101.md` | plan | added | not run | this checkpoint |
+| `docs/CHANGELOG.md` | - | modified | not run | e3ae0228 |
+| `docs/ai_rules/packs/task_work.md` | - | modified | not run | e3ae0228 |
+| `docs/changelog/entries/2027-01-01-local-muse-use-0101.md` | - | added | not run | e3ae0228 |
+| `handoff/tasks/local-muse-0101.md` | - | deleted | not run | 490a025c |
+| `handoff/tasks/no-min-gain-0101.md` | - | deleted | not run | 490a025c |
+| `qc/checks/check_local_ai.py` | - | modified | not run | uncommitted |
+| `tools/local_ai.py` | - | modified | not run | uncommitted |
 
 ## Facts found
 - Bench folders on this PC only: `D:/local-ai/repo_bench` (bugs to fix), `D:/local-ai/review_bench` (pieces to search, `answers.jsonl` holds every answer).

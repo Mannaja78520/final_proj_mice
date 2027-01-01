@@ -29,6 +29,7 @@ ROOT = Path(__file__).resolve().parent.parent
 JOBS = ROOT / ".local" / "local_ai"
 BASE = "http://127.0.0.1:10100/inference"
 MODEL = "hf:magnitudedev/Muse-Glimmer-1.5-30B-Magnitude/EQ2/Muse-Glimmer-1.5-30B-EQ2.gguf"
+USUAL = {"start": ["magnitude", "serve"], "base": BASE, "model": MODEL}
 MINUTES = 40                   # longest time for one job; the measured ones took 1 to 4 minutes
 # The question that was measured. Asked only for bugs it is sure of, the model keeps quiet about some that it did notice.
 FIND = """Below is a piece of a real project. Somebody reported that it goes wrong for a user. List the 3 most likely real bugs, the most likely first. A stronger reviewer checks your list afterwards, so a good suspicion counts even when you are not sure.
@@ -57,7 +58,7 @@ def refuse(cwd, checks):
         return "%s is not a git folder" % cwd
     if branch in ("main", "master", "HEAD"):
         return "%s is on %s: give the job its own worktree and branch" % (cwd, branch)
-    if git(cwd, "status", "--porcelain", "--untracked-files=no"):
+    if git(cwd, "status", "--porcelain"):
         return "%s has changes that are not committed: the model's own change could not be told apart" % cwd
     missing = [c for c in checks if not (Path(cwd) / "qc" / "checks" / (c + ".py")).is_file()]
     return "no such check: %s" % ", ".join(missing) if missing else ""
@@ -82,31 +83,37 @@ def model_env(base=None):
     return env
 
 
-def up():
+def finder():
+    """The model that searches for bugs: .local/local_ai/finder.json (start, base, model) names a stronger one where a PC has it."""
+    own = JOBS / "finder.json"
+    return json.loads(own.read_text(encoding="utf-8")) if own.is_file() else USUAL
+
+
+def up(m):
     try:
-        with urllib.request.urlopen(BASE + "/v1/models", timeout=3) as r:
-            return MODEL in r.read().decode("utf-8", "replace")
+        with urllib.request.urlopen(m["base"] + "/v1/models", timeout=3) as r:
+            return m["model"] in r.read().decode("utf-8", "replace")
     except OSError:
         return False
 
 
-def serve():
-    """(program we started or None, error). A Magnitude that already runs is used and left running."""
-    if up():
+def serve(m=USUAL):
+    """(program we started or None, error). A server that already runs is used and left running."""
+    if up(m):
         return None, ""
-    exe = shutil.which("magnitude")
+    exe = shutil.which(m["start"][0])
     if not exe:
-        return None, "Magnitude is not installed on this PC"
-    p = subprocess.Popen([exe, "serve"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, stdin=subprocess.DEVNULL,
+        return None, "%s is not installed on this PC" % m["start"][0]
+    p = subprocess.Popen([exe, *m["start"][1:]], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, stdin=subprocess.DEVNULL,
                          creationflags=NO_WINDOW)
-    for _ in range(60):
-        if up():
+    for _ in range(120):
+        if up(m):
             return p, ""
         if p.poll() is not None:
             break
         time.sleep(1)
     stop(p)
-    return None, "Magnitude did not start, or the model is not installed: run `magnitude models list`"
+    return None, "%s did not start, or does not have the model %s (`magnitude models list`)" % (m["start"][0], m["model"])
 
 
 def stop(p):
@@ -131,10 +138,10 @@ def piece(target):
     return "\n".join(text.splitlines()[n.lineno - 1:n.end_lineno])
 
 
-def suspects(target, text):
-    body = {"model": MODEL, "messages": [{"role": "user", "content": FIND % (target, text)}], "temperature": 1.0, "top_p": 0.95,
+def suspects(target, text, m):
+    body = {"model": m["model"], "messages": [{"role": "user", "content": FIND % (target, text)}], "temperature": 1.0, "top_p": 0.95,
             "top_k": 64, "max_tokens": 16000, "reasoning_effort": "low"}
-    ask = urllib.request.Request(BASE + "/v1/chat/completions", json.dumps(body).encode(),
+    ask = urllib.request.Request(m["base"] + "/v1/chat/completions", json.dumps(body).encode(),
                                  {"Content-Type": "application/json", "Authorization": "Bearer local"})
     with urllib.request.urlopen(ask, timeout=MINUTES * 60) as r:
         return json.load(r)["choices"][0]["message"].get("content") or "no answer"
@@ -143,11 +150,11 @@ def suspects(target, text):
 def find(targets):
     """Suspicions, not findings: most of them are wrong, so a stronger AI checks each one against the code."""
     try:
-        todo = [(t, piece(t)) for t in targets]
+        todo, m = [(t, piece(t)) for t in targets], finder()
     except (OSError, ValueError, SyntaxError) as e:
         print("not started: %s" % e)
         return 1
-    server, why = serve()
+    server, why = serve(m)
     if why:
         print(why)
         return 1
@@ -156,7 +163,7 @@ def find(targets):
     try:
         for target, text in todo:
             try:
-                said = suspects(target, text)
+                said = suspects(target, text, m)
             except (OSError, ValueError, KeyError) as e:
                 said, bad = "no answer: %s" % e, 1
             out = "## %s  %s\n%s\n" % (target, time.strftime("%Y-%m-%d %H:%M"), said)

@@ -61,6 +61,9 @@ def run(t):
         t.contains(A.refuse(str(repo), ["check_a"]), "not committed", "a folder with open changes is refused")
         t.eq(work("a.txt")["state"], "failed", "and no second job is worked on top of them")
         git(repo, "checkout", "-q", "--", ".")
+        (repo / "new.txt").write_text("x")
+        t.contains(A.refuse(str(repo), ["check_a"]), "not committed", "a new file that git does not know yet counts as an open change")
+        (repo / "new.txt").unlink()
         got = work("b.txt")
         t.eq((got["state"], got["why"]), ("failed", "the check is red"), "the model's own word does not count, the check does")
         (repo / "b.txt").unlink()
@@ -89,21 +92,25 @@ def run(t):
         t.eq(A.piece("%s:a" % src), "    def a(self):\n        x = 2\n        return x", "find takes the longest function of that name")
         t.eq(A.piece(str(src)), src.read_text(encoding="utf-8"), "without a name it takes the whole file, also with a drive letter")
         kept = A.JOBS, A.serve, A.suspects
-        began = []
+        began, asked = [], []
 
-        def answer(target, text):
+        def answer(target, text, m):
+            asked.append(m["model"])
             if target.endswith(":a"):
                 raise OSError("busy")
             return "1. line 7"
 
-        A.JOBS, A.serve, A.suspects = Path(box) / "jobs", lambda: began.append(1) or (None, ""), answer
+        A.JOBS, A.serve, A.suspects = Path(box) / "jobs", lambda m: began.append(1) or (None, ""), answer
         try:
             t.eq((A.find(["%s:zz" % src]), began), (1, []), "a name that is not there stops before the model is loaded")
             t.eq(A.find(["%s:a" % src, str(src)]), 1, "a piece without an answer is reported as a failure")
             said = (A.JOBS / "suspects.md").read_text(encoding="utf-8")
+            (A.JOBS / "finder.json").write_text('{"start": ["big"], "base": "http://127.0.0.1:1", "model": "big"}', encoding="utf-8")
+            A.find([str(src)])
         finally:
             A.JOBS, A.serve, A.suspects = kept
         t.ok("no answer: busy" in said and "1. line 7" in said, "and the next piece is still asked and kept", said)
+        t.eq(asked, [A.MODEL, A.MODEL, "big"], "finder.json puts the stronger model of this PC on the search")
 
     argv = A.command("claude", dict(job, checks=["check_a"]))
     allowed = argv[argv.index("--allowedTools") + 1:argv.index("--permission-mode")]
