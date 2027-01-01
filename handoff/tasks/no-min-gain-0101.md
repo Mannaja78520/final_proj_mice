@@ -5,12 +5,12 @@ Owner: claude
 Tier: normal
 Kind: rules
 Conversation: e04f0e06
-Lease-until: 2027-01-01 14:29 +0700
+Lease-until: 2027-01-01 15:09 +0700
 Status: doing
 Waiting-for:
-Updated: 2027-01-01 13:44 +0700
+Updated: 2027-01-01 14:24 +0700
 Branch: claude/no-min-gain-0101
-Last commit: d5a49cda
+Last commit: f0ebf7a5
 Plan: -
 
 ## Goal
@@ -25,7 +25,7 @@ Plan: reword the rule in docs/ai_rules/start_here.md, docs/ai_rules/packs/task_w
 
 ## File status
 <!-- written by tools/handoff.py sync; you write only the Change and Verification cells -->
-Baseline: acbd2203
+Baseline: ba3d4300
 
 | File | Change | State | Verification | Commit |
 | --- | --- | --- | --- | --- |
@@ -34,27 +34,28 @@ Baseline: acbd2203
 | `CLAUDE.md` | built | modified | QC --changed 2027-01-01 14:04: 5334 passed; its 7 failures (voice_settings, voice_identify, plan_first) fixed or green when run again alone | f29be7a5 |
 | `GEMINI.md` | built | modified | QC --changed 2027-01-01 14:04: 5334 passed; its 7 failures (voice_settings, voice_identify, plan_first) fixed or green when run again alone | f29be7a5 |
 | `HANDOFF.md` | 2% limit only for RL we train ourselves | modified | QC --changed 2027-01-01 14:04: 5334 passed; its 7 failures (voice_settings, voice_identify, plan_first) fixed or green when run again alone | ebc8a19a |
-| `apps/voice/ov_whisper.py` | faster with equal quality is enough | modified | QC --changed 2027-01-01 14:04: 5334 passed; its 7 failures (voice_settings, voice_identify, plan_first) fixed or green when run again alone | f29be7a5 |
+| `apps/voice/ov_whisper.py` | faster with equal quality is enough | modified | QC --changed 2027-01-01 14:04: 5334 passed; its 7 failures (voice_settings, voice_identify, plan_first) fixed or green when run again alone | 5f56d522 |
 | `config/ai_jobs.json` | minimum-gain setting removed | modified | QC --changed 2027-01-01 14:04: 5334 passed; its 7 failures (voice_settings, voice_identify, plan_first) fixed or green when run again alone | f29be7a5 |
-| `config/llm_nvidia_runtimes.json` | minimum-gain setting removed | modified | QC --changed 2027-01-01 14:04: 5334 passed; its 7 failures (voice_settings, voice_identify, plan_first) fixed or green when run again alone | f29be7a5 |
+| `config/llm_nvidia_runtimes.json` | minimum-gain setting removed | modified | QC --changed 2027-01-01 14:04: 5334 passed; its 7 failures (voice_settings, voice_identify, plan_first) fixed or green when run again alone | 5f56d522 |
 | `config/llm_runtime_choice.json` | minimum-gain setting removed | modified | QC --changed 2027-01-01 14:04: 5334 passed; its 7 failures (voice_settings, voice_identify, plan_first) fixed or green when run again alone | f29be7a5 |
-| `docs/CHANGELOG.md` | built | modified | QC --changed 2027-01-01 14:04: 5334 passed; its 7 failures (voice_settings, voice_identify, plan_first) fixed or green when run again alone | f29be7a5 |
+| `docs/CHANGELOG.md` | built | modified | QC --changed 2027-01-01 14:04: 5334 passed; its 7 failures (voice_settings, voice_identify, plan_first) fixed or green when run again alone | f0ebf7a5 |
 | `docs/ai_rules/packs/rl_experiments.md` | 2% limit only for RL we train ourselves | modified | QC --changed 2027-01-01 14:04: 5334 passed; its 7 failures (voice_settings, voice_identify, plan_first) fixed or green when run again alone | f29be7a5 |
 | `docs/ai_rules/packs/task_work.md` | 2% limit only for RL we train ourselves | modified | QC --changed 2027-01-01 14:04: 5334 passed; its 7 failures (voice_settings, voice_identify, plan_first) fixed or green when run again alone | f29be7a5 |
 | `docs/ai_rules/start_here.md` | 2% limit only for RL we train ourselves | modified | QC --changed 2027-01-01 14:04: 5334 passed; its 7 failures (voice_settings, voice_identify, plan_first) fixed or green when run again alone | f29be7a5 |
-| `docs/changelog/entries/2027-01-01-no-min-gain-0101.md` | change-log entry | added | QC --changed 2027-01-01 14:04: 5334 passed; its 7 failures (voice_settings, voice_identify, plan_first) fixed or green when run again alone | f29be7a5 |
+| `docs/changelog/entries/2027-01-01-no-min-gain-0101.md` | change-log entry | added | QC --changed 2027-01-01 14:04: 5334 passed; its 7 failures (voice_settings, voice_identify, plan_first) fixed or green when run again alone | f0ebf7a5 |
 | `handoff/memory/token-saving-rules.md` | 2% limit only for RL we train ourselves | modified | QC --changed 2027-01-01 14:04: 5334 passed; its 7 failures (voice_settings, voice_identify, plan_first) fixed or green when run again alone | f29be7a5 |
 | `handoff/tasks/triage-router-1210.md` | 2% limit only for RL we train ourselves | modified | QC --changed 2027-01-01 14:04: 5334 passed; its 7 failures (voice_settings, voice_identify, plan_first) fixed or green when run again alone | f29be7a5 |
 | `qc/checks/check_llm_nvidia_bench.py` | a 1% gain must win, equal speed or one lucky run must not | modified | QC --changed 2027-01-01 14:04: 5334 passed; its 7 failures (voice_settings, voice_identify, plan_first) fixed or green when run again alone | f29be7a5 |
 | `qc/checks/check_llm_runtime_choice.py` | a 1% gain must win, equal speed or one lucky run must not | modified | QC --changed 2027-01-01 14:04: 5334 passed; its 7 failures (voice_settings, voice_identify, plan_first) fixed or green when run again alone | f29be7a5 |
-| `qc/checks/check_ollama_igpu_choice.py` | a 1% gain must win, equal speed or one lucky run must not | modified | QC --changed 2027-01-01 14:04: 5334 passed; its 7 failures (voice_settings, voice_identify, plan_first) fixed or green when run again alone | ebc8a19a |
+| `qc/checks/check_ollama_igpu_choice.py` | a 1% gain must win, equal speed or one lucky run must not | modified | QC --changed 2027-01-01 14:04: 5334 passed; its 7 failures (voice_settings, voice_identify, plan_first) fixed or green when run again alone | 4940b9ef |
+| `qc/checks/check_stt_openvino.py` | - | modified | not run | 4940b9ef |
 | `tools/ai_latency.py` | faster with equal quality is enough | modified | QC --changed 2027-01-01 14:04: 5334 passed; its 7 failures (voice_settings, voice_identify, plan_first) fixed or green when run again alone | f29be7a5 |
 | `tools/llm_nvidia_bench.py` | faster with equal quality is enough | modified | QC --changed 2027-01-01 14:04: 5334 passed; its 7 failures (voice_settings, voice_identify, plan_first) fixed or green when run again alone | f29be7a5 |
 | `tools/llm_runtime_choice.py` | faster with equal quality is enough | modified | QC --changed 2027-01-01 14:04: 5334 passed; its 7 failures (voice_settings, voice_identify, plan_first) fixed or green when run again alone | f29be7a5 |
-| `tools/ollama_backend.py` | faster with equal quality is enough | modified | QC --changed 2027-01-01 14:04: 5334 passed; its 7 failures (voice_settings, voice_identify, plan_first) fixed or green when run again alone | ebc8a19a |
+| `tools/ollama_backend.py` | faster with equal quality is enough | modified | QC --changed 2027-01-01 14:04: 5334 passed; its 7 failures (voice_settings, voice_identify, plan_first) fixed or green when run again alone | 5f56d522 |
 | `tools/ollama_serve.py` | two alternated rounds | modified | QC --changed 2027-01-01 14:04: 5334 passed; its 7 failures (voice_settings, voice_identify, plan_first) fixed or green when run again alone | ebc8a19a |
 | `tools/shared_rules/checked.txt` | shared rules confirmed | modified | QC --changed 2027-01-01 14:04: 5334 passed; its 7 failures (voice_settings, voice_identify, plan_first) fixed or green when run again alone | f29be7a5 |
-| `tools/stt_ov_bench.py` | faster with equal quality is enough | modified | QC --changed 2027-01-01 14:04: 5334 passed; its 7 failures (voice_settings, voice_identify, plan_first) fixed or green when run again alone | f29be7a5 |
+| `tools/stt_ov_bench.py` | faster with equal quality is enough | modified | QC --changed 2027-01-01 14:04: 5334 passed; its 7 failures (voice_settings, voice_identify, plan_first) fixed or green when run again alone | 5f56d522 |
 
 ## Facts found
 - apps/voice/ov_whisper.py:58 - the pass rule is part of the saved key, so each voice PC measures its speech model once more after this change.
