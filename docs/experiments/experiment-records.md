@@ -5219,3 +5219,18 @@ Sharpness, made scenes of 90 frames 1920x1080 (drawn room, three moving figures,
 | H.264 libx264 1920 | 0.834 / 30 | 0.620 / 30 |
 
 Verdict: H.264 costs more of the Hub than MJPEG, so use it only for a viewer that cannot take the full picture. With movement it is far better than fitted MJPEG; in the dark the gain is small. Not measured: real people, real WiFi, delay, a weak viewer device.
+
+## 2027-01-01 Mix languages, second round: pose smoothing and grey-bar search on numpy (claude, lang-hotspots-2)
+
+Setup: this PC, busy with other sessions, made-up poses and pictures, best of 3 (smoothing) and 30 (search) runs.
+
+| Job | Plain Python | numpy |
+| --- | --- | --- |
+| `motion_smooth.Smoother.vias`, 120 keys x 8 joints | 211 ms | 68 ms |
+| grey-bar line search, 640x480 | 0.26 ms | 0.11 ms |
+| grey-bar line search, 1280x720 | 0.69 ms | 0.10 ms |
+| grey-bar line search, 1920x1080 | 1.45 ms | 0.13 ms |
+
+Same answers: 42900 via speeds on 200 made-up dances, 0 differ. The whole `grey_lines` at 1080p is 8.5 ms, mostly the JPEG decode, so a picture is at most about 15 % quicker there. The earlier 401 ms for the smoothing was on a busier PC with other poses.
+
+Verdict: keep both. No compiled code of our own: numpy is already required, so nothing new to install. Not tried: a real camera with grey bars, a real robot, the packaged exe.
