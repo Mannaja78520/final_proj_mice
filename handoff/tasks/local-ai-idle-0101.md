@@ -11,9 +11,9 @@ Conversation:
 Lease-until: 2027-01-02 03:16 +0700
 Status: doing
 Waiting-for:
-Updated: 2027-01-02 02:31 +0700
+Updated: 2027-01-02 02:34 +0700
 Branch: claude/local-ai-idle-0101
-Last commit: -
+Last commit: 93c7f5f3
 Plan: -
 
 ## Goal
@@ -41,11 +41,29 @@ User, 2027-01-01 (20:59 to 21:57): the model on this PC (Muse) works small and m
 
 ## File status
 <!-- written by tools/handoff.py sync; you write only the Change and Verification cells -->
-Baseline: <starting SHA; reconcile owned commits, working diff and untracked files>
+Baseline: 0fec3403
 
 | File | Change | State | Verification | Commit |
 | --- | --- | --- | --- | --- |
-| `<repo/relative/path>` | <short change> | pending | not run | uncommitted |
+| `config/ai_watch.json` | - | modified | not run | 34f66c61 |
+| `docs/CHANGELOG.md` | - | modified | not run | 34f66c61 |
+| `docs/ai_rules/packs/task_work.md` | - | modified | not run | 34f66c61 |
+| `docs/changelog/entries/2027-01-01-local-ai-idle-0101.md` | - | added | not run | 34f66c61 |
+| `docs/systems.json` | - | modified | not run | 34f66c61 |
+| `docs/systems/agents.md` | - | modified | not run | 34f66c61 |
+| `docs/systems/ai-watch.md` | - | modified | not run | 34f66c61 |
+| `docs/systems/app-voice.md` | - | modified | not run | 34f66c61 |
+| `docs/systems/motion-smooth.md` | - | modified | not run | 34f66c61 |
+| `docs/systems/qc.md` | - | modified | not run | 34f66c61 |
+| `qc/checks/check_local_ai.py` | - | modified | not run | 1d97413e |
+| `qc/checks/check_pc_free.py` | - | added | not run | 93c7f5f3 |
+| `tools/ai_watch.py` | - | modified | not run | 34f66c61 |
+| `tools/handoff.py` | - | modified | not run | 1d97413e |
+| `tools/limitwatch/watcher.py` | - | modified | not run | 34f66c61 |
+| `tools/local_ai.py` | - | modified | not run | 1d97413e |
+| `tools/pc_free.py` | - | added | not run | 93c7f5f3 |
+| `tools/rc_watchdog.ps1` | - | modified | not run | 34f66c61 |
+| `tools/shared_rules/checked.txt` | - | modified | not run | uncommitted |
 
 <One latest row per owned source/generated/test/config/doc file, including additions,
 deletions and renames. Use exact paths; link evidence and label quick/full or
