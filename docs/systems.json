@@ -1054,6 +1054,8 @@
         "tools/gemini_guard.py",
         "tools/hooks.py",
         "tools/objection.py",
+        "tools/rule_check.py",
+        "config/rule_reminders.json",
         "tools/end_guard.py",
         "tools/codex_dispatch.py",
         "tools/gemini_dispatch.py",

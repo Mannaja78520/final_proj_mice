@@ -1,0 +1,10 @@
+{
+  "_why": "One short reminder when a command that has cost us before is about to run (tools/hooks.py guard). Nothing is blocked. match = regex on the command.",
+  "reminders": [
+    {"match": "\\bgit(?:\\s+-[Cc]\\s+\\S+|\\s+--?[\\w-]+(?:=\\S+)?)*\\s+push\\b", "say": "Before a push: python qc/run_qc.py --changed --quiet, and one change-log entry. Never push main."},
+    {"match": "\\bgit(?:\\s+-[Cc]\\s+\\S+|\\s+--?[\\w-]+(?:=\\S+)?)*\\s+(?:reset\\s+--hard|clean\\s+-\\w*f)|\\brm\\s+-\\w*r|Remove-Item[^\\n;|]*-Recurse", "say": "This deletes. Never remove the user's data, protected results or another AI's work; move it or ask."},
+    {"match": "\\bcam(era)?\\w*\\.py\\b", "say": "Camera: tell the user before a real one opens; only the PC's own camera by name, never a phone camera."},
+    {"match": "\\bpio\\b[^\\n;&|]*(upload|-t\\s)|esptool|\\brs485_test", "say": "This can move a motor: warn the user first, and confirm which board it is."},
+    {"match": "run_qc\\.py(?![^\\n;&|]*(--changed|--quiet|check_))", "say": "Tokens: use run_qc.py --changed --quiet; the full run is for once before merge."}
+  ]
+}

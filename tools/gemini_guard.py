@@ -402,7 +402,10 @@ def book_entry(folder, root, codex=False, python=None):
             return [{"type": "command", "shell": "powershell", "command": "& " + line.strip().replace("'", "''").replace('"', "'"), "timeout": 15}]
         return [{"type": "command", "command": line.strip(), "timeout": 15}]
     judge_it = call("codex" if codex else "claude")
-    return {"PreToolUse": [{"matcher": "Bash|PowerShell", "hooks": judge_it}],
+    # Claude only: a changed Codex hooks file asks the user for trust again, and its edit tool has another shape.
+    notice = [] if codex else [{"matcher": "Edit|Write|NotebookEdit|Bash|PowerShell",
+                                "hooks": call("guard", '"%s/tools/hooks.py"' % Path(root).as_posix())}]
+    return {"PreToolUse": notice + [{"matcher": "Bash|PowerShell", "hooks": judge_it}],
             "Stop": [{"hooks": call("stop", '"%s/tools/end_guard.py"' % Path(root).as_posix())}],
             "UserPromptSubmit": [{"hooks": call("route", '"%s/tools/task_route.py"' % Path(root).as_posix())}]}
 
@@ -560,7 +563,7 @@ def main(argv):
         if got:
             print(json.dumps(got))
         return 0
-    if argv[:1] in (["stop"], ["route"]):          # a script from the repo, or nothing when the repo is gone
+    if argv[:1] in (["stop"], ["route"], ["guard"]):          # a script from the repo, or nothing when the repo is gone
         if len(argv) < 2 or not Path(argv[1]).is_file():
             return 0
         given = sys.stdin.buffer.read()
@@ -572,7 +575,7 @@ def main(argv):
             return 0
         # Read and hand on the pipes ourselves: a child with CREATE_NO_WINDOW and no pipes of its own gets a hidden
         # console on Windows and waits there for input that never comes (2026-12-27).
-        more = ["hook", "prompt"] if argv[0] == "route" else []
+        more = {"route": ["hook", "prompt"], "guard": ["guard"]}.get(argv[0], [])
         try:
             r = subprocess.run([sys.executable, argv[1], *more], input=given, capture_output=True,
                                timeout=10 if more else None, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))

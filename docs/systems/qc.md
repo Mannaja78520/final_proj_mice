@@ -678,7 +678,7 @@ The QC suite, the gate (`promote.py`) and the tools that keep checks honest.
 
 - nothing
 
-## Checks that test it (274)
+## Checks that test it (275)
 
 - `check_advanced`
 - `check_ai_status`
@@ -847,6 +847,7 @@ The QC suite, the gate (`promote.py`) and the tools that keep checks honest.
 - `check_review_gate`
 - `check_root_tidy`
 - `check_rs485_census`
+- `check_rule_gates`
 - `check_run_lock`
 - `check_safe_motion`
 - `check_safe_path`
