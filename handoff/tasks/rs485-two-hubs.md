@@ -1,14 +1,14 @@
 # Two RS485 boards on two PCs stay two rows
 
 <!-- header lines are written by the program (new / claim / renew / sync); add no other line or field here. Part of a bigger task or waiting for one: python tools/handoff.py link <name> --part-of X --after Y -->
-Owner: claude
+Owner:
 Tier: normal
 Kind: project
 Conversation: 1be6f845-b64f-440f-9144-5d9e00748ee1
-Lease-until: 2027-01-01 23:38 +0700
+Lease-until:
 Status: doing
 Waiting-for:
-Updated: 2027-01-01 22:53 +0700
+Updated: 2027-01-01 22:55 +0700
 Branch: claude/rs485-two-hubs
 Last commit: -
 Plan: -
