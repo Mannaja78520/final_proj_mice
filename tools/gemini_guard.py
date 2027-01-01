@@ -398,7 +398,7 @@ def book_entry(folder, root, codex=False, python=None):
     itself would answer "no such file" with exit 2, which both read as "do not stop"."""
     def call(*words):
         line = '"%s" "%s" %s' % (python or Path(sys.executable).as_posix(), (folder / COPY).as_posix(), " ".join(words))
-        if os.name == "nt" and not codex:           # like .claude/settings.json: also works on a PC without Git Bash
+        if os.name == "nt" and not codex:           # PowerShell: also works on a PC without Git Bash
             return [{"type": "command", "shell": "powershell", "command": "& " + line.strip().replace("'", "''").replace('"', "'"), "timeout": 15}]
         return [{"type": "command", "command": line.strip(), "timeout": 15}]
     judge_it = call("codex" if codex else "claude")

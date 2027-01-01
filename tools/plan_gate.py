@@ -31,7 +31,7 @@ NO_COUNT = (".md", ".png", ".jpg", ".jpeg", ".svg", ".webp", ".gif", ".ico")
 # A mistake here stops every AI, every page or the robot: always a plan and a second AI.
 RISK = (RULES, ".github/", "qc/run_qc.py", "qc/lib/", "tools/handoff.py", "tools/handoff_lease.py",
         "tools/limitwatch/", "tools/ai_watch.py", "tools/plan_gate.py", "config/ai_agents.json",
-        "config/ai_model_tiers.json", "main_python/hub_auth.py", "firmware/src/core/", "uninstall.ps1")
+        "config/ai_model_tiers.json", ".claude/settings.json", "tools/hooks.py", "main_python/hub_auth.py", "firmware/src/core/", "uninstall.ps1")
 BRIEF = "tools/ai_brief.txt"
 LATE = re.compile(r"^Late plan:[ \t]*(\S.{14,})$", re.M)
 ENTRIES = "docs/changelog/entries/"
