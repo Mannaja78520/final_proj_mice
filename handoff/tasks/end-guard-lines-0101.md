@@ -24,9 +24,9 @@ Plan: -
 - 2027-01-01, user in chat: the model on this PC takes small jobs; each code job has a check that is red first, and a stronger AI reads the diff.
 
 ## Doing now
-1. `qc/checks/check_end_guard.py`: a newest message with the three special line breaks; red first.
-2. `tools/end_guard.py`: `_turn_text` cuts rows only at a new line.
-3. `docs/changelog/entries/2027-01-01-end-guard-lines-0101.md` and the built change log.
+1. Reconcile the branch with the latest `origin/main`.
+2. Run changed QC for the end guard and changelog.
+3. Open a PR, track CI, and merge when green.
 
 ## File status
 <!-- written by tools/handoff.py sync; you write only the Change and Verification cells -->
@@ -36,6 +36,7 @@ Baseline: 0639cff6
 | --- | --- | --- | --- | --- |
 | `docs/CHANGELOG.md` | built | modified | built by tools/changelog.py | 18c13d41 |
 | `docs/changelog/entries/2027-01-01-end-guard-lines-0101.md` | change log entry | added | read | 18c13d41 |
+| `handoff/tasks/end-guard-lines-0101.md` | lease and delivery checkpoint | modified | merge/QC/PR pending | uncommitted |
 | `qc/checks/check_end_guard.py` | message with special line breaks | modified | red before, green after | 1a4f53d2 |
 | `tools/end_guard.py` | rows cut only at a new line | modified | check_end_guard 22 passed | 18c13d41 |
 
@@ -51,7 +52,7 @@ For this handoff file itself, Commit may be `this checkpoint`.>
 - Written by the local model in 203 s (8 turns), diff read by claude: correct, smallest change.
 
 ## Next
-1. Merge of the PR.
+1. Finish changed QC, open PR, follow CI and merge.
 
 ## Blocked
 - nothing
