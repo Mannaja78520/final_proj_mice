@@ -6,6 +6,8 @@ reads from the code now.
 """
 import json
 import sys
+import tempfile
+from pathlib import Path
 
 import browser
 import fake_serial
@@ -17,12 +19,13 @@ DRIVER = """<!doctype html><meta charset="utf-8">
 window.addEventListener('load', function(){ setTimeout(function(){
   var w = document.getElementById('f').contentWindow, d = w.document;
   var a = d.querySelector('#map-ring a[href="#voice"]');
-  if (!a) return qcMark('MAP ring=missing');
+  if (!a) return qcMark('MAP ring=missing').then(function(){ qcMark('done'); });
   a.focus(); w.location.hash = '#voice';
   setTimeout(function(){
     var now = d.activeElement;
     qcMark('MAP focus=' + (now && now.getAttribute('href') === '#voice' ? 'kept' : 'lost') +
-           ' card=' + (d.querySelector('#map-one h2') ? 'shown' : 'missing'));
+           ' card=' + (d.querySelector('#map-one h2') ? 'shown' : 'missing'))
+      .then(function(){ qcMark('done'); });
   }, 500);
 }, 2500); });
 </script>"""
@@ -74,6 +77,14 @@ def run(t):
     import scope
     picked = scope.decide_branch(F.CODE, ["apps/voice/app.js"])
     t.ok("check_system_map" in picked[1], "a change in any app runs this check", str(picked))
+
+    # parallel browser QC checks write _qc*.html beside Studio; system_map must skip them
+    with tempfile.TemporaryDirectory() as td:
+        tmp = Path(td)
+        (tmp / "real.html").write_text('fetch("/api/voice/status")', encoding="utf-8")
+        (tmp / "_qcraw_1.html").write_text('fetch("/api/gacha/game")', encoding="utf-8")
+        found = [p.name for p in m._sources(tmp)]
+        t.ok(found == ["real.html"], "parallel QC driver files (_qc*) are skipped when building the map", str(found))
 
     # the browser part only when the page itself changed (or there is no branch to ask, the full suite)
     mine = scope.branch_changed(F.CODE)

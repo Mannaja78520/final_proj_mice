@@ -34,7 +34,8 @@ def _text(p):
 def _sources(folder):
     for p in sorted(folder.rglob("*")):
         parts = p.relative_to(folder).parts
-        if p.suffix in SRC and not {"help", "lang", "__pycache__", "bench"} & set(parts):
+        # skip temporary _qc* driver pages written beside Studio by parallel browser checks
+        if p.suffix in SRC and not p.name.startswith("_qc") and not {"help", "lang", "__pycache__", "bench"} & set(parts):
             yield p
 
 
