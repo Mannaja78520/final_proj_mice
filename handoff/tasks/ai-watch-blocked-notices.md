@@ -1,21 +1,21 @@
 # Surface blocked tasks and show consistent provider readiness
 
 <!-- header lines are written by the program (new / claim / renew / sync); add no other line or field here -->
-Owner:
+Owner: codex
 Late: missed 2027-01-01 19:00: PR #787 conflicts with main, current head has no CI, and a replay proved that a local-only blocker emits a stale GitHub link (was left: Independent AI Watch review of draft PR #787, ready, squash-merge) / missed 2027-01-01 20:04: AI Watch takes over after the managed writer exits. The independent reviewer and GitHub run times are not known. (was left: Finish restored-code QC and push the reviewed draft checkpoint)
 ETA: unknown
 Left: Independent review, GitHub quick and full QC, then squash merge of draft PR #787
 ETA-why: AI Watch takes over after the managed writer exits. The independent reviewer and GitHub run times are not known.
-Queue-reason: escalate
+Queue-reason: review_fix
 Priority: urgent
 Queue: auto
 Tier: architect
 Kind: project
-Conversation: auto-20270101185037
-Lease-until:
+Conversation: auto-20270101201819
+Lease-until: 2027-01-01 21:03 +0700
 Status: doing
 Waiting-for:
-Updated: 2027-01-01 20:05 +0700
+Updated: 2027-01-01 20:18 +0700
 Branch: claude/ai-watch-blocked-notices
 Last commit: 46126359
 Plan: A53-7
@@ -112,3 +112,18 @@ Baseline: 7de574c1
   - `ai-watch-blocked-notices.md` still lists `docs/systems/studio.md` as `modified | uncommitted` (contradicting `## Facts found` that Studio is untouched) and omits modified `tools/handoff.py` and `qc/checks/check_review_gate.py`.
 
 Plan decision: codex - Keep the notice on the authorized local board and event log. The named branch URLs with either escaped or literal separators returned HTTP 200 on PR #787. Respect configured AI Watch state, hold a verified remote wait in a running worker, and publish an exhausted review gate only on the unchanged managed review head after release. Use the real local path if publishing is unavailable. A separate AI must still review the code before readiness.
+
+## Review findings
+By codex, 2027-01-01 20:18 +0700. Fix each one, or write here why it is wrong.
+
+tools/limitwatch/review_gate.py:273, the fallback writes the blocker even when checkpointing rejects ownership, so a stale reviewer can clear a newer same-provider lease. Verify the owner, conversation, and reviewed head before any write.
+
+tools/limitwatch/review_gate.py:250, if the final repair removed the task file with `handoff.py done`, review exhaustion drops the job without recording a blocker or notifying the operator. Restore the task from Git after verifying ownership, then persist and report the gate.
+
+tools/limitwatch/completion.py:670, a wait returns before the review gate can enforce draft status or time out an active reviewer. Keep those safeguards active while suppressing writer redispatch.
+
+tools/limitwatch/lease_dispatch.py:364, discovery can log a temporary checkout path for a published blocker or link to a task branch that does not exist when the gate is on `origin/main`. Link to the verified ref containing the gate and use the checkout path for unpublished gates.
+
+tools/handoff_lease.py:176, legacy blockers discard the recorded `## Next` step and substitute generic text. Use the available step and blocker evidence, and cover the existing voice-recording handoff in QC.
+
+VERDICT: CHANGES
