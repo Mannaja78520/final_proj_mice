@@ -1,0 +1,112 @@
+{
+ "taken": "2027-01-02T06:00:31+07:00",
+ "screens": {
+  "apps/voice/help/en.html": "bbdc1dfb419b155a",
+  "apps/voice/help/ja.html": "1fe3510e2e2e5cfd",
+  "apps/voice/help/th.html": "69e3ea115d263d4d",
+  "apps/voice/help/zh.html": "15df35dc441e98b1"
+ },
+ "shots": [
+  {
+   "name": "p1-phone",
+   "page": "/app/voice/help/en.html|wait:1500|eval:[...document.querySelectorAll('p')].find(p=>p.textContent.includes('First question in another')).scrollIntoView()|wait:500",
+   "w": 390,
+   "sha": "46a94806df4a9fe3",
+   "overflow": false,
+   "blank": false,
+   "errors": []
+  },
+  {
+   "name": "p1-desk",
+   "page": "/app/voice/help/en.html|wait:1500|eval:[...document.querySelectorAll('p')].find(p=>p.textContent.includes('First question in another')).scrollIntoView()|wait:500",
+   "w": 1280,
+   "sha": "9b12020423587084",
+   "overflow": false,
+   "blank": false,
+   "errors": []
+  },
+  {
+   "name": "p2-phone",
+   "page": "/app/voice/help/th.html|wait:1500|eval:[...document.querySelectorAll('p')].find(p=>p.textContent.includes('คำถามแรกในภาษาอื่น')).scrollIntoView()|wait:500",
+   "w": 390,
+   "sha": "8b7b2e5eaaf9ac82",
+   "overflow": false,
+   "blank": false,
+   "errors": []
+  },
+  {
+   "name": "p2-desk",
+   "page": "/app/voice/help/th.html|wait:1500|eval:[...document.querySelectorAll('p')].find(p=>p.textContent.includes('คำถามแรกในภาษาอื่น')).scrollIntoView()|wait:500",
+   "w": 1280,
+   "sha": "6653807633ea1193",
+   "overflow": false,
+   "blank": false,
+   "errors": []
+  },
+  {
+   "name": "p3-phone",
+   "page": "/app/voice/help/zh.html|wait:1500|eval:[...document.querySelectorAll('p')].find(p=>p.textContent.includes('其他语言的第一个问题')).scrollIntoView()|wait:500",
+   "w": 390,
+   "sha": "745ee42c2c0f7423",
+   "overflow": false,
+   "blank": false,
+   "errors": []
+  },
+  {
+   "name": "p3-desk",
+   "page": "/app/voice/help/zh.html|wait:1500|eval:[...document.querySelectorAll('p')].find(p=>p.textContent.includes('其他语言的第一个问题')).scrollIntoView()|wait:500",
+   "w": 1280,
+   "sha": "359ac850ac53e560",
+   "overflow": false,
+   "blank": false,
+   "errors": []
+  },
+  {
+   "name": "p4-phone",
+   "page": "/app/voice/help/ja.html|wait:1500|eval:[...document.querySelectorAll('p')].find(p=>p.textContent.includes('他の言語の最初の質問')).scrollIntoView()|wait:500",
+   "w": 390,
+   "sha": "e1cbc46be2315aa7",
+   "overflow": false,
+   "blank": false,
+   "errors": []
+  },
+  {
+   "name": "p4-desk",
+   "page": "/app/voice/help/ja.html|wait:1500|eval:[...document.querySelectorAll('p')].find(p=>p.textContent.includes('他の言語の最初の質問')).scrollIntoView()|wait:500",
+   "w": 1280,
+   "sha": "68dd2d0052b5d798",
+   "overflow": false,
+   "blank": false,
+   "errors": []
+  }
+ ],
+ "machine": [],
+ "answers": {
+  "p1-desk.png: Two broken images near the top (\"Voice Chat Box\" and \"Set up the speaking voice\" show broken-image icons with alt text); the same two images are broken on p2-desk.png, p3-desk.png, and p4-desk.png.": "Help pages are fragments shown inside the app; opened alone here, so images, styles and new-badges lack the app's frame. Not from this change.",
+  "p2-phone.png: Untranslated English phrases (\"opening the microphone...\" and \"Load the AI\") appear inside Thai paragraphs near the top (also on p2-desk.png along with \"Unload the AI\" and \"Try\"), unlike the Chinese and Japanese pages.": "These are the real button and status names as the screen shows them; older text, not changed here.",
+  "p2-phone.png: Untranslated English \"new\" is glued directly onto Thai headings (\"แก้ตารางใน Excelnew\" and \"ทำงานแบบเดี่ยวหรือแชร์กล้องร่วมกับแอป MICE อื่นnew\"); the same glued English \"new\" appears on the bottom headings of p2-desk.png, p3-phone.png, p3-desk.png, p4-phone.png, and p4-desk.png.": "Help pages are fragments shown inside the app; opened alone here, so images, styles and new-badges lack the app's frame. Not from this change.",
+  "p1-phone.png: The label \"new\" is glued onto headings with no space or badge styling (\"Edit the table in Excelnew\", \"Running alone or sharing a cameranew\"); p1-desk.png has four more glued \"new\" headings, and p2-desk.png, p3-desk.png, and p4-desk.png similarly glue \"ใหม่\" or \"新\" onto earlier headings with no space.": "Help pages are fragments shown inside the app; opened alone here, so images, styles and new-badges lack the app's frame. Not from this change.",
+  "p1-desk.png: The page renders as unstyled browser-default serif text spanning nearly the full 1280 px width with almost no margins or visual separation, making long paragraphs hard to read (same on p2-desk.png, p3-desk.png, p4-desk.png, and all four phone views).": "Help pages are fragments shown inside the app; opened alone here, so images, styles and new-badges lack the app's frame. Not from this change.",
+  "p3-desk.png: The button label \"Try\" is left untranslated in English in the middle section (\"按下 Try\"); the same untranslated \"Try\" appears on p4-desk.png (\"Try を押したり\") and p2-desk.png.": "Try is the real button label; older text, not changed here.",
+  "p4-phone.png: In numbered step 2 near the middle, \"1 行目（列名）は残\" breaks mid-word before \"し、.xlsx・.csv・.tsv・.ods\", leaving a wide empty gap on the right side of the line.": "Japanese line breaking in an older paragraph this change does not touch.",
+  "p1-desk.png: Raw technical paths and API field names (\"code/apps/voice · served at /app/voice/\" near the top and \"GET /health (schemaVersion, standalone, hubPresent, cameraAppPresent)\" at the bottom) appear unexplained in customer help text across all four languages.": "Older developer lines this change does not touch."
+ },
+ "look": {
+  "by": "gemini",
+  "author": "claude",
+  "verdict": "FIX",
+  "notes": [
+   "p1-desk.png: Two broken images near the top (\"Voice Chat Box\" and \"Set up the speaking voice\" show broken-image icons with alt text); the same two images are broken on p2-desk.png, p3-desk.png, and p4-desk.png.",
+   "p2-phone.png: Untranslated English phrases (\"opening the microphone...\" and \"Load the AI\") appear inside Thai paragraphs near the top (also on p2-desk.png along with \"Unload the AI\" and \"Try\"), unlike the Chinese and Japanese pages.",
+   "p2-phone.png: Untranslated English \"new\" is glued directly onto Thai headings (\"แก้ตารางใน Excelnew\" and \"ทำงานแบบเดี่ยวหรือแชร์กล้องร่วมกับแอป MICE อื่นnew\"); the same glued English \"new\" appears on the bottom headings of p2-desk.png, p3-phone.png, p3-desk.png, p4-phone.png, and p4-desk.png.",
+   "p1-phone.png: The label \"new\" is glued onto headings with no space or badge styling (\"Edit the table in Excelnew\", \"Running alone or sharing a cameranew\"); p1-desk.png has four more glued \"new\" headings, and p2-desk.png, p3-desk.png, and p4-desk.png similarly glue \"ใหม่\" or \"新\" onto earlier headings with no space.",
+   "p1-desk.png: The page renders as unstyled browser-default serif text spanning nearly the full 1280 px width with almost no margins or visual separation, making long paragraphs hard to read (same on p2-desk.png, p3-desk.png, p4-desk.png, and all four phone views).",
+   "p3-desk.png: The button label \"Try\" is left untranslated in English in the middle section (\"按下 Try\"); the same untranslated \"Try\" appears on p4-desk.png (\"Try を押したり\") and p2-desk.png.",
+   "p4-phone.png: In numbered step 2 near the middle, \"1 行目（列名）は残\" breaks mid-word before \"し、.xlsx・.csv・.tsv・.ods\", leaving a wide empty gap on the right side of the line.",
+   "p1-desk.png: Raw technical paths and API field names (\"code/apps/voice · served at /app/voice/\" near the top and \"GET /health (schemaVersion, standalone, hubPresent, cameraAppPresent)\" at the bottom) appear unexplained in customer help text across all four languages."
+  ],
+  "shots": "ec6f7fbcb4492f54",
+  "at": "2027-01-02T06:01:53+07:00"
+ },
+ "rounds": 1
+}
