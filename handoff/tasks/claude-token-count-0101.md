@@ -53,3 +53,9 @@ Baseline: c8496dd7
 
 ## Blocked
 - nothing
+
+## Plan review
+- Round 1, codex: CHANGES
+  - (fixed: only rows of a `claude...` model count, whoever started the session; tested. Real data: 2.9 M of 377.8 M tokens came from the local model) The collector accepts any usage-bearing row under `~/.claude/projects/`, and `tools/local_ai.py` uses Claude Code without the `--no-session-persistence` flag used by `/usage`. If local runs leave transcripts, their tokens inflate the cloud quota estimate. Disable persistence and verify a local job leaves the Claude total unchanged.
+  - (kept as it is: the same happens on a new PC and did for Gemini in PR 767. Without a fit only the forecast is silent; `min_left_percent` still stops a round when Claude is low. The first 0.5% of use after the change gives a new fit) The migration clears Claude’s fits, and dispatch skips its round-size check when no fit exists. Add a dispatch test for the migration window and define what should happen when Claude is already low on quota.
+  - (fixed in PR 794, which owns that file) `tools/local_ai.py:50` ignores untracked files when checking whether the worktree is clean. Check untracked files before giving the model edit access so it cannot overwrite another worker’s uncommitted work.

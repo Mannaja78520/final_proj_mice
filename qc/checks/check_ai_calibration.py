@@ -104,12 +104,13 @@ def _check_gemini_pool(t, cal, path, quota, clock):
 
 def _check_claude_count(t, cal, folder):
     """Claude Code writes one row per content block and repeats the whole message's usage in each (2.1 to 2.7 times too many)."""
-    def row(mid, n):
-        return json.dumps({"type": "assistant", "message": {"id": mid, "usage": {"input_tokens": n}}})
+    def row(mid, n, model="claude-sonnet"):
+        return json.dumps({"type": "assistant", "message": {"id": mid, "model": model, "usage": {"input_tokens": n}}})
 
     path, other = folder / "s1.jsonl", folder / "s2.jsonl"
-    path.write_text("\n".join([row("m1", 100), row("m1", 100), row("m2", 30), row("m1", 100)]) + "\n", encoding="utf-8")
-    t.eq(cal.collect()["tokens"]["claude"], 130, "a Claude message in several rows counts once")
+    path.write_text("\n".join([row("m1", 100), row("m1", 100), row("m2", 30), row("m1", 100),
+                               row("m9", 5000, "muse")]) + "\n", encoding="utf-8")
+    t.eq(cal.collect()["tokens"]["claude"], 130, "a Claude message in several rows counts once, and the model on this PC does not count")
 
     # A state saved by the old counting: never used, never kept, also not its file totals.
     old = cal.load_state()

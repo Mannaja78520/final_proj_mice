@@ -315,7 +315,8 @@ class QuotaCalibrator:
                             u = msg.get("usage")
                         except ValueError:
                             continue
-                        if isinstance(u, dict):
+                        # Claude Code also drives the model on this PC; that one uses no Claude quota.
+                        if isinstance(u, dict) and str(msg.get("model")).startswith("claude"):
                             mid = msg.get("id")
                             if mid:
                                 if mid in seen_ids:
