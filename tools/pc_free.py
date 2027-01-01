@@ -1,0 +1,118 @@
+"""Is nobody using this PC right now? Background work on the graphics card starts and stops by this answer.
+
+User 2027-01-01: the local model works only while the PC is really free, and stops by itself for a game. Four signs, all
+read from Windows without administrator rights: keyboard and mouse, a program that fills the screen, the charger, and how
+much every OTHER program works on a graphics chip. The last one also sees a game in a window or on a gamepad, the voice,
+the face recognition and CAD, without a list of program names.
+
+python tools/pc_free.py      say what keeps the PC busy now
+Settings: config/ai_watch.json `local_jobs`.
+"""
+import ctypes
+import os
+import re
+import sys
+import time
+from collections import defaultdict
+
+import polite
+
+USUAL = {"idle_minutes": 5, "gpu_percent": 15, "probe_seconds": 3}
+PID = re.compile(r"pid_(\d+)_")
+
+
+class Gpu:
+    """Per program: how busy it kept its busiest part of a graphics chip since the last look, in percent."""
+
+    class _Item(ctypes.Structure):
+        _fields_ = [("name", ctypes.c_wchar_p), ("status", ctypes.c_ulong), ("value", ctypes.c_double)]
+
+    def __init__(self):
+        self.pdh = ctypes.WinDLL("pdh")
+        self.query, self.counter = ctypes.c_void_p(), ctypes.c_void_p()
+        if self.pdh.PdhOpenQueryW(None, None, ctypes.byref(self.query)) or self.pdh.PdhAddEnglishCounterW(
+                self.query, r"\GPU Engine(*)\Utilization Percentage", None, ctypes.byref(self.counter)):
+            raise OSError("Windows has no graphics counters")
+        self.pdh.PdhCollectQueryData(self.query)             # the first look only sets the start of the time span
+
+    def read(self):
+        size, count, kind = ctypes.c_ulong(0), ctypes.c_ulong(0), 0x200        # 0x200 = as a double
+        args = self.counter, kind, ctypes.byref(size), ctypes.byref(count)
+        self.pdh.PdhCollectQueryData(self.query)
+        self.pdh.PdhGetFormattedCounterArrayW(*args, None)
+        room = ctypes.create_string_buffer(size.value + 1)
+        if not size.value or self.pdh.PdhGetFormattedCounterArrayW(*args, room):
+            raise OSError("the graphics counters cannot be read")
+        use = defaultdict(float)
+        for item in ctypes.cast(room, ctypes.POINTER(self._Item))[:count.value]:
+            pid = int(PID.match(item.name)[1])
+            use[pid] = max(use[pid], item.value)
+        return use
+
+
+def family(pid):
+    """This process and everything it started."""
+    import psutil
+    return {pid} | {c.pid for c in psutil.Process(pid).children(recursive=True)}
+
+
+def program(pid):
+    try:
+        import psutil
+        return psutil.Process(pid).name()
+    except Exception:                       # noqa: BLE001 - it has ended, or Windows keeps its name secret
+        return "program %s" % pid
+
+
+def charger():
+    """False on battery; True on the charger and on a PC without a battery."""
+    class Power(ctypes.Structure):
+        _fields_ = [("ac", ctypes.c_ubyte), ("rest", ctypes.c_ubyte * 11)]
+    now = Power()
+    return not ctypes.windll.kernel32.GetSystemPowerStatus(ctypes.byref(now)) or now.ac != 0
+
+
+class Busy:
+    """Call it again and again: the reason why the PC is not free, or ''. Keyboard, mouse and graphics count over two looks,
+    so one bump of the mouse or one short flash on the screen stops nothing."""
+
+    def __init__(self, cfg=None):
+        self.cfg, self.before, self.touched = dict(USUAL, **(cfg or {})), None, False
+        self.gpu = Gpu()
+
+    def __call__(self):
+        import idle_improve
+        idle, ours = polite.user_idle_ms(), family(os.getpid())
+        touched, self.touched = self.touched, idle is None or idle < self.cfg["probe_seconds"] * 1000
+        now = self.gpu.read()
+        before, self.before = self.before, now
+        if self.touched and touched:
+            return "somebody uses the PC"
+        if not charger():
+            return "the charger is not plugged in"
+        if idle_improve.fullscreen():
+            return "a program fills the whole screen"
+        for pid, percent in now.items():
+            if before is not None and pid not in ours and (percent + before.get(pid, 0)) / 2 > self.cfg["gpu_percent"]:
+                return "%s uses the graphics card" % program(pid)
+        return ""
+
+
+def why_not(cfg=None):
+    """Why background work must not START now, or ''. Takes three looks, unless the keyboard already gives the answer."""
+    cfg = dict(USUAL, **(cfg or {}))
+    idle = polite.user_idle_ms()
+    if idle is None or idle < cfg["idle_minutes"] * 60000:
+        return "somebody used the PC in the last %g minutes" % cfg["idle_minutes"]
+    busy = Busy(cfg)
+    for _ in range(3):
+        time.sleep(1)
+        why = busy()
+        if why:
+            return why
+    return ""
+
+
+if __name__ == "__main__":
+    print(why_not() or "free")
+    sys.exit(0)

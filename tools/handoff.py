@@ -428,6 +428,9 @@ def board_cmd(argv):
             print(live.brief(live.collect(ROOT, now, brief=True)))
         else:
             print(live.render(live.collect(ROOT, now), show_all=bool(argv)))
+            import local_ai
+            for line in local_ai.summary():
+                print(line)
     else:
         sys.exit("board [--all | --brief | --json] | board add <owner/repo> | board remove <owner/repo>")
 

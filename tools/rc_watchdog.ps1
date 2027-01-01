@@ -249,6 +249,10 @@ function Get-Snapshot($cfg) {
             }
         }
     }
+    # a job for the model on this PC waits for an hour without anybody at the PC (tools/local_ai.py)
+    if (-not $activeAiWork -and (Select-String -Path (Join-Path $Repo ".local\local_ai\*.json") -Pattern '"state": "(waiting|paused)"' -Quiet -ErrorAction SilentlyContinue)) {
+        $activeAiWork = $true
+    }
     return @{
         BootEpochNow = $bootEpoch; LogonEpochNow = $logonEpoch; Install = $install; ShutdownRecent = $shutdown
         ActiveAiWork = $activeAiWork

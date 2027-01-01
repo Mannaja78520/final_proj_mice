@@ -47,6 +47,7 @@ def run(t):
         t.eq(A.refuse(str(repo), ["check_a"]), "", "a clean branch with a real check is accepted")
         t.ok(A.refuse(box, ["check_a"]), "a folder without git is refused")
 
+        kept_jobs, A.JOBS = A.JOBS, Path(box) / "own"
         job = {"name": "one", "text": "do it", "cwd": str(repo), "checks": ["check_a"], "state": "waiting"}
         real, fake = A.command, Path(box) / "fake.py"
 
@@ -78,15 +79,60 @@ def run(t):
         child = "import pathlib,sys,time; time.sleep(6); pathlib.Path(sys.argv[1]).write_text('x')"
         slow = [sys.executable, "-c", "import subprocess,sys; subprocess.run([sys.executable, '-c', sys.argv[1], sys.argv[2]])",
                 child, str(late)]
-        minutes, A.command, A.MINUTES = A.MINUTES, lambda exe, j: slow, 2 / 60
+        minutes, A.command, A.MINUTES, A.LATE = A.MINUTES, lambda exe, j: slow, 2 / 60, "stopped after 2 seconds"
         try:
             got = A.work(job, "claude")
         finally:
             A.command, A.MINUTES = real, minutes
+            A.LATE = "stopped after %d minutes" % minutes
         t.contains(got["said"], "stopped after", "a job over its time is stopped and says so")
         if os.name == "nt":
             time.sleep(5)
             t.ok(not late.exists(), "and the program it had started is stopped too")
+
+        # The PC is needed: the job ends at once with what it started, keeps its change, and goes on later in the same talk.
+        late.unlink(missing_ok=True)
+        begin = "import pathlib; pathlib.Path('a.txt').write_text('half'); "
+        A.command = lambda exe, j: slow[:2] + [begin + slow[2]] + slow[3:]
+        try:
+            half = A.work(job, "claude", lambda: "game.exe uses the graphics card" if (repo / "a.txt").read_text() == "half" else "")
+        finally:
+            A.command = real
+        t.eq((half["state"], half["why"]), ("paused", "game.exe uses the graphics card"), "a job is paused when the PC is needed")
+        t.eq((A.load("one")["state"], A.load("one")["begun"]), ("paused", True), "a power cut in the middle also leaves it paused")
+        t.ok("--session-id" in A.command("claude", dict(job, session="s")), "a job starts its own talk")
+        argv = A.command("claude", half)
+        t.eq(argv[argv.index("--resume") + 1], half["session"], "a paused job goes on in its own talk")
+        t.eq(A.refuse(str(repo), ["check_a"], half["session"]), "", "its own half change does not stop it")
+        fake.write_text(FAKE % str(repo / "a.txt"))
+        A.command = lambda exe, j: [sys.executable, str(fake)]
+        try:
+            (repo / "a.txt").write_text("somebody\n")
+            t.contains(A.work(half, "claude")["why"], "somebody changed", "a folder that changed during the pause is not touched")
+            (repo / "a.txt").write_text("half")
+            t.eq(A.work(half, "claude")["state"], "passed", "and the job can still pass after the pause")
+        finally:
+            A.command = real
+        git(repo, "checkout", "-q", "--", ".")
+        if os.name == "nt":
+            t.ok(not late.exists(), "what the paused job had started is stopped")
+
+        # A job needs a check that is red now; the board shows it until somebody commits in its folder.
+        said = io.StringIO()
+        add = ["add", "two", "do it", "--cwd", str(repo), "--check", "a"]
+        with mock.patch("sys.stdout", said):
+            t.eq(A.main(add), 0, "a job with a red check is taken")
+            (repo / "a.txt").write_text("new\n")
+            git(repo, "commit", "-qam", "green")
+            t.eq(A.main(add[:1] + ["three"] + add[2:]), 1, "a job whose check is already green is not taken")
+        t.contains(said.getvalue(), "already green", "and says why")
+        t.ok(A.waiting(A.JOBS) and not A.waiting(Path(box) / "none"), "AI Watch sees that a job waits")
+        git(repo, "reset", "-q", "--hard", "HEAD~1")
+        A.save(dict(A.load("two"), state="passed"))
+        t.ok([x for x in A.summary() if " two" in x], "a finished job is on the board", str(A.summary()))
+        git(repo, "commit", "-q", "--allow-empty", "-m", "taken")
+        t.ok(not [x for x in A.summary() if " two" in x], "until somebody commits in its folder")
+        A.JOBS = kept_jobs
 
         # find: reads first, so a wrong name loads no model; one piece without an answer does not lose the others
         src = Path(box) / "s.py"
@@ -128,7 +174,7 @@ def run(t):
         said = (Path(box) / "jobs" / "suspects.md").read_text(encoding="utf-8")
         t.eq(said.count("no answer: the model sent an empty text"), 2, "and the next piece is still asked", said)
 
-    argv = A.command("claude", dict(job, checks=["check_a"]))
+    argv = A.command("claude", dict(job, session="s", checks=["check_a"]))
     allowed = argv[argv.index("--allowedTools") + 1:argv.index("--permission-mode")]
     t.eq([x for x in allowed if x.startswith("Bash")], ["Bash(python qc/run_qc.py:*)"], "the only command it may run is QC")
     t.ok("--bare" in argv and "bypassPermissions" not in argv, "it runs without plugins and with permissions on")

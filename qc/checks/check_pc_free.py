@@ -1,0 +1,90 @@
+"""tools/pc_free.py: background work on the graphics card starts only on a free PC and stops for a person or another program."""
+import json
+import os
+import sys
+from unittest import mock
+
+import qc as F
+
+sys.path.insert(0, str(F.CODE / "tools"))
+
+AREA = "tools"
+TITLE = "the local model works only while nobody uses the PC"
+MINE, GAME = os.getpid(), 999999
+
+
+def run(t):
+    import ai_watch
+    import idle_improve
+    import local_ai
+    import pc_free as P
+
+    now = {"idle": 3600000, "full": False, "charger": True, "use": {MINE: 99.0}}
+
+    class Card:
+        def read(self):
+            return dict(now["use"])
+
+    def looks(n=2, **change):
+        """The answers of n looks after the change, and the PC is free again afterwards."""
+        busy = P.Busy({"probe_seconds": 3})
+        first = busy()
+        old = dict(now)
+        now.update(change)
+        out = [busy() for _ in range(n)]
+        now.update(old)
+        return first, out
+
+    with mock.patch.object(P, "Gpu", Card), mock.patch.object(P, "charger", lambda: now["charger"]), \
+            mock.patch.object(P, "family", lambda pid: {pid}), mock.patch.object(P, "program", lambda pid: "game.exe"), \
+            mock.patch.object(P.polite, "user_idle_ms", lambda: now["idle"]), mock.patch.object(P.time, "sleep", lambda s: None), \
+            mock.patch.object(idle_improve, "fullscreen", lambda: now["full"]):
+        t.eq(looks(), ("", ["", ""]), "its own work on the card is not a reason to stop")
+        t.eq(looks(use={MINE: 99.0, GAME: 40.0})[1][-1], "game.exe uses the graphics card", "another program on the card stops it")
+        t.eq(looks(use={MINE: 99.0, GAME: 8.0})[1], ["", ""], "a little drawing does not")
+        t.eq(looks(idle=100)[1], ["", "somebody uses the PC"], "a person at the PC stops it, one bump of the mouse does not")
+        t.contains(looks(charger=False)[1][0], "charger", "on battery it stops")
+        t.contains(looks(full=True)[1][0], "whole screen", "a full-screen program stops it")
+        t.eq(looks(idle=None)[1][-1], "somebody uses the PC", "when Windows does not say, it counts as used")
+
+        t.eq(P.why_not(), "", "an hour without anybody is free")
+        now["idle"] = 4 * 60000
+        t.contains(P.why_not(), "last 5 minutes", "four minutes without anybody is not")
+        t.eq(P.why_not({"idle_minutes": 3}), "", "the time is a setting")
+        now.update(idle=3600000, use={GAME: 60.0})
+        t.contains(P.why_not(), "game.exe", "nothing starts while another program works on the card")
+
+    cfg = json.loads((F.CODE / "config" / "ai_watch.json").read_text(encoding="utf-8"))["local_jobs"]
+    t.ok(set(P.USUAL) <= set(cfg) and cfg["idle_minutes"] >= 1, "the settings file has every setting", str(cfg))
+
+    # AI Watch: a waiting job keeps it on and is started; a broken look never stops the watcher.
+    import tempfile
+    from pathlib import Path
+    from types import SimpleNamespace
+    with tempfile.TemporaryDirectory(prefix="qc_pc_free_", ignore_cleanup_errors=True) as box:
+        folder = Path(box) / ".local" / "local_ai"
+        folder.mkdir(parents=True)
+        events, started = [], []
+        w = SimpleNamespace(cfg={"local_jobs": {"enabled": True}}, repo_root=box, event=events.append)
+        with mock.patch.object(local_ai, "start_when_free", lambda *a: started.append(a) or "go"):
+            ai_watch.local_jobs(w)
+            t.eq(started, [], "without a job nothing is started")
+            (folder / "a.json").write_text('{"state": "paused"}', encoding="utf-8")
+            ai_watch.local_jobs(w)
+            t.eq((len(started), events), (1, ["LOCAL MODEL: go"]), "a paused job is started by AI Watch")
+            w.cfg = {"local_jobs": {"enabled": False}}
+            ai_watch.local_jobs(w)
+            t.eq(len(started), 1, "switched off in the settings nothing is started")
+        w.cfg = {"local_jobs": {"enabled": True}}
+        with mock.patch.object(local_ai, "start_when_free", mock.Mock(side_effect=OSError("x"))):
+            ai_watch.local_jobs(w)
+        t.contains(events[-1], "ERROR", "a fault is written down and the watcher goes on")
+
+        from limitwatch.watcher import Watcher
+        quiet = SimpleNamespace(cfg=w.cfg, repo_root=box, state={"jobs": []}, dispatcher=None, now=lambda: None,
+                                _discover_local_tasks=lambda now: [])
+        t.ok(Watcher.has_active_work(quiet), "AI Watch stays on while a job waits")
+        (folder / "a.json").write_text('{"state": "passed"}', encoding="utf-8")
+        t.ok(not Watcher.has_active_work(quiet), "and may end when every job is finished")
+    if os.name == "nt" and os.environ.get("CI") != "true":
+        t.ok(MINE in P.family(MINE), "a program belongs to its own family")
