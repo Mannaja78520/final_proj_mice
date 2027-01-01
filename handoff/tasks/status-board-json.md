@@ -22,7 +22,7 @@ User 2027-01-01 (project thread): a board people can see, with problems, what is
 ## Doing now
 `board --json` written and tested; PR 791 open.
 1. `tools/handoff_live.py`: `board_json()` turns the board data into JSON for the Prasan tab. Checked by `check_handoff_live`.
-2. `tools/handoff.py`: `board --json` option. Checked by `check_handoff_live` and one run on the live repo.
+2. `tools/handoff.py`: `board --json` option. Checked by one run on the live repo.
 3. `qc/checks/check_handoff_live.py`: the test for it.
 
 ## Next
@@ -47,3 +47,11 @@ Baseline: c4f1c2c1
 - Tried 2027-01-01 13:00:41 claude (normal): a code change - failed: still red: check_worked
 - 2027-01-01 13:10 claude: check_worked timed out at 600 s twice (in --changed and alone) with about 10 other run_qc processes on this PC. Guess, not proven: load, not this change (`board --json` only adds an option). Wrong idea: running it again right away. Next: wait until the other QC runs end, then run it once; if it still times out, run it on origin/main to compare and ask the advisor. Not pushed while red.
 - 2027-01-01 14:00 claude: check_worked passed alone when the PC was less busy (92 passed, 387 s). The two timeouts were under load.
+
+## Plan review
+- Round 1, gemini: CHANGES
+  - `tools/handoff_live.py` (`board_json()`): `if done_branch or task.status == "done":` ticks a self-reported `Status: done` task as `"done"` without a merged PR (even when GitHub is offline), and `task.status == "done"` also hides leftover `## Next` items instead of marking `"merged"`, violating the requirement that a tick comes only from a merged PR; gate on `if done_branch:` and derive `"done"` vs `"merged"` from `not _section_line(text, "Next")`.
+  - `qc/checks/check_handoff_live.py` (`_board_json()`): does not test `Status: done` without a merged PR (which let the bug above pass) and never exercises the `handoff.py board --json` CLI path even though `## Doing now` claims `check_handoff_live` checks the `tools/handoff.py` option.
+  - `tools/handoff_live.py` (`_section_line()`): only treats exact `"nothing"` and `"-"` as empty instead of reusing `handoff_tidy.EMPTY_STEP` (already imported), so `- none` or `- nothing yet` under `## Blocked` misclassifies review/queued/idle tasks as `"waiting"`, and `- none` under `## Next` keeps merged tasks in `"merged"`.
+  - `tools/handoff.py` (`board_cmd()`): `board --json` runs full `live.collect(ROOT, now)` including slow AI quota probes (`ai_statuses`), extra `cloud_github` GraphQL calls, `ai_calibration_lines`, and `skill_updates`, none of which `board_json()` or `digest()` reads; skipping unused collectors avoids unnecessary latency on Prasan refreshes.
+  - claude: findings 1-3 fixed with a test. Finding 2's CLI path has no test (it needs GitHub); the plan now says so. Finding 4 (skip slow collectors) not done: speed only, Prasan runs it in the background and keeps the answer 60 s.

@@ -842,7 +842,7 @@ def _section_line(text, heading):
     m = re.search(r"^## %s[ \t]*\n(.*?)(?=^## |\Z)" % heading, text, re.M | re.S)
     for line in (m.group(1) if m else "").splitlines():
         line = re.sub(r"^\s*([0-9]+[.)]|[-*])\s*", "", line).strip()
-        if line and not line.startswith("<") and line.lower().rstrip(".") not in ("nothing", "-"):
+        if not handoff_tidy.EMPTY_STEP.match(line):
             return line[:240]
     return ""
 
@@ -870,8 +870,8 @@ def board_json(data):
         pr = next((open_prs[b] for b in branches if b in open_prs), None)
         blocked = _section_line(text, "Blocked")
         waiting = task.f.get("Waiting-for", "").strip() or blocked
-        if done_branch or task.status == "done":
-            state = "done" if task.status == "done" or not _section_line(text, "Next") else "merged"
+        if done_branch:
+            state = "merged" if _section_line(text, "Next") else "done"
         elif live:
             state = "working"
         elif task.status == "blocked" or waiting:

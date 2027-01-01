@@ -58,7 +58,8 @@ def _board_json(t, HL, now):
     stamp = now.isoformat()
     data = {"now": now, "repos": ["o/r"], "root": ".", "fetch_error": "", "github_error": "", "unpushed": [],
             "copies": {"a": copy("br/a"), "b": copy("br/b", next_="1. try the real camera"),
-                       "c": copy("br/c", blocked="the user's click"), "d": copy("br/d")},
+                       "c": copy("br/c", blocked="the user's click"), "d": copy("br/d"),
+                       "e": copy("br/e", status="done", blocked="none yet")},
             "github": {"o/r": {"open": {"nodes": [{"number": 9, "headRefName": "br/d", "headRefOid": "1", "title": "t",
                                                    "updatedAt": stamp, "labels": {"nodes": []}, "commits": {"nodes": []}}]},
                                "merged": {"nodes": [{"number": 5, "title": "merged five", "headRefName": "br/a",
@@ -67,7 +68,8 @@ def _board_json(t, HL, now):
                                                      "headRefOid": "3", "mergedAt": stamp}]}}}}
     out = HL.board_json(data)
     states = {r["task"]: r["state"] for r in out["tasks"]}
-    t.eq(states, {"a": "done", "b": "merged", "c": "waiting", "d": "review"}, "board --json states")
+    t.eq(states, {"a": "done", "b": "merged", "c": "waiting", "d": "review", "e": "idle"},
+         "board --json states: only a merged PR ticks, not a task that says done")
     t.eq([r["pr"] for r in out["merged_prs"]], [5, 6], "board --json lists recently merged PRs")
     t.ok(json.loads(json.dumps(out))["tasks"][2]["waiting"] == "the user's click", "board --json says what a task waits for",
          str(out["tasks"][2]))
