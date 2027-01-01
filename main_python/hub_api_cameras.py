@@ -106,6 +106,13 @@ def start_keeper():
 
 
 class CamerasRoutes:
+    def _viewer_details_allowed(self):
+        """This PC, or someone logged in. Anything unsure hides the detail."""
+        try:
+            return bool(_hub.is_self(self.client_address[0]) or self.logged_in())
+        except (AttributeError, IndexError, TypeError):
+            return False
+
     def api_cameras(self, method, path, q):
         if not path.startswith("/api/cameras"):
             return NOT_MINE
@@ -113,6 +120,10 @@ class CamerasRoutes:
             rows = cameras()
             if (q.get("face") or [""])[0] == "1":
                 rows = [r for r in rows if r["face"]]
+            if not self._viewer_details_allowed():
+                # who and how long is for everyone; addresses are not
+                for r in rows:
+                    r["viewerList"] = [dict(v, detail="") for v in r.get("viewerList") or []]
             return self.send_json({"ok": True, "cameras": rows})
         if path == "/api/cameras/kinds" and method == "GET":
             kinds = cam_sources.config().get("kinds") or {}

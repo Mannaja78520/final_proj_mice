@@ -244,6 +244,20 @@ def run(t):
          "and a 1 kHz tone is kept (%d)" % (hi, lo),
          "nearest-sample picking folds treble back as harsh fizz")
 
+    # ---- the numpy road gives the same samples as the plain loops ----------
+    noisy = array.array("h", [(i * 7919 + 13) % 65536 - 32768 for i in range(6001)])
+    pairs = ((44100, 22050), (48000, 22050), (24000, 22050), (16000, 22050), (8000, 44100))
+    fast = [stream_audio.resample(noisy, a, b).tobytes() for a, b in pairs]
+    fast += [stream_audio._mono(noisy, ch).tobytes() for ch in (2, 6)]
+    real, stream_audio._numpy = stream_audio._numpy, lambda: None
+    try:
+        slow = [stream_audio.resample(noisy, a, b).tobytes() for a, b in pairs]
+        slow += [stream_audio._mono(noisy, ch).tobytes() for ch in (2, 6)]
+    finally:
+        stream_audio._numpy = real
+    t.ok(fast == slow, "numpy and plain Python resample and mix to the same bytes",
+         "a PC without numpy must play exactly what the others play")
+
     # ---- the phone road and the mix ---------------------------------------
     wp = (fw / "src/core/WebPortal.cpp").read_text(encoding="utf-8", errors="replace")
     t.contains(wp, 'wsAudio_.setFilter([this](AsyncWebServerRequest* req) {\n'

@@ -135,3 +135,32 @@ file stays in the git history: `git log --diff-filter=D -- handoff/tasks/<task>.
 | 2026-12-25 02:20 +0700 | `queue-own-branch-1224` | PR 689 merged 2026-12-24 23:26 | nothing |
 | 2026-12-25 02:20 +0700 | `qc-holiday-theme-1225` | PR 693 merged 2026-12-25 01:40 | nothing |
 | 2026-12-25 03:39 +0700 | `argue-rule-1225` | PR 700 merged 2026-12-25 03:33, all checks green; rules sent to all 13 repos at 03:38 | Tasks with Role: reviewer still wait for another vendor; the fallback has not run in a real AI Watch run; 5 split-app PRs wait for the owner's Merge click |
+| 2026-12-31 23:17 +0700 | `face-duplicate-report-multi-embed` | PR 772 merged 2026-12-31 | PR 772 merged. Not run: live Apps Script and Sheet, live FaceReg, real cameras. |
+| 2027-01-01 00:18 +0700 | `quota-early-reset` | PR 744 merged 2026-12-31 | PR 744 merged. Not run: a real one-window Codex quota reply. |
+| 2027-01-01 01:15 +0700 | `face-one-apps-script` | PR 771 merged 2027-01-01; web app version 4 live, intake open, one Apps Script left | Passed with a disposable Reconize only. Not run: a real phone, the real Reconize, a real backup row, the duplicate alert on the live Sheet. |
+| 2027-01-01 01:37 +0700 | `task-route` | PR 782 merged 2027-01-01 | Nothing required. Gemini and Codex hooks not tried in a live chat; Codex asks the user to trust the hook once. |
+| 2027-01-01 13:45 +0700 | `adr-friend-link` | merged PR; checked 2027-01-01 | 1. Confirm PR #780 merged. |
+| 2027-01-01 13:45 +0700 | `board-short-1225` | merged PR; checked 2027-01-01 | 1. PR with auto-merge; then the merging PR or `handoff.py tidy` closes this file. |
+| 2027-01-01 13:45 +0700 | `camera-mirror` | merged PR; checked 2027-01-01 | 1. QC, web look, PR. |
+| 2027-01-01 13:45 +0700 | `codex-ping-tokens` | merged PR; checked 2027-01-01 | 1. Once memory permits, run `python qc/run_qc.py --changed --quiet`, verify the latest commit and GitHub QC; mark PR #739 ready and follow auto-merge through delivery. |
+| 2027-01-01 13:45 +0700 | `ext-update-error` | merged PR; checked 2027-01-01 | 1. Verify `python qc/run_qc.py --changed --quiet` is green, commit, push `gemini/ext-update-error`, and open PR with `auto-merge`. |
+| 2027-01-01 13:45 +0700 | `face-front-call` | merged PR; checked 2027-01-01 | nothing |
+| 2027-01-01 13:45 +0700 | `face-npu-record-1224` | merged PR; checked 2027-01-01 | Resolve the two docs conflicts and verify the changed scope. |
+| 2027-01-01 13:45 +0700 | `faces-engaged` | merged PR; checked 2027-01-01 | 1. Real pictures, review, PR. |
+| 2027-01-01 13:45 +0700 | `faces-sightings-view` | merged PR; checked 2027-01-01 | 1. QC green, PR, auto-merge.; 2. Mirror toggle per camera at the source picture; camera watch page delay (own branches). |
+| 2027-01-01 13:45 +0700 | `gemini-plan-worker-routing` | merged PR; checked 2027-01-01 | PR #784 open as draft with label auto-merge (head ab345daf). AI Watch: independent review by another AI, then mark ready; track quick-qc/full-qc to squash merge and verify delivery. |
+| 2027-01-01 13:45 +0700 | `gemini-quota-calibration` | merged PR; checked 2027-01-01 | AI Watch follows draft PR #777 through independent review, readiness, exact-head quick/full QC and squash merge. On merge verify A53-4 is done and PR #767 is linked in the changelog on `origin/main`. Production already reports `gemini_basis: gemini-pool-v1`. |
+| 2027-01-01 13:45 +0700 | `hub-fallback-and-apoe-update` | merged PR; checked 2027-01-01 | nothing |
+| 2027-01-01 13:45 +0700 | `hub-guest-redirect` | merged PR; checked 2027-01-01 | 1. QC --changed, changelog, PR, restart Hub. |
+| 2027-01-01 13:45 +0700 | `photobooth-apoe-start-attention` | merged PR; checked 2027-01-01 | Done. Merged in [Kittifirst/Photobooth-APOE#34](https://github.com/Kittifirst/Photobooth-APOE/pull/34) (`main` @ `72a127e`). Downstream task `main-app-loading-recovery` is now unblocked. |
+| 2027-01-01 13:45 +0700 | `quota-estimate-1227` | merged PR; checked 2027-01-01 | 1. On writer exit, AI Watch tracks the final checkpoint, verifies GitHub checks, and owns independent review, readiness and merge for draft PR #757 with `auto-merge`. Keep the task open until GitHub proves delivery. |
+| 2027-01-01 13:45 +0700 | `quota-fits-task-1225` | merged PR; checked 2027-01-01 | 1. When PR 697 merges, delete this task file (handoff.py tidy). |
+| 2027-01-01 13:45 +0700 | `reboot-guard-1224` | merged PR; checked 2027-01-01 | 1. Merge the PR. |
+| 2027-01-01 13:45 +0700 | `report-closed-1224` | merged PR; checked 2027-01-01 | nothing |
+| 2027-01-01 13:45 +0700 | `report-fix-1224` | merged PR; checked 2027-01-01 | nothing |
+| 2027-01-01 13:45 +0700 | `stop-hook-parent-1227` | merged PR; checked 2027-01-01 | 1. Commit the 5 owned files, push branch, open PR with `auto-merge`, and verify GitHub CI. |
+| 2027-01-01 13:45 +0700 | `voice-camera-wait` | merged PR; checked 2027-01-01 | 1. Merge the PR. |
+| 2027-01-01 13:45 +0700 | `voice-teasing-lines` | merged PR; checked 2027-01-01 | 1. QC --changed green, push, PR with auto-merge. |
+| 2027-01-01 19:58 +0700 | `claude-token-count-0101` | PR 798 merged 2027-01-01 | nothing |
+| 2027-01-01 19:58 +0700 | `local-muse-0101` | PR 792 merged 2027-01-01 | nothing |
+| 2027-01-01 19:58 +0700 | `no-min-gain-0101` | PR 789 merged 2027-01-01 | nothing |

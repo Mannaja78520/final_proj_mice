@@ -31,6 +31,9 @@ def run(t):
     t.ok(not bad, "every memory file is valid and MEMORY.md is current", "; ".join(bad))
     t.ok((F.CODE / "handoff" / "memory" / "gpt-overflow-rule.md").is_file(),
          "the GPT overflow rule is in memory", "Claude has no rule for when to hand work to Codex")
+    pack = "docs/ai_rules/packs/task_work.md"          # the task rules every entry file sends the AI to
+    t.ok("tools/memory.py" in (F.CODE / pack).read_text(encoding="utf-8"), "the task rules point to the shared memory",
+         "no AI is told to read the shared memory when a task starts")
     for name in ENTRY_FILES:
         top = "\n".join((F.CODE / name).read_text(encoding="utf-8").splitlines()[:25])
         t.ok("tools/memory.py" in top, "%s points to the shared memory" % name,

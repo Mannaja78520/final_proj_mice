@@ -209,15 +209,70 @@ class VirtualCameraDetector:
         }
 
 
+class ReaderWatch:
+    """Has a program asked the Unity driver for a picture? (Windows)
+
+    UnityCapture's reader signals the `Want` event before each frame it takes
+    (shared.inl). With no reader there is nothing to draw for, so the pump only
+    keeps a slow heartbeat. pyvirtualcam reads the same event after each send
+    only to report a skipped frame, so taking the signal here changes nothing.
+    """
+
+    SYNCHRONIZE = 0x00100000
+
+    def __init__(self, name="UnityCapture_Want"):
+        import ctypes
+        from ctypes import wintypes
+        k = ctypes.WinDLL("kernel32", use_last_error=True)
+        k.OpenEventW.restype = wintypes.HANDLE
+        k.OpenEventW.argtypes = [wintypes.DWORD, wintypes.BOOL, wintypes.LPCWSTR]
+        k.WaitForSingleObject.argtypes = [wintypes.HANDLE, wintypes.DWORD]
+        k.CloseHandle.argtypes = [wintypes.HANDLE]
+        self._k, self._name = k, name
+
+    def asked(self):
+        h = self._k.OpenEventW(self.SYNCHRONIZE, False, self._name)
+        if not h:
+            return False
+        try:
+            return self._k.WaitForSingleObject(h, 0) == 0
+        finally:
+            self._k.CloseHandle(h)
+
+
+def reader_watch(backend):
+    """A probe for this backend, or None when readers cannot be seen."""
+    if backend == "unitycapture" and os.name == "nt":
+        return ReaderWatch()
+    return None
+
+
 class FrameDecoder:
-    """Decodes JPEG bytes from cam_relay into RGB numpy arrays of (height, width, 3)."""
+    """Decodes JPEG bytes from cam_relay into numpy arrays of (height, width, 3).
+
+    With OpenCV on the PC the pixels are BGR (`bgr` is True): 1080p costs
+    about 11 ms of CPU a frame against 25 ms with Pillow. Without it, RGB.
+    """
 
     def __init__(self, width, height):
         self.width = int(width)
         self.height = int(height)
+        try:
+            import cv2
+        except Exception:                              # noqa: BLE001
+            cv2 = None                                 # not installed, or broken
+        if cv2 is not None:
+            # One thread: its worker pool spins and costs more CPU than it
+            # saves on one picture. Process-wide; photo mode is the only other
+            # user and works on single stills.
+            cv2.setNumThreads(1)
+        self._cv2 = cv2
+        self.bgr = cv2 is not None
 
     def decode(self, jpeg_bytes):
         import numpy as np
+        if self._cv2 is not None:
+            return self._decode_cv2(jpeg_bytes)
         from PIL import Image
 
         with Image.open(io.BytesIO(jpeg_bytes)) as img:
@@ -225,6 +280,28 @@ class FrameDecoder:
             if rgb.size != (self.width, self.height):
                 rgb = self._fit(rgb)
             return np.asarray(rgb, dtype=np.uint8)
+
+    def _decode_cv2(self, jpeg_bytes):
+        import numpy as np
+        cv2 = self._cv2
+        # IGNORE_ORIENTATION: the same picture Pillow gives, never turned.
+        img = cv2.imdecode(np.frombuffer(jpeg_bytes, np.uint8),
+                           cv2.IMREAD_COLOR | cv2.IMREAD_IGNORE_ORIENTATION)
+        if img is None:
+            raise ValueError("not a readable JPEG")
+        src_h, src_w = img.shape[:2]
+        if (src_w, src_h) == (self.width, self.height):
+            return img
+        scale = min(self.width / src_w, self.height / src_h)
+        new_w = max(1, int(round(src_w * scale)))
+        new_h = max(1, int(round(src_h * scale)))
+        img = cv2.resize(img, (new_w, new_h), interpolation=cv2.INTER_LINEAR)
+        if (new_w, new_h) == (self.width, self.height):
+            return img
+        canvas = np.zeros((self.height, self.width, 3), np.uint8)
+        x, y = (self.width - new_w) // 2, (self.height - new_h) // 2
+        canvas[y:y + new_h, x:x + new_w] = img
+        return canvas
 
     def _fit(self, img):
         from PIL import Image
@@ -246,11 +323,18 @@ class FrameDecoder:
 class VirtualCameraManager:
     """Manages one virtual camera output fed from the shared cam_relay."""
 
-    def __init__(self, hub=None, camera_factory=None, detector=None):
+    IDLE_FPS = 2.0        # heartbeat while no program reads the camera
+    IDLE_STEP = 0.05      # how soon a new reader is noticed
+    READER_GONE = 2.0     # seconds without a request before we call it gone
+
+    def __init__(self, hub=None, camera_factory=None, detector=None, watch_factory=None):
         self._hub = hub
         self._cfg = VirtualCameraConfig(hub)
         self._detector = detector or VirtualCameraDetector(self._cfg)
         self._camera_factory = camera_factory
+        self._watch_factory = watch_factory or (
+            reader_watch if camera_factory is None else lambda backend: None)
+        self._watched = None
         self._lock = threading.Lock()
         self._stop_ev = None
         self._thread = None
@@ -268,11 +352,11 @@ class VirtualCameraManager:
         self._hub = hub
         self._cfg.bind(hub)
 
-    def _open_camera(self, width, height, fps, backend):
+    def _open_camera(self, width, height, fps, backend, bgr=False):
         if self._camera_factory is not None:
             return self._camera_factory(width=width, height=height, fps=fps, backend=backend)
         pyvcam = _load_pyvirtualcam()
-        kwargs = {"width": width, "height": height, "fps": fps, "fmt": pyvcam.PixelFormat.RGB}
+        kwargs = {"width": width, "height": height, "fps": fps, "fmt": pyvcam.PixelFormat.BGR if bgr else pyvcam.PixelFormat.RGB}
         if backend:
             kwargs["backend"] = backend
         return pyvcam.Camera(**kwargs)
@@ -304,6 +388,7 @@ class VirtualCameraManager:
                 "width": self._width if self._active else int(cfg.get("width") or 1280),
                 "height": self._height if self._active else int(cfg.get("height") or 720),
                 "fps": self._fps if self._active else int(cfg.get("fps") or 30),
+                "watched": self._watched if self._active else None,
                 "frames_sent": self._frames_sent,
                 "error": self._error,
                 **info,
@@ -328,12 +413,13 @@ class VirtualCameraManager:
         fps = int(cfg.get("fps") or 30)
         backends = list(info.get("backends") or [info.get("preferred_backend") or ""])
 
+        decoder = FrameDecoder(width, height)
         cam = None
         chosen = ""
         last_err = ""
         for b in backends:
             try:
-                cam = self._open_camera(width, height, fps, b)
+                cam = self._open_camera(width, height, fps, b, decoder.bgr)
                 chosen = b
                 break
             except Exception as e:                         # noqa: BLE001
@@ -342,7 +428,6 @@ class VirtualCameraManager:
             return False, "could not open virtual camera: " + (last_err or "driver error")
 
         stop_ev = threading.Event()
-        decoder = FrameDecoder(width, height)
         with self._lock:
             self._stop_ev = stop_ev
             self._dev = dev
@@ -354,6 +439,7 @@ class VirtualCameraManager:
             self._active = True
             self._frames_sent = 0
             self._error = ""
+            self._watched = None
             t = threading.Thread(
                 target=self._pump,
                 args=(relay, cam, decoder, stop_ev),
@@ -365,38 +451,71 @@ class VirtualCameraManager:
         return True, ""
 
     def _pump(self, relay, cam, decoder, stop_ev):
-        relay.join()
-        seen = 0
-        last_rgb = None
+        """Send the newest frame, at most `fps` times a second. While no program
+        reads the virtual camera, only IDLE_FPS times: decoding and resizing
+        1080p for nobody cost most of a CPU core."""
         try:
+            token = relay.join(who="virtual")
+        except TypeError:
+            relay.join()
+            token = None
+        seen = 0
+        pending = None
+        last_rgb = None
+        step = 1.0 / max(1, self._fps)
+        due = 0.0
+        asked_at = time.monotonic()
+        sent_at = 0.0
+        try:
+            probe = self._watch_factory(self._backend)   # inside: a failure still leaves
             while not stop_ev.is_set():
+                idle = False
+                if probe is not None:
+                    now = time.monotonic()
+                    if probe.asked():
+                        asked_at = now
+                    idle = now - asked_at > self.READER_GONE
+                    with self._lock:
+                        self._watched = not idle
                 try:
-                    new_seen, jpeg = relay.next_frame(seen, timeout=1.0)
+                    new_seen, jpeg = relay.next_frame(seen, timeout=self.IDLE_STEP if idle else 1.0)
                 except TypeError:
                     new_seen, jpeg = relay.next_frame(seen)
                 if stop_ev.is_set():
                     break
                 if jpeg:
-                    seen = new_seen
+                    seen, pending = new_seen, jpeg
+                if idle and time.monotonic() - sent_at < 1.0 / self.IDLE_FPS:
+                    stop_ev.wait(self.IDLE_STEP)      # keep looking for a reader
+                    continue
+                if pending:
+                    jpeg, pending = pending, None
                     try:
                         last_rgb = decoder.decode(jpeg)
                     except Exception as e:                 # noqa: BLE001
                         with self._lock:
                             self._error = "frame decode failed: " + str(e)
                         continue
-                if last_rgb is not None:
-                    cam.send(last_rgb)
-                    with self._lock:
-                        self._frames_sent += 1
-                    cam.sleep_until_next_frame()
-                else:
-                    time.sleep(0.05)
+                if last_rgb is None:
+                    stop_ev.wait(0.05)
+                    continue
+                cam.send(last_rgb)
+                sent_at = time.monotonic()
+                with self._lock:
+                    self._frames_sent += 1
+                # Our own pacing: the library's sleep_until_next_frame learns
+                # from the past rate, which the idle heartbeat would upset.
+                due = max(due + step, time.perf_counter())
+                time.sleep(max(0.0, due - time.perf_counter()))
         except Exception as e:                             # noqa: BLE001
             with self._lock:
                 self._error = str(e)
         finally:
             try:
-                relay.leave()
+                try:
+                    relay.leave(token)
+                except TypeError:
+                    relay.leave()
             except Exception:                              # noqa: BLE001
                 pass
             try:

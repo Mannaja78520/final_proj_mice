@@ -14,6 +14,7 @@ import subprocess
 from pathlib import Path
 
 import handoff_lease as L
+import objection
 
 from .jobs import NO_WINDOW
 from .pinger import _resolve_exe
@@ -121,9 +122,9 @@ class Planner:
         files = "\n".join("- `%s`" % f for f in part.get("files") or []) or "- not named"
         return ("# %s\n\nOwner:\nConversation:\nLease-until:\nStatus: doing\nQueue: auto\nTier: %s\n%s"
                 "Updated: %s\nBranch: %s\nLast commit: -\nPlan: -\n\n## Goal\n%s\n\nPart of `%s`. Done when: %s\n\n"
-                "## Doing now\n%s\n\nChecked by: %s\n\nOnly these files:\n%s\n\n## Next\n1. %s\n"
+                "%s## Doing now\n%s\n\nChecked by: %s\n\nOnly these files:\n%s\n\n## Next\n1. %s\n"
                 % (name, part["tier"], ("After: %s\n" % after) if after else "", L.stamp(now), branch,
-                   part["goal"], parent, part["done"], part["goal"], part["done"], files, part["goal"]))
+                   part["goal"], parent, part["done"], objection.SECTION, part["goal"], part["done"], files, part["goal"]))
 
     def _git(self, cwd, *args):
         p = subprocess.run(["git"] + list(args), cwd=str(cwd), capture_output=True, text=True,

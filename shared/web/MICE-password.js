@@ -8,7 +8,8 @@
  * Three things a person can meet (user 2026-11-27: plain words, skippable):
  *
  *   1. FIRST LOGIN on the shipped password: "Please choose your own password".
- *      Skippable with "Remind me later" (hidden for a day, per account, in this
+ *      Skippable with "Remind me later" (hidden for an hour) or "Don't remind me
+ *      again today" (hidden until local midnight), per account, in this
  *      browser; the login box keeps its warning line either way).
  *   2. THE RECOVERY CODE, shown ONCE after a password is set. The hub keeps
  *      only a hash of it, so this is the only time it can be copied or printed.
@@ -20,7 +21,7 @@
  */
 (function () {
   if (window.MICEPassword) return;
-  var SNOOZE_MS = 24 * 3600 * 1000;
+  var LATER_MS = 3600 * 1000;
   var open = null;                     // the dialog on screen, if any
 
   function h(tag, props, kids) {
@@ -135,9 +136,14 @@
                     { autocomplete: "new-password", maxlength: "32" });
       var b = field("Type it again", "password", { autocomplete: "new-password", maxlength: "32" });
       var save = h("button", { type: "button", class: "primary", text: "Save my password" });
-      var later = h("button", { type: "button", text: "Remind me later", onclick: function () {
-        store("set", "MICE.pw.snooze." + (user || ""), String(Date.now() + SNOOZE_MS));
+      function snooze(until) {
+        store("set", "MICE.pw.snooze." + (user || ""), String(until));
         close();
+      }
+      var later = h("button", { type: "button", text: "Remind me later",
+                                onclick: function () { snooze(Date.now() + LATER_MS); } });
+      var today = h("button", { type: "button", text: "Don't remind me again today", onclick: function () {
+        snooze(new Date().setHours(24, 0, 0, 0));        // the next local midnight
       } });
       save.onclick = function () {
         if (a.value !== b.value) { say("The two passwords are not the same.", true); return; }
@@ -152,7 +158,7 @@
       };
       b.onkeydown = function (e) { if (e.key === "Enter") save.onclick(); };
       panel.appendChild(a); panel.appendChild(b);
-      panel.appendChild(h("div", { class: "report-actions" }, [save, later]));
+      panel.appendChild(h("div", { class: "report-actions" }, [save, later, today]));
     });
   }
 

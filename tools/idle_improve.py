@@ -23,6 +23,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import handoff_lease as L  # noqa: E402
 import handoff_live as HL  # noqa: E402
+import objection  # noqa: E402
 import worked  # noqa: E402
 from limitwatch import one_shot, share  # noqa: E402
 from limitwatch.worktrees import dispatch_lock, ensure_worktree  # noqa: E402
@@ -236,7 +237,7 @@ def task_text(c, agent, branch, sha, now, s):
         "experiment and thesis data. Delete nothing.",
         "- When the problem is already gone, or the fix would break a line above: write that under `## Done` and set Status: done. "
         "That is a good result.", "",
-        "## Doing now",
+        objection.SECTION + "## Doing now",
         "- " + step, "- Files: only the ones the cause is in. Checked by: %s, then `python qc/run_qc.py --changed --quiet`." % check, "",
         "## Facts found"] + ["- " + e for e in evidence] + [
         "", "## File status", "Baseline: " + sha, "", "| File | Change | State | Verification | Commit |",

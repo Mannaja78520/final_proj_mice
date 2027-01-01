@@ -401,6 +401,7 @@ def _check_promos_and_calibration(t):
 
 
 def _check_round_fits(t, now):
+    from limitwatch.calibration import GEMINI_BASIS
     from limitwatch import share, token_budget as TB
     from limitwatch.agents import AgentRegistry
     from limitwatch.lease_dispatch import LeaseDispatcher
@@ -408,17 +409,17 @@ def _check_round_fits(t, now):
     from limitwatch.quota import AgentQuota, QuotaBucket
     from limitwatch.reset_time import ResetClock
 
-    def usage(new):
+    def sample_usage(new):
         return {"status": "reported", "source": "agy_json", "input_tokens": new,
                 "cached_input_tokens": 0, "output_tokens": 0}
 
-    rows = [{"task": "old%d" % n, "agent": "gemini", "tier": "normal", "usage": usage(2_000_000)} for n in range(3)]
+    rows = [{"task": "old%d" % n, "agent": "gemini", "tier": "normal", "usage": sample_usage(2_000_000)} for n in range(3)]
     t.eq(TB.round_tokens(rows, "gemini", "normal"), 2_000_000, "a usual round comes from recorded tokens")
     t.eq(TB.round_tokens(rows[:2], "gemini", "normal"), None, "too little history gives no estimate")
     t.eq(TB.round_tokens(rows, "codex", "normal"), None, "another AI's history is not used")
     codex_rows = [
         {"task": "repeated", "agent": "codex", "tier": "hard", "usage": {
-            **usage(new + cached), "source": "codex_rollout", "cached_input_tokens": cached, "output_tokens": out}}
+            **sample_usage(new + cached), "source": "codex_rollout", "cached_input_tokens": cached, "output_tokens": out}}
         for new, cached, out in ((55_078, 1_043_724, 5_722), (164_835, 19_356_018, 46_134), (123_381, 7_113_508, 22_592))
     ]
     diverse_rows = codex_rows + codex_rows[:2] + [
@@ -481,9 +482,22 @@ def _check_round_fits(t, now):
             "codex": {"5h": {"normal": {"tokens_per_percent": 152_654, "n": 94}},
                       "week": {"normal": {"tokens_per_percent": 215_355, "n": 14}}},
         }
-        (local / "calibration.json").write_text(json.dumps({"fits_by_kind": fits}), encoding="utf-8")
+        (local / "calibration.json").write_text(json.dumps({"fits_by_kind": fits, "gemini_basis": GEMINI_BASIS}), encoding="utf-8")
         t.eq(disp.round_need("gemini", "normal", now), {"5h": 20.0, "week": 2.0},
              "the need comes from recorded tokens and calibration")
+        neon, carbon = "gemini-4-neon-high", "gemini-4-carbon-high"
+        with usage.open("a", encoding="utf-8") as f:
+            for n, (tier, requested, actual, tokens) in enumerate((
+                ("hard", None, "unreported", 500_000), ("hard", neon, neon, 500_000),
+                ("architect", neon, "unreported", 500_000), ("architect", carbon, carbon, 13_280_000),
+                ("architect", neon, carbon, 13_280_000), ("architect", None, "unreported", 13_280_000),
+                ("architect", carbon, "unreported", 13_280_000),
+            )):
+                f.write(json.dumps(dict(task="route%d" % n, agent="gemini", tier=tier, requested_model=requested,
+                                        usage=dict(sample_usage(tokens), actual_model=actual))) + "\n")
+        for tier in ("hard", "architect"):
+            t.eq(disp.round_need("gemini", tier, now), {"5h": 5.0, "week": 0.5},
+                 tier + " forecast pools Neon workers without old Carbon or unknown architect rounds")
         codex_quota = AgentQuota("codex", "ok", [QuotaBucket("5h", 100.0, now + dt.timedelta(hours=5)),
                                                  QuotaBucket("week", 89.0, now + dt.timedelta(days=2))], observed_at=now)
         t.eq(disp.round_need("codex", "hard", now), {}, "three rounds from one task do not support a tier estimate")
@@ -553,7 +567,7 @@ def _check_round_fits(t, now):
         t.ok(disp.round_fits("gemini", "normal", quota(30.0, 50.0), later), "the next pass reads the quota again")
         t.ok(not disp.round_fits("gemini", "normal", quota(15.0, 50.0), later), "the next pass still knows the need")
         fits["gemini"]["5h"]["normal"]["tokens_per_percent"] = 20_408
-        (local / "calibration.json").write_text(json.dumps({"fits_by_kind": fits}), encoding="utf-8")
+        (local / "calibration.json").write_text(json.dumps({"fits_by_kind": fits, "gemini_basis": GEMINI_BASIS}), encoding="utf-8")
         disp.round_need("gemini", "normal", later + dt.timedelta(seconds=1))
         t.ok(any(e.startswith("QUOTA_ESTIMATE_OVERSIZED gemini normal: 98.0% of 5h") for e in events),
              "a forecast can exceed the full window once it includes the quota floor")

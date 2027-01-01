@@ -5018,6 +5018,370 @@ All four measured arms returned the same six correct values. Gemini total input,
 
 The first Gemini baseline failed after attempting a denied shell command (10.77 s, 30744 input, 342 output, no cache reads) and is excluded. The initial Claude baseline command succeeded, but the harness assumed the JSON type was the first key on the result line. Parsing the provider record by its type verified the original unchanged baseline answer against all six expected values. The checkpoint used the same prompt, tools and model.
 
+## 2026-12-31 Virtual camera: idle when no program reads it
+
+Setup: this PC (Windows 11), real UnityCapture driver, made-up 1080p and 640x480 JPEGs from a fake relay at 30 fps (no camera opened), ffmpeg dshow as the reader of "Unity Video Capture". CPU is the whole test process, percent of one core. Other sessions were using the PC, so CPU and frame rates vary between runs; old and new were run alternately. Harness: a session scratchpad script, not kept in the repo.
+
+| Source | Phase | Before (CPU, frames/s) | After (CPU, frames/s) |
+| --- | --- | --- | --- |
+| 640x480 | nobody reading | 26%, 29.6 | 10%, 5.4 (includes the first 2 s at full rate) |
+| 640x480 | program reading | 48%, ffmpeg 30 fps | 50%, 28.1, ffmpeg 29 fps |
+| 640x480 | program closed | 54% | 11% |
+| 1920x1080 | nobody reading, run 1 | 94%, 27.2 | 19%, 5.0 |
+| 1920x1080 | program reading, run 1 | 80%, 29.7 | 96%, 17.9 (old pacing: Event.wait) |
+| 1920x1080 | nobody reading, runs 2 and 3 | 99%, 19.2 / 99%, 19.6 | 20%, 4.1 / 21%, 4.0 |
+| 1920x1080 | program reading, runs 2 and 3 | 97%, 19.2 / 99%, 18.0 | 71%, 27.1 / 90%, 16.4 |
+
+Verdict: keep. Unread CPU drops to about a fifth. With a reader the rate is in the same range as before (16-27 against 18-19 frames/s in the alternate runs). The 30 fps seen in run 1 did not repeat for the old code either, so it was the PC's load. A 1080p source can still fill one core while it is read: decode and resize cost stays. Not tried: a real camera, Linux, the OBS backend (no reader detection there, so it behaves as before).
+
+## 2026-12-31 Gemini calibration and admission replay
+
+All times UTC+7. Compared 32e28953 and 6889bb7d on the same Windows checkout.
+One deterministic pass per version. Stop if the baseline cannot reproduce logged Gemini forecasts.
+Local inputs in the main checkout under `.local/ai_watch/gemini-quota-replay/` (SHA-256 prefixes)
+were `events.log` ad66518170be, `quota_history.jsonl` 7c2499328254 and `token_usage.jsonl` 1f06f1cc98fb.
+The task checkout retains `.local/ai_watch/gemini-replay-analysis.py` and `gemini-replay-1798720143647034200.json` locally.
+
+- For each Dec 29 WAIT_QUOTA event, use the preceding 200 or fewer snapshots, last sample at most 360 seconds old, 0.5 point minimum change, and only completed usage rows available by that time. Use the existing hard-tier P75 over task medians, raw tokens including cache reads, share.fits with the 3-point reserve and original reset times. No recorded holds available, so neither replay adds holds.
+- Of 3,176 snapshots, 61 usage rows and 144 waits, 94 waits met freshness, 50 lacked a recent sample. Both logged Gemini forecasts matched for all 94 after separating an adjacent Codex forecast in eight messages. Both versions admitted 0/94. Elapsed 0.078 s through replay and round comparison. This selected set contains only waits.
+- At 17:31:45, 30,088,264 raw tokens with 43.4893/60.7829 points left (5h/week) needed 152.160/38.006 points before and 159.369/42.522 after. Across waits the median moved from 146.596/37.974 to 153.371/42.009. The Main round never ran on Gemini in these events. No actual cost can be assigned to it.
+- History lacks per-model counts. Replay isolates the adjacent-counter guard, including falls above an older pending anchor. It cannot replay the new per-file counter or undo historical pool mixing. A prior drop-only diagnostic used a different guard. In the last 200 samples, 18/194 same-reset 5h and 20/198 weekly steps fell, including 12 and 13 respectively while usage rose.
+
+For conversion alone, multiply the pre-start point cost per token by each round's recorded raw total. Compare with account change between the nearest outside observations within six minutes of each endpoint. Of 61 rows, 4 lacked elapsed time, 23 more lacked usage, 5 lacked brackets, 21 had another logged Gemini round inside the bracket. Of 16 remaining window pairs, 6 lacked a consistent reset or window, 1 had no prior fit, 1 had no positive change. Unlogged work and reporting lag remain possible.
+
+| December end | Model | Raw tokens | Window | Before | After | Observed points |
+| --- | --- | ---: | --- | ---: | ---: | ---: |
+| 24 18:12 | Helium Medium | 2826763 | week | 1.254 | 1.293 | 6.126 |
+| 24 20:44 | Helium Medium | 10278058 | 5h | 19.099 | 18.845 | 22.778 |
+| 24 20:44 | Helium Medium | 10278058 | week | 2.816 | 4.909 | 6.959 |
+| 26 16:27 | Helium Medium | 907468 | 5h | 9.164 | 3.494 | 11.193 |
+| 27 20:06 | Helium Medium | 2017454 | 5h | 10.054 | 7.633 | 0.298 |
+| 28 11:02 | Carbon High | 13275852 | 5h | 57.726 | 57.523 | 52.487 |
+| 28 11:02 | Carbon High | 13275852 | week | 16.343 | 16.252 | 12.427 |
+| 29 22:06 | Carbon High | 13407574 | week | 31.307 | 18.607 | 14.170 |
+
+Mean absolute error worsened from 5.176 to 6.001 points for 5h and improved from 7.517 to 3.786 weekly. Four comparisons per window cannot justify changing model policy. The overlapping Dec 24 Neon High round (30.09M, 31.54/7.85 points) and partial Dec 29 duplicate run (43.16 points) stay outside this comparison.
+
+### Independent pool observations on Dec 31
+
+- At 19:29 the same 100 most recent AGY files stayed stable through both reads. Independent per-model sums gave 106,233,605 Gemini and 4,726,692 Claude tokens. Cold and cached collection returned 106,233,605 in 0.2075 and 0.1127 s. Earlier 360-file schema sample had 2,398 Gemini and 57 Claude rows with nonzero usage. Samples taken at different times cannot be subtracted.
+- The first 33 local `gemini-quota-pool-observations.jsonl` readings span 19:01:36 to 19:28:08. At 19:01:36 three worker lifetimes overlapped. Two Helium Medium rounds ended at 19:01:41 and 19:10:01 (598.15 and 824.29 s, 6,858,290 and 5,394,461 raw tokens). A Claude Sonnet 5.5 Medium round ended at 19:10:01 (1,554.43 s, 4,415,447 raw tokens). All three began before sampling.
+- At 19:01:36, 19:10:32 and 19:28:08, Gemini 5h/week remaining was 87.465950/96.866490, 83.907986/95.227000 and 74.902280/93.142240. Claude via AGY was 59.141606/79.570806, 55.797870/77.898940 and 55.797870/77.898940. Independent movement supports separate accounting. These partial pool changes include other activity and cannot be assigned to workers. No extra benchmark workers were launched.
+
+## 2027-01-01 Virtual camera: OpenCV decode, one thread
+
+Setup: this PC, made-up JPEGs (gradient plus noise, quality 85), output 1280x720, 90 frames a run, three runs of each, run alternately. CPU is process time per frame; other sessions were using the PC.
+
+| Source | Pillow (before) | OpenCV default threads | OpenCV 1 thread |
+| --- | --- | --- | --- |
+| 1920x1080 | 23.8 / 26.4 / 24.3 ms | 17.7 / 15.3 / 16.0 ms | 10.4 / 12.0 / 9.9 ms |
+| 1280x720 | 6.4 / 7.8 / 7.6 ms | 4.5 / 4.7 / 4.7 ms | 3.8 / 3.8 / 3.8 ms |
+| 640x480 | 9.9 / 10.6 / 12.0 ms | 8.7 / 7.6 / 8.0 ms | 4.0 / 3.0 / 3.3 ms |
+
+Colour through the real UnityCapture driver (BGR in, read back by ffmpeg): sent (230,120,20), read (229,120,18).
+
+Verdict: keep OpenCV with one thread; Pillow stays as the fallback. These numbers are decode and resize only; a full end-to-end run with a reader was not repeated. Not tried: a real camera, Linux, the packaged exe (it may not load OpenCV and then uses Pillow).
+
+## 2027-01-01 When to compact a chat: replay of 157 real chats
+
+Question (user): is compacting near 200k tokens too early when long text is pasted in, so that compacting itself costs more?
+
+Setup: the call logs of 157 Claude chats on this PC since 2026-12-11 (17,853 calls, 620 real compactions). Each chat was replayed with another compaction point; tokens are weighted with the API prices (cache read 0.1, cache write, output). A summary is assumed to cost 6k tokens. Control: replay at 190k gives 626 compactions and 586M weighted tokens, the real logs 620 and 535M, so the replay counts right and costs about 10% high.
+
+| Compact at | All 157 chats | 16 chats that grow fast | 47 other long chats |
+| --- | ---: | ---: | ---: |
+| 190k (before) | 0 | 0 | 0 |
+| 200k | -2.3% | -3.5% | not kept |
+| 220k | -3.4% | -6.0% | -2.9% |
+| 250k | -2.9% | -6.8% | -1.8% |
+| 270k | -1.0% | -5.0% | not kept |
+| 300k | +1.0% | -3.9% | +2.8% |
+| 350k | +6.6% | +2.2% | not kept |
+| 400k | +11.8% | +6.2% | +15.0% |
+
+- Longer pasted text (growth per call made larger, against 200k): twice as fast 250k -6.8%, 300k -5.4%, 400k +2.4%; three times as fast 250k -10.2%, 300k -11.2%, 400k -6.5%, 500k +1.3%.
+- 250k needs 253 compactions instead of 626.
+- What a chat starts with matters more than the point: 90k instead of 130k after a compaction gives -14% at 200k.
+
+Verdict: the user is right that 190k was too early, and most so with long pastes. 250k is within half a percent of the cheapest point and loses the least detail, so `CLAUDE_AUTOCOMPACT_PCT_OVERRIDE` went from 50 to 66 of the 400k window. 400k is dearer. Not measured: answer quality after fewer compactions, and a live week with the new setting.
+
+## 2027-01-01 What fills a chat before the first word
+
+Setup: first call of the logged chats of this PC, and the size of each part in characters.
+
+First call: median 97,834 tokens. System prompt about 60.7k characters, skill list 30.0k, `CLAUDE.md` 23.8k, connector instructions about 21.7k, names of tools not loaded 16.4k, memory index about 11k, the user's own `CLAUDE.md` 3.9k.
+
+| Entry file | Before | After |
+| --- | ---: | ---: |
+| `CLAUDE.md` | 23,814 bytes | 16,248 bytes |
+| `AGENTS.md` | 26,276 | 18,939 |
+| `GEMINI.md` | 24,323 | 16,986 |
+| `AI_RULES.md` | 22,746 | 16,749 |
+
+Verdict: the rules were about a sixth of what we can change; connectors nobody uses here (ChEMBL, Clinical Trials, bioRxiv, PubMed, a second Canva) are the next part and are the user's to switch off. A chat that changes files reads the pack once and pays about the old size; every other chat pays a third less for rules. Not measured: a live token count per chat after the change.
+
+## 2027-01-01 Mix languages: where our own Python is slow (claude, lang-hotspots)
+
+Setup: this PC (Core Ultra 9 275HX), busy with other sessions (processor load 93 %, GPU 100 %), made-up sound and pictures, best of 3 to 20 runs, wall time. Script: a throw-away bench calling the app functions.
+
+| Job | Before | After |
+| --- | --- | --- |
+| `stream_audio.wav_pcm`, 60 s stereo 44.1 kHz to 22.05 kHz | 2611 ms | 349 ms (numpy) |
+| `stream_audio.wav_pcm`, 10 s mono 24 kHz to 22.05 kHz | 168 ms | 31 ms (numpy) |
+| `cam_relay.Mender.mend`, one picture 640x480 / 1280x720 / 1920x1080 | 1.5 / 3.7 / 9.6 ms | not changed yet |
+| `motion_smooth.Smoother.vias`, 120 keys x 8 joints | 401 ms | not changed yet |
+
+`grey_lines` on 1920x1080: 5.6 ms of 7.8 ms is the JPEG decode (already C), so porting its Python part can gain about 2 ms a picture at most.
+
+Verdict: keep numpy for the WAV path. No new compiled language for these: the heavy engines are already C/C++, and numpy needs no compiler at install. Not tried: a real board speaker, the packaged exe.
+
+## 2027-01-01 Local Muse Glimmer 1.5 30B vs Haiku and Sonnet on real repo bugs (local-muse-0101)
+
+Setup: laptop RTX 5070 Ti 12 GB, Magnitude 0.3.60, Muse EQ2 8.67 GB, context 64K. Bench script `D:/local-ai/repo_bench/run_three.sh` (Claude Code `--bare`, short system prompt, `ANTHROPIC_BASE_URL=http://127.0.0.1:10100/inference/anthropic`). Each task is a real past bug verified by its real QC check (without fix all fail; with real fix all pass). Cloud USD is reported by Claude Code; local model costs $0 quota.
+
+Speed (Muse EQ2, Voice service running, 9.3-9.9 GB VRAM): 26.9 tokens/s, 0.49 s first token, 13,361-token prompt 13.12 s, 3 streams 55.9 tokens/s combined. Neural drafter dropped when VRAM is short. Own test sets: agent 6/6, coding 10/10, hard 11/11, Thai 11/12 (said 76 provinces). Older 4B models: coding 6, 9, 10; hard 9/11.
+
+### Real-bug benchmark (`D:/local-ai/repo_bench/results.txt`)
+
+| Model | Task | Time | Score | Turns | Out tok | USD (API est.) | Note |
+| --- | --- | ---: | --- | ---: | ---: | ---: | --- |
+| haiku | gface | 25 s | 22/0 | 14 | 2,698 | 0.010 | pass |
+| haiku | ext | 35 s | 53/0 | 16 | 4,813 | 0.012 | pass |
+| haiku | systems | 395 s | 19/1 | 41 | 76,310 | 0.220 | invalid: permission list blocked `systems.py build` |
+| haiku | systems | 57 s | 20/0 | 20 | 6,781 | 0.013 | pass (rerun) |
+| haiku | voice | 92 s | 29/0 | 36 | 15,781 | 0.023 | pass |
+| haiku | cam | 30 s | 9/0 | 11 | 2,399 | 0.005 | pass |
+| haiku | booth | 2 s | 27/1 | 1 | 0 | 0.000 | quota hit (5-hour limit) |
+| sonnet | gface | 33 s | 22/0 | 14 | 2,031 | 0.079 | pass |
+| sonnet | ext | 23 s | 53/0 | 9 | 1,889 | 0.055 | pass |
+| sonnet | systems | 37 s | 19/1 | 10 | 2,350 | 0.084 | invalid: permission list blocked `systems.py build` |
+| sonnet | systems | 74 s | 20/0 | 11 | 2,421 | 0.085 | pass (rerun) |
+| sonnet | voice | 44 s | 29/0 | 15 | 5,227 | 0.149 | pass |
+| sonnet | cam | 2 s | 8/1 | 1 | 0 | 0.000 | quota hit (5-hour limit) |
+| sonnet | booth | 2 s | 27/1 | 1 | 0 | 0.000 | quota hit (5-hour limit) |
+| muse | gface | 77 s | 22/0 | 10 | 1,076 | 0.077 | pass ($0 local) |
+| muse | ext | 122 s | 53/0 | 12 | 2,397 | 0.108 | pass ($0 local) |
+| muse | systems | 207 s | 4/4 | - | - | - | stopped: permission list blocked `systems.py build` |
+| muse | systems | 288 s | 20/0 | 12 | 3,539 | 0.206 | pass ($0 local) |
+| muse | voice | 587 s | 29/0 | 16 | 5,463 | 0.297 | pass ($0 local) |
+| muse | cam | 86 s | 9/0 | 6 | 909 | 0.089 | pass ($0 local) |
+| muse | booth | 233 s | 28/0 | 22 | 3,665 | 0.279 | pass ($0 local) |
+| muse17 | gface | 249 s | 22/0 | 11 | 1,106 | 0.092 | pass ($0 local) |
+| muse17 | ext | 558 s | 53/0 | 11 | 2,236 | 0.190 | pass ($0 local) |
+| muse17 | cam | 299 s | 9/0 | 10 | 1,173 | 0.095 | pass ($0 local) |
+| muse17 | booth | 945 s | 28/0 | 16 | 3,410 | 0.215 | pass ($0 local) |
+| muse17 | systems | 873 s | 20/0 | 19 | 3,381 | 0.263 | pass ($0 local) |
+| muse17 | voice | 1388 s | 29/0 | 24 | 5,940 | 0.338 | pass ($0 local) |
+
+### End-to-end runner (`python tools/local_ai.py run`)
+
+| Job | State | Time | Turns | Out tok | Files | Check |
+| --- | --- | ---: | ---: | ---: | ---: | --- |
+| gface | passed | 134 s | 15 | 1,838 | 1 (`main_python/hub_api_gacha.py`) | `check_gacha_routes` (22/0) |
+| ext | passed | 187 s | 13 | 2,460 | 1 (`main_python/extensions.py`) | `check_extensions` (53/0) |
+| cam | passed | 468 s | 9 | 1,193 | 1 (`apps/camera/cam_stream.py`) | `check_cam_viewers` (9/0) |
+| booth | passed | 239 s | 19 | 3,769 | 2 (`main_python/hub_api_apps.py`, `shared/web/MICE-ui.js`) | `check_ways_in` (28/0) |
+
+After `tools/local_ai.py run` finished, Magnitude stopped and GPU memory returned to 16 MiB / 12,227 MiB (0%).
+
+Verdict: Muse EQ2 passed 6/6 real repo bugs (86-587 s) and 4/4 jobs through `tools/local_ai.py run` (134-468 s) at $0 cloud quota; slower than Haiku (25-92 s) and Sonnet (23-74 s) when cloud quota is available, but works when cloud quota is exhausted. Diffs for `gface`, `ext`, `cam`, and `booth` were minimal and exact. Not tested: Muse as a code reviewer, speed with Voice closed.
+
+
+## 2027-01-01 Live view for slow screens: MJPEG, per-viewer size, WebRTC
+
+Setup: this PC (24 threads). Made-up 1280x720 frames at 30 fps (gradient, noise, moving circle; JPEG quality 85, about 170 kB a frame), the real `cam_relay` fan-out, headless Chrome with a canvas reading a time stamp in the picture. Latency is publish to picture on screen, one clock. `current` = MJPEG as on main, `fit` = `fit=auto` (this change), WebRTC = aiortc 1.18.1 with its default bitrate (software encoders). Link cap = a proxy on this PC (TCP 8 kB pieces; UDP with a 150 ms queue), not real WiFi. "1 core" = Chrome pinned to one core, which is not a slow phone. Hardware video decode/encode was not forced or checked. One run per row, 12 s after 6 s warm-up; other sessions used the PC. Bandwidth of uncapped WebRTC rows without the proxy reads 0 (not counted).
+
+| mode | cap Mbit/s | Chrome cores | fps | p50 ms | p95 ms | width | Mbit/s | Chrome CPU % of one core |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| current | - | all | 30.1 | 45 | 50 | 1280 | 39.9 | 64.4 |
+| fit | - | all | 30.0 | 46 | 50 | 1280 | 39.9 | 103.7 |
+| webrtc:H264 | - | all | 30.0 | 47 | 56 | 1280 | 1.5 | 36.7 |
+| webrtc:VP8 | - | all | 28.5 | 100 | 116 | 1280 | 2.4 | 66.4 |
+| current | - | 1 | 29.1 | 49 | 66 | 1280 | 40.4 | 41.2 |
+| fit | - | 1 | 27.7 | 45 | 76 | 1280 | 39.9 | 54.6 |
+| webrtc:H264 | - | 1 | 28.8 | 73 | 92 | 1280 | 1.4 | 36.9 |
+| webrtc:VP8 | - | 1 | 29.5 | 91 | 114 | 1280 | 0.8 | 35.0 |
+| current | 8 | all | 5.6 | 572 | 615 | 1280 | 8.1 | 37.3 |
+| fit | 8 | all | 24.5 | 321 | 347 | 854 | 7.4 | 55.3 |
+| webrtc:H264 | 8 | all | 29.9 | 74 | 96 | 1280 | 1.4 | 75.8 |
+| webrtc:VP8 | 8 | all | 28.7 | 109 | 141 | 1280 | 2.2 | 46.7 |
+| current | 8 | 1 | 5.5 | 573 | 618 | 1280 | 7.9 | 31.6 |
+| fit | 8 | 1 | 27.5 | 274 | 330 | 640 | 6.5 | 33.0 |
+| webrtc:H264 | 8 | 1 | 28.3 | 84 | 120 | 1280 | 1.4 | 37.1 |
+| webrtc:VP8 | 8 | 1 | 28.6 | 95 | 129 | 1280 | 1.9 | 35.4 |
+| current | 3 | all | 2.2 | 1425 | 1494 | 1280 | 3.2 | 44.0 |
+| fit | 3 | all | 28.9 | 396 | 718 | 426 | 2.8 | 33.6 |
+| webrtc:H264 | 3 | all | 29.6 | 90 | 118 | 1280 | 1.4 | 51.6 |
+| webrtc:VP8 | 3 | all | 29.4 | 112 | 152 | 1280 | 1.5 | 46.0 |
+| current | 3 | 1 | 2.2 | 1436 | 1515 | 1280 | 3.6 | 33.4 |
+| fit | 3 | 1 | 18.0 | 713 | 772 | 640 | 2.9 | 32.0 |
+| webrtc:H264 | 3 | 1 | 28.5 | 119 | 150 | 1280 | 1.2 | 43.7 |
+| webrtc:VP8 | 3 | 1 | 28.0 | 116 | 143 | 1280 | 1.0 | 36.8 |
+
+Hub CPU, no cap, second run with OpenCV on one thread (percent of one core above the idle made-up camera; noise is about +-15):
+
+| mode | viewers | fps each | p50 ms | p95 ms | Hub CPU % |
+| --- | --- | --- | --- | --- | --- |
+| current | 1 | 29.9 | 46 | 56 | 6.4 |
+| fit | 1 | 29.4 | 50 | 56 | 2.7 |
+| webrtc:H264 | 1 | 30.0 | 62 | 78 | 113.4 |
+| webrtc:VP8 | 1 | 29.0 | 100 | 116 | 42.7 |
+| current | 4 | 30.1 | 47 | 56 | 15.5 |
+| fit | 4 | 30.1 | 46 | 53 | -6.8 |
+| webrtc:H264 | 4 | 20.4 | 166 | 208 | 324.5 |
+| webrtc:VP8 | 4 | 12.1 | 257 | 596 | 10.5 |
+
+Verdict: ship `fit`. At an 8 Mbit/s cap it went from 5.6 fps / 0.57 s to 24-28 fps / 0.27-0.32 s, at 3 Mbit/s from 2.2 fps / 1.4 s to 18-29 fps / 0.4-0.7 s, with a smaller picture. WebRTC was better on delay (about 0.1 s) and bandwidth (1-2 Mbit/s) but H264 cost the Hub about 1.1 core per viewer (4 viewers: 3.2 cores, 20 fps) and needs aiortc and open UDP; not added, the owner decides. Not tried: real WiFi, a real weak device, an old TV, a real camera, hardware encoders, the packaged exe.
+
+Not explained: at 3 Mbit with a one-core client, fit stayed at 640 wide with 18 fps and 713 ms instead of going down to 426. The size step was not logged, so it is unknown whether the run ended early or the queue built up past the Hub socket. The code changed after these runs (backoff fix, narrow pictures recompressed); the runs were not repeated.
+
+## 2027-01-01 Live view fitted to the screen: packaged exe and the real laptop camera
+
+Setup: `MiceHub.exe` built from branch claude/cam-webrtc-0101 (PyInstaller 6.21.0), run from a scratch folder on port 8791, camera "FHD Camera" only (1920x1080), a socket client on the same PC reading at a capped rate for 20 s; fps and size are from the last 10 s. The LAN rows go to the PC's own WiFi address, so they do not cross the radio.
+
+| Address | Client rate | fit | fps | Width | Average KB per frame |
+|---|---|---|---|---|---|
+| 127.0.0.1 | free | off | 30.0 | 1920 | 119 |
+| 127.0.0.1 | free | on | 30.1 | 1920 | 120 |
+| 127.0.0.1 | 250 KB/s | off | 2.0 | 1920 | 119 |
+| 127.0.0.1 | 250 KB/s | on | 28.9 | 426 | 8 |
+| 127.0.0.1 | 100 KB/s | on | 11.5 | 426 | 8 |
+| 192.168.100.26 | free | off | 29.9 | 1920 | 128 |
+| 192.168.100.26 | free | on | 30.0 | 1920 | 130 |
+| 192.168.100.26 | 250 KB/s | off | 2.0 | 1920 | 127 |
+| 192.168.100.26 | 250 KB/s | on | 28.5 | 426 | 9 |
+| 192.168.100.26 | 100 KB/s | on | 11.4 | 426 | 9 |
+
+Chrome on the same PC, `watch.html` at 390 and 1280 px: the picture showed, 0 console errors. It was 1280 wide there, not 1920; why was not checked. Delay was not measured. Not tried: a second device over real WiFi, an old TV.
+
+Verdict: the packaged hub fits the real camera picture to a slow reader and leaves a fast one at full size.
+
+## 2027-01-01 Shared H.264 encode and sharpness at the same bandwidth (not built into the Hub)
+
+Hypothesis: one H.264 encode shared by all viewers costs far less CPU than one per viewer, and looks sharper than fitted MJPEG at the same bandwidth. Budget: one round each. Stop rule: drop any part with little gain. Hub PC (Core Ultra 7 155H), aiortc 1.18.1, PyAV 18.1.0, scratch scripts (not in the repo).
+
+CPU (made-up 1280x720 30 fps, loopback, % of one core, viewers in another process, all rows with a result held about 30 fps):
+
+| viewers | encode per viewer | shared libx264 | shared h264_qsv | shared h264_nvenc |
+|---|---|---|---|---|
+| 1 | 71 | 21 | 6 | 6 |
+| 4 | 257 | 27 | 10 | 10 |
+| 8 | 407 | 20 | 12 | 7 |
+| 16 | no result in 2 minutes | 17 | 22 | 18 |
+
+Sharpness: 90 raw frames from "FHD Camera" (1920x1080, held in memory, never saved), a still scene, plus a made camera pan cut from the same frames. Every picture scaled back to 1920x1080; luma PSNR dB / block SSIM. MJPEG fps is bandwidth divided by frame size (not a network run).
+
+| 2 Mbit | fps | still | pan |
+|---|---|---|---|
+| MJPEG 426 q55 (what fit picks) | 28 | 30.1 / 0.899 | 30.6 / 0.905 |
+| H.264 libx264 1280 | 30 | 37.0 / 0.964 | 36.9 / 0.960 |
+| H.264 qsv 1920 | 30 | 40.7 / 0.974 | 40.6 / 0.974 |
+| H.264 nvenc 1920 | 30 | 40.5 / 0.974 | 40.7 / 0.974 |
+
+At 8 Mbit: MJPEG 854 q70 at 30 fps 34.8 / 0.954 (still); H.264 qsv 1920 42.5 / 0.980.
+
+Result: both hypotheses hold on these inputs. Sharing is the large gain; the GPU saves a little more CPU and is clearly sharper than ultrafast libx264 at 1920. Not measured: moving people, a low-light scene, WebRTC over real WiFi, delay, a weak viewer device.
+
+## 2027-01-01 H.264 against today's MJPEG: Hub cost, and sharpness with movement and low light
+
+Same PC and versions as the entry above. Scratch scripts, not in the repo. Correction to the entry above: its CPU table fed the encoder raw frames, so it left out decoding the camera's JPEG, which is the largest cost.
+
+Hub cost, made 1920x1080 30 fps JPEG input (198 KB a frame), H.264 at 4 Mbit shared, viewers in another process, 10 s, all at about 30 fps. CPU is % of one core, RAM is peak working set.
+
+| path | 1 viewer CPU / RAM | 8 viewers CPU / RAM | GPU (video engine) |
+|---|---|---|---|
+| MJPEG full (today) | 2% / 53 MB | 12% / 54 MB | none |
+| MJPEG fit 426 (PR 799) | 19% / 56 MB | 18% / 56 MB | none |
+| H.264 libx264 | 92% / 131 MB | 96% / 155 MB | none |
+| H.264 qsv encode, CPU JPEG decode | 70% / 226 MB | 78% / 251 MB | 11% |
+| H.264 qsv encode + mjpeg_qsv decode | 23% / 302 MB | 36% / 321 MB | 18% |
+
+Sharpness, made scenes of 90 frames 1920x1080 (drawn room, three moving figures, sensor noise; "dark" is 0.22 light with more noise), scored against the noisy frame: SSIM / fps at 2 Mbit.
+
+| path | people moving | dark |
+|---|---|---|
+| MJPEG 426 q55 | 0.603 / 17 | 0.576 / 30 |
+| MJPEG 1920 q80 | 0.956 / 0.8 | 0.824 / 0.7 |
+| H.264 qsv 1920 | 0.881 / 30 | 0.631 / 30 |
+| H.264 libx264 1920 | 0.834 / 30 | 0.620 / 30 |
+
+Verdict: H.264 costs more of the Hub than MJPEG, so use it only for a viewer that cannot take the full picture. With movement it is far better than fitted MJPEG; in the dark the gain is small. Not measured: real people, real WiFi, delay, a weak viewer device.
+
+## 2027-01-01 Local Muse Glimmer 1.5 30B vs Opus 5.5: fixing and finding bugs (local-muse-use-0101)
+
+Same PC, same method as the section above: a real past bug of this repo is put back, the model works alone, and the real QC check judges. Cloud models through Claude Code with the same short prompt. USD is the API price that Claude Code reports; the local model costs no quota. "muse" is the 8.67 GB build (Magnitude), "muse17" the 17 GB build split between graphics card and RAM. Every answer and diff stays in `D:/local-ai/repo_bench` and `D:/local-ai/review_bench` on this PC.
+
+### Fix the bug: 10 bugs, one run each
+
+| Bug (its check) | Opus 5.5 | Haiku | muse | muse17 |
+| --- | --- | --- | --- | --- |
+| gface | pass, 30 s | pass, 25 s | pass, 77 s | pass, 249 s |
+| ext | pass, 26 s | pass, 35 s | pass, 122 s | pass, 558 s |
+| cam | pass, 88 s | pass, 30 s | pass, 86 s | pass, 299 s |
+| systems | pass, 325 s | pass, 57 s | pass, 288 s | pass, 873 s |
+| voice | pass, 104 s | pass, 92 s | pass, 587 s | pass, 1388 s |
+| booth | pass, 109 s | pass, 52 s, $0.010 | pass, 233 s | pass, 945 s |
+| update | pass, 62 s, $0.292 | pass, 65 s, $0.018 | pass, 280 s | pass, 799 s |
+| gacha | pass, 90 s, $0.267 | pass, 49 s, $0.014 | pass, 261 s | pass, 669 s |
+| endguard | pass, 73 s, $0.259 | pass, 86 s, $0.017 | pass, 355 s | not run |
+| calib | pass, 134 s, $0.586 | pass, 375 s, $0.089 | pass, 521 s | not run |
+
+Opus 5.5 cost $0.05 to $0.36 on each of the first six. Sonnet passed cam (16 s, $0.042) and booth (45 s, $0.085) after its quota came back, so 6 of 6 of the first six.
+
+### What the checks did not catch
+
+Two of the four hard bugs have a case that the QC check does not test. I wrote one extra test for each.
+
+| Extra case | Opus 5.5 | Haiku | muse | muse17 |
+| --- | --- | --- | --- | --- |
+| gacha: two people press at the same moment | right | finishes, but under the wrong person | still jams | right |
+| update: build time in Thai time, release time in UTC | offers the update | offers the update | does not offer a real update | does not offer a real update |
+
+Changed lines in the diff (Opus 5.5 / Haiku / muse): update 36 / 48 / 57, gacha 23 / 17 / 32, endguard 87 / 62 / 153, calib 93 / 126 / 56.
+
+### Find the bug: 7 pieces of code with a real past bug, 3 clean pieces, no hint
+
+| Model and question | Found | False alarm on clean code | Time each |
+| --- | --- | --- | --- |
+| Opus 5.5, "name a bug only if sure" | 6 of 7 (missed gface) | 0 of 3 | 7 to 26 s |
+| Opus 5.5, "three most likely bugs" | 7 of 7 | always names three | 14 to 102 s |
+| muse, "name a bug only if sure" | 3 of 7, and another real bug in the update code | 0 of 3 | 35 to 253 s |
+| muse, "three most likely bugs" | 5 of 7 (missed cam and calib) | always names three | 80 to 342 s |
+| muse17, "three most likely bugs" | 6 of 7 (missed gface) | always names three | 118 to 304 s |
+
+Second run of the four pieces that were hard to find (cam, gface, update, calib), "three most likely bugs":
+
+| Model | Found in the second run | Found in both runs together | Time each |
+| --- | --- | --- | --- |
+| muse17 | 4 of 4 | 7 of 8 | 147 to 236 s |
+| muse | 0 of 4 (update: only a neighbouring fault, the date text formats) | 2 of 8 | 52 to 65 s |
+
+So for the search muse17 is used (`tools/local_ai.py find` with `.local/local_ai_finder.json` in the main checkout on this PC), for fixing the smaller and 2 to 4 times faster muse.
+
+### The command as people use it: the line that says what the code is for
+
+In the comparison every piece started with one line about the code. The first version of `tools/local_ai.py find` did not send such a line. Same three pieces, functions that work together in one piece, muse17:
+
+| Piece | Without the line | With the line, run 1 | With the line, run 2 | Time each |
+| --- | --- | --- | --- | --- |
+| calib | missed | named first, 70% | named first, 75% | about 3 to 4 minutes |
+| gacha | missed the jam, named the wrong person (third) | named first, 85% | named first, 85% | about 2 to 3 minutes |
+| update | named first, 80% | named first, 85% | named first, 85% | about 3 to 5 minutes |
+
+So the command now asks for that line (`--about`). Without it the scores above do not hold.
+
+### First real job
+
+`tools/local_ai.py run` gave muse a real open bug: the Claude quota calibration counted one message several times. 759 s, no quota, `check_ai_calibration` from 41 passed, 5 failed to 46 passed, 0 failed. The diff had 29 lines added, 9 removed. The full check run then found one mistake (2 lines too many, `check_quota_share` crashed), and Codex found one thing that the task text had not asked for (tokens of the local model were counted as Claude's). Claude fixed both. On the newest 50 Claude transcripts of this PC the total went from 811.0 M to 360.4 M tokens; Codex and Gemini totals did not change.
+
+### First real search
+
+`tools/local_ai.py find` with muse17 on three files of today that nobody had complained about (`tools/continuity.py`, `apps/camera/cam_relay.py`, `apps/faces/enroll_cloud.py`, 1,304 lines): 19 minutes, 9 suspicions. Claude checked each against the code: no proven bug. 8 were wrong, harmless or meant to be so; 1 is a weak spot without a known way to reach it (`_run_duplicate_alerts` catches fewer kinds of errors than its neighbour `run`). So the search is for a place where a fault was reported, not for combing healthy files.
+
+Verdict: muse17 is about as good as Opus 5.5 at naming the bug in a piece of code that somebody reported (6 of 7 and then 4 of 4, Opus 5.5 7 of 7), 3 to 8 times slower and without quota. At fixing, both local builds pass every check like Opus 5.5, but leave cases that no check covers; muse17 left fewer than muse. So: local models for small fixes with a red check and for the first search after a report; Opus 5.5 or stronger for hard fixes and for reading the diff. Haiku passes the same checks fast and for about a cent when there is cloud quota, and also left one wrong case.
+
+Limits: one run per cell except the second search run, so a difference of a few seconds means nothing. The extra cases were written by the person who read the diffs, after reading them. Both ways of asking were tried on the same 10 pieces. Not tested: Opus 5.6, Codex and Gemini on these bugs, muse at high effort on the whole set (it thought too long on the first pieces), and speed with Voice closed.
+
 ## 2027-01-02 Grey bars: made on demand with disk reading, removed with the fan
 
 - Setup: same laptop (BIOS E17S3IMS.113), camera and port, Windows, mains power, 1920x1080, 20 s reads of about 396 pictures. bad/pictures. Two SSDs: Micron 2500 (C:, E:) behind the chipset that also holds the camera's USB controller, WD SN5000 (D:) on the processor. Temperatures: processor zone, Micron sensor, WD composite sensor; the chipset has no readable sensor.

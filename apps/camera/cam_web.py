@@ -28,13 +28,15 @@ class WebCamRelay(cam_relay.PcCamRelay):
         self.name = name
         self.last = 0.0
 
-    def join(self):             # nothing to start: the other device sends
+    def join(self, who="", detail=""):             # nothing to start: the other device sends
         with self.cond:
             if not self.viewers:
                 # a frame from the last few seconds is still "now"
                 self.since = max(0, self.seq - 1) if self.alive() else self.seq
             self.viewers += 1
+            tok = self._add_viewer_locked(who, detail)
             self.error = ""
+            return tok
 
     def alive(self):
         return time.time() - self.last < GONE_AFTER

@@ -449,6 +449,8 @@ def run(t):
         t.ok(len(w.state["jobs"]) == before and len(w.state["goals"]) == goals_before,
              "a limited read-only Codex question hands over and resumes nothing", str(w.state["jobs"][before:]))
         t.ok(w.state["limited"].get("codex") != limited, "but its limit is still recorded", str(w.state["limited"]))
+        t.ok(any("READ_ONLY_LIMIT codex: question interrupted by quota" in event for event in w.state["events"]),
+             "the interrupted question is reported in the watcher log", str(w.state["events"][-3:]))
         w.state["limited"]["codex"] = limited
 
         # --- resumed by hand already: skipped ----------------------------------------

@@ -5,6 +5,7 @@ and never reads real user ~/.codex, ~/.claude, or ~/.gemini logs.
 """
 import datetime as dt
 import json
+import os
 import shutil
 import sys
 import tempfile
@@ -54,6 +55,93 @@ def _write_gemini_transcript(path, steps):
     path.write_text("\n".join(lines) + "\n", encoding="utf-8")
 
 
+def _check_gemini_pool(t, cal, path, quota, clock):
+    # Old state can be read for dispatch before the next collection.
+    claude = cal.tokens_per_percent("claude")
+    old = cal.load_state()
+    old.pop("gemini_basis", None)
+    entry = next(v for k, v in old["file_cache"].items() if Path(k) == path)
+    entry.pop("basis", None)
+    entry["tokens"] = 999_999
+    cal.save_state(old)
+    t.eq(cal.tokens_per_percent("gemini"), {}, "ignore unversioned Gemini fits before collection")
+    t.eq(cal.tokens_per_percent("claude"), claude, "keep other providers during migration")
+    state = cal.collect({"gemini": quota})
+    t.eq(state["tokens"]["gemini"], 820_000, "recount legacy file cache even at identical size and mtime")
+    t.eq(len(state["snapshots"]["gemini"]), 1, "start a new Gemini series")
+    t.eq(cal.tokens_per_percent("gemini"), {}, "no old fit while waiting for a second clean sample")
+
+    clock[0] += dt.timedelta(minutes=1)
+    _write_gemini_transcript(path, [
+        {"model": "gemini-4-carbon-high", "input_tokens": 10, "cache_read_tokens": 20, "output_tokens": 5},
+        {"model": "claude-sonnet", "input_tokens": 40},
+        {"model": "gpt-other", "output_tokens": 50},
+        {"input_tokens": 60},
+    ])
+    state = cal.collect({"gemini": quota})
+    t.eq(state["tokens"]["gemini"], 35, "only confirmed Gemini rows in mixed AGY files")
+    t.eq(len(state["snapshots"]["gemini"]), 1, "cached quota cannot pair with later tokens")
+    quota.observed_at = clock[0] - dt.timedelta(seconds=1)
+    state = cal.collect({"gemini": quota})
+    row = state["snapshots"]["gemini"][-1]
+    t.eq(row.get("observed_at"), quota.observed_at.isoformat(), "record source time separately from scan time")
+    cal.cfg["sources"]["gemini"]["max_files"] = 1
+    other = path.parents[3] / "c2" / ".system_generated" / "logs" / path.name
+    _write_gemini_transcript(other, [{"model": "gemini-helium-low", "input_tokens": 70}])
+    os.utime(other, (path.stat().st_mtime + 5,) * 2)
+    t.eq(cal.collect()["tokens"]["gemini"], 105, "eviction does not subtract old usage from new usage")
+
+    # A drop can be above the last accepted anchor and in a tick missing one window.
+    def snap(tok, used, windows=("5h", "week")):
+        return {"tokens": tok, "buckets": {w: {"used_percent": used, "resets_at": "a"} for w in windows}}
+
+    points = [snap(100, 1), snap(300, 1.2), snap(150, 1.3, ("5h",)), snap(250, 2.3), snap(450, 3.3)]
+    fits = cal._fit_snapshots(points, 0.5, clock[0].isoformat(), "gemini")
+    t.eq(fits["5h"]["normal"]["tokens_per_percent"], 150, "discard pending interval on adjacent counter drop")
+    t.eq(fits["week"]["normal"]["n"], 1, "invalidate absent window too")
+    t.eq(fits["week"]["normal"]["tokens_per_percent"], 200, "re-anchor absent window after drop")
+
+
+def _check_claude_count(t, cal, folder):
+    """Claude Code writes one row per content block and repeats the whole message's usage in each (2.1 to 2.7 times too many)."""
+    def row(mid, n, model="claude-sonnet"):
+        return json.dumps({"type": "assistant", "message": {"id": mid, "model": model, "usage": {"input_tokens": n}}})
+
+    path, other = folder / "s1.jsonl", folder / "s2.jsonl"
+    path.write_text("\n".join([row("m1", 100), row("m1", 100), row("m2", 30), row("m1", 100),
+                               row("m9", 5000, "muse")]) + "\n", encoding="utf-8")
+    t.eq(cal.collect()["tokens"]["claude"], 130, "a Claude message in several rows counts once, and the model on this PC does not count")
+
+    # A state saved by the old counting: never used, never kept, also not its file totals.
+    old = cal.load_state()
+    old.pop("claude_basis", None)
+    for v in old["file_cache"].values():
+        if v["tokens"] == 130:
+            v["tokens"] = 330
+            v.pop("basis", None)
+    fit = {"5h": {"normal": {"tokens_per_percent": 999, "n": 9}}}
+    old["fits_by_kind"]["claude"], old["fits"]["claude"] = fit, {"5h": fit["5h"]["normal"]}
+    old["snapshots"]["claude"] = [{"ts": "2026-12-11T01:00:00+00:00", "tokens": 330, "buckets": {}}]
+    codex = cal.tokens_per_percent("codex")
+    cal.save_state(old)
+    t.eq(cal.tokens_per_percent("claude"), {}, "ignore Claude fits of the old counting before the first collection")
+    t.eq(cal.tokens_per_percent("codex"), codex, "other providers keep their fits")
+    state = cal.collect()
+    t.eq(state["tokens"]["claude"], 130, "recount a Claude file cached by the old counting at the same size and time")
+    t.eq(state["snapshots"].get("claude") or [], [], "old Claude snapshots are dropped")
+    state["fits_by_kind"]["claude"] = fit
+    cal.save_state(state)
+    t.eq(cal.tokens_per_percent("claude"), {"5h": 999}, "fits of the new counting are kept")
+
+    cal.cfg["sources"]["claude"]["max_files"] = 1
+    other.write_text(row("m3", 7) + "\n", encoding="utf-8")
+    os.utime(other, (path.stat().st_mtime + 5,) * 2)
+    gemini = cal.load_state()["tokens"].get("gemini")
+    state = cal.collect()
+    t.eq(state["tokens"]["claude"], 137, "a Claude file that falls out of max_files keeps its tokens in the total")
+    t.eq(state["tokens"].get("gemini"), gemini, "the Claude total takes nothing from the Gemini files")
+
+
 def run(t):
     import handoff_live as HL
     from limitwatch.calibration import QuotaCalibrator
@@ -99,7 +187,7 @@ def run(t):
         ])
         gemini_file = home / ".gemini" / "antigravity-cli" / "brain" / "c1" / ".system_generated" / "logs" / "transcript.jsonl"
         _write_gemini_transcript(gemini_file, [
-            {"step_index": 1, "input_tokens": 200_000, "cache_read_tokens": 100_000, "output_tokens": 20_000},
+            {"model": "gemini-4-neon-high", "step_index": 1, "input_tokens": 200_000, "cache_read_tokens": 100_000, "output_tokens": 20_000},
         ])
 
         reset_5h = clock[0] + dt.timedelta(hours=5)
@@ -126,8 +214,8 @@ def run(t):
              "cache_read_input_tokens": 0, "output_tokens": 50_000},
         ])
         _write_gemini_transcript(gemini_file, [
-            {"step_index": 1, "input_tokens": 200_000, "cache_read_tokens": 100_000, "output_tokens": 20_000},
-            {"step_index": 2, "input_tokens": 400_000, "cache_read_tokens": 0, "output_tokens": 100_000},
+            {"model": "gemini-4-neon-high", "step_index": 1, "input_tokens": 200_000, "cache_read_tokens": 100_000, "output_tokens": 20_000},
+            {"model": "gemini-4-neon-high", "step_index": 2, "input_tokens": 400_000, "cache_read_tokens": 0, "output_tokens": 100_000},
         ])
         qmap2 = {
             "claude": AgentQuota("claude", status="ok", buckets=[QuotaBucket("5h", 89.0, reset_5h)], observed_at=clock[0]),
@@ -142,6 +230,9 @@ def run(t):
         rows = [json.loads(x) for x in hist.read_text(encoding="utf-8").splitlines()] if hist.is_file() else []
         used = [r["buckets"]["5h"]["used_percent"] for r in rows if r["ai"] == "claude"]
         t.eq(used, [10.0, 11.0], "quota history keeps every claude reading in order (append-only)")
+
+        _check_gemini_pool(t, cal, gemini_file, qmap2["gemini"], clock)
+        _check_claude_count(t, cal, claude_file.parent)
 
         # claude_usage: the official `claude -p /usage` text gives 5h and week, with no model call
         seen = []

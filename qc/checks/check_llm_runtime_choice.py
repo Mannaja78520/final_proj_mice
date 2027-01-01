@@ -36,11 +36,14 @@ def run(t):
         changed["runs"]["ov-gpu"]["loaded"]["quality"][key] = bad
         t.eq(selected(changed), "ollama-cpu", f"worse {key} blocks the candidate")
 
-    for field, bad in [("totalP50Seconds", 9.9), ("totalP50Seconds", float("nan")),
+    for field, bad in [("totalP50Seconds", 10), ("totalP50Seconds", float("nan")),
                        ("samples", 19), ("quality", None)]:
         changed = copy.deepcopy(report)
         changed["runs"]["ov-gpu"]["loaded"][field] = bad
         t.eq(selected(changed), "ollama-cpu", f"unqualified loaded {field} blocks the candidate")
+    changed = copy.deepcopy(report)
+    changed["runs"]["ov-gpu"]["loaded"]["totalP50Seconds"] = 9.9
+    t.eq(selected(changed), "ov-gpu", "a 1% gain with the same quality is taken")
     changed = copy.deepcopy(report)
     del changed["runs"]["ollama-cpu"]
     t.eq(selected(changed), "ollama-cpu", "a candidate needs a complete Ollama baseline")

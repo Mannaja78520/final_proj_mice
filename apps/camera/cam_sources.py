@@ -354,16 +354,30 @@ def is_hub_read(dev):
 
 
 # ------------------------------------------------------------ the list
-def _viewers(dev):
+def _relays(dev):
+    """Every relay that serves `dev`, also one borrowed from another program
+    that already holds the camera (key "<dev>@peer[:stream]")."""
     if dev.startswith("web:"):
         relay = cam_web.get(dev)
-        return relay.viewers if relay else 0
+        return [relay] if relay else []
     key = dev[5:] if dev.startswith("wifi:") else dev
     with cam_relay.CamRelay._all_lock:
-        r = cam_relay.CamRelay._all.get(key)
-    if not r:
-        return 0
-    return r.total_viewers() if hasattr(r, "total_viewers") else r.viewers
+        return [r for k, r in cam_relay.CamRelay._all.items()
+                if k == key or k.startswith(key + "@peer")]
+
+
+def _usage(dev):
+    """(count, list) of who watches `dev`, both from one read per relay so the
+    number on the card never disagrees with the list under it."""
+    count, out = 0, []
+    for r in _relays(dev):
+        if hasattr(r, "viewer_list"):
+            with r.cond:
+                found = r.viewer_list()
+            count, out = count + len(found), out + found
+        else:
+            count += r.viewers
+    return count, out
 
 
 def listing(boards, pc_names):
@@ -406,8 +420,10 @@ def listing(boards, pc_names):
     out = []
     for dev, name, kind, key, more in rows:
         kept = data["cams"].get(key) or {}
+        viewers, watching = _usage(dev)
         d = {"dev": dev, "name": name, "kind": kind, "key": key,
-             "viewers": _viewers(dev), "face": bool(kept.get("face")),
+             "viewers": viewers, "viewerList": watching,
+             "face": bool(kept.get("face")),
              "keepLive": bool(kept.get("live")), "share": bool(kept.get("share")),
              "live": True, "removable": False, "turn": kept.get("turn", 0),
              "mirror": bool(kept.get("mirror"))}

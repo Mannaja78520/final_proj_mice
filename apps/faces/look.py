@@ -55,13 +55,18 @@ def stream_path(dev, stream=""):
     return path
 
 
+def watcher_path(path):
+    """Name this reader, so the Cameras page lists it as face recognition."""
+    return path + ("&" if "?" in path else "?") + "who=faces"
+
+
 def hub_frames(hub, dev, stream=""):
     """next_frame(seen, timeout) over the hub's live view of board `dev`.
 
     Joined on the first frame asked for, so a board is not kept streaming
     while their app has no look to send it to."""
     relay = cam_relay.CamRelay(urlparse(hub).netloc or "127.0.0.1:8642",
-                               stream_path(dev, stream=stream))
+                               watcher_path(stream_path(dev, stream=stream)))
 
     def frames(seen, timeout):
         if not relay.viewers:
@@ -69,7 +74,7 @@ def hub_frames(hub, dev, stream=""):
         return relay.next_frame(seen, timeout)
     # Let the board rest again while their app has no look (step()).
     frames.rest = lambda: relay.viewers and relay.leave()
-    frames.path = relay.path
+    frames.path = stream_path(dev, stream=stream)  # which view; the tag only goes on the wire
     return frames
 
 
@@ -131,7 +136,8 @@ class CameraFrameSource:
                 self._release_inner()
                 parsed = urlparse(url)
                 path = parsed.path + (("?" + parsed.query) if parsed.query else "")
-                relay = cam_relay.CamRelay(parsed.netloc or "127.0.0.1:8642", path)
+                relay = cam_relay.CamRelay(parsed.netloc or "127.0.0.1:8642",
+                                           watcher_path(path))
 
                 def _shared(seen, timeout):
                     if not relay.viewers:

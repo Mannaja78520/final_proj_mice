@@ -102,12 +102,32 @@ def run(t):
         # Command naming worktree folder from parent cwd matches the branch
         c_parent = root / "claude-parent"
         _write_jsonl(c_parent / "p" / "s2.jsonl", [
-            _claude_tool("Bash", {"command": "cd worktrees/demo-web-1223 && git status"}, cwd=str(root)),
+            _claude_tool("Bash", {"command": "cd worktrees/demo-web-1223 && git add -A && git commit -m x"}, cwd=str(root)),
             _claude_tool("Bash", {"command": "cat .agents/skills/animate/SKILL.md"}),
         ])
         f_parent = skill_use.opened("claude/demo-web-1223", wt, claude_dir=c_parent, codex_dir=root / "none", since=now - 60)
         t.ok(f_parent is not None and "animate" in f_parent.get("claude", set()),
              "chat naming worktree folder in command counts as belonging", str(f_parent))
+
+        # A chat that only reads or names the branch lends it no skills
+        c_look = root / "claude-look"
+        _write_jsonl(c_look / "p" / "s3.jsonl", [
+            _claude_tool("Bash", {"command": "cd worktrees/demo-web-1223 && git status"}, cwd=str(root)),
+            _claude_tool("Read", {"file_path": str(wt / "a.html")}),
+            _claude_tool("Skill", {"skill": "break-ui"}),
+        ])
+        t.eq(skill_use.opened("claude/demo-web-1223", wt, claude_dir=c_look, codex_dir=root / "none",
+                              since=now - 60), None, "a chat that only looked at the branch does not count")
+
+        # A chat that edits a file of the branch counts
+        c_edit = root / "claude-edit"
+        _write_jsonl(c_edit / "p" / "s4.jsonl", [
+            _claude_tool("Edit", {"file_path": str(wt / "a.html")}, cwd=str(root)),
+            _claude_tool("Skill", {"skill": "break-ui"}),
+        ])
+        f_edit = skill_use.opened("claude/demo-web-1223", wt, claude_dir=c_edit, codex_dir=root / "none",
+                                  since=now - 60)
+        t.eq((f_edit or {}).get("claude"), {"break-ui"}, "a chat that edited a file of the branch counts")
 
         # No log -> cannot be proven, never red
         t.eq(skill_use.opened("claude/missing", root / "nope-wt", claude_dir=c_dir, codex_dir=x_dir, since=now - 60),
