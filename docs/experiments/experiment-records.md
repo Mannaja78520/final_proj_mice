@@ -5319,11 +5319,13 @@ So repeating helps to find, but the model cannot say by itself when it is done: 
 | Without that list | 1 of 3 |
 | Its own check with five lines of notes from earlier mistakes (1 run, 145 s) | the real bug kept, one wrong suspicion kept out, one more called real that nobody verified |
 
+So `tools/local_ai.py find ... --again` now sends its earlier list for the same piece along.
+
 Limits: one bug only. The notes were tried once; the notes together with the search were not tried.
 
 ### Reading jobs (`tools/local_ai.py add <name> "<question>"`, muse)
 
-Seven task files summed up in 151 s. It gave line numbers and said itself that one file did not exist in that checkout. Only spot checks were made.
+Seven task files summed up in 151 s. It gave line numbers and said itself that one file did not exist in that checkout. Claude compared what it called left, waiting and blocked for the other six with the files: all six match.
 
 ### Stopping when the PC is needed (real tries 2027-01-02 02:32 to 02:34, not simulated)
 

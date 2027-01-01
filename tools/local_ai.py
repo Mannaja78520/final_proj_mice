@@ -10,7 +10,8 @@ python tools/local_ai.py run --free      what AI Watch starts: stop when the PC 
 python tools/local_ai.py list            what waits, what passed, what failed
 python tools/local_ai.py find <file>[:<function>[,<function>...]] ... --about "<what the code is for>"
                                          the three most likely bugs of each piece, kept in .local/local_ai/suspects.md;
-                                         functions that work together belong in one piece
+                                         functions that work together belong in one piece. The bug is not in the list: the same
+                                         line with --again names three others (measured 2027-01-01: 3 of 3 times found, without 1 of 3)
 
 WHY (user 2027-01-01): "leave the machine on for long and it keeps working, without waiting for the cloud reset". Measured
 that day (docs/experiments/experiment-records.md): Muse Glimmer 1.5 30B on the 12 GB card fixed real bugs of this repo.
@@ -57,6 +58,7 @@ For each: the line of code, the situation, what goes wrong, how sure you are in 
 # %s
 %s
 ```"""
+AGAIN = "\n\nAn earlier review named these. They were checked and none of them is the bug that was reported. Name 3 others:\n"
 NO_WINDOW = getattr(subprocess, "CREATE_NO_WINDOW", 0)
 SYSTEM = ("You are a careful programmer working in a Python and JavaScript repository on Windows. Use the tools to look at the code, "
           "change it and run the check. Search before reading; read only the part you need. Make the smallest change that fully "
@@ -193,8 +195,16 @@ def piece(target):
     return "\n\n".join(parts)
 
 
-def suspects(target, text, m):
-    body = {"model": m["model"], "messages": [{"role": "system", "content": FIND_SYSTEM}, {"role": "user", "content": FIND % (target, text)}],
+def earlier(target):
+    """What `find` said before about the same target: the model itself remembers nothing between two calls."""
+    f = JOBS / "suspects.md"
+    head = r"^## %s  \d{4}-\d\d-\d\d \d\d:\d\d$"
+    said = re.findall("(?ms)" + head % re.escape(target) + r"\n(.*?)(?=" + head % r"[^\n]+" + r"|\Z)", f.read_text(encoding="utf-8")) if f.is_file() else []
+    return "\n".join(s.strip() for s in said if not s.startswith("no answer: "))
+
+
+def suspects(target, text, m, before=""):
+    body = {"model": m["model"], "messages": [{"role": "system", "content": FIND_SYSTEM}, {"role": "user", "content": FIND % (target, text) + (AGAIN + before if before else "")}],
             "temperature": 1.0, "top_p": 0.95, "top_k": 64, "max_tokens": 16000, "reasoning_effort": "low"}
     ask = urllib.request.Request(m["base"] + "/v1/chat/completions", json.dumps(body).encode(),
                                  {"Content-Type": "application/json", "Authorization": "Bearer local"})
@@ -205,7 +215,7 @@ def suspects(target, text, m):
     return said
 
 
-def find(targets, about=""):
+def find(targets, about="", again=False):
     """Suspicions, not findings: most of them are wrong, so a stronger AI checks each one against the code."""
     try:
         todo, m = [(t, piece(t)) for t in targets], finder()
@@ -221,7 +231,7 @@ def find(targets, about=""):
     try:
         for target, text in todo:
             try:
-                said = suspects(target + (": " + about if about else ""), text, m)
+                said = suspects(target + (": " + about if about else ""), text, m, earlier(target) if again else "")
             except (OSError, ValueError, KeyError) as e:
                 said, bad = "no answer: %s" % e, 1
             out = "## %s  %s\n%s\n" % (target, time.strftime("%Y-%m-%d %H:%M"), said)
@@ -424,13 +434,14 @@ def main(argv=None):
     f = sub.add_parser("find")
     f.add_argument("target", nargs="+")
     f.add_argument("--about", required=True)      # without it the model missed bugs that it had found before
+    f.add_argument("--again", action="store_true")
     args = ap.parse_args(argv)
     if args.cmd == "find":
         with dispatch_lock(JOBS) as nobody_else:
             if not nobody_else:
                 print("the local model is busy with a job: python tools/local_ai.py list")
                 return 1
-            return find(args.target, args.about)
+            return find(args.target, args.about, args.again)
     if args.cmd == "list":
         print("\n".join(map(line, jobs())) or "no jobs")
         return 0

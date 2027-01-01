@@ -191,9 +191,10 @@ def run(t):
         t.eq(A.piece("%s:a,B" % src).count("x = 2"), 2, "functions that work together go as one piece")
         t.eq(A.piece(str(src)), src.read_text(encoding="utf-8"), "without a name it takes the whole file, also with a drive letter")
         kept = A.JOBS, A.ROOT, A.serve, A.suspects
-        began, asked, heads = [], [], []
+        began, asked, heads, known = [], [], [], []
 
-        def answer(target, text, m):
+        def answer(target, text, m, before=""):
+            known.append(before)
             asked.append(m["model"])
             heads.append(target)
             if target.endswith(":a"):
@@ -210,19 +211,24 @@ def run(t):
             (repo / ".local").mkdir()
             (repo / ".local" / "local_ai_finder.json").write_text('{"start": ["big"], "base": "http://127.0.0.1:1", "model": "big"}', encoding="utf-8")
             A.find([str(src)], "makes numbers")
+            A.find([str(src), "%s:a" % src], "makes numbers", again=True)
         finally:
             A.JOBS, A.ROOT, A.serve, A.suspects = kept
         t.ok("no answer: busy" in said and "1. line 7" in said, "and the next piece is still asked and kept", said)
-        t.eq(heads[-1], str(src) + ": makes numbers", "what the code is for goes to the model with it")
-        t.eq(asked, [A.MODEL, A.MODEL, "big"], "the finder file of the main checkout counts in a fresh worktree too")
+        t.eq(known, ["", "", "", "1. line 7\n1. line 7", ""], "--again tells the model what it said before about this piece, never a failed try")
+        t.eq(heads[-2], str(src) + ": makes numbers", "what the code is for goes to the model with it")
+        t.eq(asked, [A.MODEL, A.MODEL, "big", "big", "big"], "the finder file of the main checkout counts in a fresh worktree too")
         with mock.patch.object(A.urllib.request, "urlopen", lambda *a, **k: io.BytesIO(b'{"choices": [{"message": {"content": ""}}]}')):
             A.JOBS, A.serve = Path(box) / "jobs", lambda m: (None, "")
             try:
+                with mock.patch.object(A.urllib.request, "Request") as sent:
+                    A.find([str(src)], again=True)
+                t.ok("Name 3 others:\\n1. line 7" in sent.call_args[0][1].decode(), "and that reaches the model")
                 t.eq(A.find([str(src), str(src)]), 1, "an empty text from the model is a failure, not an answer")
             finally:
                 A.JOBS, A.serve = kept[0], kept[2]
         said = (Path(box) / "jobs" / "suspects.md").read_text(encoding="utf-8")
-        t.eq(said.count("no answer: the model sent an empty text"), 2, "and the next piece is still asked")
+        t.eq(said.count("no answer: the model sent an empty text"), 3, "and the next piece is still asked")
 
     argv = A.command("claude", dict(job, session="s", checks=["check_a"]))
     allowed = argv[argv.index("--allowedTools") + 1:argv.index("--permission-mode")]
