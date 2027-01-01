@@ -8,9 +8,9 @@ Conversation:
 Lease-until:
 Status: doing
 Waiting-for:
-Updated: 2027-01-01 17:16 +0700
+Updated: 2027-01-01 19:33 +0700
 Branch: claude/ui-bugs-0101
-Last commit: b63f5136
+Last commit: b50b46e7
 Plan: -
 
 ## Goal
@@ -49,7 +49,7 @@ Baseline: 267b3d2d
 | --- | --- | --- | --- | --- |
 | `docs/CHANGELOG.md` | built from the entry | modified | changed QC on PC | d313205f |
 | `docs/changelog/entries/2027-01-01-ui-bugs-0101.md` | change note | added | changed QC on PC | 8da63f1a |
-| `docs/changelog/looks/ui-bugs-0101.json` | picture record | added | changed QC on PC | uncommitted |
+| `docs/changelog/looks/ui-bugs-0101.json` | picture record | added | changed QC on PC | b50b46e7 |
 | `main_python/web/help.html` | shorter Help search hint (built) | modified | changed QC on PC, Edge pictures | d313205f |
 | `main_python/web/help/index.template.html` | shorter Help search hint | modified | changed QC on PC, Edge pictures | d313205f |
 | `main_python/web/home/parts/login.js` | guest notice shows the app name | modified | changed QC on PC, Edge pictures | 90845272 |
@@ -57,7 +57,7 @@ Baseline: 267b3d2d
 | `main_python/web/home/style.css` | module rows fit a phone | modified | changed QC on PC, Edge pictures | 3cb2f641 |
 | `main_python/web/hub.html` | built from the home parts | modified | changed QC on PC, Edge pictures | 90845272 |
 | `nong/main_python_set_nong/web/style.css` | joint names wrap, wider hand choice | modified | changed QC on PC, Edge pictures | 3cb2f641 |
-| `qc/checks/check_guest_signin.py` | waits for the new page; expects the app name | modified | not run | b63f5136 |
+| `qc/checks/check_guest_signin.py` | waits for the new page; expects the app name | modified | not run | uncommitted |
 | `shared/web/lang/help/ja.json` | Help hint translation and Thai names | modified | changed QC on PC, Edge pictures | d313205f |
 | `shared/web/lang/help/th.json` | Help hint translation and Thai names | modified | changed QC on PC, Edge pictures | 3cb2f641 |
 | `shared/web/lang/help/zh.json` | Help hint translation and Thai names | modified | changed QC on PC, Edge pictures | d313205f |
@@ -97,3 +97,5 @@ Answer (claude, 2027-01-01): notice now matches by path prefix and check_guest_s
   - Stale picture record will fail `check_web_look`: [login.js](file:///E:/final_proj/MICE/mice_system/.staging/ui-bugs/main_python/web/home/parts/login.js#L64-L68) and rebuilt [hub.html](file:///E:/final_proj/MICE/mice_system/.staging/ui-bugs/main_python/web/hub.html#L3382-L3386) changed after [ui-bugs-0101.json](file:///E:/final_proj/MICE/mice_system/.staging/ui-bugs/docs/changelog/looks/ui-bugs-0101.json#L2-L10) was taken (`12:29`), so [web_look.py](file:///E:/final_proj/MICE/mice_system/.staging/ui-bugs/tools/web_look.py#L225-L234) (`gap()`) will reject both digests. Re-shoot and re-review `web_look.py`, and add `python qc/run_qc.py --changed --quiet` to `## Next` before pushing.
   - Stale `## File status` in [ui-bugs.md](file:///E:/final_proj/MICE/mice_system/.staging/ui-bugs/handoff/tasks/ui-bugs.md#L40-L60): `qc/checks/check_guest_signin.py` is missing from the table, and `login.js` / `hub.html` still show older commits (`d313205f` / `3cb2f641`) as verified; run `python tools/handoff.py sync ui-bugs` after the final edits and QC run.
   - Round 1's answer to rely on 390/1280 px screenshots rather than adding CSS/copy QC assertions is acceptable and not repeated.
+Plan decision: claude - every round 2 finding was true and is fixed (new-document wait, new pictures, file status); two rounds is the limit, so go on to QC and the PR.
+
