@@ -75,6 +75,11 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Problem:* on a phone, joint names and the Help search hint were cut off, some hints were half English, and the guest notice showed a raw path.
   - *Method:* wrap the names, shorten the hint, add the missing translations, show the app's name.
   - *By:* 2027-01-01 12:17 claude - Fixed joint names, the Help search hint, mixed-language hints and the guest sign-in notice on phones
+- Measured H.264 for slow camera viewers — `camera`
+  - *Problem:* a slow viewer gets a small, soft camera picture or very few frames.
+  - *Method:* measured H.264 on the GPU against fitted MJPEG before building it; no product code changed yet.
+  - *Numbers:* 2 Mbit, whole picture moving: H.264 qsv 30 fps SSIM 0.91, fitted MJPEG 16 fps 0.71; docs/experiments/experiment-records.md.
+  - *By:* 2027-01-01 21:50 claude - Measured H.264 for slow camera viewers
 - Reserve Gemini Carbon for explicit AI Watch planning — `ai-watch`
   - *Problem:* Gemini launched Carbon to edit architect tasks and Neon to plan a split.
   - *Method:* Select Carbon only for explicit read-only planning. Use Neon for hard and architect workers and exclude old Carbon rounds from their quota forecast.
