@@ -2,11 +2,13 @@
 
 The brief (Claude Doc "API ที่ขอจาก Face_Regonize", 2026-10-09) asks them for
 POST /api/look, a per-camera "who is here now", strangers in the live feed and
-a name each person likes to be called. None of it exists in their version yet.
+a name each person likes to be called. Their main has all of it now (read
+2027-01-01, their c847deb: look.py, nodes.py). The codename, visitor and zone
+routes in `asks` are only on their branch feature/visitor-codename, not main.
 
 So every route here is used only once THEIR /openapi.json lists it, and every
-path and field name comes from config/partners.json `asks` - the brief's
-proposal. When their version lands with other names, the fix is that entry.
+path and field name comes from config/partners.json `asks`. When their names
+differ, the fix is that entry.
 The watcher (service.py, look.py) and the voice helper both read through here,
 so the two can never disagree about what a person looks like.
 
