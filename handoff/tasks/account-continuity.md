@@ -2,17 +2,17 @@
 
 <!-- header lines are written by the program (new / claim / renew / sync); add no other line or field here -->
 Owner: claude
-ETA: 2027-01-01 13:45
-Left: tool, ADR 0002, HANDOFF section, fresh-session test, PR
-ETA-why: just started
+ETA: 2027-01-01 13:35
+Left: changed-files QC, PR
+ETA-why: QC waits its turn on a busy PC
 Kind: project
 Conversation: cmsg_01R7BbYxaTb3Yv9YS3gQaaA3Bi4H8aByzKpEyWqu4BZWg9
-Lease-until: 2027-01-01 13:18 +0700
+Lease-until: 2027-01-01 13:51 +0700
 Status: doing
 Waiting-for:
-Updated: 2027-01-01 12:33 +0700
+Updated: 2027-01-01 13:06 +0700
 Branch: claude/account-continuity
-Last commit: -
+Last commit: 6ac1e2d8
 Plan: -
 
 ## Goal
@@ -26,11 +26,25 @@ QC, then a fresh headless session with no prior context, then the PR. Files: too
 
 ## File status
 <!-- written by tools/handoff.py sync; you write only the Change and Verification cells -->
-Baseline: <starting SHA; reconcile owned commits, working diff and untracked files>
+Baseline: c4f1c2c1
 
 | File | Change | State | Verification | Commit |
 | --- | --- | --- | --- | --- |
-| `<repo/relative/path>` | <short change> | pending | not run | uncommitted |
+| `.claude/settings.json` | - | modified | not run | 6ac1e2d8 |
+| `HANDOFF.md` | - | modified | not run | 6ac1e2d8 |
+| `docs/CHANGELOG.md` | - | modified | not run | 6ac1e2d8 |
+| `docs/changelog/entries/2027-01-01-account-continuity.md` | - | added | not run | 6ac1e2d8 |
+| `docs/decisions/0002-continue-from-the-folder.md` | - | added | not run | 6ac1e2d8 |
+| `docs/decisions/README.md` | - | modified | not run | 6ac1e2d8 |
+| `docs/systems.json` | - | modified | not run | 6ac1e2d8 |
+| `docs/systems/agents.md` | - | modified | not run | 6ac1e2d8 |
+| `docs/systems/hub-web.md` | - | modified | not run | 6ac1e2d8 |
+| `docs/systems/qc.md` | - | modified | not run | 6ac1e2d8 |
+| `qc/checks/check_continuity.py` | - | added | not run | 6ac1e2d8 |
+| `tools/continuity.py` | - | added | not run | 6ac1e2d8 |
+| `tools/memory.py` | - | modified | not run | 6ac1e2d8 |
+| `tools/resume_hint.py` | - | modified | not run | 6ac1e2d8 |
+| `tools/start_note.py` | - | modified | not run | 6ac1e2d8 |
 
 <One latest row per owned source/generated/test/config/doc file, including additions,
 deletions and renames. Use exact paths; link evidence and label quick/full or
