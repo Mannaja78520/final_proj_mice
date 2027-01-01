@@ -192,37 +192,48 @@ class LocalLlm:
 
         def _worker():
             # Hearing first: a question asked during the preload needs it first.
-            if force or self.cfg.get("stt", {}).get("enabled"):
+            hearing = force or self.cfg.get("stt", {}).get("enabled")
+            if hearing:
                 if not self._stt:
                     self._load_stt()
                 self._ready_own_models()
             # The spare model in this process is not loaded beside a ready local
             # server: 2.4 GB on the card made hearing ten times slower (2027-01-02).
-            if self._warm_local_ai(force):
-                return
-            if force or (self.cfg.get("llm", {}).get("enabled") and self._llm_worth_preloading()):
+            if not self._warm_local_ai(force) and (
+                    force or (self.cfg.get("llm", {}).get("enabled") and self._llm_worth_preloading())):
                 if not self._llm:
                     self._load_llm()
+            if hearing:
+                self._fetch_own_models()         # downloads last: nothing waits on them
 
         self._preload_thread = threading.Thread(target=_worker, daemon=True)
         self._preload_thread.start()
         return True
 
-    def _ready_own_models(self):
-        """A language's own hearing model: load the ones in local.hear.preload
-        (all of them when not set), only download the rest - all together did not
-        fit a 12 GB card, and a download must not land on a visitor's question."""
+    def _own_models(self):
+        """([language to load at start], [model to only download]) from
+        local.hear: preload (all of byLanguage when not set) - all of them
+        together did not fit a 12 GB card."""
         hear = self.service("local")["jobs"].get("hear") or {}
         own = hear.get("byLanguage") or {}
-        for lang, mid in own.items():
+        first = [lang for lang in own if lang in (hear.get("preload") or own)]
+        return first, [mid for lang, mid in own.items() if lang not in first]
+
+    def _ready_own_models(self):
+        for lang in self._own_models()[0]:
             try:
-                if lang in (hear.get("preload") or own):
-                    self._own_model(lang)
-                else:
-                    from faster_whisper import download_model
-                    download_model(mid)
+                self._own_model(lang)
             except Exception:                   # noqa: BLE001
                 pass              # _own_model keeps each model's error until retry succeeds
+
+    def _fetch_own_models(self):
+        """A download must not land on a visitor's first question."""
+        for mid in self._own_models()[1]:
+            try:
+                from faster_whisper import download_model
+                download_model(mid)
+            except Exception:                   # noqa: BLE001
+                pass
 
     def _llm_worth_preloading(self):
         """Load this PC's own model at boot only when it answers first or would run on a GPU.

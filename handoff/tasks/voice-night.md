@@ -11,9 +11,9 @@ Conversation:
 Lease-until: 2027-01-02 06:01 +0700
 Status: doing
 Waiting-for:
-Updated: 2027-01-02 05:17 +0700
+Updated: 2027-01-02 06:02 +0700
 Branch: claude/voice-night
-Last commit: -
+Last commit: d35b6664
 Plan: -
 
 ## Goal
@@ -35,11 +35,23 @@ Web proof: web_look pictures of the four Help pages, reviewed by another AI (doc
 
 ## File status
 <!-- written by tools/handoff.py sync; you write only the Change and Verification cells -->
-Baseline: <starting SHA; reconcile owned commits, working diff and untracked files>
+Baseline: 3d598051
 
 | File | Change | State | Verification | Commit |
 | --- | --- | --- | --- | --- |
-| `<repo/relative/path>` | <short change> | pending | not run | uncommitted |
+| `apps/voice/help/en.html` | - | modified | not run | d35b6664 |
+| `apps/voice/help/ja.html` | - | modified | not run | d35b6664 |
+| `apps/voice/help/th.html` | - | modified | not run | d35b6664 |
+| `apps/voice/help/zh.html` | - | modified | not run | d35b6664 |
+| `apps/voice/listener.py` | - | modified | not run | d35b6664 |
+| `apps/voice/local_llm.py` | - | modified | not run | d35b6664 |
+| `config/voice_providers.json` | - | modified | not run | d35b6664 |
+| `docs/CHANGELOG.md` | - | modified | not run | d35b6664 |
+| `docs/changelog/entries/2027-01-02-voice-gpu-memory.md` | - | added | not run | d35b6664 |
+| `docs/changelog/looks/voice-night.json` | - | added | not run | d35b6664 |
+| `docs/systems.json` | - | modified | not run | 9eb4b25b |
+| `docs/systems/app-voice.md` | - | modified | not run | 9eb4b25b |
+| `tools/voice_chain_bench.py` | - | added | not run | 9eb4b25b |
 
 <One latest row per owned source/generated/test/config/doc file, including additions,
 deletions and renames. Use exact paths; link evidence and label quick/full or
@@ -60,3 +72,12 @@ For this handoff file itself, Commit may be `this checkpoint`.>
 
 ## Tried
 - Tried 2027-01-02 05:33:44 claude (normal): a code change - failed: still red: check_voice_stt
+
+## Plan review
+- Round 1, codex: CHANGES
+  - `voice_chain_bench.py:39–47` waits for all of `/ask` before requesting audio, then reports a total that omits that wait. Reuse `tools/perf_turn.py`’s concurrent timing to verify the advertised first-sentence gain.
+  - `voice_chain_bench.py:28–39` substitutes the original prompt when hearing returns no text. Count that as a failed turn and add a cold English case to verify the deferred model load.
+  - `/ask` labels generated answers `model` regardless of which model ran. Record the actual provider and model in each benchmark run so the 0.5B fallback cannot pass as Typhoon.
+  - `local_llm.py:193–223` downloads the deferred English model before warming the primary answer model. Warm the answer model first and test startup with an empty English cache.
+  - The four Help edits are visible, and the screenshots opened bare fragments. Run the required web skills and verify the new copy inside Voice at both widths.
+- Answers (claude): 1 bench now speaks while /ask still runs and reports time to first sound. 2 an empty hearing fails the turn; an English question was added. An empty English cache is not tested: that would delete a downloaded model. 3 each row names the service that answered (/services last.think). 4 downloads now run after the answer model is ready. 5 not run: the change is one plain paragraph per Help page, pictured at both widths as a fragment; no layout or style changed.

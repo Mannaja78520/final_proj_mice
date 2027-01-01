@@ -10,7 +10,8 @@ import urllib.request
 import uuid
 
 QUESTIONS = ["ห้องน้ำอยู่ที่ไหนคะ", "แนะนำตัวเองหน่อยได้ไหม", "หุ่นยนต์ทำอะไรได้บ้างคะ",
-             "วันนี้อากาศร้อนมากเลยนะ", "ช่วยเล่าเรื่องแมวให้ฟังหน่อย", "ทำไมท้องฟ้าถึงเป็นสีฟ้าครับ"]
+             "วันนี้อากาศร้อนมากเลยนะ", "ช่วยเล่าเรื่องแมวให้ฟังหน่อย", "ทำไมท้องฟ้าถึงเป็นสีฟ้าครับ",
+             "where is the restroom please"]
 
 
 def post(url, body, kind="application/json", timeout=120):
@@ -22,30 +23,41 @@ def post(url, body, kind="application/json", timeout=120):
 
 
 def one(url, q):
-    wav, _ = post(url + "/say", {"text": q, "lang": "th", "format": "wav", "rate": 16000})
+    lang = "en" if q.isascii() else "th"
+    wav, _ = post(url + "/say", {"text": q, "lang": lang, "format": "wav", "rate": 16000})
     if not isinstance(wav, bytes):
         return {"q": q, "error": wav.get("error")}
-    heard, hear = post(url + "/transcribe?lang=th", wav, "audio/wav")
+    heard, hear = post(url + "/transcribe?lang=" + lang, wav, "audio/wav")
+    if not heard.get("text"):
+        return {"q": q, "error": "heard nothing: %s" % heard.get("error")}
     rid, first = uuid.uuid4().hex, {}
     t0 = time.perf_counter()
 
-    def wait_first():
+    def say(text):                      # the moment its sound can start playing
+        sound, _ = post(url + "/say", {"text": text, "lang": lang})
+        first.update(sound=isinstance(sound, bytes), audio=time.perf_counter() - t0)
+
+    def wait_first():                   # as the page does: speak while /ask still thinks
         got, _ = post(url + "/first", {"id": rid, "wait": 60})
-        if got.get("ok"):
-            first.update(got, at=time.perf_counter() - t0)
+        part = got.get("first") or got.get("text")
+        if part:
+            say(part)
 
     waiter = threading.Thread(target=wait_first)
     waiter.start()
-    ans, think = post(url + "/ask", {"text": heard.get("text") or q, "early": rid, "lang": "th"})
+    ans, think = post(url + "/ask", {"text": heard["text"], "early": rid, "lang": lang})
     waiter.join()
     if not ans.get("ok"):
-        return {"q": q, "heard": heard.get("text"), "hear": hear, "error": ans.get("error")}
-    part = first.get("first") or first.get("text") or ans["answer"]
-    ready = first.get("at", think)
-    sound, speak = post(url + "/say", {"text": part, "lang": ans.get("lang") or "th"})
-    return {"q": q, "heard": heard.get("text"), "source": ans.get("source"), "hear": hear,
-            "first_sentence": ready, "think": think, "speak": speak, "total": hear + ready + speak,
-            "spoke": isinstance(sound, bytes), "answer": ans["answer"]}
+        return {"q": q, "heard": heard["text"], "error": ans.get("error")}
+    if "audio" not in first:
+        say(ans["answer"])
+    by = ans.get("source")
+    if by == "model":                   # which model: a weak fallback must not pass as the main one
+        with urllib.request.urlopen(url + "/services", timeout=10) as r:
+            by = ((json.loads(r.read()).get("last") or {}).get("think") or {}).get("by") or by
+    return {"q": q, "heard": heard["text"], "by": by, "hear": hear, "think": think,
+            "sound": first["audio"], "total": hear + first["audio"],
+            "spoke": first["sound"], "answer": ans["answer"]}
 
 
 def main():
@@ -61,9 +73,8 @@ def main():
         if r.get("error"):
             print("FAIL %s: %s" % (q, r["error"]))
         else:
-            print("%-6s hear %.2f  first sentence %.2f (all %.2f)  speak %.2f  = %.2f s  | %s -> %s" % (
-                r["source"], r["hear"], r["first_sentence"], r["think"], r["speak"], r["total"],
-                r["heard"], r["answer"][:80]))
+            print("%-6s hear %.2f  first sound +%.2f (whole answer %.2f)  = %.2f s  | %s -> %s" % (
+                r["by"], r["hear"], r["sound"], r["think"], r["total"], r["heard"], r["answer"][:80]))
     if a.json:
         with open(a.json, "w", encoding="utf-8") as f:
             json.dump(rows, f, ensure_ascii=False, indent=1)
