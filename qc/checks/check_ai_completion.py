@@ -602,6 +602,12 @@ def _run(t):
         got = w.d.check_auto_jobs(NOW + dt.timedelta(minutes=1))
         t.ok(got == [] and w.jobs["demo"].get("awaiting_merge"),
              "open PR is tracked without redispatch or declaring done", repr(got))
+        pr = w.d._open_prs["claude/demo"]
+        pr["labels"] = {"nodes": [{"name": "auto-merge"}]}
+        w.d.check_auto_jobs(NOW + dt.timedelta(minutes=1))
+        pr["labels"]["nodes"].clear()
+        w.d.check_auto_jobs(NOW + dt.timedelta(minutes=1))
+        t.ok(any(event.startswith("PR_PAUSED demo") for event in w.events), "removed opt-in pauses the tracked PR")
         w.d._merged_branches.add("claude/demo")
         w.d._merged_when["claude/demo"] = NOW - dt.timedelta(days=1)
         t.ok(not w.d.is_done(L.Task("demo", w.task.read_text())),
@@ -617,6 +623,10 @@ def _run(t):
         w.d._merged_prs[5] = pr
         got = w.d.check_auto_jobs(NOW + dt.timedelta(minutes=3))
         t.ok(got == [] and "demo" in w.jobs, "a merge of a different head cannot complete the tracked PR")
+        w.d._open_prs.clear()
+        with patch.object(w.d, "is_done", return_value=True):
+            w.d.completion._check_ended("demo", w.jobs["demo"], 0, NOW + dt.timedelta(minutes=3), {})
+        t.ok("demo" in w.jobs, "an ended tracked run cannot fall back to task-level merge evidence")
         pr["headRefOid"] = "exact"
         w.d._open_prs["claude/demo"] = {"number": 6, "headRefOid": "new-task"}
         got = w.d.check_auto_jobs(NOW + dt.timedelta(minutes=3))

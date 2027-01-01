@@ -158,13 +158,16 @@ class LeaseDispatcher:
             pr = self._merged_prs.get(number, {})
             head = job.get("pr_head")
             if not number and self.has_git and job.get("cwd"):
-                started = job.get("started_at") or job.get("at")
-                if started:
+                try:
+                    started = _t(job.get("started_at") or job.get("at"))
+                except (TypeError, ValueError):
+                    started = None
+                if started and started.tzinfo:
                     rc, tip, _ = self._default_git("rev-parse", "HEAD", cwd=job["cwd"])
                     if not rc:
                         matches = [p for p in self._merged_prs.values() if p["headRefName"] == branch
                                    and p["headRefOid"] == tip.strip()
-                                   and _t(p["mergedAt"].replace("Z", "+00:00")) >= _t(started)]
+                                   and _t(p["mergedAt"].replace("Z", "+00:00")) >= started]
                         if len(matches) == 1:
                             pr, head = matches[0], tip.strip()
             return bool(HL.merge_proof(pr) and pr["headRefName"] == branch

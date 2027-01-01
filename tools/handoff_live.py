@@ -146,35 +146,46 @@ def merge_proof(pr):
     return None
 
 
+def _api_json(root, *args):
+    rc, out, _ = run(["gh", "api", *args], root)
+    if not rc:
+        try:
+            return json.loads(out)
+        except ValueError:
+            pass
+    return None
+
+
 def exact_head_ready(root, number, head):
     """Re-read required GitHub Actions runs and the draft before marking it ready."""
     repo = origin_slug(root)
     if not repo or not number or not head:
         return False
     url = f"repos/{repo}"
-    rc, out, _ = run(["gh", "api", "--paginate", "--slurp",
-                      f"{url}/commits/{head}/check-runs?filter=all&per_page=100"], root)
-    if rc:
+    pages = _api_json(root, "--paginate", "--slurp", f"{url}/commits/{head}/check-runs?filter=all&per_page=100")
+    if not isinstance(pages, list):
         return False
     latest = {}
-    for page in json.loads(out):
-        for check in page.get("check_runs", []):
+    for page in pages:
+        if not isinstance(page, dict) or not isinstance(page.get("check_runs"), list):
+            return False
+        for check in page["check_runs"]:
             name = check.get("name")
             if (name in REQUIRED and check.get("head_sha") == head
                     and (check.get("app") or {}).get("slug") == "github-actions"
-                    and check["id"] > latest.get(name, {}).get("id", 0)):
+                    and check.get("id", 0) > latest.get(name, {}).get("id", 0)):
                 latest[name] = check
     if not all(latest.get(name, {}).get("status") == "completed"
                and latest[name].get("conclusion") == "success" for name in REQUIRED):
         return False
-    rc, out, _ = run(["gh", "api", f"{url}/pulls/{number}"], root)
-    if rc:
+    pr = _api_json(root, f"{url}/pulls/{number}")
+    if not isinstance(pr, dict):
         return False
-    pr = json.loads(out)
-    return (pr["state"] == "open" and pr["draft"] and pr["mergeable"] is True
-            and pr["base"]["ref"] == "main" and pr["head"]["sha"] == head
-            and ((pr["head"].get("repo") or {}).get("full_name") or "").lower() == repo.lower()
-            and any(label["name"] == "auto-merge" for label in pr["labels"]))
+    source = pr.get("head") or {}
+    return (pr.get("state") == "open" and pr.get("draft") is True and pr.get("mergeable") is True
+            and (pr.get("base") or {}).get("ref") == "main" and source.get("sha") == head
+            and ((source.get("repo") or {}).get("full_name") or "").lower() == repo.lower()
+            and any(label.get("name") == "auto-merge" for label in pr.get("labels") or []))
 
 
 def github(root, repos):

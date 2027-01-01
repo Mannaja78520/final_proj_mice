@@ -614,6 +614,8 @@ class CompletionTracker:
             return None
         if pr.get("number") and pr.get("headRefOid"):
             job.update(pr_number=pr["number"], pr_head=pr["headRefOid"])
+        if any(node.get("name") == "auto-merge" for node in (pr.get("labels") or {}).get("nodes") or []):
+            job["saw_auto_merge"] = True
         return pr
 
     def _follow_merge(self, name, job, now, quotas):
@@ -627,6 +629,9 @@ class CompletionTracker:
             d.event("AUTO_DONE %s: merged delivery verified" % name)
             return []
         if d._unsure_reason:
+            return []
+        path = Path(job.get("cwd") or d.repo_root) / "handoff" / "tasks" / (name + ".md")
+        if path.is_file() and L.fields(path.read_text(encoding="utf-8")).get("Queue") == "paused":
             return []
         if OS.waited_too_long(job, now):
             return OS.end(self, name, job, now, "its pull request did not merge within a day")
@@ -646,9 +651,7 @@ class CompletionTracker:
             return []
         if pr:
             labels = {node.get("name") for node in (pr.get("labels") or {}).get("nodes") or []}
-            if "auto-merge" in labels:
-                job["saw_auto_merge"] = True
-            elif job.get("saw_auto_merge"):
+            if "auto-merge" not in labels and job.get("saw_auto_merge"):
                 # An operator removed opt-in, so do not undo the explicit stop.
                 d.event("PR_PAUSED %s: auto-merge label removed" % name)
                 return []
@@ -888,6 +891,9 @@ class CompletionTracker:
                 return self._start_next(name, job, agent, now, quotas, "TAKEOVER")
             job.update(awaiting_merge=True, pid=None)
             return self._follow_merge(name, job, now, quotas)
+        if d._cloud_delivery and job.get("pr_number"):
+            job.update(awaiting_merge=True, pid=None)
+            return self._follow_merge(name, job, now, quotas)
         if not path.is_file():
             if d.job_merged(job):
                 jobs.pop(name, None)
@@ -1119,7 +1125,7 @@ class CompletionTracker:
             return []
         old = job["agent"]
         keep = {k: job[k] for k in ("rounds", "strikes", "same_error", "error_kind", "hard_failed", "hard_rescue_used",
-                                  "review", "quota_wait_reported") if k in job}
+                                  "review", "quota_wait_reported", "pr_number", "pr_head", "saw_auto_merge") if k in job}
         keep["writers"] = list(dict.fromkeys((job.get("writers") or []) + [old]))
         proc = d._dispatch_task(path, task, agent, job.get("tier") or d.registry.default_tier, now, jobs, {},
                                 cwd=wt, branch=job.get("branch") or task.branch, note=job.get("note", ""))
