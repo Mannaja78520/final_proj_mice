@@ -28,6 +28,10 @@ Owner 2027-01-01, project chat: some receiving devices are slow, stream from the
 - 2027-01-01 coordinator (follow-up, after this task, own PR): local apps ask only for the size and frame rate they use; apps/voice reads the Hub camera. (2027-01-01 later owner message: friend apps too, see Doing now.)
 - No friend apps in this PR, no NUC. MJPEG stays as the fallback. One shared implementation.
 
+## Objections
+2027-01-02 (written after the first code, the rule is new today): only a slow viewer gains; H.264 adds 85 MB and a second process (`apps/camera/rtc_service.py`).
+Checked: `docs/experiments/experiment-records.md` (2027-01-01 study: at 2 Mbit the gain is large in motion). The owner accepted the size and asked to do it.
+
 ## Plan
 1. Base: PR 799 (fit=auto), merged into this branch once it is on main.
 2. `apps/camera/cam_rtc.py` (new). aiortc and av are imported lazily; missing = "not available" and pages stay on MJPEG. One asyncio loop thread. Per camera relay and only while it has an RTC viewer: one thread decodes the relay's JPEG (mjpeg_qsv, else mjpeg) and encodes H.264 once (h264_qsv, else h264_nvenc, else libx264), packets fanned to every peer. A bounded queue per peer drops to the next key frame, never grows. A new peer or a PLI forces a key frame. The encoder and the relay join end when the last peer closes, fails or never connects (timeout 10 s). Cap of 16 peers.

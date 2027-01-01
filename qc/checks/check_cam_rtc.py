@@ -96,6 +96,10 @@ def run(t):
     sys.path.insert(0, str(F.CODE / "main_python"))
     import cam_rtc
     import cam_stream
+    page = (F.CODE / "apps" / "camera" / "rtc.js").read_text(encoding="utf-8")
+    # a stream's currentTime runs on after the sender dies (seen in Chrome 2027-01-02)
+    t.ok("framesDecoded" in page and "currentTime" not in page.split("function look")[1].replace("currentTime runs", ""),
+         "a dead video is noticed by the decoded frames, so the pictures come back", "stall test in rtc.js")
 
     class _Hub:
         class cam_stream:

@@ -80,9 +80,15 @@
     function look() {
       if (!document.documentElement.contains(img)) return stop();      // the card was redrawn
       if (showing) {
-        still = video.currentTime === last ? still + 1 : 0;
-        last = video.currentTime;
-        if (still >= 2) fail();                                          // 6-10 s without a new picture
+        var seen = pc;        // the decoder's count: currentTime runs on even with no new picture
+        seen.getStats().then(function (stats) {
+          var n = 0;
+          stats.forEach(function (r) { if (r.type === 'inbound-rtp') n += r.framesDecoded || 0; });
+          if (pc !== seen) return;
+          still = n === last ? still + 1 : 0;
+          last = n;
+          if (still >= 2) fail();                                        // 6-10 s without a new picture
+        });
         return;
       }
       if (pc) { if (++still >= 5) fail(); return; }                      // never started playing

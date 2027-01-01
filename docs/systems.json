@@ -842,6 +842,7 @@
         "tools/cam_day.py",
         "apps/camera/",
         "config/virtual_camera.json",
+        "config/camera_rtc.json",
         "tools/friend_camera_turn/"
       ],
       "checks": [
