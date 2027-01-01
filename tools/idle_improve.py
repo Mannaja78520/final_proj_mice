@@ -23,6 +23,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import handoff_lease as L  # noqa: E402
 import handoff_live as HL  # noqa: E402
+import timings  # noqa: E402
 import worked  # noqa: E402
 from limitwatch import one_shot, share  # noqa: E402
 from limitwatch.worktrees import dispatch_lock, ensure_worktree  # noqa: E402
@@ -68,6 +69,12 @@ def from_memory(root, now, days):
     return sorted(out, key=lambda c: -c["n"])
 
 
+def from_timings(root, days):
+    """What the apps on this PC measured as failing or slow (main_python/timelog.py)."""
+    out = timings.summary(timings.rows(timings.folders(Path(root)), days))
+    return [dict(g, key="perf:%s %s" % (g["app"], g["what"]), kind="perf") for g in timings.problems(out)]
+
+
 def exists(root, token):
     path = ("qc/checks/%s.py" % token) if token.startswith("check_") else token
     return path if (Path(root) / path).is_file() else ""
@@ -107,7 +114,8 @@ def merged_prs(root, now, days, run=HL.run):
 
 def candidates(root, now, s, run=HL.run):
     prs, err = merged_prs(root, now, s["pr_days"], run)
-    return from_memory(root, now, s["evidence_days"]) + from_not_run(root, prs), err
+    return (from_memory(root, now, s["evidence_days"]) + from_timings(root, s["evidence_days"])
+            + from_not_run(root, prs)), err
 
 
 def pick(found, history, now, days):
@@ -212,6 +220,13 @@ def brief(c):
                 "Read how `%s` is used, run it (`%s`, with its own test or dry option when it has one) and fix the cause of "
                 "a failure in the code it tests." % (c["path"], cmd),
                 "`%s` passes" % c["path"], ["pull request %d, line `Not run:`" % c["pr"]])
+    if c["kind"] == "perf":
+        name = "%s: %s" % (c["app"], c["what"])
+        return ("Make it faster or stop it failing: " + name,
+                "`%s` ran %d times lately, failed %d times, middle time %s ms. Fix the cause." % (name, c["n"], c["errors"], c["p50"]),
+                "Find the code for this route or step, measure it, fix the cause. Take any real gain with no loss of quality.",
+                "a check or a measurement that is better after the fix than before it",
+                ["`python tools/timings.py` on this PC: p95 %s ms, last error: %s" % (c["p95"], c["error"] or "none")])
     files = ", ".join("`%s`" % f for f in c["files"]) or "no file was recorded"
     return ("Find why one way of working keeps failing",
             "This way failed %d times lately and never worked: \"%s\". Find the cause and fix it, so the next AI does not "
@@ -245,7 +260,7 @@ def task_text(c, agent, branch, sha, now, s):
 
 def make_task(root, c, agent, now, s, run=HL.run):
     """(name, branch, error): one new branch from origin/main with one task file, committed there."""
-    word = Path(c["path"]).stem if c["kind"] == "run" else c["way"]
+    word = Path(c["path"]).stem if c["kind"] == "run" else c["what"] if c["kind"] == "perf" else c["way"]
     slug = "-".join(re.findall(r"[a-z0-9]+", word.lower())[:4])[:32].strip("-") or "fix"
     name = "idle-%s-%s" % (slug, now.astimezone().strftime("%m%d"))
     branch = "claude/" + name

@@ -7,6 +7,10 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
 
 **New**
 
+- Each app now records how long it takes and what failed, on this PC only — `hub`
+  - *Problem:* nothing kept how long the Hub, Voice and Faces take or which requests fail.
+  - *Method:* route, milliseconds and ok/error per request in .local/timings (no words, audio or faces); tools/timings.py lists slow and failing ones and idle improvement takes them.
+  - *By:* 2027-01-01 20:09 claude - Each app now records how long it takes and what failed, on this PC only
 - A request gets its task type: files, skills, steps and reminders — `tools`
   - *Problem:* the AI had to guess which files and skills a request needs, and web work skipped required skills until QC failed at the end.
   - *Method:* config/task_types.json maps words (Thai and English) to subsystem headers, skills, steps and reminders; tools/task_route.py hands that to Claude and Codex (UserPromptSubmit), Gemini (PreInvocation) and AI Watch workers. It only advises.

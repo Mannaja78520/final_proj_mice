@@ -24,6 +24,8 @@ import json
 import threading
 import time
 
+import timelog
+
 DEFAULTS = {"probeEverySec": 10, "sampleTtlSec": 30, "smallReplyBytes": 200,
             "smoothing": 0.3, "switchMarginMs": 5, "switchMarginPct": 20,
             "switchAfterSamples": 3, "failHoldSec": 30}
@@ -67,6 +69,8 @@ class Latency:
 
     def fail(self, dev):
         """A route that just failed is out until it answers again."""
+        if dev and dev not in self._failed:     # once per loss, not once per probe
+            timelog.record("board link %s lost" % dev.split(":", 1)[0], ok=False, error="no answer")
         with self._lock:
             self._ms.pop(dev, None)
             self._failed[dev] = time.time()

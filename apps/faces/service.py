@@ -50,6 +50,7 @@ import wsclient                                          # noqa: E402
 import rules                                             # noqa: E402
 import peers                                             # noqa: E402,F401  (rules puts main_python on the path)
 import camera_share                                      # noqa: E402
+import timelog                                           # noqa: E402
 import friend_api                                        # noqa: E402
 from face_history import HistoryCursor, local_when        # noqa: E402
 from sight_log import GAP_SECONDS, SightLog                # noqa: E402
@@ -1595,7 +1596,9 @@ def main(argv=None):
     # clients at once: every burst past 5 waited for a SYN retry (1 s, 3 s, 7 s)
     # and a few timed out - a venue of phones and TVs all opening the page.
     ThreadingHTTPServer.request_queue_size = 256
-    httpd = ThreadingHTTPServer((host, port), Handler)
+    timelog.install("faces")
+    httpd = ThreadingHTTPServer((host, port), timelog.timed_server(Handler))
+    timelog.started()
     from apps.faces.enroll_cloud import CloudEnrollment
     cloud_enrollment = CloudEnrollment(state.enroller)
     cloud_enrollment.start()

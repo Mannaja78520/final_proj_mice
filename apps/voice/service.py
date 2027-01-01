@@ -129,6 +129,7 @@ from face_link import (FaceLink, FACE_APP_OFF, FACE_APP_KEEPS, FACE_APP_SAYS,   
                        short_person_name, call_name, join_names, faces_on)
 import camera_share                                # noqa: E402
 import peers                                       # noqa: E402
+import timelog                                     # noqa: E402
 
 
 # ---------------------------------------------------------------------------
@@ -1416,6 +1417,9 @@ def main():
                          "`service` in the config)")
     args = ap.parse_args()
 
+    timelog.install("voice")
+    timelog.timed(Brain, "listen", "speech to text")
+    timelog.timed(Brain, "say", "text to speech")
     brain = Brain(args.config, args.faq)
     try:
         brain.move_old_key()
@@ -1435,7 +1439,8 @@ def main():
     # clients at once: every burst past 5 waited for a SYN retry (1 s, 3 s, 7 s)
     # and a few timed out - a venue of phones and TVs all opening the page.
     ThreadingHTTPServer.request_queue_size = 256
-    httpd = ThreadingHTTPServer((host, port), VoiceHandler)
+    httpd = ThreadingHTTPServer((host, port), timelog.timed_server(VoiceHandler))
+    timelog.started()
     try:
         peers.announce("voice", port, caps=["speak", "voice"], name="Voice",
                        alone=not bool(camera_share.hub_peer(skip_port=port)))

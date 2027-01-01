@@ -6,6 +6,7 @@ works, the problem and the method that fixed it. Entries are one file each
 generated. This validates the entries and the page, proves the validator can
 fail, and fails a branch that changes code without adding an entry.
 """
+import re
 import importlib.util
 import subprocess
 import tempfile
@@ -45,6 +46,13 @@ def changed_vs_main():
 def drop_rewritten(files, committed):
     """A QC run itself rewrites PLAN.html's data file; only a committed edit of it counts (full QC on main failed)."""
     return [f for f in files if f != "docs/plan_state.js" or f in committed]
+
+
+def untested(files):
+    """Product code changed with no file under qc/ beside it. Words, pictures and data are not code."""
+    code = [f for f in files if f.startswith(("main_python/", "apps/", "shared/", "tools/", "nong/", "firmware/"))
+            and f.endswith((".py", ".js", ".css", ".html", ".h", ".cpp", ".ino")) and "/help" not in f]
+    return [] if any(f.startswith("qc/") for f in files) else code
 
 
 def run(t):
@@ -97,6 +105,9 @@ def run(t):
 
     t.eq(drop_rewritten(["docs/plan_state.js", "a.py"], []), ["a.py"], "a test run's own rewrite is not a code change")
     t.eq(drop_rewritten(["docs/plan_state.js"], ["docs/plan_state.js"]), ["docs/plan_state.js"], "a committed edit still is")
+    t.eq(untested(["apps/x.py"]), ["apps/x.py"], "code with no check is named")
+    t.eq(untested(["apps/x.py", "qc/checks/c.py"]), [], "code with its check passes")
+    t.eq(untested(["docs/a.md", "main_python/web/help.html"]), [], "words need no check")
     files = changed_vs_main()
     if files is None:
         return
@@ -104,3 +115,8 @@ def run(t):
     added = [f for f in files if f.startswith("docs/changelog/entries/")]
     t.ok(not code or added, "a branch that changes code adds a change-log entry",
          "run python tools/changelog.py new <slug> \"<title>\" --kind fixed --area <area>; changed: " + ", ".join(code[:5]))
+    # New work ships with its test (user 2027-01-01); an entry line "Test: none - <why>" says why not.
+    why = any(re.search(r"(?m)^Test: none - \S", (F.CODE / f).read_text(encoding="utf-8"))
+              for f in added if (F.CODE / f).is_file())
+    t.ok(untested(files) == [] or why, "a branch that changes the product adds or changes a check",
+         "add it under qc/checks/, or write `Test: none - <why>` in the entry; changed: " + ", ".join(untested(files)[:5]))

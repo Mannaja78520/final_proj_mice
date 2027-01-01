@@ -40,11 +40,12 @@ route to a board reached more than one way.
 - [hub-usb](hub-usb.md)
 - [hub-modules](hub-modules.md)
 
-## Checks that test it (4)
+## Checks that test it (5)
 
 - `check_discovery`
 - `check_name_claim`
 - `check_route_latency`
 - `check_serve_stale`
+- `check_timings`
 
-Run them: `python qc/run_qc.py --no-build check_discovery check_name_claim check_route_latency check_serve_stale`
+Run them: `python qc/run_qc.py --no-build check_discovery check_name_claim check_route_latency check_serve_stale check_timings`

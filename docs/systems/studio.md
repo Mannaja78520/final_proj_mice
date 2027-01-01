@@ -233,7 +233,7 @@ Nong Studio: the pose editor, timeline and live 3D monitor.
 - [robot-pose](robot-pose.md)
 - [rl-compare](rl-compare.md)
 
-## Checks that test it (47)
+## Checks that test it (48)
 
 - `check_ai_failover`
 - `check_app_help`
@@ -275,6 +275,7 @@ Nong Studio: the pose editor, timeline and live 3D monitor.
 - `check_studio_render_idle`
 - `check_studio_wifi_after_cable`
 - `check_tidy_pc`
+- `check_ui_0101`
 - `check_ui_states`
 - `check_urdf_export`
 - `check_urdf_look`

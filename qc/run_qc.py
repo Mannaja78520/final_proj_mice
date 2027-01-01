@@ -30,6 +30,7 @@ import time
 from pathlib import Path
 # Hubs a check starts never launch a real voice helper (A55-1, main_python/voice_helper.py).
 os.environ.setdefault("MICE_VOICE_AUTOSTART", "0")
+os.environ.setdefault("MICE_TIMINGS_DIR", "off")   # test runs are not how the apps really run
 # checks assert the config ids, not this PC's newer-model picks (tools/limitwatch/model_choice.py)
 os.environ.setdefault("MICE_MODEL_CHOICE", os.path.join(os.path.dirname(os.path.abspath(__file__)), "no-model-choice.json"))
 

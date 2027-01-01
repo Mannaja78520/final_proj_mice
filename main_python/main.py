@@ -1736,6 +1736,7 @@ cam_stream.bind(sys.modules[__name__])
 import hub_api_peers  # noqa: E402
 import alone  # noqa: E402
 import peers  # noqa: E402
+import timelog  # noqa: E402
 
 ALONE = [None]      # the AloneMode when started with --alone <app>, else None
 
@@ -3504,7 +3505,9 @@ def main():
     # clients at once: every burst past 5 waited for a SYN retry (1 s, 3 s, 7 s)
     # and a few timed out - a venue of phones and TVs all opening the page.
     ThreadingHTTPServer.request_queue_size = 256
-    srv = ThreadingHTTPServer((HOST, PORT), Handler)
+    timelog.install("hub")
+    srv = ThreadingHTTPServer((HOST, PORT), timelog.timed_server(Handler))
+    timelog.started()
     SERVER[0] = srv
     partner_launch.set_hub_port(PORT)
     install_stop_hooks()
