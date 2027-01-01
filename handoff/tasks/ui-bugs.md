@@ -21,7 +21,24 @@ Fix bugs on our own web pages and keep the old look (user 2026-12-31: other part
 - Hardcoded Thai text is another task (web-lang-mix, PR 766); not touched here.
 
 ## Doing now
-QC, then PR.
+Small phone and wording fixes. Checked with Edge pictures at 390 and 1280 px, then QC.
+- docs/CHANGELOG.md
+- docs/changelog/entries/2027-01-01-ui-bugs-0101.md
+- docs/changelog/looks/ui-bugs-0101.json
+- handoff/tasks/ui-bugs.md
+- main_python/web/help.html
+- main_python/web/help/index.template.html
+- main_python/web/home/parts/login.js
+- main_python/web/home/parts/top.html
+- main_python/web/home/style.css
+- main_python/web/hub.html
+- nong/main_python_set_nong/web/style.css
+- shared/web/lang/help/ja.json
+- shared/web/lang/help/th.json
+- shared/web/lang/help/zh.json
+- shared/web/lang/ja.json
+- shared/web/lang/th.json
+- shared/web/lang/zh.json
 
 ## File status
 <!-- written by tools/handoff.py sync; you write only the Change and Verification cells -->
