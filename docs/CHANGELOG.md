@@ -12,10 +12,23 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Method:* config/task_types.json maps words (Thai and English) to subsystem headers, skills, steps and reminders; tools/task_route.py hands that to Claude and Codex (UserPromptSubmit), Gemini (PreInvocation) and AI Watch workers. It only advises.
   - *Numbers:* SKILL.md text of the five web skills QC demands is about 46.5 kB (roughly 11.6k tokens, estimated as bytes/4); a brief is under 1 kB per request.
   - *By:* 2027-01-01 00:38 claude - A request gets its task type: files, skills, steps and reminders
+- A model on this PC takes small coding jobs while the PC is idle — `ai`
+  - *Problem:* a local job that ran over its time left its model and child programs running.
+  - *Method:* tools/local_ai.py starts the job with Popen and stops the process tree with taskkill when the time limit is hit; check_local_ai has a timeout test.
+  - *Numbers:* check_local_ai 14 passed, 0 failed; tools/local_ai.py run 4/4 passed (gface 134s, ext 187s, cam 468s, booth 239s); Muse EQ2 repo bench 6/6 passed.
+  - *By:* 2027-01-01 12:20 claude - A model on this PC takes small coding jobs while the PC is idle
+- handoff board can answer as data (board --json) for Prasan — `tools`
+  - *Problem:* the live board was only text in a terminal, so a person could not see it on a page.
+  - *Method:* `handoff.py board --json` gives tasks and merged PRs as data; a tick comes only from a merged PR.
+  - *By:* 2027-01-01 12:07 claude - handoff board can answer as data (board --json) for Prasan
 - Decision records started: how MICE links to friends' programs — `docs`
   - *Problem:* why MICE links to friends' programs this way was spread over code comments.
   - *Method:* added docs/decisions/ with a first one-page record.
   - *By:* 2027-01-01 00:47 claude - Decision records started: how MICE links to friends' programs
+- Another Claude account or PC continues from the project folder — `tools`
+  - *Problem:* notes, open chats and scheduled tasks were known only to one Claude account or one PC.
+  - *Method:* tools/continuity.py keeps a private copy in .local/continuity/ that a new session reads (ADR 0002).
+  - *By:* 2027-01-01 12:40 claude - Another Claude account or PC continues from the project folder
 
 **Improved**
 
@@ -34,6 +47,11 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Method:* the task rules moved word for word to docs/ai_rules/packs/task_work.md; every AI is told to open it before it changes a file, and QC holds the pointer, the rules in it and the size. The lean code rule is now the full Ponytail text, also for cloud sessions. New rule: which model for which work. Chats compact at about 250k tokens instead of 190k.
   - *Numbers:* CLAUDE.md 23,814 -> 16,248 bytes, AGENTS.md 26,276 -> 18,939, GEMINI.md 24,323 -> 16,986. Compaction replay of 157 chats: docs/experiments/experiment-records.md.
   - *By:* 2027-01-01 01:18 claude - AI rules: a third smaller in every chat, task rules open when a task starts
+- Any real gain counts, even 1% — `tools`
+  - *Problem:* a rule and five model pickers threw away every gain under 2%, also when the quality was the same.
+  - *Method:* the limit is gone; faster with equal or better quality is enough. It stays only for RL training that we run ourselves. So that noise does not win, the speech and the Ollama chip choice need the win in two rounds, and both keep their earlier measurements.
+  - *Numbers:* none new; a voice PC measures its speech model once more, because its pass rule changed.
+  - *By:* 2027-01-01 13:25 claude - Any real gain counts, even 1%
 - Finished work on the task-type hook is filed in the archive (#782) — `docs`
   - *Method:* the finished task file is removed and one archive line says what was not tried (Gemini and Codex hooks in a live chat).
   - *By:* 2027-01-01 01:50 claude - Finished work on the task-type hook is filed in the archive
@@ -56,6 +74,10 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Problem:* tasks whose PR had merged still showed as open on the board.
   - *Method:* checked each file, then `handoff.py tidy --close`; one line each stays in docs/archive/tasks_done.md.
   - *By:* 2027-01-01 13:48 claude - 22 finished tasks closed on the board
+- Camera: the open viewer list stays current and forgets addresses after logout — `camera`
+  - *Problem:* the open viewer list went stale and could keep viewer addresses after logout.
+  - *Method:* one refresh at a time every 3 seconds; answers asked before logout are stripped.
+  - *By:* 2027-01-01 12:29 claude - Camera: the open viewer list stays current and forgets addresses after logout
 
 ## 2026-12-31
 

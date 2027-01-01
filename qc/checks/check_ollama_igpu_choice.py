@@ -10,10 +10,12 @@ A separate GPU (Arc A770, Radeon RX) and NVIDIA keep their old path.
 Pure parts only (no Ollama in QC): adapter names, saved results, the decision.
 Tested against fakes.
 """
+import json
 import shutil
 import sys
 import tempfile
 from pathlib import Path
+from unittest.mock import patch
 
 import qc as F
 
@@ -58,6 +60,21 @@ def run(t):
         t.ok(bad["choice"] == "cpu", "a GPU run that never reached the GPU (Ollama fell back) does not win", repr(bad))
         t.ok(nuc.decide({"ok": False, "error": "x"}, {"ok": True, "seconds": 6.0})["choice"] == "cpu",
              "a failed GPU run does not win", "")
+        for gpu, cpu, want, label in (((5.9, 5.9), (6.0, 6.1), "gpu", "a small gain that shows in every round is taken"),
+                                      ((5.94, 6.138), (6.0, 6.2), "gpu", "a 1% gain in both rounds counts when the PC itself got slower"),
+                                      ((6.0, 6.0), (6.0, 6.0), "cpu", "equal speed is not a gain"),
+                                      ((5.9, 6.2), (6.0, 6.1), "cpu", "one faster GPU run of two is noise, not a gain")):
+            with patch.object(ob, "measure", side_effect=[dict(ok=True, seconds=s, onGpu=i == 0)
+                                                          for pair in zip(gpu, cpu) for i, s in enumerate(pair)]):
+                got = nuc.decide(*ob.measure_both({}, {}, "m"))
+            t.ok(got["choice"] == want, label, repr(got))
+        kept = json.loads((tmp / "state.json").read_text(encoding="utf-8")).get("earlier") or []
+        t.ok(len(kept) == 1 and kept[0]["cpu"]["seconds"] == 6.0,
+             "a new measurement keeps the one before it", repr(kept))
+        gpu_ok, cpu_bad = {"ok": True, "seconds": 5.0, "onGpu": True}, {"ok": False, "error": "x"}
+        with patch.object(ob, "measure", side_effect=[gpu_ok, cpu_bad, gpu_ok, dict(ok=True, seconds=4.0)]):
+            got = nuc.decide(*ob.measure_both({}, {}, "m"))
+        t.ok(got["choice"] == "cpu", "one failed CPU run does not hide that the CPU was faster", repr(got))
         t.ok(be(["Intel(R) Arc(TM) Graphics"], version="0.40.0").choose()["bench"],
              "a new Ollama version measures again", "")
         got = be(["Intel(R) Arc(TM) Graphics", "NVIDIA GeForce RTX 4060"]).choose()
