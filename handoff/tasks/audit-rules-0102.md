@@ -19,7 +19,14 @@ Fix every finding of the prompt audit (user 2027-01-02: "แก้เลยแ�
 - 2027-01-02, user in thread: fix all audit findings. Keep the default demo login in the web-page-check skill: automation needs it and the product asks to change it at first login.
 
 ## Doing now
-QC --changed, then push and PR. Files are listed below.
+Change, why, and how each file is checked (no rule changes meaning):
+- `.claude/settings.json`: SessionStart note sends the AI to HANDOFF.md and its task file, not the whole plan. Check: check_gemini_guard, JSON parses.
+- `.claude/skills/web-page-check/SKILL.md`: drive the task worktree, not `.staging/main`. Check: read against qc_and_merge.md.
+- `.claude/agents/qc-runner.md`: description matches its body.
+- `nong/main_python_set_nong/CLAUDE.md`: changed-only QC, Help edited in parts/. Check: read against shared rules.
+- `HANDOFF.md`: rules written twice become pointers. Check: check_handoff_first, check_read_rules.
+- `docs/ai_rules/packs/qc_and_merge.md`: tier sentence already in task_work.md becomes a pointer. Check: build_ai_rules.py --check, check_read_rules.
+- `tools/shared_rules/checked.txt`: friend rules re-read, unchanged. Check: check_share_rules.
 
 ## File status
 <!-- written by tools/handoff.py sync; you write only the Change and Verification cells -->
