@@ -40,6 +40,23 @@
   "🛠️ ดู/แก้ตารางเครื่องและของรางวัล": "🛠️ View or edit the machines and prizes",
   "📋 ดู/แก้ตารางกฎสิทธิ์": "📋 View or edit the rules",
   "ยังไม่มีประวัติการจ่ายรางวัล": "No prizes given yet",
-  "นำเข้าพรีเซต: {} เรียบร้อย!": "Preset loaded: {}"
+  "นำเข้าพรีเซต: {} เรียบร้อย!": "Preset loaded: {}",
+  "บันทึกหรือเปิดงานไม่สำเร็จ: {}": "Could not save or open the event: {}",
+  "ตู้กาชาปองหลัก": "Main gacha machine",
+  "เวทีกลาง": "Center stage",
+  "จำกัดคนละ 1 ชิ้น": "Limit 1 per person",
+  "จำกัดคนละ 2 ชิ้น": "Limit 2 per person",
+  "ตู้ลุ้นโชค A": "Lucky machine A",
+  "ตู้ลุ้นโชค B": "Lucky machine B",
+  "บูธ 1": "Booth 1",
+  "บูธ 2": "Booth 2",
+  "ไม่จำกัดจำนวน": "No limit",
+  "คนละ 1 ชิ้น": "1 per person",
+  "ตู้ทองคำ VIP": "VIP gold machine",
+  "ตู้รางวัลปลอบใจ": "Consolation prize machine",
+  "เวทีหลัก": "Main stage",
+  "ซุ้มลงทะเบียน": "Registration booth",
+  "จำกัดสิทธิ์ 1 ชิ้นเท่านั้น": "Limited to 1 piece only",
+  "รับได้สูงสุด 2 ชิ้น": "Up to 2 pieces"
  }
 }

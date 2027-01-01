@@ -12,6 +12,11 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Method:* config/task_types.json maps words (Thai and English) to subsystem headers, skills, steps and reminders; tools/task_route.py hands that to Claude and Codex (UserPromptSubmit), Gemini (PreInvocation) and AI Watch workers. It only advises.
   - *Numbers:* SKILL.md text of the five web skills QC demands is about 46.5 kB (roughly 11.6k tokens, estimated as bytes/4); a brief is under 1 kB per request.
   - *By:* 2027-01-01 00:38 claude - A request gets its task type: files, skills, steps and reminders
+- A model on this PC takes small coding jobs while the PC is idle — `ai`
+  - *Problem:* a local job that ran over its time left its model and child programs running.
+  - *Method:* tools/local_ai.py starts the job with Popen and stops the process tree with taskkill when the time limit is hit; check_local_ai has a timeout test.
+  - *Numbers:* check_local_ai 14 passed, 0 failed; tools/local_ai.py run 4/4 passed (gface 134s, ext 187s, cam 468s, booth 239s); Muse EQ2 repo bench 6/6 passed.
+  - *By:* 2027-01-01 12:20 claude - A model on this PC takes small coding jobs while the PC is idle
 - Decision records started: how MICE links to friends' programs — `docs`
   - *Problem:* why MICE links to friends' programs this way was spread over code comments.
   - *Method:* added docs/decisions/ with a first one-page record.
@@ -23,11 +28,21 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
 
 **Improved**
 
+- A song starts playing on the robot speaker much sooner — `hub`
+  - *Problem:* Mixing and resampling a WAV file ran in plain Python loops, 2.6 s for a 60 s song.
+  - *Method:* numpy (C loops) does the same maths with the same bytes out; plain Python stays for a PC without numpy.
+  - *Numbers:* 60 s stereo 44.1 kHz 2611 ms to 349 ms; 10 s mono 24 kHz 168 ms to 31 ms (docs/experiments/experiment-records.md).
+  - *By:* 2027-01-01 12:30 claude - A song starts playing on the robot speaker much sooner
 - Virtual camera needs about half the CPU per frame when OpenCV is on the PC — `camera`
   - *Problem:* decoding and resizing each picture was the biggest cost while a program watched.
   - *Method:* decode and resize with OpenCV on one thread when the PC has it; Pillow otherwise.
   - *Numbers:* 1080p source 24-26 ms to 10-12 ms CPU a frame; see docs/experiments/experiment-records.md.
   - *By:* 2027-01-01 00:24 claude - Virtual camera needs about half the CPU per frame when OpenCV is on the PC
+- AI rules: a third smaller in every chat, task rules open when a task starts — `ai`
+  - *Problem:* every call of every chat paid for the whole rule file, also for rules that only matter while a task is worked on, and chats were compacted too early.
+  - *Method:* the task rules moved word for word to docs/ai_rules/packs/task_work.md; every AI is told to open it before it changes a file, and QC holds the pointer, the rules in it and the size. The lean code rule is now the full Ponytail text, also for cloud sessions. New rule: which model for which work. Chats compact at about 250k tokens instead of 190k.
+  - *Numbers:* CLAUDE.md 23,814 -> 16,248 bytes, AGENTS.md 26,276 -> 18,939, GEMINI.md 24,323 -> 16,986. Compaction replay of 157 chats: docs/experiments/experiment-records.md.
+  - *By:* 2027-01-01 01:18 claude - AI rules: a third smaller in every chat, task rules open when a task starts
 - Finished work on the task-type hook is filed in the archive (#782) — `docs`
   - *Method:* the finished task file is removed and one archive line says what was not tried (Gemini and Codex hooks in a live chat).
   - *By:* 2027-01-01 01:50 claude - Finished work on the task-type hook is filed in the archive
@@ -42,6 +57,10 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Problem:* Gemini launched Carbon to edit architect tasks and Neon to plan a split.
   - *Method:* Select Carbon only for explicit read-only planning. Use Neon for hard and architect workers and exclude old Carbon rounds from their quota forecast.
   - *By:* 2027-01-01 00:29 codex - Reserve Gemini Carbon for explicit AI Watch planning
+- 22 finished tasks closed on the board — `tools`
+  - *Problem:* tasks whose PR had merged still showed as open on the board.
+  - *Method:* checked each file, then `handoff.py tidy --close`; one line each stays in docs/archive/tasks_done.md.
+  - *By:* 2027-01-01 13:48 claude - 22 finished tasks closed on the board
 
 ## 2026-12-31
 
@@ -80,6 +99,10 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
 
 **Fixed**
 
+- Lab Test and Prize machines presets follow the selected language — `web`
+  - *Problem:* with English selected, Lab Test run messages, result placeholder, and Prize machines quick-preset names still showed Thai.
+  - *Method:* Lab Test run messages and Prize machines preset names go through MICELang.say; Lab Test #labOut changed from <pre> to <div role="log"> so MICE-lang.js translates its placeholder, and nameOf() uses MICELang.current(); missing en/ja/zh texts added. Web skills: webapp-design, impeccable, agent-browser, break-ui, fix-layout-shift Web proof: /app/lab-test/, /app/gacha/, /?hubTab=tools, /studio/, 390 and 1280 px, console errors 0, clicked Gacha preset button in en/zh/ja and verified zero Thai UI leftovers and no overflow UI impact: unchanged - Thai source copy stays the same; this fix only adds en/ja/zh translations and routes existing Thai strings through MICELang Cross-app reason: Both apps/gacha and apps/lab-test share the same language-following fix from the demo hub audit (no Thai leftovers when en/zh/ja is selected).
+  - *By:* 2026-12-31 18:48 claude - Lab Test and Prize machines presets follow the selected language
 - The Voice page no longer waits about ten seconds for a face app that is switched off — `voice`
   - *Problem:* every question about the camera waited for Windows to refuse several requests to apps that were not running.
   - *Method:* first test whether anything listens at the local address (0.3 s) before asking it.
