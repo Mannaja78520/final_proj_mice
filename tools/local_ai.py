@@ -83,7 +83,11 @@ def settings():
 
 def mark(cwd):
     """Changes when somebody else touches the folder of a paused job."""
-    return hashlib.sha1((git(cwd, "rev-parse", "HEAD") + git(cwd, "status", "--porcelain") + git(cwd, "diff", "HEAD")).encode()).hexdigest()
+    now = hashlib.sha1((git(cwd, "rev-parse", "HEAD") + git(cwd, "status", "--porcelain") + git(cwd, "diff", "HEAD")).encode())
+    for f in git(cwd, "ls-files", "--others", "--exclude-standard", "-z").split("\0"):       # `diff` does not show what is in a new file
+        if f and (Path(cwd) / f).is_file():
+            now.update((Path(cwd) / f).read_bytes())
+    return now.hexdigest()
 
 
 def refuse(cwd, checks, session=""):
@@ -292,6 +296,8 @@ def work(job, exe, busy=lambda: ""):
         "" if Path(job["cwd"]).is_dir() else "its folder is gone"
     if not why and job["checks"] and job.get("mark") and job["mark"] != mark(job["cwd"]):
         why = "somebody changed its folder while it was paused"
+    if not why and job["checks"] and not job.get("session") and job.get("head") and job["head"] != git(job["cwd"], "rev-parse", "HEAD"):
+        why = "somebody committed in its folder after it was added: look, then add it again"
     if why:
         return dict(job, state="failed", why=why)
     job = dict(job, state="paused", why="at work now, or the PC was stopped in the middle", mark="",
@@ -389,10 +395,10 @@ def run_jobs(name="", free=False):
     if not exe:
         print("Claude Code is not installed on this PC")
         return 1
-    busy = wait = lambda: ""                                                                          # noqa: E731
+    busy = lambda: ""                                                                                 # noqa: E731
     if free:
         import pc_free
-        busy, wait = pc_free.Busy(settings(), int(BASE.split(":")[2].split("/")[0])), pc_free.tests
+        busy = pc_free.Busy(settings(), int(BASE.split(":")[2].split("/")[0]))
     server, why = serve(busy=busy)
     if why:
         print(why)
@@ -404,7 +410,7 @@ def run_jobs(name="", free=False):
             save(job)
             print(line(job), flush=True)
             bad += job["state"] not in ("passed", "answered")
-            if job["state"] in OPEN or wait():
+            if job["state"] in OPEN:
                 break
     finally:
         release(server)
@@ -446,17 +452,26 @@ def main(argv=None):
         print("\n".join(map(line, jobs())) or "no jobs")
         return 0
     if args.cmd == "read":
+        job = load(args.name)
+        if job["state"] not in ("answered", "read"):
+            print("no answer: " + line(job))
+            return 1
         print((JOBS / (args.name + ".md")).read_text(encoding="utf-8"))
-        save(dict(load(args.name), state="read"))
+        save(dict(job, state="read"))
         return 0
     if args.cmd == "add":
         checks = [c if c.startswith("check_") else "check_" + c for c in args.check]
         cwd = str(Path(args.cwd).resolve())
         why = "a name is small letters, digits and -" if not re.fullmatch(r"[a-z0-9][a-z0-9-]*", args.name) else refuse(cwd, checks) if checks else ""
-        if not why and checks and subprocess.run(test(checks), cwd=cwd, stdin=subprocess.DEVNULL, capture_output=True, creationflags=NO_WINDOW).returncode == 0:
-            why = "its check is already green. Write and commit a test that fails until the job is done"
-        if not why and any(j["name"] == args.name and j["state"] in OPEN for j in jobs()):
-            why = "a job with this name is not finished"
+        if not why and any(j["name"] == args.name and j["state"] in (*OPEN, "answered") for j in jobs()):
+            why = "a job with this name is not finished, or nobody read its answer"
+        if not why and checks:
+            now = subprocess.run(test(checks), cwd=cwd, stdin=subprocess.DEVNULL, capture_output=True, text=True, encoding="utf-8",
+                                 errors="replace", creationflags=NO_WINDOW)
+            if now.returncode == 0:
+                why = "its check is already green. Write and commit a test that fails until the job is done"
+            elif not re.search(r"[1-9]\d* failed", now.stdout):          # refused, crashed: that says nothing about the job
+                why = "its check does not come to a line that fails: " + (now.stdout + now.stderr).strip()[-300:]
         if why:
             print("not added: " + why)
             return 1

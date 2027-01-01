@@ -107,16 +107,15 @@ class Busy:
         for pid, percent in now.items():
             if before is not None and pid not in ours and pid != WINDOWS and (percent + before.get(pid, 0)) / 2 > self.cfg["gpu_percent"]:
                 return "%s uses the graphics card" % program(pid)
-        return ""
+        return tests(ours)
 
 
-def tests():
-    """A big QC run is on. Two heavy loads at once overheat the laptop until its USB ports lose data (measured 2027-01-02), so a
-    model is not loaded beside one. A job that already works goes on: loading the model twice is more heat than its last minutes."""
+def tests(ours=()):
+    """A big QC run of somebody else is on. Two heavy loads at once overheat the laptop until its USB ports lose data (2027-01-02)."""
     sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "qc" / "lib"))
     import runlock
     now = runlock.holder()
-    return "a QC run uses the PC" if now and runlock.pid_alive(now.get("pid")) else ""
+    return "a QC run uses the PC" if now and now.get("pid") not in ours and runlock.pid_alive(now.get("pid")) else ""
 
 
 def why_not(cfg=None):

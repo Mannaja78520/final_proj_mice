@@ -8,12 +8,12 @@ ETA-why: the tries need the graphics card alone and QC waits for its place behin
 Tier: normal
 Kind: project
 Conversation:
-Lease-until: 2027-01-02 03:16 +0700
+Lease-until: 2027-01-02 03:28 +0700
 Status: doing
 Waiting-for:
-Updated: 2027-01-02 02:34 +0700
+Updated: 2027-01-02 02:43 +0700
 Branch: claude/local-ai-idle-0101
-Last commit: 93c7f5f3
+Last commit: 86b5ce56
 Plan: -
 
 ## Goal
@@ -46,22 +46,24 @@ Baseline: 0fec3403
 | File | Change | State | Verification | Commit |
 | --- | --- | --- | --- | --- |
 | `config/ai_watch.json` | - | modified | not run | 34f66c61 |
-| `docs/CHANGELOG.md` | - | modified | not run | 34f66c61 |
-| `docs/ai_rules/packs/task_work.md` | - | modified | not run | 34f66c61 |
-| `docs/changelog/entries/2027-01-01-local-ai-idle-0101.md` | - | added | not run | 34f66c61 |
+| `docs/CHANGELOG.md` | - | modified | not run | uncommitted |
+| `docs/ai_rules/packs/task_work.md` | - | modified | not run | uncommitted |
+| `docs/changelog/entries/2027-01-01-local-ai-idle-0101.md` | - | added | not run | uncommitted |
+| `docs/experiments/experiment-records.md` | - | modified | not run | 86b5ce56 |
+| `docs/experiments/rule_check_trial.md` | - | modified | not run | ca313f5f |
 | `docs/systems.json` | - | modified | not run | 34f66c61 |
 | `docs/systems/agents.md` | - | modified | not run | 34f66c61 |
 | `docs/systems/ai-watch.md` | - | modified | not run | 34f66c61 |
 | `docs/systems/app-voice.md` | - | modified | not run | 34f66c61 |
 | `docs/systems/motion-smooth.md` | - | modified | not run | 34f66c61 |
 | `docs/systems/qc.md` | - | modified | not run | 34f66c61 |
-| `qc/checks/check_local_ai.py` | - | modified | not run | 1d97413e |
-| `qc/checks/check_pc_free.py` | - | added | not run | 93c7f5f3 |
+| `qc/checks/check_local_ai.py` | - | modified | not run | uncommitted |
+| `qc/checks/check_pc_free.py` | - | added | not run | uncommitted |
 | `tools/ai_watch.py` | - | modified | not run | 34f66c61 |
 | `tools/handoff.py` | - | modified | not run | 1d97413e |
 | `tools/limitwatch/watcher.py` | - | modified | not run | 34f66c61 |
-| `tools/local_ai.py` | - | modified | not run | 1d97413e |
-| `tools/pc_free.py` | - | added | not run | 93c7f5f3 |
+| `tools/local_ai.py` | - | modified | not run | uncommitted |
+| `tools/pc_free.py` | - | added | not run | uncommitted |
 | `tools/rc_watchdog.ps1` | - | modified | not run | 34f66c61 |
 | `tools/shared_rules/checked.txt` | - | modified | not run | uncommitted |
 
@@ -88,3 +90,14 @@ For this handoff file itself, Commit may be `this checkpoint`.>
 
 ## Blocked
 - nothing
+
+## Plan review
+- Round 1, codex: CHANGES
+  - Heavy QC can start after Muse and run alongside it. The plan cites USB data loss under that load. Coordinate with the QC runner and test both start orders. [pc_free.py](tools/pc_free.py#L113) · [run_qc.py](qc/run_qc.py#L955)
+  - A queued job can edit a branch after another worker advances it. The saved commit is used for board visibility but never checked before editing. Reject stale jobs and test a commit made after enqueue. [local_ai.py](tools/local_ai.py#L289)
+  - The pause fingerprint misses content edits to existing untracked files. Include their contents and test that a teammate’s edit blocks resume. [local_ai.py](tools/local_ai.py#L84)
+  - Reusing a job name can overwrite an unread answer, and `read` can return the old answer and mark the replacement read. Reserve unread names and require `answered` before reading. [local_ai.py](tools/local_ai.py#L448)
+  - Enqueue accepts any nonzero QC exit as a red test, including a runner refusal. Require evidence that the intended assertion failed. [local_ai.py](tools/local_ai.py#L456) · [run_qc.py](qc/run_qc.py#L983)
+  - The hardware record proves stopping, but does not show a game launching or the same job resuming and finishing. Add one end-to-end run that verifies both and measures VRAM release. [experiment-records.md](docs/experiments/experiment-records.md#L5330)
+  - The rule already routes every eligible middle job to Muse before the planned middle-job trials. Gate that routing on reviewed trial results. [task_work.md](docs/ai_rules/packs/task_work.md#L28)
+  - Answer, claude: 1 to 5 and 7 taken, each code point with a check. 1: a job now also stops when a QC run of somebody else starts. 7: the rule says small jobs only until the trials of step 5 are in the records. 6: stopping was tried for real; going on and finishing is the next real try, as soon as the PC is free, and is written in the records before the PR leaves draft.

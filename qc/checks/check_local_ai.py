@@ -36,7 +36,8 @@ def run(t):
         (repo / "a.txt").write_text("old\n")
         (repo / "qc" / "checks" / "check_a.py").write_text("")
         # the repo's own QC: green only when the file was really changed
-        (repo / "qc" / "run_qc.py").write_text("import pathlib,sys\nsys.exit(pathlib.Path('a.txt').read_text() != 'new\\n')\n")
+        (repo / "qc" / "run_qc.py").write_text("import pathlib,sys\nbad = pathlib.Path('a.txt').read_text() != 'new\\n'\n"
+                                              "print('QC: %d failed' % bad if 'check_c' not in sys.argv else 'crash')\nsys.exit(bad)\n")
         git(repo, "init", "-q", "-b", "main")
         git(repo, "add", ".")
         git(repo, "commit", "-qm", "x")
@@ -126,6 +127,18 @@ def run(t):
             git(repo, "commit", "-qam", "green")
             t.eq(A.main(add[:1] + ["three"] + add[2:]), 1, "a job whose check is already green is not taken")
         t.contains(said.getvalue(), "already green", "and says why")
+        git(repo, "reset", "-q", "--hard", "HEAD~1")
+        (repo / "qc" / "checks" / "check_c.py").write_text("")
+        git(repo, "add", ".")
+        git(repo, "commit", "-qm", "c")
+        with mock.patch("sys.stdout", said):
+            t.eq(A.main(["add", "crash", "x", "--cwd", str(repo), "--check", "c"]), 1, "a check that only crashes is no red test")
+        t.contains(A.work(A.load("two"), "claude")["why"], "somebody committed", "a job from before a commit is not worked any more")
+        (repo / "new.txt").write_text("mine")
+        was = A.mark(str(repo))
+        (repo / "new.txt").write_text("yours")
+        t.ok(A.mark(str(repo)) != was, "somebody else's edit of a new file is seen too")
+        (repo / "new.txt").unlink()
         t.ok(A.waiting(A.JOBS) and not A.waiting(Path(box) / "none"), "AI Watch sees that a job waits")
         git(repo, "reset", "-q", "--hard", "HEAD~1")
         A.save(dict(A.load("two"), state="passed"))
@@ -172,7 +185,10 @@ def run(t):
             A.command = real
         t.ok(("ask", "review", "Muse") in [(r["task"], r["state"], r["owner"]) for r in A.rows()], "Prasan's board shows the answer that waits", str(A.rows()))
         with mock.patch("sys.stdout", said):
+            t.eq(A.main(["add", "ask", "again", "--cwd", str(repo)]), 1, "an answer that nobody read is not replaced")
             A.main(["read", "ask"])
+            t.eq((A.main(["add", "ask", "again", "--cwd", str(repo)]), A.main(["read", "ask"])), (0, 1), "the old answer is not read as the new one")
+            A.save(dict(A.load("ask"), state="read"))
         t.ok("12 times" in said.getvalue() and "ask" not in [r["task"] for r in A.rows()], "until somebody reads it", str(A.rows()))
 
         # Magnitude's service may run all day; then a finished job must still give the graphics memory back.

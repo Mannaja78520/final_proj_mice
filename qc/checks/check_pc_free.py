@@ -38,7 +38,7 @@ def run(t):
     with mock.patch.object(P, "Gpu", Card), mock.patch.object(P, "charger", lambda: now["charger"]), \
             mock.patch.object(P, "family", lambda pid: {pid}), mock.patch.object(P, "program", lambda pid: "game.exe"), \
             mock.patch.object(P.polite, "user_idle_ms", lambda: now["idle"]), mock.patch.object(P.time, "sleep", lambda s: None), \
-            mock.patch.object(idle_improve, "fullscreen", lambda: now["full"]), mock.patch.object(P, "tests", lambda: now["qc"]):
+            mock.patch.object(idle_improve, "fullscreen", lambda: now["full"]), mock.patch.object(P, "tests", lambda ours=(): now["qc"]):
         t.eq(looks(), ("", ["", ""]), "its own work on the card is not a reason to stop")
         t.eq(looks(use={MINE: 99.0, GAME: 40.0})[1][-1], "game.exe uses the graphics card", "another program on the card stops it")
         t.eq(looks(use={MINE: 99.0, GAME: 8.0})[1], ["", ""], "a little drawing does not")
@@ -62,12 +62,14 @@ def run(t):
         t.contains(P.why_not(), "game.exe", "nothing starts while another program works on the card")
         now.update(use={}, qc="a QC run uses the PC")
         t.contains(P.why_not(), "QC run", "nothing starts beside a big QC run")
-        t.eq(looks()[1], ["", ""], "a job that already works goes on")
+        now["qc"] = ""
+        t.contains(looks(qc="a QC run uses the PC")[1][0], "QC run", "and a job that works stops for one")
     P.tests()                                   # puts qc/lib on the path
     import runlock
     for held, want in (({"pid": MINE}, "a QC run uses the PC"), ({"pid": 0}, ""), (None, "")):
         with mock.patch.object(runlock, "holder", lambda: held):
             t.eq(P.tests(), want, "the lock counts only while its program lives: %s" % held)
+            t.eq(P.tests({MINE}), "", "the job's own check does not stop it: %s" % held)
 
     cfg = json.loads((F.CODE / "config" / "ai_watch.json").read_text(encoding="utf-8"))["local_jobs"]
     t.ok(set(P.USUAL) <= set(cfg) and cfg["idle_minutes"] >= 1, "the settings file has every setting", str(cfg))
