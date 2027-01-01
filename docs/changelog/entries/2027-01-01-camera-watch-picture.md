@@ -13,5 +13,5 @@ By: 2027-01-01 18:57 claude - Camera: no broken picture in the single-camera win
 
 The single-camera window no longer shows a broken picture when no camera is chosen or the camera does not answer, and it links back to the Cameras page. The Thai camera guide now uses the same button names as the Thai page.
 
-Web skills: webapp-design, agent-browser, break-ui
-Web proof: /app/camera/watch.html, 390 and 1280 px, console errors 0, no camera and a missing camera with a long name, no sideways scroll
+Web skills: webapp-design, impeccable, agent-browser, break-ui, fix-layout-shift
+Web proof: /app/camera/watch.html, 390 and 1280 px, console errors 0, layout shift 0 (stream, missing camera, no camera; slow stub hub), long name, no sideways scroll
