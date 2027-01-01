@@ -138,13 +138,14 @@ body.page { font-family: "MICE Thai", "MICE Emoji", "MICE Signs", "MICE Names", 
   /* a module row is name / type / address / buttons — stack it so nothing is
      squeezed to a few characters, and let the buttons span the width */
   .mod{flex-wrap:wrap;gap:6px}
-  .mod .nm{width:100%}
+  .mod .nm{flex:1 1 60%;min-width:0}
+  .mod button.pin{flex:0 0 auto}
   .mod button{flex:1 1 auto}
   h2 button{float:none!important;display:block;margin-top:var(--sp-2);width:100%}
 }
 @media (max-width:430px){
   body{padding:9px}
-  .mod .ip{font-size:11px;word-break:break-word}
+  .mod .ip{font-size:11px;word-break:break-word;flex:1 1 100%}
 }
 
 /* Tabs. The cards do not move in the DOM — they are shown or hidden by their
@@ -376,7 +377,7 @@ body:not(.adv) .mod.tool-tile.tech{display:none}
   </div>
   <div class="banner warn" id="loginNext" role="status" hidden>
     <span>โหมด Guest เปิดอยู่ หน้านี้จึงต้องเข้าสู่ระบบก่อน เข้าสู่ระบบแล้วจะเปิดให้ทันที</span>
-    <span class="mono" id="loginNextPage"></span>
+    <b id="loginNextPage"></b>
     <a href="/guest/">ไปหน้า Guest</a>
   </div>
   <div class="banner err" id="loginErr" role="alert" hidden></div>
@@ -3403,6 +3404,15 @@ function nextPage(){
   return u.origin === location.origin && u.pathname !== '/admin' ? u.href : '';
 }
 
+// The notice names the app a person pressed. Its path means nothing to them;
+// it stays only when the hub's app list has no name for it.
+async function nameNextPage(path){
+  const ans = await MICE.Api.get('/api/apps');
+  // app paths end in /; a refused page may lack it, or be a page inside the app
+  const app = ans.ok && (ans.data.apps || []).find(x => x.path && (path + '/').startsWith(x.path.replace(/\/?$/, '/')));
+  $('loginNextPage').textContent = app ? app.name || app.id : path;
+}
+
 // Calls to the hub go through MICE.Api (shared/web/MICE-ui.js): it never
 // throws, so there is no empty catch, and its `says` is already in words.
 async function refreshAuth(){
@@ -3413,7 +3423,7 @@ async function refreshAuth(){
   const next = nextPage();
   if (next && (a.data.authed || !a.data.showMode)) return location.replace(next);
   $('loginNext').hidden = !next;
-  if (next) $('loginNextPage').textContent = new URL(next).pathname;
+  if (next) nameNextPage(new URL(next).pathname);
   // The hub says so only to a browser on the hub PC itself, and only while a
   // shipped login still works: a stranger on the WiFi is never told it exists.
   const first = !!(a.data.shippedHint && !a.data.authed), fr = $('loginFirstRun');

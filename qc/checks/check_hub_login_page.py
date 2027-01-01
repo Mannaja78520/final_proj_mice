@@ -90,6 +90,18 @@ async function run(){
   d.dispatchEvent(new w.CustomEvent("mice-login", {detail: {user: "later"}}));
   await sleep(1500);
   mark("laterNotAskedAgain", dlg(w) ? 0 : 1);
+  mark("laterMinutes", Math.round((+w.localStorage.getItem("MICE.pw.snooze.later") - Date.now()) / 60000));
+  // ---- not again today: quiet until the next local midnight, then asked again
+  w.localStorage.removeItem("MICE.pw.snooze.later");
+  await w.MICEPassword.check();
+  box = dlg(w);
+  Array.prototype.filter.call(box ? box.querySelectorAll("button") : [], function(b){ return b.textContent === "Don't remind me again today"; }).forEach(function(b){ b.click(); });
+  var till = new Date(+w.localStorage.getItem("MICE.pw.snooze.later"));
+  mark("todayMidnight", (till.getHours() === 0 && till.getMinutes() === 0 && till > new Date() && till - new Date() <= 864e5) ? 1 : 0);
+  mark("todayQuiet", (!(await w.MICEPassword.check()) && !dlg(w)) ? 1 : 0);
+  w.localStorage.setItem("MICE.pw.snooze.later", String(Date.now() - 1));   // tomorrow has come
+  mark("tomorrowAsked", (await w.MICEPassword.check()) ? 1 : 0);
+  w.MICEPassword.close();
   // ---- forgot password: a wrong code is refused in words, nothing is changed
   await w.fetch("/api/logout", {method: "POST"});
   d.querySelector("[data-mice-forgot]").click();
@@ -145,6 +157,10 @@ def run(t):
     t.eq(got.get("questions360"), "1", "and that box fits a 360 px screen")
     t.eq(got.get("closedAfterDone"), "1", "and Done closes the box")
     t.eq(got.get("laterCloses"), "1", "Remind me later closes the box")
+    t.ok(got.get("laterMinutes") in ("59", "60"), "'Remind me later' waits one hour", got.get("laterMinutes"))
+    t.eq(got.get("todayMidnight"), "1", "'not again today' hides it until the next local midnight")
+    t.eq(got.get("todayQuiet"), "1", "and it is not asked again the same day")
+    t.eq(got.get("tomorrowAsked"), "1", "after that midnight it asks again")
     t.eq(got.get("laterNotAskedAgain"), "1", "and the same account is not asked again straight away")
     t.ok("Forgot" in got.get("forgotTitle", ""), "Forgot password opens its box", got.get("forgotTitle"))
     t.ok("did not work" in got.get("forgotRefused", ""), "a wrong recovery code is refused in words", got.get("forgotRefused"))
