@@ -24,6 +24,7 @@ if str(TOOLS_DIR) not in sys.path:
 import escalate  # noqa: E402
 import handoff_lease as L  # noqa: E402
 import plan_gate  # noqa: E402
+import task_route  # noqa: E402
 from . import one_shot, owner_proof, share  # noqa: E402
 from . import token_budget as TB  # noqa: E402
 from .activity import capture_pre_launch  # noqa: E402
@@ -670,6 +671,9 @@ class LeaseDispatcher:
         from .draft_only import is_draft_only          # its task text already says: draft, a person merges
         if gate and not is_draft_only(row.branch) and gate.wanted(self.task_tier(row), row.f.get("Role")):
             prompt = "%s %s" % (prompt, self.registry.prompt("review_hold"))
+        route = task_route.for_task(row.text) if key in STARTS and row.f.get("Role") != "reviewer" else ""
+        if route:
+            prompt = "%s\n\n%s" % (prompt, route)
         missing = key in STARTS and plan_gate.gap(row.text)
         if missing:                      # never left waiting: the worker writes the plan, QC checks it
             prompt = "PLAN FIRST: %s. Write and commit ## Goal and ## Doing now before any code. %s" % (missing, prompt)
@@ -880,8 +884,13 @@ class LeaseDispatcher:
         needs = self._pass(now)[1]
         key = (agent, tier)
         if key not in needs:                   # the files are read once per AI and tier in one pass
-            tokens = TB.round_tokens(TB.read_rows(Path(self.repo_root) / ".local" / "ai_watch" / "token_usage.jsonl"),
-                                     agent, tier)
+            rows = TB.read_rows(Path(self.repo_root) / ".local" / "ai_watch" / "token_usage.jsonl")
+            worker = None
+            if tier in ("hard", "architect") and self.registry.model_tiers.get(agent, {}).get("planner"):
+                hard = self.registry.resolve_tier(agent, "hard")
+                if hard == self.registry.resolve_tier(agent, "architect"):
+                    worker = hard[0]
+            tokens = TB.round_tokens(rows, agent, tier, worker=worker)
             per = QuotaCalibrator(self.repo_root, now=lambda: now).tokens_per_percent(agent) if tokens else {}
             need = needs[key] = {window: tokens / one for window, one in per.items()}
             oversized = {window for window, percent in need.items() if percent + self.registry.min_left_percent > 100}

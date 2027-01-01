@@ -248,14 +248,31 @@ def reader_watch(backend):
 
 
 class FrameDecoder:
-    """Decodes JPEG bytes from cam_relay into RGB numpy arrays of (height, width, 3)."""
+    """Decodes JPEG bytes from cam_relay into numpy arrays of (height, width, 3).
+
+    With OpenCV on the PC the pixels are BGR (`bgr` is True): 1080p costs
+    about 11 ms of CPU a frame against 25 ms with Pillow. Without it, RGB.
+    """
 
     def __init__(self, width, height):
         self.width = int(width)
         self.height = int(height)
+        try:
+            import cv2
+        except Exception:                              # noqa: BLE001
+            cv2 = None                                 # not installed, or broken
+        if cv2 is not None:
+            # One thread: its worker pool spins and costs more CPU than it
+            # saves on one picture. Process-wide; photo mode is the only other
+            # user and works on single stills.
+            cv2.setNumThreads(1)
+        self._cv2 = cv2
+        self.bgr = cv2 is not None
 
     def decode(self, jpeg_bytes):
         import numpy as np
+        if self._cv2 is not None:
+            return self._decode_cv2(jpeg_bytes)
         from PIL import Image
 
         with Image.open(io.BytesIO(jpeg_bytes)) as img:
@@ -263,6 +280,28 @@ class FrameDecoder:
             if rgb.size != (self.width, self.height):
                 rgb = self._fit(rgb)
             return np.asarray(rgb, dtype=np.uint8)
+
+    def _decode_cv2(self, jpeg_bytes):
+        import numpy as np
+        cv2 = self._cv2
+        # IGNORE_ORIENTATION: the same picture Pillow gives, never turned.
+        img = cv2.imdecode(np.frombuffer(jpeg_bytes, np.uint8),
+                           cv2.IMREAD_COLOR | cv2.IMREAD_IGNORE_ORIENTATION)
+        if img is None:
+            raise ValueError("not a readable JPEG")
+        src_h, src_w = img.shape[:2]
+        if (src_w, src_h) == (self.width, self.height):
+            return img
+        scale = min(self.width / src_w, self.height / src_h)
+        new_w = max(1, int(round(src_w * scale)))
+        new_h = max(1, int(round(src_h * scale)))
+        img = cv2.resize(img, (new_w, new_h), interpolation=cv2.INTER_LINEAR)
+        if (new_w, new_h) == (self.width, self.height):
+            return img
+        canvas = np.zeros((self.height, self.width, 3), np.uint8)
+        x, y = (self.width - new_w) // 2, (self.height - new_h) // 2
+        canvas[y:y + new_h, x:x + new_w] = img
+        return canvas
 
     def _fit(self, img):
         from PIL import Image
@@ -313,11 +352,11 @@ class VirtualCameraManager:
         self._hub = hub
         self._cfg.bind(hub)
 
-    def _open_camera(self, width, height, fps, backend):
+    def _open_camera(self, width, height, fps, backend, bgr=False):
         if self._camera_factory is not None:
             return self._camera_factory(width=width, height=height, fps=fps, backend=backend)
         pyvcam = _load_pyvirtualcam()
-        kwargs = {"width": width, "height": height, "fps": fps, "fmt": pyvcam.PixelFormat.RGB}
+        kwargs = {"width": width, "height": height, "fps": fps, "fmt": pyvcam.PixelFormat.BGR if bgr else pyvcam.PixelFormat.RGB}
         if backend:
             kwargs["backend"] = backend
         return pyvcam.Camera(**kwargs)
@@ -374,12 +413,13 @@ class VirtualCameraManager:
         fps = int(cfg.get("fps") or 30)
         backends = list(info.get("backends") or [info.get("preferred_backend") or ""])
 
+        decoder = FrameDecoder(width, height)
         cam = None
         chosen = ""
         last_err = ""
         for b in backends:
             try:
-                cam = self._open_camera(width, height, fps, b)
+                cam = self._open_camera(width, height, fps, b, decoder.bgr)
                 chosen = b
                 break
             except Exception as e:                         # noqa: BLE001
@@ -388,7 +428,6 @@ class VirtualCameraManager:
             return False, "could not open virtual camera: " + (last_err or "driver error")
 
         stop_ev = threading.Event()
-        decoder = FrameDecoder(width, height)
         with self._lock:
             self._stop_ev = stop_ev
             self._dev = dev
@@ -415,7 +454,11 @@ class VirtualCameraManager:
         """Send the newest frame, at most `fps` times a second. While no program
         reads the virtual camera, only IDLE_FPS times: decoding and resizing
         1080p for nobody cost most of a CPU core."""
-        relay.join()
+        try:
+            token = relay.join(who="virtual")
+        except TypeError:
+            relay.join()
+            token = None
         seen = 0
         pending = None
         last_rgb = None
@@ -469,7 +512,10 @@ class VirtualCameraManager:
                 self._error = str(e)
         finally:
             try:
-                relay.leave()
+                try:
+                    relay.leave(token)
+                except TypeError:
+                    relay.leave()
             except Exception:                              # noqa: BLE001
                 pass
             try:
