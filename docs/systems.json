@@ -718,7 +718,8 @@
         "check_token_budget",
         "check_quota_share",
         "check_idle_improve",
-        "check_worker_checkpoints"
+        "check_worker_checkpoints",
+        "check_task_route"
       ],
       "depends": []
     },
@@ -1097,6 +1098,8 @@
         "config/ai_model_tiers.json",
         "config/skills_packs.json",
         "tools/skill_pick.py",
+        "config/task_types.json",
+        "tools/task_route.py",
         "tools/skill_use.py",
         "tools/skill_updates.py",
         "tools/web_look.py",

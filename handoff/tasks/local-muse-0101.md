@@ -1,14 +1,14 @@
 # Local Muse model takes small coding jobs while the PC is idle
 
 <!-- header lines are written by the program (new / claim / renew / sync); add no other line or field here -->
-Owner:
+Owner: claude
 Tier: normal
 Kind: project
-Conversation:
-Lease-until:
+Conversation: e04f0e06-0a9c-4ad9-9af0-c8c76cb00316
+Lease-until: 2027-01-01 14:13 +0700
 Status: doing
 Waiting-for:
-Updated: 2027-01-01 01:34 +0700
+Updated: 2027-01-01 12:13 +0700
 Branch: claude/local-muse-0101
 Last commit: -
 Plan: -

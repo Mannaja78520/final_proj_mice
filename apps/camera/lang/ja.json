@@ -82,6 +82,20 @@
   "Face recognition is not running, so nobody is counted.": "顔認識が動いていないため、人数は数えていません。",
   "Mirror the picture (left and right swapped)": "映像を左右反転（鏡像）",
   "⇋ Mirror": "⇋ 左右反転",
-  "Log in on the Cameras page, then press Mirror again.": "カメラのページでログインしてから、もう一度「左右反転」を押してください"
+  "Log in on the Cameras page, then press Mirror again.": "カメラのページでログインしてから、もう一度「左右反転」を押してください",
+  "Cameras page live view": "カメラページのライブ表示",
+  "Separate window": "別ウィンドウ",
+  "Virtual camera": "仮想カメラ",
+  "Photobooth camera view": "フォトブースのカメラ映像",
+  "Taking a picture": "写真撮影",
+  "Web browser": "ウェブブラウザー",
+  "Other program": "他のプログラム",
+  "sec": "秒",
+  "min": "分",
+  "hr": "時間",
+  "Other viewer": "その他の視聴者",
+  "Nobody is watching right now.": "現在見ている人はいません。",
+  "Active right now:": "現在の利用数：",
+  "Could not refresh who is using this camera.": "このカメラの利用者一覧を更新できませんでした。"
  }
 }
