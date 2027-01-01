@@ -5168,3 +5168,29 @@ Setup: `MiceHub.exe` built from branch claude/cam-webrtc-0101 (PyInstaller 6.21.
 Chrome on the same PC, `watch.html` at 390 and 1280 px: the picture showed, 0 console errors. It was 1280 wide there, not 1920; why was not checked. Delay was not measured. Not tried: a second device over real WiFi, an old TV.
 
 Verdict: the packaged hub fits the real camera picture to a slow reader and leaves a fast one at full size.
+
+## 2027-01-01 Shared H.264 encode and sharpness at the same bandwidth (not built into the Hub)
+
+Hypothesis: one H.264 encode shared by all viewers costs far less CPU than one per viewer, and looks sharper than fitted MJPEG at the same bandwidth. Budget: one round each. Stop rule: drop any part with little gain. Hub PC (Core Ultra 7 155H), aiortc 1.18.1, PyAV 18.1.0, scratch scripts (not in the repo).
+
+CPU (made-up 1280x720 30 fps, loopback, % of one core, viewers in another process, all rows with a result held about 30 fps):
+
+| viewers | encode per viewer | shared libx264 | shared h264_qsv | shared h264_nvenc |
+|---|---|---|---|---|
+| 1 | 71 | 21 | 6 | 6 |
+| 4 | 257 | 27 | 10 | 10 |
+| 8 | 407 | 20 | 12 | 7 |
+| 16 | no result in 2 minutes | 17 | 22 | 18 |
+
+Sharpness: 90 raw frames from "FHD Camera" (1920x1080, held in memory, never saved), a still scene, plus a made camera pan cut from the same frames. Every picture scaled back to 1920x1080; luma PSNR dB / block SSIM. MJPEG fps is bandwidth divided by frame size (not a network run).
+
+| 2 Mbit | fps | still | pan |
+|---|---|---|---|
+| MJPEG 426 q55 (what fit picks) | 28 | 30.1 / 0.899 | 30.6 / 0.905 |
+| H.264 libx264 1280 | 30 | 37.0 / 0.964 | 36.9 / 0.960 |
+| H.264 qsv 1920 | 30 | 40.7 / 0.974 | 40.6 / 0.974 |
+| H.264 nvenc 1920 | 30 | 40.5 / 0.974 | 40.7 / 0.974 |
+
+At 8 Mbit: MJPEG 854 q70 at 30 fps 34.8 / 0.954 (still); H.264 qsv 1920 42.5 / 0.980.
+
+Result: both hypotheses hold on these inputs. Sharing is the large gain; the GPU saves a little more CPU and is clearly sharper than ultrafast libx264 at 1920. Not measured: moving people, a low-light scene, WebRTC over real WiFi, delay, a weak viewer device.
