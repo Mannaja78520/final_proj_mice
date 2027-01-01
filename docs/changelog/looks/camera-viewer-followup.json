@@ -1,0 +1,187 @@
+{
+ "taken": "2027-01-01T18:00:21+07:00",
+ "screens": {
+  "apps/camera/app.js": "cb26c5f12ab7538e",
+  "apps/camera/index.html": "cb26c5f12ab7538e"
+ },
+ "shots": [
+  {
+   "name": "p1-phone",
+   "page": "/app/camera/|eval:(()=>{const real=window.fetch; const long='very-long-client-name-'.repeat(6)+'<b>tag</b>';const cams={ok:true,cameras:[{dev:'pc:demo1',id:'demo1',name:'Demo camera 1',kind:'pc',online:true,viewers:3,viewerList:[{kind:'live',seconds:42,detail:'192.0.2.10'},{kind:'faces',seconds:3600,detail:''},{kind:'other',seconds:5,detail:long}]},{dev:'pc:demo2',id:'demo2',name:'Demo camera 2',kind:'pc',online:true,viewers:0,viewerList:[]}]};window.fetch=(u,o)=>{const p=String(u).split('?')[0];if(p==='/api/cameras'){return Promise.resolve(new Response(JSON.stringify(cams),{headers:{'content-type':'application/json'}}))}if(p==='/api/scan'){return Promise.resolve(new Response('{}'))} return real(u,o)}})()|click:button[onclick=\"load(true)\"]|wait:1500",
+   "w": 390,
+   "sha": "6c811edaa0190c50",
+   "overflow": false,
+   "blank": false,
+   "errors": []
+  },
+  {
+   "name": "p1-desk",
+   "page": "/app/camera/|eval:(()=>{const real=window.fetch; const long='very-long-client-name-'.repeat(6)+'<b>tag</b>';const cams={ok:true,cameras:[{dev:'pc:demo1',id:'demo1',name:'Demo camera 1',kind:'pc',online:true,viewers:3,viewerList:[{kind:'live',seconds:42,detail:'192.0.2.10'},{kind:'faces',seconds:3600,detail:''},{kind:'other',seconds:5,detail:long}]},{dev:'pc:demo2',id:'demo2',name:'Demo camera 2',kind:'pc',online:true,viewers:0,viewerList:[]}]};window.fetch=(u,o)=>{const p=String(u).split('?')[0];if(p==='/api/cameras'){return Promise.resolve(new Response(JSON.stringify(cams),{headers:{'content-type':'application/json'}}))}if(p==='/api/scan'){return Promise.resolve(new Response('{}'))} return real(u,o)}})()|click:button[onclick=\"load(true)\"]|wait:1500",
+   "w": 1280,
+   "sha": "37908f0de88751db",
+   "overflow": false,
+   "blank": false,
+   "errors": []
+  },
+  {
+   "name": "p2-phone",
+   "page": "/app/camera/|eval:(()=>{const real=window.fetch; const long='very-long-client-name-'.repeat(6)+'<b>tag</b>';const cams={ok:true,cameras:[{dev:'pc:demo1',id:'demo1',name:'Demo camera 1',kind:'pc',online:true,viewers:3,viewerList:[{kind:'live',seconds:42,detail:'192.0.2.10'},{kind:'faces',seconds:3600,detail:''},{kind:'other',seconds:5,detail:long}]},{dev:'pc:demo2',id:'demo2',name:'Demo camera 2',kind:'pc',online:true,viewers:0,viewerList:[]}]};window.fetch=(u,o)=>{const p=String(u).split('?')[0];if(p==='/api/cameras'){return Promise.resolve(new Response(JSON.stringify(cams),{headers:{'content-type':'application/json'}}))}if(p==='/api/scan'){return Promise.resolve(new Response('{}'))} return real(u,o)}})()|click:button[onclick=\"load(true)\"]|wait:1500|click:.card.cam:nth-child(1) .viewer-toggle",
+   "w": 390,
+   "sha": "07967ed74c8ef36f",
+   "overflow": false,
+   "blank": false,
+   "errors": []
+  },
+  {
+   "name": "p2-desk",
+   "page": "/app/camera/|eval:(()=>{const real=window.fetch; const long='very-long-client-name-'.repeat(6)+'<b>tag</b>';const cams={ok:true,cameras:[{dev:'pc:demo1',id:'demo1',name:'Demo camera 1',kind:'pc',online:true,viewers:3,viewerList:[{kind:'live',seconds:42,detail:'192.0.2.10'},{kind:'faces',seconds:3600,detail:''},{kind:'other',seconds:5,detail:long}]},{dev:'pc:demo2',id:'demo2',name:'Demo camera 2',kind:'pc',online:true,viewers:0,viewerList:[]}]};window.fetch=(u,o)=>{const p=String(u).split('?')[0];if(p==='/api/cameras'){return Promise.resolve(new Response(JSON.stringify(cams),{headers:{'content-type':'application/json'}}))}if(p==='/api/scan'){return Promise.resolve(new Response('{}'))} return real(u,o)}})()|click:button[onclick=\"load(true)\"]|wait:1500|click:.card.cam:nth-child(1) .viewer-toggle",
+   "w": 1280,
+   "sha": "102a96beb6d22961",
+   "overflow": false,
+   "blank": false,
+   "errors": []
+  },
+  {
+   "name": "p3-phone",
+   "page": "/app/camera/|eval:(()=>{const real=window.fetch; const long='very-long-client-name-'.repeat(6)+'<b>tag</b>';const cams={ok:true,cameras:[{dev:'pc:demo1',id:'demo1',name:'Demo camera 1',kind:'pc',online:true,viewers:3,viewerList:[{kind:'live',seconds:42,detail:'192.0.2.10'},{kind:'faces',seconds:3600,detail:''},{kind:'other',seconds:5,detail:long}]},{dev:'pc:demo2',id:'demo2',name:'Demo camera 2',kind:'pc',online:true,viewers:0,viewerList:[]}]};window.fetch=(u,o)=>{const p=String(u).split('?')[0];if(p==='/api/cameras'){return Promise.resolve(new Response(JSON.stringify(cams),{headers:{'content-type':'application/json'}}))}if(p==='/api/scan'){return Promise.resolve(new Response('{}'))} return real(u,o)}})()|click:button[onclick=\"load(true)\"]|wait:1500|click:.card.cam:nth-child(1) .viewer-toggle|eval:(()=>{const b=document.querySelector('.card.cam .viewer-toggle'); b.focus();b.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true}));if(b.getAttribute('aria-expanded')!=='false'){console.error('Escape did not close')}})()|click:.card.cam:nth-child(2) .viewer-toggle",
+   "w": 390,
+   "sha": "e35865690810e0eb",
+   "overflow": false,
+   "blank": false,
+   "errors": []
+  },
+  {
+   "name": "p3-desk",
+   "page": "/app/camera/|eval:(()=>{const real=window.fetch; const long='very-long-client-name-'.repeat(6)+'<b>tag</b>';const cams={ok:true,cameras:[{dev:'pc:demo1',id:'demo1',name:'Demo camera 1',kind:'pc',online:true,viewers:3,viewerList:[{kind:'live',seconds:42,detail:'192.0.2.10'},{kind:'faces',seconds:3600,detail:''},{kind:'other',seconds:5,detail:long}]},{dev:'pc:demo2',id:'demo2',name:'Demo camera 2',kind:'pc',online:true,viewers:0,viewerList:[]}]};window.fetch=(u,o)=>{const p=String(u).split('?')[0];if(p==='/api/cameras'){return Promise.resolve(new Response(JSON.stringify(cams),{headers:{'content-type':'application/json'}}))}if(p==='/api/scan'){return Promise.resolve(new Response('{}'))} return real(u,o)}})()|click:button[onclick=\"load(true)\"]|wait:1500|click:.card.cam:nth-child(1) .viewer-toggle|eval:(()=>{const b=document.querySelector('.card.cam .viewer-toggle'); b.focus();b.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true}));if(b.getAttribute('aria-expanded')!=='false'){console.error('Escape did not close')}})()|click:.card.cam:nth-child(2) .viewer-toggle",
+   "w": 1280,
+   "sha": "40efe656c6c26f7d",
+   "overflow": false,
+   "blank": false,
+   "errors": []
+  },
+  {
+   "name": "p4-phone",
+   "page": "/app/camera/help/en.html",
+   "w": 390,
+   "sha": "4b0e5969c7fd7afa",
+   "overflow": false,
+   "blank": false,
+   "errors": []
+  },
+  {
+   "name": "p4-desk",
+   "page": "/app/camera/help/en.html",
+   "w": 1280,
+   "sha": "80ebea61d47394e5",
+   "overflow": false,
+   "blank": false,
+   "errors": []
+  },
+  {
+   "name": "p5-phone",
+   "page": "/app/camera/help/th.html",
+   "w": 390,
+   "sha": "0d630eb8a3f6342f",
+   "overflow": false,
+   "blank": false,
+   "errors": []
+  },
+  {
+   "name": "p5-desk",
+   "page": "/app/camera/help/th.html",
+   "w": 1280,
+   "sha": "069f590fdf3e0474",
+   "overflow": false,
+   "blank": false,
+   "errors": []
+  },
+  {
+   "name": "p6-phone",
+   "page": "/app/camera/help/ja.html",
+   "w": 390,
+   "sha": "4334087469ca730a",
+   "overflow": false,
+   "blank": false,
+   "errors": []
+  },
+  {
+   "name": "p6-desk",
+   "page": "/app/camera/help/ja.html",
+   "w": 1280,
+   "sha": "b4fd7c491bf47f33",
+   "overflow": false,
+   "blank": false,
+   "errors": []
+  },
+  {
+   "name": "p7-phone",
+   "page": "/app/camera/help/zh.html",
+   "w": 390,
+   "sha": "fd95aa8882d35a31",
+   "overflow": false,
+   "blank": false,
+   "errors": []
+  },
+  {
+   "name": "p7-desk",
+   "page": "/app/camera/help/zh.html",
+   "w": 1280,
+   "sha": "d1b8040885494dc6",
+   "overflow": false,
+   "blank": false,
+   "errors": []
+  },
+  {
+   "name": "p8-phone",
+   "page": "/app/camera/watch.html",
+   "w": 390,
+   "sha": "044c47d1d6404b1f",
+   "overflow": false,
+   "blank": false,
+   "errors": []
+  },
+  {
+   "name": "p8-desk",
+   "page": "/app/camera/watch.html",
+   "w": 1280,
+   "sha": "5eba90a67e20870f",
+   "overflow": false,
+   "blank": false,
+   "errors": []
+  }
+ ],
+ "machine": [],
+ "answers": {
+  "p8-phone.png, p8-desk.png: A broken-image icon with raw alt text (\"ภาพสดจากกล้อง\") appears at the top-left of the black viewport even though the bottom text says no camera is selected.": "Pre-existing: watch.html image alt text with no stream in the demo. Not changed by this branch.",
+  "p4-phone.png, p4-desk.png, p5-phone.png, p5-desk.png, p6-phone.png, p6-desk.png, p7-phone.png, p7-desk.png: Two broken images appear on every Help page, showing broken-image icons and alt text under Point 1 (\"Camera Live Stream Box\" and its translations) and under Add a network camera.": "Pre-existing: data-shot pictures are filled in by the Hub Help page; the fragment is opened alone here. Help is not changed by this branch.",
+  "p5-phone.png, p5-desk.png: Mixed language on the Thai Help page tells users to click English labels (\"Add a camera\", \"Add\", \"Settings\", and \"Look again\" in p5-desk.png) instead of the Thai labels used on the actual camera page (\"+ เพิ่มกล้อง\", \"ดูอีกครั้ง\").": "Pre-existing Thai help lines with English button names; reported to the user as a follow-up.",
+  "p4-phone.png, p4-desk.png, p5-phone.png, p5-desk.png, p6-phone.png, p6-desk.png, p7-phone.png, p7-desk.png: An untranslated technical line (\"code/apps/camera · served at /app/camera/ · list: GET /api/cameras\") sits at the top of every Help page, and the main title keeps English \"Cameras\" on the Thai, Japanese, and Chinese pages.": "Pre-existing Help developer line and English title. Not changed by this branch.",
+  "p4-desk.png, p5-desk.png, p6-desk.png, p7-desk.png: The Help pages appear as unstyled default serif text spanning the full desktop width with tight spacing, making long sections hard to read and inconsistent with the camera app.": "Pre-existing: the fragment is styled by the Hub Help page; the pictures open it alone.",
+  "p4-desk.png, p5-desk.png, p6-desk.png, p7-desk.png: The face-recognition section shows an internal misspelled name (\"Face_Regonize\") and an internal developer note (\"waiting for the friend's side\" and its translations), and p4-desk.png includes a redundant field entry (\"Add a camera = add a camera\").": "Pre-existing Help wording. Not changed by this branch.",
+  "p1-desk.png, p2-desk.png, p3-desk.png: The top account box (\"เข้าสู่ระบบแล้ว super_admin\") has a noticeable empty band below its single row of buttons, making the box roughly twice as tall as its content.": "Pre-existing shared top bar of all apps.",
+  "p8-phone.png, p8-desk.png: A broken image icon with alt text \"ภาพสดจากกล้อง\" appears at the top-left below the header even though the bottom text says no camera is selected, leaving a huge empty black screen with no button or link back to the camera page.": "Pre-existing: watch.html opened without a camera is not changed by this branch; listed to the user as a follow-up.",
+  "p4-phone.png, p4-desk.png: Two broken image icons appear in the English help page (under \"Point 1\" for \"Camera Live Stream Box\" and under \"Add a network camera\").": "Pre-existing: help images are filled in by the Hub help viewer; opening the fragment alone is not a customer path; not changed here.",
+  "p5-phone.png, p5-desk.png: Two broken image icons appear in the Thai help page (\"แผงภาพสดจากกล้อง\" and \"เพิ่มกล้องเครือข่าย\"), and English is mixed into Thai (the title starts with \"Cameras\" and instructions name English buttons \"Add a camera\", \"Add\", \"Settings\", and \"Look again\" instead of the Thai buttons on the camera page).": "Pre-existing Thai help wording and images; no help text changed here; listed to the user as a follow-up.",
+  "p6-phone.png, p6-desk.png: Two broken image icons appear in the Japanese help page (\"カメラのライブ映像パネル\" and \"ネットワークカメラを追加する\"), and the main title starts with English \"Cameras\".": "Pre-existing help page; not changed by this branch.",
+  "p7-phone.png, p7-desk.png: Two broken image icons appear in the Chinese help page (\"摄像头实时画面面板\" and \"添加网络摄像头\"), and the main title starts with English \"Cameras\".": "Pre-existing help page; not changed by this branch.",
+  "p4-phone.png, p4-desk.png, p5-phone.png, p5-desk.png, p6-phone.png, p6-desk.png, p7-phone.png, p7-desk.png: All four help pages render as unstyled browser-default text crammed against the edges with tight line spacing, no back navigation, and raw developer path/API text (\"code/apps/camera · served at /app/camera/ · list: GET /api/cameras\") at the very top.": "Help files are fragments shown inside the Hub help viewer; opened alone they are unstyled; not changed here.",
+  "p1-desk.png, p2-desk.png, p3-desk.png: The logged-in account box below the top bar has a wide empty strip of unused white space beneath the username and buttons.": "Pre-existing shared top bar spacing; not changed by this branch."
+ },
+ "look": {
+  "by": "gemini",
+  "author": "claude",
+  "verdict": "FIX",
+  "notes": [
+   "p8-phone.png, p8-desk.png: A broken image icon with alt text \"ภาพสดจากกล้อง\" appears at the top-left below the header even though the bottom text says no camera is selected, leaving a huge empty black screen with no button or link back to the camera page.",
+   "p4-phone.png, p4-desk.png: Two broken image icons appear in the English help page (under \"Point 1\" for \"Camera Live Stream Box\" and under \"Add a network camera\").",
+   "p5-phone.png, p5-desk.png: Two broken image icons appear in the Thai help page (\"แผงภาพสดจากกล้อง\" and \"เพิ่มกล้องเครือข่าย\"), and English is mixed into Thai (the title starts with \"Cameras\" and instructions name English buttons \"Add a camera\", \"Add\", \"Settings\", and \"Look again\" instead of the Thai buttons on the camera page).",
+   "p6-phone.png, p6-desk.png: Two broken image icons appear in the Japanese help page (\"カメラのライブ映像パネル\" and \"ネットワークカメラを追加する\"), and the main title starts with English \"Cameras\".",
+   "p7-phone.png, p7-desk.png: Two broken image icons appear in the Chinese help page (\"摄像头实时画面面板\" and \"添加网络摄像头\"), and the main title starts with English \"Cameras\".",
+   "p4-phone.png, p4-desk.png, p5-phone.png, p5-desk.png, p6-phone.png, p6-desk.png, p7-phone.png, p7-desk.png: All four help pages render as unstyled browser-default text crammed against the edges with tight line spacing, no back navigation, and raw developer path/API text (\"code/apps/camera · served at /app/camera/ · list: GET /api/cameras\") at the very top.",
+   "p1-desk.png, p2-desk.png, p3-desk.png: The logged-in account box below the top bar has a wide empty strip of unused white space beneath the username and buttons."
+  ],
+  "shots": "c5e15fd86471814d",
+  "at": "2027-01-01T18:01:50+07:00"
+ },
+ "rounds": 2
+}
