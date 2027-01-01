@@ -18,9 +18,8 @@ board can also be reached by USB, RS485 and WiFi at the same time.
 - More than 247 boards means more cables, not longer ids.
 - Data that must follow a board is keyed by chip, not by id or port.
 - A board whose chip is not known yet is keyed by id, type and cable until it is.
-- Known limit (found 2027-01-01, not fixed): one hub does not send another the chip
-  or the cable (`/api/mine`), so two RS485 boards on different PCs with the same id
-  and type can show as one row. A fix needs a two-hub test.
+- Across PCs each board's chip is sent with it; a bus board with no chip is told apart
+  by its PC and cable (PR 814).
 - Tested on a simulator and a host compile only, not on real boards.
 
 Details and numbers: [scaling-ids.md](../architecture/scaling-ids.md).

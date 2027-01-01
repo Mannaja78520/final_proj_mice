@@ -20,7 +20,7 @@ html,body{height:100%;margin:0;background:#000;color:#fff}
 #mirror[aria-pressed="true"]{background:#1d4ed8;color:#fff;border:2px solid #93c5fd;border-radius:4px}
 @media (pointer:coarse){#bar button{min-height:36px}}
 #v{flex:1;min-height:0;width:100%;object-fit:contain;background:#000}
-#say{position:fixed;left:0;right:0;bottom:12px;text-align:center;font:16px system-ui,sans-serif}
+#say{position:fixed;left:0;right:0;top:50%;padding:0 16px;text-align:center;font:16px system-ui,sans-serif}
 </style>
 <div id="wrap">
   <div id="bar"><b id="name">Camera</b><button id="mirror" aria-pressed="false" hidden>⇋ Mirror</button><button id="full">⛶ Full screen</button></div>
@@ -45,10 +45,11 @@ html,body{height:100%;margin:0;background:#000;color:#fff}
     say.textContent = tries ? 'reconnecting…' : 'connecting…';
     img.src = '/api/dev/cam.stream?dev=' + encodeURIComponent(dev) + '&who=window&fit=auto&t=' + Date.now();
   }
-  img.onload = function () { say.textContent = ''; tries = 0; };
+  img.onload = function () { say.textContent = ''; tries = 0; img.hidden = false; };
   // A stream ends when the camera goes quiet or the hub restarts: ask again,
   // a little slower each time, instead of leaving a frozen picture on a screen.
   img.onerror = function () {
+    img.hidden = true;   // no broken-picture icon while there is nothing to show
     tries++;
     say.textContent = 'the camera is not answering — trying again…';
     var wait = Math.min(15000, 1000 * tries * 2);
@@ -90,7 +91,7 @@ html,body{height:100%;margin:0;background:#000;color:#fff}
         var on = mirror.getAttribute('aria-pressed') !== 'true';
         fetch('/api/cameras/mirror', {method: 'POST', body: JSON.stringify({dev: cam.dev, on: on})})
           .then(function (r) {
-            if (r.status === 401) return loginLink('Log in on the Cameras page, then press Mirror again.');
+            if (r.status === 401) return pageLink('Log in on the Cameras page, then press Mirror again.');
             if (!r.ok) { say.textContent = 'That was not saved'; return; }
             say.textContent = '';
             mirror.setAttribute('aria-pressed', on ? 'true' : 'false');
@@ -98,7 +99,7 @@ html,body{height:100%;margin:0;background:#000;color:#fff}
       };
     }, function () {});
   }
-  function loginLink(words) {
+  function pageLink(words) {
     say.textContent = '';
     var a = document.createElement('a');
     a.href = '/app/camera/index.html';
@@ -107,6 +108,7 @@ html,body{height:100%;margin:0;background:#000;color:#fff}
     say.appendChild(a);
   }
   if (dev) mirrorSetup();
-  if (!dev) say.textContent = 'No camera chosen: open this from the Cameras page.'; else start();
+  if (dev) start();
+  else { img.hidden = true; pageLink('No camera chosen: open this from the Cameras page.'); }
 })();
 </script>
