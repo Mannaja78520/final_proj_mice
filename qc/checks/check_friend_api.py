@@ -438,7 +438,7 @@ def _relay(t, L):
         t.eq(_Mjpeg.asked, [], "the board is not watched before a frame is wanted")
         seq, jpeg = frames(0, 5)
         t.eq(jpeg, JPEG, "a frame comes through the hub's live view whole")
-        t.ok(_Mjpeg.asked and _Mjpeg.asked[0] == "/api/dev/cam.stream?dev=wifi:192.168.4.2",
+        t.ok(_Mjpeg.asked and _Mjpeg.asked[0] == "/api/dev/cam.stream?dev=wifi:192.168.4.2&who=faces",
              "asked of the hub's relay, never of the board itself", _Mjpeg.asked)
     finally:
         srv.shutdown()

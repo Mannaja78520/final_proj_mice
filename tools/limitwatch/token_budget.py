@@ -74,7 +74,7 @@ def total(rows, s, task, since="", live=None):
     return out
 
 
-def round_tokens(rows, agent, tier, min_samples=3):
+def round_tokens(rows, agent, tier, min_samples=3, *, worker=None):
     """P75 of typical rounds from distinct tasks for this AI and tier, or None with too few tasks.
 
     Each task contributes its upper median round. Quota calibration and this estimate both use raw totals.
@@ -82,7 +82,17 @@ def round_tokens(rows, agent, tier, min_samples=3):
     by_task = {}
     for row in rows:
         task = row.get("task")
-        if not task or row.get("agent") != agent or row.get("tier") != tier:
+        if not task or row.get("agent") != agent:
+            continue
+        if worker:
+            # Hard and architect now share a worker. Unlabelled old architect rounds may be planner runs.
+            if row.get("tier") not in ("hard", "architect"):
+                continue
+            actual = (row.get("usage") or {}).get("actual_model")
+            models = {actual, row.get("requested_model")} - {None, "", "unreported"}
+            if models - {worker} or (not models and row.get("tier") == "architect"):
+                continue
+        elif row.get("tier") != tier:
             continue
         tokens = sum(split(row.get("usage")) or ())
         if tokens > 0:

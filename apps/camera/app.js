@@ -19,6 +19,11 @@ class CameraApp extends (window.MICE && window.MICE.App ? window.MICE.App : Obje
     this.vcam = {available: false, active: false, dev: '', device: '', missing_reason: ''};
     this.KIND_WORDS = {esp32: 'Camera board', usb: 'USB camera on this PC',
                        link: 'Network camera', demo: 'Demo camera', web: 'Another device'};
+    this.VIEWER_WORDS = {live: 'Cameras page live view', window: 'Separate window',
+                         faces: 'Face recognition', virtual: 'Virtual camera',
+                         photobooth: 'Photobooth camera view', snapshot: 'Taking a picture',
+                         browser: 'Web browser', program: 'Other program',
+                         other: 'Other viewer'};
   }
 
   init() {
@@ -174,14 +179,16 @@ class CameraApp extends (window.MICE && window.MICE.App ? window.MICE.App : Obje
       `<div class="row">` +
         `<label><input type="checkbox" class="face"> Recognise faces with this camera</label>` +
         (live ? `<label class="vcam-lbl"><input type="checkbox" class="vcam"> Share as virtual camera (Discord / Zoom / Teams / OBS)</label>` : '') +
-        `<span class="mini">In use right now:</span> <b>${c.viewers || 0}</b>` +
         (c.kind === 'esp32' ? `<a href="/mod?dev=${enc}">settings</a>` : '') +
         (c.kind !== 'esp32' && c.kind !== 'web' ? `<label>How is it mounted? <select class="turn">` +
           `<option value="0">Straight</option><option value="90">On its side (turn the picture right)</option>` +
           `<option value="270">On its side (turn the picture left)</option><option value="180">Upside down</option></select></label>` +
           `<label><input type="checkbox" class="mirror"> Mirror the picture (left and right swapped)</label>` : '') +
         (c.removable ? `<button class="secondary rm">Remove</button>` : '') +
+        // last in the row, so the list opens right under its button
+        `<button type="button" class="viewer-toggle" aria-expanded="false"><span>In use right now:</span> <b class="viewer-count">${c.viewers || 0}</b></button>` +
       `</div>` +
+      `<div class="viewer-panel mini" hidden aria-live="polite"></div>` +
       (live ? `<div class="mini vcam-status" aria-live="polite"></div>` : '') +
       (c.previous && c.previous.length ?
         `<div class="row old"><span class="mini">New on this USB port. Same camera as before?</span>` +
@@ -218,7 +225,7 @@ class CameraApp extends (window.MICE && window.MICE.App ? window.MICE.App : Obje
       say.textContent = 'taking…';
       img.onerror = () => { failed(shot, 'no picture — is the camera plugged in?'); img.hidden = true; ph.hidden = false; };
       img.onload = () => { say.textContent = ''; img.hidden = false; ph.hidden = true; };
-      img.src = url('cam.jpg') + '&t=' + Date.now();
+      img.src = url('cam.jpg') + '&who=snapshot&t=' + Date.now();
     };
 
     const start = () => {
@@ -229,7 +236,7 @@ class CameraApp extends (window.MICE && window.MICE.App ? window.MICE.App : Obje
         box.checked = false;
         img.hidden = true; ph.hidden = false;
       };
-      img.src = url('cam.stream') + '&t=' + Date.now();
+      img.src = url('cam.stream') + '&who=live&t=' + Date.now();
     };
     box.onchange = async () => {
       const on = box.checked;
@@ -336,6 +343,54 @@ class CameraApp extends (window.MICE && window.MICE.App ? window.MICE.App : Obje
       };
     });
 
+    const viewerBtn = card.querySelector('.viewer-toggle');
+    const viewerCount = card.querySelector('.viewer-count');
+    const viewerPanel = card.querySelector('.viewer-panel');
+    if (viewerBtn && viewerPanel && viewerBtn.addEventListener) {
+      const closeViewers = () => {
+        viewerPanel.hidden = true;
+        viewerBtn.setAttribute('aria-expanded', 'false');
+      };
+      let asked = 0;   // only the newest answer is shown
+      viewerBtn.onclick = async () => {
+        const opening = viewerPanel.hidden;
+        if (!opening) { closeViewers(); return; }
+        viewerPanel.hidden = false;
+        viewerBtn.setAttribute('aria-expanded', 'true');
+        // until the hub answers, show no address: the login may have ended.
+        // The hidden text keeps its place, so the list does not grow on the answer.
+        const kept = () => (c.viewerList || []).map(v => ({...v, pending: true}));
+        this._renderViewerPanel(viewerPanel, kept(), c.viewers || 0, false);
+        const turn = ++asked;
+        try {
+          const r = await fetch('/api/cameras');
+          if (!r.ok) throw new Error('bad status');
+          const d = await r.json();
+          const row = Array.isArray(d.cameras) ? d.cameras.find(x => x.dev === c.dev) : null;
+          if (!row) throw new Error('missing camera');
+          if (turn !== asked) return;
+          c.viewers = Number(row.viewers) || 0;
+          c.viewerList = Array.isArray(row.viewerList) ? row.viewerList : [];
+          if (viewerCount) viewerCount.textContent = String(c.viewers);
+          if (!viewerPanel.hidden) {
+            this._renderViewerPanel(viewerPanel, c.viewerList, c.viewers, false);
+          }
+        } catch (_) {
+          if (turn === asked && !viewerPanel.hidden) {
+            this._renderViewerPanel(viewerPanel, kept(), c.viewers || 0, true);
+          }
+        }
+      };
+      const onKey = e => {
+        if (e.key === 'Escape' && !viewerPanel.hidden) {
+          closeViewers();
+          viewerBtn.focus();
+        }
+      };
+      viewerBtn.addEventListener('keydown', onKey);
+      viewerPanel.addEventListener('keydown', onKey);
+    }
+
     const rm = card.querySelector('.rm');
     if (rm) rm.onclick = async () => {
       img.removeAttribute('src');
@@ -393,6 +448,42 @@ class CameraApp extends (window.MICE && window.MICE.App ? window.MICE.App : Obje
     if (names.length) return count + '<br><span data-user-text>' + names.join(', ') + '</span>';
     const hidden = !d.named && (d.known || d.unknown);
     return count + (hidden ? '<br><span>Names and codenames show after you log in.</span>' : '');
+  }
+
+  _formatAge(sec) {
+    const n = Math.max(0, Math.floor(Number(sec) || 0));
+    // numbers only, so this is safe as HTML; each unit is its own span to be translated
+    const part = (v, unit) => v + ' <span>' + unit + '</span>';
+    if (n < 60) return part(n, 'sec');
+    const m = Math.floor(n / 60);
+    if (m < 60) return part(m, 'min');
+    return part(Math.floor(m / 60), 'hr') + ' ' + part(m % 60, 'min');
+  }
+
+  _renderViewerPanel(panel, list, count, failed) {
+    const items = Array.isArray(list) ? list : [];
+    const parts = [];
+    if (failed) {
+      parts.push('<div class="viewer-note"><span>Could not refresh who is using this camera.</span></div>');
+    }
+    if (!items.length) {
+      if (Number(count) > 0) {
+        parts.push('<div class="viewer-empty"><span>Active right now:</span> <b class="viewer-count">' +
+          this.esc(count) + '</b></div>');
+      } else {
+        parts.push('<div class="viewer-empty"><span>Nobody is watching right now.</span></div>');
+      }
+    } else {
+      parts.push('<ul class="viewer-list">' + items.map(v => {
+        const label = this.VIEWER_WORDS[v && v.kind] || this.VIEWER_WORDS.other;
+        const detail = v && v.detail
+          ? ' <span class="viewer-detail' + (v.pending ? ' pending' : '') + '" data-user-text>(' + this.esc(v.detail) + ')</span>'
+          : '';
+        const age = '<span class="viewer-age">' + this._formatAge(v && v.seconds) + '</span>';
+        return '<li><span class="viewer-kind"><span>' + this.esc(label) + '</span>' + detail + '</span>' + age + '</li>';
+      }).join('') + '</ul>');
+    }
+    panel.innerHTML = parts.join('');
   }
 
   _syncAllVcamCards() {
