@@ -1,22 +1,22 @@
 # Recover Main app launches and share animated loading UI
 
 <!-- header lines are written by the program (new / claim / renew / sync); add no other line or field here -->
-Owner: codex
+Owner: claude
 Late: missed 2026-12-30 03:30: only a generated file conflicts; review round about 30-60 min (was left: AI Watch re-review of draft PR 764, then ready and merge) / missed 2026-12-31 20:00: Eight merge conflicts and the independent review queue determine delivery time (was left: merge main (CHANGELOG conflict), QC, push, AI Watch re-review, merge)
 ETA: unknown
 Left: Rerun local changed QC, push draft #764, and let AI Watch review, follow CI and verify merge
 ETA-why: A pre-push gate is running. Independent review starts only after this managed worker exits.
-Queue-reason: review_fix
+Queue-reason: handoff
 Priority: urgent
 Queue: auto
-Tier: architect
+Tier: hard
 Kind: project
-Conversation: auto-20270102051329
-Lease-until: 2027-01-02 07:21 +0700
+Conversation: auto-20270102060156
+Lease-until: 2027-01-02 06:46 +0700
 Status: doing
 Waiting-for:
 After:
-Updated: 2027-01-02 06:00 +0700
+Updated: 2027-01-02 06:01 +0700
 Branch: claude/main-app-loading-recovery
 Last commit: f4ef0d4e
 Plan: main-app-loading-recovery
