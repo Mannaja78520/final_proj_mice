@@ -63,7 +63,8 @@ function nextPage(){
 // it stays only when the hub's app list has no name for it.
 async function nameNextPage(path){
   const ans = await MICE.Api.get('/api/apps');
-  const app = ans.ok && (ans.data.apps || []).find(x => x.path === path);
+  // app paths end in /; a refused page may lack it, or be a page inside the app
+  const app = ans.ok && (ans.data.apps || []).find(x => x.path && (path + '/').startsWith(x.path.replace(/\/?$/, '/')));
   $('loginNextPage').textContent = app ? app.name || app.id : path;
 }
 

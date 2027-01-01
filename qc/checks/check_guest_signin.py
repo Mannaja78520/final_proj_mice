@@ -36,7 +36,9 @@ async function run(){
   var shown = function(d){ var n = d.getElementById("loginNext"); return n && !n.hidden && d.getElementById("loginNextPage").textContent; };
   await open_(f, "/admin?next=//[", function(d){ return d.readyState === "complete" && d.getElementById("guestModeBtn") && !d.getElementById("guestModeBtn").disabled; });
   seen.push("BAD~" + (f.contentDocument.getElementById("loginNext").hidden ? 1 : 0));
-  await open_(f, "/admin?next=/studio/", shown);
+  await open_(f, "/admin?next=/nowhere", shown);
+  seen.push("PATH~" + f.contentDocument.getElementById("loginNextPage").textContent);
+  await open_(f, "/admin?next=/studio", shown);
   var d = f.contentDocument;
   seen.push("NOTE~" + d.getElementById("loginNextPage").textContent + "~" + (d.getElementById("guestMode").className.indexOf("on") >= 0 ? 1 : 0));
   d.getElementById("loginUser").value = "admin";
@@ -79,6 +81,7 @@ def run(t):
         F.post(base + "/api/extensions/show", json.dumps({"on": False}).encode())
     got = {m.split("~")[0]: m for m in fake_serial.qc_marks}
     t.eq(got.get("BAD"), "BAD~1", "a broken page address in the link is ignored")
-    t.eq(got.get("NOTE"), "NOTE~/studio/~1", "the sign-in names the page and shows Guest mode on")
+    t.eq(got.get("NOTE"), "NOTE~Nong Studio~1", "the sign-in names the app and shows Guest mode on")
+    t.eq(got.get("PATH"), "PATH~/nowhere", "a page no app owns keeps its path")
     t.eq(got.get("BOX"), "BOX~1~/admin", "the shipped password asks for a new one before leaving")
     t.eq(got.get("LAND"), "LAND~/studio/", "closing that box opens the page that was asked for")

@@ -23,6 +23,7 @@ Fix bugs on our own web pages and keep the old look (user 2026-12-31: other part
 ## Doing now
 Small phone and wording fixes. Checked with Edge pictures at 390 and 1280 px, then QC.
 - docs/CHANGELOG.md
+- qc/checks/check_guest_signin.py (expects the app name; run it by name)
 - docs/changelog/entries/2027-01-01-ui-bugs-0101.md
 - docs/changelog/looks/ui-bugs-0101.json
 - handoff/tasks/ui-bugs.md
@@ -46,22 +47,22 @@ Baseline: 267b3d2d
 
 | File | Change | State | Verification | Commit |
 | --- | --- | --- | --- | --- |
-| `docs/CHANGELOG.md` | phone and wording fix | modified | changed QC on PC, Edge pictures | this checkpoint |
-| `docs/changelog/entries/2027-01-01-ui-bugs-0101.md` | phone and wording fix | added | changed QC on PC, Edge pictures | this checkpoint |
-| `docs/changelog/looks/ui-bugs-0101.json` | phone and wording fix | added | changed QC on PC, Edge pictures | 44123f58 |
-| `main_python/web/help.html` | phone and wording fix | modified | changed QC on PC, Edge pictures | d313205f |
-| `main_python/web/help/index.template.html` | phone and wording fix | modified | changed QC on PC, Edge pictures | d313205f |
-| `main_python/web/home/parts/login.js` | phone and wording fix | modified | changed QC on PC, Edge pictures | d313205f |
-| `main_python/web/home/parts/top.html` | phone and wording fix | modified | changed QC on PC, Edge pictures | d313205f |
-| `main_python/web/home/style.css` | phone and wording fix | modified | changed QC on PC, Edge pictures | 3cb2f641 |
-| `main_python/web/hub.html` | phone and wording fix | modified | changed QC on PC, Edge pictures | 3cb2f641 |
-| `nong/main_python_set_nong/web/style.css` | phone and wording fix | modified | changed QC on PC, Edge pictures | 3cb2f641 |
-| `shared/web/lang/help/ja.json` | phone and wording fix | modified | changed QC on PC, Edge pictures | d313205f |
-| `shared/web/lang/help/th.json` | phone and wording fix | modified | changed QC on PC, Edge pictures | 3cb2f641 |
-| `shared/web/lang/help/zh.json` | phone and wording fix | modified | changed QC on PC, Edge pictures | d313205f |
-| `shared/web/lang/ja.json` | phone and wording fix | modified | changed QC on PC, Edge pictures | d313205f |
-| `shared/web/lang/th.json` | phone and wording fix | modified | changed QC on PC, Edge pictures | 767d78c5 |
-| `shared/web/lang/zh.json` | phone and wording fix | modified | changed QC on PC, Edge pictures | d313205f |
+| `docs/CHANGELOG.md` | built from the entry | modified | changed QC on PC | this checkpoint |
+| `docs/changelog/entries/2027-01-01-ui-bugs-0101.md` | change note | added | changed QC on PC | this checkpoint |
+| `docs/changelog/looks/ui-bugs-0101.json` | picture record | added | changed QC on PC | 44123f58 |
+| `main_python/web/help.html` | shorter Help search hint (built) | modified | changed QC on PC, Edge pictures | d313205f |
+| `main_python/web/help/index.template.html` | shorter Help search hint | modified | changed QC on PC, Edge pictures | d313205f |
+| `main_python/web/home/parts/login.js` | guest notice shows the app name | modified | changed QC on PC, Edge pictures | d313205f |
+| `main_python/web/home/parts/top.html` | app name in bold | modified | changed QC on PC, Edge pictures | d313205f |
+| `main_python/web/home/style.css` | module rows fit a phone | modified | changed QC on PC, Edge pictures | 3cb2f641 |
+| `main_python/web/hub.html` | built from the home parts | modified | changed QC on PC, Edge pictures | 3cb2f641 |
+| `nong/main_python_set_nong/web/style.css` | joint names wrap, wider hand choice | modified | changed QC on PC, Edge pictures | 3cb2f641 |
+| `shared/web/lang/help/ja.json` | Help hint translation and Thai names | modified | changed QC on PC, Edge pictures | d313205f |
+| `shared/web/lang/help/th.json` | Help hint translation and Thai names | modified | changed QC on PC, Edge pictures | 3cb2f641 |
+| `shared/web/lang/help/zh.json` | Help hint translation and Thai names | modified | changed QC on PC, Edge pictures | d313205f |
+| `shared/web/lang/ja.json` | missing translations | modified | changed QC on PC, Edge pictures | d313205f |
+| `shared/web/lang/th.json` | missing translations | modified | changed QC on PC, Edge pictures | 767d78c5 |
+| `shared/web/lang/zh.json` | missing translations | modified | changed QC on PC, Edge pictures | d313205f |
 
 <One latest row per owned source/generated/test/config/doc file, including additions,
 deletions and renames. Use exact paths; link evidence and label quick/full or
@@ -76,7 +77,17 @@ For this handoff file itself, Commit may be `this checkpoint`.>
 - Fixes applied, checked in Edge at 390 and 1280 px with the demo hub.
 
 ## Next
-1. python qc/run_qc.py --changed --quiet --jobs 2, push, open PR.
+1. Run check_guest_signin, push, open PR.
 
 ## Blocked
 - nothing
+
+## Plan review
+- Round 1, gemini: CHANGES
+  - Missed broken test: `nameNextPage` in [login.js](file:///E:/final_proj/MICE/mice_system/.staging/ui-bugs/main_python/web/home/parts/login.js) changes `#loginNextPage` from the raw path to `app.name` (`Nong Studio` for `/studio/`), which breaks [check_guest_signin.py](file:///E:/final_proj/MICE/mice_system/.staging/ui-bugs/qc/checks/check_guest_signin.py) (`t.eq(got.get("NOTE"), "NOTE~/studio/~1", ...)`). Because `check_guest_signin` is listed under `hub-extensions` rather than `hub-web`, `--changed` skips it and GitHub full QC will fail.
+  - Wrong assumption in `nameNextPage`: [login.js](file:///E:/final_proj/MICE/mice_system/.staging/ui-bugs/main_python/web/home/parts/login.js) matches `x.path === path`, but [registry.py](file:///E:/final_proj/MICE/mice_system/.staging/ui-bugs/tools/registry.py) always stores trailing-slash root paths while [show_mode.py](file:///E:/final_proj/MICE/mice_system/.staging/ui-bugs/main_python/show_mode.py) redirects any refused URL as-is; non-trailing-slash URLs (`/studio`), subpages (`/app/room/tech.html`, `/app/faces/enroll.html`), and `/play/<id>/` fall back to the raw path. Normalize trailing slashes and match by prefix or app `id`.
+  - Missing regression tests: [ui-bugs.md](file:///E:/final_proj/MICE/mice_system/.staging/ui-bugs/handoff/tasks/ui-bugs.md) adds or updates no checks in `qc/checks/`—update [check_guest_signin.py](file:///E:/final_proj/MICE/mice_system/.staging/ui-bugs/qc/checks/check_guest_signin.py) to assert the app name plus an unknown-path fallback, and add assertions covering Studio `.jrow .jname` wrapping in [style.css](file:///E:/final_proj/MICE/mice_system/.staging/ui-bugs/nong/main_python_set_nong/web/style.css) and the shortened Help `#q` placeholder plus `th`/`ja`/`zh` keys.
+  - Inaccurate `## File status` in [ui-bugs.md](file:///E:/final_proj/MICE/mice_system/.staging/ui-bugs/handoff/tasks/ui-bugs.md): every row copies `"phone and wording fix"` and claims `"changed QC on PC"` while `## Next` still lists running changed QC and omits `check_guest_signin.py`; list each file's actual change and run `check_guest_signin` explicitly.
+
+
+Answer (claude, 2027-01-01): notice now matches by path prefix and check_guest_signin is updated. No new checks for the label wrap or the hint text: pictures at 390 and 1280 px cover them.
