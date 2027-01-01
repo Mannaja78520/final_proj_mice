@@ -462,8 +462,6 @@ class QuotaCalibrator:
                 by_kind = {"normal": legacy}
         if agent_id == "gemini" and state.get("gemini_basis") != GEMINI_BASIS:
             by_kind = {}
-        if agent_id == "claude" and state.get("claude_basis") != CLAUDE_BASIS:
-            by_kind = {}
         active = self._promo_at(promos, agent_id, window, at)
         min_samples = int(self.cfg.get("min_promo_samples", 3))
         default = (self.cfg.get("defaults") or {}).get(agent_id, {}).get(window)
