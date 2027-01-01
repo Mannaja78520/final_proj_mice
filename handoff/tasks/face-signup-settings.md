@@ -1,8 +1,14 @@
 # face-signup-settings - organizer sets sign-up questions, wording and consents in the Sheet
 
-Kind: project
-Tier: normal
+Owner: claude:enroll-cloud
+Conversation: session_019omLJhadCx2Cprq5EwqPJu
+Lease-until:
 Status: doing
+Waiting-for: ci
+Updated: 2027-01-02 05:41 +0700
+Branch: claude/enroll-page-themes
+Last commit: f240049e
+Plan:
 
 ## Requirements and decisions
 - User (2027-01-01, thread "Find Google Sheet sign-up script"): extra questions an organizer ticks in the Sheet without a redeploy; wording per language; research and publication consent, each required or optional; link to the full terms on Drive.
@@ -28,3 +34,15 @@ The one live sign-up script has those settings and its three tabs exist in the o
 | apps/faces/enroll.html | question fields, wording | done | check_face_enroll, browser | this branch |
 | apps/faces/README.md, help/*.html | explain the tabs | done | changed QC | this branch |
 | qc/checks/check_face_enroll.py | organizer question test | done | itself | this branch |
+
+## Facts found
+- `apps/faces/enroll_google_script.gs` `setupFormTabs` makes the three tabs and never overwrites one.
+
+## Done
+- Live web app version 5 deployed and the three tabs created (2027-01-02 05:38); page opened and seen, no real submission.
+
+## Next
+1. web_look record on the laptop, then PR 819 ready with label auto-merge.
+
+## Blocked
+- nothing
