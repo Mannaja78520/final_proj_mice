@@ -2,6 +2,7 @@
 
 <!-- header lines are written by the program (new / claim / renew / sync); add no other line or field here -->
 Owner: claude
+Queue-reason: wait
 ETA: 2027-01-02 00:28
 Left: Run changed QC after web_look/plan fixes, commit final handoff status, push and open draft PR with auto-merge
 ETA-why: Previous --changed run took ~11 minutes under parallel load
@@ -9,12 +10,12 @@ Queue: auto
 Tier: hard
 Kind: project
 Conversation: claude dispatch
-Lease-until: 2027-01-02 02:22 +0700
+Lease-until: 2027-01-02 03:12 +0700
 Status: doing
 Waiting-for:
-Updated: 2027-01-02 01:23 +0700
+Updated: 2027-01-02 02:27 +0700
 Branch: claude/system-map
-Last commit: cf717eba
+Last commit: 292c9e77
 Plan: -
 
 ## Goal
@@ -49,9 +50,9 @@ Baseline: fb472e1c
 | `apps/room/help/th.html` | add System map bullet | modified | --changed QC + web_look (14 shots) pass | af3daec4 |
 | `apps/room/help/zh.html` | add System map bullet | modified | --changed QC + web_look (14 shots) pass | af3daec4 |
 | `apps/room/index.html` | add System map header link | modified | --changed QC + web_look (14 shots) pass | af3daec4 |
-| `apps/room/lang/ja.json` | add map UI & says strings; no shared/tile keys | modified | check_language 35/35 + check_system_map 16/16 | uncommitted |
-| `apps/room/lang/th.json` | add map UI & says strings; no shared/tile keys | modified | check_language 35/35 + check_system_map 16/16 | uncommitted |
-| `apps/room/lang/zh.json` | add map UI & says strings; no shared/tile keys | modified | check_language 35/35 + check_system_map 16/16 | uncommitted |
+| `apps/room/lang/ja.json` | add map UI & says strings; no shared/tile keys | modified | check_language 35/35 + check_system_map 16/16 | 292c9e77 |
+| `apps/room/lang/th.json` | add map UI & says strings; no shared/tile keys | modified | check_language 35/35 + check_system_map 16/16 | 292c9e77 |
+| `apps/room/lang/zh.json` | add map UI & says strings; no shared/tile keys | modified | check_language 35/35 + check_system_map 16/16 | 292c9e77 |
 | `apps/room/map.html` | new System map page | added | --changed QC + web_look + keyboard test | d0537fd8 |
 | `apps/room/map.js` | SystemMapPage ring/detail/focus | added | --changed QC + web_look + keyboard test | ca447567 |
 | `apps/room/map.json` | generated map data | added | check_system_map 16/16 (in sync) | 053631a1 |
@@ -72,9 +73,9 @@ Baseline: fb472e1c
 | `docs/systems/qc.md` | rebuilt system header | modified | check_systems pass (--changed QC) | a4cd2f00 |
 | `qc/checks/check_system_map.py` | 16 assertions (map/impact/focus) | added | check_system_map 16/16 pass | 053631a1 |
 | `qc/data/scope.json` | run check_system_map on branches | modified | check_system_map 16/16 pass | ca447567 |
-| `shared/web/lang/ja.json` | add Help tile name `Features & help` | modified | check_language 35/35 | uncommitted |
-| `shared/web/lang/th.json` | add Help tile name `Features & help` | modified | check_language 35/35 | uncommitted |
-| `shared/web/lang/zh.json` | add Help tile name `Features & help` | modified | check_language 35/35 | uncommitted |
+| `shared/web/lang/ja.json` | add Help tile name `Features & help` | modified | check_language 35/35 | 292c9e77 |
+| `shared/web/lang/th.json` | add Help tile name `Features & help` | modified | check_language 35/35 | 292c9e77 |
+| `shared/web/lang/zh.json` | add Help tile name `Features & help` | modified | check_language 35/35 | 292c9e77 |
 | `tools/system_map.py` | map builder + impact CLI | added | check_system_map 16/16 pass | 053631a1 |
 | `tools/systems.py` | print affects line in which | modified | check_system_map 16/16 pass | 053631a1 |
 
