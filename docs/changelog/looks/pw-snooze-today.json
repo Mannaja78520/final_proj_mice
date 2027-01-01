@@ -1,0 +1,67 @@
+{
+ "taken": "2027-01-01T20:03:33+07:00",
+ "screens": {
+  "main_python/web/help.html": "92ac699090251a7e",
+  "main_python/web/help/parts/accounts.html": "92ac699090251a7e",
+  "shared/web/MICE-password.js": "b8eecf3d7a4f74cf"
+ },
+ "shots": [
+  {
+   "name": "p1-phone",
+   "page": "/app/room/tech.html|eval:fetch('/api/login',{method:'POST',body:JSON.stringify({user:'shot',password:'admin123'})}).then(()=>location.reload())|wait:4000",
+   "w": 390,
+   "sha": "9adb2f20788a684c",
+   "overflow": false,
+   "blank": false,
+   "errors": []
+  },
+  {
+   "name": "p1-desk",
+   "page": "/app/room/tech.html|eval:fetch('/api/login',{method:'POST',body:JSON.stringify({user:'shot',password:'admin123'})}).then(()=>location.reload())|wait:4000",
+   "w": 1280,
+   "sha": "66235d5cf348aba0",
+   "overflow": false,
+   "blank": false,
+   "errors": []
+  },
+  {
+   "name": "p2-phone",
+   "page": "/help.html|wait:1500|eval:document.querySelector('#accounts').scrollIntoView()",
+   "w": 390,
+   "sha": "b027ea7284cceba4",
+   "overflow": false,
+   "blank": false,
+   "errors": []
+  },
+  {
+   "name": "p2-desk",
+   "page": "/help.html|wait:1500|eval:document.querySelector('#accounts').scrollIntoView()",
+   "w": 1280,
+   "sha": "75eb71b1b857dc57",
+   "overflow": false,
+   "blank": false,
+   "errors": []
+  }
+ ],
+ "machine": [],
+ "answers": {
+  "p2-desk.png: The account card links to account and password help, but the explanation of the two reminder buttons is absent from this screenshot.": "The changed sentence is in the accounts section further down the Help page; this picture shows the top only. The shoot check confirmed the browser got the new lines.",
+  "p2-phone.png: The search box cuts off its third example with an ellipsis.": "The Help search box hint was there before this change and is not part of it; a hint may end with an ellipsis on a phone.",
+  "p1-phone.png: The password dialog gives a clear time limit for “Don’t remind me again today,” but “Remind me later” leaves it unclear when the prompt will return.": "Help states that Remind me later asks again after an hour; the label stays as the user already knows it, and the new button sits right under it for the longer pause.",
+  "p2-desk.png: The first row of illustrated examples shrinks the interface screenshots until their labels are hard to read.": "The illustrated example cards on the Help page are unchanged by this branch."
+ },
+ "look": {
+  "by": "codex",
+  "author": "claude",
+  "verdict": "FIX",
+  "notes": [
+   "p2-desk.png: The account card links to account and password help, but the explanation of the two reminder buttons is absent from this screenshot.",
+   "p2-phone.png: The search box cuts off its third example with an ellipsis.",
+   "p1-phone.png: The password dialog gives a clear time limit for “Don’t remind me again today,” but “Remind me later” leaves it unclear when the prompt will return.",
+   "p2-desk.png: The first row of illustrated examples shrinks the interface screenshots until their labels are hard to read."
+  ],
+  "shots": "2bc5912c7fa5c6eb",
+  "at": "2027-01-01T20:04:22+07:00"
+ },
+ "rounds": 1
+}

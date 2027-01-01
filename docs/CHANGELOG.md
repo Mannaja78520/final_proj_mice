@@ -16,6 +16,10 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Method:* config/task_types.json maps words (Thai and English) to subsystem headers, skills, steps and reminders; tools/task_route.py hands that to Claude and Codex (UserPromptSubmit), Gemini (PreInvocation) and AI Watch workers. It only advises.
   - *Numbers:* SKILL.md text of the five web skills QC demands is about 46.5 kB (roughly 11.6k tokens, estimated as bytes/4); a brief is under 1 kB per request.
   - *By:* 2027-01-01 00:38 claude - A request gets its task type: files, skills, steps and reminders
+- The choose-your-password box can stay quiet for the rest of today — `hub`
+  - *Problem:* the choose-your-password box had no clear way to stay away for the rest of the day.
+  - *Method:* new button, quiet until local midnight on that browser; Remind me later now waits one hour instead of 24.
+  - *By:* 2027-01-01 14:16 claude - The choose-your-password box can stay quiet for the rest of today
 - A model on this PC takes small coding jobs while the PC is idle — `ai`
   - *Problem:* a local job that ran over its time left its model and child programs running.
   - *Method:* tools/local_ai.py starts the job with Popen and stops the process tree with taskkill when the time limit is hit; check_local_ai has a timeout test.
@@ -59,6 +63,15 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
 - Finished work on the task-type hook is filed in the archive (#782) — `docs`
   - *Method:* the finished task file is removed and one archive line says what was not tried (Gemini and Codex hooks in a live chat).
   - *By:* 2027-01-01 01:50 claude - Finished work on the task-type hook is filed in the archive
+- Live view fits itself to a slow screen — `camera`
+  - *Problem:* A slow screen or weak WiFi was sent the full picture, so it showed old pictures at a few per second.
+  - *Method:* The Hub times each send and gives that one screen a smaller picture; programs keep the original.
+  - *Numbers:* See docs/experiments/experiment-records.md (2027-01-01).
+  - *By:* 2027-01-01 12:47 claude - Live view fits itself to a slow screen
+- Board records what a task is part of, waits for, and who looks after it — `agents`
+  - *Problem:* the board did not say which task waits on which or what it was split from.
+  - *Method:* `handoff.py link` and `new --part-of/--after`; `board --json` carries part_of, after and owner.
+  - *By:* 2027-01-01 19:10 claude - Board records what a task is part of, waits for, and who looks after it
 
 **Fixed**
 
@@ -66,14 +79,27 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Problem:* any chat that mentioned a branch name lent it its skills, so a skill claim passed unopened.
   - *Method:* only a chat that edited, committed or ran in the branch counts; a new look also needs frontend-design.
   - *By:* 2027-01-01 00:32 claude - The web skill check no longer borrows skills from other chats
+- Fixed joint names, the Help search hint, mixed-language hints and the guest sign-in notice on phones — `web`
+  - *Problem:* on a phone, joint names and the Help search hint were cut off, some hints were half English, and the guest notice showed a raw path.
+  - *Method:* wrap the names, shorten the hint, add the missing translations, show the app's name.
+  - *By:* 2027-01-01 12:17 claude - Fixed joint names, the Help search hint, mixed-language hints and the guest sign-in notice on phones
 - Reserve Gemini Carbon for explicit AI Watch planning — `ai-watch`
   - *Problem:* Gemini launched Carbon to edit architect tasks and Neon to plan a split.
   - *Method:* Select Carbon only for explicit read-only planning. Use Neon for hard and architect workers and exclude old Carbon rounds from their quota forecast.
   - *By:* 2027-01-01 00:29 codex - Reserve Gemini Carbon for explicit AI Watch planning
+- Notes about Reconize now say what their program really has — `faces`
+  - *Problem:* comments said Reconize had none of the asked features; some are there now.
+  - *Method:* read their code and updated comments and the Faces README.
+  - *By:* 2027-01-01 12:47 claude - Notes about Reconize now say what their program really has
 - 22 finished tasks closed on the board — `tools`
   - *Problem:* tasks whose PR had merged still showed as open on the board.
   - *Method:* checked each file, then `handoff.py tidy --close`; one line each stays in docs/archive/tasks_done.md.
   - *By:* 2027-01-01 13:48 claude - 22 finished tasks closed on the board
+- Claude quota numbers count every message once — `ai`
+  - *Problem:* one percent of Claude quota looked 2 to 3 times bigger than it is, so a round could start that did not fit any more.
+  - *Method:* a message that stands in several transcript rows counts once, and a file that leaves the newest 50 keeps its tokens in the total. Numbers saved by the old counting are thrown away once.
+  - *Numbers:* 6 transcripts were counted 2.1 to 2.7 times too high; 8 of 34 steps of the total went down.
+  - *By:* 2027-01-01 17:52 claude - Claude quota numbers count every message once
 - Camera: the open viewer list stays current and forgets addresses after logout — `camera`
   - *Problem:* the open viewer list went stale and could keep viewer addresses after logout.
   - *Method:* one refresh at a time every 3 seconds; answers asked before logout are stripped.

@@ -245,7 +245,7 @@ class CameraApp extends (window.MICE && window.MICE.App ? window.MICE.App : Obje
         box.checked = false;
         img.hidden = true; ph.hidden = false;
       };
-      img.src = url('cam.stream') + '&who=live&t=' + Date.now();
+      img.src = url('cam.stream') + '&who=live&fit=auto&t=' + Date.now();
     };
     box.onchange = async () => {
       const on = box.checked;
