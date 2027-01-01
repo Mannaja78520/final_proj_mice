@@ -280,6 +280,12 @@ def run(t):
     watch_html = (CAM_DIR / "watch.html").read_text(encoding="utf-8")
     t.ok("who=window" in watch_html, "watch.html tags window")
 
+    t.ok("img.hidden = true" in watch_html and "else { img.hidden = true; pageLink(" in watch_html,
+         "watch.html shows no broken picture and links back when no camera is chosen or answering")
+    help_th = (CAM_DIR / "help" / "th.html").read_text(encoding="utf-8")
+    t.ok(not any(w in help_th for w in ("Add a camera", "Look again", "Settings")),
+         "the Thai camera guide names the buttons as the Thai page shows them")
+
     style_css = (CAM_DIR / "style.css").read_text(encoding="utf-8")
     t.ok(".viewer-toggle" in style_css and ".viewer-panel" in style_css,
          "style.css styles viewer toggle and panel")
