@@ -1,20 +1,20 @@
 # Record separate Claude-through-AGY quota observations
 
 <!-- header lines are written by the program (new / claim / renew / sync); add no other line or field here -->
-Owner:
+Owner: gemini
 ETA: unknown
 Left: Verify live Gemini deployment before AGY history, native Claude guards, replay, QC and draft review
 ETA-why: PR 767 merged, AI Watch still runs a6498ed5. Other sessions own three conflicting paths in main.
-Queue-reason: escalate
+Queue-reason: explicit queue
 Priority: urgent
 Queue: auto
 Tier: architect
 Kind: project
-Conversation: auto-20261231235232
-Lease-until:
-Status: blocked
-Waiting-for: gemini-quota-calibration live deployment and verified gemini-pool-v1
-Updated: 2027-01-01 00:05 +0700
+Conversation: auto-20270101120657
+Lease-until: 2027-01-01 12:51 +0700
+Status: doing
+Waiting-for:
+Updated: 2027-01-01 12:06 +0700
 After: gemini-quota-calibration
 Branch: claude/agy-quota-observations
 Last commit: 3cf0daaf
@@ -63,6 +63,7 @@ Keep durable local quota observations for the Claude and GPT models pool served 
 | docs/CHANGELOG.md | Generated entry | recorded | changelog.py check passed | 3cf0daaf |
 
 ## Next
+- 2027-01-01 production prerequisite satisfied: watcher restarted on 42fe4fab, containing #767 and #784; live calibration.json records gemini-pool-v1. Begin native reset parsing, counter continuity, and observation-only AGY history. User says AGY Claude is a small backup pool; do not spend paid calls just to calibrate it.
 1. Wait for the gemini-quota-calibration owner to reconcile the three main paths, update main safely, restart AI Watch and verify a new calibration.json with gemini_basis = gemini-pool-v1. Confirm the running checkout includes #767 and inspect the first Gemini dispatch. A merged PR or a new lease alone is insufficient.
 2. After verification, resume A53-5 on this branch, confirm lease and review the plan before code. Check pool history producers, then run the fixtures, fixed replay, mutation proof and changed QC above. AI Watch handles draft review and readiness.
 
