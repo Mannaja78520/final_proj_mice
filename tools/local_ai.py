@@ -3,6 +3,9 @@
 python tools/local_ai.py add <name> "<what to do>" --cwd <worktree> --check <qc check> [<qc check> ...]
 python tools/local_ai.py run [name]      work the waiting jobs one after the other (loads the model, unloads it again)
 python tools/local_ai.py list            what waits, what passed, what failed
+python tools/local_ai.py find <file>[:<function>[,<function>...]] ... --about "<what the code is for>"
+                                         the three most likely bugs of each piece, kept in .local/local_ai/suspects.md;
+                                         functions that work together belong in one piece
 
 WHY (user 2027-01-01): "leave the machine on for long and it keeps working, without waiting for the cloud reset". Measured
 that day (docs/experiments/experiment-records.md): Muse Glimmer 1.5 30B on the 12 GB card fixed real bugs of this repo.
@@ -13,6 +16,7 @@ and edit files in that folder and run QC there, nothing else. Pick checks withou
 big QC place, and the model holds the graphics memory while it waits. Needs Magnitude with the model and the Claude Code program.
 """
 import argparse
+import ast
 import json
 import os
 import re
@@ -23,11 +27,23 @@ import time
 import urllib.request
 from pathlib import Path
 
+import memory
+
 ROOT = Path(__file__).resolve().parent.parent
 JOBS = ROOT / ".local" / "local_ai"
 BASE = "http://127.0.0.1:10100/inference"
 MODEL = "hf:magnitudedev/Muse-Glimmer-1.5-30B-Magnitude/EQ2/Muse-Glimmer-1.5-30B-EQ2.gguf"
+USUAL = {"start": ["magnitude", "serve"], "base": BASE, "model": MODEL}
 MINUTES = 40                   # longest time for one job; the measured ones took 1 to 4 minutes
+# The two texts that were measured. Asked only for bugs it is sure of, the model keeps quiet about some that it did notice.
+FIND_SYSTEM = "You review code for a small team. You report only real bugs."
+FIND = """Below is a piece of a real project. Somebody reported that it goes wrong for a user. List the 3 most likely real bugs, the most likely first. A stronger reviewer checks your list afterwards, so a good suspicion counts even when you are not sure.
+For each: the line of code, the situation, what goes wrong, how sure you are in percent. Be short.
+
+```
+# %s
+%s
+```"""
 NO_WINDOW = getattr(subprocess, "CREATE_NO_WINDOW", 0)
 SYSTEM = ("You are a careful programmer working in a Python and JavaScript repository on Windows. Use the tools to look at the code, "
           "change it and run the check. Search before reading; read only the part you need. Make the smallest change that fully "
@@ -47,7 +63,7 @@ def refuse(cwd, checks):
         return "%s is not a git folder" % cwd
     if branch in ("main", "master", "HEAD"):
         return "%s is on %s: give the job its own worktree and branch" % (cwd, branch)
-    if git(cwd, "status", "--porcelain", "--untracked-files=no"):
+    if git(cwd, "status", "--porcelain"):
         return "%s has changes that are not committed: the model's own change could not be told apart" % cwd
     missing = [c for c in checks if not (Path(cwd) / "qc" / "checks" / (c + ".py")).is_file()]
     return "no such check: %s" % ", ".join(missing) if missing else ""
@@ -72,31 +88,38 @@ def model_env(base=None):
     return env
 
 
-def up():
+def finder():
+    """The model that searches for bugs: a file of this PC (start, base, model) names a stronger one. It is in the main
+    checkout, so that every worktree finds it, and not in JOBS, where every .json is a job."""
+    f = memory.main_root(ROOT) / ".local" / "local_ai_finder.json"
+    return json.loads(f.read_text(encoding="utf-8")) if f.is_file() else USUAL
+
+
+def up(m):
     try:
-        with urllib.request.urlopen(BASE + "/v1/models", timeout=3) as r:
-            return MODEL in r.read().decode("utf-8", "replace")
+        with urllib.request.urlopen(m["base"] + "/v1/models", timeout=3) as r:
+            return m["model"] in r.read().decode("utf-8", "replace")
     except OSError:
         return False
 
 
-def serve():
-    """(program we started or None, error). A Magnitude that already runs is used and left running."""
-    if up():
+def serve(m=USUAL):
+    """(program we started or None, error). A server that already runs is used and left running."""
+    if up(m):
         return None, ""
-    exe = shutil.which("magnitude")
+    exe = shutil.which(m["start"][0])
     if not exe:
-        return None, "Magnitude is not installed on this PC"
-    p = subprocess.Popen([exe, "serve"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, stdin=subprocess.DEVNULL,
+        return None, "%s is not installed on this PC" % m["start"][0]
+    p = subprocess.Popen([exe, *m["start"][1:]], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, stdin=subprocess.DEVNULL,
                          creationflags=NO_WINDOW)
-    for _ in range(60):
-        if up():
+    for _ in range(120):
+        if up(m):
             return p, ""
         if p.poll() is not None:
             break
         time.sleep(1)
     stop(p)
-    return None, "Magnitude did not start, or the model is not installed: run `magnitude models list`"
+    return None, "%s did not start, or does not have the model %s (`magnitude models list`)" % (m["start"][0], m["model"])
 
 
 def stop(p):
@@ -106,6 +129,62 @@ def stop(p):
             subprocess.run(["taskkill", "/T", "/F", "/PID", str(p.pid)], capture_output=True, creationflags=NO_WINDOW)
         else:
             p.terminate()
+
+
+def piece(target):
+    """The text of FILE or of FILE:function,function (Python only; the longest one when a name comes twice)."""
+    path, _, names = target.rpartition(":") if re.search(r":\w+(,\w+)*$", target) else (target, "", "")
+    text = Path(path).read_text(encoding="utf-8")
+    if not names:
+        return text
+    parts = []
+    for name in names.split(","):
+        found = [n for n in ast.walk(ast.parse(text)) if getattr(n, "name", "") == name and hasattr(n, "end_lineno")]
+        if not found:
+            raise ValueError("no function %s in %s" % (name, path))
+        n = max(found, key=lambda n: n.end_lineno - n.lineno)
+        parts.append("\n".join(text.splitlines()[n.lineno - 1:n.end_lineno]))
+    return "\n\n".join(parts)
+
+
+def suspects(target, text, m):
+    body = {"model": m["model"], "messages": [{"role": "system", "content": FIND_SYSTEM}, {"role": "user", "content": FIND % (target, text)}],
+            "temperature": 1.0, "top_p": 0.95, "top_k": 64, "max_tokens": 16000, "reasoning_effort": "low"}
+    ask = urllib.request.Request(m["base"] + "/v1/chat/completions", json.dumps(body).encode(),
+                                 {"Content-Type": "application/json", "Authorization": "Bearer local"})
+    with urllib.request.urlopen(ask, timeout=MINUTES * 60) as r:
+        said = json.load(r)["choices"][0]["message"].get("content")
+    if not said:
+        raise ValueError("the model sent an empty text")
+    return said
+
+
+def find(targets, about=""):
+    """Suspicions, not findings: most of them are wrong, so a stronger AI checks each one against the code."""
+    try:
+        todo, m = [(t, piece(t)) for t in targets], finder()
+    except (OSError, ValueError, SyntaxError) as e:
+        print("not started: %s" % e)
+        return 1
+    server, why = serve(m)
+    if why:
+        print(why)
+        return 1
+    bad = 0
+    JOBS.mkdir(parents=True, exist_ok=True)
+    try:
+        for target, text in todo:
+            try:
+                said = suspects(target + (": " + about if about else ""), text, m)
+            except (OSError, ValueError, KeyError) as e:
+                said, bad = "no answer: %s" % e, 1
+            out = "## %s  %s\n%s\n" % (target, time.strftime("%Y-%m-%d %H:%M"), said)
+            with open(JOBS / "suspects.md", "a", encoding="utf-8") as f:
+                f.write(out + "\n")
+            print(out, flush=True)
+    finally:
+        stop(server)
+    return bad
 
 
 def load(name):
@@ -155,7 +234,7 @@ def work(job, exe):
 
 def line(job):
     took = " %ss" % job["seconds"] if job.get("seconds") else ""
-    note = job.get("why") or ("read it: git -C \"%s\" diff" % job["cwd"] if job["state"] == "passed" else "")
+    note = job.get("why") or ("read it, new files too: git -C \"%s\" status, then diff" % job["cwd"] if job["state"] == "passed" else "")
     return "%-8s %s%s%s" % (job["state"], job["name"], took, "  " + note if note else "")
 
 
@@ -169,7 +248,12 @@ def main(argv=None):
     a.add_argument("--check", nargs="+", required=True)
     sub.add_parser("run").add_argument("name", nargs="?")
     sub.add_parser("list")
+    f = sub.add_parser("find")
+    f.add_argument("target", nargs="+")
+    f.add_argument("--about", required=True)      # without it the model missed bugs that it had found before
     args = ap.parse_args(argv)
+    if args.cmd == "find":
+        return find(args.target, args.about)
     if args.cmd == "list":
         print("\n".join(map(line, jobs())) or "no jobs")
         return 0

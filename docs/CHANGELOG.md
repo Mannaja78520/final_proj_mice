@@ -16,6 +16,11 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Problem:* the choose-your-password box had no clear way to stay away for the rest of the day.
   - *Method:* new button, quiet until local midnight on that browser; Remind me later now waits one hour instead of 24.
   - *By:* 2027-01-01 14:16 claude - The choose-your-password box can stay quiet for the rest of today
+- The model on this PC also searches code for likely bugs — `ai`
+  - *Problem:* the model on this PC could only be asked to change code, and nobody had measured which jobs it is good enough for.
+  - *Method:* `tools/local_ai.py find FILE:function,function --about "<what the code is for>"` lists the three most likely bugs of a piece of code; a stronger AI checks them. `.local/local_ai_finder.json` in the main checkout can name a stronger model of this PC for it. The rules now say which jobs go to the local model.
+  - *Numbers:* the 17 GB model found 6 of 7 reported bugs and 4 of 4 in a second run (Opus 5.5: 7 of 7); on healthy files its 9 answers were false alarms. See docs/experiments/experiment-records.md, 2027-01-01.
+  - *By:* 2027-01-01 17:50 claude - The model on this PC also searches code for likely bugs
 - A model on this PC takes small coding jobs while the PC is idle — `ai`
   - *Problem:* a local job that ran over its time left its model and child programs running.
   - *Method:* tools/local_ai.py starts the job with Popen and stops the process tree with taskkill when the time limit is hit; check_local_ai has a timeout test.

@@ -161,3 +161,6 @@ file stays in the git history: `git log --diff-filter=D -- handoff/tasks/<task>.
 | 2027-01-01 13:45 +0700 | `stop-hook-parent-1227` | merged PR; checked 2027-01-01 | 1. Commit the 5 owned files, push branch, open PR with `auto-merge`, and verify GitHub CI. |
 | 2027-01-01 13:45 +0700 | `voice-camera-wait` | merged PR; checked 2027-01-01 | 1. Merge the PR. |
 | 2027-01-01 13:45 +0700 | `voice-teasing-lines` | merged PR; checked 2027-01-01 | 1. QC --changed green, push, PR with auto-merge. |
+| 2027-01-01 19:58 +0700 | `claude-token-count-0101` | PR 798 merged 2027-01-01 | nothing |
+| 2027-01-01 19:58 +0700 | `local-muse-0101` | PR 792 merged 2027-01-01 | nothing |
+| 2027-01-01 19:58 +0700 | `no-min-gain-0101` | PR 789 merged 2027-01-01 | nothing |
