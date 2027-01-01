@@ -95,6 +95,10 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Problem:* the board did not say which task waits on which or what it was split from.
   - *Method:* `handoff.py link` and `new --part-of/--after`; `board --json` carries part_of, after and owner.
   - *By:* 2027-01-01 19:10 claude - Board records what a task is part of, waits for, and who looks after it
+- Every AI now reads the decision records before changing how things fit together — `docs`
+  - *Problem:* the decision record existed, but no AI was told to read it.
+  - *Method:* one line in the shared AI rules, and three more records (0003-0005).
+  - *By:* 2027-01-01 12:35 claude - Every AI now reads the decision records before changing how things fit together
 
 **Fixed**
 
