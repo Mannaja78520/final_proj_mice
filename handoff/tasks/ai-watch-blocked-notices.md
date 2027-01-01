@@ -1,7 +1,7 @@
 # Surface blocked tasks and show consistent provider readiness
 
 <!-- header lines are written by the program (new / claim / renew / sync); add no other line or field here -->
-Owner: gemini
+Owner:
 Late: missed 2027-01-01 19:00: PR #787 conflicts with main, current head has no CI, and a replay proved that a local-only blocker emits a stale GitHub link (was left: Independent AI Watch review of draft PR #787, ready, squash-merge) / missed 2027-01-01 20:04: AI Watch takes over after the managed writer exits. The independent reviewer and GitHub run times are not known. (was left: Finish restored-code QC and push the reviewed draft checkpoint) / missed 2027-01-02 00:40: Two focused review test additions plus changed QC (~20 min) (was left: Local changed QC on ded799bbc, then hand the draft to AI Watch review) / missed 2027-01-02 01:15: Parallel --changed QC passed 70/73 (2758 passed); 3 heavy checks hit 600s timeout under PC load (was left: Add QC coverage for watcher has_active_work and ai_watch cmd_status readiness, verify red/green, run changed QC and push draft PR #787) / missed 2027-01-02 01:40: External io_load.py on C:/ and D:/ slowed git-fixture temp dirs past 600s limit (was left: Verify check_ai_failover, check_ai_completion, check_worked green, update task file and push draft PR #787)
 ETA: 2027-01-02 02:20
 Left: Verify check_ai_failover, check_ai_completion, check_worked green using E: temp dir (avoiding C: io_load.py contention), update task file and push draft PR #787
@@ -12,12 +12,12 @@ Queue: auto
 Tier: architect
 Kind: project
 Conversation: auto-20270102004107
-Lease-until: 2027-01-02 02:41 +0700
+Lease-until:
 Status: doing
 Waiting-for:
-Updated: 2027-01-02 02:07 +0700
+Updated: 2027-01-02 02:28 +0700
 Branch: claude/ai-watch-blocked-notices
-Last commit: d7fa6d0a
+Last commit: 07c6407e
 Plan: A53-7
 
 ## Goal
@@ -79,7 +79,7 @@ Baseline: 7de574c1
 | `promt.md` | unrelated local prompt log, outside the PR | modified | not applicable | uncommitted |
 | `qc/checks/check_ai_completion.py` | Replay published branch, main and legacy voice notices | modified | Corrected focused replay 42/42; changed QC running | d2f275d9 |
 | `qc/checks/check_ai_dispatch.py` | Bind shared readiness in dispatch fixture | modified | Local changed QC 3013 passed (3 unrelated reruns passed); GitHub quick-qc and full-qc passed at d17a18d4 | 7e7a1a29 |
-| `qc/checks/check_ai_failover.py` | Tier fits, manual dispatch guards, watcher autostop person/non-person waits, and cmd_status readiness/read-only fixture | modified | Focused 21/21 + mutations 4/4, 2/2, 3/3 caught; full check 162/162 on E: TEMP (1367.1s under external io_load.py) | uncommitted |
+| `qc/checks/check_ai_failover.py` | Tier fits, manual dispatch guards, watcher autostop person/non-person waits, and cmd_status readiness/read-only fixture | modified | Focused 21/21 + mutations 4/4, 2/2, 3/3 caught; full check 162/162 on E: TEMP (1367.1s under external io_load.py) | 4ad33615 |
 | `qc/checks/check_handoff_live.py` | Live board behavior, link and stale lease expectations | modified | Changed QC 3094/3094 including main's retained JSON board assertion | 7e7a1a29 |
 | `qc/checks/check_report_fix.py` | Add current queue and notice methods to fixture | modified | Local changed QC 3013 passed (3 unrelated reruns passed); GitHub quick-qc and full-qc passed at d17a18d4 | 7e7a1a29 |
 | `qc/checks/check_review_gate.py` | Replay stale review ownership, deleted task recovery and waiting review timeout | modified | Corrected focused replay 42/42; changed QC running | d2f275d9 |
@@ -96,6 +96,7 @@ Baseline: 7de574c1
 1. Push the `check_ai_failover.py` review-fix commit to draft PR #787 and release lease so AI Watch runs independent re-review, marks ready on approval, and tracks GitHub quick-qc, full-qc, and squash-merge. Leave PR #787 a draft.
 
 ## Status check
+- 2027-01-02 02:28 +0700 (gemini): error: conversation "auto-20270102004107" not found
 - 2027-01-02 01:14 +0700 (gemini): error: conversation "auto-20270102004107" not found
 - 2027-01-01 12:35 +0700 (codex): status query failed: Command '['codex', 'exec', '--skip-git-repo-check', '-m', 'gpt-6-luna', '-c', 'model_reasoning_effort=low', 'resume', 'auto-20270101120657', 'Status check on ai-watch-blocked-notices: what step are you on, any blocker,
 
