@@ -18,6 +18,12 @@ var SIGNUP_ALIAS = /^[\p{L}\p{N}_\-\u0E00-\u0E7F\u3040-\u30FF\u4E00-\u9FFF ]{1,4
 var SIGNUP_REAL_NAME = /^[\p{L}\p{N}\.\-\u0E00-\u0E7F\u3040-\u30FF\u4E00-\u9FFF ]{1,80}$/u;
 var SIGNUP_SAFE_URL = /^https?:\/\/\S+$/i;
 
+var SIGNUP_QUESTION_TAB = 'FaceEnrollQuestions';
+var SIGNUP_TEXT_TAB = 'FaceEnrollTexts';
+var SIGNUP_ANSWER_TAB = 'FaceEnrollAnswers';
+var SIGNUP_LANGS = ['th', 'en', 'zh', 'ja'];
+var SIGNUP_ANSWER_HEADER = ['Received', 'Receipt', 'Nickname', 'Real name', 'Research consent', 'Publish consent'];
+
 var SIGNUP_FORM_DEFAULTS = {
   realNameShow: true,
   realNameRequired: false,
@@ -95,11 +101,154 @@ function safeUrl_(value) {
   return SIGNUP_SAFE_URL.test(s) ? s : '';
 }
 
+// Texts tab: Key | th | en | zh | ja. A blank cell keeps the page's own wording.
+function readTexts_(book) {
+  var texts = { th: {}, en: {}, zh: {}, ja: {} };
+  var tab = book ? book.getSheetByName(SIGNUP_TEXT_TAB) : null;
+  if (!tab || tab.getLastRow() < 2) return texts;
+  tab.getDataRange().getValues().slice(1).forEach(function (row) {
+    var key = cleanText_(row[0], 40);
+    if (!/^[a-zA-Z]+$/.test(key)) return;
+    SIGNUP_LANGS.forEach(function (lang, i) {
+      var value = cleanText_(row[i + 1], 600);
+      if (value) texts[lang][key] = value;
+    });
+  });
+  return texts;
+}
+
+// Questions tab: Key | Show | Required | Type | question x4 languages | choices x4 languages (split by ;).
+function readQuestions_(book) {
+  var tab = book ? book.getSheetByName(SIGNUP_QUESTION_TAB) : null;
+  if (!tab || tab.getLastRow() < 2) return [];
+  var seen = Object.create(null);
+  var list = [];
+  tab.getDataRange().getValues().slice(1).forEach(function (row) {
+    var key = cleanText_(row[0], 31);
+    if (!/^[A-Za-z][A-Za-z0-9_]{0,30}$/.test(key) || seen[key] || list.length >= 20
+        || !parseBool_(row[1], false)) return;
+    var q = { key: key, required: parseBool_(row[2], false), type: cleanText_(row[3], 12).toLowerCase(),
+      label: {}, choices: {} };
+    SIGNUP_LANGS.forEach(function (lang, i) {
+      q.label[lang] = cleanText_(row[4 + i], 200);
+      q.choices[lang] = cleanText_(row[8 + i], 600).split(';')
+        .map(function (c) { return c.trim(); }).filter(String).slice(0, 30);
+    });
+    var base = SIGNUP_LANGS.map(function (l) { return q.choices[l]; }).filter(function (c) { return c.length; })[0];
+    if (['choice', 'multi', 'multi+text'].indexOf(q.type) < 0) q.type = 'text';
+    if (!base) q.type = 'text';
+    if (!SIGNUP_LANGS.some(function (l) { return q.label[l]; })) return;
+    seen[key] = true;
+    list.push(q);
+  });
+  return list;
+}
+
+// A guest answers in their own language; the Sheet keeps one wording (Thai when there is one).
+function canonicalChoice_(q, text) {
+  for (var l = 0; l < SIGNUP_LANGS.length; l++) {
+    var at = q.choices[SIGNUP_LANGS[l]].indexOf(text);
+    if (at >= 0) return q.choices.th[at] || text;
+  }
+  return '';
+}
+
+function readAnswers_(questions, given) {
+  var answers = {};
+  for (var i = 0; i < questions.length; i++) {
+    var q = questions[i];
+    var raw = given && Object.prototype.hasOwnProperty.call(given, q.key) ? given[q.key] : '';
+    var picked = (Array.isArray(raw) ? raw.slice(0, 30) : [raw])
+      .map(function (v) { return cleanText_(v, 200); }).filter(String);
+    if (q.type !== 'text') picked = picked.map(function (v) { return canonicalChoice_(q, v); });
+    if (picked.indexOf('') >= 0 || (q.type.indexOf('multi') !== 0 && picked.length > 1)) return null;
+    // multi+text: anyone may also type, and typing alone answers a required question.
+    var typed = q.type === 'multi+text' && given ? cleanText_(given[q.key + '__other'], 200) : '';
+    if (typed) picked.push(typed);
+    if (q.required && !picked.length) return null;
+    if (picked.length) answers[q.key] = picked.join('; ');
+  }
+  return answers;
+}
+
+// One readable row per registration for the organizer. Written as plain text, never as formulas.
+function saveAnswers_(store, row) {
+  var request = JSON.parse(row[2]);
+  var answers = request.answers || {};
+  var tab = store.book.getSheetByName(SIGNUP_ANSWER_TAB) || store.book.insertSheet(SIGNUP_ANSWER_TAB);
+  var values = tab.getLastRow() ? tab.getDataRange().getValues() : [];
+  var header = values.length ? values[0].filter(String) : SIGNUP_ANSWER_HEADER.slice();
+  Object.keys(answers).forEach(function (key) { if (header.indexOf(key) < 0) header.push(key); });
+  var index = values.findIndex(function (old) { return old[1] === row[0]; });
+  var fixed = [new Date(Number(row[1])).toISOString(), row[0], request.alias, request.real_name,
+    request.event_consent === undefined ? '' : request.event_consent ? 'yes' : 'no', request.publish_consent];
+  var line = header.map(function (name, i) { return String((i < fixed.length ? fixed[i] : answers[name]) || ''); });
+  tab.getRange(1, 1, 1, header.length).setNumberFormat('@').setValues([header]);
+  tab.getRange(index > 0 ? index + 1 : Math.max(tab.getLastRow(), 1) + 1, 1, 1, header.length)
+    .setNumberFormat('@').setValues([line]);
+}
+
+// Makes the three settings tabs with tick boxes. A tab that exists is never touched.
+function setupFormTabs() {
+  var book = SpreadsheetApp.openById(PropertiesService.getScriptProperties().getProperty('SHEET_ID'));
+  var research = [
+    'ยินยอมให้นำข้อมูลของข้าพเจ้าไปใช้เพื่อการวิจัย',
+    'I consent to my data being used for research.',
+    '本人同意将我的数据用于研究。',
+    'データを研究目的で利用することに同意します。'];
+  function make(name, rows, boxes) {
+    if (book.getSheetByName(name)) return;
+    var tab = book.insertSheet(name);
+    tab.getRange(1, 1, rows.length, rows[0].length).setValues(rows);
+    boxes.forEach(function (a) { tab.getRange(a[0], a[1], a[2], a[3]).insertCheckboxes(); });
+    tab.setFrozenRows(1);
+    tab.autoResizeColumns(1, rows[0].length);
+  }
+  make(SIGNUP_CONFIG_TAB, [
+    ['Key', 'Value', 'คำอธิบาย'],
+    ['realNameShow', true, 'ถามชื่อจริง'],
+    ['realNameRequired', false, 'บังคับกรอกชื่อจริง'],
+    ['aliasShow', true, 'ถามชื่อเล่น'],
+    ['aliasRequired', true, 'บังคับกรอกชื่อเล่น'],
+    ['eventConsentShow', true, 'ถามความยินยอมเพื่องานวิจัย'],
+    ['eventConsentRequired', false, 'บังคับยินยอมเพื่องานวิจัย'],
+    ['publishConsentShow', true, 'ถามความยินยอมในการเผยแพร่'],
+    ['publishConsentRequired', true, 'บังคับให้เลือกยินยอมหรือไม่ยินยอมเผยแพร่'],
+    ['rulesUrl', '', 'ลิงก์ Google Drive ของฉบับเต็ม (ตั้งแชร์เป็น ทุกคนที่มีลิงก์ดูได้)']
+  ], [[2, 2, 8, 1]]);
+  var questions = [
+    ['Key', 'แสดง', 'บังคับ', 'ชนิด (text, choice, multi)', 'คำถาม ไทย', 'Question EN', '问题 ZH', '質問 JA',
+      'ตัวเลือก ไทย (คั่นด้วย ;)', 'Choices EN', '选项 ZH', '選択肢 JA'],
+    ['food', true, true, 'multi+text', 'อาหาร (ติ๊กได้หลายข้อ และพิมพ์อาหารที่แพ้ได้)', 'Food (tick any, and type any allergy)',
+      '饮食（可多选，可填写过敏食物）', '食事（複数選択可、アレルギーは入力）',
+      'ไม่แพ้อาหาร;มังสวิรัติ;อิสลาม (ฮาลาล)', 'No food allergy;Vegetarian;Muslim (halal)',
+      '无食物过敏;素食;清真', '食物アレルギーなし;ベジタリアン;ハラール'],
+    ['gender', false, false, 'choice', 'เพศ', 'Gender', '性别', '性別',
+      'ชาย;หญิง;อื่น ๆ;ไม่ระบุ', 'Male;Female;Other;Prefer not to say', '男;女;其他;不愿透露', '男性;女性;その他;回答しない'],
+    ['age', false, false, 'choice', 'ช่วงอายุ', 'Age range', '年龄段', '年齢層',
+      'ต่ำกว่า 18;18-25;26-40;41-60;มากกว่า 60', 'Under 18;18-25;26-40;41-60;Over 60', '18岁以下;18-25;26-40;41-60;60岁以上', '18歳未満;18-25;26-40;41-60;60歳以上'],
+    ['organization', false, false, 'text', 'หน่วยงาน / สถาบัน', 'Organization', '单位', '所属', '', '', '', ''],
+    ['phone', false, false, 'text', 'เบอร์โทร', 'Phone number', '电话号码', '電話番号', '', '', '', ''],
+    ['religion', false, false, 'choice', 'ศาสนา (ข้อมูลอ่อนไหว ตอบหรือไม่ก็ได้)', 'Religion (sensitive, optional)', '宗教（敏感信息，可不填）', '宗教（要配慮情報・任意）',
+      'พุทธ;คริสต์;อิสลาม;อื่น ๆ;ไม่ระบุ', 'Buddhism;Christianity;Islam;Other;Prefer not to say', '佛教;基督教;伊斯兰教;其他;不愿透露', '仏教;キリスト教;イスラム教;その他;回答しない']
+  ];
+  make(SIGNUP_QUESTION_TAB, questions, [[2, 2, questions.length - 1, 2]]);
+  var blank = function (key) { return [key, '', '', '', '']; };
+  make(SIGNUP_TEXT_TAB, [
+    ['Key', 'th', 'en', 'zh', 'ja'],
+    blank('title'), blank('sub'), blank('consent'), ['eventConsent'].concat(research), blank('pubConsent'),
+    blank('pubAllow'), blank('pubDecline'), blank('rulesLink'), blank('footerNote'), blank('submit'),
+    blank('queued'), blank('closed')
+  ], []);
+}
+
 function readEnrollConfig_(store) {
   var cfg = {};
   var keys = Object.keys(SIGNUP_FORM_DEFAULTS);
   for (var i = 0; i < keys.length; i++) cfg[keys[i]] = SIGNUP_FORM_DEFAULTS[keys[i]];
   var tab = store && store.book ? store.book.getSheetByName(SIGNUP_CONFIG_TAB) : null;
+  cfg.texts = readTexts_(store && store.book);
+  cfg.questions = readQuestions_(store && store.book);
   if (!tab || tab.getLastRow() < 1) return cfg;
   var rows = tab.getDataRange().getValues();
   var boolKeys = {
@@ -338,6 +487,7 @@ function setupOneScript() {
   if (!props.getProperty('BACKUP_SECRET')) next.BACKUP_SECRET = (Utilities.getUuid() + Utilities.getUuid()).replace(/-/g, '');
   if (!props.getProperty('INTAKE_PAUSED')) next.INTAKE_PAUSED = 'true';
   props.setProperties(next);
+  setupFormTabs();
 }
 
 function requirePrivateStore_(store) {
@@ -506,6 +656,8 @@ function stagedPhoto_(store, id, digest) {
 
 function queueStaged_(store, index) {
   store.sheet.getRange(index + 2, 5, 1, 3).setValues([['queued', '', 0]]);
+  // The answers also stay in the queue row, so a failure here must not fail the registration.
+  try { saveAnswers_(store, store.sheet.getRange(index + 2, 1, 1, 3).getValues()[0]); } catch (e) { console.error('FaceEnrollAnswers row not written: ' + e); }
   return { status: 'queued' };
 }
 
@@ -533,13 +685,18 @@ function submitSignup(payload) {
       if (!cfg.realNameShow) realName = '';
       var consent = payload.consent === true;
       if (!consent) return { status: 'consent', input: true };
-      var eventVisible = cfg.eventConsentShow && cfg.eventConsentLabel;
-      if (eventVisible && (payload.event_consent_label !== cfg.eventConsentLabel
+      var labels = [cfg.eventConsentLabel].concat(SIGNUP_LANGS.map(function (l) {
+        return cfg.texts[l].eventConsent;
+      })).filter(Boolean);
+      var eventVisible = cfg.eventConsentShow && labels.length > 0;
+      if (eventVisible && (labels.indexOf(payload.event_consent_label) < 0
           || typeof payload.event_consent !== 'boolean'
           || (cfg.eventConsentRequired && !payload.event_consent))) return { status: 'eventConsent', input: true };
       if (cfg.publishConsentShow && cfg.publishConsentRequired && !pubConsent) return { status: 'publishConsent', input: true };
       if (cfg.realNameShow && cfg.realNameRequired && !realName) return { status: 'realName', input: true };
       if (cfg.aliasShow && cfg.aliasRequired && !alias) return { status: 'alias', input: true };
+      var answers = readAnswers_(cfg.questions, payload.answers);
+      if (!answers) return { status: 'question', input: true };
       var index = rows.findIndex(function (row) { return row[0] === payload.receipt; });
       var existing = index >= 0 ? rows[index] : null;
       var paused = PropertiesService.getScriptProperties().getProperty('INTAKE_PAUSED') === 'true';
@@ -562,8 +719,9 @@ function submitSignup(payload) {
       };
       if (eventVisible) {
         request.event_consent = payload.event_consent;
-        request.event_consent_label = cfg.eventConsentLabel;
+        request.event_consent_label = payload.event_consent_label;
       }
+      if (Object.keys(answers).length) request.answers = answers;
       var encoded = JSON.stringify(request);
       var old = rows[index];
       var now = Date.now();
@@ -693,6 +851,7 @@ function claimSignup_() {
     got.request.photo_missing = true;
   }
   delete got.request.photoDigest;
+  delete got.request.answers; // FaceReg needs only the face and name.
   delete got.fileId;
   delete got.folderId;
   return got;
