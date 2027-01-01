@@ -23,7 +23,7 @@ The user (2027-01-02, project thread): "เร่งอย่างอื่น�
 Checked `apps/voice/tts_omni/server.py` and the record "2026-12-26 Voice: OmniVoice as the app's default voice": the 1.73 s is one old number and the 1.1 s on top of the helper's 0.5-0.65 s is not explained. Nothing is changed before it is measured again. Fewer diffusion steps would be faster but changes the sound, so it is not done without the user's ear.
 
 ## Doing now
-Measuring one new line end to end (brain.say and the helper, times per stage) on a free port with my own helper process, stopped afterwards.
+Measured (record "2027-01-02 Voice: where the wait for a new spoken answer goes"): generation is near its floor without changing the sound; the real wait is the helper load (40-74 s). Change: `Speaker.wake_voice` called at Voice start and on /preload. Next: checker, changed QC, PR.
 
 ## File status
 <!-- written by tools/handoff.py sync; you write only the Change and Verification cells -->
