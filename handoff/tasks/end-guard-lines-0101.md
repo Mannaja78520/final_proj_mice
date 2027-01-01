@@ -2,18 +2,18 @@
 
 <!-- header lines are written by the program (new / claim / renew / sync); add no other line or field here -->
 Owner: codex
-Queue-reason: resend
+Queue-reason: escalate
 ETA: 2027-01-02 00:45
 Left: Wait for the active QC driver, run changed QC, and open the PR; CI/merge timing unknown
 ETA-why: Similar changed QC took 26 minutes; an unowned --changed run is active now, and GitHub CI duration is unknown
 Queue: auto
-Tier: normal
+Tier: hard
 Kind: project
-Conversation: auto-20270101235753
-Lease-until: 2027-01-02 00:52 +0700
+Conversation: auto-20270102001623
+Lease-until: 2027-01-02 01:01 +0700
 Status: doing
 Waiting-for:
-Updated: 2027-01-02 00:15 +0700
+Updated: 2027-01-02 00:16 +0700
 Branch: claude/end-guard-lines-0101
 Last commit: 4031080a
 Plan: -
