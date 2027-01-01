@@ -77,7 +77,7 @@ Every line printed stays in the context and is paid again on every later call.
 - Read pointers/summaries first; reuse modules and earlier results.
 - Waiting and trial budgets: the `Tokens` rule in CLAUDE.md / AGENTS.md /
   GEMINI.md. `tools/wait_for.py -- <command>` also takes `--pr N`, `--file f`,
-  `--pid N`.
+  `--pid N`. Without that tool: `--done-file`, and check every 5-10 min, tail only.
 - Size: this file and each task file stay under 150 lines
   (check_handoff_first holds it). BRIDGE over ~400 lines: move old entries to
   docs/bridge_archive/.

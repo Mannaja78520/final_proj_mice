@@ -11,8 +11,9 @@
   Assert on what reached the module (`fake_serial.wire`), never on what the UI
   says about itself. See `code/qc/README.md`.
 - **Document every feature in the Help page** served at `/help`: edit
-  `main_python/web/help/parts/` (all four languages), then run
-  `python tools/build_web.py`; never edit the built `help.html`.
+  `main_python/web/help/parts/` and the translations in
+  `shared/web/lang/help/{th,ja,zh}.json`, then run
+  `python ../../tools/build_web.py`; never edit the built `help.html`.
   This is enforced: the `docs` QC check fails when a command, module type,
   servo preset or QC area exists that the page does not describe. Update the
   page in the SAME change as the feature, not afterwards.

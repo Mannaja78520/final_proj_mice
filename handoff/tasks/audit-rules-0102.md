@@ -26,6 +26,7 @@ Change, why, and how each file is checked (no rule changes meaning):
 - `nong/main_python_set_nong/CLAUDE.md`: changed-only QC, Help edited in parts/. Check: read against shared rules.
 - `HANDOFF.md`: rules written twice become pointers. Check: check_handoff_first, check_read_rules.
 - `docs/ai_rules/packs/qc_and_merge.md`: tier sentence already in task_work.md becomes a pointer. Check: build_ai_rules.py --check, check_read_rules.
+- `.agents/skills/mice-web-check/SKILL.md`: its note about the staging path is stale. Check: read against web-page-check.
 - `tools/shared_rules/checked.txt`: friend rules re-read, unchanged. Check: check_share_rules.
 
 ## File status
@@ -39,6 +40,7 @@ Baseline: fb472e1c
 | `.claude/skills/web-page-check/SKILL.md` | use own worktree | modified | see Done | uncommitted |
 | `HANDOFF.md` | repeated rules become pointers | modified | see Done | uncommitted |
 | `tools/shared_rules/checked.txt` | friend rules re-read, no change needed | done | CI linux 7 | this checkpoint |
+| `.agents/skills/mice-web-check/SKILL.md` | stale note about the sample path | done | review round 1 | this checkpoint |
 | `docs/CHANGELOG.md` | generated | modified | see Done | uncommitted |
 | `docs/PLAN.html` | - | modified | not run | uncommitted |
 | `docs/ai_rules/packs/qc_and_merge.md` | repeated tier rule removed | modified | see Done | uncommitted |
