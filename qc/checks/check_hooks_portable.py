@@ -53,7 +53,7 @@ def run(t):
             folder = fake / Path(book).parent.parent
             folder.mkdir(parents=True, exist_ok=True)
             for event, h in lines(book):
-                if "hooks.py" not in h["command"] or " resume;" in h["command"]:
+                if "hooks.py" not in h["command"] or " resume;" in h["command"] or " guard;" in h["command"]:
                     continue
                 r = call(h["command"], folder, {"prompt": "ทดสอบ " + book})
                 t.ok(r.returncode == 0, "%s %s runs" % (book, event), r.stderr.decode("utf-8", "replace")[-200:])

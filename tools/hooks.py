@@ -3,6 +3,7 @@
 
     python tools/hooks.py plan-note     SessionStart: where the plan stands
     python tools/hooks.py log-prompt    UserPromptSubmit: append the person's words to promt.md (JSON on stdin)
+    python tools/hooks.py guard         PreToolUse on edits: no code change before the task's objection record
     python tools/hooks.py resume        SessionStart on the Windows PC: the main checkout's tools/resume_hint.py
 
 A hook must never stop the AI: any error means no output.
@@ -32,6 +33,16 @@ def in_cloud():
     return os.environ.get("CLAUDE_CODE_REMOTE") == "true"
 
 
+def guard(data):
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    import objection
+    given = data.get("tool_input") or {}
+    path = given.get("file_path") or given.get("notebook_path")
+    why = objection.edit_refusal(path) if path else ""
+    return {"hookSpecificOutput": {"hookEventName": "PreToolUse", "permissionDecision": "deny",
+                                   "permissionDecisionReason": "MICE rule: before changing code, " + why}} if why else None
+
+
 def plan_note(root):
     plan = Path(root) / "docs" / "PLAN.html"
     rows = re.findall(r"(?m)^([A-Z]\d+-\d+):\s+(todo|doing|done|blocked)\b",
@@ -56,6 +67,10 @@ def main(argv):
     try:
         if argv[:1] == ["plan-note"]:
             got = plan_note(main_folder())
+            if got:
+                print(json.dumps(got))
+        elif argv[:1] == ["guard"]:
+            got = guard(json.loads(sys.stdin.buffer.read().decode("utf-8") or "{}"))
             if got:
                 print(json.dumps(got))
         elif argv[:1] == ["resume"]:
