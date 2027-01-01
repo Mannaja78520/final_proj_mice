@@ -1,13 +1,13 @@
 # Measure speed and errors of every app, fix them when idle, always report gaps
 
 <!-- header lines are written by the program (new / claim / renew / sync); add no other line or field here -->
-Owner:
+Owner: claude
 Kind: project
 Conversation:
-Lease-until:
+Lease-until: 2027-01-02 03:12 +0700
 Status: doing
 Waiting-for:
-Updated: 2027-01-01 22:54 +0700
+Updated: 2027-01-02 02:27 +0700
 Branch: claude/timings-0101
 Last commit: 39f898d0
 Plan: -
