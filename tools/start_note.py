@@ -46,10 +46,10 @@ def rules_note(root=ROOT, fetch=False):
 def memory_note(root=ROOT):
     """Where the facts are, with the notes that stay on this PC."""
     import memory
-    here = memory.pc_folders(root)
+    here = memory.pc_notes(root)
     text = "MEMORY: run `python tools/memory.py list` and open the facts that match your task"
     if here:
-        text += " (it also lists %d notes kept on this PC only)" % sum(len(memory.files(d)) for d in here)
+        text += " (it also lists %d notes kept on this PC only)" % sum(len(notes) for _, notes in here)
     return text + "."
 
 

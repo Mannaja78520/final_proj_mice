@@ -11,3 +11,4 @@ Status, Context, Decision, Consequences. Numbered `0001-short-name.md`.
 | No. | Decision |
 | --- | --- |
 | [0001](0001-friend-programs.md) | MICE links to friends' programs from outside, over HTTP |
+| [0002](0002-continue-from-the-folder.md) | Any account or PC continues from the project folder |
