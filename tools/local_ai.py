@@ -3,7 +3,9 @@
 python tools/local_ai.py add <name> "<what to do>" --cwd <worktree> --check <qc check> [<qc check> ...]
 python tools/local_ai.py run [name]      work the waiting jobs one after the other (loads the model, unloads it again)
 python tools/local_ai.py list            what waits, what passed, what failed
-python tools/local_ai.py find <file>[:<function>] ...    the three most likely bugs of each piece, kept in .local/local_ai/suspects.md
+python tools/local_ai.py find <file>[:<function>[,<function>...]] ... --about "<what the code is for>"
+                                         the three most likely bugs of each piece, kept in .local/local_ai/suspects.md;
+                                         functions that work together belong in one piece
 
 WHY (user 2027-01-01): "leave the machine on for long and it keeps working, without waiting for the cloud reset". Measured
 that day (docs/experiments/experiment-records.md): Muse Glimmer 1.5 30B on the 12 GB card fixed real bugs of this repo.
@@ -25,9 +27,10 @@ import time
 import urllib.request
 from pathlib import Path
 
+import memory
+
 ROOT = Path(__file__).resolve().parent.parent
 JOBS = ROOT / ".local" / "local_ai"
-FINDER = ROOT / ".local" / "local_ai_finder.json"      # not in JOBS: every .json there is a job
 BASE = "http://127.0.0.1:10100/inference"
 MODEL = "hf:magnitudedev/Muse-Glimmer-1.5-30B-Magnitude/EQ2/Muse-Glimmer-1.5-30B-EQ2.gguf"
 USUAL = {"start": ["magnitude", "serve"], "base": BASE, "model": MODEL}
@@ -86,8 +89,10 @@ def model_env(base=None):
 
 
 def finder():
-    """The model that searches for bugs: FINDER (start, base, model) names a stronger one where a PC has it."""
-    return json.loads(FINDER.read_text(encoding="utf-8")) if FINDER.is_file() else USUAL
+    """The model that searches for bugs: a file of this PC (start, base, model) names a stronger one. It is in the main
+    checkout, so that every worktree finds it, and not in JOBS, where every .json is a job."""
+    f = memory.main_root(ROOT) / ".local" / "local_ai_finder.json"
+    return json.loads(f.read_text(encoding="utf-8")) if f.is_file() else USUAL
 
 
 def up(m):
@@ -127,16 +132,19 @@ def stop(p):
 
 
 def piece(target):
-    """The text of FILE or of FILE:function (Python only; the longest one when a name comes twice)."""
-    path, _, name = target.rpartition(":") if re.search(r":\w+$", target) else (target, "", "")
+    """The text of FILE or of FILE:function,function (Python only; the longest one when a name comes twice)."""
+    path, _, names = target.rpartition(":") if re.search(r":\w+(,\w+)*$", target) else (target, "", "")
     text = Path(path).read_text(encoding="utf-8")
-    if not name:
+    if not names:
         return text
-    found = [n for n in ast.walk(ast.parse(text)) if getattr(n, "name", "") == name and hasattr(n, "end_lineno")]
-    if not found:
-        raise ValueError("no function %s in %s" % (name, path))
-    n = max(found, key=lambda n: n.end_lineno - n.lineno)
-    return "\n".join(text.splitlines()[n.lineno - 1:n.end_lineno])
+    parts = []
+    for name in names.split(","):
+        found = [n for n in ast.walk(ast.parse(text)) if getattr(n, "name", "") == name and hasattr(n, "end_lineno")]
+        if not found:
+            raise ValueError("no function %s in %s" % (name, path))
+        n = max(found, key=lambda n: n.end_lineno - n.lineno)
+        parts.append("\n".join(text.splitlines()[n.lineno - 1:n.end_lineno]))
+    return "\n\n".join(parts)
 
 
 def suspects(target, text, m):
@@ -145,10 +153,13 @@ def suspects(target, text, m):
     ask = urllib.request.Request(m["base"] + "/v1/chat/completions", json.dumps(body).encode(),
                                  {"Content-Type": "application/json", "Authorization": "Bearer local"})
     with urllib.request.urlopen(ask, timeout=MINUTES * 60) as r:
-        return json.load(r)["choices"][0]["message"].get("content") or "no answer"
+        said = json.load(r)["choices"][0]["message"].get("content")
+    if not said:
+        raise ValueError("the model sent an empty text")
+    return said
 
 
-def find(targets):
+def find(targets, about=""):
     """Suspicions, not findings: most of them are wrong, so a stronger AI checks each one against the code."""
     try:
         todo, m = [(t, piece(t)) for t in targets], finder()
@@ -164,7 +175,7 @@ def find(targets):
     try:
         for target, text in todo:
             try:
-                said = suspects(target, text, m)
+                said = suspects(target + (": " + about if about else ""), text, m)
             except (OSError, ValueError, KeyError) as e:
                 said, bad = "no answer: %s" % e, 1
             out = "## %s  %s\n%s\n" % (target, time.strftime("%Y-%m-%d %H:%M"), said)
@@ -237,10 +248,12 @@ def main(argv=None):
     a.add_argument("--check", nargs="+", required=True)
     sub.add_parser("run").add_argument("name", nargs="?")
     sub.add_parser("list")
-    sub.add_parser("find").add_argument("target", nargs="+")
+    f = sub.add_parser("find")
+    f.add_argument("target", nargs="+")
+    f.add_argument("--about", required=True)      # without it the model missed bugs that it had found before
     args = ap.parse_args(argv)
     if args.cmd == "find":
-        return find(args.target)
+        return find(args.target, args.about)
     if args.cmd == "list":
         print("\n".join(map(line, jobs())) or "no jobs")
         return 0
