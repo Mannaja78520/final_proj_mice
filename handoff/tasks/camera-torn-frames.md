@@ -132,3 +132,10 @@ Baseline: ecbd0bda
 ## Tried
 - Tried 2026-12-31 20:37:17 claude (normal): usbipd, VBoxUSBMon and USB power saving off and on - failed: failed packets did not follow the switches
 - Tried 2026-12-31 20:37:18 claude (hard): CPU heat and load as the trigger - failed: 7 minutes of full load and 97 C with 0 bad pictures
+
+## 2027-01-02 cause found: cooling
+- Reading both SSDs hard brings the bars; Cooler Boost removes them (3 rounds), Auto brings them back. Numbers: experiment-records.md, section 2027-01-02.
+- Not the MSI AI Engine mode, not processor load, not the Windows driver. Own fan curve at 100% and 125% is not enough under this load.
+- Open: which part overheats and why. Advice given to the user: MSI service if under warranty, Cooler Boost before camera use until then.
+- MSI Center is back on AI Engine with fan Auto (the original). Logs: D:/MICE_USB_fault_log (private).
+- Next: user decides on service; after a repair run burst_hold.py + io_load.py (copies in that folder) for 30 minutes on Auto. Then finish PR 747.

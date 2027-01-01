@@ -5017,3 +5017,21 @@ Same source revision, six expected values, 120-second limit per arm, and checkpo
 All four measured arms returned the same six correct values. Gemini total input, including cache reads, fell 43.5% (132262 to 74789). Claude total input, including cache reads and writes, fell 57.4% (185703 to 79094). These are observed workload counts rather than billing estimates. The raw trial records are under the task worktree's .local/ai-scratch/watch-checkpoint-trial and watch-checkpoint-verified-retry folders.
 
 The first Gemini baseline failed after attempting a denied shell command (10.77 s, 30744 input, 342 output, no cache reads) and is excluded. The initial Claude baseline command succeeded, but the harness assumed the JSON type was the first key on the result line. Parsing the provider record by its type verified the original unchanged baseline answer against all six expected values. The checkpoint used the same prompt, tools and model.
+
+## 2027-01-02 Grey bars: made on demand with disk reading, removed with the fan
+
+- Setup: same laptop (BIOS E17S3IMS.113), camera and port, Windows, mains power, 1920x1080, 20 s reads of about 396 pictures. bad/pictures. Two SSDs: Micron 2500 (C:, E:) behind the chipset that also holds the camera's USB controller, WD SN5000 (D:) on the processor. Temperatures: processor zone, Micron sensor, WD composite sensor; the chipset has no readable sensor.
+- 2027-01-01 23:49-23:51 all cores busy: 0/2384. 23:52-23:58 uneven load with a virus scan running: 288/7133. The load guard failed once: 102 C, load stopped.
+- Gentle processor load, fan Auto: MSI Center "Extreme Performance" 0/11116, "MSI AI Engine" 0/12249. Load swings (10 busy programs on and off), AI Engine: 0/8727.
+- 00:47 memory copying and disk reading added, AI Engine: 0/3172 for 3 minutes, then 904/2771, up to 263/396.
+- 00:56-01:08 parts switched: with disk reading up to 388/396, also at 14% processor use and 66 C (343/395). Reading off and on three times: bad falls in each pause (to 42, 0 and 0 per read) and comes back in each reading part.
+- Correction: until 01:17 the part called diskE followed a folder link and read the WD disk, not the Micron. Labels diskE = WD, diskC = Micron.
+- Extreme Performance with both disks read: up to 254/399, so the AI Engine mode is not needed.
+- One disk: Micron only, right after both: 119, 44, 3 per read. WD only: 0/5953 in 5 minutes, WD at 68 and then 83 C. Both again at 01:25: 21/397 in the first full read, then up to 356/399 (2458/3567).
+- Fan, both disks read all the time: Cooler Boost at 01:28:53: 363, 303, 246, 162, 39, 10, 16, 4, 2, 0. Auto at 01:33:15: 0, 6, 65, 182, 249, 304, 283, 357. Cooler Boost at 01:36:24: 0 from 01:38:53 (0/2374).
+- Own fan curve, both fans: about 101% (second point left at 36%): 0/1986, then bars again after 2.5 minutes, 522/1978. About 126%: 2665/4357, no recovery in 4 minutes.
+- Cooler Boost at 01:49:52: 0 from 01:51:39, then 0/29749 until 02:19 with both disks read at 1.6-1.9 GB/s.
+- In the Cooler Boost rounds Micron stayed at 70-75 C and the WD at about 82 C while the bars went away. So neither the SSD sensors nor the processor zone show the part that matters.
+- The swap file is on the WD disk; peak use since start 189 MB, so it did not cause these bars.
+- Verdict: too little cooling inside the PC brings the bars, shown by three fan rounds on and one return to Auto. Which part overheats (chipset is the guess) and why (fan curve of the BIOS, thermal contact, worn part) is not known. MSI Center settings may carry over into Ubuntu (told by the user), so the Ubuntu runs say nothing about the mode.
+- Not run: the same test in Ubuntu with Cooler Boost, the dead USB ports under heat, a normal working day with the fan raised, a look inside the PC.
