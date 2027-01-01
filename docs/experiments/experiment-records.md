@@ -5099,3 +5099,65 @@ After `tools/local_ai.py run` finished, Magnitude stopped and GPU memory returne
 
 Verdict: Muse EQ2 passed 6/6 real repo bugs (86-587 s) and 4/4 jobs through `tools/local_ai.py run` (134-468 s) at $0 cloud quota; slower than Haiku (25-92 s) and Sonnet (23-74 s) when cloud quota is available, but works when cloud quota is exhausted. Diffs for `gface`, `ext`, `cam`, and `booth` were minimal and exact. Not tested: Muse as a code reviewer, speed with Voice closed.
 
+## 2027-01-01 Local Muse Glimmer 1.5 30B vs Opus 5.5: fixing and finding bugs (local-muse-use-0101)
+
+Same PC, same method as the section above: a real past bug of this repo is put back, the model works alone, and the real QC check judges. Cloud models through Claude Code with the same short prompt. USD is the API price that Claude Code reports; the local model costs no quota. "muse" is the 8.67 GB build (Magnitude), "muse17" the 17 GB build split between graphics card and RAM. Every answer and diff stays in `D:/local-ai/repo_bench` and `D:/local-ai/review_bench` on this PC.
+
+### Fix the bug: 10 bugs, one run each
+
+| Bug (its check) | Opus 5.5 | Haiku | muse | muse17 |
+| --- | --- | --- | --- | --- |
+| gface | pass, 30 s | pass, 25 s | pass, 77 s | pass, 249 s |
+| ext | pass, 26 s | pass, 35 s | pass, 122 s | pass, 558 s |
+| cam | pass, 88 s | pass, 30 s | pass, 86 s | pass, 299 s |
+| systems | pass, 325 s | pass, 57 s | pass, 288 s | pass, 873 s |
+| voice | pass, 104 s | pass, 92 s | pass, 587 s | pass, 1388 s |
+| booth | pass, 109 s | pass, 52 s, $0.010 | pass, 233 s | pass, 945 s |
+| update | pass, 62 s, $0.292 | pass, 65 s, $0.018 | pass, 280 s | pass, 799 s |
+| gacha | pass, 90 s, $0.267 | pass, 49 s, $0.014 | pass, 261 s | pass, 669 s |
+| endguard | pass, 73 s, $0.259 | pass, 86 s, $0.017 | pass, 355 s | not run |
+| calib | pass, 134 s, $0.586 | pass, 375 s, $0.089 | pass, 521 s | not run |
+
+Opus 5.5 cost $0.05 to $0.36 on each of the first six. Sonnet passed cam (16 s, $0.042) and booth (45 s, $0.085) after its quota came back, so 6 of 6 of the first six.
+
+### What the checks did not catch
+
+Two of the four hard bugs have a case that the QC check does not test. I wrote one extra test for each.
+
+| Extra case | Opus 5.5 | Haiku | muse | muse17 |
+| --- | --- | --- | --- | --- |
+| gacha: two people press at the same moment | right | finishes, but under the wrong person | still jams | right |
+| update: build time in Thai time, release time in UTC | offers the update | offers the update | does not offer a real update | does not offer a real update |
+
+Changed lines in the diff (Opus 5.5 / Haiku / muse): update 36 / 48 / 57, gacha 23 / 17 / 32, endguard 87 / 62 / 153, calib 93 / 126 / 56.
+
+### Find the bug: 7 pieces of code with a real past bug, 3 clean pieces, no hint
+
+| Model and question | Found | False alarm on clean code | Time each |
+| --- | --- | --- | --- |
+| Opus 5.5, "name a bug only if sure" | 6 of 7 (missed gface) | 0 of 3 | 7 to 26 s |
+| Opus 5.5, "three most likely bugs" | 7 of 7 | always names three | 14 to 102 s |
+| muse, "name a bug only if sure" | 3 of 7, and another real bug in the update code | 0 of 3 | 35 to 253 s |
+| muse, "three most likely bugs" | 5 of 7 (missed cam and calib) | always names three | 80 to 342 s |
+| muse17, "three most likely bugs" | 6 of 7 (missed gface) | always names three | 118 to 304 s |
+
+Second run of the four pieces that were hard to find (cam, gface, update, calib), "three most likely bugs":
+
+| Model | Found in the second run | Found in both runs together | Time each |
+| --- | --- | --- | --- |
+| muse17 | 4 of 4 | 7 of 8 | 147 to 236 s |
+| muse | 0 of 4 (update: only a neighbouring fault, the date text formats) | 2 of 8 | 52 to 65 s |
+
+So for the search muse17 is used (`tools/local_ai.py find` with `.local/local_ai/finder.json` on this PC), for fixing the smaller and 2 to 4 times faster muse.
+
+### First real job
+
+`tools/local_ai.py run` gave muse a real open bug: the Claude quota calibration counted one message several times. 759 s, no quota, `check_ai_calibration` from 41 passed, 5 failed to 46 passed, 0 failed. The diff had 29 lines added, 9 removed. The full check run then found one mistake (2 lines too many, `check_quota_share` crashed), and Codex found one thing that the task text had not asked for (tokens of the local model were counted as Claude's). Claude fixed both. On the newest 50 Claude transcripts of this PC the total went from 811.0 M to 360.4 M tokens; Codex and Gemini totals did not change.
+
+### First real search
+
+`tools/local_ai.py find` with muse17 on three files of today that nobody had complained about (`tools/continuity.py`, `apps/camera/cam_relay.py`, `apps/faces/enroll_cloud.py`, 1,304 lines): 19 minutes, 9 suspicions. Claude checked each against the code: no proven bug. 8 were wrong, harmless or meant to be so; 1 is a weak spot without a known way to reach it (`_run_duplicate_alerts` catches fewer kinds of errors than its neighbour `run`). So the search is for a place where a fault was reported, not for combing healthy files.
+
+Verdict: muse17 is about as good as Opus 5.5 at naming the bug in a piece of code that somebody reported (6 of 7 and then 4 of 4, Opus 5.5 7 of 7), 3 to 8 times slower and without quota. At fixing, both local builds pass every check like Opus 5.5, but leave cases that no check covers; muse17 left fewer than muse. So: local models for small fixes with a red check and for the first search after a report; Opus 5.5 or stronger for hard fixes and for reading the diff. Haiku passes the same checks fast and for about a cent when there is cloud quota, and also left one wrong case.
+
+Limits: one run per cell except the second search run, so a difference of a few seconds means nothing. The extra cases were written by the person who read the diffs, after reading them. Both ways of asking were tried on the same 10 pieces. Not tested: Opus 5.6, Codex and Gemini on these bugs, muse at high effort on the whole set (it thought too long on the first pieces), and speed with Voice closed.
