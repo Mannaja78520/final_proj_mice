@@ -80,3 +80,5 @@ For this handoff file itself, Commit may be `this checkpoint`.>
 ## Paused for a reboot (2027-01-01 about 22:00)
 
 Main is merged in (02211a93e); check_ui_0101, check_timings and check_changelog pass (35/0). Full `--changed` QC was stopped unfinished: NOT run on the merged head. Next: run `python qc/run_qc.py --changed --quiet`, fix any red, push, open the PR (Not run: line, auto-merge label), follow to merge.
+
+Paused again 2027-01-01 22:55 (user: grey bars / USB first). Newest main (#804) merged. Full `--changed` QC still NOT run to the end. Same next step, after the coordinator says to go on.
