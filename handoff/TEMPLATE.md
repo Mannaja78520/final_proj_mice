@@ -1,6 +1,6 @@
 # <task title>
 
-<!-- header lines are written by the program (new / claim / renew / sync); add no other line or field here -->
+<!-- header lines are written by the program (new / claim / renew / sync); add no other line or field here. Part of a bigger task or waiting for one: python tools/handoff.py link <name> --part-of X --after Y -->
 Owner: <agent id, e.g. claude:handoff-mkf9 or codex:10201312; empty = free>
 Conversation: <the chat to open: codex resume <id> / agy -r <id> / claude session id>
 Lease-until: <renewed each step: python tools/handoff.py renew <name> --agent <you>; empty = free>
@@ -16,6 +16,9 @@ Plan: <plan ids, e.g. A45-11>
 
 ## Requirements and decisions
 - Record each agreed requirement or decision, its date and source (chat/thread or document), and supersession when applicable. Keep unresolved questions separate. Do not put private data in this public repo.
+
+## Objections
+<before any code: what is wrong, unclear or missing in the ask, and what you checked, with a `file`, `command` or PR #>
 
 ## Doing now
 <written and pushed BEFORE each step: what you are about to do, the files, the approach>

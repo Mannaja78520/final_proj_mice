@@ -1,5 +1,5 @@
 {
-  "notes": "Opt-in NVIDIA answer-LLM runtime benchmark registry (2026-12-02). Shipped Voice default stays Ollama llama.cpp CUDA; a candidate wins only when Thai quality is NOT worse and total p50 is at least 2% faster. Add a runtime by adding one entry under runtimes.",
+  "notes": "Opt-in NVIDIA answer-LLM runtime benchmark registry (2026-12-02). Shipped Voice default stays Ollama llama.cpp CUDA; a candidate wins only when Thai quality is NOT worse and total p50 is faster (any real gain counts). Add a runtime by adding one entry under runtimes.",
   "shippedDefault": "ollama_cuda",
   "fallbackRuntime": "ollama_cuda",
   "stateFile": ".local/voice/llm_nvidia_runtime.json",
@@ -15,7 +15,6 @@
     "thinking": false
   },
   "decisionRule": {
-    "minSpeedupRatio": 1.02,
     "maxQualityScoreDrop": 0,
     "maxInventedIncrease": 0,
     "maxPoliteDrop": 0,

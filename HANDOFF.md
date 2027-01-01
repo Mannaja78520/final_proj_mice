@@ -2,7 +2,7 @@
 
 Run `python tools/handoff.py board` BEFORE you report status or take work (user 2026-12-10, all AIs): live across every repo, PR, CI and lease; add repo: `board add owner/name`. Then `check <task> --agent <you>` | `claim ... --push` | `renew` every step | `release [--done]`.
 
-The one place any AI (Claude, Codex/GPT, Gemini) starts from. Rules, where things are, how to hand off. Open work lives in one file per task under `handoff/tasks/`. History is in `docs/BRIDGE.md` and `docs/PLAN.html` (no need to read them to start).
+The one place any AI (Claude, Codex/GPT, Gemini) starts from. Rules, where things are, how to hand off. Open work lives in one file per task under `handoff/tasks/`. History is in `docs/BRIDGE.md` and `docs/PLAN.html` (no need to read them to start). **New Claude account or PC (ADR 0002):** run `python tools/continuity.py show` before you take work; to move PCs copy the whole folder (`.local/continuity/` is not in git).
 
 ## How to pick up
 
@@ -71,16 +71,13 @@ Every line printed stays in the context and is paid again on every later call.
 - Reading: never whole big or generated files (docs/BRIDGE.md, docs/PLAN.html,
   app.js, reports/*.json, logs). grep/rg, then a line range; `head`/`tail`.
   Status: `python tools/handoff.py list`, `python tools/plan.py show`.
-- Talk (user 2026-11-05, Claude + GPT + Gemini): heartbeat = one short line
-  pointing to the status/task file, no history repeat. Write the user's newest
-  order (stop, "take what we have") into the status file at once.
-- Read pointers/summaries first, open only the needed class/method, reuse
-  modules and earlier results.
-- Experiments: numeric budget + stop rule before starting (default max 3
-  rounds, stop if gain < 2%). It ends that trial, not a requested fix/delivery.
-- No polling: wait in one call, `python tools/wait_for.py -- <command>` (or
-  `--pr N`, `--file f`, `--pid N`); run it blocking or in the background.
-  Without that tool: `--done-file`, and check every 5-10 min, tail only.
+- Talk (user 2026-11-05, all AIs): heartbeat = one short line pointing to the
+  status/task file. Write the user's newest order (stop, "take what we have")
+  into the status file at once.
+- Read pointers/summaries first; reuse modules and earlier results.
+- Waiting and trial budgets: the `Tokens` rule in CLAUDE.md / AGENTS.md /
+  GEMINI.md. `tools/wait_for.py -- <command>` also takes `--pr N`, `--file f`,
+  `--pid N`. Without that tool: `--done-file`, and check every 5-10 min, tail only.
 - Size: this file and each task file stay under 150 lines
   (check_handoff_first holds it). BRIDGE over ~400 lines: move old entries to
   docs/bridge_archive/.
@@ -126,21 +123,13 @@ Claims, mutex, one QC driver: `docs/COORDINATION.md`; `docs/BRIDGE.md` is the cl
    monolithic main files (main.py, etc.) — separate into small, focused classes
    and modules (token-friendly). Never edit built web files (hub.html, help.html,
    app.js) directly; edit their sources in parts/ and run `python tools/build_web.py`.
-10. Mandatory Handoff-First & Force-Queue Reconciliation (user 2026-10-25, all AIs):
-    every AI (Gemini, Claude, Codex) MUST prioritize handoff before touching code.
-    Before writing code, claim or create your task file in `handoff/tasks/<task>.md`
-    (`python tools/handoff.py new/take`). Set `## Doing now` before each step, update
-    `## Done`, `## Next`, `## Facts found` after each step, and commit WIP.
-    When a message interrupts or force-queues new work, NEVER blindly abandon
-    in-flight work or chase only the forced task. Check the handoff task file,
-    compare existing work with the new forced request, reconcile both together,
-    update the task file, and proceed without dropping prior state. Unclaimed work
-    causes other agents to audit and block changes.
-11. Mandatory Help Parity & Sync (user 2026-10-25, all AIs):
-    whenever any feature, UI, workflow, or setting is modified, created, or reorganized,
-    `help.html` and its sources in `main_python/web/help/parts/` MUST be updated in the
-    exact same step to match the current system. No changes may be left undocumented or
-    out-of-sync with the help manual. The user relies on Help as the single source of truth.
+10. Handoff first (user 2026-10-25): claim or create your task file before any
+    code (rules: `docs/ai_rules/packs/task_work.md`). A message that interrupts
+    or force-queues new work never drops the work in flight: reconcile both in
+    the task file, then go on without losing prior state.
+11. Help parity (user 2026-10-25): a changed feature, UI, workflow or setting
+    updates Help in the same step (how: `docs/ai_rules/packs/ui_design.md`).
+    The user relies on Help as the single source of truth.
 
 ## Built so far
 

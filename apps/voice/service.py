@@ -1235,8 +1235,12 @@ class VoiceHandler(BaseHTTPRequestHandler):
             # The model ran fine; the recording just held no words it knew.
             return self._json({"ok": False, "error":
                                "that came out as no words - say it again"})
+        try:
+            complete = self.brain.complete_question(got["text"])
+        except Exception:                    # noqa: BLE001 - only the wait gets shorter
+            complete = False
         return self._json({"ok": True, "text": got["text"],
-                           "language": got.get("language")})
+                           "language": got.get("language"), "complete": complete})
 
     # /say answers with SOUND, not json - the browser plays the body
     # directly, so the Content-Type must be audio/wav and errors stay json.

@@ -103,14 +103,30 @@ window.cameraApp.bind(card, camera, true, false);
   requests[2].resolve({ok: false, status: 401});
   await denied;
   assert.match(panel.innerHTML, /Could not refresh who is using this camera\./);
-  assert.match(panel.innerHTML, /class="viewer-detail pending"[^>]*>\(&lt;b&gt;Viewer/,
-    'a failed refresh leaves the cached detail pending');
-  assert.doesNotMatch(panel.innerHTML, /class="viewer-detail"/,
-    'a failed refresh renders no visible viewer detail');
+  assert.doesNotMatch(panel.innerHTML, /viewer-detail|Viewer &amp; name/,
+    'a failed refresh leaves no address in the page');
+  assert.ok(camera.viewerList.every(v => !v.detail), 'and none in the cached list');
   panel.listeners.keydown({key: 'Escape'});
   assert.equal(panel.hidden, true, 'Escape closes the panel');
   assert.equal(toggle.attrs['aria-expanded'], 'false');
   assert.equal(toggle.focused, true, 'Escape returns focus to the viewer toggle');
+
+  camera.viewerList = [{kind: 'browser', detail: '192.0.2.10'}];
+  const shut = toggle.onclick();
+  await toggle.onclick();
+  requests[3].resolve({ok: false, status: 401});
+  await shut;
+  assert.ok(camera.viewerList.every(v => !v.detail), 'a failure after closing still forgets addresses');
+  assert.doesNotMatch(panel.innerHTML, /192\.0\.2\.10/);
+
+  const early = toggle.onclick();
+  window.cameraApp.authGen = 1;   // what the logout handler does
+  requests[4].resolve(response({dev: camera.dev, viewers: 1,
+    viewerList: [{kind: 'browser', detail: '192.0.2.10'}]}));
+  await early;
+  assert.doesNotMatch(panel.innerHTML, /192\.0\.2\.10/, 'an answer asked before logout is dropped');
+  assert.ok(camera.viewerList.every(v => !v.detail));
+  await toggle.onclick();
   console.log('viewer panel checked');
 })().catch(error => { console.error(error); process.exitCode = 1; });
 """
@@ -172,6 +188,9 @@ def run(t):
     relay.leave(tok2)
     t.ok(relay.viewers == 2 and all(e["kind"] != "program" for e in relay.viewer_list()),
          "leave(token) removes exact entry", str(relay.viewer_list()))
+    relay.leave(tok2)
+    t.ok(relay.viewers == 2 and len(relay.viewer_list()) == 2,
+         "leaving twice does not remove another viewer", str(relay.viewer_list()))
     relay.leave(tok1)
     relay.leave()
     t.ok(relay.viewers == 0 and relay.viewer_list() == [], "relay clears entries at zero", str(relay.viewer_list()))
@@ -260,6 +279,12 @@ def run(t):
 
     watch_html = (CAM_DIR / "watch.html").read_text(encoding="utf-8")
     t.ok("who=window" in watch_html, "watch.html tags window")
+
+    t.ok("img.hidden = true" in watch_html and "else { img.hidden = true; pageLink(" in watch_html,
+         "watch.html shows no broken picture and links back when no camera is chosen or answering")
+    help_th = (CAM_DIR / "help" / "th.html").read_text(encoding="utf-8")
+    t.ok(not any(w in help_th for w in ("Add a camera", "Look again", "Settings")),
+         "the Thai camera guide names the buttons as the Thai page shows them")
 
     style_css = (CAM_DIR / "style.css").read_text(encoding="utf-8")
     t.ok(".viewer-toggle" in style_css and ".viewer-panel" in style_css,

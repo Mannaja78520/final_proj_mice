@@ -1,6 +1,6 @@
 ---
 name: qc-runner
-description: Runs this project's QC, gate, promote, land and firmware builds, then reports only the result. Use for every run_qc.py, land.py, promote.py and pio run, so the long output stays out of the main (Opus) session.
+description: Runs this project's QC and firmware builds, then reports only the result, so long output stays out of the main session. Use for long run_qc.py and pio runs; land.py and promote.py only when the user named them.
 model: sonnet
 tools: Bash, Read, Grep, Glob
 ---

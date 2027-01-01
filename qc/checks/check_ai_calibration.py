@@ -361,6 +361,7 @@ def _check_claude_guards(t, root, home, clock, QuotaCalibrator, AgentQuota, Quot
         mcal = QuotaCalibrator(mroot, home=str(mhome), now=lambda: clock[0])
         legacy_state = {
             "gemini_basis": GEMINI_BASIS,
+            "claude_basis": "claude-dedupe-v1",
             "fits": {
                 "claude": {"5h": {"tokens_per_percent": 2_800_000, "n": 30, "source": "snapshots"}},
                 "gemini": {"5h": {"tokens_per_percent": 210_000, "n": 35, "source": "snapshots"}},
@@ -399,6 +400,46 @@ def _check_claude_guards(t, root, home, clock, QuotaCalibrator, AgentQuota, Quot
     t.eq(pfits["5h"]["promo"]["n"], 2, "promo fit keeps only the 2 valid non-dropping intervals")
     t.eq(pfits["5h"]["promo"]["tokens_per_percent"], 2_200_000, "promo median excludes counter-drop interval")
     t.eq(pfits["5h"]["promo"]["factor"], 0.5, "promo factor preserved under counter-drop guard")
+
+
+def _check_claude_count(t, cal, folder):
+    """Claude Code writes one row per content block and repeats the whole message's usage in each (2.1 to 2.7 times too many)."""
+    def row(mid, n, model="claude-sonnet"):
+        return json.dumps({"type": "assistant", "message": {"id": mid, "model": model, "usage": {"input_tokens": n}}})
+
+    path, other = folder / "s1.jsonl", folder / "s2.jsonl"
+    path.write_text("\n".join([row("m1", 100), row("m1", 100), row("m2", 30), row("m1", 100),
+                               row("m9", 5000, "muse")]) + "\n", encoding="utf-8")
+    t.eq(cal.collect()["tokens"]["claude"], 130, "a Claude message in several rows counts once, and the model on this PC does not count")
+
+    # A state saved by the old counting: never used, never kept, also not its file totals.
+    old = cal.load_state()
+    old.pop("claude_basis", None)
+    for v in old["file_cache"].values():
+        if v["tokens"] == 130:
+            v["tokens"] = 330
+            v.pop("basis", None)
+    fit = {"5h": {"normal": {"tokens_per_percent": 999, "n": 9}}}
+    old["fits_by_kind"]["claude"], old["fits"]["claude"] = fit, {"5h": fit["5h"]["normal"]}
+    old["snapshots"]["claude"] = [{"ts": "2026-12-11T01:00:00+00:00", "tokens": 330, "buckets": {}}]
+    codex = cal.tokens_per_percent("codex")
+    cal.save_state(old)
+    t.eq(cal.tokens_per_percent("claude"), {}, "ignore Claude fits of the old counting before the first collection")
+    t.eq(cal.tokens_per_percent("codex"), codex, "other providers keep their fits")
+    state = cal.collect()
+    t.eq(state["tokens"]["claude"], 130, "recount a Claude file cached by the old counting at the same size and time")
+    t.eq(state["snapshots"].get("claude") or [], [], "old Claude snapshots are dropped")
+    state["fits_by_kind"]["claude"] = fit
+    cal.save_state(state)
+    t.eq(cal.tokens_per_percent("claude"), {"5h": 999}, "fits of the new counting are kept")
+
+    cal.cfg["sources"]["claude"]["max_files"] = 1
+    other.write_text(row("m3", 7) + "\n", encoding="utf-8")
+    os.utime(other, (path.stat().st_mtime + 5,) * 2)
+    gemini = cal.load_state()["tokens"].get("gemini")
+    state = cal.collect()
+    t.eq(state["tokens"]["claude"], 137, "a Claude file that falls out of max_files keeps its tokens in the total")
+    t.eq(state["tokens"].get("gemini"), gemini, "the Claude total takes nothing from the Gemini files")
 
 
 def run(t):
@@ -491,6 +532,8 @@ def run(t):
         t.eq(used, [10.0, 11.0], "quota history keeps every claude reading in order (append-only)")
 
         _check_gemini_pool(t, cal, gemini_file, qmap2["gemini"], clock)
+        _check_claude_agy_observations(t, root, home, cal, clock, AgentRegistry, QuotaReader)
+        _check_claude_count(t, cal, claude_file.parent)
 
         # claude_usage: the official `claude -p /usage` text gives 5h and week, with no model call
         seen = []
@@ -509,7 +552,6 @@ def run(t):
              "claude quota is asked with /usage and leaves no session behind", str(seen))
         t.ok(all(b.reset_at for b in got.buckets), "claude /usage reset times parse")
 
-        _check_claude_agy_observations(t, root, home, cal, clock, AgentRegistry, QuotaReader)
         _check_claude_usage_parsing(t, agents, AgentRegistry, QuotaReader, home)
         _check_claude_guards(t, root, home, clock, QuotaCalibrator, AgentQuota, QuotaBucket)
 

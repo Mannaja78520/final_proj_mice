@@ -11,6 +11,7 @@ Verifies with temp git repos and fake run/Popen (no network, no real CLIs):
 - `handoff.py send --dry-run` skips a limited AI, prints chosen AI + argv, claims/starts nothing,
   and refuses when a live lease exists
 """
+import contextlib
 import datetime
 import io
 import json
@@ -49,6 +50,60 @@ def _call(handoff, *argv):
         return (e.code if isinstance(e.code, int) else 1), out.getvalue() + str(e.code)
 
 
+def _board_json(t, HL, now):
+    """board --json: a tick only comes from a merged PR, and leftover work stays visible."""
+    def copy(branch, status="doing", next_="-", blocked="nothing", waiting=""):
+        text = ("# Title of %s\n\nOwner: \nStatus: %s\nWaiting-for: %s\nUpdated: 2026-01-01 00:00 +0000\n"
+                "Branch: %s\n\n## Next\n%s\n\n## Blocked\n- %s\n" % (branch, status, waiting, branch, next_, blocked))
+        return [{"text": text, "source": "origin/main", "branch": "main"}]
+    stamp = now.isoformat()
+    data = {"now": now, "repos": ["o/r"], "root": ".", "fetch_error": "", "github_error": "", "unpushed": [],
+            "copies": {"a": copy("br/a"), "b": copy("br/b", next_="1. try the real camera"),
+                       "c": copy("br/c", blocked="the user's click"), "d": copy("br/d"),
+                       "e": copy("br/e", status="done", blocked="none yet")},
+            "github": {"o/r": {"open": {"nodes": [{"number": 9, "headRefName": "br/d", "headRefOid": "1", "title": "t",
+                                                   "updatedAt": stamp, "labels": {"nodes": []}, "commits": {"nodes": []}}]},
+                               "merged": {"nodes": [{"number": 5, "title": "merged five", "headRefName": "br/a",
+                                                     "headRefOid": "2", "mergedAt": stamp},
+                                                    {"number": 6, "title": "old", "headRefName": "br/b",
+                                                     "headRefOid": "3", "mergedAt": stamp}]}}}}
+    out = HL.board_json(data)
+    states = {r["task"]: r["state"] for r in out["tasks"]}
+    t.eq(states, {"a": "done", "b": "merged", "c": "waiting", "d": "review", "e": "idle"},
+         "board --json states: only a merged PR ticks, not a task that says done")
+    t.eq([r["pr"] for r in out["merged_prs"]], [5, 6], "board --json lists recently merged PRs")
+    t.ok(json.loads(json.dumps(out))["tasks"][2]["waiting"] == "the user's click", "board --json says what a task waits for",
+         str(out["tasks"][2]))
+
+
+def _task_links(t, handoff, HL, now):
+    """Links written by `link` come back out of board --json, so the board can draw them."""
+    text = "# T\n\nOwner: codex:1\nUpdated: 2026-01-01 00:00 +0000\nBranch: main\n\n## Goal\nx\n"
+    linked = handoff._link(text, "kid", part_of="big", after="first, second")
+    linked = handoff._link(linked, "kid", part_of="bigger")          # a new parent replaces the old one
+    old = "Part of `old`."
+    kept = handoff._link(text + "\n## Done\n%s\n" % old, "kid", part_of="big", after="first")
+    t.ok(old in kept, "link leaves the history outside Goal alone")
+    t.eq(handoff.fields(handoff._link(kept, "kid", after="second")).get("After"), "first, second",
+         "a new link is added to what the task already waits for")
+    split = handoff._link(text.replace("x\n", "Part of `big`. Done when: green\n"), "kid", part_of="other")
+    t.ok("Done when: green" in split and "`big`" not in split, "a part made by split moves parent and keeps its goal")
+    with tempfile.TemporaryDirectory() as tmp, patch.object(handoff, "TASKS", Path(tmp)):
+        (Path(tmp) / "a.md").write_text("# a\n\nOwner:\nAfter: kid\n", encoding="utf-8")
+        with contextlib.suppress(SystemExit):
+            handoff._link(text, "kid", after="a")
+            t.ok(False, "link refuses a circle of waits")
+    idle = {"now": now, "repos": [], "root": ".", "fetch_error": "", "github_error": "", "unpushed": [], "github": {},
+            "copies": {"kid": [{"text": text, "source": "origin/main", "branch": "main"},
+                               {"text": handoff._link(text, "kid", after="first"), "source": "b", "branch": "claude/kid"}]}}
+    t.eq(HL.board_json(idle)["tasks"][0]["after"], ["first"], "a link committed on a branch shows before anybody claims")
+    data = {"now": now, "repos": [], "root": ".", "fetch_error": "", "github_error": "", "unpushed": [],
+            "copies": {"kid": [{"text": linked, "source": "origin/main", "branch": "main"}]}, "github": {}}
+    row = HL.board_json(data)["tasks"][0]
+    t.eq((row["part_of"], row["after"], row["owner"]), ("bigger", ["first", "second"], "gpt"),
+         "board --json carries parent, waits-for and owner")
+
+
 def run(t):
     sys.path.insert(0, str(F.CODE / "tools"))
     import handoff
@@ -58,6 +113,8 @@ def run(t):
     now = datetime.datetime.now().astimezone()
     _repo_list_and_edit(t, handoff, HL)
     _merged_pr_commit_accounting(t, HL)
+    _board_json(t, HL, now)
+    _task_links(t, handoff, HL, now)
     _copies_clash_ci_and_gh_fail(t, L, HL, now)
     _merged_task_not_working(t, L, HL, now)
     _cloud_tracking(t, HL)
@@ -447,8 +504,11 @@ def _branch_lease_and_send(t, handoff, L, HL, now):
         HL.run = lambda cmd, cwd, stdin=None: (1, "", "offline") if cmd[0] == "gh" else old_run(cmd, cwd, stdin=stdin)
         with patch.object(HL, "QuotaReader", return_value=None):
             rc, board_out = _call(handoff, "board")
+            rc_json, json_out = _call(handoff, "board", "--json")
         t.ok(rc == 0 and "codex | limited until" in board_out and "gemini | free" in board_out and "claude | unknown" in board_out,
              "board ends with AI status lines from saved watcher state", board_out[-300:])
+        t.ok(rc_json == 0 and "tasks" in json.loads(json_out),
+             "board --json prints the board as JSON", json_out[:200])
     finally:
         HL.run = old_run
         handoff.ROOT, handoff.TASKS = old

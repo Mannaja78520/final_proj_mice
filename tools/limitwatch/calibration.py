@@ -16,7 +16,7 @@ from pathlib import Path
 
 UTC = dt.timezone.utc
 GEMINI_BASIS = "gemini-pool-v1"
-CLAUDE_BASIS = "claude-guard-v1"
+CLAUDE_BASIS = "claude-dedupe-guard-v1"
 DEFAULT_CFG_PATH = Path("config") / "ai_calibration.default.json"
 DEFAULT_PROMOS_PATH = Path("config") / "ai_promos.json"
 LOG = logging.getLogger("limitwatch.calibration")
@@ -201,7 +201,7 @@ class QuotaCalibrator:
             for key in ("tokens", "snapshots", "fits", "fits_by_kind"):
                 st[key].pop("gemini", None)
             st["gemini_basis"] = GEMINI_BASIS
-        # Drop pre-guard Claude fits and rolling-50 snapshots before dispatch reads them.
+        # Drop pre-dedupe/pre-guard Claude fits and unverified snapshots before dispatch reads them.
         if st.get("claude_basis") != CLAUDE_BASIS:
             for key in ("tokens", "snapshots", "fits", "fits_by_kind"):
                 st[key].pop("claude", None)
@@ -298,14 +298,14 @@ class QuotaCalibrator:
                 by_kind[win] = entry
         return total_tokens, by_kind
 
-    def _sum_file_tokens(self, kind, path, mtime, size, cache, prefix=None):
-        basis = GEMINI_BASIS if prefix else (CLAUDE_BASIS if kind == "claude_transcript" else None)
+    def _sum_file_tokens(self, kind, path, mtime, size, cache, prefix=None, basis=None):
         hit = cache.get(path)
         if basis and hit and hit.get("basis") != basis:
             hit = None
         if hit and hit.get("mtime") == mtime and hit.get("size") == size:
             return int(hit.get("tokens", 0))
         total = 0
+        seen_ids = set()
         try:
             with open(path, encoding="utf-8", errors="replace") as f:
                 for line in f:
@@ -313,10 +313,17 @@ class QuotaCalibrator:
                         if "usage" not in line:
                             continue
                         try:
-                            u = (json.loads(line).get("message") or {}).get("usage")
+                            msg = json.loads(line).get("message") or {}
+                            u = msg.get("usage")
                         except ValueError:
                             continue
-                        if isinstance(u, dict):
+                        # Claude Code also drives the model on this PC; that one uses no Claude quota.
+                        if isinstance(u, dict) and str(msg.get("model")).startswith("claude"):
+                            mid = msg.get("id")
+                            if mid:
+                                if mid in seen_ids:
+                                    continue
+                                seen_ids.add(mid)
                             total += int(u.get("input_tokens") or 0)
                             total += int(u.get("cache_creation_input_tokens") or 0)
                             total += int(u.get("cache_read_input_tokens") or 0)
@@ -343,6 +350,7 @@ class QuotaCalibrator:
     def _collect_transcripts(self, spec, cache):
         kind = spec.get("kind", "")
         prefix = None
+        basis = None
         if kind == "gemini_transcript":
             # Use the same allowlist as model discovery. AGY stores several pools together.
             registry = self.repo_root / "config" / "ai_agents.json"
@@ -353,15 +361,15 @@ class QuotaCalibrator:
                 return None
             if not isinstance(prefix, str) or not prefix:
                 return None
+            basis = GEMINI_BASIS
+        elif kind == "claude_transcript":
+            basis = CLAUDE_BASIS
         total = 0
         for mtime, size, path in self._recent_files(spec):
-            total += self._sum_file_tokens(kind, path, mtime, size, cache, prefix)
-        if prefix:
+            total += self._sum_file_tokens(kind, path, mtime, size, cache, prefix, basis=basis)
+        if basis:
             # Cap file reads, not the counter. Keep evicted files' last totals exactly once.
-            return sum(v["tokens"] for v in cache.values() if v.get("basis") == GEMINI_BASIS)
-        if kind == "claude_transcript":
-            # Keep evicted Claude files' last totals once so rolling evictions neither drop nor undercount.
-            return sum(v["tokens"] for v in cache.values() if v.get("basis") == CLAUDE_BASIS)
+            return sum(v["tokens"] for v in cache.values() if v.get("basis") == basis)
         return total
 
     def _agent_meta(self, agent_id, spec=None, quota=None):
@@ -434,6 +442,8 @@ class QuotaCalibrator:
         if snaps and snaps[-1].get("tokens") == tokens and snaps[-1].get("buckets") == buckets:
             return
         snap = {"ts": now_iso, "tokens": tokens, "buckets": buckets}
+        if agent_id == "claude":
+            snap["basis"] = CLAUDE_BASIS
         if agent_id == "gemini":
             observed = quota.observed_at
             previous = _parse_ts(snaps[-1].get("observed_at")) if snaps else None
