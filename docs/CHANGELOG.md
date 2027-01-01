@@ -36,7 +36,7 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *By:* 2027-01-01 01:18 claude - AI rules: a third smaller in every chat, task rules open when a task starts
 - Any real gain counts, even 1% — `tools`
   - *Problem:* a rule and five model pickers threw away every gain under 2%, also when the quality was the same.
-  - *Method:* the limit is gone; faster with equal or better quality is enough. It stays only for RL training that we run ourselves.
+  - *Method:* the limit is gone; faster with equal or better quality is enough. It stays only for RL training that we run ourselves. So that noise does not win, the speech and the Ollama chip choice need the win in two rounds, and both keep their earlier measurements.
   - *Numbers:* none new; a voice PC measures its speech model once more, because its pass rule changed.
   - *By:* 2027-01-01 13:25 claude - Any real gain counts, even 1%
 - Finished work on the task-type hook is filed in the archive (#782) — `docs`
