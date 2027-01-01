@@ -58,9 +58,8 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Method:* checked each file, then `handoff.py tidy --close`; one line each stays in docs/archive/tasks_done.md.
   - *By:* 2027-01-01 13:48 claude - 22 finished tasks closed on the board
 - Camera: the open viewer list stays current and forgets addresses after logout — `camera`
-  - *Problem:* (optional, notable items only) what was wrong, one line.
-  - *Method:* (optional) how we solved it, one line.
-  - *Numbers:* (optional) measured before/after; link docs/experiments/.
+  - *Problem:* the open viewer list went stale and could keep viewer addresses after logout.
+  - *Method:* one refresh at a time every 3 seconds; answers asked before logout are stripped.
   - *By:* 2027-01-01 12:29 claude - Camera: the open viewer list stays current and forgets addresses after logout
 
 ## 2026-12-31
