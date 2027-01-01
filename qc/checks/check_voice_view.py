@@ -214,7 +214,7 @@ def _the_page(t):
          "Show the camera shows this device's camera", repr(g))
     t.ok(g["dev_stopped"] >= 1 and g["dev_box_off"],
          "switching it off lets this device's camera go", repr(g))
-    t.eq(g["rig_src"], "/api/dev/cam.stream?dev=wifi%3A192.168.4.2",
+    t.eq(g["rig_src"], "/api/dev/cam.stream?dev=wifi%3A192.168.4.2&fit=auto",
          "a rig camera is shown through the hub's live view of its board")
     t.ok(g["rig_img"] and g["rig_vid_hidden"] and g["rig_opened"] == 0 and g["rig_let_go"] >= 1,
          "...and this device's camera is let go, none opened for it", repr(g))
@@ -227,7 +227,7 @@ def _the_page(t):
     t.eq(g["identify"], 0, "showing the picture sends no picture anywhere")
     t.ok(g["pc_default"] == "station:PC camera" and g["no_pc_default"] == "",
          "with nothing picked, Voice watches the PC camera the hub shares", repr(g))
-    t.ok(g["pc_src"] == "/api/dev/cam.stream?dev=pc%3A" and "in use by another app" in g["pc_say"],
+    t.ok(g["pc_src"] == "/api/dev/cam.stream?dev=pc%3A&fit=auto" and "in use by another app" in g["pc_say"],
          "the PC camera is shown through the hub, and a busy one is said plainly", repr(g))
     # User 2026-10-15: *Show the camera unticked, why does it still show?*
     t.ok(g["auto_open"] and g["auto_vid_hidden"],
