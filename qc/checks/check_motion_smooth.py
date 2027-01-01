@@ -186,6 +186,14 @@ def test_dense(t, cfg, R):
     dense = jerk_rms(c.tolist())
     V = M.Smoother(cfg, R).vias(K, path=path)
     old = M.Smoother(dict(cfg, followDensePath=False), R).vias(K, path=path)
+    np_, M.np = M.np, None                      # the plain loops a PC without numpy runs
+    try:
+        plain_v = M.Smoother(cfg, R).vias(K, path=path)
+        plain_old = M.Smoother(dict(cfg, followDensePath=False), R).vias(K, path=path)
+    finally:
+        M.np = np_
+    t.ok(np_ is not None and V == plain_v and old == plain_old,
+         "numpy and the plain loops give the same speeds, with and without the dense motion")
     got, line, plain = jerk_rms(play(V)), jerk_rms(play(old)), jerk_rms(play(None))
     print("   dense 50 Hz: rms jerk dense %d, keyed+path %d, keyed+line %d, cosine %d (%d keys)"
           % (dense, got, line, plain, len(K)))
