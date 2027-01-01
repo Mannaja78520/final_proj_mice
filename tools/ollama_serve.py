@@ -160,9 +160,8 @@ def measure_backend(cfg):
     for k in ("OLLAMA_HOST", "OLLAMA_LLM_LIBRARY", "OLLAMA_IGPU_ENABLE", "OLLAMA_VULKAN"):
         base.pop(k, None)
     model = bench_model()
-    g = ollama_backend.measure(dict(base, **gpu["ollamaEnv"], **b.table.get("integratedEnv", {})), model)
-    c = ollama_backend.measure(dict(base, **b.table.get("cpuEnv", {})), model)
-    result = b.decide(g, c)
+    result = b.decide(*ollama_backend.measure_both(
+        dict(base, **gpu["ollamaEnv"], **b.table.get("integratedEnv", {})), dict(base, **b.table.get("cpuEnv", {})), model))
     b.save(result)
     b.log("bench: %s (applies from the next Ollama start)" % result["why"])
     return 0
