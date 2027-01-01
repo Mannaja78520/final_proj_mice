@@ -40,17 +40,16 @@ Baseline: origin/main a64306ab3, then main merged again
 | `docs/changelog/entries/2027-01-02-rs485-two-hubs.md` `docs/CHANGELOG.md` | entry | done | QC | this checkpoint |
 
 ## Facts found
-- <file:line - what it does / why it matters; so the next AI does not read it again>
+- `main_python/hub_modules.py` `board_key`: chip first, else id + type + cable; remote rows had neither chip nor cable.
 
 ## Done
-- <what landed, with PR or commit and how it was verified>
+- Fix and test written; nothing merged yet.
 
 ## Next
-1. <the next concrete step, with the command if there is one>
+1. QC --changed, PR with auto-merge, follow to merge. Then drop the "Known limit" lines about this in `docs/decisions/0004` (PR 802).
 
 ## Blocked
-- <what it waits on: robot, user account, a person, a decision; or "nothing">
-
+- nothing
 
 ## Checkpoint 2027-01-01 22:00 (PC reboot into Ubuntu, about 2 h)
 Goal: two RS485 boards on two PCs with the same id and type stay two rows (coordinator ask, found by plan review of adr-ai-reads).
