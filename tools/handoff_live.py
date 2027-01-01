@@ -216,7 +216,7 @@ def cloud_github(root, items):
         owner, name = repo.split("/")
         i = len(keys)
         keys.append((repo.lower(), number))
-        queries.append('p%d: repository(owner: %s, name: %s) { pullRequest(number: %d) { number state isDraft mergeable headRefName headRefOid baseRefName isCrossRepository mergedAt mergeCommit { oid } commits(last: 1) { nodes { commit { %s } } } } }' %
+        queries.append('p%d: repository(owner: %s, name: %s) { pullRequest(number: %d) { number state isDraft mergeable headRefName headRefOid baseRefName isCrossRepository mergedAt mergeCommit { oid } labels(first: 10) { nodes { name } } commits(last: 1) { nodes { commit { %s } } } } }' %
                        (i, json.dumps(owner), json.dumps(name), number, _CHECKS))
     if not queries:
         return {}, ""
@@ -349,7 +349,7 @@ def merged_prs(root):
         return set(), set(), err or "GitHub repo not read"
     nodes = ((data[repo].get("merged") or {}).get("nodes") or [])
     open_heads = {n.get("headRefName") for n in (data[repo].get("open") or {}).get("nodes") or []}
-    nodes = [n for n in nodes if n.get("headRefName") not in open_heads]
+    nodes = [n for n in nodes if merge_proof(n) and n.get("headRefName") not in open_heads]
     names = {n["headRefName"] for n in nodes if n.get("headRefName")}
     oids = {n["headRefOid"] for n in nodes if n.get("headRefOid")}
     return names, oids, ""
@@ -721,7 +721,7 @@ def collect(root, now, brief=False):
         data["ais"] = ais.result()
     data["cloud_prs"], data["cloud_error"] = cloud_github(root, data["cloud_items"])
     main = data["github"].get(repos[0]) if repos else None
-    merged = {n["headRefOid"] for n in ((main or {}).get("merged") or {}).get("nodes", [])}
+    merged = {n["headRefOid"] for n in ((main or {}).get("merged") or {}).get("nodes", []) if merge_proof(n)}
     branches = refs(root, now, merged)
     data["copies"] = task_copies(root, now, branches)
     data["unpushed"] = []
@@ -755,7 +755,7 @@ def _merged_at(info):
     out = {}
     for n in ((info or {}).get("merged") or {}).get("nodes") or []:
         head = n.get("headRefName")
-        if not head:
+        if not merge_proof(n):
             continue
         when = None
         try:

@@ -8,6 +8,7 @@ import subprocess
 import sys
 import tempfile
 from pathlib import Path
+from unittest.mock import patch
 
 import qc as F
 
@@ -63,6 +64,10 @@ def run(t):
         for name, why in (("again", "updated after the merge"), ("reopened", "a second PR is open"), ("fresh", "no merged PR")):
             t.contains(str(close("--close", name)), "not closed", "tidy refuses a task: " + why)
         t.contains(str(close("--close", "busy", "--why", "x")), "live lease", "tidy never closes a task somebody works on")
+        paused = folder / "paused.md"
+        paused.write_text(TASK.replace("Status: doing", "Status: doing\nQueue: paused") %
+                          ("", "", "2026-12-19 10:00 +0700", "paused", "nothing"), encoding="utf-8")
+        t.contains(close("--close", "paused", "--why", "x"), "paused queue", "tidy honors a pause even with explicit proof")
         put("nostamp", "")
         t.ok(not tidy.finished(tidy.L.Task("nostamp", (folder / "nostamp.md").read_text(encoding="utf-8")),
                                (7, NOW), NOW), "a task without an Updated stamp is not finished", "")
@@ -74,6 +79,9 @@ def run(t):
         put("old", "2026-12-19 10:00 +0700", step="new work with same Updated stamp")
         t.contains(close("--close", "old", "--left", "robot queue"), "no exact merged copy", "a matching timestamp cannot replace file proof")
         put("old", "2026-12-19 10:00 +0700")
+        newer = {"text": TASK % ("", "", "2026-12-21 10:00 +0700", "old", "new work")}
+        with patch.object(HL, "task_copies", return_value={"old": [newer]}):
+            t.contains(close("--close", "old", "--left", "robot queue"), "another copy", "tidy retains a newer checkout copy")
         t.eq(close("--close", "old", "--left", "robot queue"), 0, "tidy closes a merged task with an explicit continuation")
         book = (root / tidy.ARCHIVE).read_text(encoding="utf-8")
         t.ok(not (folder / "old.md").exists() and "| `old` | PR 7 head head merged as squash | robot queue |" in book,
@@ -86,11 +94,15 @@ def run(t):
 
         t.eq(tidy.steps(TASK % ("", "", "", "x", "<the next concrete step>")), [], "the template's placeholder is not a step")
 
-        at = {b: dt.datetime.fromisoformat(p[0]["mergedAt"].replace("Z", "+00:00")) for b, p in prs.items()}
         put("old", "2026-12-19 10:00 +0700")
         files = [str(folder / (n + ".md")) for n in ("old", "again", "fresh")]
-        t.eq([Path(p).stem for p in brief.open_tasks(files, at)], ["again", "fresh"],
-             "a merged task is not handed to an AI again; one updated after the merge is")
+        info = {"merged": {"nodes": [p[0] for p in prs.values()]}}
+        with patch.object(HL, "_blobs", return_value={"squash:handoff/tasks/old.md": (folder / "old.md").read_text()}):
+            t.eq(len(brief.open_tasks(files, (root, info))), 3, "the brief retains an exact merged copy with next steps")
+        put("old", "2026-12-19 10:00 +0700", step="nothing")
+        with patch.object(HL, "_blobs", return_value={"squash:handoff/tasks/old.md": (folder / "old.md").read_text()}):
+            t.eq([Path(p).stem for p in brief.open_tasks(files, (root, info))], ["again", "fresh"],
+                 "the brief drops only a proven merged copy without follow-up steps")
         t.eq(len(brief.open_tasks(files)), 3, "without GitHub evidence no task is hidden")
 
     with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as d:

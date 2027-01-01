@@ -242,7 +242,9 @@ def _untrusted_truth(t, HL, now):
     branch = "claude/reopened"
     reopened = dict(copy, text=text.replace("Branch: main", "Branch: " + branch), branch=branch)
     old_merge = (now - datetime.timedelta(days=1)).isoformat()
-    cloud = {"o/main": {"merged": {"nodes": [{"headRefName": branch, "mergedAt": old_merge}]}}}
+    cloud = {"o/main": {"merged": {"nodes": [{"number": 1, "headRefName": branch, "mergedAt": old_merge,
+                                             "headRefOid": "head", "baseRefName": "main", "isCrossRepository": False,
+                                             "mergeCommit": {"oid": "squash"}}]}}}
     with patch.object(HL, "fetch", return_value=""), patch.object(HL, "merged_prs", return_value=({branch}, set(), "")), \
          patch.object(HL, "origin_slug", return_value="o/main"), patch.object(HL, "github", return_value=(cloud, "")), \
          patch.object(HL, "refs", return_value=[]), patch.object(HL, "task_copies", return_value={"t": [reopened]}):
@@ -382,7 +384,9 @@ def _merged_task_not_working(t, L, HL, now):
 
     def board(copies, merged, open_heads=(), at=now):
         info = {"defaultBranchRef": {"name": "main", "target": {}}, "refs": {"nodes": []},
-                "merged": {"nodes": [{"headRefName": b, "headRefOid": "m" * 8, "mergedAt": w} for b, w in merged]},
+                "merged": {"nodes": [{"number": i, "headRefName": b, "headRefOid": "m" * 8, "mergedAt": w,
+                                      "baseRefName": "main", "isCrossRepository": False, "mergeCommit": {"oid": "squash"}}
+                                     for i, (b, w) in enumerate(merged, 1)]},
                 "open": {"nodes": [{"number": 9, "title": "again", "headRefName": h, "headRefOid": "o" * 8, "isDraft": False,
                                     "mergeable": "MERGEABLE", "updatedAt": at.isoformat(), "labels": {"nodes": []},
                                     "commits": {"nodes": [{}]}} for h in open_heads]}}

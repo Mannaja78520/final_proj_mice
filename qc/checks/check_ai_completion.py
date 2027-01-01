@@ -627,6 +627,10 @@ def _run(t):
         with patch.object(w.d, "is_done", return_value=True):
             w.d.completion._check_ended("demo", w.jobs["demo"], 0, NOW + dt.timedelta(minutes=3), {})
         t.ok("demo" in w.jobs, "an ended tracked run cannot fall back to task-level merge evidence")
+        pr["headRefOid"] = _git(w.repo, "rev-parse", "HEAD").strip()
+        t.ok(w.d.job_merged(w.jobs["demo"]), "the tracked PR can merge a repaired checkout head before polling")
+        legacy = dict(w.jobs["demo"], pr_number=None, pr_head=None)
+        t.ok(w.d.job_merged(legacy), "a legacy run can prove its unique exact checkout head")
         pr["headRefOid"] = "exact"
         w.d._open_prs["claude/demo"] = {"number": 6, "headRefOid": "new-task"}
         got = w.d.check_auto_jobs(NOW + dt.timedelta(minutes=3))

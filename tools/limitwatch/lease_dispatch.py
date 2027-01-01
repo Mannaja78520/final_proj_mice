@@ -157,7 +157,7 @@ class LeaseDispatcher:
             number = job.get("pr_number")
             pr = self._merged_prs.get(number, {})
             head = job.get("pr_head")
-            if not number and self.has_git and job.get("cwd"):
+            if (not number or (pr and pr.get("headRefOid") != head)) and self.has_git and job.get("cwd"):
                 try:
                     started = _t(job.get("started_at") or job.get("at"))
                 except (TypeError, ValueError):
@@ -165,7 +165,8 @@ class LeaseDispatcher:
                 if started and started.tzinfo:
                     rc, tip, _ = self._default_git("rev-parse", "HEAD", cwd=job["cwd"])
                     if not rc:
-                        matches = [p for p in self._merged_prs.values() if p["headRefName"] == branch
+                        candidates = [pr] if pr else ([] if number else self._merged_prs.values())
+                        matches = [p for p in candidates if p["headRefName"] == branch
                                    and p["headRefOid"] == tip.strip()
                                    and _t(p["mergedAt"].replace("Z", "+00:00")) >= started]
                         if len(matches) == 1:
@@ -204,15 +205,21 @@ class LeaseDispatcher:
                     gh_err = "GitHub repo not read"
                 merged = (record.get("merged") or {}).get("nodes") or []
                 self._merged_prs = {pr["number"]: pr for pr in merged if HL.merge_proof(pr)}
-                seen = self._merged_prs.keys() | {pr["number"] for pr in (record.get("open") or {}).get("nodes") or []}
+                opened = list((record.get("open") or {}).get("nodes") or [])
+                seen = self._merged_prs.keys() | {pr["number"] for pr in opened}
                 missing = {job.get("pr_number") for job in self.state["auto_jobs"].values()} - seen - {None}
                 if missing and not gh_err:
-                    exact, _ = HL.cloud_github(self.repo_root, [{"repo": repo, "pr": n} for n in sorted(missing)])
+                    exact, exact_err = HL.cloud_github(self.repo_root, [{"repo": repo, "pr": n} for n in sorted(missing)])
+                    if exact_err:
+                        self.event("PR_LOOKUP_ERROR %s: %s" % (sorted(missing), exact_err))
                     self._merged_prs.update((pr["number"], pr) for pr in exact.values() if pr and HL.merge_proof(pr))
-                self._merged_when = HL._merged_at(record)
+                    opened.extend(pr for pr in exact.values() if pr and pr.get("state") == "OPEN")
+                self._open_prs = {n["headRefName"]: n for n in opened if n.get("headRefName")
+                                  and n.get("baseRefName") == "main" and n.get("isCrossRepository") is False}
+                self._merged_when = HL._merged_at({"merged": {"nodes": list(self._merged_prs.values())},
+                                                  "open": {"nodes": opened}})
                 self._merged_branches = set(self._merged_when)
-                self._merged_oids = {n["headRefOid"] for n in merged if n.get("headRefOid")}
-                self._open_prs = {n["headRefName"]: n for n in (record.get("open") or {}).get("nodes") or [] if n.get("headRefName")}
+                self._merged_oids = {n["headRefOid"] for n in self._merged_prs.values()}
                 self._merged_branches.difference_update(self._open_prs)
                 self._note_closed_drafts((record.get("closed") or {}).get("nodes") or [])
             else:

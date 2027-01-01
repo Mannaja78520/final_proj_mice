@@ -89,6 +89,14 @@ def held_elsewhere(root, names, now):
             held[name] = "a paused queue"
         elif owner_proof.running(main, name):
             held[name] = "a worker that still runs"
+        else:
+            path = pathlib.Path(root) / "handoff" / "tasks" / (name + ".md")
+            if path.is_file():
+                text = path.read_text(encoding="utf-8")
+                stamp = live._updated(text)
+                if any(copy["text"].replace("\r\n", "\n") != text and live._updated(copy["text"]) >= stamp
+                       for copy in versions if stamp and live._updated(copy["text"])):
+                    held[name] = "another copy with newer or same-minute changes"
     return held
 
 
@@ -112,6 +120,9 @@ def main(argv, root, run, now=None):
             if finished(task, pr, now) and delivered_file(root, task, pr, run):
                 print("%s | PR %d | next: %s" % (task.name, pr[0], "; ".join(steps(task.text))[:160] or "nothing written"))
         return 0
+    import handoff_live as live
+    if live.origin_slug(root) and (error := live.fetch(root)):
+        raise SystemExit("not closed: %s" % error)
     rows, files, held = [], [], held_elsewhere(root, a.close, now)
     book = root / ARCHIVE
     old = book.read_text(encoding="utf-8") if book.is_file() else HEAD
