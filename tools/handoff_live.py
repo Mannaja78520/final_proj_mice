@@ -851,6 +851,9 @@ def _title_of(text, name):
     return next((ln[2:].strip() for ln in text.splitlines() if ln.startswith("# ")), name)
 
 
+PART_OF = re.compile(r"^Part of `([\w.-]+)`", re.M)      # the line `split` and `link` write
+
+
 def board_json(data):
     """The board as plain data for a page that shows it (Prasan's board tab, user 2027-01-01).
 
@@ -882,11 +885,13 @@ def board_json(data):
             state = "queued"
         else:
             state = "idle"
-        rows.append({"task": name, "title": _title_of(text, name), "summary": _section_line(text, "สรุป"),
+        parent = next((p for p in PART_OF.findall(text) if p != name), "")
+        after = [a.strip() for a in task.f.get("After", "").split(",") if a.strip() and a.strip() != name]
+        rows.append({"task": name, "part_of": parent, "after": after, "title": _title_of(text, name), "summary": _section_line(text, "สรุป"),
                      "state": state, "pr": pr.get("number") if pr else None,
                      "next": "" if state == "done" else _section_line(text, "Next"),
                      "waiting": "" if state in ("done", "merged") else waiting,
-                     "owner": L.vendor(task.owner) if state == "working" else "", "updated": task.f.get("Updated", ""),
+                     "owner": L.vendor(task.owner) if task.owner and state not in ("done", "merged") else "", "updated": task.f.get("Updated", ""),
                      "eta": "" if state == "done" else task.f.get("ETA", "")})
     since = now - datetime.timedelta(days=MERGED_DAYS)
     prs = []

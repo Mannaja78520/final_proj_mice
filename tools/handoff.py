@@ -1,7 +1,8 @@
 """Open work for any AI: one file per task in handoff/tasks/ (see HANDOFF.md).
 
     python tools/handoff.py list                 open tasks, owner, last update
-    python tools/handoff.py new <name> "<title>" make handoff/tasks/<name>.md from the template
+    python tools/handoff.py new <name> "<title>" make handoff/tasks/<name>.md from the template (also takes --part-of / --after)
+    python tools/handoff.py link <name> [--part-of TASK] [--after TASK,TASK]   record what it belongs to / waits for (the board draws the lines)
     python tools/handoff.py take <name> <agent>  write your agent id as Owner, stamp Updated
     python tools/handoff.py eta <name> "<YYYY-MM-DD HH:MM[-HH:MM] | unknown>" --left "<what is left>" --why "<why it is left>"   finish time on the board; a missed one is challenged by another AI
     python tools/handoff.py sync <name>          program writes the header fields and File status rows from git
@@ -110,7 +111,37 @@ def cmd_list():
             print("  " + b)
 
 
-def cmd_new(name, title, kind="project", tier=None):
+def _link(text, name, part_of=None, after=None):
+    """Write the two links the board draws: "Part of `x`." under Goal and the After: header."""
+    wanted = [a.strip() for a in (after or "").split(",") if a.strip()]
+    for other in wanted + ([part_of] if part_of else []):
+        if other == name or not re.fullmatch(r"[\w.-]+", other):
+            sys.exit("not a task name to link to: %r" % other)
+        if not task_path(other).is_file():
+            print("note: %s has no task file here (on another branch, or finished): linked by name" % other)
+    if wanted:
+        text = _lease().set_field(text, "After", ", ".join(wanted))
+    if part_of:
+        line = "Part of `%s`." % part_of
+        text = re.sub(r"^Part of `[\w.-]+`\.\n", "", text, flags=re.M)
+        text, done = re.subn(r"^## Goal[ \t]*\r?\n", lambda m: m.group(0) + line + "\n", text, count=1, flags=re.M)
+        if not done:
+            text = text.rstrip("\n") + "\n\n## Goal\n" + line + "\n"
+    return text
+
+
+def cmd_link(name, part_of=None, after=None):
+    path = task_path(name)
+    if not path.is_file():
+        sys.exit("no such task: %s" % _shown(path))
+    if not (part_of or after):
+        sys.exit("say --part-of TASK and/or --after TASK,TASK")
+    text = _link(path.read_text(encoding="utf-8"), path.stem, part_of, after)
+    write(path, _lease().set_field(text, "Updated", now()))
+    print("linked", _shown(path))
+
+
+def cmd_new(name, title, kind="project", tier=None, part_of=None, after=None):
     path = task_path(name)
     if path.exists():
         sys.exit("%s already exists - take it or pick another name" % _shown(path))
@@ -130,9 +161,12 @@ def cmd_new(name, title, kind="project", tier=None):
     text = L.set_field(text, "Kind", kind)
     if tier:
         text = L.set_field(text, "Tier", tier)
+    text = _link(text, path.stem, part_of, after)
     TASKS.mkdir(parents=True, exist_ok=True)
     write(path, text)
     print("made", _shown(path))
+    if not (part_of or after):
+        print("Part of a bigger task, or must wait for one? Record it: python tools/handoff.py link %s --part-of X --after Y" % path.stem)
 
 
 def cmd_take(name, agent):
@@ -1031,8 +1065,18 @@ def main(argv):
         parser.add_argument("title")
         parser.add_argument("--kind", choices=("project", "rules"), default="project")
         parser.add_argument("--tier")
+        parser.add_argument("--part-of")
+        parser.add_argument("--after")
         new_args = parser.parse_args(rest)
-        cmd_new(new_args.name, new_args.title, new_args.kind, new_args.tier)
+        cmd_new(new_args.name, new_args.title, new_args.kind, new_args.tier, new_args.part_of, new_args.after)
+    elif act == "link" and rest:
+        import argparse
+        parser = argparse.ArgumentParser(prog="handoff.py link")
+        parser.add_argument("name")
+        parser.add_argument("--part-of")
+        parser.add_argument("--after")
+        link_args = parser.parse_args(rest)
+        cmd_link(link_args.name, link_args.part_of, link_args.after)
     elif act == "take" and len(rest) == 2:
         cmd_take(*rest)
     elif act == "queue" and len(rest) in (1, 2):

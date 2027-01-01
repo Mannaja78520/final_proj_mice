@@ -75,6 +75,18 @@ def _board_json(t, HL, now):
          str(out["tasks"][2]))
 
 
+def _task_links(t, handoff, HL, now):
+    """Links written by `link` come back out of board --json, so the board can draw them."""
+    text = "# T\n\nOwner: codex:1\nUpdated: 2026-01-01 00:00 +0000\nBranch: main\n\n## Goal\nx\n"
+    linked = handoff._link(text, "kid", part_of="big", after="first, second")
+    linked = handoff._link(linked, "kid", part_of="bigger")          # a new parent replaces the old one
+    data = {"now": now, "repos": [], "root": ".", "fetch_error": "", "github_error": "", "unpushed": [],
+            "copies": {"kid": [{"text": linked, "source": "origin/main", "branch": "main"}]}, "github": {}}
+    row = HL.board_json(data)["tasks"][0]
+    t.eq((row["part_of"], row["after"], row["owner"]), ("bigger", ["first", "second"], "gpt"),
+         "board --json carries parent, waits-for and owner")
+
+
 def run(t):
     sys.path.insert(0, str(F.CODE / "tools"))
     import handoff
@@ -85,6 +97,7 @@ def run(t):
     _repo_list_and_edit(t, handoff, HL)
     _merged_pr_commit_accounting(t, HL)
     _board_json(t, HL, now)
+    _task_links(t, handoff, HL, now)
     _copies_clash_ci_and_gh_fail(t, L, HL, now)
     _merged_task_not_working(t, L, HL, now)
     _cloud_tracking(t, HL)
