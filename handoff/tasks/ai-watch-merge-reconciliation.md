@@ -1,17 +1,17 @@
 # Reconcile merged tasks and block unsafe auto-merge
 
 <!-- header lines are written by the program (new / claim / renew / sync); add no other line or field here -->
-Owner: gemini
-Queue-reason: explicit queue
+Owner: claude
+Queue-reason: wake
 Priority: urgent
 Queue: auto
 Tier: hard
 Kind: project
-Conversation: auto-20270101192157
-Lease-until: 2027-01-01 20:06 +0700
+Conversation: auto-20270101204144
+Lease-until: 2027-01-01 21:26 +0700
 Status: doing
 Waiting-for:
-Updated: 2027-01-01 19:21 +0700
+Updated: 2027-01-01 20:41 +0700
 Branch: claude/ai-watch-merge-reconciliation
 Last commit: -
 Plan: A53-8
