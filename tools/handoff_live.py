@@ -854,6 +854,11 @@ def _title_of(text, name):
 PART_OF = re.compile(r"^Part of `([\w.-]+)`", re.M)      # the line `split` and `link` write
 
 
+def _goal(text):
+    m = re.search(r"^## Goal[ \t]*\r?\n(.*?)(?=^## |\Z)", text, re.M | re.S)
+    return m.group(1) if m else ""
+
+
 def board_json(data):
     """The board as plain data for a page that shows it (Prasan's board tab, user 2027-01-01).
 
@@ -885,8 +890,11 @@ def board_json(data):
             state = "queued"
         else:
             state = "idle"
-        parent = next((p for p in PART_OF.findall(text) if p != name), "")
-        after = [a.strip() for a in task.f.get("After", "").split(",") if a.strip() and a.strip() != name]
+        # `link` keeps Updated, so a branch copy can tie with the chosen one: read the links of every tied copy
+        tied = [text] + [c["text"] for c in copies if _updated(c["text"]) == _updated(text)]
+        parent = next((p for t in reversed(tied) for p in PART_OF.findall(_goal(t)) if p != name), "")
+        after = list(dict.fromkeys(a.strip() for t in tied for a in L.Task(name, t).f.get("After", "").split(",")
+                                   if a.strip() and a.strip() != name))
         rows.append({"task": name, "part_of": parent, "after": after, "title": _title_of(text, name), "summary": _section_line(text, "สรุป"),
                      "state": state, "pr": pr.get("number") if pr else None,
                      "next": "" if state == "done" else _section_line(text, "Next"),

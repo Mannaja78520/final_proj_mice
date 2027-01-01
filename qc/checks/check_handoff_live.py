@@ -11,6 +11,7 @@ Verifies with temp git repos and fake run/Popen (no network, no real CLIs):
 - `handoff.py send --dry-run` skips a limited AI, prints chosen AI + argv, claims/starts nothing,
   and refuses when a live lease exists
 """
+import contextlib
 import datetime
 import io
 import json
@@ -80,6 +81,22 @@ def _task_links(t, handoff, HL, now):
     text = "# T\n\nOwner: codex:1\nUpdated: 2026-01-01 00:00 +0000\nBranch: main\n\n## Goal\nx\n"
     linked = handoff._link(text, "kid", part_of="big", after="first, second")
     linked = handoff._link(linked, "kid", part_of="bigger")          # a new parent replaces the old one
+    old = "Part of `old`."
+    kept = handoff._link(text + "\n## Done\n%s\n" % old, "kid", part_of="big", after="first")
+    t.ok(old in kept, "link leaves the history outside Goal alone")
+    t.eq(handoff.fields(handoff._link(kept, "kid", after="second")).get("After"), "first, second",
+         "a new link is added to what the task already waits for")
+    split = handoff._link(text.replace("x\n", "Part of `big`. Done when: green\n"), "kid", part_of="other")
+    t.ok("Done when: green" in split and "`big`" not in split, "a part made by split moves parent and keeps its goal")
+    with tempfile.TemporaryDirectory() as tmp, patch.object(handoff, "TASKS", Path(tmp)):
+        (Path(tmp) / "a.md").write_text("# a\n\nOwner:\nAfter: kid\n", encoding="utf-8")
+        with contextlib.suppress(SystemExit):
+            handoff._link(text, "kid", after="a")
+            t.ok(False, "link refuses a circle of waits")
+    idle = {"now": now, "repos": [], "root": ".", "fetch_error": "", "github_error": "", "unpushed": [], "github": {},
+            "copies": {"kid": [{"text": text, "source": "origin/main", "branch": "main"},
+                               {"text": handoff._link(text, "kid", after="first"), "source": "b", "branch": "claude/kid"}]}}
+    t.eq(HL.board_json(idle)["tasks"][0]["after"], ["first"], "a link committed on a branch shows before anybody claims")
     data = {"now": now, "repos": [], "root": ".", "fetch_error": "", "github_error": "", "unpushed": [],
             "copies": {"kid": [{"text": linked, "source": "origin/main", "branch": "main"}]}, "github": {}}
     row = HL.board_json(data)["tasks"][0]
