@@ -49,7 +49,7 @@ Keep durable local quota observations for the Claude and GPT models pool served 
 5. Post-deployment verification after merge (once main checkout updates and live AI Watch ticks): confirm `quota_history.jsonl` records a fresh `claude_agy` observation-only row (`pool: "Claude and GPT models"`, `observed_at`, `left_percent`/`used_percent`/`resets_at`, no `tokens`), `calibration.json` records `claude_basis: "claude-guard-v1"` with no `claude_agy` fit, and new native Claude snapshots carry parsed non-null `resets_at`.
 
 ## Doing now
-Adopted all Round 2 Codex review findings and recorded Plan decision. Implementing changes in `config/ai_calibration.default.json`, `tools/limitwatch/quota.py`, `tools/limitwatch/calibration.py`, and `qc/checks/check_ai_calibration.py`.
+Implemented AGY `claude_agy` observation-only recording, native Claude `/usage` reset parsing (`ResetClock.zone`), and native Claude calibration guards (`CLAUDE_BASIS`, cumulative eviction cache, counter-drop reset, verified reset window). Standalone `check_ai_calibration` (90/0), `check_quota_share` (100/0), frozen-corpus replay, and 8/8 mutation proof all green. Waiting on `python qc/run_qc.py --changed --quiet` before pushing and opening draft PR with `auto-merge`.
 
 ## Facts found
 - Existing quota_history held 2,004 Claude CLI and 3,199 Gemini snapshots at inspection, zero Claude-through-AGY snapshots despite seven worker usage rows. The temporary direct AGY sampler captures both separate pools now.
@@ -66,6 +66,9 @@ Adopted all Round 2 Codex review findings and recorded Plan decision. Implementi
 
 - 2027-01-01 00:04 +0700: added the missing plan changelog. Changed QC on 3cf0daaf passed 259/259 in 49.7s (qc/last_run.log). Eight generated web files matched HEAD byte for byte. Excluded QC running stamps. The live 00:03:36 calibration.json still lacks gemini_basis and main is still a6498ed5. Automatic failure tracking raised the tier to architect. No implementation PR yet.
 - 2027-01-01 12:15 +0700 gemini auto-20270101120657: merged origin/main (`d6f3aeea`, including #767 and #784) as `7424a172` (resolved `docs/PLAN.html`, `docs/plan_state.js`, `docs/CHANGELOG.md` keeping both sides). Confirmed live `mice_system/.local/ai_watch/calibration.json` has `gemini_basis: gemini-pool-v1`. Live inspection: 200 Claude snapshots have 19 counter drops and 198/200 `resets_at: null`; full `quota_history.jsonl` has 2,255 Claude rows (418 non-null resets, 1,837 all-null resets) and 3,469 Gemini rows, 0 `claude_agy` rows; `.local/ai_watch/gemini-quota-pool-observations.jsonl` has 99 rows (89 unique `observed_at`, 10 distinct `claude_agy` bucket transitions from 59.14% to 0.0% 5h left). Windows Python lacks `tzdata` (`ZoneInfoNotFoundError`), so timezone resolution must reuse `config/ai_watch.json` `timezones` alongside `ZoneInfo` and numeric offsets.
+- 2027-01-01 12:21 +0700: verified live `claude -p /usage` (zero model cost) emits `Current session: 33% used · 51m of 5h · resets Jan 1, 4:30pm (Asia/Bangkok)` and `Current week (all models): 44% used · day 3 of 7 · resets Jan 5, 8pm (Asia/Bangkok)`. Updated `QuotaReader` parses both to `2027-01-01T16:30:00+07:00` and `2027-01-05T20:00:00+07:00`. Live `agy usage` emits `Gemini Models` (2 buckets) and `Claude and GPT models` (2 buckets).
+- 2027-01-01 12:30 +0700: frozen-corpus replay (SHA-256 `298607771b78`, `974e913de921`, `8b04ae72468a`) recorded in `docs/experiments/experiment-records.md`: 99 AGY pool observations -> 0 before vs 89 observation-only `claude_agy` rows after (`provider="agy"`, `pool="Claude and GPT models"`, no `tokens`, `tokens_per_percent("claude_agy") == {}`, 10 cached repeats skipped, `gemini` 68 rows unchanged); 200 live Claude snaps (20 drops, 2 non-null resets) -> 0 verified pairs after (legacy unguarded fit cleared); 2,257 full Claude history rows (375 drops, 418 non-null resets) -> `5h` normal 2,394,255 (n=30), `week` normal 11,275,612 (n=8), `5h` promo 1,662,142 (n=1), `week` promo 3,369,726 (n=1).
+- 2027-01-01 12:32 +0700: standalone `check_ai_calibration` 90/0 (15.6s), `check_quota_share` 100/0 (3.2s), reversible 8-case isolated mutation proof 8/8 caught and restored 90/0 (2m41s).
 - Skills used: mice-debugging, mice-contract-check, mice-verification, token-thrift.
 
 ## Blocked
@@ -83,9 +86,9 @@ Baseline: d6f3aeea
 | `docs/plan_state.js` | Publish A53-5 | modified | A53-5 matches published state | 2d9c6232 |
 
 ## Next
-- 2027-01-01 production prerequisite satisfied: watcher restarted on 42fe4fab, containing #767 and #784; live calibration.json records gemini-pool-v1. Begin native reset parsing, counter continuity, and observation-only AGY history. User says AGY Claude is a small backup pool; do not spend paid calls just to calibrate it.
-1. Wait for the gemini-quota-calibration owner to reconcile the three main paths, update main safely, restart AI Watch and verify a new calibration.json with gemini_basis = gemini-pool-v1. Confirm the running checkout includes #767 and inspect the first Gemini dispatch. A merged PR or a new lease alone is insufficient.
-2. After verification, resume A53-5 on this branch, confirm lease and review the plan before code. Check pool history producers, then run the fixtures, fixed replay, mutation proof and changed QC above. AI Watch handles draft review and readiness.
+1. Finish `python qc/run_qc.py --changed --quiet` on the committed head, verify `git status` clean (restoring any QC-generated web/plan RUNNING noise if touched), push branch, and open draft PR with label `auto-merge`.
+2. Leave the PR a draft so AI Watch runs independent review, marks ready, and follows GitHub quick-qc + full-qc to squash-merge.
+3. Post-deployment verification after merge and live main pull: confirm `quota_history.jsonl` records a fresh `claude_agy` observation-only row (`pool: "Claude and GPT models"`, `observed_at`, `left_percent`/`used_percent`/`resets_at`, no `tokens`), `calibration.json` records `claude_basis: "claude-guard-v1"` with no `claude_agy` fit, and new native Claude snapshots carry parsed non-null `resets_at`.
 
 ## Tried
 - Tried 2027-01-01 00:01:48 codex (hard): Checked A53-5 plan and handoff without a changelog at 2d9c6232 - failed: Changed QC 258 passed, 1 failed in 101.0s. check_changelog counts docs/plan_state.js as code. Add an entry describing only the deployment prerequisite.

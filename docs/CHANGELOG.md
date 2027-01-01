@@ -24,10 +24,10 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Method:* decode and resize with OpenCV on one thread when the PC has it; Pillow otherwise.
   - *Numbers:* 1080p source 24-26 ms to 10-12 ms CPU a frame; see docs/experiments/experiment-records.md.
   - *By:* 2027-01-01 00:24 claude - Virtual camera needs about half the CPU per frame when OpenCV is on the PC
-- Show that Claude quota work is waiting for the live Gemini update — `ai-watch`
-  - *Problem:* The Gemini update had merged while AI Watch still ran the previous version.
-  - *Method:* Plan item A53-5 records the live check required before Claude quota work starts.
-  - *By:* 2027-01-01 00:02 codex - Show that Claude quota work is waiting for the live Gemini update
+- Record Claude-through-AGY quota observations and guard native Claude calibration — `ai-watch`
+  - *Problem:* AI Watch dropped Antigravity Claude/GPT pool readings instead of recording local quota history, missed modern Claude `/usage` reset timestamps that include elapsed text or explicit years, and fit native Claude calibration slopes across rolling-file evictions, token counter drops, and unknown reset boundaries.
+  - *Method:* Carried the selected AGY pool on `AgentQuota`, added observation-only `claude_agy` recording in `QuotaCalibrator` (deduplicated by pool and source timestamp with no tokens fabricated and no fit trained), updated Claude `/usage` reset parsing using `ResetClock.zone()`, and guarded native Claude calibration with cumulative `CLAUDE_BASIS` file caching, adjacent counter-drop resets, and verified reset-window matching.
+  - *By:* 2027-01-01 12:30 gemini - Record Claude-through-AGY quota observations and guard native Claude calibration
 
 **Fixed**
 

@@ -4994,3 +4994,20 @@ Setup: this PC, made-up JPEGs (gradient plus noise, quality 85), output 1280x720
 Colour through the real UnityCapture driver (BGR in, read back by ffmpeg): sent (230,120,20), read (229,120,18).
 
 Verdict: keep OpenCV with one thread; Pillow stays as the fallback. These numbers are decode and resize only; a full end-to-end run with a reader was not repeated. Not tried: a real camera, Linux, the packaged exe (it may not load OpenCV and then uses Pillow).
+
+## 2027-01-01 Claude-AGY pool observations and native Claude calibration guards
+
+Setup: this PC (Windows 11), isolated temp `QuotaCalibrator` replay on a frozen copy of local telemetry from `mice_system/.local/ai_watch/` (SHA-256 prefixes: `calibration.json` `298607771b78`, `quota_history.jsonl` `974e913de921`, `gemini-quota-pool-observations.jsonl` `8b04ae72468a`), `min_delta_percent = 0.5`, shipped `config/ai_promos.json`. No paid AI inference calls were made.
+
+| Corpus | Rows | Counter drops | Rows with `resets_at` | Window / kind | Before (tok/1%, p25..p75, n) | After (tok/1%, p25..p75, n) |
+| --- | ---: | ---: | ---: | --- | --- | --- |
+| Live Claude buffer (`calibration.json`) | 200 | 20 | 2 | `5h` promo | `3,067,145` (`1,034,021..3,866,682`, n=32) | none (0 verified pairs) |
+| Live Claude buffer (`calibration.json`) | 200 | 20 | 2 | `week` promo | `13,625,992` (`6,575,245..17,096,966`, n=6) | none (0 verified pairs) |
+| Full Claude history (`quota_history.jsonl`) | 2,257 | 375 | 418 | `5h` normal | `2,290,779` (`1,000,716..3,564,782`, n=47) | `2,394,255` (`779,868..4,098,807`, n=30) |
+| Full Claude history (`quota_history.jsonl`) | 2,257 | 375 | 418 | `5h` promo | `3,055,212` (`1,821,800..4,647,631`, n=306) | `1,662,142` (`1,662,142..1,662,142`, n=1) |
+| Full Claude history (`quota_history.jsonl`) | 2,257 | 375 | 418 | `week` normal | `10,557,852` (`5,196,939..20,436,141`, n=9) | `11,275,612` (`9,217,624..124,195,246`, n=8) |
+| Full Claude history (`quota_history.jsonl`) | 2,257 | 375 | 418 | `week` promo | `19,924,014` (`15,183,915..25,762,618`, n=85) | `3,369,726` (`3,369,726..3,369,726`, n=1) |
+
+- Live `claude -p /usage` read (2027-01-01 12:21 +0700, zero model cost) emitted `Current session: 33% used · 51m of 5h · resets Jan 1, 4:30pm (Asia/Bangkok)` and `Current week (all models): 44% used · day 3 of 7 · resets Jan 5, 8pm (Asia/Bangkok)`. Legacy `CLAUDE_LINE` returned `reset_at = None` for both; updated parser returned `2027-01-01T16:30:00+07:00` and `2027-01-05T20:00:00+07:00`.
+- Replaying all 99 lines of `gemini-quota-pool-observations.jsonl` (89 distinct `observed_at` timestamps, 10 repeated cached reads, 10 distinct `claude_agy` bucket transitions from 59.1416% to 0.0% 5h left and 79.5708% to 50.0% week left): before fix `claude_agy` recorded 0 rows in `quota_history.jsonl`; after fix `claude_agy` recorded 89 observation-only rows (`provider="agy"`, `pool="Claude and GPT models"`, `observation_only=true`, no `tokens` key, `tokens_per_percent("claude_agy") == {}`), skipping all 10 cached repeats and keeping `gemini` (`68` rows) unaffected.
+- Verdict: keep. Refusing null-reset pairings and counter drops removes all unverified intervals from the legacy 200-snapshot Claude buffer (`claude_basis = claude-guard-v1`), while the fixed `/usage` parser ensures new post-deploy Claude readings carry verified `resets_at` timestamps and cumulative `CLAUDE_BASIS` file caching prevents rolling-50 eviction drops or rising-total undercounts. Codex was not modified. Not measured here: post-deploy live watcher tick after merge to main.
