@@ -127,7 +127,7 @@ Baseline: ecbd0bda
 | `docs/changelog/entries/2026-12-27-grey-bars-source.md` | what was found | done | changelog build | this commit |
 | `docs/CHANGELOG.md` | generated | done | changelog build | this commit |
 
-- 2027-01-01 23:55: second Ubuntu run done, controller misses its time slot (3,896 against 72 transaction errors), see the records. Next: `svc_watch.py` counts in Windows until 2027-01-02 09:00; when bars show, fans full/normal test, then a second USB audio device on the same controller. BIOS reflash or MSI service only with the user's yes.
+- 2027-01-01 23:45: second Ubuntu run done, controller misses its time slot (3,896 against 72 transaction errors), see the records. Next: `svc_watch.py` counts in Windows until 2027-01-02 09:00; when bars show, fans full/normal test, then a second USB audio device on the same controller. BIOS reflash or MSI service only with the user's yes.
 
 ## Tried
 - Tried 2026-12-31 20:37:17 claude (normal): usbipd, VBoxUSBMon and USB power saving off and on - failed: failed packets did not follow the switches
