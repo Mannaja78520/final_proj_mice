@@ -66,7 +66,7 @@ input[type=checkbox]{accent-color:var(--acc)}
 
 /* joint sliders — number column wide enough that the box never overflows */
 .jrow{display:grid;grid-template-columns:96px 1fr 64px;gap:6px;align-items:center;margin:3px 0}
-.jrow .jname{font-size:12px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.jrow .jname{font-size:12px;line-height:1.3;color:var(--mut);overflow-wrap:anywhere}
 .jrow.sel .jname{color:var(--acc);font-weight:600}
 .jrow input[type=number]{width:100%;min-width:0;padding:3px 2px;text-align:center}
 
@@ -265,7 +265,7 @@ input[type=checkbox]{accent-color:var(--acc)}
 #viewCube button.on{background:var(--acc);border-color:var(--acc);color:var(--on-acc);font-weight:600}
 .key .kidx{font-weight:700;font-size:12px}
 /* which arm plays this move, and the mirror button beside it (A31-6) */
-.key .kpalm{font-size:11px;font-weight:400;max-width:96px;margin-left:4px}
+.key .kpalm{font-size:11px;font-weight:400;max-width:132px;margin-left:4px}
 .key .kmir{font-size:12px;padding:2px 6px;margin-left:2px}
 /* a time the operator pinned: theirs, and kept through every pose edit (A31-12) */
 .key .kpin{font-size:11px;padding:2px 5px;margin-left:2px;line-height:1}

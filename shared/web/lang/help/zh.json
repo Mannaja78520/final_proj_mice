@@ -1167,7 +1167,7 @@
     ", and shares the cancellation fence. Ambiguous HOME dispatch retains device ownership until acknowledged Stop; confirmed historical devices are released. Stop responses expose": "，并共用同一套取消保护机制。如果无法确定 HOME 是否已送达，系统会保留设备控制权，直到收到 Stop 的确认；已确认属于先前使用记录的设备则会释放控制权。Stop 的回复会提供",
     "Join the robot's own WiFi, open": "连接机器人的专用 WiFi，然后打开",
     "for the Desktop). The browser used for the window is listed in": "用于 Desktop）。该窗口使用的浏览器会列在",
-    "Find help — try \"pose\", \"music\" or \"connect\"": "搜索帮助，试试“姿势”“音乐”或“连接”",
+    "Find help, e.g. \"music\"": "搜索帮助，如“音乐”",
     "Every move of the nong, from Studio, a show or a command, is slowed so no joint passes": "无论来自 Studio、演出还是命令，nong 的所有动作都会限速，确保任何关节都不会超过",
     "please change": "请更改",
     ". A dedicated hub page adds a mode that follows the PC speaker.": "。控制中心的专用页面还增加了一种跟随 PC 扬声器声音变化的模式。",

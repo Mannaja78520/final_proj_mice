@@ -1167,7 +1167,7 @@
     ", and shares the cancellation fence. Ambiguous HOME dispatch retains device ownership until acknowledged Stop; confirmed historical devices are released. Stop responses expose": "、キャンセル時の保護処理も共用します。HOMEが届いたかどうか不明な場合は、Stopへの応答が確認できるまで機器の制御権を保持します。過去に使用した機器だと確認できたものは、制御権を解放します。Stopの応答には、次の情報が含まれます：",
     "Join the robot's own WiFi, open": "ロボット専用の WiFi に接続し、次を開きます：",
     "for the Desktop). The browser used for the window is listed in": "Desktop の場合）。このウィンドウで使うブラウザーの表示先：",
-    "Find help — try \"pose\", \"music\" or \"connect\"": "ヘルプを検索。「ポーズ」「音楽」「接続」などで探せます",
+    "Find help, e.g. \"music\"": "検索（例：「音楽」）",
     "Every move of the nong, from Studio, a show or a command, is slowed so no joint passes": "Studio、ショー、コマンドのどこから動かしても、nong の動作速度を抑え、どの関節も次の速度を超えないようにします：",
     "please change": "変更してください",
     ". A dedicated hub page adds a mode that follows the PC speaker.": "。ハブの専用ページには、PC のスピーカー音に合わせて動くモードが追加されています。",
