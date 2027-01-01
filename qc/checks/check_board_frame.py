@@ -141,7 +141,8 @@ window.addEventListener("load", async function(){
     document.body.appendChild(fr);
     await qcWaitFor(function(){
       var b = fr.contentDocument && fr.contentDocument.querySelector("button[onclick*='solid']");
-      return b && fr.contentWindow.cmd;
+      // The head mounts on DOMContentLoaded, one task after cmd exists: wait for it too.
+      return b && fr.contentWindow.cmd && fr.contentDocument.querySelector("header.topbar[data-mounted]");
     }, 15000);
     var top = fr.contentDocument.querySelector("header.topbar .topbar-home");
     await qcMark("RGB " + q.split("=")[0] + " home=" + (top ? top.getAttribute("href") : "none"));

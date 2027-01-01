@@ -3,22 +3,22 @@
 <!-- header lines are written by the program (new / claim / renew / sync); add no other line or field here -->
 Owner: claude
 Late: missed 2026-12-30 03:30: only a generated file conflicts; review round about 30-60 min (was left: AI Watch re-review of draft PR 764, then ready and merge) / missed 2026-12-31 20:00: Eight merge conflicts and the independent review queue determine delivery time (was left: merge main (CHANGELOG conflict), QC, push, AI Watch re-review, merge)
-ETA: unknown
-Left: Rerun local changed QC, push draft #764, and let AI Watch review, follow CI and verify merge
-ETA-why: A pre-push gate is running. Independent review starts only after this managed worker exits.
+ETA: 2027-01-02 07:30
+Left: changed QC on merge b0032d968, push draft #764, AI Watch review, CI, merge
+ETA-why: main moved (#819); one table conflict merged; QC about 10-15 min
 Queue-reason: handoff
 Priority: urgent
 Queue: auto
 Tier: hard
 Kind: project
 Conversation: auto-20270102060156
-Lease-until: 2027-01-02 06:46 +0700
+Lease-until: 2027-01-02 07:06 +0700
 Status: doing
 Waiting-for:
 After:
-Updated: 2027-01-02 06:01 +0700
+Updated: 2027-01-02 06:21 +0700
 Branch: claude/main-app-loading-recovery
-Last commit: f4ef0d4e
+Last commit: b0032d96
 Plan: main-app-loading-recovery
 
 ## Goal
@@ -60,6 +60,8 @@ Keep Main usable during app launch, fix the verified cause of blank screens, and
 
 14. The first changed run also found a byte restoration failure in check_dev_tools while its sabotage mutated tools/ai_panel.py. The only diff was that exact mutation. Removed it byte-for-byte and verified git diff was empty. The tracked source, assertion and test expectations stayed unchanged. Claude Opus checked the sabotage and restoration paths and recommended a clean run of check_dev_tools by itself, then changed QC. It found no source defect in the paths inspected. The earlier Tried lines came from intentional sabotage, including the run that restored over the in-flight header edit.
 
+15. 2027-01-02 06:10 claude: PR #764 conflicted again with main (#819) only in docs/experiments/rule_check_trial.md (both sides added rows; kept all). Merge b0032d968; changelog and systems rebuilt with no diff. check_dev_tools alone: 106/106 in 90.1 s, tools/ai_panel.py has no content diff. Changed QC on b0032d968: 3860 pass, 1 fail in 602.6 s, check_board_frame "rgb.html wears the shared head" (RGB dev home=none). Alone on this branch it failed 4 of 10 runs; origin/main passed 6 of 6 (temp worktree ../wt_tmp_main_bf). A MICE-lang.js swap looked like the cause (1 pass) but the unchanged branch then passed 2 in a row, so that was chance. Proven by code: the check waits for the button and cmd (last inline script of rgb.html), then reads the head, which TopBar mounts on DOMContentLoaded one task later; with a 1.5 s pause it always passed. Fix: qc/checks/check_board_frame.py also waits for header.topbar[data-mounted]; 6 of 6 pass. Why this branch hits the window more often is not proven (guess: load timing of the larger MICE-ui.js). No product change: the head mounts at DOMContentLoaded as before.
+
 Files, why and checks: see ## File status.
 
 ## Facts found
@@ -80,7 +82,7 @@ Files, why and checks: see ## File status.
 
 ## File status
 <!-- written by tools/handoff.py sync; you write only the Change and Verification cells -->
-Baseline: d0680207
+Baseline: 671d1d1b
 
 | File | Change | State | Verification | Commit |
 | --- | --- | --- | --- | --- |
@@ -90,7 +92,7 @@ Baseline: d0680207
 | `apps/all-jao/help/zh.html` | describe waiting and retry through the Hub | modified | not run | eff5ae14 |
 | `apps/all-jao/index.html` | share visitor and staff recovery, including abandonment and Hub-only play | modified | check_wait_open pass | 699afbfa |
 | `dist/MiceHub.exe` | locally rebuilt packaged Hub | modified | final PyInstaller build passed; excluded from commit per packaging rules | uncommitted |
-| `docs/CHANGELOG.md` | rebuild the entry with review changes and browser evidence | modified | rebuilt; changed QC in progress | 699afbfa |
+| `docs/CHANGELOG.md` | rebuild the entry with review changes and browser evidence | modified | rebuilt; changed QC in progress | uncommitted |
 | `docs/HUB_API.md` | built by tools/api_index.py (all-jao start takes try) | modified | check_api_index pass | c69d67d9 |
 | `docs/PLAN.html` | generated local QC status | modified | excluded from commit | uncommitted |
 | `docs/changelog/entries/2026-12-29-main-app-loading-recovery.md` | update the single entry for recovery repair, scope and browser proof | added | changed QC in progress | 699afbfa |
@@ -104,6 +106,7 @@ Baseline: d0680207
 | `docs/systems.json` | shared-web lists check_wait_open | modified | systems build; changed QC | c69d67d9 |
 | `docs/systems/hub-apps.md` | built by tools/systems.py build | modified | check_systems in changed QC | c69d67d9 |
 | `docs/systems/hub.md` | built by tools/systems.py build | modified | check_systems in changed QC | c69d67d9 |
+| `docs/systems/motion-smooth.md` | - | modified | not run | uncommitted |
 | `docs/systems/qc.md` | rebuilt with both branches' checks | modified | systems build and changed QC pass | b559ea8c |
 | `docs/systems/shared-web.md` | built by tools/systems.py build | modified | check_systems in changed QC | c69d67d9 |
 | `main_python/api_index.json` | built by tools/api_index.py | modified | check_api_index pass | c69d67d9 |
@@ -175,6 +178,7 @@ VERDICT: CHANGES
 7. Fixed. Retain IDs for 180 seconds with a 1,024-entry limit, rejecting new IDs at capacity until one expires. Tests show IDs survive the 120-second polling window, polling does not extend retention, and expired IDs are pruned.
 
 ## Status check
+- 2027-01-02 06:42 +0700 (claude): Ignoring 9 permissions.allow entries from .claude/settings.json: this workspace has not been trusted. Run Claude Code interactively here once and accept the trust dialog, or set projects["E:/final_proj/MICE/mice_system"].hasTrustDialogAccep
 - 2027-01-02 05:41 +0700 (codex): status query failed: [WinError 2] The system cannot find the file specified
 
 ## Tried
