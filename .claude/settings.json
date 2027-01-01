@@ -24,8 +24,16 @@
         "hooks": [
           {
             "type": "command",
-            "shell": "powershell",
-            "command": "$s=Join-Path $env:CLAUDE_PROJECT_DIR 'tools\\gemini_guard.py'; if($env:CLAUDE_PROJECT_DIR -and (Test-Path $s)){ python $s claude }"
+            "command": "f=\"$CLAUDE_PROJECT_DIR/tools/gemini_guard.py\"; if [ -n \"$CLAUDE_PROJECT_DIR\" ] && [ -f \"$f\" ]; then for p in python3 python py; do \"$p\" -c \"\" >/dev/null 2>&1 </dev/null && break; done; \"$p\" \"$f\" claude; fi"
+          }
+        ]
+      },
+      {
+        "matcher": "Edit|Write|NotebookEdit|Bash|PowerShell",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "f=\"$CLAUDE_PROJECT_DIR/tools/hooks.py\"; if [ -n \"$CLAUDE_PROJECT_DIR\" ] && [ -f \"$f\" ]; then for p in python3 python py; do \"$p\" -c \"\" >/dev/null 2>&1 </dev/null && break; done; \"$p\" \"$f\" guard; fi"
           }
         ]
       }
@@ -35,13 +43,11 @@
         "hooks": [
           {
             "type": "command",
-            "shell": "powershell",
-            "command": "$s=Join-Path $env:CLAUDE_PROJECT_DIR 'tools\\end_guard.py'; if(Test-Path $s){ python $s }"
+            "command": "f=\"$CLAUDE_PROJECT_DIR/tools/end_guard.py\"; if [ -n \"$CLAUDE_PROJECT_DIR\" ] && [ -f \"$f\" ]; then for p in python3 python py; do \"$p\" -c \"\" >/dev/null 2>&1 </dev/null && break; done; \"$p\" \"$f\"; fi"
           },
           {
             "type": "command",
-            "shell": "powershell",
-            "command": "$s=Join-Path $env:CLAUDE_PROJECT_DIR 'tools\\continuity.py'; if($env:CLAUDE_PROJECT_DIR -and (Test-Path $s)){ python $s hook }"
+            "command": "f=\"$CLAUDE_PROJECT_DIR/tools/continuity.py\"; if [ -n \"$CLAUDE_PROJECT_DIR\" ] && [ -f \"$f\" ]; then for p in python3 python py; do \"$p\" -c \"\" >/dev/null 2>&1 </dev/null && break; done; \"$p\" \"$f\" hook; fi"
           }
         ]
       }
@@ -51,15 +57,13 @@
         "hooks": [
           {
             "type": "command",
-            "shell": "powershell",
             "statusMessage": "reading the active plan",
-            "command": "$p=(Join-Path ($env:CLAUDE_PROJECT_DIR -replace '\\\\\\.(claude\\\\worktrees|staging).*$','') 'docs\\PLAN.html'); if(Test-Path $p){ $t=Get-Content $p -Raw -Encoding utf8; $r=[regex]::Matches($t,'(?m)^([A-Z]\\d+-\\d+):\\s+(todo|doing|done|blocked)\\b'); if($r.Count){ $d=($r|Where-Object{$_.Groups[2].Value -eq 'done'}).Count; $n=($r|Where-Object{$_.Groups[2].Value -ne 'done'}|Select-Object -First 3|ForEach-Object{$_.Groups[1].Value+' ['+$_.Groups[2].Value+']'}) -join ', '; $c='ACTIVE PLAN: docs/PLAN.html - '+$d+' of '+$r.Count+' tasks done. Read that file before acting. Its STATE block is the only record of progress - update it as tasks move. Decisions already written in the plan are settled: do not re-ask them, ask only about genuinely new choices. Work on one branch and one worktree per task from fetched origin/main (.staging/<task>), run python qc/run_qc.py --changed --quiet, push the branch and open a PR with the label auto-merge. Never push main. Next up: '+$n; @{hookSpecificOutput=@{hookEventName='SessionStart';additionalContext=$c}}|ConvertTo-Json -Compress } }"
+            "command": "f=\"$CLAUDE_PROJECT_DIR/tools/hooks.py\"; if [ -n \"$CLAUDE_PROJECT_DIR\" ] && [ -f \"$f\" ]; then for p in python3 python py; do \"$p\" -c \"\" >/dev/null 2>&1 </dev/null && break; done; \"$p\" \"$f\" plan-note; fi"
           },
           {
             "type": "command",
-            "shell": "powershell",
             "statusMessage": "checking for unfinished work",
-            "command": "$r=($env:CLAUDE_PROJECT_DIR -replace '\\\\\\.(claude\\\\worktrees|staging).*$',''); $s=Join-Path $r 'tools\\resume_hint.py'; if(Test-Path $s){ python $s }"
+            "command": "f=\"$CLAUDE_PROJECT_DIR/tools/hooks.py\"; if [ -n \"$CLAUDE_PROJECT_DIR\" ] && [ -f \"$f\" ]; then for p in python3 python py; do \"$p\" -c \"\" >/dev/null 2>&1 </dev/null && break; done; \"$p\" \"$f\" resume; fi"
           }
         ]
       }
@@ -69,8 +73,7 @@
         "hooks": [
           {
             "type": "command",
-            "shell": "powershell",
-            "command": "$s=Join-Path $env:CLAUDE_PROJECT_DIR 'tools\\task_route.py'; if(Test-Path $s){ python $s hook claude }"
+            "command": "f=\"$CLAUDE_PROJECT_DIR/tools/task_route.py\"; if [ -n \"$CLAUDE_PROJECT_DIR\" ] && [ -f \"$f\" ]; then for p in python3 python py; do \"$p\" -c \"\" >/dev/null 2>&1 </dev/null && break; done; \"$p\" \"$f\" hook claude; fi"
           }
         ]
       },
@@ -78,8 +81,7 @@
         "hooks": [
           {
             "type": "command",
-            "shell": "powershell",
-            "command": "$in = [Console]::In.ReadToEnd() | ConvertFrom-Json; $p = $in.prompt; if ($p -and $p -notmatch '^\\s*<(task-notification|system-reminder|local-command)' -and $p -notmatch '^\\s*\\[SYSTEM NOTIFICATION') { Add-Content -Encoding utf8 -Path (Join-Path ($env:CLAUDE_PROJECT_DIR -replace '\\\\\\.(claude\\\\worktrees|staging).*$','') 'promt.md') -Value (\"`n### \" + (Get-Date -Format 'yyyy-MM-dd HH:mm') + \"`n\" + $p) }"
+            "command": "f=\"$CLAUDE_PROJECT_DIR/tools/hooks.py\"; if [ -n \"$CLAUDE_PROJECT_DIR\" ] && [ -f \"$f\" ]; then for p in python3 python py; do \"$p\" -c \"\" >/dev/null 2>&1 </dev/null && break; done; \"$p\" \"$f\" log-prompt; fi"
           }
         ]
       }
