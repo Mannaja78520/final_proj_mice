@@ -64,6 +64,10 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Method:* The Hub times each send and gives that one screen a smaller picture; programs keep the original.
   - *Numbers:* See docs/experiments/experiment-records.md (2027-01-01).
   - *By:* 2027-01-01 12:47 claude - Live view fits itself to a slow screen
+- Board records what a task is part of, waits for, and who looks after it — `agents`
+  - *Problem:* the board did not say which task waits on which or what it was split from.
+  - *Method:* `handoff.py link` and `new --part-of/--after`; `board --json` carries part_of, after and owner.
+  - *By:* 2027-01-01 19:10 claude - Board records what a task is part of, waits for, and who looks after it
 
 **Fixed**
 
