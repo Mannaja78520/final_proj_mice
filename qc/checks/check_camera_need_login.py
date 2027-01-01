@@ -28,7 +28,7 @@ const card = {querySelectorAll: () => boxes.slice()};
 const label = {after: b => boxes.push(b)};
 const at = {closest: s => s === ".cam" ? card : label};
 global.window = {MICELogin: {mount() {}, refresh() { calls.refresh++; return Promise.resolve(); }}};
-global.document = {createElement: el, querySelectorAll: () => boxes.slice(),
+global.document = {createElement: el, querySelectorAll: s => s === ".need-login" ? boxes.slice() : [],
   getElementById: id => id === "loginHere" ? login : {},
   addEventListener: (n, f) => { listeners[n] = f; }};
 const App = new Function(src)();

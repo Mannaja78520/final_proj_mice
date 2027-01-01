@@ -150,6 +150,11 @@ class CameraApp extends (window.MICE && window.MICE.App ? window.MICE.App : Obje
     }).catch(() => { this.$('otherDevice').hidden = true; });
     const gone = e => {
       if (e.detail && e.detail.authed) document.querySelectorAll('.need-login').forEach(n => n.remove());
+      else if (e.detail) {   // logged out: no viewer address stays in this tab
+        this.authGen = (this.authGen || 0) + 1;   // drop answers asked before this
+        (this.cams || []).forEach(c => (c.viewerList || []).forEach(v => { delete v.detail; }));
+        document.querySelectorAll('.viewer-detail').forEach(n => n.remove());
+      }
     };
     document.addEventListener('mice-auth', gone);
     document.addEventListener('mice-login', gone);
@@ -227,6 +232,7 @@ class CameraApp extends (window.MICE && window.MICE.App ? window.MICE.App : Obje
   async load(force) {
     const generation = this.loadGeneration = (this.loadGeneration || 0) + 1;
     this.$('stat').textContent = 'looking…';
+    const gen = this.authGen;
     let data = null;
     try {
       if (force) await fetch('/api/scan?force=1');
@@ -244,6 +250,9 @@ class CameraApp extends (window.MICE && window.MICE.App ? window.MICE.App : Obje
     if (generation !== this.loadGeneration) return;
     this.$('looking').hidden = true;     // the first answer, good or bad, ends the waiting message
     if (data) {
+      if (gen !== this.authGen) {   // logged out while asking: keep no viewer address
+        data.cameras.forEach(c => (c.viewerList || []).forEach(v => { delete v.detail; }));
+      }
       this.cams = data.cameras;
       this.render();
       this.showPeople();
@@ -457,7 +466,9 @@ class CameraApp extends (window.MICE && window.MICE.App ? window.MICE.App : Obje
     const viewerCount = card.querySelector('.viewer-count');
     const viewerPanel = card.querySelector('.viewer-panel');
     if (viewerBtn && viewerPanel && viewerBtn.addEventListener) {
+      let timer = 0;   // an open list keeps itself up to date
       const closeViewers = () => {
+        clearTimeout(timer);
         viewerPanel.hidden = true;
         viewerBtn.setAttribute('aria-expanded', 'false');
       };
@@ -471,25 +482,45 @@ class CameraApp extends (window.MICE && window.MICE.App ? window.MICE.App : Obje
         // The hidden text keeps its place, so the list does not grow on the answer.
         const kept = () => (c.viewerList || []).map(v => ({...v, pending: true}));
         this._renderViewerPanel(viewerPanel, kept(), c.viewers || 0, false);
+        await poll();
+      };
+      // one request at a time: the next one waits for the answer
+      const poll = async () => {
+        clearTimeout(timer);
+        const turn = await ask();
+        // closed, redrawn, or reopened: the newer request keeps the list going
+        if (turn !== asked || viewerPanel.hidden || viewerPanel.isConnected === false) return;
+        clearTimeout(timer);
+        timer = setTimeout(poll, 3000);
+      };
+      const ask = async () => {
         const turn = ++asked;
+        const gen = this.authGen;
+        const stale = () => turn !== asked || gen !== this.authGen;
+        const abort = new AbortController();
+        const limit = setTimeout(() => abort.abort(), 8000);   // a hung hub counts as failed
         try {
-          const r = await fetch('/api/cameras');
+          const r = await fetch('/api/cameras', {signal: abort.signal});
           if (!r.ok) throw new Error('bad status');
           const d = await r.json();
           const row = Array.isArray(d.cameras) ? d.cameras.find(x => x.dev === c.dev) : null;
           if (!row) throw new Error('missing camera');
-          if (turn !== asked) return;
+          if (stale()) return turn;
           c.viewers = Number(row.viewers) || 0;
           c.viewerList = Array.isArray(row.viewerList) ? row.viewerList : [];
           if (viewerCount) viewerCount.textContent = String(c.viewers);
-          if (!viewerPanel.hidden) {
-            this._renderViewerPanel(viewerPanel, c.viewerList, c.viewers, false);
-          }
+          // also when closed meanwhile, so no old address stays in the hidden list
+          this._renderViewerPanel(viewerPanel, c.viewerList, c.viewers, false);
         } catch (_) {
-          if (turn === asked && !viewerPanel.hidden) {
-            this._renderViewerPanel(viewerPanel, kept(), c.viewers || 0, true);
+          if (!stale()) {   // also when the list was closed meanwhile
+            // the login may have ended: forget the addresses, do not just hide them
+            c.viewerList = (c.viewerList || []).map(({detail, ...v}) => v);
+            this._renderViewerPanel(viewerPanel, c.viewerList, c.viewers || 0, true);
           }
+        } finally {
+          clearTimeout(limit);
         }
+        return turn;
       };
       const onKey = e => {
         if (e.key === 'Escape' && !viewerPanel.hidden) {
@@ -580,7 +611,7 @@ class CameraApp extends (window.MICE && window.MICE.App ? window.MICE.App : Obje
       if (Number(count) > 0) {
         parts.push('<div class="viewer-empty"><span>Active right now:</span> <b class="viewer-count">' +
           this.esc(count) + '</b></div>');
-      } else {
+      } else if (!failed) {
         parts.push('<div class="viewer-empty"><span>Nobody is watching right now.</span></div>');
       }
     } else {

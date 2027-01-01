@@ -16,11 +16,19 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Problem:* no single place showed which app uses which, what a change can affect, or what to check when an app does not open.
   - *Method:* tools/system_map.py reads the app manifests, partner configs and "/api/..." calls into apps/room/map.json; Command room > System map shows it (technical parts behind "Show technical details"); tools/systems.py which now prints the apps a file affects; check_system_map fails when the map is stale.
   - *By:* 2027-01-01 18:18 claude - A map of the system: what links to what, and what a change affects
+- The choose-your-password box can stay quiet for the rest of today — `hub`
+  - *Problem:* the choose-your-password box had no clear way to stay away for the rest of the day.
+  - *Method:* new button, quiet until local midnight on that browser; Remind me later now waits one hour instead of 24.
+  - *By:* 2027-01-01 14:16 claude - The choose-your-password box can stay quiet for the rest of today
 - A model on this PC takes small coding jobs while the PC is idle — `ai`
   - *Problem:* a local job that ran over its time left its model and child programs running.
   - *Method:* tools/local_ai.py starts the job with Popen and stops the process tree with taskkill when the time limit is hit; check_local_ai has a timeout test.
   - *Numbers:* check_local_ai 14 passed, 0 failed; tools/local_ai.py run 4/4 passed (gface 134s, ext 187s, cam 468s, booth 239s); Muse EQ2 repo bench 6/6 passed.
   - *By:* 2027-01-01 12:20 claude - A model on this PC takes small coding jobs while the PC is idle
+- handoff board can answer as data (board --json) for Prasan — `tools`
+  - *Problem:* the live board was only text in a terminal, so a person could not see it on a page.
+  - *Method:* `handoff.py board --json` gives tasks and merged PRs as data; a tick comes only from a merged PR.
+  - *By:* 2027-01-01 12:07 claude - handoff board can answer as data (board --json) for Prasan
 - Decision records started: how MICE links to friends' programs — `docs`
   - *Problem:* why MICE links to friends' programs this way was spread over code comments.
   - *Method:* added docs/decisions/ with a first one-page record.
@@ -70,6 +78,15 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Problem:* tasks whose PR had merged still showed as open on the board.
   - *Method:* checked each file, then `handoff.py tidy --close`; one line each stays in docs/archive/tasks_done.md.
   - *By:* 2027-01-01 13:48 claude - 22 finished tasks closed on the board
+- Claude quota numbers count every message once — `ai`
+  - *Problem:* one percent of Claude quota looked 2 to 3 times bigger than it is, so a round could start that did not fit any more.
+  - *Method:* a message that stands in several transcript rows counts once, and a file that leaves the newest 50 keeps its tokens in the total. Numbers saved by the old counting are thrown away once.
+  - *Numbers:* 6 transcripts were counted 2.1 to 2.7 times too high; 8 of 34 steps of the total went down.
+  - *By:* 2027-01-01 17:52 claude - Claude quota numbers count every message once
+- Camera: the open viewer list stays current and forgets addresses after logout — `camera`
+  - *Problem:* the open viewer list went stale and could keep viewer addresses after logout.
+  - *Method:* one refresh at a time every 3 seconds; answers asked before logout are stripped.
+  - *By:* 2027-01-01 12:29 claude - Camera: the open viewer list stays current and forgets addresses after logout
 
 ## 2026-12-31
 
