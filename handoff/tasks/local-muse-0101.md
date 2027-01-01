@@ -5,12 +5,12 @@ Owner: claude
 Tier: normal
 Kind: project
 Conversation: e04f0e06-0a9c-4ad9-9af0-c8c76cb00316
-Lease-until: 2027-01-01 14:13 +0700
+Lease-until: 2027-01-01 15:09 +0700
 Status: doing
 Waiting-for:
-Updated: 2027-01-01 12:13 +0700
+Updated: 2027-01-01 14:24 +0700
 Branch: claude/local-muse-0101
-Last commit: -
+Last commit: fabf84ca
 Plan: -
 
 ## Goal
@@ -27,14 +27,22 @@ the cloud quota ("ปล่อยเครื่องนานๆ เราก�
 Paused. The model server and all trial runs were stopped; GPU is free.
 
 ## File status
-Baseline: 24088360
+<!-- written by tools/handoff.py sync; you write only the Change and Verification cells -->
+Baseline: acbd2203
 
 | File | Change | State | Verification | Commit |
 | --- | --- | --- | --- | --- |
-| `tools/local_ai.py` | list and runner of small local jobs | added | its check 12/12 before the timeout edit; no full trial yet | this checkpoint |
-| `qc/checks/check_local_ai.py` | check of the runner, no model needed | added | 12 passed with a small runner, not through run_qc | this checkpoint |
-| `docs/systems.json` | owns the new file | modified | systems.py build | this checkpoint |
-| `docs/systems/` | built headers | modified | built | this checkpoint |
+| `docs/CHANGELOG.md` | - | modified | not run | 55637488 |
+| `docs/changelog/entries/2027-01-01-local-muse-0101.md` | - | added | not run | 7708957c |
+| `docs/systems.json` | owns the new file | modified | systems.py build | d3a96654 |
+| `docs/systems/agents.md` | - | modified | not run | d3a96654 |
+| `docs/systems/app-voice.md` | - | modified | not run | d3a96654 |
+| `docs/systems/bench.md` | - | modified | not run | d3a96654 |
+| `docs/systems/motion-smooth.md` | - | modified | not run | d3a96654 |
+| `docs/systems/qc.md` | - | modified | not run | d3a96654 |
+| `handoff/tasks/rules-slim-0101.md` | - | deleted | not run | uncommitted |
+| `qc/checks/check_local_ai.py` | check of the runner, no model needed | added | 12 passed with a small runner, not through run_qc | b9d6be94 |
+| `tools/local_ai.py` | list and runner of small local jobs | added | its check 12/12 before the timeout edit; no full trial yet | b9d6be94 |
 
 ## Facts found
 Raw results for the experiment record (not written yet). Laptop RTX 5070 Ti 12 GB, Magnitude 0.3.60, Muse EQ2 8.67 GB, context 64K:
@@ -69,6 +77,7 @@ Raw results for the experiment record (not written yet). Laptop RTX 5070 Ti 12 G
 - paused by the user
 
 ## Status check
+- 2027-01-01 14:07 +0700 (claude): I pushed `claude/local-muse-0101` to origin (7708957c..fabf84ca), so the local-only commits are gone. The work isn't finished, so I'm keeping the lease. /  / Still open: confirm the `ext` and `gface` small-Muse results, commit the task-file
 - 2027-01-01 13:35 +0700 (claude): status query failed: Command '['claude', '--resume', 'e04f0e06-0a9c-4ad9-9af0-c8c76cb00316', '-p', '--model', 'haiku', 'Status check on local-muse-0101: what step are you on, any blocker, and is your last commit pushed? Reply in 2 short lin
 - 2027-01-01 13:18 +0700 (claude): status query failed: Command '['claude', '--resume', 'e04f0e06-0a9c-4ad9-9af0-c8c76cb00316', '-p', '--model', 'haiku', 'Status check on local-muse-0101: what step are you on, any blocker, and is your last commit pushed? Reply in 2 short lin
 - 2027-01-01 12:58 +0700 (claude): status query failed: Command '['claude', '--resume', 'e04f0e06-0a9c-4ad9-9af0-c8c76cb00316', '-p', '--model', 'haiku', 'Status check on local-muse-0101: what step are you on, any blocker, and is your last commit pushed? Reply in 2 short lin
