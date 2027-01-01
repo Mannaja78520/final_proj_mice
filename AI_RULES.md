@@ -85,6 +85,8 @@ Load ONLY the rule pack and `config/skills_packs.json` profile for your current 
 - **Friend repos, public hygiene, URDF/SolidWorks**: read `docs/ai_rules/packs/friend_and_public.md`.
 - **RL, `nong-sim`, `rl-compare`, `vram-plan`, benchmarks**: read `docs/ai_rules/packs/rl_experiments.md` + `rl` profile.
 
+**Decision records** (user 2027-01-01, all AIs): before you decide or change how apps, boards, settings or friends' programs fit together, read `docs/decisions/README.md` in the MICE repo (also from a split app) and the records that match, and follow them. To change a decision, ask the user, then add a new record.
+
 ## Delivery, QC, and communication
 
 - Finish time (user 2026-12-25, 2026-12-27, all AIs): when you start work, and in each progress report, say what is left, why, and one tight clock time from similar past work (a range of 30 minutes at most); say unknown rather than invent one. Task work writes all three with `python tools/handoff.py eta <task> "YYYY-MM-DD HH:MM" --left "<what>" --why "<reason>"`; the board shows them. Once that time passes, write a new one the same way and tell the user. AI Watch then asks another AI once to challenge what you wrote: follow its answer, or write in the task file why it is wrong.

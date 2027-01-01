@@ -12,3 +12,6 @@ Status, Context, Decision, Consequences. Numbered `0001-short-name.md`.
 | --- | --- |
 | [0001](0001-friend-programs.md) | MICE links to friends' programs from outside, over HTTP |
 | [0002](0002-continue-from-the-folder.md) | Any account or PC continues from the project folder |
+| [0003](0003-alone-and-together.md) | Every app works alone and together, from one code base |
+| [0004](0004-board-identity-is-the-chip.md) | A board is known by its chip; the bus id is only an address |
+| [0005](0005-settings-live-in-config-files.md) | Settings, lists and choices live in config files |
