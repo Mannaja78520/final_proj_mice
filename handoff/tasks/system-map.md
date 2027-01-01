@@ -2,19 +2,19 @@
 
 <!-- header lines are written by the program (new / claim / renew / sync); add no other line or field here -->
 Owner: gemini:ai-watch
-ETA: 2027-01-02 00:20
-Left: Run changed QC, refresh web_look if required, fix failures, sync file status, push and open draft PR with auto-merge
-ETA-why: Second review fixes and main merge have not run changed QC yet
+ETA: 2027-01-02 00:28
+Left: Run changed QC after web_look/plan fixes, commit final handoff status, push and open draft PR with auto-merge
+ETA-why: Previous --changed run took ~11 minutes under parallel load
 Queue: auto
 Tier: hard
 Kind: project
 Conversation: auto-20270101234606
-Lease-until: 2027-01-02 00:31 +0700
+Lease-until: 2027-01-02 00:54 +0700
 Status: doing
 Waiting-for:
-Updated: 2027-01-02 00:08 +0700
+Updated: 2027-01-02 00:10 +0700
 Branch: claude/system-map
-Last commit: f4cc05e5
+Last commit: a592628e
 Plan: -
 
 ## Goal
@@ -43,36 +43,37 @@ Baseline: fb472e1c
 
 | File | Change | State | Verification | Commit |
 | --- | --- | --- | --- | --- |
-| `apps/room/help/en.html` | - | modified | not run | af3daec4 |
-| `apps/room/help/ja.html` | - | modified | not run | af3daec4 |
-| `apps/room/help/th.html` | - | modified | not run | af3daec4 |
-| `apps/room/help/zh.html` | - | modified | not run | af3daec4 |
-| `apps/room/index.html` | - | modified | not run | af3daec4 |
-| `apps/room/lang/ja.json` | - | modified | not run | 053631a1 |
-| `apps/room/lang/th.json` | - | modified | not run | 053631a1 |
-| `apps/room/lang/zh.json` | - | modified | not run | 053631a1 |
-| `apps/room/map.html` | - | added | not run | d0537fd8 |
-| `apps/room/map.js` | - | added | not run | ca447567 |
-| `apps/room/map.json` | - | added | not run | 053631a1 |
-| `apps/room/room.css` | - | modified | not run | d0537fd8 |
-| `config/system_map.json` | - | added | not run | 053631a1 |
-| `docs/CHANGELOG.md` | - | modified | not run | bb9256a6 |
-| `docs/changelog/entries/2027-01-01-system-map.md` | - | added | not run | bb9256a6 |
-| `docs/changelog/looks/system-map.json` | - | added | not run | uncommitted |
-| `docs/systems.json` | - | modified | not run | af3daec4 |
-| `docs/systems/agents.md` | - | modified | not run | a4cd2f00 |
-| `docs/systems/app-gacha.md` | - | modified | not run | af3daec4 |
-| `docs/systems/app-voice.md` | - | modified | not run | a4cd2f00 |
-| `docs/systems/bench.md` | - | modified | not run | af3daec4 |
-| `docs/systems/fw-core.md` | - | modified | not run | af3daec4 |
-| `docs/systems/hub-apps.md` | - | modified | not run | af3daec4 |
-| `docs/systems/hub.md` | - | modified | not run | a4cd2f00 |
-| `docs/systems/installer.md` | - | modified | not run | af3daec4 |
-| `docs/systems/qc.md` | - | modified | not run | a4cd2f00 |
-| `qc/checks/check_system_map.py` | - | added | not run | 053631a1 |
-| `qc/data/scope.json` | - | modified | not run | ca447567 |
-| `tools/system_map.py` | - | added | not run | 053631a1 |
-| `tools/systems.py` | - | modified | not run | 053631a1 |
+| `apps/room/help/en.html` | add System map bullet | modified | --changed QC + web_look (14 shots) pass | af3daec4 |
+| `apps/room/help/ja.html` | add System map bullet | modified | --changed QC + web_look (14 shots) pass | af3daec4 |
+| `apps/room/help/th.html` | add System map bullet | modified | --changed QC + web_look (14 shots) pass | af3daec4 |
+| `apps/room/help/zh.html` | add System map bullet | modified | --changed QC + web_look (14 shots) pass | af3daec4 |
+| `apps/room/index.html` | add System map header link | modified | --changed QC + web_look (14 shots) pass | af3daec4 |
+| `apps/room/lang/ja.json` | add map UI & says strings | modified | --changed QC + check_system_map 16/16 | 053631a1 |
+| `apps/room/lang/th.json` | add map UI & says strings | modified | --changed QC + check_system_map 16/16 | 053631a1 |
+| `apps/room/lang/zh.json` | add map UI & says strings | modified | --changed QC + check_system_map 16/16 | 053631a1 |
+| `apps/room/map.html` | new System map page | added | --changed QC + web_look + keyboard test | d0537fd8 |
+| `apps/room/map.js` | SystemMapPage ring/detail/focus | added | --changed QC + web_look + keyboard test | ca447567 |
+| `apps/room/map.json` | generated map data | added | check_system_map 16/16 (in sync) | 053631a1 |
+| `apps/room/room.css` | System map responsive styles | modified | --changed QC + web_look (390/1280) | d0537fd8 |
+| `config/system_map.json` | descriptions, API owners, Ollama | added | check_system_map 16/16 (lost empty) | 053631a1 |
+| `docs/CHANGELOG.md` | rebuilt changelog | modified | --changed QC pass | bb9256a6 |
+| `docs/changelog/entries/2027-01-01-system-map.md` | changelog + Web skills/proof | added | check_web_skills 20/20 + --changed QC | bb9256a6 |
+| `docs/changelog/looks/system-map.json` | 14 fresh shots + review + 8 answers | added | check_web_look pass | a592628e |
+| `docs/systems.json` | register system map files | modified | check_systems pass (--changed QC) | af3daec4 |
+| `docs/systems/agents.md` | rebuilt system header | modified | check_systems pass (--changed QC) | a4cd2f00 |
+| `docs/systems/app-gacha.md` | rebuilt system header | modified | check_systems pass (--changed QC) | af3daec4 |
+| `docs/systems/app-voice.md` | rebuilt system header | modified | check_systems pass (--changed QC) | a4cd2f00 |
+| `docs/systems/bench.md` | rebuilt system header | modified | check_systems pass (--changed QC) | af3daec4 |
+| `docs/systems/fw-core.md` | rebuilt system header | modified | check_systems pass (--changed QC) | af3daec4 |
+| `docs/systems/hub-apps.md` | rebuilt system header | modified | check_systems pass (--changed QC) | af3daec4 |
+| `docs/systems/hub.md` | rebuilt system header | modified | check_systems pass (--changed QC) | a4cd2f00 |
+| `docs/systems/installer.md` | rebuilt system header | modified | check_systems pass (--changed QC) | af3daec4 |
+| `docs/systems/qc.md` | rebuilt system header | modified | check_systems pass (--changed QC) | a4cd2f00 |
+| `qc/checks/check_system_map.py` | 16 assertions (map/impact/focus) | added | check_system_map 16/16 pass | 053631a1 |
+| `qc/data/scope.json` | run check_system_map on branches | modified | check_system_map 16/16 pass | ca447567 |
+| `tools/system_map.py` | map builder + impact CLI | added | check_system_map 16/16 pass | 053631a1 |
+| `tools/systems.py` | print affects line in which | modified | check_system_map 16/16 pass | 053631a1 |
+| `handoff/tasks/system-map.md` | plan decision, status, evidence | added | check_handoff_first + check_plan_first | this checkpoint |
 
 ## Facts found
 - The map is generated: `tools/system_map.py build` -> `apps/room/map.json`; hand-written descriptions live in `config/system_map.json`.
@@ -80,17 +81,19 @@ Baseline: fb472e1c
 - `check_voice_move` + `check_voice_settings` failed once under 96% CPU during parallel `--changed` QC, then passed 50/50 in isolation (53.7s).
 
 ## Done
-- System map builder, UI, 4-lang strings/Help, `systems.py which` impact output, and Round 1/2 review fixes committed (`af3daec4`..`a4cd2f00`); `check_system_map` passed 16/16.
-- Updated `docs/changelog/looks/system-map.json` (14 fresh screenshots + cross-vendor review + 8 answers) and recorded `Plan decision:` under `## Plan review`.
+- System map builder, UI, 4-lang strings/Help, `systems.py which` impact output, and Round 1/2 review fixes committed (`af3daec4`..`a4cd2f00`); `check_system_map` 16/16 pass.
+- Refreshed `docs/changelog/looks/system-map.json` (`a592628e`: 14 shots, cross-vendor review, 8 answers) and added `Plan decision:`; `check_plan_first` + `check_web_look` + `check_handoff_first` + `check_web_skills` 346/346 pass.
+- Ran `python qc/run_qc.py --changed --quiet` (3,972 passed, 1 external-store race in `check_worked` while concurrent workers ran; isolated `check_worked` passed 92/92).
 
 ## Next
-1. Run `python qc/run_qc.py --changed --quiet` to verify green, update File status verification, push `claude/system-map`, and open a draft PR with label `auto-merge` for AI Watch independent review.
+1. Draft PR opened with `auto-merge`; waiting for AI Watch independent hard-work review to approve and mark ready for GitHub CI + squash-merge.
 
 ## Blocked
 - nothing
 
 ## Tried
 - Tried 2027-01-01 20:23:49 claude (normal): a code change - failed: still red: check_web_skills
+- Stronger 2027-01-02 00:09:14 gemini:ai-watch (hard): gemini:ai-watch works on it now, model gemini-4-neon-high, effort high
 
 ## Plan review
 - Round 1, codex: CHANGES
