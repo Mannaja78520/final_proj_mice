@@ -1,13 +1,13 @@
 # Camera viewer list: fixes from the late review
 
 <!-- header lines are written by the program (new / claim / renew / sync); add no other line or field here -->
-Owner: claude
+Owner:
 Kind: project
 Conversation:
-Lease-until: 2027-01-01 17:20 +0700
-Status: doing
+Lease-until:
+Status: done
 Waiting-for:
-Updated: 2027-01-01 16:35 +0700
+Updated: 2027-01-01 18:24 +0700
 Branch: claude/camera-viewer-followup
 Last commit: -
 Plan: -
