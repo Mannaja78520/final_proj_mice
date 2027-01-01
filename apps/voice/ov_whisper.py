@@ -55,7 +55,7 @@ def usable(cfg, dev, name):
 def key(cfg, mid, version, devs):
     """A new chip, driver set, OpenVINO version, model revision or pass rule measures again."""
     row = cfg["models"].get(mid) or {}
-    rule = json.dumps([cfg.get("candidates"), cfg.get("exactSlack", 0), cfg.get("minimumGain", 0), cfg.get("deviceNameMust"),
+    rule = json.dumps([cfg.get("candidates"), cfg.get("exactSlack", 0), cfg.get("deviceNameMust"),
                        driver_identity(int(time.monotonic() // 60))], sort_keys=True)
     return "|".join([mid, row.get("revision", ""), cfg.get("weightFormat", ""), version or "",
                      ",".join("%s=%s" % d for d in sorted(devs)), "rule=%08x" % (zlib.crc32(rule.encode()) & 0xffffffff)])
@@ -90,8 +90,11 @@ class Verdicts:
         return self.read().get(mid)
 
     def put(self, mid, row):
+        """Write the row; a finished measurement it replaces stays in "earlier" (never thrown away)."""
         got = self.read()
-        got[mid] = row
+        old = dict(got.get(mid) or {})
+        earlier = old.pop("earlier", []) + ([old] if "choice" in old else [])
+        got[mid] = dict(row, earlier=earlier) if earlier else row
         self.path.parent.mkdir(parents=True, exist_ok=True)
         with tempfile.NamedTemporaryFile(mode="w", dir=self.path.parent, delete=False, encoding="utf-8") as stream:
             temp = Path(stream.name)

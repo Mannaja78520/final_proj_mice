@@ -49,6 +49,32 @@ def _call(handoff, *argv):
         return (e.code if isinstance(e.code, int) else 1), out.getvalue() + str(e.code)
 
 
+def _board_json(t, HL, now):
+    """board --json: a tick only comes from a merged PR, and leftover work stays visible."""
+    def copy(branch, status="doing", next_="-", blocked="nothing", waiting=""):
+        text = ("# Title of %s\n\nOwner: \nStatus: %s\nWaiting-for: %s\nUpdated: 2026-01-01 00:00 +0000\n"
+                "Branch: %s\n\n## Next\n%s\n\n## Blocked\n- %s\n" % (branch, status, waiting, branch, next_, blocked))
+        return [{"text": text, "source": "origin/main", "branch": "main"}]
+    stamp = now.isoformat()
+    data = {"now": now, "repos": ["o/r"], "root": ".", "fetch_error": "", "github_error": "", "unpushed": [],
+            "copies": {"a": copy("br/a"), "b": copy("br/b", next_="1. try the real camera"),
+                       "c": copy("br/c", blocked="the user's click"), "d": copy("br/d"),
+                       "e": copy("br/e", status="done", blocked="none yet")},
+            "github": {"o/r": {"open": {"nodes": [{"number": 9, "headRefName": "br/d", "headRefOid": "1", "title": "t",
+                                                   "updatedAt": stamp, "labels": {"nodes": []}, "commits": {"nodes": []}}]},
+                               "merged": {"nodes": [{"number": 5, "title": "merged five", "headRefName": "br/a",
+                                                     "headRefOid": "2", "mergedAt": stamp},
+                                                    {"number": 6, "title": "old", "headRefName": "br/b",
+                                                     "headRefOid": "3", "mergedAt": stamp}]}}}}
+    out = HL.board_json(data)
+    states = {r["task"]: r["state"] for r in out["tasks"]}
+    t.eq(states, {"a": "done", "b": "merged", "c": "waiting", "d": "review", "e": "idle"},
+         "board --json states: only a merged PR ticks, not a task that says done")
+    t.eq([r["pr"] for r in out["merged_prs"]], [5, 6], "board --json lists recently merged PRs")
+    t.ok(json.loads(json.dumps(out))["tasks"][2]["waiting"] == "the user's click", "board --json says what a task waits for",
+         str(out["tasks"][2]))
+
+
 def run(t):
     sys.path.insert(0, str(F.CODE / "tools"))
     import handoff
@@ -58,6 +84,7 @@ def run(t):
     now = datetime.datetime.now().astimezone()
     _repo_list_and_edit(t, handoff, HL)
     _merged_pr_commit_accounting(t, HL)
+    _board_json(t, HL, now)
     _copies_clash_ci_and_gh_fail(t, L, HL, now)
     _merged_task_not_working(t, L, HL, now)
     _cloud_tracking(t, HL)
@@ -463,9 +490,12 @@ def _branch_lease_and_send(t, handoff, L, HL, now):
         HL.run = lambda cmd, cwd, stdin=None: (1, "", "offline") if cmd[0] == "gh" else old_run(cmd, cwd, stdin=stdin)
         with patch.object(HL, "QuotaReader", return_value=None):
             rc, board_out = _call(handoff, "board")
+            rc_json, json_out = _call(handoff, "board", "--json")
         t.ok(rc == 0 and "codex | ON, limited until" in board_out
              and "gemini | ON | quota unknown" in board_out and "claude | ON | quota unknown" in board_out,
              "board ends with AI status lines from saved watcher state", board_out[-300:])
+        t.ok(rc_json == 0 and "tasks" in json.loads(json_out),
+             "board --json prints the board as JSON", json_out[:200])
     finally:
         HL.run = old_run
         handoff.ROOT, handoff.TASKS = old

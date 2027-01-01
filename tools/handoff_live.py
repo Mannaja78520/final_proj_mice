@@ -109,7 +109,7 @@ _REPO = """r%d: repository(owner: "%s", name: "%s") {
   open: pullRequests(states: OPEN, first: 30, orderBy: {field: UPDATED_AT, direction: DESC}) { nodes {
     number title headRefName headRefOid isDraft mergeable updatedAt labels(first: 10) { nodes { name } }
     commits(last: 1) { nodes { commit { """ + _CHECKS + """ } } } } }
-  merged: pullRequests(states: MERGED, first: %d, orderBy: {field: UPDATED_AT, direction: DESC}) { nodes { headRefName headRefOid mergedAt } }
+  merged: pullRequests(states: MERGED, first: %d, orderBy: {field: UPDATED_AT, direction: DESC}) { nodes { number title headRefName headRefOid mergedAt } }
   closed: pullRequests(states: CLOSED, first: 50, orderBy: {field: UPDATED_AT, direction: DESC}) { nodes { headRefName } }
   refs(refPrefix: "refs/heads/", first: 50, orderBy: {field: TAG_COMMIT_DATE, direction: DESC}) { nodes {
     name target { ... on Commit { committedDate } } } }
@@ -874,6 +874,78 @@ def digest(data):
         problems.append("NOT ON GITHUB: branch %s has %d commit(s) only on this PC" % (name, count))
     return {"problems": problems, "working": working, "queued": queued, "prs": prs, "summary": summary,
             "idle": idle, "running": running, "red": red, "merged": merged_rows, "waiting": waiting}
+
+
+MERGED_DAYS = 14                                   # merged PRs the page still shows as ticked
+
+
+def _section_line(text, heading):
+    """First real line under "## <heading>", else ""."""
+    m = re.search(r"^## %s[ \t]*\n(.*?)(?=^## |\Z)" % heading, text, re.M | re.S)
+    for line in (m.group(1) if m else "").splitlines():
+        line = re.sub(r"^\s*([0-9]+[.)]|[-*])\s*", "", line).strip()
+        if not handoff_tidy.EMPTY_STEP.match(line):
+            return line[:240]
+    return ""
+
+
+def _title_of(text, name):
+    return next((ln[2:].strip() for ln in text.splitlines() if ln.startswith("# ")), name)
+
+
+def board_json(data):
+    """The board as plain data for a page that shows it (Prasan's board tab, user 2027-01-01).
+
+    One row per task file and one per recently merged PR. A row is ticked only by a merged PR:
+    "done" = merged and nothing left in the task file, "merged" = code is in but the file still lists work."""
+    now, repos = data["now"], data["repos"]
+    info = (data["github"].get(repos[0]) if repos else None) or {}
+    merged = _merged_at(info) if info else {}
+    open_prs = {p.get("headRefName"): p for p in (info.get("open") or {}).get("nodes") or []}
+    rows = []
+    for name, copies in sorted(data["copies"].items()):
+        live = live_copies(name, copies, now)
+        copy = list(live.values())[-1] if live else newest(copies)
+        task, text = L.Task(name, copy["text"]), copy["text"]
+        done_branch = merged_task(task, copy, merged)
+        branches = [b for b in (copy.get("branch", ""), task.f.get("Branch", "")) if b not in ("", "main")]
+        pr = next((open_prs[b] for b in branches if b in open_prs), None)
+        blocked = _section_line(text, "Blocked")
+        waiting = task.f.get("Waiting-for", "").strip() or blocked
+        if done_branch:
+            state = "merged" if _section_line(text, "Next") else "done"
+        elif live:
+            state = "working"
+        elif task.status == "blocked" or waiting:
+            state = "waiting"
+        elif pr:
+            state = "review"
+        elif task.f.get("Queue", "").strip().lower() == "auto":
+            state = "queued"
+        else:
+            state = "idle"
+        rows.append({"task": name, "title": _title_of(text, name), "summary": _section_line(text, "สรุป"),
+                     "state": state, "pr": pr.get("number") if pr else None,
+                     "next": "" if state == "done" else _section_line(text, "Next"),
+                     "waiting": "" if state in ("done", "merged") else waiting,
+                     "owner": L.vendor(task.owner) if state == "working" else "", "updated": task.f.get("Updated", ""),
+                     "eta": "" if state == "done" else task.f.get("ETA", "")})
+    since = now - datetime.timedelta(days=MERGED_DAYS)
+    prs = []
+    for node in (info.get("merged") or {}).get("nodes") or []:
+        try:
+            when = datetime.datetime.fromisoformat((node.get("mergedAt") or "").replace("Z", "+00:00"))
+        except ValueError:
+            continue
+        if when >= since:
+            prs.append({"pr": node.get("number"), "title": node.get("title") or node.get("headRefName", ""),
+                        "merged": node.get("mergedAt")})
+    prs.sort(key=lambda r: r["merged"], reverse=True)
+    found = digest(data)
+    errors = [text for text in (data.get("fetch_error"), data.get("github_error")) if text]
+    return {"made": now.isoformat(timespec="seconds"), "repo": repos[0] if repos else "", "errors": errors,
+            "tasks": rows, "merged_prs": prs,
+            "problems": [p for p in found["problems"] if not p.startswith("MERGED task file")]}
 
 
 def _short(items, keep=4):

@@ -31,6 +31,7 @@ AI names in here: the fields come from handoff/TEMPLATE.md, so adding a field
 there needs no change to this script.
 """
 import datetime
+import json
 import os
 import pathlib
 import re
@@ -420,15 +421,17 @@ def board_cmd(argv):
     if argv[:1] in (["add"], ["remove"]) and len(argv) == 2:
         name = live.edit_repos(ROOT, argv[1], remove=argv[0] == "remove")
         print("%s %s - commit %s" % (name, "hidden from the board" if argv[0] == "remove" else "added to the board", live.CONFIG))
-    elif argv in ([], ["--all"], ["--brief"]):
+    elif argv in ([], ["--all"], ["--brief"], ["--json"]):
         if hasattr(sys.stdout, "reconfigure"):
             sys.stdout.reconfigure(errors="replace")                   # a Thai title on an old console must not crash it
-        if argv == ["--brief"]:
+        if argv == ["--json"]:
+            print(json.dumps(live.board_json(live.collect(ROOT, now))))         # ASCII: safe on any console
+        elif argv == ["--brief"]:
             print(live.brief(live.collect(ROOT, now, brief=True)))
         else:
             print(live.render(live.collect(ROOT, now), show_all=bool(argv)))
     else:
-        sys.exit("board [--all | --brief] | board add <owner/repo> | board remove <owner/repo>")
+        sys.exit("board [--all | --brief | --json] | board add <owner/repo> | board remove <owner/repo>")
 
 
 def _git(*args):
