@@ -18,6 +18,9 @@ class Roles:
     def tier(self, task):
         return self.of(task).get("tier", "")
 
+    def full_effort(self, task):
+        return bool(self.of(task).get("full_effort"))
+
     def add_to(self, prompt, task):
         extra = self.of(task).get("prompt")
         return "%s %s" % (prompt, extra) if extra else prompt

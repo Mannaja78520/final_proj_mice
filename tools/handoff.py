@@ -931,7 +931,7 @@ def _send(a, popen_fn, git_fn, quota_reader):
         board_line=board_line, agent=chosen, head=task.last_commit or "HEAD",
     )
     log = dispatcher.log_path(chosen, task.name)
-    effort = registry.launch_effort(chosen, tier, escalate.ever_failed(task.text))
+    effort = dispatcher.launch_effort_for(chosen, tier, task)
     argv_out = registry.format_argv(
         chosen, section, cwd=str(work), log=log, prompt=prompt,
         tier=tier, tier_model=registry.tier_model(chosen, tier), tier_effort=effort,

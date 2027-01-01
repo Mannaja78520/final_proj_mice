@@ -776,12 +776,20 @@ class LeaseDispatcher:
         attempt["conversation"] = held.f.get("Conversation", "")
         return " ".join(filter(None, (note, prompt, brief_note))), attempt
 
+    def launch_effort_for(self, agent, tier, task):
+        """Effort for a managed start: full tier effort for explicit planning roles, any prior failed try,
+        or evidence-triggered escalation; otherwise the agent's first-try effort."""
+        text = task.text if task else ""
+        role_high = bool(task and self.roles.full_effort(task))
+        saved_high = bool(task and (self.state.get("token_budget") or {}).get(task.name, {}).get("high_effort"))
+        return self.registry.launch_effort(agent, tier, bool(role_high or saved_high or escalate.ever_failed(text)))
+
     def launch_effort(self, agent, tier, cwd, name):
-        """Effort for this start, from the claimed task file: any `## Tried` line keeps the tier's higher effort
-        across hand-over and wake (tools/escalate.py)."""
+        """Effort for this start, from the claimed task file: any `## Tried` line, planner role, or saved
+        escalation keeps the tier's higher effort across hand-over and wake (tools/escalate.py)."""
         path = Path(cwd) / "handoff" / "tasks" / (name + ".md")
-        text = path.read_text(encoding="utf-8") if path.is_file() else ""
-        return self.registry.launch_effort(agent, tier, escalate.ever_failed(text))
+        task = L.Task(name, path.read_text(encoding="utf-8")) if path.is_file() else None
+        return self.launch_effort_for(agent, tier, task)
 
     def _track(self, task, agent, tier, proc, log, cwd, branch, now, jobs, attempt, effort=None):
         self._procs[task.name] = proc

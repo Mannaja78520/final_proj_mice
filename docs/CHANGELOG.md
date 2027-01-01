@@ -12,6 +12,10 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Method:* the helper marks a whole saved question; the page then waits conversation.completeSilenceMs (800, 0 = off).
   - *Numbers:* wait after the last word 1.5 s to about 0.8 s (simulated microphone); 284 of 302 saved questions qualify. docs/experiments/experiment-records.md.
   - *By:* 2027-01-02 02:37 claude - Voice answers a saved question about 0.7 s sooner
+- AI Watch: choose Codex and Claude effort by execution phase — `ai`
+  - *Problem:* Managed Codex and native Claude hard/architect implementation jobs always started at high effort, burning quota on routine first tries.
+  - *Method:* Added `first_try_efforts` (hard/architect medium) in `config/ai_agents.json` and `full_effort: true` for planner in `config/ai_roles.json`; first managed implementation tries use medium on the same model while explicit planning, advisors, failed tries, and no-progress escalations use high and preserve it across handoff/wake, leaving Gemini and `claude_agy` unchanged.
+  - *By:* 2027-01-02 06:42 gemini - AI Watch: choose Codex and Claude effort by execution phase
 
 **Fixed**
 

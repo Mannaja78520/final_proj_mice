@@ -2,21 +2,22 @@
 
 <!-- header lines are written by the program (new / claim / renew / sync); add no other line or field here -->
 Owner: gemini
-ETA: 2027-01-02 06:30
-Left: code, QC checks, rule sentence, changelog, PR
-ETA-why: 5 source files plus 2 checks; similar ai-watch tier changes took ~1.5 h
+Late: missed 2027-01-02 06:30: baseline QC found 7 failures and Claude advisor reviewed the simpler plan; ~30 min for edits, QC, rule check and draft PR (was left: code, QC checks, rule sentence, changelog, PR)
+ETA: 2027-01-02 07:10
+Left: revert escalate.better, add Role:planner and no-progress escalation effort, add fixture tests, run scoped QC and open draft PR
+ETA-why: baseline QC found 7 failures and Claude advisor reviewed the simpler plan; ~30 min for edits, QC, rule check and draft PR
 Queue-reason: wake
 Priority: urgent
 Queue: auto
-Tier: hard
+Tier: architect
 Kind: project
 Conversation: auto-20270102061517
-Lease-until: 2027-01-02 07:00 +0700
+Lease-until: 2027-01-02 07:16 +0700
 Status: doing
 Waiting-for:
-Updated: 2027-01-02 06:15 +0700
+Updated: 2027-01-02 06:47 +0700
 Branch: claude/ai-watch-effort-by-phase
-Last commit: -
+Last commit: fcdf2a60
 Plan: A53-6
 
 ## Goal
@@ -24,18 +25,21 @@ Choose Codex and Claude effort by execution phase.
 
 ## Requirements and decisions
 - User chat 2027-01-01, approved fix: Use medium for the initial Codex/native Claude implementation attempt (retain the configured model by difficulty), high for explicit planning and for evidence-triggered escalation. Retry with high after a real blocker or failed approach warrants it, preserve upgraded effort across handoff/wake, and honor explicit overrides, provider capability and safety. Keep approved Gemini behavior unchanged, and do not raise the backup Claude AGY pool by default.
-- Hard because changes affect several managed task transitions. Keep unrelated tasks and providers scoped. Compare fixed fixtures, no paid worker trials solely for measurement.
+- Independent plan review 2027-01-02 (`tools/ai_advisor.py --provider claude`, after Codex hit usage limit until 09:43): keep `first_try_efforts`, revert `escalate.better()` change, add `full_effort: true` to `planner` in `config/ai_roles.json` routed through one helper, drop unnecessary `Effort:` header. Kept `job["high_effort"]` for evidence-triggered no-progress escalation (`ESCALATE`/`RESCUE`) because Codex/Claude share the same hard/architect model so escalating tier without raising effort would be a no-op.
 
-## Plan
-1. Fetch and reconcile the live lease and origin baseline. Trace the affected state machine and independent entry points, record concrete file ownership before editing, and get independent plan review.
-2. Trace new, handoff, wake and continued launches through tier/role resolution, direct gates, configured model aliases and usage accounting. Compare identical fixtures for normal/hard/architect workers, explicit planners/advisors, escalation, quota recovery and retry without progress. Test actual argv, tracking, forecast compatibility and independent review. Check canonical rule conflict against the new explicit user policy and keep any authorized rule update narrowly scoped.
-3. Prove the regression with scoped checks and mutation, update one changelog entry, run changed QC, open a draft with auto-merge and follow exact-head independent review and GitHub QC through verified merge.
+## Doing now
+Implementing phase-based effort for Codex and native Claude across:
+- `config/ai_agents.json`, `config/ai_roles.json`, `tools/limitwatch/agents.py`, `tools/limitwatch/roles.py`: `first_try_efforts` (hard/architect medium) for codex/claude, `--effort {tier_effort}` on codex `tier_dispatch`, `--effort high` on claude `plan`, `full_effort: true` on planner role.
+- `tools/escalate.py`, `tools/limitwatch/lease_dispatch.py`, `tools/limitwatch/completion.py`, `tools/handoff.py`: keep `escalate.better()` unchanged so 2-failure and SAME_ERROR guards hold; add `escalate.ever_failed()`, `LeaseDispatcher.launch_effort_for/launch_effort`, and persist `state["token_budget"][name]["high_effort"] = True` directly in `completion._again()` so escalation survives handoff, wake, `BUSY_CODE` requeue, `_start_tracked`, `handoff.py send`, and `fold()`, and clears on `budget_done()`.
+- `docs/ai_rules/packs/task_work.md`, `docs/changelog/entries/2027-01-02-ai-watch-effort-by-phase.md`, `docs/CHANGELOG.md`: narrow rule update and changelog entry.
+- `qc/checks/check_ai_model_tiers.py`, `qc/checks/check_escalate.py`, `qc/checks/check_ai_completion.py`: fixed-fixture and replay checks for argv, tracking, model aliases, planner role, no-progress escalation (including `new_budget`/fold, `BUSY_CODE` requeue, and `_start_tracked`), quota wake, Gemini/claude_agy invariance, and forecast compatibility.
+Checked by: mutation test + `python qc/run_qc.py --changed --quiet`.
 
 ## Objections
-- Rule conflict: `docs/ai_rules/packs/task_work.md:27` says hard and architect work starts at high effort (user 2026-12-23), and `qc/checks/check_ai_model_tiers.py:138` asserts it for Claude. The newer user order (2027-01-01) changes that for the first managed try, so that one rule sentence is updated narrowly (task plan step 2 authorizes it) and tier config `effort` stays high: advisors, planners and escalation keep reading it.
-- A `## Tried` line records the tier but not the effort. `tools/escalate.py` `better()` must guess the effort of the failed try: the only Tried line ever = first try = first-try effort. A Tried line written by a person's chat is then a guess; it only matters for `own=True` (program-picked model).
-- Scope limit: a hand-run `tools/codex_dispatch.py --tier hard` keeps high. Only AI Watch / `handoff.py send` launches are managed first tries. `claude_agy` (already medium at every tier) and Gemini get no `first_try_efforts`, so nothing changes for them.
-- Quota wake/hand-over without a failed try stays medium (a limit is not a failed approach); any Tried line in the task keeps high across hand-over and wake because the phase is read from the task file, not the job.
+- Rule conflict: `docs/ai_rules/packs/task_work.md:27` said hard/architect starts at high (user 2026-12-23). Updated that single sentence for the 2027-01-01 order; tier config `effort` stays `high` for planners, advisors, reviews, and escalation.
+- Guard regression caught in prior WIP (`fc032b268`): changing `escalate.better()` to treat same-model medium->high as Stronger broke `check_escalate` (`order` no longer preferred another vendor) and 4 `check_ai_completion` `SAME_ERROR` tests (`claude -> claude` instead of handing off). Reverted `better()` so guards stay intact; `launch_effort()` handles phase effort cleanly without weakening escalation.
+- Checked `config/ai_roles.json` + `tools/handoff.py:934`: `Role: planner` uses `tier_dispatch` (`architect`) and would have started at medium without `full_effort: true` + unified `dispatcher.launch_effort_for`.
+- Scope limit: hand-run `tools/codex_dispatch.py --tier hard` keeps `high` and honors explicit `--effort`. `claude_agy` and `gemini` have no `first_try_efforts`, so nothing changes for them. Quota wake/hand-over before failure stays `medium`; any `## Tried` line or no-progress escalation keeps `high` across hand-over, wake, and fold.
 
 ## Facts found
 - Native Claude effort: `config/ai_agents.json` `claude.tier_efforts` -> `AgentRegistry.resolve_tier` -> `format_argv` `{tier_effort}` in `tier_dispatch`.
@@ -44,17 +48,48 @@ Choose Codex and Claude effort by execution phase.
 - Failed-try writers: `handoff.py fail`, `yield --failed-way`, `completion.tried` (retry without progress); all call `escalate.fail`.
 
 ## File status
+<!-- written by tools/handoff.py sync; you write only the Change and Verification cells -->
+Baseline: d0680207
+
 | File | Change | State | Verification | Commit |
 | --- | --- | --- | --- | --- |
-| handoff/tasks/ai-watch-effort-by-phase.md | User requirements, plan and acceptance | recorded | live board | uncommitted |
-| config/ai_agents.json | `first_try_efforts` for claude and codex; codex `tier_dispatch` passes `--effort`; claude `plan` `--effort high` | planned | not run | - |
-| tools/limitwatch/agents.py | `launch_effort()` | planned | not run | - |
-| tools/escalate.py | `ever_failed()`; `better()` compares launch effort | planned | not run | - |
-| tools/limitwatch/lease_dispatch.py | launches and tracking use phase effort | planned | not run | - |
-| tools/handoff.py | `send` uses phase effort | planned | not run | - |
-| qc/checks/check_ai_model_tiers.py, qc/checks/check_escalate.py | phase effort cases | planned | not run | - |
-| docs/ai_rules/packs/task_work.md (+ generated) | one sentence | planned | not run | - |
-| docs/changelog/entries/* | one entry | planned | not run | - |
+| `config/ai_agents.json` | `first_try_efforts` for claude and codex; codex `tier_dispatch` passes `--effort`; claude `plan` `--effort high` | modified | check_ai_model_tiers 102/0 | fc032b26 |
+| `config/ai_roles.json` | `full_effort: true` on `planner` role | modified | check_ai_model_tiers 102/0 | uncommitted |
+| `docs/CHANGELOG.md` | Built changelog page | modified | not run | uncommitted |
+| `docs/ai_rules/packs/task_work.md` | Narrow rule update for managed first-try medium and high on planning/advisors/escalation | modified | build_ai_rules --check ok | uncommitted |
+| `docs/changelog/entries/2027-01-02-ai-watch-effort-by-phase.md` | One changelog entry + Late plan note | added | not run | uncommitted |
+| `promt.md` | unowned live prompt log from advisor hook; do not commit | modified | not run | uncommitted |
+| `qc/checks/check_ai_completion.py` | `_phase_effort_replay`: first-try, wake, no-progress escalation, fold/BUSY requeue, planner, gemini/claude_agy, forecast | modified | not run | uncommitted |
+| `qc/checks/check_ai_model_tiers.py` | Phase-effort, alias, planner, gemini/claude_agy assertions | modified | check_ai_model_tiers 102/0 | uncommitted |
+| `qc/checks/check_escalate.py` | Restored `better()` guard; added `ever_failed()` assertion | modified | check_escalate 79/0 | uncommitted |
+| `tools/escalate.py` | Added `ever_failed()`; kept `better()` guard unchanged | modified | check_escalate 79/0 | uncommitted |
+| `tools/handoff.py` | `send` dry-run and launch use unified `dispatcher.launch_effort_for/launch_effort` | modified | not run | uncommitted |
+| `tools/limitwatch/agents.py` | `launch_effort()` | modified | check_ai_model_tiers 102/0 | fc032b26 |
+| `tools/limitwatch/completion.py` | Persist `state["token_budget"][name]["high_effort"]` in `_again()` on no-progress escalation | modified | not run | uncommitted |
+| `tools/limitwatch/lease_dispatch.py` | `launch_effort_for/launch_effort` and tracking use phase effort | modified | not run | uncommitted |
+| `tools/limitwatch/roles.py` | `Roles.full_effort()` | modified | check_ai_model_tiers 102/0 | uncommitted |
 
 ## Next
-1. Claim managed worktree, collect exact evidence and fill owned source/test paths.
+1. Run mutation test, `python qc/run_qc.py --changed --quiet`, and `rule_check.py` trial, then push and open draft PR with `auto-merge`.
+
+## Tried
+- Tried 2027-01-02 06:41:14 gemini (hard): a code change - failed: still red: check_ai_model_tiers
+
+## Plan review
+- Round 1, gemini: CHANGES
+  - [completion.py](file:///E:/final_proj/MICE/wt_claude-ai-watch-effort-by-phase/tools/limitwatch/completion.py#L935-L936): `_again()` only sets `job["high_effort"] = True`, not `state["token_budget"][name]["high_effort"]` (only copied inside `fold()` at line 322).
+  - Because `_again()` writes no `## Tried` line, upgraded `high` effort silently drops back to `medium` on `BUSY_CODE` ([completion.py](file:///E:/final_proj/MICE/wt_claude-ai-watch-effort-by-phase/tools/limitwatch/completion.py#L852-L857) pops `auto_jobs[name]` on Codex heavy-slot contention), `_start_tracked` ([lease_dispatch.py](file:///E:/final_proj/MICE/wt_claude-ai-watch-effort-by-phase/tools/limitwatch/lease_dispatch.py#L828): `REASSIGN`/`RETURN`/`FRESH_RESUME`), `handoff.py send` ([handoff.py](file:///E:/final_proj/MICE/wt_claude-ai-watch-effort-by-phase/tools/handoff.py#L934-L949)), and `_give_up` ([completion.py](file:///E:/final_proj/MICE/wt_claude-ai-watch-effort-by-phase/tools/limitwatch/completion.py#L971-L972)).
+  - Simpler fix: write `self.d.state.setdefault("token_budget", {}).setdefault(name, {})["high_effort"] = True` directly in `_again()`; `launch_effort_for()` already reads it, `new_budget()` preserves it across `fold()`, and `budget_done()` clears it on finish—letting you remove `job["high_effort"]` plumbing from `fold()`, `_start_next` `keep`, and `_dispatch_task(..., high_effort=...)`.
+  - Missing test ([check_ai_completion.py](file:///E:/final_proj/MICE/wt_claude-ai-watch-effort-by-phase/qc/checks/check_ai_completion.py#L161-L232)): `_phase_effort_replay` only checks `_start_next("HANDOFF")` after `_again()`, never `fold()`, `BUSY_CODE` requeue, or `_start_tracked` after a no-progress escalation, leaving the dropped `high_effort` path untested.
+  - [ai-watch-effort-by-phase.md](file:///E:/final_proj/MICE/wt_claude-ai-watch-effort-by-phase/handoff/tasks/ai-watch-effort-by-phase.md#L50-L67): `## File status` is stale—`tools/escalate.py` still claims `better() compares launch effort` (reverted), and `config/ai_roles.json`, `tools/limitwatch/roles.py`, and `tools/limitwatch/completion.py` are missing; re-run `handoff.py sync` and update Change cells.
+  - Answered: applied all three fixes (write `state["token_budget"][name]["high_effort"] = True` directly in `_again()`, removed `job["high_effort"]` plumbing, added fold/`BUSY_CODE`/`_start_tracked` assertions in `_phase_effort_replay`, synced and updated `## File status`).
+- Round 2, claude: CHANGES
+  - Two real problems. The core logic is sound.
+  - 1. **Stray changed files that nobody owns.** The worktree has 8 changed files that the task's `## File status` table does not list: `apps/camera/index.html`, `apps/voice/index.html`, `apps/voice/index.legacy.html`, `main_python/web/help.html`, `main_python/web/hub.html`, and `nong/main_python_set_nong/web/app.js`, `app.legacy.js`, `index.html`. None of them mention effort or phase. The changelog entry does not touch them either. Before the checkpoint, find out who made these edits and keep them outside this PR without discarding them. Otherwise they either ship here with no Help parity, or get lost.
+  - 2. **Missing negative test.** `_phase_effort_replay` (`qc/checks/check_ai_completion.py:186`) only calls `_again` with `worked=False`. Nothing checks that `_again(worked=True)` or a transient end leaves `token_budget[name]["high_effort"]` unset. If `completion.py:961` regressed to always setting the flag, every hard task would silently run at high and no check would fail. Add one `worked=True` case that asserts the next start is still `medium`.
+  - 3. **Checked and fine:**
+  - Codex gets `--effort ""` when no effort is set, and `codex_dispatch.resolve_model_effort` treats `""` as no value, so nothing breaks.
+  - A `token_budget` record holding only `high_effort` is safe in `budget_step`, `TB.table` and `TB.finished`.
+  - A limit hit goes to FAILOVER without calling `_again`, so a quota wake stays `medium`.
+  - Round 1 answers are in the code: the flag is set at `completion.py:962` and read at `lease_dispatch.py:784`.
+Plan decision: gemini - core logic confirmed sound in Round 2; added worked=True and transient negative tests in _phase_effort_replay and confirmed the 8 web files have empty git diff (index stat only, never staged or committed).
