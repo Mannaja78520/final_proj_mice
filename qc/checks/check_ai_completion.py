@@ -620,7 +620,23 @@ def _run(t):
         w.d._merged_when["claude/demo"] = NOW + dt.timedelta(minutes=2)
         pr = {"number": 5, "headRefName": "claude/demo", "headRefOid": "wrong", "baseRefName": "main",
               "mergedAt": NOW.isoformat(), "mergeCommit": {"oid": "squash"}, "isCrossRepository": False}
-        w.d._merged_prs[5] = pr
+        with (patch("handoff_live.origin_slug", return_value="o/r"),
+              patch("handoff_live.github", return_value=({"o/r": {"merged": {"nodes": []}}}, "")),
+              patch("handoff_live.cloud_github") as lookup,
+              patch("handoff_live.refs"), patch("handoff_live.task_copies", return_value={}),
+              patch("handoff_live.merged_files", return_value={}) as merged_files):
+            lookup.return_value = ({}, "offline")
+            w.d.discover_tasks(NOW)
+            t.ok(any(e.startswith("PR_LOOKUP_ERROR [5]") for e in w.events), "failed exact lookup is reported")
+            lookup.return_value = ({("o/r", 5): dict(pr, state="CLOSED")}, "")
+            w.d.discover_tasks(NOW)
+            w.d.discover_tasks(NOW)
+            t.eq(sum(e.startswith("PR_CLOSED_UNMERGED demo") for e in w.events), 1,
+                 "an unmerged closure stays pending and is reported once")
+            lookup.return_value = ({("o/r", 5): pr}, "")
+            w.d.discover_tasks(NOW)
+            t.eq(merged_files.call_args.args[2]["merged"]["nodes"], [pr],
+                 "old tracked PR proof also supplies the merge-tree blob lookup")
         got = w.d.check_auto_jobs(NOW + dt.timedelta(minutes=3))
         t.ok(got == [] and "demo" in w.jobs, "a merge of a different head cannot complete the tracked PR")
         w.d._open_prs.clear()
@@ -628,6 +644,8 @@ def _run(t):
             w.d.completion._check_ended("demo", w.jobs["demo"], 0, NOW + dt.timedelta(minutes=3), {})
         t.ok("demo" in w.jobs, "an ended tracked run cannot fall back to task-level merge evidence")
         pr["headRefOid"] = _git(w.repo, "rev-parse", "HEAD").strip()
+        with patch.object(w.d, "_default_git", side_effect=FileNotFoundError):
+            t.ok(not w.d.job_merged(w.jobs["demo"]), "missing worktree leaves a different merged head pending")
         t.ok(w.d.job_merged(w.jobs["demo"]), "the tracked PR can merge a repaired checkout head before polling")
         legacy = dict(w.jobs["demo"], pr_number=None, pr_head=None)
         t.ok(w.d.job_merged(legacy), "a legacy run can prove its unique exact checkout head")
@@ -655,6 +673,22 @@ def _run(t):
              and saved.get("stop_reason") == "LIMIT_HIT"
              and _git(w.repo, "show", "origin/claude/demo:half.py").strip() == "half = 1",
              "quota exit pushes owned work and marks the provider limited before following the open PR", repr(got))
+
+        job.update(pr_number=5, pr_head="exact", saw_auto_merge=True)
+
+        def replace_job(*args, **kwargs):
+            w.jobs["demo"] = {"tier": job["tier"]}
+            return True
+
+        with (patch.object(w.d.completion, "_free", return_value=True),
+              patch.object(w.d, "_requeue_task", return_value=True),
+              patch.object(w.d, "is_done", return_value=False),
+              patch.object(w.d, "_dispatch_task", side_effect=replace_job)):
+            w.d.completion._start_next("demo", job, "gemini", NOW + dt.timedelta(minutes=2), {}, "REPAIR_PR")
+        current = w.jobs["demo"]
+        t.ok(current is not job and (current.get("pr_number"), current.get("pr_head"),
+                                     current.get("saw_auto_merge")) == (5, "exact", True),
+             "a replacement repair job retains PR identity and the explicit opt-in")
 
 
         # A model that has never attempted the strongest tier may be quota-limited.

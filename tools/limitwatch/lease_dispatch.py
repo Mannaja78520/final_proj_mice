@@ -163,7 +163,10 @@ class LeaseDispatcher:
                 except (TypeError, ValueError):
                     started = None
                 if started and started.tzinfo:
-                    rc, tip, _ = self._default_git("rev-parse", "HEAD", cwd=job["cwd"])
+                    try:
+                        rc, tip, _ = self._default_git("rev-parse", "HEAD", cwd=job["cwd"])
+                    except OSError:
+                        rc, tip = 1, ""
                     if not rc:
                         candidates = [pr] if pr else ([] if number else self._merged_prs.values())
                         matches = [p for p in candidates if p["headRefName"] == branch
@@ -171,6 +174,10 @@ class LeaseDispatcher:
                                    and _t(p["mergedAt"].replace("Z", "+00:00")) >= started]
                         if len(matches) == 1:
                             pr, head = matches[0], tip.strip()
+            if pr and pr["headRefOid"] != head and job.get("unverified_pr_head") != pr["headRefOid"]:
+                job["unverified_pr_head"] = pr["headRefOid"]
+                self.event("PR_MERGE_UNVERIFIED #%s: merged head %s differs from tracked head %s"
+                           % (number, pr["headRefOid"], head))
             return bool(HL.merge_proof(pr) and pr["headRefName"] == branch
                         and pr["headRefOid"] == head)
         if branch in self._open_prs:
@@ -214,10 +221,15 @@ class LeaseDispatcher:
                         self.event("PR_LOOKUP_ERROR %s: %s" % (sorted(missing), exact_err))
                     self._merged_prs.update((pr["number"], pr) for pr in exact.values() if pr and HL.merge_proof(pr))
                     opened.extend(pr for pr in exact.values() if pr and pr.get("state") == "OPEN")
+                    closed = {pr["number"] for pr in exact.values() if pr and pr.get("state") == "CLOSED"}
+                    for name, job in self.state["auto_jobs"].items():
+                        if job.get("pr_number") in closed and job.get("closed_pr") != job["pr_number"]:
+                            job["closed_pr"] = job["pr_number"]
+                            self.event("PR_CLOSED_UNMERGED %s: #%s remains pending" % (name, job["pr_number"]))
                 self._open_prs = {n["headRefName"]: n for n in opened if n.get("headRefName")
                                   and n.get("baseRefName") == "main" and n.get("isCrossRepository") is False}
-                self._merged_when = HL._merged_at({"merged": {"nodes": list(self._merged_prs.values())},
-                                                  "open": {"nodes": opened}})
+                record = dict(record, merged={"nodes": list(self._merged_prs.values())}, open={"nodes": opened})
+                self._merged_when = HL._merged_at(record)
                 self._merged_branches = set(self._merged_when)
                 self._merged_oids = {n["headRefOid"] for n in self._merged_prs.values()}
                 self._merged_branches.difference_update(self._open_prs)

@@ -113,6 +113,9 @@ def main(argv, root, run, now=None):
     p.add_argument("--why", default="", help="proof for a task without a merged PR of its own")
     a = p.parse_args(argv)
     folder = root / "handoff" / "tasks"
+    import handoff_live as live
+    if live.origin_slug(root) and (error := live.fetch(root)):
+        raise SystemExit("tidy: %s" % error)
     if not a.close:
         for f in sorted(folder.glob("*.md")):
             task = L.Task(f.stem, f.read_text(encoding="utf-8"))
@@ -120,9 +123,6 @@ def main(argv, root, run, now=None):
             if finished(task, pr, now) and delivered_file(root, task, pr, run):
                 print("%s | PR %d | next: %s" % (task.name, pr[0], "; ".join(steps(task.text))[:160] or "nothing written"))
         return 0
-    import handoff_live as live
-    if live.origin_slug(root) and (error := live.fetch(root)):
-        raise SystemExit("not closed: %s" % error)
     rows, files, held = [], [], held_elsewhere(root, a.close, now)
     book = root / ARCHIVE
     old = book.read_text(encoding="utf-8") if book.is_file() else HEAD
