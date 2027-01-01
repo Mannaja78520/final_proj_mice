@@ -17,7 +17,7 @@ SLOW = False
 
 DRIVER = """
 function sleep(ms){ return new Promise(function(r){ setTimeout(r, ms); }); }
-function open_(f, url, test){ f.src = url; return qcWaitFor(function(){ try { return test(f.contentDocument, f.contentWindow); } catch (e) { return false; } }, 60000); }
+function open_(f, url, test){ var old = f.contentDocument; f.src = url; return qcWaitFor(function(){ try { return f.contentDocument !== old && test(f.contentDocument, f.contentWindow); } catch (e) { return false; } }, 60000); }
 async function run(){
   var f = document.createElement("iframe");
   f.style.cssText = "width:390px;height:700px";
