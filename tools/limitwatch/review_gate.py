@@ -19,6 +19,7 @@ import subprocess
 from pathlib import Path
 
 import handoff_lease as L
+import handoff_live as HL
 
 from .brief import build_review_brief
 from .draft_only import is_draft_only
@@ -72,6 +73,7 @@ class ReviewGate:
         self.max_rounds = int(cfg.get("max_rounds", 3))
         self.strongest = list(cfg.get("own_vendor_order") or ())
         self.gh = _gh
+        self.exact_head_ready = HL.exact_head_ready
 
     # ---- which work, which change ---------------------------------------------------
     def wanted(self, tier, role=""):
@@ -139,6 +141,8 @@ class ReviewGate:
                 return None
             asked = r.get("ready_at")                # the PR list may be older than our last call
             if not asked or now - dt.datetime.fromisoformat(asked) >= dt.timedelta(minutes=5):
+                if not self.exact_head_ready(self.d.repo_root, pr.get("number"), pr.get("headRefOid")):
+                    return []
                 r["ready_at"] = _iso(now)
                 ok = self.gh(["pr", "ready", str(pr.get("number"))], self.d.repo_root) == 0
                 self.d.event("%s %s: PR %s" % ("REVIEW_RELEASE" if ok else "REVIEW_RELEASE_FAILED", name, pr.get("number")))

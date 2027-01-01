@@ -30,7 +30,15 @@ def run(t):
            "b/busy": [{"number": 9, "state": "MERGED", "mergedAt": "2026-12-22T01:00:00Z"}],
            "b/reopened": [{"number": 10, "state": "MERGED", "mergedAt": "2026-12-22T01:00:00Z"},
                           {"number": 11, "state": "OPEN", "mergedAt": None}]}
-    gh = lambda cmd, cwd: (0, json.dumps(prs.get(cmd[cmd.index("--head") + 1], [])), "")
+    for branch, entries in prs.items():
+        for pr in entries:
+            pr.update(headRefName=branch, headRefOid="head", baseRefName="main",
+                      isCrossRepository=False, mergeCommit={"oid": "squash"})
+
+    def gh(cmd, cwd):
+        if cmd[:2] == ["git", "show"]:
+            return 0, TASK % ("", "", "2026-12-19 10:00 +0700", "old", "test on the robot"), ""
+        return 0, json.dumps(prs.get(cmd[cmd.index("--head") + 1], [])), ""
 
     with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as d:
         root = Path(d)
@@ -62,12 +70,18 @@ def run(t):
         t.contains(str(close("--close", "old", "fresh")), "not closed", "one refused task stops the whole command")
         t.ok((folder / "old.md").is_file() and not (root / tidy.ARCHIVE).exists(), "a refused command changes nothing")
 
-        t.eq(close("--close", "old"), 0, "tidy closes a merged task")
+        t.contains(close("--close", "old"), "has next steps", "ancillary delivery must have a next owner")
+        put("old", "2026-12-19 10:00 +0700", step="new work with same Updated stamp")
+        t.contains(close("--close", "old", "--left", "robot queue"), "no exact merged copy", "a matching timestamp cannot replace file proof")
+        put("old", "2026-12-19 10:00 +0700")
+        t.eq(close("--close", "old", "--left", "robot queue"), 0, "tidy closes a merged task with an explicit continuation")
         book = (root / tidy.ARCHIVE).read_text(encoding="utf-8")
-        t.ok(not (folder / "old.md").exists() and "| `old` | PR 7 merged 2026-12-20 | 1. test on the robot |" in book,
+        t.ok(not (folder / "old.md").exists() and "| `old` | PR 7 head head merged as squash | robot queue |" in book,
              "the archive keeps the proof and the step that was still written down", book[-200:])
         t.eq(close("--close", "gone", "--why", "delivered by PR 12", "--left", "nothing"), 0,
              "a task that lives only on another branch can be closed with a named proof")
+        t.eq(close("--close", "gone", "--why", "delivered by PR 12"), 0, "repeated close is idempotent")
+        t.eq((root / tidy.ARCHIVE).read_text(encoding="utf-8").count("| `gone` |"), 1, "one archive row per close")
         t.eq(sorted(tidy.closed((root / tidy.ARCHIVE).read_text(encoding="utf-8"))), ["gone", "old"], "closed() reads both rows back")
 
         t.eq(tidy.steps(TASK % ("", "", "", "x", "<the next concrete step>")), [], "the template's placeholder is not a step")

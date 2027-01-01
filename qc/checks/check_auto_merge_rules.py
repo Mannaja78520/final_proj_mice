@@ -112,14 +112,20 @@ def labelled(*who):
     return [{"id": i + 1, "event": "labeled", "label": {"name": "auto-merge"}, "actor": {"login": w}} for i, w in enumerate(who)]
 
 
-GREEN = [{"name": "quick-qc", "conclusion": "success"}, {"name": "full-qc", "conclusion": "success"}]
+def check(name, conclusion="success", **kw):
+    return dict({"name": name, "conclusion": conclusion, "id": 1,
+                 "status": "completed", "app": {"slug": "github-actions"}}, **kw)
+
+
+GREEN = [check("quick-qc"), check("full-qc")]
 
 
 def one(p, events=None, runs=None, event="schedule", payload=None, **kw):
     """A scenario with one PR (n) and its label events and check runs on its head sha."""
     s = {"owner": OWNER, "repo": REPO, "eventName": event, "payload": payload or {},
          "prs": [p], "events": {p["number"]: labelled(OWNER) if events is None else events},
-         "runs": {p["head"]["sha"]: GREEN if runs is None else runs}}
+         "runs": {p["head"]["sha"]: [dict({"head_sha": p["head"]["sha"]}, **r)
+                                      for r in (GREEN if runs is None else runs)]}}
     s.update(kw)
     return s
 
@@ -132,6 +138,7 @@ def scenarios():
     s["ok_kittifirst"] = one(pr(3, "a3"), events=labelled("Kittifirst"))
     s["ok_claude_bot"] = one(pr(4, "a4"), events=labelled("claude[bot]"))
     s["ok_manual_run"] = one(pr(5, "a5"), event="workflow_dispatch")
+    s["rerun_passed"] = one(pr(6, "a6"), runs=GREEN + [check("full-qc", "failure", id=0)])
     # ---- what must not
     s["draft"] = one(pr(10, "b0", draft=True))
     s["closed"] = one(pr(11, "b1", state="closed"), event="pull_request",
@@ -142,9 +149,12 @@ def scenarios():
     s["outsider_label"] = one(pr(15, "b5"), events=labelled("stranger"))
     s["outsider_last"] = one(pr(16, "b6"), events=labelled(OWNER, "stranger"))
     s["no_label_event"] = one(pr(17, "b7"), events=[])
-    s["full_qc_failed"] = one(pr(18, "b8"), runs=[GREEN[0], {"name": "full-qc", "conclusion": "failure"}])
+    s["full_qc_failed"] = one(pr(18, "b8"), runs=GREEN + [check("full-qc", "failure", id=2)])
     s["full_qc_missing"] = one(pr(19, "b9"), runs=[GREEN[0]])
-    s["quick_qc_pending"] = one(pr(20, "c0"), runs=[{"name": "quick-qc", "conclusion": None}, GREEN[1]])
+    s["quick_qc_pending"] = one(pr(20, "c0"), runs=GREEN + [check("quick-qc", None, id=2, status="queued")])
+    s["spoofed_check"] = one(pr(26, "c6"), runs=[GREEN[0], check("full-qc", app={"slug": "other-app"})])
+    s["head_changed"] = one(pr(27, "c7"), changedPr={"head": pr(27, "new-head")["head"]})
+    s["label_changed"] = one(pr(28, "c8"), changedPr={"labels": []})
     s["green_on_old_sha"] = one(pr(21, "c1"), runs=[])
     s["green_on_old_sha"]["runs"] = {"old-sha": GREEN, "c1": []}
     s["draft_report"] = one(pr(25, "c5", head={"sha": "c5", "ref": "claude/draft-report-x", "repo": {"full_name": FULL}}))
@@ -162,7 +172,7 @@ def scenarios():
     s["ci_success"] = {"owner": OWNER, "repo": REPO, "eventName": "workflow_run", "payload": run_ok,
                        "prs": [pr(30, "d1"), pr(31, "d2")],
                        "events": {30: labelled(OWNER), 31: labelled(OWNER)},
-                       "runs": {"d1": GREEN, "d2": GREEN}}
+                       "runs": {head: [dict(run, head_sha=head) for run in GREEN] for head in ("d1", "d2")}}
     s["ci_failed"] = dict(s["ci_success"], payload={"workflow_run": {"conclusion": "failure", "head_sha": "d1"}})
     # ---- a refused merge
     s["refused_event"] = one(pr(40, "e0"), event="workflow_run",
@@ -223,6 +233,7 @@ def run(t):
                          ("ok_claude_bot", 4, "claude[bot]")):
         t.eq(merged(name), [n], "a label added by %s is accepted" % who)
     t.eq(merged("ok_manual_run"), [5], "a manual run sweeps labelled PRs too")
+    t.eq(merged("rerun_passed"), [6], "a newer successful rerun supersedes an older failure")
 
     # ---- refusals
     for name, why in (("draft", "a draft PR"), ("closed", "a closed PR"),
@@ -234,6 +245,9 @@ def run(t):
                       ("full_qc_failed", "a PR whose full-qc failed"),
                       ("full_qc_missing", "a PR whose full-qc has not run"),
                       ("quick_qc_pending", "a PR whose quick-qc is still running"),
+                      ("spoofed_check", "a PR with a required check from another app"),
+                      ("head_changed", "a PR whose head changed during the check"),
+                      ("label_changed", "a PR whose label was removed during the check"),
                       ("green_on_old_sha", "a PR green only on an older commit"),
                       ("draft_report", "a PR a person has to merge (draft-report branch)"),
                       ("stale_payload", "a PR that became a draft after the event was sent"),

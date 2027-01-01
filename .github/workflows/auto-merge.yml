@@ -130,9 +130,21 @@ jobs:
               }
 
               // Required checks must have succeeded on the latest commit.
-              const runs = await github.paginate(github.rest.checks.listForRef, {owner, repo, ref: pr.head.sha, per_page: 100});
-              const bad = REQUIRED.filter(name => !runs.some(r => r.name === name && r.conclusion === 'success'));
+              const runs = await github.paginate(github.rest.checks.listForRef, {owner, repo, ref: pr.head.sha, filter: 'all', per_page: 100});
+              const latest = new Map();
+              for (const run of runs) {
+                if (run.app?.slug !== 'github-actions' || run.head_sha !== pr.head.sha || !REQUIRED.includes(run.name)) continue;
+                if (!latest.has(run.name) || run.id > latest.get(run.name).id) latest.set(run.name, run);
+              }
+              const bad = REQUIRED.filter(name => latest.get(name)?.status !== 'completed' || latest.get(name)?.conclusion !== 'success');
               if (bad.length) { skip(`waiting for checks: ${bad.join(', ')}`); continue; }
+
+              const {data: current} = await github.rest.pulls.get({owner, repo, pull_number: n});
+              if (current.state !== 'open' || current.draft || current.mergeable !== true || current.base.ref !== 'main' ||
+                  current.head.repo?.full_name !== `${owner}/${repo}` || current.head.sha !== pr.head.sha ||
+                  current.head.ref !== pr.head.ref || !current.labels.some(l => l.name === LABEL)) {
+                skip('PR changed after checks'); continue;
+              }
 
               try {
                 await github.rest.pulls.merge({

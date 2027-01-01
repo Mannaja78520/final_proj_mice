@@ -36,6 +36,7 @@ def _world(tmp, name, says, tier="hard", role=""):
         spec["review"] = {"argv": ["{python}", str(fake), str(w.says), "{prompt}"]}
     w.gh = []
     w.d.completion.review.gh = lambda args, cwd: w.gh.append(args) or 0
+    w.d.completion.review.exact_head_ready = lambda root, number, head: True
     (w.repo / "code.py").write_text("x = 1\n")
     C._git(w.repo, "add", "code.py")
     C._git(w.repo, "commit", "-qm", "code")
@@ -173,7 +174,12 @@ def run(t):
         w.pr(C, draft=True)
         w.wait()
         _step(w, C, 2)
+        w.d.completion.review.exact_head_ready = lambda root, number, head: False
         _step(w, C, 3)
+        t.ok(["pr", "ready", "7"] not in w.gh, "approval alone does not release an unverified head")
+        expected = w.d._open_prs["claude/demo"]["headRefOid"]
+        w.d.completion.review.exact_head_ready = lambda root, number, head: (number, head) == (7, expected)
+        _step(w, C, 4)
         t.ok(w.gh[-1] == ["pr", "ready", "7"], "and its approval releases the PR", repr((w.gh, w.events[-3:])))
         w.stop_all()
 

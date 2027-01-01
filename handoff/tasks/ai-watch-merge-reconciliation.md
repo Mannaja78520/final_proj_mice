@@ -8,12 +8,12 @@ Queue: auto
 Tier: hard
 Kind: project
 Conversation: auto-20270102004718
-Lease-until: 2027-01-02 01:32 +0700
+Lease-until: 2027-01-02 03:05 +0700
 Status: doing
 Waiting-for:
-Updated: 2027-01-02 00:47 +0700
+Updated: 2027-01-02 02:20 +0700
 Branch: claude/ai-watch-merge-reconciliation
-Last commit: 7c9ea3f9
+Last commit: 7615b7ac
 Plan: A53-8
 
 ## Goal
@@ -23,18 +23,46 @@ Reconcile merged tasks and block unsafe auto-merge.
 - User chat 2027-01-01, approved fix: Distinguish known merged delivery from closeout paperwork and clear stale merge-wait tracking only with exact GitHub commit/branch evidence. Audit old merged entries read-only first; archive eligible ones while preserving ownership/history and respecting pauses. Keep auto-merge inactive for conflicts or failed required checks, and only restore readiness after a repaired exact head passes required QC and applicable review.
 - Hard because changes affect several managed task transitions. Keep unrelated tasks and providers scoped. Compare fixed fixtures, no paid worker trials solely for measurement.
 
+## Objections
+- PRs #767 and #777 share a branch name with different head and squash SHAs. `tools/limitwatch/lease_dispatch.py:job_merged` cannot use the branch and elapsed time alone. The board's merged flags also include open follow-up steps, so closeout needs the exact task blob and ownership evidence.
+- This record formalizes objections raised in the plan review before edits. The requirement for a separate section arrived on `origin/main` during this run.
+
 ## Plan
 1. Fetch and reconcile the live lease and origin baseline. Trace the affected state machine and independent entry points, record concrete file ownership before editing, and get independent plan review.
 2. Trace #767/#777 and current board counters through merge workflow, review gate and task closure. For historical 49 candidates classify exact merge proof, pending ancillary delivery, missing/ambiguous evidence and already clean. Prove idempotence and no loop producing new closeout work or overwriting live work. Review existing conflict timeout and ensure CI for the exact new head. #764 and #766 are repaired in their own tasks, not in this PR.
 3. Prove the regression with scoped checks and mutation, update one changelog entry, run changed QC, open a draft with auto-merge and follow exact-head independent review and GitHub QC through verified merge.
 
+## Facts found
+- 2027-01-02 read-only audit of the live board at 01:17 +0700: 33 current flags. On fetched main, 31 task files matched a same-repo merge into main byte-for-byte, of which 26 have written next steps. `gachapon` and `rules-enforce-1226` have differing or unavailable merge-tree copies. The earlier count of 49 was historical, and its full candidate list was unavailable at audit time. Exact SHA pairs for all audited candidates are in the PC-local audit log `.local/ai-scratch/merge-reconciliation-audit.txt`.
+- #767 head `80294886` merged as `fef0b2f9`; #777 head `5750ca92` merged as `d6f3aeea` on the same branch. Independent Gemini plan advice verified branch reuse, exact-head required QC and the manual removal of `auto-merge` as opt-out. #764 and #766 stayed outside the repair scope.
+- `tidy --close` passed exact blob, ownership and pause validation for booth-blank-screen (#723), cam-stream-adaptive (#799), camera-leftovers (#804), voice-omni-1226 (#740) and web-skill-gate (#779). Archive rows contain the head and squash SHAs. No deployment, hardware, or other follow-on steps were closed.
+- First scoped QC: independent review gate 40/40 (528.3 s). Workflow replay 125/126 (5.2 s), with the `workflow_run` scenario missing an explicit `head_sha`; corrected its fixture. Completion and tidy hit the 600 s per-check limit on this PC. Retrying the isolated paths avoids repeating the same multi-check load.
+
 ## File status
 <!-- written by tools/handoff.py sync; you write only the Change and Verification cells -->
-Baseline: 7de574c1
+Baseline: fb472e1c
 
 | File | Change | State | Verification | Commit |
 | --- | --- | --- | --- | --- |
+| `.github/workflows/auto-merge.yml` | Verify latest required checks and re-read PR before merging | modified | pending | uncommitted |
+| `docs/CHANGELOG.md` | - | modified | not run | uncommitted |
+| `docs/archive/tasks_done.md` | Archive five proven closeouts | modified | tidy passed | uncommitted |
+| `docs/changelog/entries/2027-01-02-ai-watch-exact-merge.md` | Record workflow and tracker fix | added | pending | uncommitted |
+| `handoff/tasks/booth-blank-screen.md` | Archive #723 closeout | deleted | tidy passed | uncommitted |
+| `handoff/tasks/cam-stream-adaptive.md` | Archive #799 closeout | deleted | tidy passed | uncommitted |
+| `handoff/tasks/camera-leftovers.md` | Archive #804 closeout | deleted | tidy passed | uncommitted |
+| `handoff/tasks/voice-omni-1226.md` | Archive #740 closeout | deleted | tidy passed | uncommitted |
+| `handoff/tasks/web-skill-gate.md` | Archive #779 closeout | deleted | tidy passed | uncommitted |
 | `promt.md` | - | modified | not run | uncommitted |
+| `qc/checks/check_ai_completion.py` | Exact proof and reused branch regression | modified | pending | uncommitted |
+| `qc/checks/check_auto_merge_rules.py` | Required-check freshness and live PR regression | modified | pending | uncommitted |
+| `qc/checks/check_handoff_tidy.py` | Closeout proof, follow-up and idempotence regression | modified | pending | uncommitted |
+| `qc/checks/check_review_gate.py` | Readiness waits for current checks | modified | pending | uncommitted |
+| `tools/handoff_live.py` | Read merge tree evidence and current required checks | modified | pending | uncommitted |
+| `tools/handoff_tidy.py` | Require exact evidence for automatic closeout | modified | pending | uncommitted |
+| `tools/limitwatch/completion.py` | Preserve tracked PR identity across passes | modified | pending | uncommitted |
+| `tools/limitwatch/lease_dispatch.py` | Verify merge proof before completing a managed run | modified | pending | uncommitted |
+| `tools/limitwatch/review_gate.py` | Require fresh exact-head QC before readiness | modified | pending | uncommitted |
 
 ## Next
-1. Claim managed worktree, collect exact evidence and fill owned source/test paths.
+1. Finish scoped and changed QC, open the labelled draft and leave readiness to AI Watch independent review.

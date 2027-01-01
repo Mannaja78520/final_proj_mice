@@ -598,7 +598,7 @@ def _run(t):
         w.start("ack")
         w.wait()
         w.d._cloud_delivery = True
-        w.d._open_prs = {"claude/demo": {"mergeable": "MERGEABLE"}}
+        w.d._open_prs = {"claude/demo": {"number": 5, "headRefOid": "exact", "mergeable": "MERGEABLE"}}
         got = w.d.check_auto_jobs(NOW + dt.timedelta(minutes=1))
         t.ok(got == [] and w.jobs["demo"].get("awaiting_merge"),
              "open PR is tracked without redispatch or declaring done", repr(got))
@@ -612,9 +612,16 @@ def _run(t):
         t.ok(not w.d.is_done(L.Task("demo", w.task.read_text())), "a queued task updated after an old merge remains runnable")
         t.ok(not w.d.job_merged(w.jobs["demo"]), "old merge does not complete a newer managed run")
         w.d._merged_when["claude/demo"] = NOW + dt.timedelta(minutes=2)
+        pr = {"number": 5, "headRefName": "claude/demo", "headRefOid": "wrong", "baseRefName": "main",
+              "mergedAt": NOW.isoformat(), "mergeCommit": {"oid": "squash"}, "isCrossRepository": False}
+        w.d._merged_prs[5] = pr
+        got = w.d.check_auto_jobs(NOW + dt.timedelta(minutes=3))
+        t.ok(got == [] and "demo" in w.jobs, "a merge of a different head cannot complete the tracked PR")
+        pr["headRefOid"] = "exact"
+        w.d._open_prs["claude/demo"] = {"number": 6, "headRefOid": "new-task"}
         got = w.d.check_auto_jobs(NOW + dt.timedelta(minutes=3))
         t.ok(got == [] and "demo" not in w.jobs,
-             "merged proof completes the tracked PR", repr(got))
+             "exact merged proof completes the tracked PR even with a newer PR on the branch", repr(got))
 
         w = World(tmp, "merge-pending-limit")
         w.task.write_text(w.task.read_text() + "\n## File status\n| File | Change | State | Verification | Commit |\n"

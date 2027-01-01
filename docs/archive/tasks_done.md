@@ -164,3 +164,8 @@ file stays in the git history: `git log --diff-filter=D -- handoff/tasks/<task>.
 | 2027-01-01 19:58 +0700 | `claude-token-count-0101` | PR 798 merged 2027-01-01 | nothing |
 | 2027-01-01 19:58 +0700 | `local-muse-0101` | PR 792 merged 2027-01-01 | nothing |
 | 2027-01-01 19:58 +0700 | `no-min-gain-0101` | PR 789 merged 2027-01-01 | nothing |
+| 2027-01-02 01:28 +0700 | `booth-blank-screen` | PR 723 head 9e50e7985e73149bc8a3f84ca27a970b4e6428f3 merged as 3168b2051bf09c12d80721fcbfbf85ba85a196a5 | nothing |
+| 2027-01-02 01:28 +0700 | `cam-stream-adaptive` | PR 799 head 2fd1acb8ff122c213f6065de2cb86de3b6402748 merged as 3b4b62872add353015fe096262cb03d604c00dbf | nothing |
+| 2027-01-02 01:28 +0700 | `camera-leftovers` | PR 804 head 2cac5b6cf7ca817d8e887b639699a416a9548b54 merged as 0639cff604f2f68408663c1e23165d371f282e9f | nothing |
+| 2027-01-02 01:28 +0700 | `voice-omni-1226` | PR 740 head cad231d439b875a4ad39cb5a827bcd8a1fc65bda merged as c8da2760a6649923e14ed7f4b7c7e2f8c1c3a281 | nothing |
+| 2027-01-02 01:28 +0700 | `web-skill-gate` | PR 779 head 958ac6f5ffcca3ee2e92905b578e7e5717051eef merged as 8faea513594b41974e5b15d8e20b6238d249daa8 | nothing |

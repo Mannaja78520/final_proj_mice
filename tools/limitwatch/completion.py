@@ -607,6 +607,15 @@ class CompletionTracker:
                 actions += self._check_ended(name, job, rc, now, quotas)
         return actions
 
+    def _job_pr(self, job):
+        """Remember a managed PR across repairs and ignore a reused branch's other PR."""
+        pr = self.d._open_prs.get(job.get("branch", ""))
+        if pr is None or (job.get("pr_number") and job["pr_number"] != pr.get("number")):
+            return None
+        if pr.get("number") and pr.get("headRefOid"):
+            job.update(pr_number=pr["number"], pr_head=pr["headRefOid"])
+        return pr
+
     def _follow_merge(self, name, job, now, quotas):
         d = self.d
         branch = job.get("branch", "")
@@ -621,7 +630,9 @@ class CompletionTracker:
             return []
         if OS.waited_too_long(job, now):
             return OS.end(self, name, job, now, "its pull request did not merge within a day")
-        pr = d._open_prs.get(branch)
+        pr = self._job_pr(job)
+        if pr is None and d._cloud_delivery and (job.get("pr_number") or branch in d._open_prs):
+            return []
         from .draft_only import is_draft_only
         if pr and is_draft_only(branch):
             self.review.hold_running(name, job, pr, now)          # back to draft if somebody's AI marked it ready
@@ -734,7 +745,7 @@ class CompletionTracker:
         activity = job["activity"] = observe_job(job, now=now)
         if activity["last_event_at"] or self.log_size(job) > int(job.get("log_offset", 0)) + int(job.get("err_offset", 0)):
             job["activity_seen"] = True
-        self.review.hold_running(name, job, d._open_prs.get(job.get("branch", "")), now)
+        self.review.hold_running(name, job, self._job_pr(job), now)
         task_path = Path(job.get("cwd") or d.repo_root) / "handoff" / "tasks" / (name + ".md")
         if task_path.is_file():
             task = L.Task(name, task_path.read_text(encoding="utf-8"))
@@ -857,7 +868,10 @@ class CompletionTracker:
             return []
         self._record_round_usage(job, rc, now)
         branch = job.get("branch", "")
-        if d._cloud_delivery and branch in d._open_prs:
+        if d._cloud_delivery and d.job_merged(job):
+            return self._follow_merge(name, job, now, quotas)
+        pr = self._job_pr(job)
+        if d._cloud_delivery and pr is not None:
             if path.is_file() and L.Task(name, path.read_text(encoding="utf-8")).f.get("Queue") == "paused":
                 jobs.pop(name, None)
                 return []
@@ -866,7 +880,7 @@ class CompletionTracker:
                 d.failover.record_outcome(agent, name, rc, output, now, tier=job.get("tier"))
                 d.event("LIMIT_HIT %s: %s" % (name, agent))
                 self.checkpoint(job, now, "LIMIT_HIT")
-            elif d.pr_needs_repair(dict(d._open_prs[branch], isDraft=False)):     # it was sent to repair this pull request
+            elif d.pr_needs_repair(dict(pr, isDraft=False)):     # it was sent to repair this pull request
                 self._same_error(name, job, rc, worked and path.is_file(), kind, now)   # removing its task file is no work
             if job.get("pending_send") and path.is_file():
                 if kind != "limit":
