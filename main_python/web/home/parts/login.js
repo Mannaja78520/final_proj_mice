@@ -59,6 +59,14 @@ function nextPage(){
   return u.origin === location.origin && u.pathname !== '/admin' ? u.href : '';
 }
 
+// The notice names the app a person pressed. Its path means nothing to them;
+// it stays only when the hub's app list has no name for it.
+async function nameNextPage(path){
+  const ans = await MICE.Api.get('/api/apps');
+  const app = ans.ok && (ans.data.apps || []).find(x => x.path === path);
+  $('loginNextPage').textContent = app ? app.name || app.id : path;
+}
+
 // Calls to the hub go through MICE.Api (shared/web/MICE-ui.js): it never
 // throws, so there is no empty catch, and its `says` is already in words.
 async function refreshAuth(){
@@ -69,7 +77,7 @@ async function refreshAuth(){
   const next = nextPage();
   if (next && (a.data.authed || !a.data.showMode)) return location.replace(next);
   $('loginNext').hidden = !next;
-  if (next) $('loginNextPage').textContent = new URL(next).pathname;
+  if (next) nameNextPage(new URL(next).pathname);
   // The hub says so only to a browser on the hub PC itself, and only while a
   // shipped login still works: a stranger on the WiFi is never told it exists.
   const first = !!(a.data.shippedHint && !a.data.authed), fr = $('loginFirstRun');
