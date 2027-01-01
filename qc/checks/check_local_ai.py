@@ -126,7 +126,7 @@ def run(t):
             finally:
                 A.JOBS, A.serve = kept[0], kept[2]
         said = (Path(box) / "jobs" / "suspects.md").read_text(encoding="utf-8")
-        t.eq(said.count("no answer: the model sent an empty text"), 2, "and the next piece is still asked", said)
+        t.eq(said.count("no answer: the model sent an empty text"), 2, "and the next piece is still asked")
 
     argv = A.command("claude", dict(job, checks=["check_a"]))
     allowed = argv[argv.index("--allowedTools") + 1:argv.index("--permission-mode")]
