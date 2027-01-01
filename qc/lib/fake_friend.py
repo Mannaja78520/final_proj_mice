@@ -1,14 +1,15 @@
 """A fake Face_Regonize that answers what the BRIEF asks of them (system A13).
 
 The brief (Claude Doc "API ที่ขอจาก Face_Regonize", 2026-10-09) proposes
-POST /api/look, GET /api/node/{node_id}/present, strangers and call_as. Their
-real version has none of it yet, so this fake is written from the brief's own
+POST /api/look, GET /api/node/{node_id}/present, strangers and call_as. It was
+written before their version had any of it, from the brief's own
 examples, LITERALLY - not from config/partners.json. That way a typo in our
-registry fails a check instead of agreeing with itself. When their version
-lands with other names, this file and the registry change together.
+registry fails a check instead of agreeing with itself. Their main now has
+look and present (read 2027-01-01); if their names ever differ, this file and
+the registry change together.
 
 `offers` decides which of the new routes its /openapi.json lists, so one fake
-plays both their app today (nothing new) and their app after the brief.
+plays both an older copy without the new routes and one that has them.
 Everything that arrived is recorded in `calls`, for asserting on what reached
 them rather than on what our code says it sent.
 """

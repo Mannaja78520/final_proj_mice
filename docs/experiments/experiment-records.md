@@ -5099,3 +5099,198 @@ After `tools/local_ai.py run` finished, Magnitude stopped and GPU memory returne
 
 Verdict: Muse EQ2 passed 6/6 real repo bugs (86-587 s) and 4/4 jobs through `tools/local_ai.py run` (134-468 s) at $0 cloud quota; slower than Haiku (25-92 s) and Sonnet (23-74 s) when cloud quota is available, but works when cloud quota is exhausted. Diffs for `gface`, `ext`, `cam`, and `booth` were minimal and exact. Not tested: Muse as a code reviewer, speed with Voice closed.
 
+
+## 2027-01-01 Live view for slow screens: MJPEG, per-viewer size, WebRTC
+
+Setup: this PC (24 threads). Made-up 1280x720 frames at 30 fps (gradient, noise, moving circle; JPEG quality 85, about 170 kB a frame), the real `cam_relay` fan-out, headless Chrome with a canvas reading a time stamp in the picture. Latency is publish to picture on screen, one clock. `current` = MJPEG as on main, `fit` = `fit=auto` (this change), WebRTC = aiortc 1.18.1 with its default bitrate (software encoders). Link cap = a proxy on this PC (TCP 8 kB pieces; UDP with a 150 ms queue), not real WiFi. "1 core" = Chrome pinned to one core, which is not a slow phone. Hardware video decode/encode was not forced or checked. One run per row, 12 s after 6 s warm-up; other sessions used the PC. Bandwidth of uncapped WebRTC rows without the proxy reads 0 (not counted).
+
+| mode | cap Mbit/s | Chrome cores | fps | p50 ms | p95 ms | width | Mbit/s | Chrome CPU % of one core |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| current | - | all | 30.1 | 45 | 50 | 1280 | 39.9 | 64.4 |
+| fit | - | all | 30.0 | 46 | 50 | 1280 | 39.9 | 103.7 |
+| webrtc:H264 | - | all | 30.0 | 47 | 56 | 1280 | 1.5 | 36.7 |
+| webrtc:VP8 | - | all | 28.5 | 100 | 116 | 1280 | 2.4 | 66.4 |
+| current | - | 1 | 29.1 | 49 | 66 | 1280 | 40.4 | 41.2 |
+| fit | - | 1 | 27.7 | 45 | 76 | 1280 | 39.9 | 54.6 |
+| webrtc:H264 | - | 1 | 28.8 | 73 | 92 | 1280 | 1.4 | 36.9 |
+| webrtc:VP8 | - | 1 | 29.5 | 91 | 114 | 1280 | 0.8 | 35.0 |
+| current | 8 | all | 5.6 | 572 | 615 | 1280 | 8.1 | 37.3 |
+| fit | 8 | all | 24.5 | 321 | 347 | 854 | 7.4 | 55.3 |
+| webrtc:H264 | 8 | all | 29.9 | 74 | 96 | 1280 | 1.4 | 75.8 |
+| webrtc:VP8 | 8 | all | 28.7 | 109 | 141 | 1280 | 2.2 | 46.7 |
+| current | 8 | 1 | 5.5 | 573 | 618 | 1280 | 7.9 | 31.6 |
+| fit | 8 | 1 | 27.5 | 274 | 330 | 640 | 6.5 | 33.0 |
+| webrtc:H264 | 8 | 1 | 28.3 | 84 | 120 | 1280 | 1.4 | 37.1 |
+| webrtc:VP8 | 8 | 1 | 28.6 | 95 | 129 | 1280 | 1.9 | 35.4 |
+| current | 3 | all | 2.2 | 1425 | 1494 | 1280 | 3.2 | 44.0 |
+| fit | 3 | all | 28.9 | 396 | 718 | 426 | 2.8 | 33.6 |
+| webrtc:H264 | 3 | all | 29.6 | 90 | 118 | 1280 | 1.4 | 51.6 |
+| webrtc:VP8 | 3 | all | 29.4 | 112 | 152 | 1280 | 1.5 | 46.0 |
+| current | 3 | 1 | 2.2 | 1436 | 1515 | 1280 | 3.6 | 33.4 |
+| fit | 3 | 1 | 18.0 | 713 | 772 | 640 | 2.9 | 32.0 |
+| webrtc:H264 | 3 | 1 | 28.5 | 119 | 150 | 1280 | 1.2 | 43.7 |
+| webrtc:VP8 | 3 | 1 | 28.0 | 116 | 143 | 1280 | 1.0 | 36.8 |
+
+Hub CPU, no cap, second run with OpenCV on one thread (percent of one core above the idle made-up camera; noise is about +-15):
+
+| mode | viewers | fps each | p50 ms | p95 ms | Hub CPU % |
+| --- | --- | --- | --- | --- | --- |
+| current | 1 | 29.9 | 46 | 56 | 6.4 |
+| fit | 1 | 29.4 | 50 | 56 | 2.7 |
+| webrtc:H264 | 1 | 30.0 | 62 | 78 | 113.4 |
+| webrtc:VP8 | 1 | 29.0 | 100 | 116 | 42.7 |
+| current | 4 | 30.1 | 47 | 56 | 15.5 |
+| fit | 4 | 30.1 | 46 | 53 | -6.8 |
+| webrtc:H264 | 4 | 20.4 | 166 | 208 | 324.5 |
+| webrtc:VP8 | 4 | 12.1 | 257 | 596 | 10.5 |
+
+Verdict: ship `fit`. At an 8 Mbit/s cap it went from 5.6 fps / 0.57 s to 24-28 fps / 0.27-0.32 s, at 3 Mbit/s from 2.2 fps / 1.4 s to 18-29 fps / 0.4-0.7 s, with a smaller picture. WebRTC was better on delay (about 0.1 s) and bandwidth (1-2 Mbit/s) but H264 cost the Hub about 1.1 core per viewer (4 viewers: 3.2 cores, 20 fps) and needs aiortc and open UDP; not added, the owner decides. Not tried: real WiFi, a real weak device, an old TV, a real camera, hardware encoders, the packaged exe.
+
+Not explained: at 3 Mbit with a one-core client, fit stayed at 640 wide with 18 fps and 713 ms instead of going down to 426. The size step was not logged, so it is unknown whether the run ended early or the queue built up past the Hub socket. The code changed after these runs (backoff fix, narrow pictures recompressed); the runs were not repeated.
+
+## 2027-01-01 Live view fitted to the screen: packaged exe and the real laptop camera
+
+Setup: `MiceHub.exe` built from branch claude/cam-webrtc-0101 (PyInstaller 6.21.0), run from a scratch folder on port 8791, camera "FHD Camera" only (1920x1080), a socket client on the same PC reading at a capped rate for 20 s; fps and size are from the last 10 s. The LAN rows go to the PC's own WiFi address, so they do not cross the radio.
+
+| Address | Client rate | fit | fps | Width | Average KB per frame |
+|---|---|---|---|---|---|
+| 127.0.0.1 | free | off | 30.0 | 1920 | 119 |
+| 127.0.0.1 | free | on | 30.1 | 1920 | 120 |
+| 127.0.0.1 | 250 KB/s | off | 2.0 | 1920 | 119 |
+| 127.0.0.1 | 250 KB/s | on | 28.9 | 426 | 8 |
+| 127.0.0.1 | 100 KB/s | on | 11.5 | 426 | 8 |
+| 192.168.100.26 | free | off | 29.9 | 1920 | 128 |
+| 192.168.100.26 | free | on | 30.0 | 1920 | 130 |
+| 192.168.100.26 | 250 KB/s | off | 2.0 | 1920 | 127 |
+| 192.168.100.26 | 250 KB/s | on | 28.5 | 426 | 9 |
+| 192.168.100.26 | 100 KB/s | on | 11.4 | 426 | 9 |
+
+Chrome on the same PC, `watch.html` at 390 and 1280 px: the picture showed, 0 console errors. It was 1280 wide there, not 1920; why was not checked. Delay was not measured. Not tried: a second device over real WiFi, an old TV.
+
+Verdict: the packaged hub fits the real camera picture to a slow reader and leaves a fast one at full size.
+
+## 2027-01-01 Shared H.264 encode and sharpness at the same bandwidth (not built into the Hub)
+
+Hypothesis: one H.264 encode shared by all viewers costs far less CPU than one per viewer, and looks sharper than fitted MJPEG at the same bandwidth. Budget: one round each. Stop rule: drop any part with little gain. Hub PC (Core Ultra 7 155H), aiortc 1.18.1, PyAV 18.1.0, scratch scripts (not in the repo).
+
+CPU (made-up 1280x720 30 fps, loopback, % of one core, viewers in another process, all rows with a result held about 30 fps):
+
+| viewers | encode per viewer | shared libx264 | shared h264_qsv | shared h264_nvenc |
+|---|---|---|---|---|
+| 1 | 71 | 21 | 6 | 6 |
+| 4 | 257 | 27 | 10 | 10 |
+| 8 | 407 | 20 | 12 | 7 |
+| 16 | no result in 2 minutes | 17 | 22 | 18 |
+
+Sharpness: 90 raw frames from "FHD Camera" (1920x1080, held in memory, never saved), a still scene, plus a made camera pan cut from the same frames. Every picture scaled back to 1920x1080; luma PSNR dB / block SSIM. MJPEG fps is bandwidth divided by frame size (not a network run).
+
+| 2 Mbit | fps | still | pan |
+|---|---|---|---|
+| MJPEG 426 q55 (what fit picks) | 28 | 30.1 / 0.899 | 30.6 / 0.905 |
+| H.264 libx264 1280 | 30 | 37.0 / 0.964 | 36.9 / 0.960 |
+| H.264 qsv 1920 | 30 | 40.7 / 0.974 | 40.6 / 0.974 |
+| H.264 nvenc 1920 | 30 | 40.5 / 0.974 | 40.7 / 0.974 |
+
+At 8 Mbit: MJPEG 854 q70 at 30 fps 34.8 / 0.954 (still); H.264 qsv 1920 42.5 / 0.980.
+
+Result: both hypotheses hold on these inputs. Sharing is the large gain; the GPU saves a little more CPU and is clearly sharper than ultrafast libx264 at 1920. Not measured: moving people, a low-light scene, WebRTC over real WiFi, delay, a weak viewer device.
+
+## 2027-01-01 H.264 against today's MJPEG: Hub cost, and sharpness with movement and low light
+
+Same PC and versions as the entry above. Scratch scripts, not in the repo. Correction to the entry above: its CPU table fed the encoder raw frames, so it left out decoding the camera's JPEG, which is the largest cost.
+
+Hub cost, made 1920x1080 30 fps JPEG input (198 KB a frame), H.264 at 4 Mbit shared, viewers in another process, 10 s, all at about 30 fps. CPU is % of one core, RAM is peak working set.
+
+| path | 1 viewer CPU / RAM | 8 viewers CPU / RAM | GPU (video engine) |
+|---|---|---|---|
+| MJPEG full (today) | 2% / 53 MB | 12% / 54 MB | none |
+| MJPEG fit 426 (PR 799) | 19% / 56 MB | 18% / 56 MB | none |
+| H.264 libx264 | 92% / 131 MB | 96% / 155 MB | none |
+| H.264 qsv encode, CPU JPEG decode | 70% / 226 MB | 78% / 251 MB | 11% |
+| H.264 qsv encode + mjpeg_qsv decode | 23% / 302 MB | 36% / 321 MB | 18% |
+
+Sharpness, made scenes of 90 frames 1920x1080 (drawn room, three moving figures, sensor noise; "dark" is 0.22 light with more noise), scored against the noisy frame: SSIM / fps at 2 Mbit.
+
+| path | people moving | dark |
+|---|---|---|
+| MJPEG 426 q55 | 0.603 / 17 | 0.576 / 30 |
+| MJPEG 1920 q80 | 0.956 / 0.8 | 0.824 / 0.7 |
+| H.264 qsv 1920 | 0.881 / 30 | 0.631 / 30 |
+| H.264 libx264 1920 | 0.834 / 30 | 0.620 / 30 |
+
+Verdict: H.264 costs more of the Hub than MJPEG, so use it only for a viewer that cannot take the full picture. With movement it is far better than fitted MJPEG; in the dark the gain is small. Not measured: real people, real WiFi, delay, a weak viewer device.
+
+## 2027-01-01 Local Muse Glimmer 1.5 30B vs Opus 5.5: fixing and finding bugs (local-muse-use-0101)
+
+Same PC, same method as the section above: a real past bug of this repo is put back, the model works alone, and the real QC check judges. Cloud models through Claude Code with the same short prompt. USD is the API price that Claude Code reports; the local model costs no quota. "muse" is the 8.67 GB build (Magnitude), "muse17" the 17 GB build split between graphics card and RAM. Every answer and diff stays in `D:/local-ai/repo_bench` and `D:/local-ai/review_bench` on this PC.
+
+### Fix the bug: 10 bugs, one run each
+
+| Bug (its check) | Opus 5.5 | Haiku | muse | muse17 |
+| --- | --- | --- | --- | --- |
+| gface | pass, 30 s | pass, 25 s | pass, 77 s | pass, 249 s |
+| ext | pass, 26 s | pass, 35 s | pass, 122 s | pass, 558 s |
+| cam | pass, 88 s | pass, 30 s | pass, 86 s | pass, 299 s |
+| systems | pass, 325 s | pass, 57 s | pass, 288 s | pass, 873 s |
+| voice | pass, 104 s | pass, 92 s | pass, 587 s | pass, 1388 s |
+| booth | pass, 109 s | pass, 52 s, $0.010 | pass, 233 s | pass, 945 s |
+| update | pass, 62 s, $0.292 | pass, 65 s, $0.018 | pass, 280 s | pass, 799 s |
+| gacha | pass, 90 s, $0.267 | pass, 49 s, $0.014 | pass, 261 s | pass, 669 s |
+| endguard | pass, 73 s, $0.259 | pass, 86 s, $0.017 | pass, 355 s | not run |
+| calib | pass, 134 s, $0.586 | pass, 375 s, $0.089 | pass, 521 s | not run |
+
+Opus 5.5 cost $0.05 to $0.36 on each of the first six. Sonnet passed cam (16 s, $0.042) and booth (45 s, $0.085) after its quota came back, so 6 of 6 of the first six.
+
+### What the checks did not catch
+
+Two of the four hard bugs have a case that the QC check does not test. I wrote one extra test for each.
+
+| Extra case | Opus 5.5 | Haiku | muse | muse17 |
+| --- | --- | --- | --- | --- |
+| gacha: two people press at the same moment | right | finishes, but under the wrong person | still jams | right |
+| update: build time in Thai time, release time in UTC | offers the update | offers the update | does not offer a real update | does not offer a real update |
+
+Changed lines in the diff (Opus 5.5 / Haiku / muse): update 36 / 48 / 57, gacha 23 / 17 / 32, endguard 87 / 62 / 153, calib 93 / 126 / 56.
+
+### Find the bug: 7 pieces of code with a real past bug, 3 clean pieces, no hint
+
+| Model and question | Found | False alarm on clean code | Time each |
+| --- | --- | --- | --- |
+| Opus 5.5, "name a bug only if sure" | 6 of 7 (missed gface) | 0 of 3 | 7 to 26 s |
+| Opus 5.5, "three most likely bugs" | 7 of 7 | always names three | 14 to 102 s |
+| muse, "name a bug only if sure" | 3 of 7, and another real bug in the update code | 0 of 3 | 35 to 253 s |
+| muse, "three most likely bugs" | 5 of 7 (missed cam and calib) | always names three | 80 to 342 s |
+| muse17, "three most likely bugs" | 6 of 7 (missed gface) | always names three | 118 to 304 s |
+
+Second run of the four pieces that were hard to find (cam, gface, update, calib), "three most likely bugs":
+
+| Model | Found in the second run | Found in both runs together | Time each |
+| --- | --- | --- | --- |
+| muse17 | 4 of 4 | 7 of 8 | 147 to 236 s |
+| muse | 0 of 4 (update: only a neighbouring fault, the date text formats) | 2 of 8 | 52 to 65 s |
+
+So for the search muse17 is used (`tools/local_ai.py find` with `.local/local_ai_finder.json` in the main checkout on this PC), for fixing the smaller and 2 to 4 times faster muse.
+
+### The command as people use it: the line that says what the code is for
+
+In the comparison every piece started with one line about the code. The first version of `tools/local_ai.py find` did not send such a line. Same three pieces, functions that work together in one piece, muse17:
+
+| Piece | Without the line | With the line, run 1 | With the line, run 2 | Time each |
+| --- | --- | --- | --- | --- |
+| calib | missed | named first, 70% | named first, 75% | about 3 to 4 minutes |
+| gacha | missed the jam, named the wrong person (third) | named first, 85% | named first, 85% | about 2 to 3 minutes |
+| update | named first, 80% | named first, 85% | named first, 85% | about 3 to 5 minutes |
+
+So the command now asks for that line (`--about`). Without it the scores above do not hold.
+
+### First real job
+
+`tools/local_ai.py run` gave muse a real open bug: the Claude quota calibration counted one message several times. 759 s, no quota, `check_ai_calibration` from 41 passed, 5 failed to 46 passed, 0 failed. The diff had 29 lines added, 9 removed. The full check run then found one mistake (2 lines too many, `check_quota_share` crashed), and Codex found one thing that the task text had not asked for (tokens of the local model were counted as Claude's). Claude fixed both. On the newest 50 Claude transcripts of this PC the total went from 811.0 M to 360.4 M tokens; Codex and Gemini totals did not change.
+
+### First real search
+
+`tools/local_ai.py find` with muse17 on three files of today that nobody had complained about (`tools/continuity.py`, `apps/camera/cam_relay.py`, `apps/faces/enroll_cloud.py`, 1,304 lines): 19 minutes, 9 suspicions. Claude checked each against the code: no proven bug. 8 were wrong, harmless or meant to be so; 1 is a weak spot without a known way to reach it (`_run_duplicate_alerts` catches fewer kinds of errors than its neighbour `run`). So the search is for a place where a fault was reported, not for combing healthy files.
+
+Verdict: muse17 is about as good as Opus 5.5 at naming the bug in a piece of code that somebody reported (6 of 7 and then 4 of 4, Opus 5.5 7 of 7), 3 to 8 times slower and without quota. At fixing, both local builds pass every check like Opus 5.5, but leave cases that no check covers; muse17 left fewer than muse. So: local models for small fixes with a red check and for the first search after a report; Opus 5.5 or stronger for hard fixes and for reading the diff. Haiku passes the same checks fast and for about a cent when there is cloud quota, and also left one wrong case.
+
+Limits: one run per cell except the second search run, so a difference of a few seconds means nothing. The extra cases were written by the person who read the diffs, after reading them. Both ways of asking were tried on the same 10 pieces. Not tested: Opus 5.6, Codex and Gemini on these bugs, muse at high effort on the whole set (it thought too long on the first pieces), and speed with Voice closed.
