@@ -103,7 +103,7 @@ input[type="text"],select{
 input[type="text"]:focus{border-color:var(--en-acc);box-shadow:0 0 0 4px var(--en-glow);outline:none}
 input::placeholder{color:var(--en-mut);opacity:.85}
 input[aria-invalid="true"]{border-color:var(--en-err)}
-.row input[type="text"]{flex:1 1 180px;min-width:0}
+.row input[type="text"]{flex:1 1 240px;min-width:0}
 .btn{
   min-height:48px;padding:10px 16px;border-radius:14px;border:1.5px solid var(--en-line);
   background:var(--en-field);color:var(--en-txt);font-size:15px;font-weight:700;cursor:pointer;flex-shrink:0;
@@ -315,6 +315,7 @@ input[aria-invalid="true"]{border-color:var(--en-err)}
       notSaved: 'การลงทะเบียนยังไม่ถึงระบบใบหน้า กรุณากดส่งอีกครั้ง',
       otherPh: 'แพ้อะไร หรืออื่น ๆ พิมพ์ตรงนี้',
       needAnswer: 'กรุณาตอบ: ',
+      requiredMark: '(จำเป็น)',
       needPubConsent: 'กรุณาเลือกว่ายินยอมหรือไม่ยินยอมให้เผยแพร่ภาพ (PDPA)',
       done: 'ลงทะเบียนสำเร็จ! ชื่อของคุณคือ: ',
       doneSub: ' — กลับไปที่ตู้ Photobooth หรือเกมเพื่อเริ่มเล่นได้เลย',
@@ -358,6 +359,7 @@ input[aria-invalid="true"]{border-color:var(--en-err)}
       notSaved: 'Your registration did not reach the face server. Please send it again.',
       otherPh: 'Allergy or anything else? Type here',
       needAnswer: 'Please answer: ',
+      requiredMark: '(required)',
       needPubConsent: 'Please choose Consent or Do not share for PDPA publication.',
       done: 'Registered! Your alias is: ',
       doneSub: ' — You can now use the Photobooth or game.',
@@ -401,6 +403,7 @@ input[aria-invalid="true"]{border-color:var(--en-err)}
       notSaved: '登记信息未送达人脸系统，请重新提交。',
       otherPh: '过敏或其他，请在此填写',
       needAnswer: '请回答：',
+      requiredMark: '（必填）',
       needPubConsent: '请选择是否同意公开活动照片（PDPA）。',
       done: '注册成功！您的昵称：',
       doneSub: ' — 现在可以开始体验拍照亭或游戏。',
@@ -444,6 +447,7 @@ input[aria-invalid="true"]{border-color:var(--en-err)}
       notSaved: '登録が顔認証サーバーに届きませんでした。もう一度送信してください。',
       otherPh: 'アレルギーやその他はこちらに入力',
       needAnswer: '回答してください: ',
+      requiredMark: '（必須）',
       needPubConsent: '公開への同意または不同意を選択してください（PDPA）。',
       done: '登録完了！ニックネーム: ',
       doneSub: ' — フォトブースやゲームを始められます。',
@@ -656,7 +660,7 @@ input[aria-invalid="true"]{border-color:var(--en-err)}
       var field = el('div', {className: 'field'});
       var id = 'q_' + q.key;
       field.appendChild(el('label', {htmlFor: id,
-        textContent: questionLabel(q) + (q.required ? ' *' : '')}));
+        textContent: questionLabel(q) + (q.required ? ' ' + t('requiredMark') : '')}));
       var choices = q.type === 'text' ? [] : pick(q.choices);
       if (q.type === 'multi' || q.type === 'multi+text'){
         choices.forEach(function(text, i){

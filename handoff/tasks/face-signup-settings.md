@@ -34,6 +34,7 @@ The one live sign-up script has those settings and its three tabs exist in the o
 | apps/faces/enroll.html | question fields, wording | done | check_face_enroll, browser | this branch |
 | apps/faces/README.md, help/*.html | explain the tabs | done | changed QC | this branch |
 | qc/checks/check_face_enroll.py | organizer question test | done | itself | this branch |
+| docs/changelog/looks/enroll-page-themes.json | look review of the new fields (2 rounds, all answered) | done | web_look status complete | this checkpoint |
 
 ## Facts found
 - `apps/faces/enroll_google_script.gs` `setupFormTabs` makes the three tabs and never overwrites one.
