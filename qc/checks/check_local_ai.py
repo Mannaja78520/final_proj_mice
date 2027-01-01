@@ -132,6 +132,36 @@ def run(t):
         t.ok([x for x in A.summary() if " two" in x], "a finished job is on the board", str(A.summary()))
         git(repo, "commit", "-q", "--allow-empty", "-m", "taken")
         t.ok(not [x for x in A.summary() if " two" in x], "until somebody commits in its folder")
+
+        # A job without a check only reads. It may look at main with open changes, and its answer waits for a reader.
+        git(repo, "checkout", "-q", "main")
+        (repo / "a.txt").write_text("open change\n")
+        with mock.patch("sys.stdout", said):
+            t.eq(A.main(["add", "ask", "what fails most?", "--cwd", str(repo)]), 0, "a question needs no check and no branch of its own")
+        argv = A.command("claude", dict(A.load("ask"), session="s"))
+        t.eq((argv[argv.index("--tools") + 1], [x for x in argv if x in ("Edit", "Write") or x.startswith("Bash")]), ("Read,Grep,Glob", []),
+             "such a job cannot change or start anything")
+        fake.write_text("print('{\"result\": \"the camera, 12 times\"}')")
+        A.command = lambda exe, j: [sys.executable, str(fake)]
+        try:
+            A.save(A.work(A.load("ask"), "claude"))
+            t.eq(A.load("ask")["state"], "answered", "an answer is not called passed: nobody checked it")
+            fake.write_text("print('{\"result\": \"\"}')")
+            t.eq(A.work(dict(A.load("ask"), name="empty"), "claude")["state"], "failed", "an empty answer is a failure")
+        finally:
+            A.command = real
+        t.ok(("ask", "review", "Muse") in [(r["task"], r["state"], r["owner"]) for r in A.rows()], "Prasan's board shows the answer that waits", str(A.rows()))
+        with mock.patch("sys.stdout", said):
+            A.main(["read", "ask"])
+        t.ok("12 times" in said.getvalue() and "ask" not in [r["task"] for r in A.rows()], "until somebody reads it", str(A.rows()))
+
+        # Magnitude's service may run all day; then a finished job must still give the graphics memory back.
+        with mock.patch.object(A.subprocess, "run") as ran:
+            A.release(None)
+            t.eq(ran.call_args[0][0][1:], ["models", "stop"], "a service that was already running only drops the model")
+            ran.reset_mock()
+            A.release(None, dict(A.USUAL))
+            t.ok(not ran.called, "another model's server of somebody else is left alone")
         A.JOBS = kept_jobs
 
         # find: reads first, so a wrong name loads no model; one piece without an answer does not lose the others
@@ -172,7 +202,7 @@ def run(t):
             finally:
                 A.JOBS, A.serve = kept[0], kept[2]
         said = (Path(box) / "jobs" / "suspects.md").read_text(encoding="utf-8")
-        t.eq(said.count("no answer: the model sent an empty text"), 2, "and the next piece is still asked", said)
+        t.eq(said.count("no answer: the model sent an empty text"), 2, "and the next piece is still asked")
 
     argv = A.command("claude", dict(job, session="s", checks=["check_a"]))
     allowed = argv[argv.index("--allowedTools") + 1:argv.index("--permission-mode")]

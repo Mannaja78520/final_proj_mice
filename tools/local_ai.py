@@ -2,6 +2,9 @@
 
 python tools/local_ai.py add <name> "<what to do>" --cwd <worktree> --check <qc check> [<qc check> ...]
                                          the check must be committed there and red now: the job is to make it green
+python tools/local_ai.py add <name> "<question>"
+                                         without a check it only reads and answers: a summary of a log, sorting reports, a first draft
+python tools/local_ai.py read <name>     the answer; nobody has checked it. After this the board does not show it any more
 python tools/local_ai.py run [name]      work the waiting jobs now, also while somebody uses the PC
 python tools/local_ai.py run --free      what AI Watch starts: stop when the PC is needed, go on later from the same place
 python tools/local_ai.py list            what waits, what passed, what failed
@@ -58,6 +61,9 @@ NO_WINDOW = getattr(subprocess, "CREATE_NO_WINDOW", 0)
 SYSTEM = ("You are a careful programmer working in a Python and JavaScript repository on Windows. Use the tools to look at the code, "
           "change it and run the check. Search before reading; read only the part you need. Make the smallest change that fully "
           "solves the task. Do not edit files in qc/. Finish only when the check passes, or say plainly what stops you.")
+READ_SYSTEM = ("You read files of a Python and JavaScript repository on Windows and answer one question for a small team. You cannot change "
+               "anything. Search before reading; read only the part you need. Say for each point where you saw it (file and line). "
+               "Say plainly what you did not find; never fill a gap with a guess.")
 
 
 def git(cwd, *args):
@@ -91,13 +97,15 @@ def refuse(cwd, checks, session=""):
 
 def command(exe, job):
     """Claude Code as the hands of the local model. --bare: no plugins, hooks or rule files, they would fill its small memory."""
-    check = "python qc/run_qc.py --no-build %s" % " ".join(job["checks"])
-    text = "%s\n\nThe check for this: run exactly  %s  in the current folder. It must pass." % (job["text"], check)
+    text, system, tools, allowed = job["text"], READ_SYSTEM, "Read,Grep,Glob", ["Read", "Grep", "Glob"]
+    if job["checks"]:
+        check = "python qc/run_qc.py --no-build %s" % " ".join(job["checks"])
+        text = "%s\n\nThe check for this: run exactly  %s  in the current folder. It must pass." % (text, check)
+        system, tools, allowed = SYSTEM, "Read,Edit,Write,Grep,Glob,Bash", ["Read", "Edit", "Write", "Grep", "Glob", "Bash(python qc/run_qc.py:*)"]
     talk = ["--session-id", job["session"]]
     if job.get("begun"):
         talk, text = ["--resume", job["session"]], "You were stopped because the PC was needed. Go on with the same job from where you were.\n\n" + text
-    return [exe, "--bare", "-p", text, *talk, "--model", MODEL, "--system-prompt", SYSTEM, "--tools", "Read,Edit,Write,Grep,Glob,Bash",
-            "--allowedTools", "Read", "Edit", "Write", "Grep", "Glob", "Bash(python qc/run_qc.py:*)",
+    return [exe, "--bare", "-p", text, *talk, "--model", MODEL, "--system-prompt", system, "--tools", tools, "--allowedTools", *allowed,
             "--permission-mode", "acceptEdits", "--output-format", "json", "--max-turns", "60"]
 
 
@@ -147,6 +155,15 @@ def serve(m=USUAL, busy=lambda: ""):
             return None, why
     stop(p)
     return None, "%s did not start, or does not have the model %s (`magnitude models list`)" % (m["start"][0], m["model"])
+
+
+def release(server, m=USUAL):
+    """Give the graphics memory back. Magnitude's service may run all day (any `magnitude` command starts it): then only the
+    model goes, in under a second."""
+    if server:
+        stop(server)
+    elif m is USUAL:
+        subprocess.run([shutil.which("magnitude") or "magnitude", "models", "stop"], capture_output=True, creationflags=NO_WINDOW)
 
 
 def stop(p):
@@ -249,12 +266,12 @@ def watched(cmd, busy, **how):
 
 def work(job, exe, busy=lambda: ""):
     """One job. The verdict is the check run by this program, never what the model says."""
-    why = refuse(job["cwd"], job["checks"], job.get("session"))
-    if not why and job.get("mark") and job["mark"] != mark(job["cwd"]):
+    why = refuse(job["cwd"], job["checks"], job.get("session")) if job["checks"] else ""
+    if not why and job["checks"] and job.get("mark") and job["mark"] != mark(job["cwd"]):
         why = "somebody changed its folder while it was paused"
     if why:
         return dict(job, state="failed", why=why)
-    job = dict(job, state="paused", why="the PC or this program was stopped in the middle", mark="",
+    job = dict(job, state="paused", why="at work now, or the PC was stopped in the middle", mark="",
                session=job.get("session") or str(uuid.uuid4()))
     save(dict(job, begun=True))          # first: after a power cut the next start goes on instead of starting over
     began = time.monotonic()
@@ -266,7 +283,7 @@ def work(job, exe, busy=lambda: ""):
     if ended and ended != LATE:
         return pause(ended)
     if "No conversation found" in said + err:          # it was stopped before the program wrote its first line
-        return work(dict(job, session="", begun=False, state="waiting"), exe, busy) if not git(job["cwd"], "status", "--porcelain") else \
+        return work(dict(job, session="", begun=False, state="waiting"), exe, busy) if not job["checks"] or not git(job["cwd"], "status", "--porcelain") else \
             dict(job, state="failed", why="its conversation is lost and its folder has changes: read them")
     try:
         out = json.loads(said)
@@ -277,6 +294,11 @@ def work(job, exe, busy=lambda: ""):
     if "InsufficientMemory" in job["said"] or "enough GPU memory" in job["said"]:
         return dict(job, mark=mark(job["cwd"]), retry_at=time.time() + RETRY_MINUTES * 60,
                     why="not enough free graphics memory now: close a game or the voice model, then run again")
+    if not job["checks"]:
+        if ended or out.get("is_error") or not out.get("result"):
+            return dict(job, state="failed", why=ended or "no answer")
+        (JOBS / (job["name"] + ".md")).write_text(str(out["result"]), encoding="utf-8")
+        return dict(job, state="answered", why="")
     changed = [f for f in git(job["cwd"], "status", "--porcelain").splitlines() if f]
     if not changed:
         return dict(job, state="failed", why="it changed nothing")
@@ -293,13 +315,21 @@ def test(checks):
 
 
 def to_read():
-    """Finished jobs that nobody took yet: a commit or a removed worktree means somebody did."""
-    return [j for j in jobs() if j["state"] not in OPEN and j.get("head") and git(j["cwd"], "rev-parse", "HEAD") == j["head"]]
+    """Finished jobs that nobody took yet: a commit or a removed worktree means somebody did; an answer is taken by `read`."""
+    return [j for j in jobs() if j["state"] not in OPEN and (j["state"] != "read" if not j["checks"] else
+                                                             j.get("head") and git(j["cwd"], "rev-parse", "HEAD") == j["head"])]
 
 
 def summary():
     """Lines for the board."""
     return ["LOCAL MODEL  " + line(j) for j in jobs() if j["state"] in OPEN] + ["LOCAL MODEL  " + line(j) for j in to_read()]
+
+
+def rows():
+    """The same jobs as data, for the board that Prasan shows (`handoff.py board --json`)."""
+    return [{"task": j["name"], "title": j["text"][:120], "summary": "", "state": state, "pr": None, "next": line(j), "waiting": "",
+             "owner": "Muse", "updated": "", "eta": ""}
+            for state, some in (("queued", [j for j in jobs() if j["state"] in OPEN]), ("review", to_read())) for j in some]
 
 
 def waiting(folder):
@@ -340,9 +370,6 @@ def run_jobs(name="", free=False):
     if free:
         import pc_free
         busy = pc_free.Busy(settings())
-        if up(USUAL):
-            print("the model server already runs for somebody else")
-            return 1
     server, why = serve(busy=busy)
     if why:
         print(why)
@@ -353,17 +380,18 @@ def run_jobs(name="", free=False):
             job = work(job, exe, busy)
             save(job)
             print(line(job), flush=True)
-            bad += job["state"] != "passed"
+            bad += job["state"] not in ("passed", "answered")
             if job["state"] in OPEN:
                 break
     finally:
-        stop(server)
+        release(server)
     return 1 if bad else 0
 
 
 def line(job):
     took = " %ss" % job["seconds"] if job.get("seconds") else ""
-    note = job.get("why") or ("read it, new files too: git -C \"%s\" status, then diff" % job["cwd"] if job["state"] == "passed" else "")
+    note = job.get("why") or ("read it, new files too: git -C \"%s\" status, then diff" % job["cwd"] if job["state"] == "passed" else
+                             "nobody checked it: python tools/local_ai.py read %s" % job["name"] if job["state"] == "answered" else "")
     return "%-8s %s%s%s" % (job["state"], job["name"], took, "  " + note if note else "")
 
 
@@ -373,12 +401,13 @@ def main(argv=None):
     a = sub.add_parser("add")
     a.add_argument("name")
     a.add_argument("text")
-    a.add_argument("--cwd", required=True)
-    a.add_argument("--check", nargs="+", required=True)
+    a.add_argument("--cwd", default=".")
+    a.add_argument("--check", nargs="+", default=[])
     r = sub.add_parser("run")
     r.add_argument("name", nargs="?")
     r.add_argument("--free", action="store_true")
     sub.add_parser("list")
+    sub.add_parser("read").add_argument("name")
     f = sub.add_parser("find")
     f.add_argument("target", nargs="+")
     f.add_argument("--about", required=True)      # without it the model missed bugs that it had found before
@@ -392,11 +421,15 @@ def main(argv=None):
     if args.cmd == "list":
         print("\n".join(map(line, jobs())) or "no jobs")
         return 0
+    if args.cmd == "read":
+        print((JOBS / (args.name + ".md")).read_text(encoding="utf-8"))
+        save(dict(load(args.name), state="read"))
+        return 0
     if args.cmd == "add":
         checks = [c if c.startswith("check_") else "check_" + c for c in args.check]
         cwd = str(Path(args.cwd).resolve())
-        why = "a name is small letters, digits and -" if not re.fullmatch(r"[a-z0-9][a-z0-9-]*", args.name) else refuse(cwd, checks)
-        if not why and subprocess.run(test(checks), cwd=cwd, stdin=subprocess.DEVNULL, capture_output=True, creationflags=NO_WINDOW).returncode == 0:
+        why = "a name is small letters, digits and -" if not re.fullmatch(r"[a-z0-9][a-z0-9-]*", args.name) else refuse(cwd, checks) if checks else ""
+        if not why and checks and subprocess.run(test(checks), cwd=cwd, stdin=subprocess.DEVNULL, capture_output=True, creationflags=NO_WINDOW).returncode == 0:
             why = "its check is already green. Write and commit a test that fails until the job is done"
         if why:
             print("not added: " + why)
