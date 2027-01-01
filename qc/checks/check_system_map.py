@@ -63,11 +63,22 @@ def run(t):
     t.ok("/api/people" in link.get(("faces", "reconize"), []), "a call the Hub does not answer goes to the outside program")
     t.ok("/api/voice/ask" in link.get(("voice", "gacha"), []), "a voice question that gives a prize is on the map")
 
+    t.ok(not data["lost"], "every call in the code has an owner", str(data["lost"]))
+    t.ok("hub" in m.impact("main_python/main.py", F.CODE, data)["apps"], "a change of main.py names the Hub")
+
+    import subprocess
+    said = subprocess.run([sys.executable, str(F.CODE / "tools" / "systems.py"), "which", "main_python/hub_api_gacha.py"],
+                          capture_output=True, text=True, encoding="utf-8", errors="replace").stdout
+    t.ok("affects:" in said and "gacha" in said, "systems.py which says what a file affects", said[-300:])
+
     import scope
     picked = scope.decide_branch(F.CODE, ["apps/voice/app.js"])
     t.ok("check_system_map" in picked[1], "a change in any app runs this check", str(picked))
 
-    if not browser.available():
+    # the browser part only when the page itself changed (or there is no branch to ask, the full suite)
+    mine = scope.branch_changed(F.CODE)
+    page = ("apps/room/map.", "apps/room/room.css")
+    if (mine and not any(f.startswith(page) for f in mine)) or not browser.available():
         return
     fake_serial.reset()
     base, _main = F.start_hub()

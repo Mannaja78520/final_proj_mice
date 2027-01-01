@@ -113,6 +113,8 @@
   "Online games": "在线游戏",
   "Features & help": "功能与帮助",
   "The map could not be loaded. Reload the page to try again.": "无法加载地图。请重新加载页面。",
-  "The map has no parts yet.": "地图中还没有任何部分。"
+  "The map has no parts yet.": "地图中还没有任何部分。",
+  "An optional AI on this PC that can write answers.": "本机上的可选 AI，可以编写回答。",
+  "Local AI (Ollama)": "本地 AI (Ollama)"
  }
 }

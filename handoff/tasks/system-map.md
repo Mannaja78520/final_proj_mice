@@ -100,3 +100,11 @@ For this handoff file itself, Commit may be `this checkpoint`.>
   - Room has its --alone route; a part that needs an outside program says it must be installed.
   - check_system_map is in alwaysRunInBranch, tested with an app-only change.
   - The ring keeps keyboard focus after a choice; tested in a real browser.
+- Round 2, claude: CHANGES
+  - I checked the builder, the check and the config against the code. Four problems are serious enough to need changes:
+  - 1. **`impact` on `main_python/main.py` names nothing.** Lines 157 and 168 of `tools/system_map.py` both skip `main.py`, and no `web/home` file gets added. So `systems.py which main_python/main.py` prints no "affects" line. That file holds most Hub routes, for example `/api/voice/ask` at `main_python/main.py:1946`. It should name the Hub and the callers of its routes. Add a test for this case.
+  - 2. **The round-1 answer on Hub routes is only partly done.** `served` (`system_map.py:99`) counts any `"/api/x"` text in `main_python`. That includes the Hub page's own calls in `main_python/web/home` and docstrings, not only real routes. The list of real routes already exists in `main_python/api_index.json`, built by `tools/api_index.py`. Use that list, as codex asked.
+  - 3. **Calls with no owner are dropped without a warning** (`system_map.py:104-106`). Voice calls Ollama at `/api/tags` and `/api/generate` (`apps/voice/local_ai.py:102,107`). Those calls match no part, so the local AI is missing from the map and from voice's "to open" list. `check_system_map` should fail on any unassigned call, and the local AI should be added as an outside program.
+  - 4. **The check is slow on every branch.** `check_system_map` is in `alwaysRunInBranch` (`qc/data/scope.json:29`), so every branch runs it, even docs-only ones. Each run starts a Hub plus a headless browser for up to 20 s. Keep the quick stale-map test on every branch. Run the browser part only when `apps/room/map.*` or `room.css` change.
+  - 5. **`tools/systems.py:329` now rebuilds the whole map inside `which`.** The rules tell every AI to run `which` before reading code. Catch errors there so a map bug can never break `which`, and add a test that checks the "affects" line.
+  - (a fresh chat of the writer's own AI: no other one was free)

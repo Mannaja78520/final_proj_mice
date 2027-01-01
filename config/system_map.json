@@ -24,11 +24,13 @@
     "tv": "Control the show from a TV or phone.",
     "voice": "Visitors ask a question and hear the answer.",
     "reconize": "The face recognition program (made by a friend).",
-    "web:apoe": "Online games. They update by themselves."
+    "web:apoe": "Online games. They update by themselves.",
+    "ollama": "An optional AI on this PC that can write answers."
   },
   // Names for the parts that are not apps.
   "names": { "hub": "MICE Hub", "boards": "Robot and machines", "reconize": "Face engine",
-             "photobooth-apoe": "Photobooth APOE", "web:apoe": "Online games" },
+             "photobooth-apoe": "Photobooth APOE", "web:apoe": "Online games",
+             "ollama": "Local AI (Ollama)" },
 
   // Which part answers /api/<group>/... Anything not listed is the Hub.
   "api": {
@@ -36,8 +38,11 @@
     "faces": "faces", "gacha": "gacha", "games": "gacha", "lab-tests": "lab-test",
     "room": "room", "tech-room": "room", "voice": "voice",
     "dev": "boards", "modules": "boards", "ports": "boards", "scan": "boards", "usb": "boards",
-    "play": "hub", "seqsteps": "hub"
+    "play": "hub", "seqsteps": "hub", "tags": "ollama", "generate": "ollama"
   },
+  // Outside programs an app calls without needing them to open.
+  "talks": { "voice": ["reconize"] },
+  "outside": { "ollama": { "open": ["optional: Ollama running on this PC with a model installed"] } },
 
   // Links the code scan cannot see, and extra ways to open a part.
   "calls": [ { "from": "voice", "to": "gacha", "apis": ["/api/voice/ask"] } ],

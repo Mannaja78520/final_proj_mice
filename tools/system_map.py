@@ -57,6 +57,10 @@ def build(code=CODE):
     calls["hub"] = _apis(_sources(code / "main_python/web/home"))
     node("boards", "hardware", icon="🤖", open=["board powered and on the same WiFi, or on a USB cable"])
 
+    # programs the code calls that have no manifest of their own (a local AI)
+    for oid, o in cfg.get("outside", {}).items():
+        node(oid, "friend", icon="🧠", open=o["open"])
+
     for manifest in sorted(code.glob("apps/*/app.json")):
         app = _json(code, manifest.relative_to(code).as_posix())
         aid = manifest.parent.name
@@ -90,19 +94,24 @@ def build(code=CODE):
         node("web:" + wid, "online", name=names.get("web:" + wid, w.get("name", wid)), icon=w.get("icon", ""),
              open=["internet, then %s" % w.get("url")])
 
-    links = {}
+    links, lost = {}, []
 
     def link(a, b):
         return links.setdefault((a, b), {"from": a, "to": b, "apis": [], "does": ""})
 
     # what the Hub itself answers: a call to anything else goes to the caller's outside program
-    served = {a.split("/")[2] for a in _apis(_sources(code / "main_python"))}
+    # the route index, plus the Hub's own python (the index does not list every route)
+    served = {e["path"].split("/")[2] for e in _json(code, "main_python/api_index.json").get("endpoints", [])}
+    served |= {a.split("/")[2] for a in _apis(sorted((code / "main_python").glob("*.py")))}
     for src, used in calls.items():
-        friends = [x for x in nodes[src]["needs"] if x in nodes and nodes[x]["kind"] == "friend"]
+        friends = [x for x in nodes[src]["needs"] + cfg.get("talks", {}).get(src, [])
+                   if x in nodes and nodes[x]["kind"] == "friend"]
         for api in sorted(used):
             group = api.split("/")[2]
             dst = owners.get(group) or ("hub" if group in served else friends[0] if len(friends) == 1 else None)
-            if dst != src and dst in nodes:
+            if dst not in nodes:
+                lost.append("%s %s" % (src, api))
+            elif dst != src:
                 link(src, dst)["apis"].append(api)
     for aid, n in nodes.items():
         for need in n["needs"]:
@@ -124,7 +133,7 @@ def build(code=CODE):
             (one or link(a, b))["does"] = pair["does"]
     for n in nodes.values():
         n.pop("needs")
-    return {"nodes": [nodes[k] for k in sorted(nodes)],
+    return {"lost": lost, "nodes": [nodes[k] for k in sorted(nodes)],
             "links": [links[k] for k in sorted(links)]}
 
 
@@ -160,12 +169,13 @@ def impact(rel, code=CODE, data=None):
         near = near or todo
     folders = {n["folder"]: n["id"] for n in data["nodes"] if n.get("folder")}
     apps = {aid for f in seen for d, aid in folders.items() if f.startswith(d + "/")}
-    if any(f.startswith("main_python/web/home/") for f in seen):
+    # main.py holds routes itself: the Hub, and (below) whoever calls them
+    if "main_python/main.py" == rel or any(f.startswith("main_python/web/home/") for f in seen):
         apps.add("hub")
     # The routes the file answers (or, when it answers none, its direct loaders),
     # and so the part that owns them and every part that calls them.
     own = [f for f in ([rel] if API.search(sources.get(rel, "")) else near)
-           if f.startswith("main_python/") and f != "main_python/main.py"]
+           if f.startswith("main_python/") and (f != "main_python/main.py" or rel == f)]
     ids = {n["id"] for n in data["nodes"]}
     for group in {a.split("/")[2] for f in own for a in API.findall(sources.get(f, ""))}:
         owner = owners.get(group, "hub")

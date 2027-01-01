@@ -113,6 +113,8 @@
   "Online games": "オンラインゲーム",
   "Features & help": "機能とヘルプ",
   "The map could not be loaded. Reload the page to try again.": "マップを読み込めません。ページを再読み込みしてください。",
-  "The map has no parts yet.": "マップにはまだ項目がありません。"
+  "The map has no parts yet.": "マップにはまだ項目がありません。",
+  "An optional AI on this PC that can write answers.": "このPCで動く任意のAIで、回答を作成できます。",
+  "Local AI (Ollama)": "ローカルAI (Ollama)"
  }
 }
