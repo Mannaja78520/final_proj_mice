@@ -9,12 +9,12 @@ Queue: auto
 Tier: hard
 Kind: project
 Conversation: claude dispatch
-Lease-until: 2027-01-02 01:15 +0700
+Lease-until: 2027-01-02 01:20 +0700
 Status: doing
 Waiting-for:
-Updated: 2027-01-02 00:30 +0700
+Updated: 2027-01-02 00:35 +0700
 Branch: claude/system-map
-Last commit: a592628e
+Last commit: 706ea7ac
 Plan: -
 
 ## Goal
@@ -73,11 +73,11 @@ Baseline: fb472e1c
 | `qc/data/scope.json` | run check_system_map on branches | modified | check_system_map 16/16 pass | ca447567 |
 | `tools/system_map.py` | map builder + impact CLI | added | check_system_map 16/16 pass | 053631a1 |
 | `tools/systems.py` | print affects line in which | modified | check_system_map 16/16 pass | 053631a1 |
-| `handoff/tasks/system-map.md` | plan decision, status, evidence | added | check_handoff_first + check_plan_first | this checkpoint |
 
 ## Facts found
 - The map is generated: `tools/system_map.py build` -> `apps/room/map.json`; hand-written descriptions live in `config/system_map.json`.
 - Screenshots 2027-01-01 (QC hub, headless Edge): 1280 and 390 px, console errors 0, no sideways scroll; refreshed after `map.js` edit (`docs/changelog/looks/system-map.json`, 14 shots, cross-vendor reviewed and all 8 notes answered).
+- 2027-01-02 00:35 claude: PR #805 quick-qc failed at `PR states what was not run` (body had no `Not run:` line and garbled backticks). Body rewritten from `.github/pull_request_template.md`; `tools/pr_body.py` passes locally. The step reads the event payload, so a new push is needed for a fresh run.
 - `check_voice_move` + `check_voice_settings` failed once under 96% CPU during parallel `--changed` QC, then passed 50/50 in isolation (53.7s).
 
 ## Done
@@ -86,7 +86,7 @@ Baseline: fb472e1c
 - Ran `python qc/run_qc.py --changed --quiet` (3,972 passed, 1 external-store race in `check_worked` while concurrent workers ran; isolated `check_worked` passed 92/92).
 
 ## Next
-1. Draft PR #805 (https://github.com/Mannaja78520/final_proj_mice/pull/805) opened with label `auto-merge`; waiting for AI Watch independent hard-work review to approve and mark ready for GitHub CI + squash-merge.
+1. Draft PR #805 (https://github.com/Mannaja78520/final_proj_mice/pull/805), label `auto-merge`, stays draft: AI Watch has another AI review it, then marks it ready. After ready: track GitHub quick-qc + full-qc to squash-merge.
 
 ## Blocked
 - nothing
