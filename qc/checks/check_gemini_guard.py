@@ -187,7 +187,7 @@ def run(t):
     t.eq((G.judge("powershell -NoProfile -Command git push origin main") or [""])[0], "deny", "an unquoted shell line is read too")
     settings = json.loads((F.CODE / ".claude" / "settings.json").read_text(encoding="utf-8"))
     wired = json.dumps(settings.get("hooks", {}).get("PreToolUse"))
-    t.ok("Bash|PowerShell" in wired and "gemini_guard.py" in wired and "$s claude" in wired, "Claude is wired to it", wired[:200])
+    t.ok("Bash|PowerShell" in wired and "tools/gemini_guard.py" in wired and "claude; fi" in wired, "Claude is wired to it", wired[:200])
     for c in FRIENDS:
         t.eq((G.judge(c) or [""])[0], "force_ask", "a friend's repo asks the person: " + c[:50])
         t.eq((G.judge(c, full=True) or [""])[0], "force_ask", "also in a Full access turn: " + c[:50])
@@ -223,7 +223,7 @@ def run(t):
             t.contains(G.install_book(book, above / "mice_system"), "left alone", "a file saved while we write is not overwritten")
         book.write_bytes(before)
         got = json.loads(before)
-        t.ok(got["model"] == "m" and [h["matcher"] for h in got["hooks"]["PreToolUse"]] == ["Edit", "Bash|PowerShell"]
+        t.ok(got["model"] == "m" and [h["matcher"] for h in got["hooks"]["PreToolUse"]] == ["Edit", "Edit|Write|NotebookEdit|Bash|PowerShell", "Bash|PowerShell"]
              and json.dumps(got["hooks"]["Stop"]).count("end_guard.py") == 1 and "save_session.py" in json.dumps(got["hooks"]["Stop"]) and book.read_bytes() == before, "other settings are kept", got)
         # another python that exists stays in the line: a changed line makes Codex drop the user's trust
         other = Path(tmp) / "python.exe"
