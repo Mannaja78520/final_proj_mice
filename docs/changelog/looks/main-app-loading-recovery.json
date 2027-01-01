@@ -1,63 +1,121 @@
 {
- "taken": "2026-12-30T01:07:16+07:00",
+ "taken": "2027-01-02T05:52:16+07:00",
  "screens": {
-  "apps/all-jao/index.html": "4dffd3abbe8c5437",
+  "apps/all-jao/help/en.html": "36d11d63bb41fdd7",
+  "apps/all-jao/help/ja.html": "dfd01c13e1c6f521",
+  "apps/all-jao/help/th.html": "84f731c1242fce3c",
+  "apps/all-jao/help/zh.html": "99b667e9c82ad074",
+  "apps/all-jao/index.html": "0cae01f3bf7763fc",
   "main_python/web/help.html": "696a5fc6f4fa3f61",
   "main_python/web/help/parts/hub.html": "696a5fc6f4fa3f61",
   "shared/web/MICE-lang.js": "d4be6514a273cd8b",
-  "shared/web/MICE-ui.js": "1fc248de464113b2"
+  "shared/web/MICE-ui.js": "675227513d7023ac"
  },
  "shots": [
   {
    "name": "p1-phone",
-   "page": "/app/photobooth-apoe/|click:#boothBtn",
+   "page": "/app/photobooth-apoe/|eval:window.recoveryFetch = window.fetch.bind(window);\nwindow.fetch = (url, opts) => /\\/api\\/partners\\/start/.test(String(url))\n  ? Promise.resolve(new Response(JSON.stringify({ok:true,ready:false,up:['api'],starting:['screen']})))\n  : window.recoveryFetch(url, opts);|click:#boothBtn|eval:window.boothApp.partner.wait.began -= 30000; window.boothApp.partner.wait._tick()",
    "w": 390,
-   "sha": "3b0bcc215fc7bf8d",
+   "sha": "7194607bd2403675",
    "overflow": false,
    "blank": false,
    "errors": []
   },
   {
    "name": "p1-desk",
-   "page": "/app/photobooth-apoe/|click:#boothBtn",
+   "page": "/app/photobooth-apoe/|eval:window.recoveryFetch = window.fetch.bind(window);\nwindow.fetch = (url, opts) => /\\/api\\/partners\\/start/.test(String(url))\n  ? Promise.resolve(new Response(JSON.stringify({ok:true,ready:false,up:['api'],starting:['screen']})))\n  : window.recoveryFetch(url, opts);|click:#boothBtn|eval:window.boothApp.partner.wait.began -= 30000; window.boothApp.partner.wait._tick()",
    "w": 1280,
-   "sha": "cb459e8357c40830",
+   "sha": "bfdfa7787a7e4269",
    "overflow": false,
    "blank": false,
    "errors": []
   },
   {
    "name": "p2-phone",
-   "page": "/app/all-jao/|click:#openBtn",
+   "page": "/app/all-jao/?from=guest|eval:window.allJaoApp.partner.wait.began -= 10000; window.allJaoApp.partner.wait._tick()",
    "w": 390,
-   "sha": "fc6605a2b4dc9604",
+   "sha": "b3f84149b55c67ea",
    "overflow": false,
    "blank": false,
    "errors": []
   },
   {
    "name": "p2-desk",
-   "page": "/app/all-jao/|click:#openBtn",
+   "page": "/app/all-jao/?from=guest|eval:window.allJaoApp.partner.wait.began -= 10000; window.allJaoApp.partner.wait._tick()",
    "w": 1280,
-   "sha": "25c9076bcf55773a",
+   "sha": "0b17bb8ccccc8aa1",
    "overflow": false,
    "blank": false,
    "errors": []
   },
   {
    "name": "p3-phone",
-   "page": "/help",
+   "page": "/help#all-jao|eval:document.getElementById('all-jao').scrollIntoView()",
    "w": 390,
-   "sha": "a70c96bc9e6023b4",
+   "sha": "80f1cc116ee7f8ea",
    "overflow": false,
    "blank": false,
    "errors": []
   },
   {
    "name": "p3-desk",
-   "page": "/help",
+   "page": "/help#all-jao|eval:document.getElementById('all-jao').scrollIntoView()",
    "w": 1280,
-   "sha": "c9934ad97bf37421",
+   "sha": "795dd74ac2327c2c",
+   "overflow": false,
+   "blank": false,
+   "errors": []
+  },
+  {
+   "name": "p4-phone",
+   "page": "/help?proof=ja#all-jao|eval:document.getElementById('all-jao').scrollIntoView()",
+   "w": 390,
+   "sha": "800c22312259a63e",
+   "overflow": false,
+   "blank": false,
+   "errors": []
+  },
+  {
+   "name": "p4-desk",
+   "page": "/help?proof=ja#all-jao|eval:document.getElementById('all-jao').scrollIntoView()",
+   "w": 1280,
+   "sha": "9eee5cad5a29135a",
+   "overflow": false,
+   "blank": false,
+   "errors": []
+  },
+  {
+   "name": "p5-phone",
+   "page": "/help?proof=th#all-jao|eval:document.getElementById('all-jao').scrollIntoView()",
+   "w": 390,
+   "sha": "2de478b696c0df20",
+   "overflow": false,
+   "blank": false,
+   "errors": []
+  },
+  {
+   "name": "p5-desk",
+   "page": "/help?proof=th#all-jao|eval:document.getElementById('all-jao').scrollIntoView()",
+   "w": 1280,
+   "sha": "6a53b7a5a3f2afb9",
+   "overflow": false,
+   "blank": false,
+   "errors": []
+  },
+  {
+   "name": "p6-phone",
+   "page": "/help?proof=zh#all-jao|eval:document.getElementById('all-jao').scrollIntoView()",
+   "w": 390,
+   "sha": "c845c1af244c4568",
+   "overflow": false,
+   "blank": false,
+   "errors": []
+  },
+  {
+   "name": "p6-desk",
+   "page": "/help?proof=zh#all-jao|eval:document.getElementById('all-jao').scrollIntoView()",
+   "w": 1280,
+   "sha": "bafce7c8725ac63f",
    "overflow": false,
    "blank": false,
    "errors": []
@@ -107,20 +165,11 @@
  },
  "look": {
   "by": "gemini",
-  "author": "claude",
-  "verdict": "FIX",
-  "notes": [
-   "p2-phone.png: In the main card body, the Thai sentence ends with the untranslated English word \"page.\" right after the link \"ตู้จ่ายรางวัล\".",
-   "p2-desk.png: In the main card body, the Thai sentence ends with the untranslated English word \"page.\" right after the link \"ตู้จ่ายรางวัล\".",
-   "p1-desk.png: In the top header bar, the status text \"กำลังเปิด Photobooth APOE... อาจใช้เวลาราว 20 วินาที\" wraps tightly onto two lines, making it look cramped and vertically misaligned with the title and buttons.",
-   "p3-phone.png: Below the search bar, an error notice (\"โหลดคู่มือบางแอปไม่ได้ โหลดหน้านี้ใหม่เพื่อลองอีกครั้ง\") appears on initial load.",
-   "p3-desk.png: Below the search bar, an error notice (\"โหลดคู่มือบางแอปไม่ได้ โหลดหน้านี้ใหม่เพื่อลองอีกครั้ง\") appears on initial load.",
-   "p3-phone.png: Inside the search bar, the placeholder text is cut off mid-word (\"...หรือ \\\"เ...\").",
-   "p3-phone.png: In the top header, the second row containing the language selector and checkbox is indented toward the middle instead of lining up with the left edge, leaving an awkward empty gap on the left.",
-   "p3-desk.png: Inside the \"ทำความรู้จักหน้าต่างๆ\" box, the app list mixes English \"Voice\" into Thai (\"กล้อง Voice Reconize Photobooth All-Jao\"), while the sidebar and bottom app list call it \"เสียง\"."
-  ],
-  "shots": "c91bb87abde86b0e",
-  "at": "2026-12-30T01:08:34+07:00"
+  "author": "codex",
+  "verdict": "GOOD",
+  "notes": [],
+  "shots": "f29c2be03b9d861c",
+  "at": "2027-01-02T05:53:43+07:00"
  },
- "rounds": 6
+ "rounds": 8
 }

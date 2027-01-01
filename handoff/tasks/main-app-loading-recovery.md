@@ -12,13 +12,13 @@ Queue: auto
 Tier: architect
 Kind: project
 Conversation: auto-20270102051329
-Lease-until: 2027-01-02 06:50 +0700
+Lease-until: 2027-01-02 07:21 +0700
 Status: doing
 Waiting-for:
 After:
-Updated: 2027-01-02 05:20 +0700
+Updated: 2027-01-02 05:51 +0700
 Branch: claude/main-app-loading-recovery
-Last commit: 6d96fd4a
+Last commit: 699afbfa
 Plan: main-app-loading-recovery
 
 ## Goal
@@ -54,6 +54,8 @@ Keep Main usable during app launch, fix the verified cause of blank screens, and
 10. `tools/sabotage.py --check check_stop_chooser` caught both regressions: running the sweeps without blocking starts and expiring IDs within the supported polling window. The tool verified the restored code passed.
 11. `tools/sabotage.py --check check_wait_open` caught indeterminate progress, a stale POST, and the direct game fallback. Restoring the script's saved bytes also removed an in-flight topbar cancellation edit, causing a `header_back` failure. Reapplied the edit after the tool exited and started a clean focused run. `git fetch` found the remote task unchanged at 6d96fd4a and a clean trial merge with main at 3d598051d.
 
+12. 05:54 +0700: final focused QC passed 182/182 in 35.8 s (check_wait_open, check_stop_chooser, check_usability_states, check_partners, check_local_program), including header Back cancellation, the All-Jao slow deadline and night visitor colors. The final PyInstaller build passed in 127.9 s after two checksum update retries; packaged runtime remains paused. Gemini marked all 12 new screenshots GOOD with no findings (390/1280 px, four Help languages, fake camera and Hub). The supplemental rule checker raised the pending exact-head proof and its own Git access limits, with no source finding. The refreshed web proof and the pre-push checks resolve those evidence gaps.
+
 Files, why and checks: see ## File status.
 
 ## Facts found
@@ -78,18 +80,18 @@ Baseline: d0680207
 
 | File | Change | State | Verification | Commit |
 | --- | --- | --- | --- | --- |
-| `apps/all-jao/index.html` | share visitor and staff recovery, including abandonment and Hub-only play | modified | check_wait_open pass | uncommitted |
-| `apps/all-jao/help/en.html` | describe waiting and retry through the Hub | modified | not run | uncommitted |
-| `apps/all-jao/help/ja.html` | describe waiting and retry through the Hub | modified | not run | uncommitted |
-| `apps/all-jao/help/th.html` | describe waiting and retry through the Hub | modified | not run | uncommitted |
-| `apps/all-jao/help/zh.html` | describe waiting and retry through the Hub | modified | not run | uncommitted |
-| `dist/MiceHub.exe` | locally rebuilt packaged Hub | modified | PyInstaller succeeded; excluded from commit per packaging rules | uncommitted |
-| `docs/CHANGELOG.md` | rebuild the entry with review changes and browser evidence | modified | rebuilt; current changed QC pending | uncommitted |
+| `apps/all-jao/help/en.html` | describe waiting and retry through the Hub | modified | not run | eff5ae14 |
+| `apps/all-jao/help/ja.html` | describe waiting and retry through the Hub | modified | not run | eff5ae14 |
+| `apps/all-jao/help/th.html` | describe waiting and retry through the Hub | modified | not run | eff5ae14 |
+| `apps/all-jao/help/zh.html` | describe waiting and retry through the Hub | modified | not run | eff5ae14 |
+| `apps/all-jao/index.html` | share visitor and staff recovery, including abandonment and Hub-only play | modified | check_wait_open pass | 699afbfa |
+| `dist/MiceHub.exe` | locally rebuilt packaged Hub | modified | final PyInstaller build passed; excluded from commit per packaging rules | uncommitted |
+| `docs/CHANGELOG.md` | rebuild the entry with review changes and browser evidence | modified | rebuilt; changed QC in progress | 699afbfa |
 | `docs/HUB_API.md` | built by tools/api_index.py (all-jao start takes try) | modified | check_api_index pass | c69d67d9 |
 | `docs/PLAN.html` | generated local QC status | modified | excluded from commit | uncommitted |
-| `docs/changelog/entries/2026-12-29-main-app-loading-recovery.md` | update the single entry for recovery repair, scope and browser proof | modified | current changed QC pending | uncommitted |
-| `docs/changelog/looks/main-app-loading-recovery.json` | refresh proof for loader and All-Jao Help | modified | proof being rerun | uncommitted |
-| `docs/experiments/rule_check_trial.md` | record the checker trial | modified | GPT-6 Luna CLEAN, 0 findings at eff5ae146 | uncommitted |
+| `docs/changelog/entries/2026-12-29-main-app-loading-recovery.md` | update the single entry for recovery repair, scope and browser proof | added | changed QC in progress | 699afbfa |
+| `docs/changelog/looks/main-app-loading-recovery.json` | refresh proof for loader and All-Jao Help | added | 12 screenshots, Gemini GOOD with no findings | uncommitted |
+| `docs/experiments/rule_check_trial.md` | record the checker trial | modified | GPT-6 Luna CLEAN, 0 findings at eff5ae146 | 699afbfa |
 | `docs/plan_state.js` | generated local QC status | modified | excluded from commit | uncommitted |
 | `docs/systems.json` | shared-web lists check_wait_open | modified | systems build; changed QC | c69d67d9 |
 | `docs/systems/hub-apps.md` | built by tools/systems.py build | modified | check_systems in changed QC | c69d67d9 |
@@ -98,24 +100,24 @@ Baseline: d0680207
 | `docs/systems/shared-web.md` | built by tools/systems.py build | modified | check_systems in changed QC | c69d67d9 |
 | `main_python/api_index.json` | built by tools/api_index.py | modified | check_api_index pass | c69d67d9 |
 | `main_python/hub_api_apps.py` | /api/partners/start and /api/all-jao/start pass try to start() | modified | check_stop_chooser 27/27; check_wait_open jao_try | c69d67d9 |
-| `main_python/partner_launch.py` | guard both sweeps and automatic resume, bound launch ID retention, keep surviving parts | modified | check_stop_chooser pass | uncommitted |
-| `main_python/stop_chooser.py` | hold the launch guard through both sweeps and cleanup | modified | check_stop_chooser pass | uncommitted |
+| `main_python/partner_launch.py` | guard both sweeps and automatic resume, bound launch ID retention, keep surviving parts | modified | check_stop_chooser pass | eff5ae14 |
+| `main_python/stop_chooser.py` | hold the launch guard through both sweeps and cleanup | modified | check_stop_chooser pass | eff5ae14 |
 | `main_python/web/help.html` | built Help with the new step | modified | help_texts; changed QC pass | 4e7b69d2 |
 | `main_python/web/help/parts/hub.html` | one Help step | modified | help_texts; changed QC pass | 4e7b69d2 |
 | `promt.md` | AI Watch prompt log, not this task's file | modified | not committed | uncommitted |
-| `qc/checks/check_partners.py` | keep the deliberately malformed registry out of other checks' processes | modified | check_partners and check_local_program pass | uncommitted |
-| `qc/checks/check_stop_chooser.py` | cover Stop interleavings, resume, IDs, expiry and the bound | modified | check_stop_chooser pass | uncommitted |
-| `qc/checks/check_wait_open.py` | cover real progress, stale poll counts, navigation and All-Jao visitor timeout | modified | check_wait_open pass | uncommitted |
-| `qc/data/usability_apps.js` | set the staff page's path and query in the fixture | modified | Node fixture pass | eff5ae146 |
+| `qc/checks/check_partners.py` | keep the deliberately malformed registry out of other checks' processes | modified | check_partners and check_local_program pass | eff5ae14 |
+| `qc/checks/check_stop_chooser.py` | cover Stop interleavings, resume, IDs, expiry and the bound | modified | check_stop_chooser pass | eff5ae14 |
+| `qc/checks/check_wait_open.py` | cover real progress, stale poll counts, navigation and All-Jao visitor timeout | added | check_wait_open pass | 699afbfa |
+| `qc/data/usability_apps.js` | set the staff page's path and query in the fixture | modified | Node fixture pass | eff5ae14 |
 | `shared/web/MICE-lang.js` | node(): write a {} status text only when it changes (identity en entries crashed the tab) | modified | probe2.py crash with old file, none with new; wait_check.py 28/28 | 1d1052c2 |
-| `shared/web/MICE-ui.js` | real progress, lifecycle cancellation and stale results for Partner waits | modified | check_wait_open pass | uncommitted |
-| `shared/web/lang/en.json` | identity entries for the three new recovery messages | modified | not run | uncommitted |
+| `shared/web/MICE-ui.js` | real progress, lifecycle cancellation and stale results for Partner waits | modified | check_wait_open pass | 699afbfa |
+| `shared/web/lang/en.json` | identity entries for the three new recovery messages | modified | not run | eff5ae14 |
 | `shared/web/lang/help/en.json` | Help step translation | modified | check_language in changed QC pass | 4e7b69d2 |
 | `shared/web/lang/help/ja.json` | Help step translation | modified | check_language in changed QC pass | 4e7b69d2 |
 | `shared/web/lang/help/zh.json` | Help step translation | modified | check_language in changed QC pass | 4e7b69d2 |
-| `shared/web/lang/ja.json` | three new recovery messages | modified | not run | uncommitted |
-| `shared/web/lang/th.json` | three new recovery messages | modified | not run | uncommitted |
-| `shared/web/lang/zh.json` | three new recovery messages | modified | not run | uncommitted |
+| `shared/web/lang/ja.json` | three new recovery messages | modified | not run | eff5ae14 |
+| `shared/web/lang/th.json` | three new recovery messages | modified | not run | eff5ae14 |
+| `shared/web/lang/zh.json` | three new recovery messages | modified | not run | eff5ae14 |
 
 ## Next
 AI Watch: when worker `auto-20270102051329` exits, independently review the updated draft PR #764. On approval, mark it ready, follow quick/full QC on that head and squash merge, then verify the merge commit on `origin/main`. The worker must exit before `_check_ended` enters `_follow_merge` and invokes the review gate. Keep Track/Queue active until merged evidence is available.
