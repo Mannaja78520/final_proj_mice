@@ -1,14 +1,15 @@
 # The end-of-turn reminder reads a message with a special line break as one message
 
 <!-- header lines are written by the program (new / claim / renew / sync); add no other line or field here -->
-Owner: claude
+Owner: codex:ai-watch
+Queue: auto
 Tier: simple
 Kind: project
-Conversation:
-Lease-until: 2027-01-01 23:39 +0700
+Conversation: auto-20270101234052
+Lease-until: 2027-01-02 00:25 +0700
 Status: doing
 Waiting-for:
-Updated: 2027-01-01 22:54 +0700
+Updated: 2027-01-01 23:40 +0700
 Branch: claude/end-guard-lines-0101
 Last commit: 245decb7
 Plan: -
