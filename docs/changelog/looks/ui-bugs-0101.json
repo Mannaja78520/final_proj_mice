@@ -1,12 +1,12 @@
 {
- "taken": "2027-01-01T12:29:17+07:00",
+ "taken": "2027-01-01T17:13:15+07:00",
  "screens": {
   "main_python/web/help.html": "bbf39f5a2bf0ff57",
   "main_python/web/help/index.template.html": "bbf39f5a2bf0ff57",
-  "main_python/web/home/parts/login.js": "fca2fa59478dc4b2",
+  "main_python/web/home/parts/login.js": "a33f6adfc69a26a3",
   "main_python/web/home/parts/top.html": "65f80c502db4853e",
   "main_python/web/home/style.css": "10c14877f5128f90",
-  "main_python/web/hub.html": "a79566c5148ead87",
+  "main_python/web/hub.html": "aaa616eb5e0f37fa",
   "nong/main_python_set_nong/web/style.css": "54d2c3ebb10b4b1a"
  },
  "shots": [
@@ -32,7 +32,7 @@
    "name": "p2-phone",
    "page": "/help",
    "w": 390,
-   "sha": "7c6733eb68790ae7",
+   "sha": "139f7039317e897a",
    "overflow": false,
    "blank": false,
    "errors": []
@@ -80,21 +80,30 @@
   "p2-desk.png: In the \"ทำความรู้จักหน้าต่างๆ\" box, the last two paragraphs mix untranslated and misspelled English (\"Voice Reconize Photobooth All-Jao\", \"Reconize\") with awkward Thai jargon (\"เชลล์มืด\") instead of normal Thai terms for dark mode and the app names.": "Older Thai Help wording and product names; not part of these layout fixes.",
   "p1-desk.png: At the bottom-left of the timeline area, the \"0 ท่าเริ่มต้น\" keyframe card is cut off at the bottom edge of the screen so its bottom border and the \"ขั้นต่ำ 80 มิลลิวินาที\" row are missing.": "The timeline panel is capped at 38vh and scrolls inside by design (style.css #timeline).",
   "p2-desk.png: In the \"ทำความรู้จักหน้าต่างๆ\" box and the red-stop picture card, the guide refers to header buttons as \"หยุด, รายงาน, ทางลัด และ ช่วยเหลือ\" and \"STOP\", which do not match the actual Thai Hub buttons (\"หยุดทันที\", \"แจ้งปัญหา\", \"ปุ่มลัด\", \"คู่มือ\").": "Older wording differences in the Thai Help; for the Help language task.",
-  "p1-phone.png: Inside the \"0 ท่าเริ่มต้น\" keyframe card at the bottom, the timing input is labeled with only the English letter \"T\" next to Thai \"ค้างไว้\", which is unclear to a non-technical Thai visitor (same in p1-desk.png).": "The T label was there before this change; not part of these layout fixes."
+  "p1-phone.png: Inside the \"0 ท่าเริ่มต้น\" keyframe card at the bottom, the timing input is labeled with only the English letter \"T\" next to Thai \"ค้างไว้\", which is unclear to a non-technical Thai visitor (same in p1-desk.png).": "The T label was there before this change; not part of these layout fixes.",
+  "p1-phone.png: A dark bar with the red \"■ หยุด\" and \"คู่มือ ↗\" buttons overlaps the top of the pose slider card, hiding the card title and cutting off the top of the first slider label (\"ไหล่ซ้าย ก้ม/เงย\").": "That is the fixed Stop and Help bar, drawn once in a full-page picture; it scrolls away from the panel.",
+  "p3-phone.png: The \"โหมด Guest: เปิดอยู่\" card above the sign-in form shows a clickable-looking \"ปิดโหมด Guest\" button even though the visitor is not signed in and the box right below says sign-in is required.": "Older behaviour: pressing it signed out brings up the sign-in card (401); not changed here.",
+  "p3-desk.png: The \"โหมด Guest: เปิดอยู่\" banner above the sign-in form shows a clickable-looking \"ปิดโหมด Guest\" button even though the visitor is not signed in and the box right below says sign-in is required.": "Older behaviour: pressing it signed out brings up the sign-in card (401); not changed here.",
+  "p1-phone.png: In the top toolbar beside \"โหลด...\", the dropdown only says \"เที่ยงคืน\" with no label or icon to explain what it controls.": "The theme menu was there before this change; not part of these layout fixes.",
+  "p1-desk.png: In the top toolbar beside \"โหลด...\", the dropdown only says \"กลางวัน\" with no label or icon to explain what it controls.": "The theme menu was there before this change; not part of these layout fixes.",
+  "p1-desk.png: The small square icon-only button in the top-right corner of the \"ปั้นท่าทาง\" card has no text label, so its purpose is unclear.": "Existing icon button in Nong Studio; not part of these layout fixes.",
+  "p3-desk.png: Under \"เครื่องมือ\", the \"เกม\" card uses the exact same folder icon as \"ห้องบัญชาการ\" instead of a distinct icon for games.": "Existing app icons; choosing a new icon is a design change, not part of this fix."
  },
  "look": {
   "by": "gemini",
   "author": "claude",
   "verdict": "FIX",
   "notes": [
-   "p3-phone.png: Under the \"เข้าสู่ระบบเพื่อควบคุม\" heading, the Thai word \"ของฮับ\" is split mid-word across two lines (\"ต้องใช้รหัสผ่านข\" on the first line and \"องฮับ\" on the next).",
-   "p2-desk.png: In the \"ทำความรู้จักหน้าต่างๆ\" box, the last two paragraphs mix untranslated and misspelled English (\"Voice Reconize Photobooth All-Jao\", \"Reconize\") with awkward Thai jargon (\"เชลล์มืด\") instead of normal Thai terms for dark mode and the app names.",
-   "p1-desk.png: At the bottom-left of the timeline area, the \"0 ท่าเริ่มต้น\" keyframe card is cut off at the bottom edge of the screen so its bottom border and the \"ขั้นต่ำ 80 มิลลิวินาที\" row are missing.",
-   "p2-desk.png: In the \"ทำความรู้จักหน้าต่างๆ\" box and the red-stop picture card, the guide refers to header buttons as \"หยุด, รายงาน, ทางลัด และ ช่วยเหลือ\" and \"STOP\", which do not match the actual Thai Hub buttons (\"หยุดทันที\", \"แจ้งปัญหา\", \"ปุ่มลัด\", \"คู่มือ\").",
-   "p1-phone.png: Inside the \"0 ท่าเริ่มต้น\" keyframe card at the bottom, the timing input is labeled with only the English letter \"T\" next to Thai \"ค้างไว้\", which is unclear to a non-technical Thai visitor (same in p1-desk.png)."
+   "p1-phone.png: A dark bar with the red \"■ หยุด\" and \"คู่มือ ↗\" buttons overlaps the top of the pose slider card, hiding the card title and cutting off the top of the first slider label (\"ไหล่ซ้าย ก้ม/เงย\").",
+   "p3-phone.png: The \"โหมด Guest: เปิดอยู่\" card above the sign-in form shows a clickable-looking \"ปิดโหมด Guest\" button even though the visitor is not signed in and the box right below says sign-in is required.",
+   "p3-desk.png: The \"โหมด Guest: เปิดอยู่\" banner above the sign-in form shows a clickable-looking \"ปิดโหมด Guest\" button even though the visitor is not signed in and the box right below says sign-in is required.",
+   "p1-phone.png: In the top toolbar beside \"โหลด...\", the dropdown only says \"เที่ยงคืน\" with no label or icon to explain what it controls.",
+   "p1-desk.png: In the top toolbar beside \"โหลด...\", the dropdown only says \"กลางวัน\" with no label or icon to explain what it controls.",
+   "p1-desk.png: The small square icon-only button in the top-right corner of the \"ปั้นท่าทาง\" card has no text label, so its purpose is unclear.",
+   "p3-desk.png: Under \"เครื่องมือ\", the \"เกม\" card uses the exact same folder icon as \"ห้องบัญชาการ\" instead of a distinct icon for games."
   ],
-  "shots": "7cf9c8acfef1da3c",
-  "at": "2027-01-01T14:30:06+07:00"
+  "shots": "0b72663bef3a4e71",
+  "at": "2027-01-01T17:15:42+07:00"
  },
- "rounds": 3
+ "rounds": 4
 }

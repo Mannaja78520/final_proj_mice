@@ -8,9 +8,9 @@ Conversation:
 Lease-until:
 Status: doing
 Waiting-for:
-Updated: 2027-01-01 16:42 +0700
+Updated: 2027-01-01 17:16 +0700
 Branch: claude/ui-bugs-0101
-Last commit: 5265ac1e
+Last commit: b63f5136
 Plan: -
 
 ## Goal
@@ -47,16 +47,17 @@ Baseline: 267b3d2d
 
 | File | Change | State | Verification | Commit |
 | --- | --- | --- | --- | --- |
-| `docs/CHANGELOG.md` | built from the entry | modified | changed QC on PC | this checkpoint |
-| `docs/changelog/entries/2027-01-01-ui-bugs-0101.md` | change note | added | changed QC on PC | this checkpoint |
-| `docs/changelog/looks/ui-bugs-0101.json` | picture record | added | changed QC on PC | 44123f58 |
+| `docs/CHANGELOG.md` | built from the entry | modified | changed QC on PC | d313205f |
+| `docs/changelog/entries/2027-01-01-ui-bugs-0101.md` | change note | added | changed QC on PC | 8da63f1a |
+| `docs/changelog/looks/ui-bugs-0101.json` | picture record | added | changed QC on PC | uncommitted |
 | `main_python/web/help.html` | shorter Help search hint (built) | modified | changed QC on PC, Edge pictures | d313205f |
 | `main_python/web/help/index.template.html` | shorter Help search hint | modified | changed QC on PC, Edge pictures | d313205f |
-| `main_python/web/home/parts/login.js` | guest notice shows the app name | modified | changed QC on PC, Edge pictures | d313205f |
+| `main_python/web/home/parts/login.js` | guest notice shows the app name | modified | changed QC on PC, Edge pictures | 90845272 |
 | `main_python/web/home/parts/top.html` | app name in bold | modified | changed QC on PC, Edge pictures | d313205f |
 | `main_python/web/home/style.css` | module rows fit a phone | modified | changed QC on PC, Edge pictures | 3cb2f641 |
-| `main_python/web/hub.html` | built from the home parts | modified | changed QC on PC, Edge pictures | 3cb2f641 |
+| `main_python/web/hub.html` | built from the home parts | modified | changed QC on PC, Edge pictures | 90845272 |
 | `nong/main_python_set_nong/web/style.css` | joint names wrap, wider hand choice | modified | changed QC on PC, Edge pictures | 3cb2f641 |
+| `qc/checks/check_guest_signin.py` | waits for the new page; expects the app name | modified | not run | b63f5136 |
 | `shared/web/lang/help/ja.json` | Help hint translation and Thai names | modified | changed QC on PC, Edge pictures | d313205f |
 | `shared/web/lang/help/th.json` | Help hint translation and Thai names | modified | changed QC on PC, Edge pictures | 3cb2f641 |
 | `shared/web/lang/help/zh.json` | Help hint translation and Thai names | modified | changed QC on PC, Edge pictures | d313205f |
