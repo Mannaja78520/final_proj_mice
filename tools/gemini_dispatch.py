@@ -247,6 +247,13 @@ def main():
         ap.error("--read-only cannot be used with --skip-permissions")
     if not managed_provider_enabled(Path(__file__).resolve().parents[1], a.agent):
         raise SystemExit(f"{a.agent} is disabled by the user")
+    if a.model:
+        # Check before enter() can take a lease. Only the explicit read-only planner uses this model.
+        config = json.loads(TIERS_PATH.read_text(encoding="utf-8"))
+        for provider, settings in config.items():
+            planner = (settings.get("planner") or {}).get("model")
+            if planner and a.model in (planner, model_choice.apply(provider, planner)):
+                ap.error("planning model reserved for ai_advisor.py --plan")
     a.tier = enter(Path(__file__).resolve().parents[1], a.cwd, a.agent, a.tier, a.read_only, a.model)
     settings = os.environ.get("MICE_GEMINI_SETTINGS", "").strip()
     if settings and (not Path(settings).is_absolute() or not Path(settings).is_file()):

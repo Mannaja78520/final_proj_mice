@@ -19,6 +19,8 @@ main (parent_rules below) at every task start, push, pull, install and new Gemin
                  and a command that restarts or switches off a real machine, or opens a phone's camera
                  (merge, main and hook rules are off in a Full access turn of the user's desk app)
   Stop           a turn that changed files must end with the checklist, once
+  PreInvocation  the task type of the request: headers, skills, steps (tools/task_route.py; Claude and Codex get it
+                 from their UserPromptSubmit hook)
 Claude and Codex (2026-12-26): both open the folder above the repo too, where no hook was set, so the rules were only
 text for them. "install" gives them the same PreToolUse judge and end_guard.py at Stop: Claude in <that folder>/.claude/
 settings.json, Codex in ~/.codex/hooks.json. Codex skips a new hook until the user trusts it once with /hooks.
@@ -303,9 +305,25 @@ def turn(path):
     return changed, text
 
 
+def route(root, text):
+    """The task-type brief from the repo's tools/task_route.py; '' when there is none."""
+    script = Path(root) / "tools" / "task_route.py"
+    if not script.is_file():
+        return ""
+    try:
+        r = subprocess.run([sys.executable, str(script), "hook", "gemini"], input=json.dumps({"prompt": text}).encode(),
+                           capture_output=True, timeout=10, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+        return json.loads(r.stdout)["hookSpecificOutput"]["additionalContext"] if r.stdout.strip() else ""
+    except (OSError, subprocess.TimeoutExpired, ValueError, KeyError):
+        return ""                                    # advice only
+
+
 def answer(event, data, root):
     if not about_mice(data):
         return {}
+    if event == "PreInvocation":
+        got = route(root, str(data.get("lastUserInput") or "")) if data.get("invocationNum") == 0 else ""
+        return {"injectSteps": [{"systemMessage": {"systemMessage": got}}]} if got else {}
     if event == "PreToolUse":
         args = (data.get("toolCall") or {}).get("args") or {}
         got = judge(str(args.get("CommandLine") or ""), full=full_access(), folder=str(args.get("Cwd") or data.get("cwd") or ""))
@@ -323,7 +341,7 @@ def answer(event, data, root):
 def entry(script, root):
     def call(event):
         return {"type": "command", "command": '"%s" "%s" hook %s "%s"' % (sys.executable, script, event, root), "timeout": 15}
-    return {"SessionStart": [call("SessionStart")], "Stop": [call("Stop")],
+    return {"SessionStart": [call("SessionStart")], "Stop": [call("Stop")], "PreInvocation": [call("PreInvocation")],
             "PreToolUse": [{"matcher": "run_command", "hooks": [call("PreToolUse")]}]}
 
 
@@ -385,7 +403,8 @@ def book_entry(folder, root, codex=False, python=None):
         return [{"type": "command", "command": line.strip(), "timeout": 15}]
     judge_it = call("codex" if codex else "claude")
     return {"PreToolUse": [{"matcher": "Bash|PowerShell", "hooks": judge_it}],
-            "Stop": [{"hooks": call("stop", '"%s/tools/end_guard.py"' % Path(root).as_posix())}]}
+            "Stop": [{"hooks": call("stop", '"%s/tools/end_guard.py"' % Path(root).as_posix())}],
+            "UserPromptSubmit": [{"hooks": call("route", '"%s/tools/task_route.py"' % Path(root).as_posix())}]}
 
 
 def python_in(hooks):
@@ -410,7 +429,7 @@ def install_book(book, root, repo=None, codex=False, tries=2):
         for event, mine in book_entry(book.parent, root, codex, python_in(hooks)).items():
             others = []
             for g in hooks.get(event, []):          # only our own line goes: a group can hold somebody else's too
-                left = [h for h in g.get("hooks", []) if COPY not in json.dumps(h) and "end_guard.py" not in json.dumps(h)]
+                left = [h for h in g.get("hooks", []) if not any(x in json.dumps(h) for x in (COPY, "end_guard.py", "task_route.py"))]
                 if left or not g.get("hooks"):
                     others.append({**g, "hooks": left})
             hooks[event] = others + mine
@@ -541,7 +560,7 @@ def main(argv):
         if got:
             print(json.dumps(got))
         return 0
-    if argv[:1] == ["stop"]:                       # end_guard.py from the repo, or nothing when the repo is gone
+    if argv[:1] in (["stop"], ["route"]):          # a script from the repo, or nothing when the repo is gone
         if len(argv) < 2 or not Path(argv[1]).is_file():
             return 0
         given = sys.stdin.buffer.read()
@@ -549,15 +568,20 @@ def main(argv):
             where = str(json.loads(given.decode("utf-8") or "{}").get("cwd") or os.getcwd())
         except (ValueError, AttributeError):
             where = os.getcwd()
-        if not OURS.search(where) or FRIENDS.search(where.replace("\\", "/")):   # a friend's repo is never "push it"
+        if not OURS.search(where) or (argv[0] == "stop" and FRIENDS.search(where.replace("\\", "/"))):   # a friend's repo is never "push it"
             return 0
         # Read and hand on the pipes ourselves: a child with CREATE_NO_WINDOW and no pipes of its own gets a hidden
         # console on Windows and waits there for input that never comes (2026-12-27).
-        r = subprocess.run([sys.executable, argv[1]], input=given, capture_output=True,
-                           creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
-        sys.stdout.buffer.write(r.stdout)
+        more = ["hook", "prompt"] if argv[0] == "route" else []
+        try:
+            r = subprocess.run([sys.executable, argv[1], *more], input=given, capture_output=True,
+                               timeout=10 if more else None, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+        except (OSError, subprocess.TimeoutExpired):   # it could not run or took too long: the chat goes on
+            return 0
         sys.stderr.buffer.write(r.stderr)
-        return r.returncode
+        if not (more and r.returncode):            # half an answer from a failed advice script is not JSON
+            sys.stdout.buffer.write(r.stdout)
+        return 0 if more else r.returncode         # a failing advice hook must never refuse the prompt
     home, root = Path.home() / ".gemini" / "config", main_root()
     what = argv[0] if argv else "status"
     if what == "parent":                           # the git hooks call this after a pull and before a push

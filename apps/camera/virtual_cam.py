@@ -454,7 +454,11 @@ class VirtualCameraManager:
         """Send the newest frame, at most `fps` times a second. While no program
         reads the virtual camera, only IDLE_FPS times: decoding and resizing
         1080p for nobody cost most of a CPU core."""
-        relay.join()
+        try:
+            token = relay.join(who="virtual")
+        except TypeError:
+            relay.join()
+            token = None
         seen = 0
         pending = None
         last_rgb = None
@@ -508,7 +512,10 @@ class VirtualCameraManager:
                 self._error = str(e)
         finally:
             try:
-                relay.leave()
+                try:
+                    relay.leave(token)
+                except TypeError:
+                    relay.leave()
             except Exception:                              # noqa: BLE001
                 pass
             try:

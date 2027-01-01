@@ -7,6 +7,11 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
 
 **New**
 
+- A request gets its task type: files, skills, steps and reminders — `tools`
+  - *Problem:* the AI had to guess which files and skills a request needs, and web work skipped required skills until QC failed at the end.
+  - *Method:* config/task_types.json maps words (Thai and English) to subsystem headers, skills, steps and reminders; tools/task_route.py hands that to Claude and Codex (UserPromptSubmit), Gemini (PreInvocation) and AI Watch workers. It only advises.
+  - *Numbers:* SKILL.md text of the five web skills QC demands is about 46.5 kB (roughly 11.6k tokens, estimated as bytes/4); a brief is under 1 kB per request.
+  - *By:* 2027-01-01 00:38 claude - A request gets its task type: files, skills, steps and reminders
 - Decision records started: how MICE links to friends' programs — `docs`
   - *Problem:* why MICE links to friends' programs this way was spread over code comments.
   - *Method:* added docs/decisions/ with a first one-page record.
@@ -31,8 +36,19 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Problem:* any chat that mentioned a branch name lent it its skills, so a skill claim passed unopened.
   - *Method:* only a chat that edited, committed or ran in the branch counts; a new look also needs frontend-design.
   - *By:* 2027-01-01 00:32 claude - The web skill check no longer borrows skills from other chats
+- Reserve Gemini Carbon for explicit AI Watch planning — `ai-watch`
+  - *Problem:* Gemini launched Carbon to edit architect tasks and Neon to plan a split.
+  - *Method:* Select Carbon only for explicit read-only planning. Use Neon for hard and architect workers and exclude old Carbon rounds from their quota forecast.
+  - *By:* 2027-01-01 00:29 codex - Reserve Gemini Carbon for explicit AI Watch planning
 
 ## 2026-12-31
+
+**New**
+
+- Show who is using each camera when clicking In use right now — `camera`
+  - *Problem:* The Cameras page only showed a numeric count ("In use right now: N") with no way to see which screens or features were using a camera.
+  - *Method:* Track named active viewers with backward-compatible join(who, detail)/leave(token) in cam_relay.py, cam_web.py, cam_stream.py, and virtual_cam.py; expose viewerList inside /api/cameras via cam_sources.py; make the count a toggleable panel in apps/camera/app.js with Escape close, refresh-on-open, error fallback, HTML escaping, tabular-nums, 4-language strings, Help parity, and qc/checks/check_camera_viewers.py.
+  - *By:* 2026-12-31 18:51 gemini - Show who is using each camera when clicking In use right now
 
 **Improved**
 
@@ -41,6 +57,22 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Method:* see whether a program is asking the driver for frames; if not, keep only 2 frames a second.
   - *Numbers:* 1080p source, unread: 94-99% of a core before, 10-21% after; see docs/experiments/experiment-records.md.
   - *By:* 2026-12-31 23:04 claude - Virtual camera uses far less CPU when no program is showing it
+- Sign-up page and Sheet backup now run from one Google script — `faces`
+  - *Problem:* two Apps Script projects and two sheets for face sign-up; users could not tell which to edit.
+  - *Method:* the sign-up doPost passes backup copies to the backup file, so both live in one project.
+  - *By:* 2026-12-31 11:50 claude - Sign-up page and Sheet backup now run from one Google script
+- Sign-up page: no intake limit unless you set one — `faces`
+  - *Problem:* at most 200 sign-ups could wait and 500 arrive per day.
+  - *Method:* both caps are now FaceEnrollConfig settings, off unless set.
+  - *By:* 2026-12-31 15:20 claude - Sign-up page: no intake limit unless you set one
+- Sign-up page: new look with light and dark themes — `faces`
+  - *Problem:* the Google sign-up page looked plain and had no theme choice.
+  - *Method:* new card layout, numbered steps, round photo preview and a light/dark button that is remembered; same fields and ids. Web skills: webapp-design, impeccable, agent-browser, break-ui, fix-layout-shift, animate, review-animations, frontend-design Fix from the look review: on the Hub the shared stylesheet mixed its light colours into the dark page; the sign-up page now uses only its own colours, and the Help text no longer says two Apps Script projects.
+  - *Numbers:* check_face_enroll 156 passed. Web proof: apps/faces/enroll.html (stubbed Google calls), 390, 1280 and 1440 px, console errors 0, clicked theme, language, random name, both consents, publish choice and Send; long-text data, slow load shift 0.000.
+  - *By:* 2026-12-31 11:46 claude - Sign-up page: new look with light and dark themes
+- Finished work on the one-script sign-up is filed in the archive (#781) — `docs`
+  - *Method:* the finished task file is removed and one archive line says what was not tried (real phone, real Reconize, a real backup row).
+  - *By:* 2026-12-31 18:12 claude - Finished work on the one-script sign-up is filed in the archive
 - Archive the finished duplicate-face and quota tasks — `docs`
   - *By:* 2026-12-31 23:18 claude - Archive the finished duplicate-face and quota tasks
 
@@ -56,11 +88,11 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Method:* the button now opens sign-in, then the chosen app; Guest mode has its own on/off box at the top of every Hub tab.
   - *Numbers:* layout shift (slow network, 390 px, Guest on) 0.073 before reserving the box height, 0.031 after.
   - *By:* 2026-12-31 19:09 claude - Guest mode no longer sends app buttons silently to the Guest page; one clear on/off switch
-- Keep Gemini quota estimates separate from other AGY models — `ai-watch`
+- Keep Gemini quota estimates separate from other AGY models (#767) — `ai-watch`
   - *Problem:* Shared AGY logs counted other models toward Gemini usage. Rotating logs could also distort quota estimates.
   - *Method:* Count only Gemini rows, retain evicted totals, and start fresh after a counter drop or an upgrade from mixed data.
   - *Numbers:* The mixed fixture counted 35 Gemini tokens out of 185 total. See docs/experiments/experiment-records.md.
-  - *By:* 2026-12-31 19:23 codex - Keep Gemini quota estimates separate from other AGY models
+  - *By:* 2026-12-31 19:23 codex - Keep Gemini quota estimates separate from other AGY models → 2027-01-01 00:08 gemini - record PR #767 merge and close A53-4
 - Google face sign-up: keeps a guest's later refusal, sends no plain nicknames to Google, and says when sign-up is closed — `faces`
   - *Problem:* two reviews found that a late retry could undo a guest's refusal, a failed Wi-Fi sign-up could look received, and plain nicknames were copied to Google.
   - *By:* 2026-12-31 19:44 claude - fixed the findings of the Claude and Gemini reviews

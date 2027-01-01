@@ -37,6 +37,8 @@ def run(t):
 
 def check_update(t, mod):
     """--update takes a newer model only after its test passes, and skips an AI that is OFF."""
+    t.ok("plan-1" in mod.configured_models({}, {"planner": {"model": "plan-1"}}),
+         "model discovery keeps the separate planner")
     seen = []
     mod.run_cli = lambda argv, timeout=180: seen.append(argv) or (0, '{"modelUsage": {"claude-x-1": {}}}')
     t.eq(mod.claude_resolve("x"), "claude-x-1", "the Claude probe reads the model id the CLI used")

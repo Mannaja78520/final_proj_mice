@@ -137,3 +137,4 @@ file stays in the git history: `git log --diff-filter=D -- handoff/tasks/<task>.
 | 2026-12-25 03:39 +0700 | `argue-rule-1225` | PR 700 merged 2026-12-25 03:33, all checks green; rules sent to all 13 repos at 03:38 | Tasks with Role: reviewer still wait for another vendor; the fallback has not run in a real AI Watch run; 5 split-app PRs wait for the owner's Merge click |
 | 2026-12-31 23:17 +0700 | `face-duplicate-report-multi-embed` | PR 772 merged 2026-12-31 | PR 772 merged. Not run: live Apps Script and Sheet, live FaceReg, real cameras. |
 | 2027-01-01 00:18 +0700 | `quota-early-reset` | PR 744 merged 2026-12-31 | PR 744 merged. Not run: a real one-window Codex quota reply. |
+| 2027-01-01 01:15 +0700 | `face-one-apps-script` | PR 771 merged 2027-01-01; web app version 4 live, intake open, one Apps Script left | Passed with a disposable Reconize only. Not run: a real phone, the real Reconize, a real backup row, the duplicate alert on the live Sheet. |

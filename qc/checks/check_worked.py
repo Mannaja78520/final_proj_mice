@@ -309,7 +309,7 @@ def _hooks(t, W, root):
         old_adv = (ai_advisor.build_cmd, ai_advisor.subprocess.run, ai_advisor.shutil.which,
                    AgentRegistry.enabled, sys.argv)
         try:
-            def fake_build(prov, question, cwd, lines=25, raw=False):
+            def fake_build(prov, question, cwd, lines=25, raw=False, plan=False):
                 seen_q.append(question)
                 return ["fake_advisor"]
             ai_advisor.build_cmd = fake_build
