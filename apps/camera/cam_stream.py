@@ -151,9 +151,12 @@ class Fit:
         if span < FIT_WINDOW:
             return
         share, self.busy, self.start = self.busy / span, 0.0, now
+        if self.tried_up and now - self.since >= self.wait:     # the bigger size held
+            self.tried_up, self.wait = False, FIT_UP_WAIT
         if share > FIT_DOWN and self.step < len(FIT_SIZES) - 1:
             # Bigger did not hold: wait longer before trying it again.
-            self.wait = min(60.0, self.wait * 2) if self.tried_up else FIT_UP_WAIT
+            if self.tried_up:
+                self.wait = min(60.0, self.wait * 2)
             self.step, self.since, self.tried_up = self.step + 1, now, False
         elif share < FIT_UP and self.step and now - self.since >= self.wait:
             self.step, self.since, self.tried_up = self.step - 1, now, True

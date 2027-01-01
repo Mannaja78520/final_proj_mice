@@ -13,8 +13,8 @@ TITLE = "the live view fits itself to a slow screen"
 
 
 class _Relay:
-    def __init__(self, jpeg):
-        self.jpeg, self.n = jpeg, 0
+    def __init__(self, jpeg, clock=None):
+        self.jpeg, self.n, self.clock = jpeg, 0, clock or [0.0]
 
     def join(self, **_who):
         return 1
@@ -27,6 +27,7 @@ class _Relay:
 
     def next_frame(self, _seen):
         self.n += 1
+        self.clock[0] += 0.1                # a new picture is not there at once
         return (self.n, self.jpeg if self.n <= 40 else None)
 
 
@@ -87,6 +88,15 @@ def run(t):
     t.ok(fit.step == 1 and fit.wait > cam_stream.FIT_UP_WAIT,
          "a bigger size that failed is tried less often", "%s %s" % (fit.step, fit.wait))
 
+    fit = cam_stream.Fit(now=0.0)
+    for at, took in ((2.0, 1.8), (9.0, 0.01), (11.0, 1.8), (13.0, 1.8)):
+        fit.sent(took, now=at)
+    t.ok(fit.wait > cam_stream.FIT_UP_WAIT, "a second drop keeps the longer wait", str(fit.wait))
+    fit = cam_stream.Fit(now=0.0)
+    for at, took in ((2.0, 1.8), (9.0, 0.01), (100.0, 0.01), (102.0, 1.8)):
+        fit.sent(took, now=at)
+    t.eq(fit.wait, cam_stream.FIT_UP_WAIT, "a drop long after a climb that held is not held against it")
+
     relay = _Relay(full)
     t.eq(width(cam_stream.smaller(relay, 1, full, 2)), 640, "the smaller picture is 640 wide")
     t.ok(cam_stream.smaller(relay, 1, full, 2) is cam_stream.smaller(relay, 1, full, 2),
@@ -120,8 +130,8 @@ def run(t):
         with lock:
             seen = {}
             for name, q, pause in (("plain", {}, 0.5), ("slow", {"fit": ["auto"]}, 0.5),
-                                   ("fast", {"fit": ["auto"]}, 0.0)):
-                one = _Relay(full)
+                                   ("fast", {"fit": ["auto"]}, 0.005)):
+                one = _Relay(full, clock)
                 cam_sources.relay_for = lambda *_a, _r=one, **_k: (_r, "")
                 handler = _Handler(cam_stream, pause, clock)
                 service.serve_stream(handler, "pc:x", q)

@@ -8,9 +8,9 @@ Conversation:
 Lease-until: 2027-01-01 17:48 +0700
 Status: doing
 Waiting-for:
-Updated: 2027-01-01 17:03 +0700
+Updated: 2027-01-01 18:24 +0700
 Branch: claude/cam-webrtc-0101
-Last commit: 253530d0
+Last commit: e6af1fad
 Plan: -
 
 ## Goal
@@ -26,6 +26,7 @@ Harness outside the repo: made-up 720p30 frames, real cam_relay fan-out, headles
 - apps/camera/app.js, apps/camera/watch.html: our live views ask for fit=auto (check_camera_web, check_web_look).
 - apps/camera/help/th.html, apps/camera/help/en.html, apps/camera/help/ja.html, apps/camera/help/zh.html: one Help sentence (check_app_help).
 - apps/camera/index.html: built by tools/build_web.py (check_build_web).
+- docs/systems/*.md (built by tools/systems.py) and docs/changelog/looks/cam-webrtc-0101.json (check_web_look).
 - docs/CHANGELOG.md, docs/changelog/entries/2027-01-01-cam-fit-screen.md, docs/experiments/experiment-records.md: records.
 
 ## File status
@@ -34,26 +35,23 @@ Baseline: 3edf79f5
 
 | File | Change | State | Verification | Commit |
 | --- | --- | --- | --- | --- |
-| `apps/camera/app.js` | - | modified | not run | 9f5a941d |
-| `apps/camera/cam_stream.py` | - | modified | not run | 9f5a941d |
-| `apps/camera/help/en.html` | - | modified | not run | 9f5a941d |
-| `apps/camera/help/ja.html` | - | modified | not run | 9f5a941d |
-| `apps/camera/help/th.html` | - | modified | not run | 9f5a941d |
-| `apps/camera/help/zh.html` | - | modified | not run | 9f5a941d |
-| `apps/camera/index.html` | - | modified | not run | 9f5a941d |
-| `apps/camera/watch.html` | - | modified | not run | 9f5a941d |
-| `apps/voice/app.js` | - | modified | not run | 64769e3f |
-| `apps/voice/index.html` | - | modified | not run | 64769e3f |
-| `apps/voice/index.legacy.html` | - | modified | not run | 64769e3f |
-| `docs/CHANGELOG.md` | - | modified | not run | 9f5a941d |
-| `docs/changelog/entries/2027-01-01-cam-fit-screen.md` | - | added | not run | 64769e3f |
-| `docs/changelog/looks/cam-webrtc-0101.json` | - | added | not run | 253530d0 |
-| `docs/experiments/experiment-records.md` | - | modified | not run | 9f5a941d |
-| `docs/systems/app-camera.md` | - | modified | not run | 64769e3f |
-| `docs/systems/hub-media.md` | - | modified | not run | 64769e3f |
-| `docs/systems/motion-smooth.md` | - | modified | not run | 64769e3f |
-| `docs/systems/qc.md` | - | modified | not run | 64769e3f |
-| `qc/checks/check_cam_fit.py` | - | added | not run | 9f5a941d |
+| `apps/camera/app.js` | fit=auto | modified | quick: changed-file QC and check_cam_fit, simulated frames, no hardware | 9f5a941d |
+| `apps/camera/cam_stream.py` | fit=auto | modified | quick: changed-file QC and check_cam_fit, simulated frames, no hardware | uncommitted |
+| `apps/camera/help/en.html` | fit=auto | modified | quick: changed-file QC and check_cam_fit, simulated frames, no hardware | 9f5a941d |
+| `apps/camera/help/ja.html` | fit=auto | modified | quick: changed-file QC and check_cam_fit, simulated frames, no hardware | 9f5a941d |
+| `apps/camera/help/th.html` | fit=auto | modified | quick: changed-file QC and check_cam_fit, simulated frames, no hardware | 9f5a941d |
+| `apps/camera/help/zh.html` | fit=auto | modified | quick: changed-file QC and check_cam_fit, simulated frames, no hardware | 9f5a941d |
+| `apps/camera/index.html` | fit=auto | modified | quick: changed-file QC and check_cam_fit, simulated frames, no hardware | 9f5a941d |
+| `apps/camera/watch.html` | fit=auto | modified | quick: changed-file QC and check_cam_fit, simulated frames, no hardware | 9f5a941d |
+| `docs/CHANGELOG.md` | record or check | modified | quick: changed-file QC and check_cam_fit, simulated frames, no hardware | 9f5a941d |
+| `docs/changelog/entries/2027-01-01-cam-fit-screen.md` | record or check | added | quick: changed-file QC and check_cam_fit, simulated frames, no hardware | e6af1fad |
+| `docs/changelog/looks/cam-webrtc-0101.json` | record or check | added | quick: changed-file QC and check_cam_fit, simulated frames, no hardware | 253530d0 |
+| `docs/experiments/experiment-records.md` | record or check | modified | quick: changed-file QC and check_cam_fit, simulated frames, no hardware | uncommitted |
+| `docs/systems/app-camera.md` | record or check | modified | quick: changed-file QC and check_cam_fit, simulated frames, no hardware | 64769e3f |
+| `docs/systems/hub-media.md` | record or check | modified | quick: changed-file QC and check_cam_fit, simulated frames, no hardware | 64769e3f |
+| `docs/systems/motion-smooth.md` | record or check | modified | quick: changed-file QC and check_cam_fit, simulated frames, no hardware | 64769e3f |
+| `docs/systems/qc.md` | record or check | modified | quick: changed-file QC and check_cam_fit, simulated frames, no hardware | 64769e3f |
+| `qc/checks/check_cam_fit.py` | record or check | added | quick: changed-file QC and check_cam_fit, simulated frames, no hardware | uncommitted |
 
 <One latest row per owned source/generated/test/config/doc file, including additions,
 deletions and renames. Use exact paths; link evidence and label quick/full or
@@ -85,3 +83,11 @@ For this handoff file itself, Commit may be `this checkpoint`.>
   - Missed files/tracking in [cam-stream-adaptive.md](file:///E:/final_proj/MICE/mice_system/.staging/cam-webrtc/handoff/tasks/cam-stream-adaptive.md#L24-L62): names nonexistent `check_voice_cam` (actual check is `check_voice_view`), omits `qc/checks/check_voice_view.py` and `handoff/tasks/live-view-slow-devices.md` from `## File status`, and leaves every row `not run`.
   - Missing test in [check_cam_fit.py](file:///E:/final_proj/MICE/mice_system/.staging/cam-webrtc/qc/checks/check_cam_fit.py#L35-L126): `_Handler.connection = None` never tests `setsockopt` or `OSError` tolerance, nor cache isolation when a relay is replaced, nor 640px input downscaling.
 - Answer 2027-01-01 claude: all findings taken. Voice edit and placeholder parent dropped (voice is a follow-up PR after this merges); cache moved onto the relay with a lock per relay; setsockopt has its own except; a narrow camera is recompressed; tests added.
+- Round 2, claude: CHANGES
+  - Reviewed the plan against the code (read only, nothing changed). Round-1 answers check out: the cache is now on the relay, `setsockopt` has its own `except`, narrow cameras get recompressed, and no `fit=auto` is left in `apps/voice`.
+  - 1. **The "fast screen keeps full" test proves nothing** (`qc/checks/check_cam_fit.py:122-135`). With `pause` 0 the fake clock never moves, so `Fit.sent` always stops at `span < FIT_WINDOW`. The test would pass even if `Fit` dropped every viewer. Fix: move the clock 1/30 s in `_Relay.next_frame`, and give "fast" a small non-zero `pause`.
+  - 2. **`Fit` backoff logic is wrong** (`apps/camera/cam_stream.py:156-159`). `tried_up` stays True after a climb that held. A link drop an hour later still doubles `wait`, as if that climb had failed. A second drop in a row then resets `wait` to 6, which erases the backoff. Fix: clear `tried_up` once the bigger size has held for `wait` seconds.
+  - 3. **One experiment row is not explained** (`docs/experiments/experiment-records.md:5078`). At 3 Mbit/s on one core, `fit` stayed at 640 with 18 fps and 713 ms. 18 of 30 fps means sending fills the time, so `Fit` should have gone down to 426. Possible causes: the run ended mid-climb, or `Fit` only sees the Hub's socket and misses queues further down the link. Log each viewer's step per run and explain the row before the verdict quotes "0.4-0.7 s".
+  - 4. **Task file is out of date.** `## File status` still lists `apps/voice/*` as modified, although voice was dropped. `## Doing now` leaves out `docs/systems/*.md` and `docs/changelog/looks/cam-webrtc-0101.json`. Fix: run `tools/handoff.py sync` again and fill the Verification cells.
+  - (a fresh chat of the writer's own AI: no other one was free)
+- Answer 2027-01-01 claude to round 2: 1 test now moves the clock, 2 backoff fixed and tested, 3 recorded as not explained in experiment-records.md, 4 synced.
