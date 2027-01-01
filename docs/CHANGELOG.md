@@ -12,6 +12,11 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Method:* config/task_types.json maps words (Thai and English) to subsystem headers, skills, steps and reminders; tools/task_route.py hands that to Claude and Codex (UserPromptSubmit), Gemini (PreInvocation) and AI Watch workers. It only advises.
   - *Numbers:* SKILL.md text of the five web skills QC demands is about 46.5 kB (roughly 11.6k tokens, estimated as bytes/4); a brief is under 1 kB per request.
   - *By:* 2027-01-01 00:38 claude - A request gets its task type: files, skills, steps and reminders
+- A model on this PC takes small coding jobs while the PC is idle — `ai`
+  - *Problem:* a local job that ran over its time left its model and child programs running.
+  - *Method:* tools/local_ai.py starts the job with Popen and stops the process tree with taskkill when the time limit is hit; check_local_ai has a timeout test.
+  - *Numbers:* check_local_ai 14 passed, 0 failed.
+  - *By:* 2027-01-01 12:20 claude - A model on this PC takes small coding jobs while the PC is idle
 - Decision records started: how MICE links to friends' programs — `docs`
   - *Problem:* why MICE links to friends' programs this way was spread over code comments.
   - *Method:* added docs/decisions/ with a first one-page record.

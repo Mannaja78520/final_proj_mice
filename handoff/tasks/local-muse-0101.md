@@ -67,3 +67,9 @@ Raw results for the experiment record (not written yet). Laptop RTX 5070 Ti 12 G
 
 ## Blocked
 - paused by the user
+
+## Status check
+- 2027-01-01 13:35 +0700 (claude): status query failed: Command '['claude', '--resume', 'e04f0e06-0a9c-4ad9-9af0-c8c76cb00316', '-p', '--model', 'haiku', 'Status check on local-muse-0101: what step are you on, any blocker, and is your last commit pushed? Reply in 2 short lin
+- 2027-01-01 13:18 +0700 (claude): status query failed: Command '['claude', '--resume', 'e04f0e06-0a9c-4ad9-9af0-c8c76cb00316', '-p', '--model', 'haiku', 'Status check on local-muse-0101: what step are you on, any blocker, and is your last commit pushed? Reply in 2 short lin
+- 2027-01-01 12:58 +0700 (claude): status query failed: Command '['claude', '--resume', 'e04f0e06-0a9c-4ad9-9af0-c8c76cb00316', '-p', '--model', 'haiku', 'Status check on local-muse-0101: what step are you on, any blocker, and is your last commit pushed? Reply in 2 short lin
+- 2027-01-01 12:35 +0700 (claude): status query failed: Command '['claude', '--resume', 'e04f0e06-0a9c-4ad9-9af0-c8c76cb00316', '-p', '--model', 'haiku', 'Status check on local-muse-0101: what step are you on, any blocker, and is your last commit pushed? Reply in 2 short lin
