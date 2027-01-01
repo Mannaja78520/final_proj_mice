@@ -21,10 +21,15 @@ Plan: -
 - 0002 is taken by task account-continuity; this task uses 0003-0005.
 
 ## Doing now
-Records and rule line written; QC, then PR.
+Why: every AI should reach the same decision (user 2027-01-01). Files and checks:
+- `docs/ai_rules/architecture_and_ui.md`: one line telling every AI to read the records; checked by build_ai_rules.py and check_ai_rules.
+- `AI_RULES.md`, `CLAUDE.md`, `AGENTS.md`, `GEMINI.md`: generated from that part.
+- `docs/decisions/README.md`, `docs/decisions/0003-alone-and-together.md`, `docs/decisions/0004-board-identity-is-the-chip.md`, `docs/decisions/0005-settings-live-in-config-files.md`: the records; checked against their source docs.
+- `tools/shared_rules/`: friend short rules read again (`share_rules.py confirm`); the records are MICE-only, so no friend text changes.
+- `docs/CHANGELOG.md`, `docs/changelog/entries/2027-01-01-adr-ai-reads.md`: entry.
 
 ## File status
-Baseline: origin/main c4f1c2c1
+Baseline: origin/main c4f1c2c1, then merged main after PR #786
 
 | File | Change | State | Verification | Commit |
 | --- | --- | --- | --- | --- |
