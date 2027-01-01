@@ -52,16 +52,29 @@ def pc_folders(root=None):
     """Folders on this PC with notes that never go to git: the shared one, then Claude's own."""
     main = main_root(root)
     names = [re.sub(r"[^A-Za-z0-9]", "-", str(p)) for p in (main.parent, main)]
-    return [d for d in [main / PC_NOTES] + [CLAUDE_NOTES / n / "memory" for n in names]
+    # The last ones are copies made by tools/continuity.py: they travel with the folder (ADR 0002).
+    copies = sorted((main / ".local" / "continuity" / "memory").glob("*"))
+    return [d for d in [main / PC_NOTES] + [CLAUDE_NOTES / n / "memory" for n in names] + copies
             if d.is_dir() and files(d)]
+
+
+def pc_notes(root=None):
+    """(folder, notes) of this PC, each note name once: a live folder wins over its copy."""
+    seen, out = set(), []
+    for folder in pc_folders(root):
+        new = [p for p in files(folder) if p.name not in seen]
+        seen.update(p.name for p in new)
+        if new:
+            out.append((folder, new))
+    return out
 
 
 def pc_index(root=None):
     """The PC-only notes as index lines, folder by folder; "" when this PC has none."""
     rows = []
-    for folder in pc_folders(root):
+    for folder, notes in pc_notes(root):
         rows += ["", "In %s :" % folder]
-        for p in files(folder):
+        for p in notes:
             text = p.read_text(encoding="utf-8", errors="replace")
             m = re.search(r"(?m)^description: *(.+)$", text)
             rows.append("- %s: %s" % (p.name, m.group(1).strip().strip('"') if m else "(no description)"))
@@ -152,7 +165,14 @@ def stale():
 def main(argv):
     if argv[:1] == ["list"]:
         print(INDEX.read_text(encoding="utf-8") if INDEX.is_file() else "no memory yet")
-        print(pc_index())
+        try:                        # every AI runs `list` first, in any folder: keep the copy fresh here
+            import continuity
+            page = continuity.save()
+            print(pc_index())
+            print("Where the last sessions stopped, and how to continue them: %s" % page)
+        except Exception as e:      # noqa: BLE001 - the list must still print
+            print(pc_index())
+            print("continuity: not saved (%r)" % e)
     elif argv[:1] == ["index"]:
         cmd_index()
     elif argv[:2] == ["add", "--pc"] and len(argv) == 6:
