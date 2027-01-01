@@ -27,6 +27,10 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
 - Finished work on the task-type hook is filed in the archive (#782) — `docs`
   - *Method:* the finished task file is removed and one archive line says what was not tried (Gemini and Codex hooks in a live chat).
   - *By:* 2027-01-01 01:50 claude - Finished work on the task-type hook is filed in the archive
+- Every AI now reads the decision records before changing how things fit together — `docs`
+  - *Problem:* the decision record existed, but no AI was told to read it.
+  - *Method:* one line in the shared AI rules, and three more records (0003-0005).
+  - *By:* 2027-01-01 12:35 claude - Every AI now reads the decision records before changing how things fit together
 
 **Fixed**
 

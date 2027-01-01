@@ -77,6 +77,8 @@ Load ONLY the rule pack and `config/skills_packs.json` profile for your current 
 - **Friend repos, public hygiene, URDF/SolidWorks**: read `docs/ai_rules/packs/friend_and_public.md`.
 - **RL, `nong-sim`, `rl-compare`, `vram-plan`, benchmarks**: read `docs/ai_rules/packs/rl_experiments.md` + `rl` profile.
 
+**Decision records** (user 2027-01-01, all AIs): before you decide or change how apps, boards, settings or friends' programs fit together, read `docs/decisions/README.md` and the records that match, and follow them. To change a decision, ask the user, then add a new record.
+
 ## Delivery, QC, and communication
 
 - Plan & fast delivery: every implementation task goes into the STATE block the moment it is requested (tools/plan.py); use one task branch/worktree from fetched origin/main, never push main or bypass hooks. Run python qc/run_qc.py --changed --quiet at coherent stages and before push; full QC runs on GitHub. Follow PR through merge and verify delivery. Rebuild MiceHub.exe when main_python/ or config/ changes affect the packaged application: python -m PyInstaller --clean MiceHub.spec.
