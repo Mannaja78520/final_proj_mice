@@ -5,6 +5,14 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
 
 ## 2027-01-02
 
+**Improved**
+
+- Voice answers a saved question about 0.7 s sooner — `hub`
+  - *Problem:* a conversation turn always waited 1.5 s of quiet, also after a saved question already heard whole.
+  - *Method:* the helper marks a whole saved question; the page then waits conversation.completeSilenceMs (800, 0 = off).
+  - *Numbers:* wait after the last word 1.5 s to about 0.8 s (simulated microphone); 284 of 302 saved questions qualify. docs/experiments/experiment-records.md.
+  - *By:* 2027-01-02 02:37 claude - Voice answers a saved question about 0.7 s sooner
+
 **Fixed**
 
 - RS485 boards on two PCs with the same ID stay two rows — `hub`
