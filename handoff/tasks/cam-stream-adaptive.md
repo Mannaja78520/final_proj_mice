@@ -5,12 +5,12 @@ Owner: claude
 Tier: architect
 Kind: project
 Conversation:
-Lease-until: 2027-01-01 17:48 +0700
+Lease-until: 2027-01-01 19:09 +0700
 Status: doing
 Waiting-for:
 Updated: 2027-01-01 18:24 +0700
 Branch: claude/cam-webrtc-0101
-Last commit: e6af1fad
+Last commit: 842ed0be
 Plan: -
 
 ## Goal
@@ -36,7 +36,7 @@ Baseline: 3edf79f5
 | File | Change | State | Verification | Commit |
 | --- | --- | --- | --- | --- |
 | `apps/camera/app.js` | fit=auto | modified | quick: changed-file QC and check_cam_fit, simulated frames, no hardware | 9f5a941d |
-| `apps/camera/cam_stream.py` | fit=auto | modified | quick: changed-file QC and check_cam_fit, simulated frames, no hardware | uncommitted |
+| `apps/camera/cam_stream.py` | fit=auto | modified | quick: changed-file QC and check_cam_fit, simulated frames, no hardware | 842ed0be |
 | `apps/camera/help/en.html` | fit=auto | modified | quick: changed-file QC and check_cam_fit, simulated frames, no hardware | 9f5a941d |
 | `apps/camera/help/ja.html` | fit=auto | modified | quick: changed-file QC and check_cam_fit, simulated frames, no hardware | 9f5a941d |
 | `apps/camera/help/th.html` | fit=auto | modified | quick: changed-file QC and check_cam_fit, simulated frames, no hardware | 9f5a941d |
@@ -46,12 +46,12 @@ Baseline: 3edf79f5
 | `docs/CHANGELOG.md` | record or check | modified | quick: changed-file QC and check_cam_fit, simulated frames, no hardware | 9f5a941d |
 | `docs/changelog/entries/2027-01-01-cam-fit-screen.md` | record or check | added | quick: changed-file QC and check_cam_fit, simulated frames, no hardware | e6af1fad |
 | `docs/changelog/looks/cam-webrtc-0101.json` | record or check | added | quick: changed-file QC and check_cam_fit, simulated frames, no hardware | 253530d0 |
-| `docs/experiments/experiment-records.md` | record or check | modified | quick: changed-file QC and check_cam_fit, simulated frames, no hardware | uncommitted |
+| `docs/experiments/experiment-records.md` | record or check | modified | quick: changed-file QC and check_cam_fit, simulated frames, no hardware | 842ed0be |
 | `docs/systems/app-camera.md` | record or check | modified | quick: changed-file QC and check_cam_fit, simulated frames, no hardware | 64769e3f |
 | `docs/systems/hub-media.md` | record or check | modified | quick: changed-file QC and check_cam_fit, simulated frames, no hardware | 64769e3f |
 | `docs/systems/motion-smooth.md` | record or check | modified | quick: changed-file QC and check_cam_fit, simulated frames, no hardware | 64769e3f |
 | `docs/systems/qc.md` | record or check | modified | quick: changed-file QC and check_cam_fit, simulated frames, no hardware | 64769e3f |
-| `qc/checks/check_cam_fit.py` | record or check | added | quick: changed-file QC and check_cam_fit, simulated frames, no hardware | uncommitted |
+| `qc/checks/check_cam_fit.py` | record or check | added | quick: changed-file QC and check_cam_fit, simulated frames, no hardware | 842ed0be |
 
 <One latest row per owned source/generated/test/config/doc file, including additions,
 deletions and renames. Use exact paths; link evidence and label quick/full or
