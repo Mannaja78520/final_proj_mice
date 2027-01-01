@@ -127,14 +127,18 @@ class Listener:
         errors = getattr(self, "_stt_own_err", None)
         if errors is None:
             errors = self._stt_own_err = {}
-        if mid not in got:
-            try:
-                got[mid] = self._whisper_model(mid, lambda mid=mid: self._drop_own_stt(mid))
-            except Exception as e:                      # noqa: BLE001
-                errors[mid] = "%s: %s" % (e.__class__.__name__, e)
-                raise
+        # One load at a time (as _load_stt): the preload and a first question
+        # would otherwise put two copies on the card.
+        with self.__dict__.setdefault("_load_lock_own", threading.Lock()):
+            model = got.get(mid)
+            if model is None:
+                try:
+                    model = got[mid] = self._whisper_model(mid, lambda mid=mid: self._drop_own_stt(mid))
+                except Exception as e:                  # noqa: BLE001
+                    errors[mid] = "%s: %s" % (e.__class__.__name__, e)
+                    raise
         errors.pop(mid, None)
-        return got[mid]
+        return model
 
     def _detect(self, path, scfg):
         """The language spoken, by the general model's quick look. Unsure =

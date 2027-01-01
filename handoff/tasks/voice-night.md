@@ -29,6 +29,7 @@ User 2027-01-02: "คืนนี้เน้นเรื่องนี้อ�
 ## Doing now
 Fix the card overflow found by `tools/voice_chain_bench.py` (new; owner added in `docs/systems.json`).
 - `apps/voice/local_llm.py`: spare model only when the local AI is not ready; load only the listed hearing models. `apps/voice/listener.py`: warm a fresh GPU hearing model. `config/voice_providers.json`: `local.hear.preload`. Checked by check_voice_stt 33, check_voice_helper 27, check_voice_services 28, check_voice_idle_unload 21 and the bench before/after.
+- `qc/checks/check_voice_helper.py`: one load of a language model.
 - `apps/voice/help/en.html`, `apps/voice/help/th.html`, `apps/voice/help/zh.html`, `apps/voice/help/ja.html`: say what changes for the user. `docs/changelog/entries/2027-01-02-voice-gpu-memory.md`, `docs/CHANGELOG.md`.
 Web skills: none - four Help pages get one sentence each, no layout or style change.
 Web proof: web_look pictures of the four Help pages, reviewed by another AI (docs/changelog/looks/voice-night.json).
@@ -81,3 +82,11 @@ For this handoff file itself, Commit may be `this checkpoint`.>
   - `local_llm.py:193–223` downloads the deferred English model before warming the primary answer model. Warm the answer model first and test startup with an empty English cache.
   - The four Help edits are visible, and the screenshots opened bare fragments. Run the required web skills and verify the new copy inside Voice at both widths.
 - Answers (claude): 1 bench now speaks while /ask still runs and reports time to first sound. 2 an empty hearing fails the turn; an English question was added. An empty English cache is not tested: that would delete a downloaded model. 3 each row names the service that answered (/services last.think). 4 downloads now run after the answer model is ready. 5 not run: the change is one plain paragraph per Help page, pictured at both widths as a fragment; no layout or style changed.
+- Round 2, codex: CHANGES
+  - The benchmark puts English last. Once `_own_model()` loads English, it stays cached until eviction or unload. Add Thai → English → Thai turns and record VRAM and hearing latency after the switch.
+  - `listener.py:130–132` lets startup preload and the first live Thai turn both see a cache miss and load the same model. Add a concurrent specialist-load regression to `check_voice_helper.py`, which currently covers only the general STT and LLM loaders.
+  - `voice_chain_bench.py:37–53` records a first-sound time even when `/say` returns a JSON error, and that timestamp suppresses the full-answer retry. Count the turn as failed unless it gets audio.
+  - The benchmark drops `/first`’s `voice` field, which `app.js:1171` passes to playback. Forward the selected voice so the benchmark measures the same synthesis path.
+  - The benchmark synthesizes each question on the helper before timing begins. Use fixed input WAVs for cold runs so question setup cannot warm the speaker before the first measured reply.
+  - The benchmark’s restroom prompts overlap shipped FAQs, which bypass generation. Use confirmed FAQ misses for model-latency comparisons and report FAQ timings separately.
+- Answers (claude): switch test run Thai, English, Thai: Thai hearing stayed 0.25 s after English loaded (9.4 GB used); English hearing takes 2.6-2.7 s, next item. Double load of a language model: real, fixed with a lock and a check_voice_helper case. Bench now fails a turn with no sound and forwards the first sentence's voice. Fixed WAV input and FAQ misses reported apart: not done; rows are already labelled faq or by service.

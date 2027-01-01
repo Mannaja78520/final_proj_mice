@@ -33,15 +33,16 @@ def one(url, q):
     rid, first = uuid.uuid4().hex, {}
     t0 = time.perf_counter()
 
-    def say(text):                      # the moment its sound can start playing
-        sound, _ = post(url + "/say", {"text": text, "lang": lang})
-        first.update(sound=isinstance(sound, bytes), audio=time.perf_counter() - t0)
+    def say(text, voice=""):            # the moment its sound can start playing
+        sound, _ = post(url + "/say", {"text": text, "lang": lang, **({"voice": voice} if voice else {})})
+        if isinstance(sound, bytes):
+            first["audio"] = time.perf_counter() - t0
 
     def wait_first():                   # as the page does: speak while /ask still thinks
         got, _ = post(url + "/first", {"id": rid, "wait": 60})
         part = got.get("first") or got.get("text")
         if part:
-            say(part)
+            say(part, got.get("voice") or "")
 
     waiter = threading.Thread(target=wait_first)
     waiter.start()
@@ -51,13 +52,15 @@ def one(url, q):
         return {"q": q, "heard": heard["text"], "error": ans.get("error")}
     if "audio" not in first:
         say(ans["answer"])
+    if "audio" not in first:
+        return {"q": q, "heard": heard["text"], "error": "no sound came back"}
     by = ans.get("source")
     if by == "model":                   # which model: a weak fallback must not pass as the main one
         with urllib.request.urlopen(url + "/services", timeout=10) as r:
             by = ((json.loads(r.read()).get("last") or {}).get("think") or {}).get("by") or by
     return {"q": q, "heard": heard["text"], "by": by, "hear": hear, "think": think,
             "sound": first["audio"], "total": hear + first["audio"],
-            "spoke": first["sound"], "answer": ans["answer"]}
+            "answer": ans["answer"]}
 
 
 def main():
