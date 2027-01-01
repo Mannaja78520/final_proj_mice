@@ -2,6 +2,7 @@
 
 <!-- header lines are written by the program (new / claim / renew / sync); add no other line or field here -->
 Owner:
+Tier: hard
 Kind: project
 Conversation:
 Lease-until:
@@ -45,3 +46,5 @@ Baseline: d6f3aeea
 ## Blocked
 nothing
 
+## Tried
+- Tried 2027-01-01 18:50:12 claude (normal): #783 added the open viewer list, fetched once per opening - failed: the open list never refreshed and kept viewer addresses after logout
