@@ -12,7 +12,7 @@
   says about itself. See `code/qc/README.md`.
 - **Document every feature in the Help page** served at `/help`: edit
   `main_python/web/help/parts/` and the translations in
-  `shared/web/lang/help/{th,ja,zh}.json`, then run
+  `shared/web/lang/help/{en,th,ja,zh}.json`, then run
   `python ../../tools/build_web.py`; never edit the built `help.html`.
   This is enforced: the `docs` QC check fails when a command, module type,
   servo preset or QC area exists that the page does not describe. Update the

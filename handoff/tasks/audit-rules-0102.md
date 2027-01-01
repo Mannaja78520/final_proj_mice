@@ -59,3 +59,16 @@ Baseline: fb472e1c
 
 ## Blocked
 - nothing
+
+## Plan review
+- Round 1, claude: CHANGES
+  - Help translations live in shared/web/lang/help, not parts/ (fixed)
+  - build_web.py path was wrong from the Studio folder (fixed)
+  - HANDOFF.md lost the 5-10 min check interval (restored)
+  - mice-web-check skill still described the old staging path (fixed)
+  - (an outside-expert Opus subagent in the cloud session: the reviewer CLI is not signed in there)
+  - (a fresh chat of the writer's own AI: no other one was free)
+- Round 2, claude: APPROVE
+  - All round 1 points are fixed; en.json added to the list as well
+  - (the same outside-expert Opus subagent)
+  - (a fresh chat of the writer's own AI: no other one was free)
