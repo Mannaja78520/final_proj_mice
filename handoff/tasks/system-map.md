@@ -9,12 +9,12 @@ Queue: auto
 Tier: hard
 Kind: project
 Conversation: claude dispatch
-Lease-until: 2027-01-02 01:20 +0700
+Lease-until: 2027-01-02 02:22 +0700
 Status: doing
 Waiting-for:
-Updated: 2027-01-02 00:35 +0700
+Updated: 2027-01-02 01:23 +0700
 Branch: claude/system-map
-Last commit: 706ea7ac
+Last commit: cf717eba
 Plan: -
 
 ## Goal
@@ -31,6 +31,7 @@ Files, why, how checked:
 - apps/room/map.html, apps/room/map.js, apps/room/room.css, apps/room/map.json: the new page; checked by pictures, worst-case data and layout-shift runs.
 - apps/room/index.html: one button to the map; checked by picture.
 - apps/room/lang/th.json, apps/room/lang/zh.json, apps/room/lang/ja.json: new words; checked by check_system_map and help/language checks.
+- shared/web/lang/th.json, shared/web/lang/zh.json, shared/web/lang/ja.json: `Features & help` (Help app tile name) lives in the shared pack, not the room pack; checked by check_language.
 - apps/room/help/th.html, apps/room/help/en.html, apps/room/help/zh.html, apps/room/help/ja.html: one Help line about the button; checked by help checks.
 - config/system_map.json, tools/system_map.py, qc/checks/check_system_map.py: data, builder, check.
 - tools/systems.py, docs/systems.json, docs/systems/app-gacha.md, docs/systems/bench.md, docs/systems/fw-core.md, docs/systems/hub-apps.md, docs/systems/installer.md: ownership and generated headers; checked by check_systems.
@@ -48,9 +49,9 @@ Baseline: fb472e1c
 | `apps/room/help/th.html` | add System map bullet | modified | --changed QC + web_look (14 shots) pass | af3daec4 |
 | `apps/room/help/zh.html` | add System map bullet | modified | --changed QC + web_look (14 shots) pass | af3daec4 |
 | `apps/room/index.html` | add System map header link | modified | --changed QC + web_look (14 shots) pass | af3daec4 |
-| `apps/room/lang/ja.json` | add map UI & says strings | modified | --changed QC + check_system_map 16/16 | 053631a1 |
-| `apps/room/lang/th.json` | add map UI & says strings | modified | --changed QC + check_system_map 16/16 | 053631a1 |
-| `apps/room/lang/zh.json` | add map UI & says strings | modified | --changed QC + check_system_map 16/16 | 053631a1 |
+| `apps/room/lang/ja.json` | add map UI & says strings; no shared/tile keys | modified | check_language 35/35 + check_system_map 16/16 | uncommitted |
+| `apps/room/lang/th.json` | add map UI & says strings; no shared/tile keys | modified | check_language 35/35 + check_system_map 16/16 | uncommitted |
+| `apps/room/lang/zh.json` | add map UI & says strings; no shared/tile keys | modified | check_language 35/35 + check_system_map 16/16 | uncommitted |
 | `apps/room/map.html` | new System map page | added | --changed QC + web_look + keyboard test | d0537fd8 |
 | `apps/room/map.js` | SystemMapPage ring/detail/focus | added | --changed QC + web_look + keyboard test | ca447567 |
 | `apps/room/map.json` | generated map data | added | check_system_map 16/16 (in sync) | 053631a1 |
@@ -71,6 +72,9 @@ Baseline: fb472e1c
 | `docs/systems/qc.md` | rebuilt system header | modified | check_systems pass (--changed QC) | a4cd2f00 |
 | `qc/checks/check_system_map.py` | 16 assertions (map/impact/focus) | added | check_system_map 16/16 pass | 053631a1 |
 | `qc/data/scope.json` | run check_system_map on branches | modified | check_system_map 16/16 pass | ca447567 |
+| `shared/web/lang/ja.json` | add Help tile name `Features & help` | modified | check_language 35/35 | uncommitted |
+| `shared/web/lang/th.json` | add Help tile name `Features & help` | modified | check_language 35/35 | uncommitted |
+| `shared/web/lang/zh.json` | add Help tile name `Features & help` | modified | check_language 35/35 | uncommitted |
 | `tools/system_map.py` | map builder + impact CLI | added | check_system_map 16/16 pass | 053631a1 |
 | `tools/systems.py` | print affects line in which | modified | check_system_map 16/16 pass | 053631a1 |
 
@@ -78,6 +82,7 @@ Baseline: fb472e1c
 - The map is generated: `tools/system_map.py build` -> `apps/room/map.json`; hand-written descriptions live in `config/system_map.json`.
 - Screenshots 2027-01-01 (QC hub, headless Edge): 1280 and 390 px, console errors 0, no sideways scroll; refreshed after `map.js` edit (`docs/changelog/looks/system-map.json`, 14 shots, cross-vendor reviewed and all 8 notes answered).
 - 2027-01-02 00:35 claude: PR #805 quick-qc failed at `PR states what was not run` (body had no `Not run:` line and garbled backticks). Body rewritten from `.github/pull_request_template.md`; `tools/pr_body.py` passes locally. The step reads the event payload, so a new push is needed for a fresh run.
+- 2027-01-02 01:20 claude: GitHub full QC linux (2) failed `check_language` twice (706ea7ac2, cf717eba3): room packs carried `MICE Hub` (already shared; room copy overrode zh `MICE 中心` and ja `MICE ハブ`) and the Help tile name `Features & help`. Local `--changed` did not select `check_language`. Fix: removed both from room packs, added `Features & help` to shared th/zh/ja with the Home wording. Local: check_language 35/35, check_systems 20/20, check_one_app_per_pr 7/7, check_ui_needs_lang 8/8, check_system_map 16/16 (FLAKY in crowd: 60 s msedge cleanup timeout under load; alone 2/2).
 - `check_voice_move` + `check_voice_settings` failed once under 96% CPU during parallel `--changed` QC, then passed 50/50 in isolation (53.7s).
 
 ## Done
@@ -123,3 +128,7 @@ Baseline: fb472e1c
   - 4 fixed: the browser part runs only when `apps/room/map.*` or `room.css` change.
   - 5 fixed: `which` catches map errors and prints "affects: unknown"; the "affects" line is tested.
 Plan decision: gemini:ai-watch - keep the current plan and implementation; all 5 Round 1 (codex) and 5 Round 2 (claude) findings are implemented and verified by check_system_map (16 passed).
+
+## Status check
+- 2027-01-02 01:14 +0700 (claude): Ignoring 9 permissions.allow entries from .claude/settings.json: this workspace has not been trusted. Run Claude Code interactively here once and accept the trust dialog, or set projects["E:/final_proj/MICE/mice_system"].hasTrustDialogAccep
+- 2027-01-02 00:57 +0700 (claude): Ignoring 9 permissions.allow entries from .claude/settings.json: this workspace has not been trusted. Run Claude Code interactively here once and accept the trust dialog, or set projects["E:/final_proj/MICE/mice_system"].hasTrustDialogAccep
