@@ -18,7 +18,8 @@ model), speech out.
   main reads 0.51-0.59). Any OpenVINO error = CPU reload. `check_stt_openvino`.
 
 - Conversation caps speech at 30 s after onset, waits up to 10 s for speech,
-  and uses 1.5 s of elapsed quiet to finish a turn. It is turn-taking; it
+  and uses 1.5 s of elapsed quiet to finish a turn. A whole saved question
+  (`complete` from /transcribe) needs only `conversation.completeSilenceMs` (800, 0 = off). It is turn-taking; it
   waits for its own reply and the rig to finish before reopening the mic.
 - Fast device voice is a visible Voice setting (`tts.fastDeviceVoice`). A
   cached server reply wins first; after 650 ms an installed same-language
@@ -247,7 +248,7 @@ model), speech out.
 
 - [app-gacha](app-gacha.md)
 
-## Checks that test it (82)
+## Checks that test it (83)
 
 - `check_ai_jobs`
 - `check_app_help`
@@ -266,6 +267,7 @@ model), speech out.
 - `check_job_scheduler`
 - `check_llm_nvidia_bench`
 - `check_llm_runtime_choice`
+- `check_local_ai`
 - `check_local_ai_on_demand`
 - `check_local_ai_warm`
 - `check_login_anywhere`
@@ -332,4 +334,4 @@ model), speech out.
 - `check_voice_user_clips`
 - `check_voice_view`
 
-Run them: `python qc/run_qc.py --no-build check_ai_jobs check_app_help check_browser_leaks check_build_web check_face_photos check_faces_cursor check_faces_loopback check_faces_presence check_friend_api check_full_test check_health_fast check_help_drift check_hub_stop check_installer check_job_scheduler check_llm_nvidia_bench check_llm_runtime_choice check_local_ai_on_demand check_local_ai_warm check_login_anywhere check_no_console_window check_no_gpu_priorities check_old_browser check_ollama_igpu_choice check_ollama_kv check_one_app_per_pr check_page_frame check_polite check_press_feedback check_qc_receipt check_rebrand check_resource_policy check_scale_robust check_speak check_stale_build check_stt_openvino check_studio_dialogs check_translate check_ui_needs_lang check_uninstall`
+Run them: `python qc/run_qc.py --no-build check_ai_jobs check_app_help check_browser_leaks check_build_web check_face_photos check_faces_cursor check_faces_loopback check_faces_presence check_friend_api check_full_test check_health_fast check_help_drift check_hub_stop check_installer check_job_scheduler check_llm_nvidia_bench check_llm_runtime_choice check_local_ai check_local_ai_on_demand check_local_ai_warm check_login_anywhere check_no_console_window check_no_gpu_priorities check_old_browser check_ollama_igpu_choice check_ollama_kv check_one_app_per_pr check_page_frame check_polite check_press_feedback check_qc_receipt check_rebrand check_resource_policy check_scale_robust check_speak check_stale_build check_stt_openvino check_studio_dialogs check_translate check_ui_needs_lang`

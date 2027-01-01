@@ -109,6 +109,15 @@ def run(t):
     arr = virtual_cam.FrameDecoder(320, 240).decode(jpeg)
     t.eq(tuple(arr.shape), (240, 320, 3), "FrameDecoder outputs (H, W, 3) RGB frame")
 
+    # 3b. Colours and shape are right with either decoder (the camera is told BGR or RGB).
+    dec = virtual_cam.FrameDecoder(320, 320)                  # 4:3 into a square: black bars
+    px = dec.decode(_make_jpeg(64, 48, (200, 100, 20)))
+    want = (20, 100, 200) if dec.bgr else (200, 100, 20)
+    mid = [int(v) for v in px[160, 160]]
+    t.ok(px.shape == (320, 320, 3) and all(abs(a - b) <= 6 for a, b in zip(mid, want)),
+         "the decoded colour is in the order the camera is told", (dec.bgr, mid))
+    t.eq([int(v) for v in px[5, 160]], [0, 0, 0], "a different shape gets black bars")
+
     # 4. VirtualCameraManager feeds from shared relay and cleans up on stop
     created = []
     relay = _FakeRelay(jpeg)
@@ -134,6 +143,63 @@ def run(t):
     t.eq(st_off["active"], False, "inactive after stop")
     t.ok(relay.joined == 1 and relay.left == 1 and created[0].closed,
          "stop releases shared relay and closes virtual camera")
+
+    # 4b. Nobody reading the virtual camera: only the slow heartbeat. A reader: full rate.
+    class Probe:
+        reading = False
+
+        def asked(self):
+            return self.reading
+
+    probe, made = Probe(), []
+    mgr = virtual_cam.VirtualCameraManager(
+        detector=_FakeDetector(True),
+        camera_factory=lambda width, height, fps, backend: (
+            made.append(_FakeVirtualCam(width, height, fps, backend)) or made[-1]
+        ),
+        watch_factory=lambda backend: probe,
+    )
+    mgr._resolve_relay = lambda dev: (_FakeRelay(jpeg), "")
+    mgr.READER_GONE = 0.2
+    ok, why = mgr.start("cam:demo")
+    t.ok(ok, "starts with a reader probe", why)
+
+    def sent_in(seconds):
+        before = len(made[0].frames)
+        time.sleep(seconds)
+        return len(made[0].frames) - before
+
+    try:
+        time.sleep(0.5)
+        unread = sent_in(1.0)
+        t.ok(1 <= unread <= 4, "no reader: a heartbeat of about 2 frames a second", unread)
+        t.eq(mgr.status()["watched"], False, "status says nobody is watching")
+        probe.reading = True
+        time.sleep(0.3)
+        read = sent_in(1.0)
+        t.ok(read >= 10, "a reader arrives: frames flow at once", read)
+        t.eq(mgr.status()["watched"], True, "status says a program is watching")
+    finally:
+        mgr.stop()
+
+    if os.name == "nt":
+        import ctypes
+        from ctypes import wintypes
+        name = "MICE_qc_want_%d" % os.getpid()      # never the real driver's event
+        k = ctypes.WinDLL("kernel32", use_last_error=True)
+        k.CreateEventW.restype = wintypes.HANDLE
+        k.CreateEventW.argtypes = [ctypes.c_void_p, wintypes.BOOL, wintypes.BOOL, wintypes.LPCWSTR]
+        k.SetEvent.argtypes = k.CloseHandle.argtypes = [wintypes.HANDLE]
+        real = virtual_cam.ReaderWatch(name)
+        t.eq(real.asked(), False, "no reader has made the event yet")
+        h = k.CreateEventW(None, False, False, name)
+        try:
+            t.eq(real.asked(), False, "the event exists, nothing asked")
+            k.SetEvent(h)
+            t.eq(real.asked(), True, "a reader asked for a picture")
+            t.eq(real.asked(), False, "one request counts once")
+        finally:
+            k.CloseHandle(h)
 
     # The exe does not carry pyvirtualcam: it is read from the PC's own Python.
     with tempfile.TemporaryDirectory() as td:

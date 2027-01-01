@@ -114,10 +114,47 @@ def run(t):
         _run(t)
 
 
+def _gemini_replay(t, tmp):
+    import handoff_lease as L
+    from limitwatch.agents import AgentRegistry
+    from types import SimpleNamespace
+
+    for incident, previous in (("face-google-enroll", "gemini"), ("face-duplicate-report-multi-embed", "codex")):
+        w = World(tmp, incident)
+        # Use the real command template, intercept the process before it can call an AI.
+        real = AgentRegistry.load(F.CODE / "config" / "ai_agents.json")
+        w.reg.agents["gemini"]["tier_dispatch"] = real.get("gemini")["tier_dispatch"]
+        launches = []
+        w.d.popen_fn = lambda argv, **kw: launches.append(argv) or SimpleNamespace(pid=None)
+        w.d._is_ready = lambda agent, *args: agent == "gemini"
+        job = w.jobs["demo"] = dict(task="demo", agent=previous, cwd=str(w.repo), branch="claude/demo",
+                                    tier="hard", requested_model=w.reg.tier_model(previous, "hard"))
+        if previous == "gemini":
+            got = w.d.completion._again("demo", job, NOW, {}, worked=False)
+            t.eq(got, [("escalate", "demo", "gemini", "architect")], incident + " hard stall escalates")
+        else:
+            job.update(tier="architect", waiting=True, next="codex")
+            got = w.d.check_auto_jobs(NOW + dt.timedelta(hours=4))
+            t.eq(got, [("wake", "demo", "gemini", "architect")], incident + " Codex limit then Gemini wake")
+        held = L.Task("demo", w.task.read_text(encoding="utf-8"))
+        t.eq((held.owner, held.f.get("Tier")), ("gemini", "architect"), incident + " keeps the assessed tier")
+        if previous == "gemini":
+            w.jobs["demo"]["requested_model"] = "gemini-4-carbon-high"
+            w.d._start_tracked("gemini", held, "fresh_resume", w.repo, NOW + dt.timedelta(minutes=1))
+            t.eq(len(launches), 2, "fresh takeover replaces historical Carbon request")
+        tracked = w.jobs["demo"]
+        t.eq((tracked["tier"], tracked["requested_model"], tracked["requested_effort"]),
+             ("architect", "gemini-4-neon-high", "high"), incident + " tracks Neon high")
+        for argv in launches:
+            t.eq(argv[argv.index("--tier") + 1], "architect", incident + " wrapper receives original tier")
+            t.ok("--model" not in argv, incident + " no stale model override")
+
+
 def _run(t):
     from limitwatch.quota import AgentQuota, QuotaBucket
 
     with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as tmp:
+        _gemini_replay(t, tmp)
         # An operator can reserve one provider without stopping a difficult task.
         w = World(tmp, "provider-off")
         w.reg.control_dir = Path(tmp) / "provider-off-switches"
@@ -250,6 +287,10 @@ def _run(t):
         t.ok(not waits([(0, 20), (2, 6)], until=NOW + dt.timedelta(minutes=2, seconds=30)),
              "the window resets before it runs out: no hand-over", "")
         t.ok(waits([(0, 1)]), "almost nothing left: hand over even with no speed yet", "")
+        quota = AgentQuota("claude", "ok", [QuotaBucket("5h", 0, reset), QuotaBucket("week", 100)])
+        deadline, windows = w.d.completion.near_limit("claude", {"claude": quota}, NOW) or (None, ())
+        t.eq((deadline, [b.window for b in windows]), (reset, ["5h"]),
+             "the forecast excludes an unused window with no reset time")
 
         # Claude's own /usage answer is read, with no model call
         from limitwatch.quota import QuotaReader

@@ -2,23 +2,23 @@
 
 <!-- header lines are written by the program (new / claim / renew / sync); add no other line or field here -->
 Owner: codex
-Late: missed 2026-12-30 03:30: only a generated file conflicts; review round about 30-60 min (was left: AI Watch re-review of draft PR 764, then ready and merge)
-ETA: 2026-12-31 20:00
-Left: merge main (CHANGELOG conflict), QC, push, AI Watch re-review, merge
-ETA-why: only a generated file conflicts; review round about 30-60 min
+Late: missed 2026-12-30 03:30: only a generated file conflicts; review round about 30-60 min (was left: AI Watch re-review of draft PR 764, then ready and merge) / missed 2026-12-31 20:00: Eight merge conflicts and the independent review queue determine delivery time (was left: merge main (CHANGELOG conflict), QC, push, AI Watch re-review, merge)
+ETA: unknown
+Left: Reconcile PR #764 with main, verify QC, then AI Watch review and merge
+ETA-why: Eight merge conflicts and the independent review queue determine delivery time
 Queue-reason: explicit queue
 Priority: urgent
 Queue: auto
 Tier: hard
 Kind: project
 Conversation: auto-20270102044051
-Lease-until: 2027-01-02 05:25 +0700
+Lease-until: 2027-01-02 05:31 +0700
 Status: doing
 Waiting-for:
 After:
-Updated: 2027-01-02 04:40 +0700
+Updated: 2027-01-02 04:48 +0700
 Branch: claude/main-app-loading-recovery
-Last commit: ad272753
+Last commit: 3625f869
 Plan: main-app-loading-recovery
 
 ## Goal
@@ -31,10 +31,16 @@ Keep Main usable during app launch, fix the verified cause of blank screens, and
 - Decision 2026-12-29 (claude, from user words "stay on the same page until the app is ready"): no blank tab first. A browser blocks a tab opened after a long wait, so a ready app that could not open by itself gets one Open button. Reversible.
 - Share the loading UI with Main waits and relevant related apps. Identify compatible existing entry points and shared assets before selecting consumers. Keep readiness and retry behavior under the owning operation.
 
+## Objections
+- 2027-01-02 codex, PR #764 and `git merge-tree --write-tree HEAD origin/main`: the old green checks cover 476d7b42. Current draft 3625f869 conflicts with d06802073 in generated changelog and QC docs and six translation files. Merge and verify each side's strings before handing the resulting head to AI Watch.
+- GitHub records removal of `auto-merge` on 2027-01-01 by the repository account. The current task prompt requests a labeled draft and also preserves explicit pauses. Check the label gate before handing off. Hardware smoke testing stays paused per `lab-hardware-1023.md`.
+
 ## Doing now
 1. 2026-12-30 01:05 claude: Codex code review (round 4, CHANGES, 7 points) answered in c69d67d9: 6 fixed with proofs, the exe built but not run (reason in ## Review findings). Changed QC 3338/3339 (web_look then retaken and answered, check_web_look and check_board_frame pass alone).
 2. 2026-12-30 02:15 claude: CI on 507ddc71 failed check_plan_first (Plan decision line lost while shortening) and check_browser_budget (90 s window < 94 s of waits); fixed in 476d7b42. Changed QC 3339/3339 (check_board_frame flaky in crowd, green alone). PR #764 all 12 checks green at 476d7b42, still draft + auto-merge. Next: AI Watch has the draft reviewed again, then ready, merge, check on origin/main.
 3. 2026-12-31 19:20 claude: PR #764 conflicted with main (#763) only in docs/CHANGELOG.md. Merged origin/main (ad272753), rebuilt changelog and docs/systems/qc.md (count 641->642). Changed QC 3340/3341: check_board_frame rgb.html head failed in crowd, 19/19 alone (same flaky pattern as item 2). Next: push, CI, AI Watch re-review.
+
+4. 2027-01-02 codex: the first merge was refused on six working files. Normalized hashes matched HEAD, so refreshed only their index entries without staging content. Preserved the pre-existing QC plan snapshot in stash 892ec3ab; prompt log stays unstaged. Reconciled d06802073: both sides had disjoint translation keys, preserved in all six conflicted files; changelog, systems docs and web rebuilt. Changed QC and review pending.
 
 Files, why and checks: see ## File status.
 
@@ -70,7 +76,7 @@ Baseline: 08b3d186
 | `docs/systems.json` | shared-web lists check_wait_open | modified | systems build; changed QC | c69d67d9 |
 | `docs/systems/hub-apps.md` | built by tools/systems.py build | modified | check_systems in changed QC | c69d67d9 |
 | `docs/systems/hub.md` | built by tools/systems.py build | modified | check_systems in changed QC | c69d67d9 |
-| `docs/systems/qc.md` | built by tools/systems.py build | modified | check_systems in changed QC | uncommitted |
+| `docs/systems/qc.md` | built by tools/systems.py build | modified | check_systems in changed QC | b559ea8c |
 | `docs/systems/shared-web.md` | built by tools/systems.py build | modified | check_systems in changed QC | c69d67d9 |
 | `main_python/api_index.json` | built by tools/api_index.py | modified | check_api_index pass | c69d67d9 |
 | `main_python/hub_api_apps.py` | /api/partners/start and /api/all-jao/start pass try to start() | modified | check_stop_chooser 27/27; check_wait_open jao_try | c69d67d9 |

@@ -26,7 +26,8 @@
                  "GEMINI.md": "tools/shared_rules/prasan_GEMINI.md" }
     },
     "split": {
-      "files": { "AI_RULES.md": "AI_RULES.md", "qc/run_qc.py": "tools/split_template/run_qc.py",
+      "files": { "AI_RULES.md": "AI_RULES.md", "docs/ai_rules/packs/task_work.md": "docs/ai_rules/packs/task_work.md",
+                 "qc/run_qc.py": "tools/split_template/run_qc.py",
                  ".github/workflows/qc.yml": "tools/split_template/.github/workflows/qc.yml",
                  ".github/workflows/auto-merge.yml": "tools/split_template/.github/workflows/auto-merge.yml" }
     }

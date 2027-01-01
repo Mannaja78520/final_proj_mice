@@ -15,6 +15,8 @@ import os
 from pathlib import Path
 
 UTC = dt.timezone.utc
+GEMINI_BASIS = "gemini-pool-v1"
+CLAUDE_BASIS = "claude-dedupe-v1"
 DEFAULT_CFG_PATH = Path("config") / "ai_calibration.default.json"
 DEFAULT_PROMOS_PATH = Path("config") / "ai_promos.json"
 LOG = logging.getLogger("limitwatch.calibration")
@@ -193,6 +195,15 @@ class QuotaCalibrator:
             st = {}
         for k, v in (("fits", {}), ("fits_by_kind", {}), ("tokens", {}), ("snapshots", {}), ("file_cache", {})):
             st.setdefault(k, v)
+        # Dispatch reads state before the watcher collects. Never expose a mixed-pool fit.
+        if st.get("gemini_basis") != GEMINI_BASIS:
+            for key in ("tokens", "snapshots", "fits", "fits_by_kind"):
+                st[key].pop("gemini", None)
+            st["gemini_basis"] = GEMINI_BASIS
+        if st.get("claude_basis") != CLAUDE_BASIS:
+            for key in ("tokens", "snapshots", "fits", "fits_by_kind"):
+                st[key].pop("claude", None)
+            st["claude_basis"] = CLAUDE_BASIS
         return st
 
     def save_state(self, state):
@@ -285,11 +296,14 @@ class QuotaCalibrator:
                 by_kind[win] = entry
         return total_tokens, by_kind
 
-    def _sum_file_tokens(self, kind, path, mtime, size, cache):
+    def _sum_file_tokens(self, kind, path, mtime, size, cache, prefix=None, basis=None):
         hit = cache.get(path)
+        if basis and hit and hit.get("basis") != basis:
+            hit = None
         if hit and hit.get("mtime") == mtime and hit.get("size") == size:
             return int(hit.get("tokens", 0))
         total = 0
+        seen_ids = set()
         try:
             with open(path, encoding="utf-8", errors="replace") as f:
                 for line in f:
@@ -297,20 +311,29 @@ class QuotaCalibrator:
                         if "usage" not in line:
                             continue
                         try:
-                            u = (json.loads(line).get("message") or {}).get("usage")
+                            msg = json.loads(line).get("message") or {}
+                            u = msg.get("usage")
                         except ValueError:
                             continue
-                        if isinstance(u, dict):
+                        # Claude Code also drives the model on this PC; that one uses no Claude quota.
+                        if isinstance(u, dict) and str(msg.get("model")).startswith("claude"):
+                            mid = msg.get("id")
+                            if mid:
+                                if mid in seen_ids:
+                                    continue
+                                seen_ids.add(mid)
                             total += int(u.get("input_tokens") or 0)
                             total += int(u.get("cache_creation_input_tokens") or 0)
                             total += int(u.get("cache_read_input_tokens") or 0)
                             total += int(u.get("output_tokens") or 0)
                     elif kind == "gemini_transcript":
-                        if "input_tokens" not in line and "output_tokens" not in line:
+                        if "_tokens" not in line:
                             continue
                         try:
                             d = json.loads(line)
                         except ValueError:
+                            continue
+                        if not isinstance(d, dict) or not str(d.get("model") or "").startswith(prefix):
                             continue
                         total += int(d.get("input_tokens") or 0)
                         total += int(d.get("cache_read_tokens") or 0)
@@ -318,17 +341,39 @@ class QuotaCalibrator:
         except OSError:
             return 0
         cache[path] = {"mtime": mtime, "size": size, "tokens": total}
+        if basis:
+            cache[path]["basis"] = basis
         return total
 
     def _collect_transcripts(self, spec, cache):
         kind = spec.get("kind", "")
+        prefix = None
+        basis = None
+        if kind == "gemini_transcript":
+            # Use the same allowlist as model discovery. AGY stores several pools together.
+            registry = self.repo_root / "config" / "ai_agents.json"
+            try:
+                agents = json.loads(registry.read_text(encoding="utf-8"))["agents"]
+                prefix = agents["gemini"]["discover"]["prefix"]
+            except (OSError, ValueError, KeyError, TypeError):
+                return None
+            if not isinstance(prefix, str) or not prefix:
+                return None
+            basis = GEMINI_BASIS
+        elif kind == "claude_transcript":
+            basis = CLAUDE_BASIS
         total = 0
         for mtime, size, path in self._recent_files(spec):
-            total += self._sum_file_tokens(kind, path, mtime, size, cache)
+            total += self._sum_file_tokens(kind, path, mtime, size, cache, prefix, basis=basis)
+        if basis:
+            # Cap file reads, not the counter. Keep evicted files' last totals exactly once.
+            return sum(v["tokens"] for v in cache.values() if v.get("basis") == basis)
         return total
 
     def _record_snapshot(self, state, agent_id, tokens, quota, now_iso):
         if not quota or quota.status != "ok" or not quota.buckets:
+            return
+        if quota.agent_id != agent_id:
             return
         buckets = {}
         for b in quota.buckets:
@@ -338,11 +383,20 @@ class QuotaCalibrator:
         snaps = state["snapshots"].setdefault(agent_id, [])
         if snaps and snaps[-1].get("tokens") == tokens and snaps[-1].get("buckets") == buckets:
             return
-        snaps.append({"ts": now_iso, "tokens": tokens, "buckets": buckets})
+        snap = {"ts": now_iso, "tokens": tokens, "buckets": buckets}
+        if agent_id == "claude":
+            snap["basis"] = CLAUDE_BASIS
+        if agent_id == "gemini":
+            observed = quota.observed_at
+            previous = _parse_ts(snaps[-1].get("observed_at")) if snaps else None
+            if observed and previous and observed <= previous:
+                return  # same cached AGY reading, possibly paired with a newer transcript
+            snap.update(basis=GEMINI_BASIS, observed_at=observed.isoformat() if observed else None)
+        snaps.append(snap)
         # The snapshot list is capped for the fit; this history is append-only so past use can be read back.
         self.state_path.parent.mkdir(parents=True, exist_ok=True)
         with open(self.state_path.with_name("quota_history.jsonl"), "a", encoding="utf-8", newline="\n") as f:
-            f.write(json.dumps({"ts": now_iso, "ai": agent_id, "tokens": tokens, "buckets": buckets}) + "\n")
+            f.write(json.dumps(dict(snap, ai=agent_id)) + "\n")
         cap = int(self.cfg.get("snapshot_max_points", 200))
         if len(snaps) > cap:
             del snaps[:-cap]
@@ -351,8 +405,13 @@ class QuotaCalibrator:
         slopes_by_win = {}
         last_promo_factor = {}
         prev = {}
+        previous_tokens = None
         for snap in snaps:
             tok = int(snap.get("tokens") or 0)
+            # Compare adjacent scans, even below min_dp and when a window is absent.
+            if agent_id in ("gemini", "claude") and previous_tokens is not None and tok < previous_tokens:
+                prev.clear()
+            previous_tokens = tok
             ts = _parse_ts(snap.get("ts"))
             for win, info in (snap.get("buckets") or {}).items():
                 used = float(info.get("used_percent") or 0.0)
@@ -402,6 +461,8 @@ class QuotaCalibrator:
             legacy = (state.get("fits") or {}).get(agent_id, {}).get(window)
             if legacy and legacy.get("tokens_per_percent"):
                 by_kind = {"normal": legacy}
+        if agent_id == "gemini" and state.get("gemini_basis") != GEMINI_BASIS:
+            by_kind = {}
         active = self._promo_at(promos, agent_id, window, at)
         min_samples = int(self.cfg.get("min_promo_samples", 3))
         default = (self.cfg.get("defaults") or {}).get(agent_id, {}).get(window)
@@ -469,6 +530,8 @@ class QuotaCalibrator:
                 state["tokens"][aid] = tok
             elif kind in ("claude_transcript", "gemini_transcript"):
                 tok = self._collect_transcripts(spec, state["file_cache"])
+                if tok is None:
+                    continue
                 state["tokens"][aid] = tok
                 q = (quota_map or {}).get(aid)
                 self._record_snapshot(state, aid, tok, q, now_iso)

@@ -8,6 +8,7 @@
       "parts": [
         "vendor/ai_rules_header.md",
         "start_here.md",
+        "lean_code.md",
         "subsystem_and_reading.md",
         "safety_and_repos.md",
         "architecture_and_ui.md",
@@ -21,6 +22,7 @@
       "parts": [
         "vendor/claude_header.md",
         "start_here.md",
+        "lean_code.md",
         "subsystem_and_reading.md",
         "safety_and_repos.md",
         "architecture_and_ui.md",
@@ -35,6 +37,7 @@
       "parts": [
         "vendor/agents_header.md",
         "start_here.md",
+        "lean_code.md",
         "subsystem_and_reading.md",
         "safety_and_repos.md",
         "architecture_and_ui.md",
@@ -49,6 +52,7 @@
       "parts": [
         "vendor/gemini_header.md",
         "start_here.md",
+        "lean_code.md",
         "subsystem_and_reading.md",
         "safety_and_repos.md",
         "architecture_and_ui.md",

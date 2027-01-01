@@ -12,8 +12,7 @@
       ],
       "verdict": ".local/voice/stt_openvino.json",
       "tolerance": {
-        "exactSlack": 1,
-        "minimumGain": 0.02
+        "exactSlack": 1
       }
     },
     "face": {
@@ -33,10 +32,7 @@
         "tools/ollama_serve.py",
         "--bench"
       ],
-      "verdict": ".local/ollama_backend.json",
-      "tolerance": {
-        "minimumGain": 0.02
-      }
+      "verdict": ".local/ollama_backend.json"
     }
   }
 }

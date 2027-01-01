@@ -258,10 +258,27 @@
    "file": "hub_api_faces.py"
   },
   {
+   "path": "/api/faces/enroll/config",
+   "method": "GET",
+   "what": "",
+   "params": [],
+   "file": "hub_api_faces.py"
+  },
+  {
    "path": "/api/faces/enroll/link",
    "method": "GET",
    "what": "",
    "params": [],
+   "file": "hub_api_faces.py"
+  },
+  {
+   "path": "/api/faces/enroll/random",
+   "method": "GET",
+   "what": "",
+   "params": [
+    "lang",
+    "style"
+   ],
    "file": "hub_api_faces.py"
   },
   {

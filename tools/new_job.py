@@ -21,6 +21,7 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "tools"))
 
 import handoff_lease as L  # noqa: E402
+import objection  # noqa: E402
 from limitwatch.draft_only import PREFIX  # noqa: E402
 
 NO_WINDOW = getattr(subprocess, "CREATE_NO_WINDOW", 0)
@@ -69,8 +70,8 @@ def task_text(title, goal, topic, tier, branch, now, draft_only=False):
     text = ("# %s\n\nOwner:\nConversation:\nLease-until:\nStatus: doing\nQueue: auto\nPriority: urgent\n"
             "Queue-reason: explicit queue\nKind: project\nTier: %s\n%sUpdated: %s\nBranch: %s\nLast commit: -\nPlan: -\n\n"
             "## Goal\n%s\n\n## Requirements and decisions\n- %s (user, from the app): the goal above.\n\n"
-            "## Next\n1. Write the plan.\n"
-            % (title, tier, "Topic: %s\n" % topic if topic else "", L.stamp(now), branch, goal, now.strftime("%Y-%m-%d")))
+            "%s## Next\n1. Write the plan.\n"
+            % (title, tier, "Topic: %s\n" % topic if topic else "", L.stamp(now), branch, goal, now.strftime("%Y-%m-%d"), objection.SECTION))
     return text.replace("\n## Next\n", DRAFT_RULES + "\n## Next\n") if draft_only else text
 
 
