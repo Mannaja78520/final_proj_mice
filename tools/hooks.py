@@ -3,6 +3,7 @@
 
     python tools/hooks.py plan-note     SessionStart: where the plan stands
     python tools/hooks.py log-prompt    UserPromptSubmit: append the person's words to promt.md (JSON on stdin)
+    python tools/hooks.py resume        SessionStart on the Windows PC: the main checkout's tools/resume_hint.py
 
 A hook must never stop the AI: any error means no output.
 """
@@ -10,6 +11,7 @@ import datetime as dt
 import json
 import os
 import re
+import runpy
 import sys
 from pathlib import Path
 
@@ -26,6 +28,10 @@ def main_folder():
     return re.sub(r"[\\/]\.(claude[\\/]worktrees|staging).*$", "", os.environ.get("CLAUDE_PROJECT_DIR", ""))
 
 
+def in_cloud():
+    return os.environ.get("CLAUDE_CODE_REMOTE") == "true"
+
+
 def plan_note(root):
     plan = Path(root) / "docs" / "PLAN.html"
     rows = re.findall(r"(?m)^([A-Z]\d+-\d+):\s+(todo|doing|done|blocked)\b",
@@ -39,7 +45,8 @@ def plan_note(root):
 
 def log_prompt(root, data, now=None):
     text = data.get("prompt") or ""
-    if not root or not text or NOT_A_PERSON.match(text):
+    # a cloud checkout IS the task branch of a public repo: the person's words must not ride along in a commit
+    if in_cloud() or not root or not text or NOT_A_PERSON.match(text):
         return
     with open(Path(root) / "promt.md", "a", encoding="utf-8") as f:
         f.write("\n### %s\n%s\n" % ((now or dt.datetime.now()).strftime("%Y-%m-%d %H:%M"), text))
@@ -51,6 +58,11 @@ def main(argv):
             got = plan_note(main_folder())
             if got:
                 print(json.dumps(got))
+        elif argv[:1] == ["resume"]:
+            # restart help for the Windows PC only: anywhere else it would send a new chat to resume others' tasks
+            script = Path(main_folder()) / "tools" / "resume_hint.py"
+            if os.name == "nt" and not in_cloud() and script.is_file():
+                runpy.run_path(str(script), run_name="__main__")
         elif argv[:1] == ["log-prompt"]:
             log_prompt(main_folder(), json.loads(sys.stdin.buffer.read().decode("utf-8-sig") or "{}"))
     except Exception as e:                                   # noqa: BLE001 - a broken hook must not stop the AI

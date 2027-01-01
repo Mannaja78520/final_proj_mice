@@ -2,14 +2,15 @@
 
 <!-- header lines are written by the program (new / claim / renew / sync); add no other line or field here. Part of a bigger task or waiting for one: python tools/handoff.py link <name> --part-of X --after Y -->
 Owner: claude
+Tier: hard
 Kind: project
 Conversation:
 Lease-until:
 Status: doing
 Waiting-for:
-Updated: 2027-01-01 18:06 +0000
+Updated: 2027-01-01 18:09 +0000
 Branch: claude/project-thread-mz752g
-Last commit: -
+Last commit: 503c87f9
 Plan: -
 
 ## Goal
@@ -27,16 +28,32 @@ Split in two (review round 1). PR 1, this one: portable hooks, behaviour unchang
 - `tools/hooks.py`: the two inline scripts as Python. Check: same.
 - `tools/plan_gate.py`: settings.json and hooks.py are risky files now.
 - `qc/checks/check_hooks_portable.py`, `qc/checks/check_gemini_guard.py`, `docs/systems.json`, `docs/systems/`: the checks and ownership.
+- `tools/gemini_guard.py`: one comment that is no longer true.
+- Review round 2: no prompt log in cloud sessions, restart help on the Windows PC only, worktree cases in the check.
 Known limit: a Windows PC without Git Bash runs no repo hooks.
 PR 2, after PR 1 merges: objection gate (also in gemini_guard.book_entry for the parent folder; repo and branch from the edited file; no opinion on no task, main, old branch, notes), reminders, tools/rule_check.py trial, idle_improve task text.
 
 ## File status
 <!-- written by tools/handoff.py sync; you write only the Change and Verification cells -->
-Baseline: <starting SHA; reconcile owned commits, working diff and untracked files>
+Baseline: 66891259
 
 | File | Change | State | Verification | Commit |
 | --- | --- | --- | --- | --- |
-| `<repo/relative/path>` | <short change> | pending | not run | uncommitted |
+| `.claude/settings.json` | - | modified | not run | 503c87f9 |
+| `docs/CHANGELOG.md` | - | modified | not run | 503c87f9 |
+| `docs/changelog/entries/2027-01-01-rule-enforce-0102.md` | - | added | not run | 503c87f9 |
+| `docs/systems.json` | - | modified | not run | 503c87f9 |
+| `docs/systems/agents.md` | - | modified | not run | 503c87f9 |
+| `docs/systems/hub-web.md` | - | modified | not run | 503c87f9 |
+| `docs/systems/qc.md` | - | modified | not run | 503c87f9 |
+| `firmware/.claude/settings.json` | - | modified | not run | 503c87f9 |
+| `main_python/.claude/settings.json` | - | modified | not run | 503c87f9 |
+| `nong/main_python_set_nong/.claude/settings.json` | - | modified | not run | 503c87f9 |
+| `qc/checks/check_gemini_guard.py` | - | modified | not run | 503c87f9 |
+| `qc/checks/check_hooks_portable.py` | - | added | not run | 503c87f9 |
+| `scient_test/.claude/settings.json` | - | modified | not run | 503c87f9 |
+| `tools/hooks.py` | - | added | not run | 503c87f9 |
+| `tools/plan_gate.py` | - | modified | not run | 503c87f9 |
 
 <One latest row per owned source/generated/test/config/doc file, including additions,
 deletions and renames. Use exact paths; link evidence and label quick/full or
@@ -66,3 +83,6 @@ For this handoff file itself, Commit may be `this checkpoint`.>
   - Split: portable hooks first, then the gate; add settings.json and hooks.py to RISK
   - (outside-expert Opus subagent)
   - (a fresh chat of the writer's own AI: no other one was free)
+
+## Tried
+- Tried 2027-01-01 18:10:32 claude (normal): a code change - failed: still red: check_hooks_portable

@@ -39,9 +39,9 @@ def run(t):
     if not sh:
         return
 
-    def call(line, folder, data):
+    def call(line, folder, data, remote=""):
         return subprocess.run([sh, "-c", line], input=json.dumps(data).encode("utf-8"), capture_output=True, timeout=60,
-                              env=dict(os.environ, CLAUDE_PROJECT_DIR=str(folder)),
+                              env=dict(os.environ, CLAUDE_PROJECT_DIR=str(folder), CLAUDE_CODE_REMOTE=remote),
                               creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
 
     with tempfile.TemporaryDirectory() as tmp:
@@ -53,7 +53,7 @@ def run(t):
             folder = fake / Path(book).parent.parent
             folder.mkdir(parents=True, exist_ok=True)
             for event, h in lines(book):
-                if "hooks.py" not in h["command"]:
+                if "hooks.py" not in h["command"] or " resume;" in h["command"]:
                     continue
                 r = call(h["command"], folder, {"prompt": "ทดสอบ " + book})
                 t.ok(r.returncode == 0, "%s %s runs" % (book, event), r.stderr.decode("utf-8", "replace")[-200:])
@@ -66,6 +66,20 @@ def run(t):
         before = (fake / "promt.md").read_bytes()
         call(next(c for c in root if "log-prompt" in c), fake, {"prompt": "<task-notification>x"})
         t.eq((fake / "promt.md").read_bytes(), before, "a notification is not logged as the person's words")
+        log = next(c for c in root if "log-prompt" in c)
+        call(log, fake, {"prompt": "secret words"}, remote="true")
+        t.eq((fake / "promt.md").read_bytes(), before, "a cloud session writes no prompt into its branch")
+        tree = fake / ".staging" / "task"
+        (tree / "tools").mkdir(parents=True)
+        shutil.copy(F.CODE / "tools" / "hooks.py", tree / "tools")
+        call(log, tree, {"prompt": "from a worktree"})
+        t.ok("from a worktree" in (fake / "promt.md").read_text(encoding="utf-8") and not (tree / "promt.md").exists(),
+             "a worktree logs into the main checkout")
+        (fake / "tools" / "resume_hint.py").write_text("print('RESUME')\n", encoding="utf-8")
+        resume = next(c for c in root if " resume;" in c)
+        t.eq(call(resume, tree, {}).stdout.decode().strip(), "RESUME" if os.name == "nt" else "",
+             "restart help comes from the main checkout, on Windows only")
+        t.eq(call(resume, tree, {}, remote="true").stdout, b"", "a cloud session is not told to resume other tasks")
         for c in root:
             r = call(c, Path(tmp) / "gone", {})
             t.ok(r.returncode == 0 and not r.stdout, "a missing script blocks nothing", c[:80])
