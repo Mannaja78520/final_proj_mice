@@ -4994,3 +4994,18 @@ Setup: this PC, made-up JPEGs (gradient plus noise, quality 85), output 1280x720
 Colour through the real UnityCapture driver (BGR in, read back by ffmpeg): sent (230,120,20), read (229,120,18).
 
 Verdict: keep OpenCV with one thread; Pillow stays as the fallback. These numbers are decode and resize only; a full end-to-end run with a reader was not repeated. Not tried: a real camera, Linux, the packaged exe (it may not load OpenCV and then uses Pillow).
+
+## 2027-01-01 Mix languages: where our own Python is slow (claude, lang-hotspots)
+
+Setup: this PC (Core Ultra 9 275HX), busy with other sessions (processor load 93 %, GPU 100 %), made-up sound and pictures, best of 3 to 20 runs, wall time. Script: a throw-away bench calling the app functions.
+
+| Job | Before | After |
+| --- | --- | --- |
+| `stream_audio.wav_pcm`, 60 s stereo 44.1 kHz to 22.05 kHz | 2611 ms | 349 ms (numpy) |
+| `stream_audio.wav_pcm`, 10 s mono 24 kHz to 22.05 kHz | 168 ms | 31 ms (numpy) |
+| `cam_relay.Mender.mend`, one picture 640x480 / 1280x720 / 1920x1080 | 1.5 / 3.7 / 9.6 ms | not changed yet |
+| `motion_smooth.Smoother.vias`, 120 keys x 8 joints | 401 ms | not changed yet |
+
+`grey_lines` on 1920x1080: 5.6 ms of 7.8 ms is the JPEG decode (already C), so porting its Python part can gain about 2 ms a picture at most.
+
+Verdict: keep numpy for the WAV path. No new compiled language for these: the heavy engines are already C/C++, and numpy needs no compiler at install. Not tried: a real board speaker, the packaged exe.
