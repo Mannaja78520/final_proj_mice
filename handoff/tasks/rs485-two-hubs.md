@@ -58,6 +58,7 @@ Next: 1) python qc/run_qc.py --only one_module_list (expect red). 2) main.py /ap
 Other work: PR 803 merged (release friend-notes --done). PR 802: merge commit 2dee9876e in .staging/adr-ai-reads is local only, QC not finished; run QC there, push.
 
 ## Status check
+- 2027-01-02 02:47 +0700 (claude): Step: RS485 fix is coded and pushed, but QC (`--changed`) has not finished; the last run was stopped. Blocker: QC waits for the machine lock held by other runs. Last commit `be85b9e08` is pushed, branch in sync with origin.
 - 2027-01-01 22:53 +0700 (claude): Pushed claude/rs485-two-hubs to origin (now 3a5c1a842), so nothing is left only on this PC. / The work is not finished, so I have not released the lease: the failing test still needs a run and the RS485 fix is not written yet.
 
 ## Checkpoint 2027-01-01 23:00 (paused: user put the grey-bar / USB fault first)
