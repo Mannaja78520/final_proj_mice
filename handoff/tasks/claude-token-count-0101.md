@@ -33,7 +33,9 @@ Baseline: fddd87f2d
 
 | File | Change | State | Verification | Commit |
 | --- | --- | --- | --- | --- |
-| `qc/checks/check_ai_calibration.py` | red test for the wrong count | modified | 41 passed, 5 failed before the fix | uncommitted |
+| `qc/checks/check_ai_calibration.py` | red test for the wrong count | modified | 41 passed, 5 failed before the fix; 46 passed after | this branch |
+| `tools/limitwatch/calibration.py` | count a message once, keep evicted files, drop old values | modified | `check_ai_calibration` 46 passed; real transcripts below | this branch |
+| `docs/changelog/entries/2027-01-01-claude-token-count-0101.md`, `docs/CHANGELOG.md` | change log | added | `tools/changelog.py build` | this branch |
 
 ## Facts found
 - `tools/limitwatch/calibration.py` `_sum_file_tokens`: Claude Code writes one transcript row per content block, each with the usage of the whole message. Measured on 6 transcripts: the sum is 2.1 to 2.7 times too high. In the 8 newest transcripts 859 repeated rows had the same numbers as the first row and none differed, so counting a message id once is enough.
@@ -41,10 +43,12 @@ Baseline: fddd87f2d
 - Effect: tokens per percent is too high, so a round looks cheaper than it is.
 
 ## Done
-- nothing yet
+- The local model wrote the fix in 759 s with `tools/local_ai.py run`, without quota. Claude read the diff line by line and changed nothing.
+- Real data, read only: the newest 50 Claude transcripts of this PC give 811.0 M tokens with the old counting and 360.4 M with the new one (2.25 times). Codex and Gemini totals are the same before and after. A second collection gives the same totals.
+- Known limits, both there before: an old chat that is opened again brings its whole past total in one step, and a forked chat repeats the messages of the first chat in a second file.
 
 ## Next
-1. `python tools/local_ai.py run claude-token-count`
+1. QC, pull request, merge.
 
 ## Blocked
 - nothing

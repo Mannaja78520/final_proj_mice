@@ -16,6 +16,7 @@ from pathlib import Path
 
 UTC = dt.timezone.utc
 GEMINI_BASIS = "gemini-pool-v1"
+CLAUDE_BASIS = "claude-dedupe-v1"
 DEFAULT_CFG_PATH = Path("config") / "ai_calibration.default.json"
 DEFAULT_PROMOS_PATH = Path("config") / "ai_promos.json"
 LOG = logging.getLogger("limitwatch.calibration")
@@ -199,6 +200,10 @@ class QuotaCalibrator:
             for key in ("tokens", "snapshots", "fits", "fits_by_kind"):
                 st[key].pop("gemini", None)
             st["gemini_basis"] = GEMINI_BASIS
+        if st.get("claude_basis") != CLAUDE_BASIS:
+            for key in ("tokens", "snapshots", "fits", "fits_by_kind"):
+                st[key].pop("claude", None)
+            st["claude_basis"] = CLAUDE_BASIS
         return st
 
     def save_state(self, state):
@@ -291,13 +296,14 @@ class QuotaCalibrator:
                 by_kind[win] = entry
         return total_tokens, by_kind
 
-    def _sum_file_tokens(self, kind, path, mtime, size, cache, prefix=None):
+    def _sum_file_tokens(self, kind, path, mtime, size, cache, prefix=None, basis=None):
         hit = cache.get(path)
-        if prefix and hit and hit.get("basis") != GEMINI_BASIS:
+        if basis and hit and hit.get("basis") != basis:
             hit = None
         if hit and hit.get("mtime") == mtime and hit.get("size") == size:
             return int(hit.get("tokens", 0))
         total = 0
+        seen_ids = set()
         try:
             with open(path, encoding="utf-8", errors="replace") as f:
                 for line in f:
@@ -305,10 +311,16 @@ class QuotaCalibrator:
                         if "usage" not in line:
                             continue
                         try:
-                            u = (json.loads(line).get("message") or {}).get("usage")
+                            msg = json.loads(line).get("message") or {}
+                            u = msg.get("usage")
                         except ValueError:
                             continue
                         if isinstance(u, dict):
+                            mid = msg.get("id")
+                            if mid:
+                                if mid in seen_ids:
+                                    continue
+                                seen_ids.add(mid)
                             total += int(u.get("input_tokens") or 0)
                             total += int(u.get("cache_creation_input_tokens") or 0)
                             total += int(u.get("cache_read_input_tokens") or 0)
@@ -328,13 +340,14 @@ class QuotaCalibrator:
         except OSError:
             return 0
         cache[path] = {"mtime": mtime, "size": size, "tokens": total}
-        if prefix:
-            cache[path]["basis"] = GEMINI_BASIS
+        if basis:
+            cache[path]["basis"] = basis
         return total
 
     def _collect_transcripts(self, spec, cache):
         kind = spec.get("kind", "")
         prefix = None
+        basis = None
         if kind == "gemini_transcript":
             # Use the same allowlist as model discovery. AGY stores several pools together.
             registry = self.repo_root / "config" / "ai_agents.json"
@@ -345,12 +358,15 @@ class QuotaCalibrator:
                 return None
             if not isinstance(prefix, str) or not prefix:
                 return None
+            basis = GEMINI_BASIS
+        elif kind == "claude_transcript":
+            basis = CLAUDE_BASIS
         total = 0
         for mtime, size, path in self._recent_files(spec):
-            total += self._sum_file_tokens(kind, path, mtime, size, cache, prefix)
-        if prefix:
+            total += self._sum_file_tokens(kind, path, mtime, size, cache, prefix, basis=basis)
+        if basis:
             # Cap file reads, not the counter. Keep evicted files' last totals exactly once.
-            return sum(v["tokens"] for v in cache.values() if v.get("basis") == GEMINI_BASIS)
+            return sum(v["tokens"] for v in cache.values() if v.get("basis") == basis)
         return total
 
     def _record_snapshot(self, state, agent_id, tokens, quota, now_iso):
@@ -367,6 +383,8 @@ class QuotaCalibrator:
         if snaps and snaps[-1].get("tokens") == tokens and snaps[-1].get("buckets") == buckets:
             return
         snap = {"ts": now_iso, "tokens": tokens, "buckets": buckets}
+        if agent_id == "claude":
+            snap["basis"] = CLAUDE_BASIS
         if agent_id == "gemini":
             observed = quota.observed_at
             previous = _parse_ts(snaps[-1].get("observed_at")) if snaps else None
@@ -390,7 +408,7 @@ class QuotaCalibrator:
         for snap in snaps:
             tok = int(snap.get("tokens") or 0)
             # Compare adjacent scans, even below min_dp and when a window is absent.
-            if agent_id == "gemini" and previous_tokens is not None and tok < previous_tokens:
+            if agent_id in ("gemini", "claude") and previous_tokens is not None and tok < previous_tokens:
                 prev.clear()
             previous_tokens = tok
             ts = _parse_ts(snap.get("ts"))
@@ -443,6 +461,8 @@ class QuotaCalibrator:
             if legacy and legacy.get("tokens_per_percent"):
                 by_kind = {"normal": legacy}
         if agent_id == "gemini" and state.get("gemini_basis") != GEMINI_BASIS:
+            by_kind = {}
+        if agent_id == "claude" and state.get("claude_basis") != CLAUDE_BASIS:
             by_kind = {}
         active = self._promo_at(promos, agent_id, window, at)
         min_samples = int(self.cfg.get("min_promo_samples", 3))
