@@ -1,7 +1,7 @@
 # PC camera grey bars are painted over
 
 <!-- header lines are written by the program (new / claim / renew / sync); add no other line or field here -->
-Owner:
+Owner: claude
 Tier: architect
 Left: service switch test, then fix and long test
 ETA-why: waits for one click and for the bars to come
@@ -9,10 +9,10 @@ Late: missed 2026-12-29 20:00-23:30: needs one administrator start by the user, 
 ETA: unknown
 Kind: project
 Conversation: cmsg_01R7BbYxaTb3Yv9YS3gQaaA3LpmQykk7zmLRPF59Bz6PLx
-Lease-until:
+Lease-until: 2027-01-01 12:57 +0700
 Status: doing
 Waiting-for:
-Updated: 2027-01-01 01:42 +0700
+Updated: 2027-01-01 12:12 +0700
 Branch: claude/cam-grey-frames-1226
 Last commit: -
 Plan: -
