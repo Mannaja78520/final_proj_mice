@@ -42,14 +42,15 @@ function answer(body){ return {ok: true, status: 200, json: async function(){ re
 // The hub and the pop-up rule, inside one page window.
 function stub(w){
   var s = {ready: false, fail: false, hold: false, held: [], starts: [], enters: [], opened: [],
-           enterDelay: 0, rule: "allow", tabs: []};
+           enterDelay: 0, rule: "allow", tabs: [], proxyTimeout: false};
   var real = w.fetch.bind(w);
   w.fetch = function(u, init){
     u = String(u);
     if (/\/api\/(partners|all-jao)\/start/.test(u)) {
       s.starts.push(u);
       var body = function(){ return s.fail ? {ok: false, error: "the part 1 part of the app stopped on its own (exit 0) - see the log"}
-                                           : {ok: true, ready: s.ready, open: "/qc-app/open", log: []}; };
+                                           : {ok: true, ready: s.ready, open: "/qc-app/open", log: [],
+                                              up: ["api"], starting: s.ready ? [] : ["screen"]}; };
       if (s.hold) return new Promise(function(r){ s.held.push(function(){ r(answer(body())); }); });
       return Promise.resolve(answer(body()));
     }
@@ -59,8 +60,12 @@ function stub(w){
       var to = (u.match(/[?&]to=([^&]+)/) || [0, "open"])[1];
       return new Promise(function(r){ setTimeout(function(){ r(answer({ok: true, open: "/qc-app/" + to})); }, s.enterDelay); });
     }
-    if (u.indexOf("/play/all-jao") === 0)
+    if (u.indexOf("/play/all-jao") === 0) {
+      if (s.proxyTimeout) return new Promise(function(_r, reject){
+        init.signal.addEventListener("abort", function(){ reject(new w.DOMException("Timed out", "AbortError")); });
+      });
       return Promise.resolve({ok: s.ready, status: s.ready ? 200 : 502, json: async function(){ return {}; }, text: async function(){ return ""; }});
+    }
     return real(u, init);
   };
   // allow: every tab opens. late: only a tab opened inside a click (the blank one
@@ -107,6 +112,8 @@ async function cases(){
   var c = await fresh(APOE[0], APOE[1]), btn = c.w.document.getElementById("boothBtn");
   btn.click(); await sleep(150);
   await say("open_early", c.s.opened.length + "!" + box(c.w).state);
+  var progress = c.w.document.querySelector(".mice-wait progress");
+  await say("open_progress", !progress.hidden && progress.value === 0.5 && !!progress.getAttribute("aria-label"));
   btn.click(); await sleep(150);
   await say("open_again", box(c.w).state + "!" + c.w.document.querySelectorAll(".mice-wait").length);
   c.s.ready = true;
@@ -162,9 +169,27 @@ async function cases(){
   var second = c.s.starts.slice(-1)[0] || "";
   var tries = [first, second].map(function(u){ return (u.match(/[?&]try=([^&]+)/) || [0, ""])[1]; });
   await say("retry_try", (tries[0] && tries[1] && tries[0] !== tries[1]) ? "new" : tries.join("/"));
+  c.s.ready = false;
   c.s.held.splice(0).forEach(function(go){ go(); });
   await sleep(2500);
-  await say("retry_tabs", c.s.opened.length + "!" + box(c.w).state);
+  await say("retry_tabs", c.s.opened.length + "!" + box(c.w).state + "!" + c.s.starts.length);
+
+  for (var leave of ["back", "pagehide"]) {
+    c = await fresh(APOE[0], APOE[1]);
+    c.p.opts.slowAfter = 50; c.s.hold = true;
+    c.w.document.getElementById("boothBtn").click();
+    await qcWaitFor(function(){ return box(c.w).state === "slow"; }, 2000);
+    if (leave === "back") {
+      var link = c.w.document.querySelector(".mice-wait-do a");
+      // Hold navigation so the start reply reaches the page after the click.
+      link.addEventListener("click", function(e){ e.preventDefault(); });
+      link.click();
+    } else c.w.dispatchEvent(new c.w.Event("pagehide"));
+    c.s.ready = true;
+    c.s.held.splice(0).forEach(function(go){ go(); });
+    await sleep(150);
+    await say(leave, c.s.starts.length + "!" + c.s.enters.length + "!" + c.s.opened.length);
+  }
 
   // 6. All-Jao: the whole open gets the slow state, the start a try id, the head says running.
   c = await fresh(JAO[0], JAO[1]);
@@ -180,6 +205,31 @@ async function cases(){
   await sleep(1500);
   await say("jao_tabs", c.s.opened.join(",") + "!" + box(c.w).state);
   await say("jao_stat", c.stat());
+
+  c = await fresh(JAO[0], JAO[1]);
+  c.s.ready = true; c.s.proxyTimeout = true;
+  var later = c.w.setTimeout.bind(c.w);
+  c.w.setTimeout = function(fn, ms){ return later(fn, ms === 5000 ? 150 : ms); };
+  c.w.document.getElementById("openBtn").click();
+  await sleep(500);
+  await say("jao_proxy_timeout", box(c.w).state + "!" + c.s.opened.length);
+
+  c = await fresh(JAO[0], JAO[1]);
+  c.w.MICE.Visitor.on = function(){ return true; };
+  c.p.opts.slowAfter = 50; c.s.hold = true;
+  c.w.allJaoApp.look();
+  await qcWaitFor(function(){ return box(c.w).state === "slow"; }, 2000);
+  await say("visitor_slow", box(c.w).state + "!" + box(c.w).ways);
+  if (box(c.w).state === "slow") {
+    c.s.hold = false; c.s.ready = true;
+    press(c.w, "Try again");
+    await sleep(150);
+    var status = c.stat();
+    c.s.ready = false;
+    c.s.held.splice(0).forEach(function(go){ go(); });
+    await sleep(150);
+    await say("visitor_retry", c.s.starts.length + "!" + (c.stat() === status) + "!" + box(c.w).state);
+  }
 }
 window.addEventListener("load", async function(){
   try { await cases(); qcMark("done"); } catch (e) { qcFail(e); }
@@ -217,6 +267,7 @@ def run(t):
     err = [m for m in fake_serial.qc_marks if m.startswith("ERROR")]
     t.ok(not err and "done" in fake_serial.qc_marks, "the browser ran every case", err or got)
     t.eq(got.get("open_early"), "0!loading", "a press opens no tab before the app answers; the page waits")
+    t.eq(got.get("open_progress"), "true", "the wait exposes measured and labeled part progress")
     t.eq(got.get("open_again"), "loading!1", "a second press is the same wait")
     t.eq(got.get("open_tabs"), "/qc-app/open!hidden", "then one tab, straight at the app's address, never about:blank")
     t.ok((got.get("open_stat") or "").startswith("Photobooth APOE is running"), "and the head says it is running", got)
@@ -238,10 +289,16 @@ def run(t):
     t.ok((got.get("slow") or "").startswith("slow!Try again") and "Hub" in got.get("slow", ""),
          "slow: Try again and the way back while still waiting", got)
     t.eq(got.get("retry_try"), "new", "Try again is a new attempt with its own try id")
-    t.eq(got.get("retry_tabs"), "1!hidden", "the old attempt's late answer opens nothing")
+    t.eq(got.get("retry_tabs"), "1!hidden!2", "the old attempt's late answer opens nothing and sends no fresh POST")
+    for leave in ("back", "pagehide"):
+        t.eq(got.get(leave), "1!0!0", leave + " cancels before a late reply can enter or open the booth")
     t.ok((got.get("jao_slow") or "").startswith("slow!Try again") and "Hub" in got.get("jao_slow", ""),
          "All-Jao: the whole open gets Try again and the way back", got)
     t.eq(got.get("jao_try"), "yes", "All-Jao's start carries a try id, so Stop can end it")
     t.eq(got.get("jao_tabs"), "/play/all-jao/!hidden", "All-Jao opens one tab after Try again, the old answer nothing")
     t.ok((got.get("jao_stat") or "").startswith("All-Jao Games is running"),
          "All-Jao's head says running after the tab opens", got)
+    t.eq(got.get("jao_proxy_timeout"), "error!0", "a proxy timeout offers recovery without opening the direct game URL")
+    t.ok((got.get("visitor_slow") or "").startswith("slow!Try again") and "activities" in got.get("visitor_slow", ""),
+         "All-Jao visitors get Try again and Back while waiting", got)
+    t.eq(got.get("visitor_retry"), "2!true!hidden", "visitor retry supersedes the old start and leaves the game's status intact")

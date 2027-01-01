@@ -12,13 +12,13 @@ Queue: auto
 Tier: hard
 Kind: project
 Conversation: auto-20270102051329
-Lease-until: 2027-01-02 05:58 +0700
+Lease-until: 2027-01-02 06:50 +0700
 Status: doing
 Waiting-for:
 After:
-Updated: 2027-01-02 05:13 +0700
+Updated: 2027-01-02 05:20 +0700
 Branch: claude/main-app-loading-recovery
-Last commit: 31f804c5
+Last commit: 6d96fd4a
 Plan: main-app-loading-recovery
 
 ## Goal
@@ -33,10 +33,13 @@ Keep Main usable during app launch, fix the verified cause of blank screens, and
 - 2027-01-02 user continuation: keep PR #764 draft with `auto-merge`; AI Watch owns the independent hard review, readiness, CI and merge follow-through. Verify the squash merge on `origin/main`. The existing hardware pause still applies.
 
 ## Objections
+- 2027-01-02 review-fix round, PR #764: a direct game URL cannot report prizes as required by ADR 0001. On a Hub proxy failure the launcher should offer retry and keep the Hub route. A Stop must guard both process sweeps and cleanup, while allowing other apps to start.
 - 2027-01-02 codex, PR #764 and `git merge-tree --write-tree HEAD origin/main`: the old green checks cover 476d7b42. Current draft 3625f869 conflicts with d06802073 in generated changelog and QC docs and six translation files. Merge and verify each side's strings before handing the resulting head to AI Watch.
 - GitHub records removal of `auto-merge` on 2027-01-01 by the repository account. The 2027-01-02 instruction explicitly requests a labeled draft. Restore the label after pushing the green checkpoint and leave readiness to AI Watch. Hardware smoke testing stays paused per `lab-hardware-1023.md`.
 
 ## Doing now
+2027-01-02 codex, hard: reproduce Stop interleavings and stale browser responses in the existing checks, fix the seven review findings together, then verify the exact draft head. Preserve the motion, use measured parts only, and reuse the wait and recovery controls. No separate PR is needed because the Hub and browser share the same launch contract. ETA unknown until the changed gate and review queue are known.
+
 1. 2026-12-30 01:05 claude: Codex code review (round 4, CHANGES, 7 points) answered in c69d67d9: 6 fixed with proofs, the exe built but not run (reason in ## Review findings). Changed QC 3338/3339 (web_look then retaken and answered, check_web_look and check_board_frame pass alone).
 2. 2026-12-30 02:15 claude: CI on 507ddc71 failed check_plan_first (Plan decision line lost while shortening) and check_browser_budget (90 s window < 94 s of waits); fixed in 476d7b42. Changed QC 3339/3339 (check_board_frame flaky in crowd, green alone). PR #764 all 12 checks green at 476d7b42, still draft + auto-merge. Next: AI Watch has the draft reviewed again, then ready, merge, check on origin/main.
 3. 2026-12-31 19:20 claude: PR #764 conflicted with main (#763) only in docs/CHANGELOG.md. Merged origin/main (ad272753), rebuilt changelog and docs/systems/qc.md (count 641->642). Changed QC 3340/3341: check_board_frame rgb.html head failed in crowd, 19/19 alone (same flaky pattern as item 2). Next: push, CI, AI Watch re-review.
@@ -44,6 +47,8 @@ Keep Main usable during app launch, fix the verified cause of blank screens, and
 4. 2027-01-02 codex: the first merge was refused on six working files. Normalized hashes matched HEAD, so refreshed only their index entries without staging content. Preserved the pre-existing QC plan snapshot in stash 892ec3ab; prompt log stays unstaged. Reconciled d06802073 in c9713f9ad: both sides had disjoint translation keys, preserved in all six conflicted files; changelog, systems docs and web rebuilt. The launch code and layouts match the prior PR head.
 5. 05:04 +0700, changed QC on c9713f9ad: 3494 pass, 0 fail in 618.7 s (`qc/last_run.log`). Includes app launch browser tests 20/20, Stop 27/27, web look 65/65, and UI language/Help coverage 8/8. Python emitted escape-sequence warnings and openpyxl applied its default workbook style. Existing 390/1280 px browser evidence remains in the changelog. No additional real-camera or packaged Hub run during the hardware pause.
 6. The rule checker trial using gemini-helium-low could not run its read-only Git command in headless mode. GPT-6 Luna checked the same diff and handoff from a prepared file and returned CLEAN (0 findings), recorded in 31f804c53. AI Watch's independent hard review is separate. `plan.py handoff` found no row for this id; the managed board and this task keep the next action.
+7. 05:37 +0700, review repair: initial focused QC 112/112 in 85.3 s. After the restart-fence and CI test isolation, five focused checks passed 195/195 in 40.0 s (`check_stop_chooser`, `check_wait_open`, `check_browser_budget`, `check_partners`, `check_local_program`). PyInstaller rebuilt the local MiceHub.exe in about 162 s; packaged runtime stays paused. The Node usability fixture separately lacked `location.search` and is now being rechecked. Initial screenshot proof found missing language payloads and fixture resource errors; rerunning with the exact URLs recorded and the Help languages loaded.
+8. The previous head's GitHub full QC (run 53207856209, Linux job 164769627124) reported two local Host failures parsing `config/partners.json` while `check_partners` wrote its deliberate malformed JSON to the shared file. That one test now points `MICE_PARTNERS` at a temporary file. The focused run above includes both suites. The hard advisor reviewed Stop and ID retention; its resume-race concern is covered by capturing the Stop generation before startup probes. Explicit legacy starts remain supported after Stop ends.
 
 Files, why and checks: see ## File status.
 
@@ -69,12 +74,17 @@ Baseline: d0680207
 
 | File | Change | State | Verification | Commit |
 | --- | --- | --- | --- | --- |
-| `apps/all-jao/index.html` | openGames/look use MICE.Wait, no blank tab; playHere gives up after 5 s; Open now uses Wait.openNow; whole-open slow state, Try again restarts, run token, head ready | modified | check_wait_open 20/20 (jao_*); wait_check.py 42/42; changed QC (see PR) | c69d67d9 |
+| `apps/all-jao/index.html` | share visitor and staff recovery, including abandonment and Hub-only play | modified | check_wait_open pass | uncommitted |
+| `apps/all-jao/help/en.html` | describe waiting and retry through the Hub | modified | not run | uncommitted |
+| `apps/all-jao/help/ja.html` | describe waiting and retry through the Hub | modified | not run | uncommitted |
+| `apps/all-jao/help/th.html` | describe waiting and retry through the Hub | modified | not run | uncommitted |
+| `apps/all-jao/help/zh.html` | describe waiting and retry through the Hub | modified | not run | uncommitted |
+| `dist/MiceHub.exe` | locally rebuilt packaged Hub | modified | PyInstaller succeeded; excluded from commit per packaging rules | uncommitted |
 | `docs/CHANGELOG.md` | rebuilt with both branches' entries | modified | changelog build and changed QC pass | c69d67d9 |
 | `docs/HUB_API.md` | built by tools/api_index.py (all-jao start takes try) | modified | check_api_index pass | c69d67d9 |
 | `docs/PLAN.html` | generated local QC status | modified | excluded from commit | uncommitted |
 | `docs/changelog/entries/2026-12-29-main-app-loading-recovery.md` | change-log entry | added | changelog check in changed QC pass | c69d67d9 |
-| `docs/changelog/looks/main-app-loading-recovery.json` | look record | added | web_look complete (round 4 after c69d67d9; 8 notes answered: none from this branch) | 507ddc71 |
+| `docs/changelog/looks/main-app-loading-recovery.json` | refresh proof for loader and All-Jao Help | modified | proof being rerun | uncommitted |
 | `docs/experiments/rule_check_trial.md` | record the checker trial | modified | GPT-6 Luna CLEAN, 0 findings | 31f804c5 |
 | `docs/plan_state.js` | generated local QC status | modified | excluded from commit | uncommitted |
 | `docs/systems.json` | shared-web lists check_wait_open | modified | systems build; changed QC | c69d67d9 |
@@ -84,26 +94,27 @@ Baseline: d0680207
 | `docs/systems/shared-web.md` | built by tools/systems.py build | modified | check_systems in changed QC | c69d67d9 |
 | `main_python/api_index.json` | built by tools/api_index.py | modified | check_api_index pass | c69d67d9 |
 | `main_python/hub_api_apps.py` | /api/partners/start and /api/all-jao/start pass try to start() | modified | check_stop_chooser 27/27; check_wait_open jao_try | c69d67d9 |
-| `main_python/partner_launch.py` | forget(pids) keeps live parts, halts every attempt that asked; _ended() under _lock at entry and before Popen | modified | check_stop_chooser 27/27; 2 fail with the old file | c69d67d9 |
-| `main_python/stop_chooser.py` | choose() calls partner_launch.forget | modified | check_stop_chooser | 4e7b69d2 |
+| `main_python/partner_launch.py` | guard both sweeps and automatic resume, bound launch ID retention, keep surviving parts | modified | check_stop_chooser pass | uncommitted |
+| `main_python/stop_chooser.py` | hold the launch guard through both sweeps and cleanup | modified | check_stop_chooser pass | uncommitted |
 | `main_python/web/help.html` | built Help with the new step | modified | help_texts; changed QC pass | 4e7b69d2 |
 | `main_python/web/help/parts/hub.html` | one Help step | modified | help_texts; changed QC pass | 4e7b69d2 |
 | `promt.md` | AI Watch prompt log, not this task's file | modified | not committed | uncommitted |
-| `qc/checks/check_stop_chooser.py` | stopped app is forgotten; Stop ends every waiting attempt | modified | pass on, fail off | c69d67d9 |
-| `qc/checks/check_wait_open.py` | new browser check: 20 cases on the real APOE and All-Jao pages | added | 20/20; 7 fail with old page files, allowed_stat fails with the head fix off | 476d7b42 |
-| `qc/data/usability_apps.js` | All-Jao stub partner has opts | modified | check_usability_states pass | c69d67d9 |
+| `qc/checks/check_partners.py` | keep the deliberately malformed registry out of other checks' processes | modified | check_partners and check_local_program pass | uncommitted |
+| `qc/checks/check_stop_chooser.py` | cover Stop interleavings, resume, IDs, expiry and the bound | modified | check_stop_chooser pass | uncommitted |
+| `qc/checks/check_wait_open.py` | cover real progress, stale poll counts, navigation and All-Jao visitor timeout | modified | check_wait_open pass | uncommitted |
+| `qc/data/usability_apps.js` | provide location.search to the staff-page fixture | modified | not run | uncommitted |
 | `shared/web/MICE-lang.js` | node(): write a {} status text only when it changes (identity en entries crashed the tab) | modified | probe2.py crash with old file, none with new; wait_check.py 28/28 | 1d1052c2 |
-| `shared/web/MICE-ui.js` | MICE.Wait (+ openNow); Partner.open/_go/_again/_send; restart; try id (also on startPath); handoff() tab text; one Open now tab; head ready after Open now; PartnerPage admin/visit; Stage.box | modified | check_wait_open 20/20; wait_check.py 42/42; agent-browser click-through; web_look complete; changed QC | c69d67d9 |
-| `shared/web/lang/en.json` | identity entries for new words | modified | check_language, check_ui_needs_lang pass | 425a0563 |
+| `shared/web/MICE-ui.js` | real progress, lifecycle cancellation and stale results for Partner waits | modified | check_wait_open pass | uncommitted |
+| `shared/web/lang/en.json` | identity entries for the three new recovery messages | modified | not run | uncommitted |
 | `shared/web/lang/help/en.json` | Help step translation | modified | check_language in changed QC pass | 4e7b69d2 |
 | `shared/web/lang/help/ja.json` | Help step translation | modified | check_language in changed QC pass | 4e7b69d2 |
 | `shared/web/lang/help/zh.json` | Help step translation | modified | check_language in changed QC pass | 4e7b69d2 |
-| `shared/web/lang/ja.json` | new words | modified | check_language pass | 425a0563 |
-| `shared/web/lang/th.json` | new words | modified | check_language pass; Thai shown in wait_check case 4 | 425a0563 |
-| `shared/web/lang/zh.json` | new words | modified | check_language pass | 425a0563 |
+| `shared/web/lang/ja.json` | three new recovery messages | modified | not run | uncommitted |
+| `shared/web/lang/th.json` | three new recovery messages | modified | not run | uncommitted |
+| `shared/web/lang/zh.json` | three new recovery messages | modified | not run | uncommitted |
 
 ## Next
-AI Watch: when worker `auto-20270102044051` exits, independently review the updated draft PR #764. On approval, mark it ready, follow quick/full QC on that head and squash merge, then verify the merge commit on `origin/main`. The worker must exit before `_check_ended` enters `_follow_merge` and invokes the review gate. Keep Track/Queue active until merged evidence is available.
+AI Watch: when worker `auto-20270102051329` exits, independently review the updated draft PR #764. On approval, mark it ready, follow quick/full QC on that head and squash merge, then verify the merge commit on `origin/main`. The worker must exit before `_check_ended` enters `_follow_merge` and invokes the review gate. Keep Track/Queue active until merged evidence is available.
 
 Follow-ups, not in this PR:
 - Packaged Stop then Open smoke test on a PC with no hardware pause: a second hub sweeps the network and probes known boards (scan_modules, route_probe_loop have no off switch).
@@ -139,3 +150,12 @@ shared/web/MICE-ui.js:885, The loader stays indeterminate even when the Hub repo
 main_python/partner_launch.py:300, Every launch ID is retained for the Hub’s lifetime, including successful attempts and IDs moved to `_halted`. Bound retention and expire IDs after their supported polling window.
 
 VERDICT: CHANGES
+
+2027-01-02 codex dispositions (five focused checks, 195/195):
+1. Fixed. The launch block covers both sweeps and cleanup, including new requests during Stop, invalidated existing IDs and resume racing a Stop. Tests include nested sweeps and a surviving process record.
+2. Fixed. No follow-up start from a superseded poll. The browser test releases an older response after its replacement and counts two POSTs total.
+3. Fixed. Back and pagehide invalidate the active operation. Tests release the response after Back and pagehide and observe no `/enter` or open.
+4. Fixed. Visitors and staff now share the timed loader and stale-result checks. The browser test exercises visitor slow state and retry.
+5. Fixed. A five-second Hub route probe timeout shows recovery controls and never opens the direct address. The browser test aborts the real proxy fetch and observes no new tab or frame.
+6. Fixed. Use the ready and starting parts for the progress count and bar. The browser test changes the reported counts and checks the displayed progress.
+7. Fixed. Retain IDs for 180 seconds with a 1,024-entry limit, rejecting new IDs at capacity until one expires. Tests show IDs survive the 120-second polling window, polling does not extend retention, and expired IDs are pruned.

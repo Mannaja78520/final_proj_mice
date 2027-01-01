@@ -98,6 +98,7 @@ const {read,vm,context,loadClass,response,check,test,finish}=require('./usabilit
  // an early tab stayed white for the whole start (user 2026-12-28).
  await test('AllJao waits on the page, then opens one tab',async()=>{
   const c=context(),a=loadClass(c,'apps/all-jao/index.html','AllJaoApp','const allJaoApp =');let resolve,opened=0;
+  Object.assign(c.location,{pathname:'/app/all-jao/',search:''});
   const wait={run(){},hide(){},offer(){},fail(){},slow(){},focus(){}};c.MICE.Wait={home:()=>({href:'/',text:'Hub'})};
   c.open=()=>{opened++;return {location:{},close(){}};};a.playPath='/play';a.playHere=()=>new Promise(r=>resolve=r);a.partner={opts:{},waitBox:()=>wait,open(){},running:async()=>true,ensure:async()=>'/play'};Object.defineProperty(a,'status',{value:{error(){},ready(){},loading(){}}});
   const pending=a.openGames();check(opened===0,'AllJao opens no tab before the games answer');check(a.openGames()===pending,'AllJao second press is the same wait');

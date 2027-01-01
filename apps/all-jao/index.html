@@ -45,6 +45,7 @@ class AllJaoApp extends MICE.App {
       startPath: "/api/all-jao/start",
       startWait: 15000
     });
+    window.addEventListener("pagehide", () => { this.run = null; });
   }
 
   async init() {
@@ -75,71 +76,71 @@ class AllJaoApp extends MICE.App {
     }
   }
 
-  // Where to play: through the hub (a win can give a prize), started first when
-  // it is silent. Its own address only when the hub cannot show it: opened that
-  // way right after a start, the first visitor's win never reached the hub.
-  async where(again) {
-    if (await this.partner.running() && await this.playHere()) return this.playPath;
-    const own = await (again ? this.partner.restart() : this.partner.ensure());
-    return await this.playHere() ? this.playPath : own;
+  // Wins can give prizes only through the Hub's play route.
+  async where(again, mine) {
+    const p = this.partner, up = !again && await p.running();
+    if (!mine()) return "";
+    if (!up) {
+      const where = await (again ? p.restart() : p.ensure());
+      if (!mine() || !where) return "";
+    }
+    const ready = await this.playHere();
+    if (!mine()) return "";
+    if (!ready) throw ["The Hub could not open All-Jao Games.", this.playPath];
+    return this.playPath;
   }
 
-  // This page stays with MICE.Wait until the games answer, never an empty tab
-  // (user 2026-12-28). A second press is the same wait. The whole open (the
-  // health and play checks too) shows Try again and the way back after 30 s;
-  // Try again begins anew and the older attempt's answer is dropped.
-  openGames(again) {
-    const wait = this.partner.waitBox(document.getElementById("openBtn")), home = MICE.Wait.home();
-    if (this.opening && !again) { wait.focus(); return this.opening; }
-    const run = this.run = {}, mine = () => this.run === run;
-    const ways = () => [{text: "Try again", primary: true, run: () => this.openGames(true)},
-                        {text: home.text, href: home.href}];
-    this.status.loading("Opening All-Jao Games…");   // the head says the same as the wait
-    wait.run("Opening All-Jao Games…");
-    const slow = setTimeout(() => {
-      if (mine()) wait.slow("All-Jao Games is taking longer than usual. You can keep waiting.", ways());
-    }, this.partner.opts.slowAfter || 30000);
-    const going = (async () => {
+  openGames() { return this.open(true); }
+  look() { return this.open(false); }
+
+  open(tab, again) {
+    const p = this.partner, visitor = MICE.Visitor.on();
+    if (visitor && !p.wait) p.wait = new MICE.Wait(MICE.Stage.box(), true);
+    const wait = visitor ? p.wait : tab ? p.waitBox(this.$("openBtn")) : null;
+    if (this.run && this.run.result && this.run.tab === tab && !again) {
+      if (wait) wait.focus();
+      return this.run.result;
+    }
+    const run = this.run = {tab}, mine = () => this.run === run;
+    const home = MICE.Wait.home(() => { this.run = null; p.cancel(); });
+    const ways = [{text: "Try again", primary: true, run: () => this.open(tab, true)}, home];
+    if (wait) {
+      this.status.loading("Opening All-Jao Games…");
+      wait.run(visitor ? "Getting it ready. This can take a minute the first time." : "Opening All-Jao Games…");
+    }
+    const slow = wait && setTimeout(() => {
+      if (mine()) wait.slow("All-Jao Games is taking longer than usual. You can keep waiting.", ways);
+    }, p.opts.slowAfter || 30000);
+    run.result = (async () => {
       try {
-        const where = await this.where(again);
-        if (!mine()) return;
-        const opened = () => { wait.hide(); this.status.ready("All-Jao Games is running.", where); };
+        const where = await this.where(again, mine);
+        if (!where || !mine()) return;
+        this.status.ready("All-Jao Games is ready. A win can give a prize.");
+        if (wait) wait.hide();
+        this.showFrame(where);
+        if (!tab) return;
         // A browser lets a page open a tab only just after a click.
-        if (window.open(where, "_blank")) return opened();
+        if (window.open(where, "_blank")) {
+          this.status.ready("All-Jao Games is running.", where);
+          return;
+        }
         wait.openNow("All-Jao Games is ready.", () => {
+          if (!mine()) return;
           if (!window.open(where, "_blank")) return false;
-          opened();
-        }, this.status);
+          wait.hide();
+          this.status.ready("All-Jao Games is running.", where);
+        }, this.status, home);
       } catch (error) {
         if (!mine()) return;
         const [words, detail] = Array.isArray(error) ? error : ["All-Jao Games could not be started.", String(error)];
         this.status.error(words, detail);
-        wait.fail(words, detail, ways());
+        if (wait) wait.fail(words, detail, ways);
       } finally {
         clearTimeout(slow);
-        if (this.opening === going) this.opening = null;
+        run.result = null;
       }
     })();
-    this.opening = going;
-    return going;
-  }
-
-  async look() {
-    const visitor = MICE.Visitor.on(), home = MICE.Wait.home();
-    if (visitor && !this.wait) this.wait = new MICE.Wait(MICE.Stage.box(), true);
-    if (visitor) this.wait.run("Getting it ready. This can take a minute the first time.");
-    try {
-      const where = await this.where();
-      this.status.ready(where === this.playPath ? "All-Jao Games is ready. A win can give a prize."
-                                                : "All-Jao Games is running.");
-      if (visitor) this.wait.hide();
-      this.showFrame(where);
-    } catch (err) {
-      const [words, detail] = Array.isArray(err) ? err : ["All-Jao Games could not be started.", String(err)];
-      this.status.error(words, detail);
-      if (visitor) this.wait.fail(words, detail, [{text: "Try again", primary: true, run: () => this.look()},
-                                                  {text: home.text, href: home.href}]);
-    }
+    return run.result;
   }
 }
 

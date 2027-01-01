@@ -96,10 +96,10 @@ def choose(hub, life, asked):
         quiet_show(hub)
         out.update(stop_boards(hub, mods, lambda m: types.get(m.get("type"), {}).get("safeStop", PLAIN)))
     if apps:
-        names = partner_stop.stop_all(entries, _ours(hub), only=apps)
-        ended = hub.children.CHILDREN.stop_all(wanted=lambda n: partner_stop.child_key(n, entries) in apps)
+        with hub.partner_launch.stopping(apps & entries.keys()):
+            names = partner_stop.stop_all(entries, _ours(hub), only=apps)
+            ended = hub.children.CHILDREN.stop_all(wanted=lambda n: partner_stop.child_key(n, entries) in apps)
         out["apps"] = sorted(set(names) | set(ended))
-        hub.partner_launch.forget(apps)                  # a stopped app starts fresh on the next Open
     if asked.get("mice"):
         if not life.state()["canStop"]:
             return dict(out, ok=False)

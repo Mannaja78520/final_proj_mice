@@ -28,6 +28,7 @@ import threading
 import time
 import urllib.error
 import urllib.request
+from contextlib import contextmanager
 from pathlib import Path
 from urllib.parse import urlsplit
 
@@ -35,8 +36,10 @@ import children
 
 _lock = threading.Lock()
 _procs = {}          # (partner id, command) -> Popen
-_attempts = {}       # partner id -> every Open attempt (`try`) that asked to start it since the last Stop
-_halted = {}         # partner id -> the attempts the Stop list ended: their polls must not start it again
+_attempts = {}       # (partner id, Open attempt) -> (expiry, stopped), in expiry order
+_stops = {}          # partner id -> (Stop generation, active sweeps)
+ATTEMPT_TTL = 180    # the browser polls for up to 120 s, plus time for requests already sent
+ATTEMPT_LIMIT = 1024
 # This hub's own address, for `env` values written as "{hub}". main.py sets
 # the real port once it knows it (the hub may not be on 8642).
 _hub_url = ["http://127.0.0.1:8642"]
@@ -232,6 +235,7 @@ def resume(pid, entry):
     backend (started by their own .bat) kept running: the app half up, no
     page (PC, 2026-10-19). Only when some part still answers - a closed app
     stays closed - and only parts a hub started. -> start()'s answer or None."""
+    observed_stop = _stops.get(pid, (0, 0))
     memo = _memo(pid)
     ours = set(memo.get("started") or [])
     parts, _source = parts_of(entry)
@@ -243,7 +247,7 @@ def resume(pid, entry):
              for i, (_cwd, cmd) in enumerate(parts)}
     if not any(alive.values()) or all(alive.get(c, True) for c in ours):
         return None
-    return start(pid, entry)
+    return start(pid, entry, observed_stop=observed_stop)
 
 
 PRIORITY = {"belowNormal": (0x00004000, 10), "idle": (0x00000040, 19), "normal": (0, 0)}   # Windows class, nice
@@ -258,7 +262,29 @@ def with_priority(name, flags, cmd):
     return flags, ("nice -n %d %s" % (nice, cmd)) if nice else cmd
 
 
-def forget(pids):
+@contextmanager
+def stopping(pids):
+    """Keep launches out from the first sweep until stopped records are cleaned up."""
+    with _lock:
+        for pid in pids:
+            generation, active = _stops.get(pid, (0, 0))
+            _stops[pid] = generation + 1, active + 1
+        for key, (expiry, _stopped) in _attempts.items():
+            if key[0] in pids:
+                _attempts[key] = expiry, True
+    try:
+        yield
+    finally:
+        try:
+            _forget_stopped(pids)
+        finally:
+            with _lock:
+                for pid in pids:
+                    generation, active = _stops[pid]
+                    _stops[pid] = generation, active - 1
+
+
+def _forget_stopped(pids):
     """Drop the record of parts a person stopped on purpose (Stop MICE list).
 
     A killed part left here made the next Open fail at once with "stopped on
@@ -267,8 +293,6 @@ def forget(pids):
     so the next Open waits for it instead of starting a second copy.
     """
     with _lock:
-        for pid in pids:                # every attempt still asking, not only the one that launched it
-            _halted.setdefault(pid, set()).update(_attempts.pop(pid, ()))
         mine = [(k, p) for k, p in _procs.items() if k[0] in pids]
     for key, proc in mine:
         if proc.poll() is None:
@@ -281,23 +305,33 @@ def forget(pids):
                 _procs.pop(key, None)
 
 
-def _ended(pid, attempt):
-    """True when the Stop list ended this Open attempt. Call with _lock held."""
-    return bool(attempt) and attempt in _halted.get(pid, ())
-
-
-def start(pid, entry, attempt=""):
+def start(pid, entry, attempt="", *, observed_stop=None):
     """Start whatever part is silent. Returns {ok, up, starting, ready, open, ...}.
 
     attempt: the page's Open attempt (`try`); one the Stop list ended starts nothing.
     """
     name = entry.get("name") or pid
     halted = {"ok": False, "up": [], "error": "%s was stopped from the Stop list." % name}
+    stop = _stops.get(pid, (0, 0)) if observed_stop is None else observed_stop
     with _lock:
-        if _ended(pid, attempt):
-            return halted
+        stopped = bool(stop[1] or _stops.get(pid, (0, 0)) != stop)
         if attempt:
-            _attempts.setdefault(pid, set()).add(attempt)
+            if len(attempt) > 128:
+                return {"ok": False, "error": "Invalid app launch attempt."}
+            now = time.monotonic()
+            while _attempts and next(iter(_attempts.values()))[0] <= now:
+                del _attempts[next(iter(_attempts))]
+            key = (pid, attempt)
+            if key in _attempts:
+                expiry, was_stopped = _attempts[key]
+                stopped = stopped or was_stopped
+            else:
+                if len(_attempts) >= ATTEMPT_LIMIT:
+                    return {"ok": False, "error": "Too many app launch attempts. Wait a moment and try again."}
+                expiry = now + ATTEMPT_TTL
+            _attempts[key] = expiry, stopped
+        if stopped:
+            return halted
     folder = Path(entry.get("folder") or "")
     bad = refused(folder, entry.get("refuseFolders"))
     if bad:
@@ -315,6 +349,8 @@ def start(pid, entry, attempt=""):
     hints = [p.get("check") or "" for p in entry.get("launch") or []]
     up, starting, logs = [], [], []
     with _lock:
+        if _stops.get(pid, (0, 0)) != stop:
+            return halted
         memo = _memo(pid)
         urls = memo.get("urls") or {}
         for i, (cwd, cmd) in enumerate(parts):
@@ -338,8 +374,6 @@ def start(pid, entry, attempt=""):
                 return {"ok": False, "up": up, "log": str(log),
                         "error": "the %s part of %s stopped on its own (exit %s) "
                                  "- see the log" % (label, name, proc.returncode)}
-            if _ended(pid, attempt):         # a Stop came while this call was checking
-                return halted
             flags = 0
             if sys.platform == "win32":
                 flags = subprocess.CREATE_NO_WINDOW | subprocess.CREATE_NEW_PROCESS_GROUP

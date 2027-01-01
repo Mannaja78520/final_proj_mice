@@ -32,7 +32,11 @@ WHAT EACH RULE IS PAYING FOR
     out of the exe.
 """
 import json
+import os
 import sys
+import tempfile
+from pathlib import Path
+from unittest.mock import patch
 from urllib.parse import urlsplit
 
 import qc as F
@@ -111,10 +115,10 @@ def run(t):
     t.ok("reconize" in (listed.get("partners") or {}),
          "with the face app in it", sorted(listed.get("partners") or {}))
 
-    path = F.CODE / CFG
-    before = path.read_text(encoding="utf-8")
-    try:
-        extra = json.loads(registry.strip_jsonc(before))
+    with tempfile.TemporaryDirectory(prefix="mice_partners_") as tmp, patch.dict(os.environ):
+        path = Path(tmp) / "partners.json"
+        os.environ["MICE_PARTNERS"] = str(path)
+        extra = dict(partners)
         extra["_qc_tmp"] = {
             "name": "QC temp partner", "open": "http://127.0.0.1:1",
             "api": "http://127.0.0.1:2", "health": "/health",
@@ -132,11 +136,7 @@ def run(t):
              "that is the whole promise of this file: %s" % sorted(got))
         t.eq(got.get("_qc_tmp", {}).get("name"), "QC temp partner",
              "and it is read as written")
-    finally:
-        path.write_text(before, encoding="utf-8")
-
-    # ---- a broken file says so, and lists nothing ----------------------
-    try:
+        # A broken file says so and lists nothing.
         path.write_text("{ not json", encoding="utf-8")
         code, body = F.get(base + "/api/partners")
         t.eq(code, 200, "a broken partners file still answers, not a 500")
@@ -146,5 +146,3 @@ def run(t):
              "while naming the file to fix",
              "a screen that says nothing leaves a designer with nowhere to "
              "look: %r" % bad.get("error"))
-    finally:
-        path.write_text(before, encoding="utf-8")

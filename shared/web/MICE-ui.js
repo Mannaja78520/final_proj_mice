@@ -647,6 +647,7 @@
     .mice-wait[data-state=error] .mice-wait-says{color:var(--err)}
     .mice-wait[data-state=slow] .mice-wait-says{color:var(--warn)}
     .mice-wait progress{width:100%;height:6px;accent-color:var(--acc)}
+    .mice-wait:is([data-state=loading],[data-state=slow]) progress[hidden]{display:block;visibility:hidden}
     .mice-wait-do{display:flex;flex-wrap:wrap;gap:var(--sp-2)}
     .mice-wait-do:empty{display:none}
     .mice-wait-do a.btn{text-decoration:none}
@@ -745,12 +746,13 @@
       this.timer = setInterval(() => this._tick(), 1000);
       return this;
     }
-    // A share from 0 to 1 when the caller can measure it; null hides the bar.
-    progress(share) {
-      this._make();
-      const real = typeof share === "number" && share >= 0 && share <= 1;
-      this.bar.hidden = !real;
-      if (real) this.bar.value = share;
+    progress(up, starting) {
+      const total = Array.isArray(up) && Array.isArray(starting) ? up.length + starting.length : 0;
+      this.bar.hidden = !total;
+      if (total) {
+        this.bar.value = up.length / total;
+        this.bar.setAttribute("aria-label", this.says.textContent + " " + up.length + "/" + total);
+      }
       return this;
     }
     // Still waiting, but longer than usual: the dots and seconds go on.
@@ -762,6 +764,7 @@
       clearInterval(this.timer);
       this._make();
       this.time.textContent = "";
+      this.progress(null);
       this._state("error", says, actions);
       if (tech) {
         const t = document.createElement("span");
@@ -776,18 +779,19 @@
       clearInterval(this.timer);
       this._make();
       this.time.textContent = "";
+      this.progress(null);
       return this._state("ready", says, actions);
     }
     // The one Open now press. open() returns false when the browser blocked the
     // tab even after the press (a strict pop-up setting): then the wait says how
     // to allow it and keeps Open now and the way back, never a dead button.
-    openNow(says, open, status) {
-      const home = Wait.home(), blocked = "The browser blocked the tab. Allow pop-ups for this page, then press Open now again.";
+    openNow(says, open, status, home = Wait.home()) {
+      const blocked = "The browser blocked the tab. Allow pop-ups for this page, then press Open now again.";
       const draw = words => this.offer(words, [{text: "Open now ↗", primary: true, run: () => {
         if (open() !== false) return;
         if (status) status.error(blocked);
         draw(blocked).focus();
-      }}, {text: home.text, href: home.href}]);
+      }}, home]);
       return draw(says);
     }
     hide() {
@@ -800,10 +804,13 @@
       if (first) first.focus();
     }
     // Where "Back to the hub" goes: the page head's own way back.
-    static home() {
+    static home(cancel) {
       const a = document.querySelector("header.topbar .topbar-home");
       return {href: a ? a.getAttribute("href") : "/",
-              text: Visitor.on() ? "← Back to activities" : "← Hub"};
+              text: Visitor.on() ? "← Back to activities" : "← Hub",
+              run: cancel && (e => {
+                if (!e.defaultPrevented && !e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey) cancel();
+              })};
     }
   }
 
@@ -821,11 +828,15 @@
       this.status = this.opts.status;
       this.links = null;
       this.starting = null;
+      this.round = 0;
+      window.addEventListener("pagehide", () => this.cancel());
     }
     get name() { return this.opts.name || (this.links && this.links.name) || this.id; }
 
     async load() {
+      const round = this.round;
       const a = await Api.get("/api/partners");
+      if (round !== this.round) return null;
       if (!a.ok) { this.status.error("the list of outside apps could not be read.", a.says); return null; }
       this.links = (a.data.partners || {})[this.id] || null;
       if (!this.links)
@@ -850,7 +861,7 @@
     // Resolves to where it answered; rejects with [words, detail].
     ensure(guest = false) {
       if (!this.starting) {
-        const mine = this._start(guest, this.round || 0).finally(() => {
+        const mine = this._start(guest, this.round).finally(() => {
           if (this.starting === mine) this.starting = null;
         });
         this.starting = mine;
@@ -860,28 +871,46 @@
     // A deliberate Try again: the wait in progress is dropped (its answer is
     // ignored) and a new one begins. The hub never starts a program twice.
     restart(guest = false) {
-      this.round = (this.round || 0) + 1;
+      this.round++;
       this.starting = null;
       return this.ensure(guest);
     }
+    cancel() {
+      this.round++;
+      this.starting = null;
+      this.dropOpen();
+      if (this.wait) this.wait.hide();
+    }
+    dropOpen() {
+      const run = this.going;
+      if (!run || run.done) return;
+      run.done = true;
+      if (run.tab && !run.tab.closed) run.tab.close();
+    }
     async _start(guest, round) {
       const until = Date.now() + (this.opts.startWait || 120000);
+      const old = () => round !== this.round;
       // try: this attempt, so a Stop from the Stop list ends it instead of the
       // next poll starting the app again.
-      const own = this.opts.startPath, attempt = "try=" + Date.now().toString(36) + round;
+      const own = this.opts.startPath, attempt = "try=" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2);
       const path = own ? own + (own.includes("?") ? "&" : "?") + attempt
                        : "/api/partners/start?id=" + encodeURIComponent(this.id) + (guest ? "&view=guest" : "") + "&" + attempt;
-      for (;;) {
-        if (round !== (this.round || 0)) return this.ensure(guest);   // follow the newest attempt
+      let log = "";
+      do {
+        if (old()) return "";
         const a = await Api.post(path);
-        if (round !== (this.round || 0)) return this.ensure(guest);   // follow the newest attempt
+        if (old()) return "";
         const got = a.data || {};
-        const log = [].concat(got.log || []).join(" ");
+        log = [].concat(got.log || []).join(" ");
         // Already running: a phone may open it, only STARTING it needs the PC or a login.
-        if (a.needLogin && await this._answers()) return this._where({});
-        if (a.needLogin)
+        if (a.needLogin) {
+          const up = await this._answers();
+          if (old()) return "";
+          if (up) return this._where({});
           throw [this.name + " can only be started from the PC that runs MICE, or after signing in on the hub page."];
+        }
         if (!a.ok) throw [a.says || this.name + " could not be started.", log || a.tech];
+        if (this.wait && this.wait.box && !this.wait.box.hidden) this.wait.progress(got.up, got.starting);
         if (got.ready || got.already_running) return this._where(got);
         // A starter that only launches (no `ready` in its answer): ask the
         // hub until it answers, and never press start twice.
@@ -889,24 +918,29 @@
           while (Date.now() < until) {
             this.status.loading("Starting " + this.name + "…", got.message || "");
             await new Promise(res => setTimeout(res, 1000));
-            if (round !== (this.round || 0)) return this.ensure(guest);   // follow the newest attempt
-            if (await this._answers()) return this._where(got);
+            if (old()) return "";
+            const up = await this._answers();
+            if (old()) return "";
+            if (up) return this._where(got);
           }
           throw [this.name + " is taking too long to start.", got.message || ""];
         }
         this.status.loading("Starting " + this.name + "… this can take about twenty seconds", log);
-        if (Date.now() > until) throw [this.name + " is taking too long to start.", log];
-        await new Promise(res => setTimeout(res, 2000));
-      }
+        const left = until - Date.now();
+        if (left > 0) await new Promise(res => setTimeout(res, Math.min(left, 2000)));
+      } while (Date.now() < until);
+      if (old()) return "";
+      throw [this.name + " is taking too long to start.", log];
     }
     // The address this browser can really use. An app that only lets paired
     // browsers in (`pair` in partners.json: the photo booths) is entered
     // through the hub, which pairs this browser on the way (partner_enter.py).
-    async door(which, where) {
+    async door(which, where, current = () => true) {
       if (!this.links || !this.links.pair)
         return which && which !== "open" ? this.url(which) : where;
       const a = await Api.post("/api/partners/enter?id=" + encodeURIComponent(this.id) +
                                "&to=" + encodeURIComponent(which || "open"));
+      if (!current()) return "";
       const got = a.data || {};
       if (a.ok && got.open) { this.home = got.home || ""; this.screenUp = !!got.screen_up; return got.open; }
       if (got.only_here && got.screen && (!which || which === "open" || which === "guest")) return here(got.screen);
@@ -932,7 +966,7 @@
       if (!this.links) return Promise.resolve(this.status.error("The address has not loaded yet - try again in a moment.") && "");
       const now = this.going;
       if (now && now.which === which && !now.done) { this.wait.focus(); return now.result; }
-      if (now) now.done = true;
+      this.dropOpen();
       return this._go(which, btn, null);
     }
     waitBox(btn) {
@@ -944,9 +978,9 @@
       const run = {which, began: Date.now(), done: false};
       this.going = run;
       const wait = this.waitBox(btn);
-      const home = Wait.home();
+      const home = Wait.home(() => this.cancel());
       const ways = () => [{text: "Try again", primary: true, run: () => this._again(run, btn)},
-                          {text: home.text, href: home.href}];
+                          home];
       this.status.loading("Opening " + this.name + "…");   // the head says the same as the wait
       wait.run("Opening " + this.name + "…", run.began);
       const slow = setTimeout(() => {
@@ -955,7 +989,7 @@
       run.result = (async () => {
         try {
           const where = await (retry ? this.restart() : this.ensure());
-          if (run.done) return "";
+          if (run.done || !where) return "";
           const answer = this.links.pair ? where : await this.door(which, where);
           // A browser lets a page open a tab only just after a click.
           const sent = await this._send(which, where, run);
@@ -965,12 +999,13 @@
           // The tab shows "Opening …" in the page's colours meanwhile, never
           // white, and a second press goes to that tab instead of a new one.
           if (!sent) wait.openNow(this.name + " is ready.", () => {
+            if (run.done) return;
             if (run.tab && !run.tab.closed) return run.tab.focus();
             const tab = window.open("about:blank", "_blank");
             if (!tab) return false;
             run.tab = handoff(tab, "Opening " + this.name + "…");
             this._send(which, where, run, tab);
-          }, this.status);
+          }, this.status, home);
           this.status.ready(this.name + " is running.", answer);
           return answer;
         } catch (err) {
@@ -987,7 +1022,7 @@
       return run.result;
     }
     _again(run, btn) {
-      run.done = true;
+      this.dropOpen();
       return this._go(run.which, btn, true);
     }
     // A tab straight at the app, never a blank one. A paired app's door is
@@ -997,8 +1032,9 @@
     // tab: one an Open now press already opened.
     async _send(which, where, run, tab) {
       const old = () => run.done || this.going !== run;
+      if (old()) return null;
       try {
-        const target = await this.door(which, where);
+        const target = await this.door(which, where, () => !old());
         if (old()) { if (tab && !tab.closed) tab.close(); return null; }
         if (tab) { if (!tab.closed) tab.location.href = target; }
         else if (!window.open(target, "_blank")) return false;
@@ -1012,7 +1048,7 @@
         const [words, detail] = Array.isArray(err) ? err : [this.name + " could not be opened.", String(err)];
         this.status.error(words, detail);
         this.wait.fail(words, detail, [{text: "Try again", primary: true, run: () => this._again(run)},
-                                       {text: Wait.home().text, href: Wait.home().href}]);
+                                       Wait.home(() => this.cancel())]);
         return null;
       }
     }
@@ -1040,12 +1076,12 @@
     // again: a Try again press, which drops the wait in progress. The page's
     // own buttons share its attempt (`going`), so pressing one drops this wait.
     async admin(again) {
-      const p = this.partner, wait = p.waitBox(), home = Wait.home();
-      if (p.going) p.going.done = true;
+      const p = this.partner, wait = p.waitBox(), home = Wait.home(() => p.cancel());
+      p.dropOpen();
       const run = p.going = {which: "admin page", began: Date.now(), done: false};
       const old = () => run.done || p.going !== run;
       const ways = () => [{text: "Try again", primary: true, run: () => this.admin(true)},
-                          {text: home.text, href: home.href}];
+                          home];
       p.status.loading("Opening admin…");
       wait.run("Opening admin…");
       const slow = setTimeout(() => {
@@ -1053,8 +1089,11 @@
       }, 30000);
       try {
         // A hidden card can still have a running booth and a bookmarked Admin URL.
-        const where = !again && await p.running() ? p.url("open") : await (again ? p.restart() : p.ensure());
-        const admin = await p.door("admin", where);
+        const up = !again && await p.running();
+        if (old()) return;
+        const where = up ? p.url("open") : await (again ? p.restart() : p.ensure());
+        if (old() || !where) return;
+        const admin = await p.door("admin", where, () => !old());
         if (!old()) location.replace(admin);
       } catch (err) {
         if (old()) return;
@@ -1068,18 +1107,22 @@
     // A visitor sees the same wait, big, where the app is about to appear.
     // again: a Try again press, which drops the wait in progress.
     async visit(again) {
-      const p = this.partner, run = this.visiting = {};
-      if (!this.wait) this.wait = new Wait(Stage.box(), true);
-      const wait = this.wait, home = Wait.home();
+      const p = this.partner;
+      p.dropOpen();
+      const run = p.going = {};
+      if (!p.wait) p.wait = new Wait(Stage.box(), true);
+      const wait = p.wait, home = Wait.home(() => p.cancel());
       const ways = () => [{text: "Try again", primary: true, run: () => this.visit(true)},
-                          {text: home.text, href: home.href}];
+                          home];
       wait.run("Getting it ready. This can take a minute the first time.");
       const slow = setTimeout(() => {
-        if (this.visiting === run) wait.slow("This is taking longer than usual. You can keep waiting.", ways());
+        if (!run.done) wait.slow("This is taking longer than usual. You can keep waiting.", ways());
       }, 30000);
       try {
-        const url = await p.door("guest", await (again ? p.restart(true) : p.ensure(true)));
-        if (this.visiting !== run) return;
+        const where = await (again ? p.restart(true) : p.ensure(true));
+        if (run.done || !where) return;
+        const url = await p.door("guest", where, () => !run.done);
+        if (run.done) return;
         // Their cookie belongs to 127.0.0.1: a page on this PC opened by any
         // other name cannot hold their screen, so it moves there first.
         if (p.home && p.home !== location.origin)
@@ -1100,7 +1143,7 @@
         wait.hide();
         Stage.show(destination, p.name);
       } catch (err) {
-        if (this.visiting !== run) return;
+        if (run.done) return;
         const [words, detail] = Array.isArray(err) ? err : [p.name + " could not be started.", String(err)];
         p.status.error(words, detail);
         wait.fail(words, detail, ways());
