@@ -22,7 +22,7 @@ A program, not memory, enforces: an objection record before code, reminders befo
 Checked `tools/plan_gate.py` and `qc/checks/check_gemini_guard.py`: a program cannot tell an honest record from a filled-in one, and a shell edit skips the hook, so QC is the gate.
 
 ## Doing now
-This PR: `tools/objection.py` (new), `tools/plan_gate.py`, `tools/hooks.py`, `.claude/settings.json`, `handoff/TEMPLATE.md`, `docs/ai_rules/packs/task_work.md`, `qc/checks/check_rule_gates.py`, `qc/checks/check_hooks_portable.py`, `tools/shared_rules/checked.txt`, `docs/systems.json`. Checked by check_rule_gates and check_hooks_portable.
+Second PR: reminders before risky commands (`config/rule_reminders.json`, `tools/hooks.py` guard, `.claude/settings.json`), the same guard for chats opened above the repo (`tools/gemini_guard.py` forwarding verb, Claude only), the Objections section in program-written task texts (`tools/objection.py` SECTION, `tools/idle_improve.py`, `tools/limitwatch/planner.py`, `tools/new_job.py`, `tools/limitwatch/lease_dispatch.py`), and a 10-task trial of a before-delivery checker (`tools/rule_check.py`, `docs/experiments/rule_check_trial.md`, `docs/ai_rules/packs/task_work.md`). Checked by `qc/checks/check_rule_gates.py` and `qc/checks/check_gemini_guard.py`.
 
 ## File status
 <!-- written by tools/handoff.py sync; you write only the Change and Verification cells -->
