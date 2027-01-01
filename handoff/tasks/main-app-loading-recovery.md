@@ -9,7 +9,7 @@ ETA-why: Review starts after this managed worker exits; reviewer and CI availabi
 Queue-reason: review_fix
 Priority: urgent
 Queue: auto
-Tier: hard
+Tier: architect
 Kind: project
 Conversation: auto-20270102051329
 Lease-until: 2027-01-02 06:50 +0700
@@ -34,6 +34,7 @@ Keep Main usable during app launch, fix the verified cause of blank screens, and
 
 ## Objections
 - 2027-01-02 review-fix round, PR #764: a direct game URL cannot report prizes as required by ADR 0001. On a Hub proxy failure the launcher should offer retry and keep the Hub route. A Stop must guard both process sweeps and cleanup, while allowing other apps to start.
+- 05:46 review-fix round: `apps/all-jao/index.html` allows 15 s of start polling, so a 30 s recovery timer can miss ordinary slow launches. Show recovery after 10 s for staff and visitors to retain the 15 s start limit. The desktop visitor screenshot also exposed pale-on-pale Retry and low-contrast slow text under the mixed guest and staff themes. Use guest palette tokens for that stage.
 - 2027-01-02 codex, PR #764 and `git merge-tree --write-tree HEAD origin/main`: the old green checks cover 476d7b42. Current draft 3625f869 conflicts with d06802073 in generated changelog and QC docs and six translation files. Merge and verify each side's strings before handing the resulting head to AI Watch.
 - GitHub records removal of `auto-merge` on 2027-01-01 by the repository account. The 2027-01-02 instruction explicitly requests a labeled draft. Restore the label after pushing the green checkpoint and leave readiness to AI Watch. Hardware smoke testing stays paused per `lab-hardware-1023.md`.
 
@@ -49,6 +50,9 @@ Keep Main usable during app launch, fix the verified cause of blank screens, and
 6. The rule checker trial using gemini-helium-low could not run its read-only Git command in headless mode. GPT-6 Luna checked the same diff and handoff from a prepared file and returned CLEAN (0 findings), recorded in 31f804c53. AI Watch's independent hard review is separate. `plan.py handoff` found no row for this id; the managed board and this task keep the next action.
 7. 05:37 +0700, review repair: initial focused QC 112/112 in 85.3 s. After the restart-fence and CI test isolation, five focused checks passed 195/195 in 40.0 s (`check_stop_chooser`, `check_wait_open`, `check_browser_budget`, `check_partners`, `check_local_program`). PyInstaller rebuilt the local MiceHub.exe in about 162 s; packaged runtime stays paused. The Node usability fixture separately lacked `location.search` and is now being rechecked. Initial screenshot proof found missing language payloads and fixture resource errors; rerunning with the exact URLs recorded and the Help languages loaded.
 8. The previous head's GitHub full QC (run 53207856209, Linux job 164769627124) reported two local Host failures parsing `config/partners.json` while `check_partners` wrote its deliberate malformed JSON to the shared file. That one test now points `MICE_PARTNERS` at a temporary file. The focused run above includes both suites. The hard advisor reviewed Stop and ID retention; its resume-race concern is covered by capturing the Stop generation before startup probes. Explicit legacy starts remain supported after Stop ends.
+9. At eff5ae146, GPT-6 Luna returned CLEAN for the rule trial. First visual review (Gemini, 12 screenshots) found that visitor Retry had weak contrast on desktop and the progress ratio was missing in visible text. Both were addressed in shared Wait. The screenshot harness uses fake camera and start responses, including a placeholder for the demo-only APOE request. The remaining visual notes were about the accelerated demo clock, existing navigation, and unchanged Help content. The direct Node usability check passed after adding the fixture path and query. `plan.py handoff` again found no row for the managed task.
+10. `tools/sabotage.py --check check_stop_chooser` caught both regressions: running the sweeps without blocking starts and expiring IDs within the supported polling window. The tool verified the restored code passed.
+11. `tools/sabotage.py --check check_wait_open` caught indeterminate progress, a stale POST, and the direct game fallback. Restoring the script's saved bytes also removed an in-flight topbar cancellation edit, causing a `header_back` failure. Reapplied the edit after the tool exited and started a clean focused run. `git fetch` found the remote task unchanged at 6d96fd4a and a clean trial merge with main at 3d598051d.
 
 Files, why and checks: see ## File status.
 
@@ -80,12 +84,12 @@ Baseline: d0680207
 | `apps/all-jao/help/th.html` | describe waiting and retry through the Hub | modified | not run | uncommitted |
 | `apps/all-jao/help/zh.html` | describe waiting and retry through the Hub | modified | not run | uncommitted |
 | `dist/MiceHub.exe` | locally rebuilt packaged Hub | modified | PyInstaller succeeded; excluded from commit per packaging rules | uncommitted |
-| `docs/CHANGELOG.md` | rebuilt with both branches' entries | modified | changelog build and changed QC pass | c69d67d9 |
+| `docs/CHANGELOG.md` | rebuild the entry with review changes and browser evidence | modified | rebuilt; current changed QC pending | uncommitted |
 | `docs/HUB_API.md` | built by tools/api_index.py (all-jao start takes try) | modified | check_api_index pass | c69d67d9 |
 | `docs/PLAN.html` | generated local QC status | modified | excluded from commit | uncommitted |
-| `docs/changelog/entries/2026-12-29-main-app-loading-recovery.md` | change-log entry | added | changelog check in changed QC pass | c69d67d9 |
+| `docs/changelog/entries/2026-12-29-main-app-loading-recovery.md` | update the single entry for recovery repair, scope and browser proof | modified | current changed QC pending | uncommitted |
 | `docs/changelog/looks/main-app-loading-recovery.json` | refresh proof for loader and All-Jao Help | modified | proof being rerun | uncommitted |
-| `docs/experiments/rule_check_trial.md` | record the checker trial | modified | GPT-6 Luna CLEAN, 0 findings | 31f804c5 |
+| `docs/experiments/rule_check_trial.md` | record the checker trial | modified | GPT-6 Luna CLEAN, 0 findings at eff5ae146 | uncommitted |
 | `docs/plan_state.js` | generated local QC status | modified | excluded from commit | uncommitted |
 | `docs/systems.json` | shared-web lists check_wait_open | modified | systems build; changed QC | c69d67d9 |
 | `docs/systems/hub-apps.md` | built by tools/systems.py build | modified | check_systems in changed QC | c69d67d9 |
@@ -102,7 +106,7 @@ Baseline: d0680207
 | `qc/checks/check_partners.py` | keep the deliberately malformed registry out of other checks' processes | modified | check_partners and check_local_program pass | uncommitted |
 | `qc/checks/check_stop_chooser.py` | cover Stop interleavings, resume, IDs, expiry and the bound | modified | check_stop_chooser pass | uncommitted |
 | `qc/checks/check_wait_open.py` | cover real progress, stale poll counts, navigation and All-Jao visitor timeout | modified | check_wait_open pass | uncommitted |
-| `qc/data/usability_apps.js` | provide location.search to the staff-page fixture | modified | not run | uncommitted |
+| `qc/data/usability_apps.js` | set the staff page's path and query in the fixture | modified | Node fixture pass | eff5ae146 |
 | `shared/web/MICE-lang.js` | node(): write a {} status text only when it changes (identity en entries crashed the tab) | modified | probe2.py crash with old file, none with new; wait_check.py 28/28 | 1d1052c2 |
 | `shared/web/MICE-ui.js` | real progress, lifecycle cancellation and stale results for Partner waits | modified | check_wait_open pass | uncommitted |
 | `shared/web/lang/en.json` | identity entries for the three new recovery messages | modified | not run | uncommitted |
@@ -159,3 +163,12 @@ VERDICT: CHANGES
 5. Fixed. A five-second Hub route probe timeout shows recovery controls and never opens the direct address. The browser test aborts the real proxy fetch and observes no new tab or frame.
 6. Fixed. Use the ready and starting parts for the progress count and bar. The browser test changes the reported counts and checks the displayed progress.
 7. Fixed. Retain IDs for 180 seconds with a 1,024-entry limit, rejecting new IDs at capacity until one expires. Tests show IDs survive the 120-second polling window, polling does not extend retention, and expired IDs are pruned.
+
+## Status check
+- 2027-01-02 05:41 +0700 (codex): status query failed: [WinError 2] The system cannot find the file specified
+
+## Tried
+- Tried 2027-01-02 05:45:45 codex (hard): a code change - failed: still red: check_stop_chooser
+- Tried 2027-01-02 05:48:57 codex (architect): a code change - failed: still red: check_wait_open
+- Tried 2027-01-02 05:49:58 codex (architect): a code change - failed: still red: check_wait_open
+- Tried 2027-01-02 05:50:45 codex (architect): a code change - failed: still red: check_wait_open

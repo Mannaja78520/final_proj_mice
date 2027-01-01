@@ -43,7 +43,8 @@ class AllJaoApp extends MICE.App {
     this.partner = new MICE.Partner("all-jao", {
       status: this.status,
       startPath: "/api/all-jao/start",
-      startWait: 15000
+      startWait: 15000,
+      slowAfter: 10000
     });
     window.addEventListener("pagehide", () => { this.run = null; });
   }

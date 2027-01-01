@@ -657,8 +657,9 @@
     /* A visitor's big centred place: no card, the big words of the stage. */
     #mice-stage-say .mice-wait{flex-direction:column;justify-content:center;border:0;background:none;padding:0}
     #mice-stage-say .mice-wait-text{flex:0 0 auto;align-items:center}
-    #mice-stage-say .mice-wait-says{font-size:inherit}
+    #mice-stage-say .mice-wait-says{font-size:inherit;color:var(--txt)}
     #mice-stage-say .mice-wait-do{justify-content:center}
+    #mice-stage-say .mice-wait-do button:not(.primary){background:var(--card)}
     #mice-stage-say .mice-wait-do a.btn{display:inline-flex;align-items:center;min-height:56px;padding:0 var(--sp-6);font-size:20px}
   `;
   class Wait {
@@ -693,13 +694,17 @@
       // Read out when the words change, never on each second.
       this.says.setAttribute("role", "status");
       this.says.setAttribute("aria-live", "polite");
+      const timing = document.createElement("span");
+      timing.className = "statline mini";
+      timing.setAttribute("aria-hidden", "true");
       this.time = document.createElement("span");
-      this.time.className = "statline mini";
-      this.time.setAttribute("aria-hidden", "true");
+      this.count = document.createElement("span");
+      this.count.className = "mice-wait-count";
+      timing.append(this.time, this.count);
       this.bar = document.createElement("progress");
       this.bar.max = 1;
       this.bar.hidden = true;
-      text.append(this.says, this.time, this.bar);
+      text.append(this.says, timing, this.bar);
       this.actions = document.createElement("div");
       this.actions.className = "mice-wait-do";
       box.append(dots, text, this.actions);
@@ -748,10 +753,12 @@
     }
     progress(up, starting) {
       const total = Array.isArray(up) && Array.isArray(starting) ? up.length + starting.length : 0;
+      const count = total ? up.length + "/" + total : "";
+      this.count.textContent = count ? " · " + count : "";
       this.bar.hidden = !total;
       if (total) {
         this.bar.value = up.length / total;
-        this.bar.setAttribute("aria-label", this.says.textContent + " " + up.length + "/" + total);
+        this.bar.setAttribute("aria-label", this.says.textContent + " " + count);
       }
       return this;
     }
@@ -806,11 +813,13 @@
     // Where "Back to the hub" goes: the page head's own way back.
     static home(cancel) {
       const a = document.querySelector("header.topbar .topbar-home");
+      const run = cancel && (e => {
+        if (!e.defaultPrevented && !e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey) cancel();
+      });
+      if (a && run) a.onclick = run;
       return {href: a ? a.getAttribute("href") : "/",
               text: Visitor.on() ? "← Back to activities" : "← Hub",
-              run: cancel && (e => {
-                if (!e.defaultPrevented && !e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey) cancel();
-              })};
+              run};
     }
   }
 

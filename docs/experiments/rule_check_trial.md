@@ -7,3 +7,4 @@ Started 2027-01-02. One row per delivery. `real` = a miss that was fixed and tha
 | 2027-01-01 | rule-gates-0102 | 6 | 6 | QC results file committed by mistake; 3 wirings with no check; quoted git path not reminded; stale Next line. QC had passed these. Checker: Sonnet subagent |
 | 2027-01-02 | rs485-two-hubs | 0 | 0 | claude sonnet read the diff: CLEAN |
 | 2027-01-02 | main-app-loading-recovery | 0 | 0 | GPT-6 Luna read the task and PR diff c9713f9ad: CLEAN. AI Watch hard review remains pending. |
+| 2027-01-02 | main-app-loading-recovery | 0 | 0 | GPT-6 Luna returned CLEAN on the seven review repairs at eff5ae146; separate Gemini visual review flagged visitor button contrast and the missing visible progress count. |

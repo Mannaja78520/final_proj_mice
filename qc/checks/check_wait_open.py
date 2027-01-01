@@ -113,7 +113,9 @@ async function cases(){
   btn.click(); await sleep(150);
   await say("open_early", c.s.opened.length + "!" + box(c.w).state);
   var progress = c.w.document.querySelector(".mice-wait progress");
-  await say("open_progress", !progress.hidden && progress.value === 0.5 && !!progress.getAttribute("aria-label"));
+  var count = c.w.document.querySelector(".mice-wait-count");
+  await say("open_progress", !progress.hidden && progress.value === 0.5 &&
+    progress.getAttribute("aria-label").endsWith("1/2") && count.textContent.includes("1/2"));
   btn.click(); await sleep(150);
   await say("open_again", box(c.w).state + "!" + c.w.document.querySelectorAll(".mice-wait").length);
   c.s.ready = true;
@@ -174,13 +176,13 @@ async function cases(){
   await sleep(2500);
   await say("retry_tabs", c.s.opened.length + "!" + box(c.w).state + "!" + c.s.starts.length);
 
-  for (var leave of ["back", "pagehide"]) {
+  for (var leave of ["back", "header_back", "pagehide"]) {
     c = await fresh(APOE[0], APOE[1]);
     c.p.opts.slowAfter = 50; c.s.hold = true;
     c.w.document.getElementById("boothBtn").click();
     await qcWaitFor(function(){ return box(c.w).state === "slow"; }, 2000);
-    if (leave === "back") {
-      var link = c.w.document.querySelector(".mice-wait-do a");
+    if (leave !== "pagehide") {
+      var link = c.w.document.querySelector(leave === "back" ? ".mice-wait-do a" : ".topbar-home");
       // Hold navigation so the start reply reaches the page after the click.
       link.addEventListener("click", function(e){ e.preventDefault(); });
       link.click();
@@ -193,6 +195,7 @@ async function cases(){
 
   // 6. All-Jao: the whole open gets the slow state, the start a try id, the head says running.
   c = await fresh(JAO[0], JAO[1]);
+  await say("jao_slow_budget", c.p.opts.slowAfter < c.p.opts.startWait);
   c.p.opts.slowAfter = 300; c.s.hold = true;
   c.w.document.getElementById("openBtn").click();
   await qcWaitFor(function(){ return box(c.w).state === "slow"; }, 5000);
@@ -216,11 +219,17 @@ async function cases(){
 
   c = await fresh(JAO[0], JAO[1]);
   c.w.MICE.Visitor.on = function(){ return true; };
+  c.w.document.documentElement.dataset.theme = "indigo";
+  c.w.document.documentElement.dataset.guestTheme = "night";
+  c.w.document.body.classList.add("visitor");
   c.p.opts.slowAfter = 50; c.s.hold = true;
   c.w.allJaoApp.look();
   await qcWaitFor(function(){ return box(c.w).state === "slow"; }, 2000);
   await say("visitor_slow", box(c.w).state + "!" + box(c.w).ways);
   if (box(c.w).state === "slow") {
+    var retry = c.w.document.querySelector(".mice-wait-do button");
+    var slowText = c.w.document.querySelector(".mice-wait-says");
+    await say("visitor_palette", c.w.getComputedStyle(retry).backgroundColor + "!" + c.w.getComputedStyle(slowText).color);
     c.s.hold = false; c.s.ready = true;
     press(c.w, "Try again");
     await sleep(150);
@@ -290,8 +299,9 @@ def run(t):
          "slow: Try again and the way back while still waiting", got)
     t.eq(got.get("retry_try"), "new", "Try again is a new attempt with its own try id")
     t.eq(got.get("retry_tabs"), "1!hidden!2", "the old attempt's late answer opens nothing and sends no fresh POST")
-    for leave in ("back", "pagehide"):
+    for leave in ("back", "header_back", "pagehide"):
         t.eq(got.get(leave), "1!0!0", leave + " cancels before a late reply can enter or open the booth")
+    t.eq(got.get("jao_slow_budget"), "true", "All-Jao recovery is available before the launch deadline")
     t.ok((got.get("jao_slow") or "").startswith("slow!Try again") and "Hub" in got.get("jao_slow", ""),
          "All-Jao: the whole open gets Try again and the way back", got)
     t.eq(got.get("jao_try"), "yes", "All-Jao's start carries a try id, so Stop can end it")
@@ -301,4 +311,6 @@ def run(t):
     t.eq(got.get("jao_proxy_timeout"), "error!0", "a proxy timeout offers recovery without opening the direct game URL")
     t.ok((got.get("visitor_slow") or "").startswith("slow!Try again") and "activities" in got.get("visitor_slow", ""),
          "All-Jao visitors get Try again and Back while waiting", got)
+    t.eq(got.get("visitor_palette"), "rgb(25, 31, 52)!rgb(237, 245, 252)",
+         "a Night visitor uses readable retry and status colors even when the staff theme is light")
     t.eq(got.get("visitor_retry"), "2!true!hidden", "visitor retry supersedes the old start and leaves the game's status intact")
