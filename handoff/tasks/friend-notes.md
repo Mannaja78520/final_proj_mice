@@ -21,7 +21,11 @@ Plan: -
 - Friend repo is read only here: merging their feature branch needs the user's yes.
 
 ## Doing now
-Edits made; QC, then PR.
+Why: comments and README must match Face_Regonize as it is (user 2027-01-01). Files and checks:
+- `apps/faces/friend_api.py`, `qc/lib/fake_friend.py`: docstrings only; QC face checks still pass.
+- `config/partners.json`: comments and testedWith; QC reads the file.
+- `apps/faces/README.md`: what their main and branch offer; read from both branches.
+- `docs/changelog/entries/2027-01-01-friend-notes.md`, `docs/CHANGELOG.md`: entry; check_changelog.
 
 ## File status
 Baseline: origin/main c4f1c2c1
