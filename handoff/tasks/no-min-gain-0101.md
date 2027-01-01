@@ -5,12 +5,12 @@ Owner: claude
 Tier: normal
 Kind: rules
 Conversation: e04f0e06
-Lease-until: 2027-01-01 14:18 +0700
+Lease-until: 2027-01-01 14:29 +0700
 Status: doing
 Waiting-for:
-Updated: 2027-01-01 13:40 +0700
+Updated: 2027-01-01 13:44 +0700
 Branch: claude/no-min-gain-0101
-Last commit: b8176437
+Last commit: d5a49cda
 Plan: -
 
 ## Goal
@@ -21,7 +21,7 @@ Remove the minimum-gain limit (2%) everywhere; keep it only for RL training that
 - Recorded results in docs/experiments and old change-log entries stay as they are.
 
 ## Doing now
-Plan: reword the rule in docs/ai_rules/start_here.md, docs/ai_rules/packs/task_work.md, docs/ai_rules/packs/rl_experiments.md, HANDOFF.md, handoff/memory/token-saving-rules.md, handoff/tasks/triage-router-1210.md and handoff/tasks/camera-speed.md; build CLAUDE.md, AGENTS.md, GEMINI.md, AI_RULES.md; drop the setting from config/ai_jobs.json, config/llm_runtime_choice.json, config/llm_nvidia_runtimes.json and from apps/voice/ov_whisper.py, tools/stt_ov_bench.py, tools/ollama_backend.py, tools/llm_runtime_choice.py, tools/llm_nvidia_bench.py, tools/ai_latency.py. The pickers then ask only: faster, and quality not worse. Checks: qc/checks/check_llm_nvidia_bench.py and qc/checks/check_llm_runtime_choice.py get a 1% case that must win and an equal-speed case that must not.
+Plan: reword the rule in docs/ai_rules/start_here.md, docs/ai_rules/packs/task_work.md, docs/ai_rules/packs/rl_experiments.md, HANDOFF.md, handoff/memory/token-saving-rules.md, handoff/tasks/triage-router-1210.md and handoff/tasks/camera-speed.md; build CLAUDE.md, AGENTS.md, GEMINI.md, AI_RULES.md; drop the setting from config/ai_jobs.json, config/llm_runtime_choice.json, config/llm_nvidia_runtimes.json and from apps/voice/ov_whisper.py, tools/stt_ov_bench.py, tools/ollama_backend.py, tools/ollama_serve.py (two alternated rounds, the GPU must win both), tools/llm_runtime_choice.py, tools/llm_nvidia_bench.py, tools/ai_latency.py. The pickers then ask only: faster, and quality not worse. Checks: qc/checks/check_llm_nvidia_bench.py, qc/checks/check_llm_runtime_choice.py and qc/checks/check_ollama_igpu_choice.py get a 1% case that must win and an equal-speed case that must not.
 
 ## File status
 <!-- written by tools/handoff.py sync; you write only the Change and Verification cells -->
@@ -29,33 +29,33 @@ Baseline: acbd2203
 
 | File | Change | State | Verification | Commit |
 | --- | --- | --- | --- | --- |
-| `AGENTS.md` | built | modified | QC --changed running | f29be7a5 |
-| `AI_RULES.md` | built | modified | QC --changed running | f29be7a5 |
-| `CLAUDE.md` | built | modified | QC --changed running | f29be7a5 |
-| `GEMINI.md` | built | modified | QC --changed running | f29be7a5 |
-| `HANDOFF.md` | 2% limit only for RL we train ourselves | modified | QC --changed running | ebc8a19a |
-| `apps/voice/ov_whisper.py` | faster with equal quality is enough | modified | QC --changed running | f29be7a5 |
-| `config/ai_jobs.json` | minimum-gain setting removed | modified | QC --changed running | f29be7a5 |
-| `config/llm_nvidia_runtimes.json` | minimum-gain setting removed | modified | QC --changed running | f29be7a5 |
-| `config/llm_runtime_choice.json` | minimum-gain setting removed | modified | QC --changed running | f29be7a5 |
-| `docs/CHANGELOG.md` | built | modified | QC --changed running | f29be7a5 |
-| `docs/ai_rules/packs/rl_experiments.md` | 2% limit only for RL we train ourselves | modified | QC --changed running | f29be7a5 |
-| `docs/ai_rules/packs/task_work.md` | 2% limit only for RL we train ourselves | modified | QC --changed running | f29be7a5 |
-| `docs/ai_rules/start_here.md` | 2% limit only for RL we train ourselves | modified | QC --changed running | f29be7a5 |
-| `docs/changelog/entries/2027-01-01-no-min-gain-0101.md` | change-log entry | added | QC --changed running | f29be7a5 |
-| `handoff/memory/token-saving-rules.md` | 2% limit only for RL we train ourselves | modified | QC --changed running | f29be7a5 |
-| `handoff/tasks/camera-speed.md` | 2% limit only for RL we train ourselves | modified | QC --changed running | f29be7a5 |
-| `handoff/tasks/triage-router-1210.md` | 2% limit only for RL we train ourselves | modified | QC --changed running | f29be7a5 |
-| `qc/checks/check_llm_nvidia_bench.py` | a 1% gain must win, equal speed or one lucky run must not | modified | QC --changed running | f29be7a5 |
-| `qc/checks/check_llm_runtime_choice.py` | a 1% gain must win, equal speed or one lucky run must not | modified | QC --changed running | f29be7a5 |
-| `qc/checks/check_ollama_igpu_choice.py` | a 1% gain must win, equal speed or one lucky run must not | modified | QC --changed running | ebc8a19a |
-| `tools/ai_latency.py` | faster with equal quality is enough | modified | QC --changed running | f29be7a5 |
-| `tools/llm_nvidia_bench.py` | faster with equal quality is enough | modified | QC --changed running | f29be7a5 |
-| `tools/llm_runtime_choice.py` | faster with equal quality is enough | modified | QC --changed running | f29be7a5 |
-| `tools/ollama_backend.py` | faster with equal quality is enough | modified | QC --changed running | ebc8a19a |
-| `tools/ollama_serve.py` | two alternated rounds | modified | QC --changed running | ebc8a19a |
-| `tools/shared_rules/checked.txt` | shared rules confirmed | modified | QC --changed running | f29be7a5 |
-| `tools/stt_ov_bench.py` | faster with equal quality is enough | modified | QC --changed running | f29be7a5 |
+| `AGENTS.md` | built | modified | QC --changed 2027-01-01 14:04: 5334 passed; its 7 failures (voice_settings, voice_identify, plan_first) fixed or green when run again alone | f29be7a5 |
+| `AI_RULES.md` | built | modified | QC --changed 2027-01-01 14:04: 5334 passed; its 7 failures (voice_settings, voice_identify, plan_first) fixed or green when run again alone | f29be7a5 |
+| `CLAUDE.md` | built | modified | QC --changed 2027-01-01 14:04: 5334 passed; its 7 failures (voice_settings, voice_identify, plan_first) fixed or green when run again alone | f29be7a5 |
+| `GEMINI.md` | built | modified | QC --changed 2027-01-01 14:04: 5334 passed; its 7 failures (voice_settings, voice_identify, plan_first) fixed or green when run again alone | f29be7a5 |
+| `HANDOFF.md` | 2% limit only for RL we train ourselves | modified | QC --changed 2027-01-01 14:04: 5334 passed; its 7 failures (voice_settings, voice_identify, plan_first) fixed or green when run again alone | ebc8a19a |
+| `apps/voice/ov_whisper.py` | faster with equal quality is enough | modified | QC --changed 2027-01-01 14:04: 5334 passed; its 7 failures (voice_settings, voice_identify, plan_first) fixed or green when run again alone | f29be7a5 |
+| `config/ai_jobs.json` | minimum-gain setting removed | modified | QC --changed 2027-01-01 14:04: 5334 passed; its 7 failures (voice_settings, voice_identify, plan_first) fixed or green when run again alone | f29be7a5 |
+| `config/llm_nvidia_runtimes.json` | minimum-gain setting removed | modified | QC --changed 2027-01-01 14:04: 5334 passed; its 7 failures (voice_settings, voice_identify, plan_first) fixed or green when run again alone | f29be7a5 |
+| `config/llm_runtime_choice.json` | minimum-gain setting removed | modified | QC --changed 2027-01-01 14:04: 5334 passed; its 7 failures (voice_settings, voice_identify, plan_first) fixed or green when run again alone | f29be7a5 |
+| `docs/CHANGELOG.md` | built | modified | QC --changed 2027-01-01 14:04: 5334 passed; its 7 failures (voice_settings, voice_identify, plan_first) fixed or green when run again alone | f29be7a5 |
+| `docs/ai_rules/packs/rl_experiments.md` | 2% limit only for RL we train ourselves | modified | QC --changed 2027-01-01 14:04: 5334 passed; its 7 failures (voice_settings, voice_identify, plan_first) fixed or green when run again alone | f29be7a5 |
+| `docs/ai_rules/packs/task_work.md` | 2% limit only for RL we train ourselves | modified | QC --changed 2027-01-01 14:04: 5334 passed; its 7 failures (voice_settings, voice_identify, plan_first) fixed or green when run again alone | f29be7a5 |
+| `docs/ai_rules/start_here.md` | 2% limit only for RL we train ourselves | modified | QC --changed 2027-01-01 14:04: 5334 passed; its 7 failures (voice_settings, voice_identify, plan_first) fixed or green when run again alone | f29be7a5 |
+| `docs/changelog/entries/2027-01-01-no-min-gain-0101.md` | change-log entry | added | QC --changed 2027-01-01 14:04: 5334 passed; its 7 failures (voice_settings, voice_identify, plan_first) fixed or green when run again alone | f29be7a5 |
+| `handoff/memory/token-saving-rules.md` | 2% limit only for RL we train ourselves | modified | QC --changed 2027-01-01 14:04: 5334 passed; its 7 failures (voice_settings, voice_identify, plan_first) fixed or green when run again alone | f29be7a5 |
+| `handoff/tasks/camera-speed.md` | 2% limit only for RL we train ourselves | modified | QC --changed 2027-01-01 14:04: 5334 passed; its 7 failures (voice_settings, voice_identify, plan_first) fixed or green when run again alone | f29be7a5 |
+| `handoff/tasks/triage-router-1210.md` | 2% limit only for RL we train ourselves | modified | QC --changed 2027-01-01 14:04: 5334 passed; its 7 failures (voice_settings, voice_identify, plan_first) fixed or green when run again alone | f29be7a5 |
+| `qc/checks/check_llm_nvidia_bench.py` | a 1% gain must win, equal speed or one lucky run must not | modified | QC --changed 2027-01-01 14:04: 5334 passed; its 7 failures (voice_settings, voice_identify, plan_first) fixed or green when run again alone | f29be7a5 |
+| `qc/checks/check_llm_runtime_choice.py` | a 1% gain must win, equal speed or one lucky run must not | modified | QC --changed 2027-01-01 14:04: 5334 passed; its 7 failures (voice_settings, voice_identify, plan_first) fixed or green when run again alone | f29be7a5 |
+| `qc/checks/check_ollama_igpu_choice.py` | a 1% gain must win, equal speed or one lucky run must not | modified | QC --changed 2027-01-01 14:04: 5334 passed; its 7 failures (voice_settings, voice_identify, plan_first) fixed or green when run again alone | ebc8a19a |
+| `tools/ai_latency.py` | faster with equal quality is enough | modified | QC --changed 2027-01-01 14:04: 5334 passed; its 7 failures (voice_settings, voice_identify, plan_first) fixed or green when run again alone | f29be7a5 |
+| `tools/llm_nvidia_bench.py` | faster with equal quality is enough | modified | QC --changed 2027-01-01 14:04: 5334 passed; its 7 failures (voice_settings, voice_identify, plan_first) fixed or green when run again alone | f29be7a5 |
+| `tools/llm_runtime_choice.py` | faster with equal quality is enough | modified | QC --changed 2027-01-01 14:04: 5334 passed; its 7 failures (voice_settings, voice_identify, plan_first) fixed or green when run again alone | f29be7a5 |
+| `tools/ollama_backend.py` | faster with equal quality is enough | modified | QC --changed 2027-01-01 14:04: 5334 passed; its 7 failures (voice_settings, voice_identify, plan_first) fixed or green when run again alone | ebc8a19a |
+| `tools/ollama_serve.py` | two alternated rounds | modified | QC --changed 2027-01-01 14:04: 5334 passed; its 7 failures (voice_settings, voice_identify, plan_first) fixed or green when run again alone | ebc8a19a |
+| `tools/shared_rules/checked.txt` | shared rules confirmed | modified | QC --changed 2027-01-01 14:04: 5334 passed; its 7 failures (voice_settings, voice_identify, plan_first) fixed or green when run again alone | f29be7a5 |
+| `tools/stt_ov_bench.py` | faster with equal quality is enough | modified | QC --changed 2027-01-01 14:04: 5334 passed; its 7 failures (voice_settings, voice_identify, plan_first) fixed or green when run again alone | f29be7a5 |
 
 ## Facts found
 - apps/voice/ov_whisper.py:58 - the pass rule is part of the saved key, so each voice PC measures its speech model once more after this change.
