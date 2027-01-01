@@ -34,6 +34,15 @@ use the same way, edit only sources (parts/, html_parts/, app_parts/), run pytho
 Check: screenshot each page on a demo hub (tools/web_look.py shoot) at 390 and 1280 px in en and th, then
 python qc/run_qc.py --changed --quiet. One PR, change-log entry with the Web skills and Web proof lines.
 
+Files in this fix (why and how checked):
+- `apps/gacha/index.html`: route preset names/fields through `MICELang.say`; checked in en/zh/ja via Playwright preset click and `web_look`.
+- `apps/gacha/lang/en.json`, `apps/gacha/lang/ja.json`, `apps/gacha/lang/zh.json`: preset translations; checked with `lang.py` and browser probe.
+- `apps/lab-test/index.html`: route run messages through `MICELang.say`, change `#labOut` from `<pre>` to `<div role="log">` so `MICE-lang.js` translates its placeholder, and read `MICELang.current()` in `nameOf()`; checked in en/zh/ja via Playwright and `web_look`.
+- `apps/lab-test/lang/en.json`, `apps/lab-test/lang/ja.json`, `apps/lab-test/lang/zh.json`: run message translations; checked with `lang.py` and browser probe.
+
+Cross-app reason: Both apps/gacha and apps/lab-test share the same language-following fix from the demo hub audit (no Thai leftovers when en/zh/ja is selected).
+UI impact: unchanged - Thai source copy stays the same; this fix only adds en/ja/zh translations and routes existing Thai strings through MICELang.
+
 ## File status
 Baseline: origin/main
 
