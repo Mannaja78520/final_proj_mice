@@ -1,8 +1,10 @@
 """tools/local_ai.py: the local model gets a job only in its own branch, and only the check says that it worked."""
 import json
+import os
 import subprocess
 import sys
 import tempfile
+import time
 from pathlib import Path
 
 import qc as F
@@ -64,6 +66,22 @@ def run(t):
         (repo / "b.txt").unlink()
         got = work("qc/checks/check_a.py")
         t.contains(got["why"], "changed the tests", "a job that edits the tests never passes")
+        git(repo, "checkout", "-q", "--", ".")
+
+        # A job over its time is ended together with what it started: a check left behind would wait for the QC place.
+        late = Path(box) / "late.txt"
+        child = "import pathlib,sys,time; time.sleep(6); pathlib.Path(sys.argv[1]).write_text('x')"
+        slow = [sys.executable, "-c", "import subprocess,sys; subprocess.run([sys.executable, '-c', sys.argv[1], sys.argv[2]])",
+                child, str(late)]
+        minutes, A.command, A.MINUTES = A.MINUTES, lambda exe, j: slow, 2 / 60
+        try:
+            got = A.work(job, "claude")
+        finally:
+            A.command, A.MINUTES = real, minutes
+        t.contains(got["said"], "stopped after", "a job over its time is stopped and says so")
+        if os.name == "nt":
+            time.sleep(5)
+            t.ok(not late.exists(), "and the program it had started is stopped too")
 
     argv = A.command("claude", dict(job, checks=["check_a"]))
     allowed = argv[argv.index("--allowedTools") + 1:argv.index("--permission-mode")]

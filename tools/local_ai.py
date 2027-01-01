@@ -9,7 +9,8 @@ that day (docs/experiments/experiment-records.md): Muse Glimmer 1.5 30B on the 1
 It costs no quota and is slower than the cloud models, so it is for small, well described jobs that a QC check can judge.
 
 It never commits, pushes or merges: the change stays in the worktree until a stronger AI has read the diff. The model may read
-and edit files in that folder and run QC there, nothing else. Needs Magnitude with the model and the Claude Code program.
+and edit files in that folder and run QC there, nothing else. Pick checks without a browser: those wait for the PC's one
+big QC place, and the model holds the graphics memory while it waits. Needs Magnitude with the model and the Claude Code program.
 """
 import argparse
 import json
@@ -126,14 +127,17 @@ def work(job, exe):
     if why:
         return dict(job, state="failed", why=why)
     began = time.monotonic()
+    p = subprocess.Popen(command(exe, job), cwd=job["cwd"], env=model_env(), stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
+                         stderr=subprocess.PIPE, text=True, encoding="utf-8", errors="replace", creationflags=NO_WINDOW)
     try:
-        r = subprocess.run(command(exe, job), cwd=job["cwd"], env=model_env(), stdin=subprocess.DEVNULL, capture_output=True,
-                           text=True, encoding="utf-8", errors="replace", timeout=MINUTES * 60, creationflags=NO_WINDOW)
-        out = json.loads(r.stdout)
+        said, err = p.communicate(timeout=MINUTES * 60)
+        out = json.loads(said)
     except subprocess.TimeoutExpired:
         out = {"result": "stopped after %d minutes" % MINUTES}
     except ValueError:
-        out = {"result": (r.stderr or r.stdout or "no answer")[-500:]}
+        out = {"result": (err or said or "no answer")[-500:]}
+    finally:
+        stop(p)                # with its children: a check it started would wait for the QC lock for ever
     job = dict(job, seconds=round(time.monotonic() - began), turns=out.get("num_turns"), said=str(out.get("result"))[:1500],
                tokens=(out.get("usage") or {}).get("output_tokens"))
     if "InsufficientMemory" in job["said"] or "enough GPU memory" in job["said"]:
