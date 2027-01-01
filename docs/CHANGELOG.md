@@ -16,6 +16,14 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Problem:* no single place showed which app uses which, what a change can affect, or what to check when an app does not open.
   - *Method:* tools/system_map.py reads the app manifests, partner configs and "/api/..." calls into apps/room/map.json; Command room > System map shows it (technical parts behind "Show technical details"); tools/systems.py which now prints the apps a file affects; check_system_map fails when the map is stale.
   - *By:* 2027-01-01 18:18 claude - A map of the system: what links to what, and what a change affects
+- Reminders before risky commands and a trial rule checker — `tools`
+  - *Problem:* rules about pushing, deleting, cameras and motors were forgotten at the moment they mattered, and chats opened above the repo had no edit gate.
+  - *Method:* a one-line reminder before such a command, the same guard above the repo (Claude), and a 10-task trial of a second reader before delivery.
+  - *By:* 2027-01-01 18:36 claude - Reminders before risky commands and a trial rule checker
+- No code change before the ask is questioned — `tools`
+  - *Problem:* 'disagree before you start' was only text, and text is forgotten.
+  - *Method:* the task file records what was checked and objected; QC and a Claude edit hook ask for it.
+  - *By:* 2027-01-01 18:24 claude - No code change before the ask is questioned
 - The choose-your-password box can stay quiet for the rest of today — `hub`
   - *Problem:* the choose-your-password box had no clear way to stay away for the rest of the day.
   - *Method:* new button, quiet until local midnight on that browser; Remind me later now waits one hour instead of 24.
@@ -88,6 +96,10 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Problem:* on a phone, joint names and the Help search hint were cut off, some hints were half English, and the guest notice showed a raw path.
   - *Method:* wrap the names, shorten the hint, add the missing translations, show the app's name.
   - *By:* 2027-01-01 12:17 claude - Fixed joint names, the Help search hint, mixed-language hints and the guest sign-in notice on phones
+- Project hooks run on Linux and cloud sessions too — `tools`
+  - *Problem:* the repo's Claude hooks were PowerShell only, so on Linux and in cloud sessions no guard ran.
+  - *Method:* run them through bash; the two inline scripts became tools/hooks.py.
+  - *By:* 2027-01-01 18:08 claude - Project hooks run on Linux and cloud sessions too
 - Reserve Gemini Carbon for explicit AI Watch planning — `ai-watch`
   - *Problem:* Gemini launched Carbon to edit architect tasks and Neon to plan a split.
   - *Method:* Select Carbon only for explicit read-only planning. Use Neon for hard and architect workers and exclude old Carbon rounds from their quota forecast.
@@ -113,6 +125,10 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Problem:* the open viewer list went stale and could keep viewer addresses after logout.
   - *Method:* one refresh at a time every 3 seconds; answers asked before logout are stripped.
   - *By:* 2027-01-01 12:29 claude - Camera: the open viewer list stays current and forgets addresses after logout
+- AI rule files no longer contradict each other — `tools`
+  - *Problem:* the session-start note, the web check skill, the Studio rules and the QC runner contradicted the shared rules.
+  - *Method:* point them at the shared rules; replace rules written twice in HANDOFF.md and the QC pack with pointers.
+  - *By:* 2027-01-01 17:31 claude - AI rule files no longer contradict each other
 
 ## 2026-12-31
 
