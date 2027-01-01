@@ -22,7 +22,7 @@ A program, not memory, enforces: an objection record before code, reminders befo
 Checked `tools/plan_gate.py` and `qc/checks/check_gemini_guard.py`: a program cannot tell an honest record from a filled-in one, and a shell edit skips the hook, so QC is the gate.
 
 ## Doing now
-Second PR: reminders before risky commands (`config/rule_reminders.json`, `tools/hooks.py` guard, `.claude/settings.json`), the same guard for chats opened above the repo (`tools/gemini_guard.py` forwarding verb, Claude only), the Objections section in program-written task texts (`tools/objection.py` SECTION, `tools/idle_improve.py`, `tools/limitwatch/planner.py`, `tools/new_job.py`, `tools/limitwatch/lease_dispatch.py`), and a 10-task trial of a before-delivery checker (`tools/rule_check.py`, `docs/experiments/rule_check_trial.md`, `docs/ai_rules/packs/task_work.md`, `tools/shared_rules/checked.txt`, `docs/systems.json`). Checked by `qc/checks/check_rule_gates.py` and `qc/checks/check_gemini_guard.py`.
+Second PR: reminders before risky commands (`config/rule_reminders.json`, `tools/hooks.py` guard, `.claude/settings.json`), the same guard for chats opened above the repo (`tools/gemini_guard.py` forwarding verb, Claude only), the Objections section in program-written task texts (`tools/objection.py` SECTION, `tools/idle_improve.py`, `tools/limitwatch/planner.py`, `tools/new_job.py`, `tools/limitwatch/lease_dispatch.py`), and a 10-task trial of a before-delivery checker (`tools/rule_check.py`, `docs/experiments/rule_check_trial.md`, `docs/ai_rules/packs/task_work.md`, `tools/shared_rules/checked.txt`, `docs/systems.json`), with the trial rows in `docs/experiments/rule_check_trial.md`. Checked by `qc/checks/check_rule_gates.py` and `qc/checks/check_gemini_guard.py`.
 
 ## File status
 <!-- written by tools/handoff.py sync; you write only the Change and Verification cells -->
@@ -44,7 +44,7 @@ For this handoff file itself, Commit may be `this checkpoint`.>
 - <what landed, with PR or commit and how it was verified>
 
 ## Next
-1. PR after this one: command reminders (`config/rule_reminders.json`), checker trial (`tools/rule_check.py`), the guard for chats opened above the repo, and the Objections section in the task texts written by idle_improve, limitwatch/planner, new_job and lease_dispatch.
+1. After each delivery run the checker trial until it has 10 rows, then ask the user whether to keep it.
 
 ## Blocked
 - <what it waits on: robot, user account, a person, a decision; or "nothing">
