@@ -5399,3 +5399,11 @@ Limits: one run per cell except the second search run, so a difference of a few 
 - The swap file is on the WD disk; peak use since start 189 MB, so it did not cause these bars.
 - Verdict: too little cooling inside the PC brings the bars, shown by three fan rounds on and one return to Auto. Which part overheats (chipset is the guess) and why (fan curve of the BIOS, thermal contact, worn part) is not known. MSI Center settings may carry over into Ubuntu (told by the user), so the Ubuntu runs say nothing about the mode.
 - Not run: the same test in Ubuntu with Cooler Boost, the dead USB ports under heat, a normal working day with the fan raised, a look inside the PC.
+
+## 2027-01-02 Voice: end the turn sooner on a whole saved question
+
+- Setup: PC, RTX 5070; hearing measured earlier today with the app's batched faster-whisper "small" float16 on 10 synthetic Thai clips (`.local/voice_samples/wording-1227`), graphics card busy with other jobs.
+- Hearing: 0.24 s median (batched, the app's path). The 1.45 s reported in chat came from the non-batched path and was wrong for the app.
+- Change: `conversation.completeSilenceMs` 800 in place of `endSilenceMs` 1500 when the early hearing is a whole saved question (match 0.95+, not a social reply, not the start of a longer one).
+- Coverage: 284 of 302 saved non-social questions qualify (typed text, not spoken). The test costs 4.4 ms per question.
+- Result: expected wait after the last word 1.5 s to 0.8 s. Checked with a simulated microphone only; not tried with a person.

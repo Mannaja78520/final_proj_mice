@@ -157,6 +157,19 @@ class Faq:
                     best, hit = score, item
         return best, hit
 
+    def complete_question(self, text):
+        """True when the words are a whole saved question, so the page may stop
+        waiting sooner (conversation.completeSilenceMs). Never a social reply
+        ("hello" comes before the real question), never words that also start a
+        longer saved question."""
+        score, hit = self.faq_best(text)
+        if not hit or hit.get("wholeQuestion") or score < 0.95:
+            return False
+        got = _short(intents.loanwords(text.strip().lower()))
+        return not any(len(q) > len(got) and q.startswith(got)
+                       for item in self.faqs() for q in
+                       (_prepared(x)[2] for x in item.get("questions", [])))
+
     def supported_langs(self):
         """Every language configured in this store, th, en, ja, zh first.
 
