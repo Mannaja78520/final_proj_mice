@@ -24,6 +24,9 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Method:* decode and resize with OpenCV on one thread when the PC has it; Pillow otherwise.
   - *Numbers:* 1080p source 24-26 ms to 10-12 ms CPU a frame; see docs/experiments/experiment-records.md.
   - *By:* 2027-01-01 00:24 claude - Virtual camera needs about half the CPU per frame when OpenCV is on the PC
+- Finished work on the task-type hook is filed in the archive (#782) — `docs`
+  - *Method:* the finished task file is removed and one archive line says what was not tried (Gemini and Codex hooks in a live chat).
+  - *By:* 2027-01-01 01:50 claude - Finished work on the task-type hook is filed in the archive
 
 **Fixed**
 
