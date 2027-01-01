@@ -8,9 +8,9 @@ Conversation:
 Lease-until:
 Status: doing
 Waiting-for:
-Updated: 2027-01-01 12:10 +0700
+Updated: 2027-01-01 16:42 +0700
 Branch: claude/ui-bugs-0101
-Last commit: -
+Last commit: 5265ac1e
 Plan: -
 
 ## Goal
@@ -42,11 +42,26 @@ Small phone and wording fixes. Checked with Edge pictures at 390 and 1280 px, th
 
 ## File status
 <!-- written by tools/handoff.py sync; you write only the Change and Verification cells -->
-Baseline: <starting SHA; reconcile owned commits, working diff and untracked files>
+Baseline: 267b3d2d
 
 | File | Change | State | Verification | Commit |
 | --- | --- | --- | --- | --- |
-| `<repo/relative/path>` | <short change> | pending | not run | uncommitted |
+| `docs/CHANGELOG.md` | phone and wording fix | modified | changed QC on PC, Edge pictures | this checkpoint |
+| `docs/changelog/entries/2027-01-01-ui-bugs-0101.md` | phone and wording fix | added | changed QC on PC, Edge pictures | this checkpoint |
+| `docs/changelog/looks/ui-bugs-0101.json` | phone and wording fix | added | changed QC on PC, Edge pictures | 44123f58 |
+| `main_python/web/help.html` | phone and wording fix | modified | changed QC on PC, Edge pictures | d313205f |
+| `main_python/web/help/index.template.html` | phone and wording fix | modified | changed QC on PC, Edge pictures | d313205f |
+| `main_python/web/home/parts/login.js` | phone and wording fix | modified | changed QC on PC, Edge pictures | d313205f |
+| `main_python/web/home/parts/top.html` | phone and wording fix | modified | changed QC on PC, Edge pictures | d313205f |
+| `main_python/web/home/style.css` | phone and wording fix | modified | changed QC on PC, Edge pictures | 3cb2f641 |
+| `main_python/web/hub.html` | phone and wording fix | modified | changed QC on PC, Edge pictures | 3cb2f641 |
+| `nong/main_python_set_nong/web/style.css` | phone and wording fix | modified | changed QC on PC, Edge pictures | 3cb2f641 |
+| `shared/web/lang/help/ja.json` | phone and wording fix | modified | changed QC on PC, Edge pictures | d313205f |
+| `shared/web/lang/help/th.json` | phone and wording fix | modified | changed QC on PC, Edge pictures | 3cb2f641 |
+| `shared/web/lang/help/zh.json` | phone and wording fix | modified | changed QC on PC, Edge pictures | d313205f |
+| `shared/web/lang/ja.json` | phone and wording fix | modified | changed QC on PC, Edge pictures | d313205f |
+| `shared/web/lang/th.json` | phone and wording fix | modified | changed QC on PC, Edge pictures | 767d78c5 |
+| `shared/web/lang/zh.json` | phone and wording fix | modified | changed QC on PC, Edge pictures | d313205f |
 
 <One latest row per owned source/generated/test/config/doc file, including additions,
 deletions and renames. Use exact paths; link evidence and label quick/full or
