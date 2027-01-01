@@ -70,6 +70,10 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Problem:* tasks whose PR had merged still showed as open on the board.
   - *Method:* checked each file, then `handoff.py tidy --close`; one line each stays in docs/archive/tasks_done.md.
   - *By:* 2027-01-01 13:48 claude - 22 finished tasks closed on the board
+- Camera: no broken picture in the single-camera window, Thai guide uses Thai button names — `camera`
+  - *Problem:* the single-camera window showed a broken picture icon, and the Thai guide named buttons in English.
+  - *Method:* hide the picture when there is no stream, add a link back, use the Thai button names.
+  - *By:* 2027-01-01 18:57 claude - Camera: no broken picture in the single-camera window, Thai guide uses Thai button names
 - Camera: the open viewer list stays current and forgets addresses after logout — `camera`
   - *Problem:* the open viewer list went stale and could keep viewer addresses after logout.
   - *Method:* one refresh at a time every 3 seconds; answers asked before logout are stripped.
