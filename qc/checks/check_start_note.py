@@ -57,6 +57,8 @@ def run(t):
         note = S.rules_note(root)
         t.ok("RULES ARE OLD" in note and "AI_RULES.md" in note, "newer rules on main are named", note)
 
+    t.ok("packs/task_work.md" in S.note(F.CODE), "every start names the task rules, also after a compaction", S.note(F.CODE))
+
     handoff = (F.CODE / "tools" / "handoff.py").read_text(encoding="utf-8")
     hint = (F.CODE / "tools" / "resume_hint.py").read_text(encoding="utf-8")
     t.ok("start_note" in handoff, "handoff.py check and claim print it", "Codex and Gemini never see the warning")
