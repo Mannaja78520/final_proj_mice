@@ -3,7 +3,7 @@
 
     python tools/hooks.py plan-note     SessionStart: where the plan stands
     python tools/hooks.py log-prompt    UserPromptSubmit: append the person's words to promt.md (JSON on stdin)
-    python tools/hooks.py guard         PreToolUse on edits: no code change before the task's objection record
+    python tools/hooks.py guard         PreToolUse: no code edit before the task's objection record; a reminder before a risky command
     python tools/hooks.py resume        SessionStart on the Windows PC: the main checkout's tools/resume_hint.py
 
 A hook must never stop the AI: any error means no output.
@@ -33,7 +33,16 @@ def in_cloud():
     return os.environ.get("CLAUDE_CODE_REMOTE") == "true"
 
 
+def reminders(command):
+    rules = json.loads((Path(__file__).resolve().parent.parent / "config" / "rule_reminders.json").read_text(encoding="utf-8"))
+    return " ".join(r["say"] for r in rules["reminders"] if re.search(r["match"], command, re.I))
+
+
 def guard(data):
+    command = (data.get("tool_input") or {}).get("command")
+    if command:                                   # context only: no decision, the command still runs
+        said = reminders(str(command))
+        return {"hookSpecificOutput": {"hookEventName": "PreToolUse", "additionalContext": "MICE reminder: " + said}} if said else None
     sys.path.insert(0, str(Path(__file__).resolve().parent))
     import objection
     given = data.get("tool_input") or {}

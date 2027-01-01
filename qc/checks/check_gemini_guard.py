@@ -223,7 +223,7 @@ def run(t):
             t.contains(G.install_book(book, above / "mice_system"), "left alone", "a file saved while we write is not overwritten")
         book.write_bytes(before)
         got = json.loads(before)
-        t.ok(got["model"] == "m" and [h["matcher"] for h in got["hooks"]["PreToolUse"]] == ["Edit", "Bash|PowerShell"]
+        t.ok(got["model"] == "m" and [h["matcher"] for h in got["hooks"]["PreToolUse"]] == ["Edit", "Edit|Write|NotebookEdit|Bash|PowerShell", "Bash|PowerShell"]
              and json.dumps(got["hooks"]["Stop"]).count("end_guard.py") == 1 and "save_session.py" in json.dumps(got["hooks"]["Stop"]) and book.read_bytes() == before, "other settings are kept", got)
         # another python that exists stays in the line: a changed line makes Codex drop the user's trust
         other = Path(tmp) / "python.exe"

@@ -14,6 +14,8 @@ import plan_gate as P
 
 SELF = "tools/objection.py"          # branches that started before this file existed are not asked
 LEAST = 40
+# For task texts a program writes; the <...> placeholder does not count as a record.
+SECTION = "## Objections\n<before any code: what is wrong, unclear or missing in the goal, and what you checked, with a `file`, `command` or PR #>\n\n"
 EVIDENCE = re.compile(r"`[^`\n]+`|\bPR ?#\d+")
 CITED = re.compile(r"`([\w.\-]+(?:/[\w.\-]+)+\.[A-Za-z0-9]+)(?::\d+)?`")
 HOW = ("write `## Objections` in %s: what is wrong, unclear or missing in the ask, and what you checked (a file, command "

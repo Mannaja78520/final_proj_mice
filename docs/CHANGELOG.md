@@ -12,6 +12,10 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Method:* config/task_types.json maps words (Thai and English) to subsystem headers, skills, steps and reminders; tools/task_route.py hands that to Claude and Codex (UserPromptSubmit), Gemini (PreInvocation) and AI Watch workers. It only advises.
   - *Numbers:* SKILL.md text of the five web skills QC demands is about 46.5 kB (roughly 11.6k tokens, estimated as bytes/4); a brief is under 1 kB per request.
   - *By:* 2027-01-01 00:38 claude - A request gets its task type: files, skills, steps and reminders
+- Reminders before risky commands and a trial rule checker — `tools`
+  - *Problem:* rules about pushing, deleting, cameras and motors were forgotten at the moment they mattered, and chats opened above the repo had no edit gate.
+  - *Method:* a one-line reminder before such a command, the same guard above the repo (Claude), and a 10-task trial of a second reader before delivery.
+  - *By:* 2027-01-01 18:36 claude - Reminders before risky commands and a trial rule checker
 - No code change before the ask is questioned — `tools`
   - *Problem:* 'disagree before you start' was only text, and text is forgotten.
   - *Method:* the task file records what was checked and objected; QC and a Claude edit hook ask for it.

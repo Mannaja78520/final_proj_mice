@@ -66,5 +66,24 @@ def run(t):
         commit({"handoff/tasks/t.md": TASK + RECORD})
         t.ok("questioned" not in P.branch_gap(root), "a real record satisfies QC", P.branch_gap(root))
         t.eq(O.edit_refusal(root / "a.py"), "", "and the edit is open")
+    H, R = importlib.import_module("hooks"), importlib.import_module("rule_check")
+    for command, word in (("git push -u origin x", "change-log"), ("git reset --hard HEAD", "deletes"), ("python cam.py --find", "phone camera"),
+                          ('git -C "a b" push', "change-log"),
+                          ("pio run -t upload", "motor"), ("python qc/run_qc.py", "--changed")):
+        got = H.guard({"tool_input": {"command": command}})["hookSpecificOutput"]
+        t.ok(word in got["additionalContext"] and "permissionDecision" not in got, "reminder, no block: " + command, got)
+    for command in ("git status", "git log --grep=push", "python qc/run_qc.py --changed --quiet"):
+        t.eq(H.guard({"tool_input": {"command": command}}), None, "no reminder: " + command)
+    with tempfile.TemporaryDirectory() as tmp:
+        R.record("a", 2, 1, "x | y", root=Path(tmp))
+        t.eq(R.record("b", 0, 0, "clean", root=Path(tmp)), 2, "one row per delivery")
+    t.contains(R.brief(F.CODE), "Changed files", "the checker gets a brief")
+    above = subprocess.run([sys.executable, str(F.CODE / "tools" / "gemini_guard.py"), "guard", str(F.CODE / "tools" / "hooks.py")],
+                           capture_output=True, input=json.dumps({"cwd": "C:/MICE", "tool_input": {"command": "git push"}}).encode(),
+                           creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+    t.contains(above.stdout.decode(), "MICE reminder", "a chat opened above the repo is reminded through the guard")
+    for name in ("new_job.py", "idle_improve.py", "limitwatch/planner.py"):
+        t.contains((F.CODE / "tools" / name).read_text(encoding="utf-8"), "objection.SECTION", "a program-written task asks for the record: " + name)
+    t.ok(O.gap("# t\n\n" + O.SECTION), "the placeholder is not a record")
     wired = json.loads((F.CODE / ".claude" / "settings.json").read_text(encoding="utf-8"))["hooks"]["PreToolUse"]
-    t.ok(any("Edit" in g["matcher"] and " guard;" in g["hooks"][0]["command"] for g in wired), "Claude's edits run the guard")
+    t.ok(any(all(w in g["matcher"] for w in ("Edit", "Write", "Bash", "PowerShell")) and " guard;" in g["hooks"][0]["command"] for g in wired), "Claude's edits run the guard")
