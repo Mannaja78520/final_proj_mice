@@ -122,7 +122,7 @@ WiFi and the board's web portal, SD, OTA, and `PERF?`.
 - [fw-cam](fw-cam.md)
 - [bench](bench.md)
 
-## Checks that test it (87)
+## Checks that test it (88)
 
 - `check_accounts`
 - `check_accounts_firmware`
@@ -205,6 +205,7 @@ WiFi and the board's web portal, SD, OTA, and `PERF?`.
 - `check_shrug_range`
 - `check_stop_silences`
 - `check_stream_audio`
+- `check_system_map`
 - `check_unattended`
 - `check_upload_paths`
 - `check_wifi_live`

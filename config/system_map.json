@@ -1,0 +1,41 @@
+{
+  // THE SYSTEM MAP (user 2027-01-01): what links to what, what a change touches,
+  // why an app does not open. Only what code cannot say is written here; the
+  // rest is read from apps/*/app.json, config/partners.json, config/web_apps.json,
+  // config/room.json and the "/api/..." calls in the code.
+  // After an edit: python tools/system_map.py build
+
+  // One plain sentence per app and outside program, for a buyer. Translated in
+  // apps/room/lang/. A new app without a line here makes check_system_map red.
+  "says": {
+    "hub": "The centre of the system. Opens every app and talks to the robot and machines.",
+    "boards": "The robot, prize machines, lift and camera boards.",
+    "ai-status": "Shows what the AI helpers are working on.",
+    "all-jao": "Mini games for visitors. A win can give a prize.",
+    "camera": "Adds cameras and shares one picture with the other apps.",
+    "faces": "Greets a known visitor by name.",
+    "gacha": "Gives prizes from the prize machines and counts them.",
+    "help": "The user guide, also without internet.",
+    "lab-test": "Tests cables and motors for technicians.",
+    "photobooth": "Photo booth: take a picture and get it back.",
+    "photobooth-apoe": "Photo booth for the APOE event, with a face gate.",
+    "room": "One screen that shows every app and what needs a person.",
+    "studio": "Design robot moves and preview them in 3D.",
+    "tv": "Control the show from a TV or phone.",
+    "voice": "Visitors ask a question and hear the answer.",
+    "reconize": "The face recognition program (made by a friend).",
+    "web:apoe": "Online games. They update by themselves."
+  },
+  // Names for the parts that are not apps.
+  "names": { "hub": "MICE Hub", "boards": "Robot and machines", "reconize": "Face engine",
+             "photobooth-apoe": "Photobooth APOE", "web:apoe": "Online games" },
+
+  // Which part answers /api/<group>/... Anything not listed is the Hub.
+  "api": {
+    "ai-status": "ai-status", "all-jao": "all-jao", "cam": "camera", "cameras": "camera",
+    "faces": "faces", "gacha": "gacha", "games": "gacha", "lab-tests": "lab-test",
+    "room": "room", "tech-room": "room", "voice": "voice",
+    "dev": "boards", "modules": "boards", "ports": "boards", "scan": "boards", "usb": "boards",
+    "play": "studio", "seqsteps": "studio"
+  }
+}

@@ -367,7 +367,10 @@
         "main_python/command_room.py",
         "qc/checks/check_command_room.py",
         "main_python/tech_room.py",
-        "config/room.json"
+        "config/room.json",
+        "config/system_map.json",
+        "tools/system_map.py",
+        "qc/checks/check_system_map.py"
       ],
       "names": [
         "/api/apps",
@@ -386,6 +389,7 @@
         "app_modes.json"
       ],
       "checks": [
+        "check_system_map",
         "check_ai_status",
         "check_web_apps",
         "check_app_modes"
