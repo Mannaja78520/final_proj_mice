@@ -5,12 +5,12 @@ Owner: claude
 Tier: architect
 Kind: project
 Conversation:
-Lease-until: 2027-01-01 19:09 +0700
+Lease-until: 2027-01-01 19:47 +0700
 Status: doing
 Waiting-for:
-Updated: 2027-01-01 18:24 +0700
+Updated: 2027-01-01 19:02 +0700
 Branch: claude/cam-webrtc-0101
-Last commit: 842ed0be
+Last commit: 208a6fea
 Plan: -
 
 ## Goal
@@ -31,7 +31,7 @@ Harness outside the repo: made-up 720p30 frames, real cam_relay fan-out, headles
 
 ## File status
 <!-- written by tools/handoff.py sync; you write only the Change and Verification cells -->
-Baseline: 3edf79f5
+Baseline: 7070ef81
 
 | File | Change | State | Verification | Commit |
 | --- | --- | --- | --- | --- |
