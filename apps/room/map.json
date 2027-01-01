@@ -1,5 +1,5 @@
 {"nodes": [
-{"folder": "apps/ai-status", "icon": "", "id": "ai-status", "kind": "app", "name": "AI work", "open": ["MICE Hub running, then open /app/ai-status/"], "says": "Shows what the AI helpers are working on."},
+{"folder": "apps/ai-status", "icon": "🧩", "id": "ai-status", "kind": "app", "name": "AI work", "open": ["MICE Hub running, then open /app/ai-status/"], "says": "Shows what the AI helpers are working on."},
 {"folder": "apps/all-jao", "icon": "🎮", "id": "all-jao", "kind": "app", "name": "All-Jao Games", "open": ["MICE Hub running, then open /app/all-jao/", "installed in folder {parent}/All-Jao-Games", "started by: node server.cjs (in its folder)", "answers at http://127.0.0.1:4173/"], "says": "Mini games for visitors. A win can give a prize."},
 {"icon": "🤖", "id": "boards", "kind": "hardware", "name": "Robot and machines", "open": ["board powered and on the same WiFi, or on a USB cable"], "says": "The robot, prize machines, lift and camera boards."},
 {"folder": "apps/camera", "icon": "📷", "id": "camera", "kind": "app", "name": "Cameras", "open": ["MICE Hub running, then open /app/camera/", "without the Hub: MiceHub.exe --alone camera, port 8653"], "says": "Adds cameras and shares one picture with the other apps."},

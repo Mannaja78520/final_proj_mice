@@ -89,7 +89,6 @@
   "A change here can affect": "修改这里可能影响",
   "If it does not open, check": "打不开时请检查",
   "Folder:": "文件夹：",
-  "The map could not be loaded": "无法加载地图",
   "The centre of the system. Opens every app and talks to the robot and machines.": "系统的中心。打开所有应用，并与机器人和设备通信。",
   "The robot, prize machines, lift and camera boards.": "机器人、奖品机、升降机和摄像头的电路板。",
   "Shows what the AI helpers are working on.": "显示 AI 助手正在做什么。",
@@ -112,6 +111,8 @@
   "Face engine": "人脸引擎",
   "Photobooth APOE": "APOE 照相亭",
   "Online games": "在线游戏",
-  "Features & help": "功能与帮助"
+  "Features & help": "功能与帮助",
+  "The map could not be loaded. Reload the page to try again.": "无法加载地图。请重新加载页面。",
+  "The map has no parts yet.": "地图中还没有任何部分。"
  }
 }

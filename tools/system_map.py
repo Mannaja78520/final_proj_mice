@@ -66,7 +66,7 @@ def build(code=CODE):
             why.append("without the Hub: MiceHub.exe --alone %s, port %s" % (aid, app["alonePort"]))
         if (manifest.parent / "service.py").is_file():
             why.append("its own helper program must run: apps/%s/service.py" % aid)
-        node(aid, "app", name=names.get(aid, app.get("name", aid)), icon=app.get("icon", ""), open=why,
+        node(aid, "app", name=names.get(aid, app.get("name", aid)), icon=app.get("icon") or "🧩", open=why,
              folder=folder.relative_to(code).as_posix())
         # "help" serves the Hub's web folder; it calls nothing of its own
         calls[aid] = _apis(_sources(folder)) if aid != "help" else set()

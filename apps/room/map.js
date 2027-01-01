@@ -50,7 +50,8 @@ class SystemMapPage {
                                class: n.id === chosen ? "chosen" : chosen && !near.has(n.id) ? "far" : ""});
       a.append(this.svg("circle", {cx: x, cy: y, r: 24}),
                this.svg("text", {x: x, y: y + 7, class: "icon", "aria-hidden": "true"}, n.icon || "•"),
-               this.svg("text", {x: x, y: y + 44}, n.name));
+               this.svg("text", {x: x, y: y + 44}, n.name.length > 22 ? n.name.slice(0, 21) + "…" : n.name),
+               this.svg("title", {}, n.name));
       return a;
     });
     this.$("ring").replaceChildren(...lines, ...dots);
@@ -117,10 +118,15 @@ class SystemMapPage {
       if (!answer.ok) throw new Error("HTTP " + answer.status);
       this.data = await answer.json();
     } catch (e) {
-      this.status.error("The map could not be loaded", e.message);
+      this.status.error("The map could not be loaded. Reload the page to try again.", e.message);
       return;
     }
-    this.$("status").hidden = true;
+    if (!this.data.nodes.length) {
+      this.status.empty("The map has no parts yet.");
+      return;
+    }
+    // the same line turns into the hint, so nothing under it jumps
+    this.status.ready("Choose a part to see what it does and what it works with.");
     this.$("parts").replaceChildren(...this.data.nodes.map(n => {
       const a = this.goto(n.id);
       a.prepend((n.icon || "•") + " ");

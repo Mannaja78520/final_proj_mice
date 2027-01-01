@@ -36,14 +36,18 @@
 #map-ring line { stroke: var(--line); stroke-width: 1.5; }
 #map-ring line.on { stroke: var(--acc); stroke-width: 3; }
 #map-ring circle { fill: var(--sunk); stroke: var(--line); stroke-width: 1.5; }
-#map-ring text { fill: currentColor; font-size: 14px; text-anchor: middle; }
+#map-ring text { fill: currentColor; font-size: 14px; text-anchor: middle; paint-order: stroke; stroke: var(--bg); stroke-width: 5px; stroke-linejoin: round; }
 #map-ring text.icon { font-size: 20px; }
 #map-ring .chosen circle, #map-ring a:focus-visible circle { stroke: var(--acc); stroke-width: 4; }
 #map-ring .far { opacity: .4; }
 #map-parts { display: flex; flex-wrap: wrap; gap: var(--sp-2); margin: var(--sp-3) 0; }
 #map-parts a { border: 1px solid var(--line); border-radius: 999px; padding: var(--sp-1) var(--sp-3); text-decoration: none; }
 #map-parts [aria-current] { border-color: var(--acc); font-weight: 600; }
-#map-one code { font-size: 12px; overflow-wrap: anywhere; }
+#map-parts a, #map-one { overflow-wrap: anywhere; min-width: 0; }
+#map-one h3 { margin-top: var(--sp-4); }
+#map-one code { font-size: 12px; }
 #map-one .room-list li > code { flex: 1 1 260px; min-width: 0; }
+/* one list of parts at a time: the ring on a wide screen, the buttons on a phone */
 @media (max-width: 640px) { #map-ring { display: none; } }
+@media (min-width: 641px) { #map-parts { display: none; } }
 @media (pointer: coarse) { #map-parts a, #map-one .room-list a { display: inline-flex; align-items: center; min-height: 40px; } }

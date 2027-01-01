@@ -89,7 +89,6 @@
   "A change here can affect": "แก้ตรงนี้อาจกระทบ",
   "If it does not open, check": "ถ้าเปิดไม่ได้ ให้ตรวจ",
   "Folder:": "โฟลเดอร์:",
-  "The map could not be loaded": "โหลดแผนผังไม่ได้",
   "The centre of the system. Opens every app and talks to the robot and machines.": "ศูนย์กลางของระบบ เปิดทุกแอป และคุยกับหุ่นยนต์และเครื่องต่าง ๆ",
   "The robot, prize machines, lift and camera boards.": "บอร์ดของหุ่นยนต์ ตู้รางวัล ลิฟต์ และกล้อง",
   "Shows what the AI helpers are working on.": "แสดงว่า AI ผู้ช่วยกำลังทำอะไรอยู่",
@@ -112,6 +111,8 @@
   "Face engine": "ระบบจดจำใบหน้า",
   "Photobooth APOE": "ตู้ถ่ายรูป APOE",
   "Online games": "เกมออนไลน์",
-  "Features & help": "คู่มือและความสามารถ"
+  "Features & help": "คู่มือและความสามารถ",
+  "The map could not be loaded. Reload the page to try again.": "โหลดแผนผังไม่ได้ ลองโหลดหน้าใหม่อีกครั้ง",
+  "The map has no parts yet.": "แผนผังยังไม่มีส่วนใดเลย"
  }
 }
