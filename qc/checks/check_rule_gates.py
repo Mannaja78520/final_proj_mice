@@ -50,6 +50,9 @@ def run(t):
         t.contains(O.edit_refusal(root / "a.py"), "handoff/tasks/t.md", "a code edit waits, and the task file is named")
         t.eq(O.edit_refusal(root / "handoff" / "tasks" / "t.md"), "", "notes are always open")
         t.eq(O.edit_refusal(Path(tmp) / "elsewhere.py"), "", "files outside a repo are not judged")
+        (root / ".git" / "info").mkdir(exist_ok=True)
+        (root / ".git" / "info" / "exclude").write_text("scratch/\n", encoding="utf-8")
+        t.eq(O.edit_refusal(root / "scratch" / "t.py"), "", "an ignored scratch file is not judged")
 
         hook = subprocess.run([sys.executable, str(F.CODE / "tools" / "hooks.py"), "guard"], capture_output=True,
                               input=json.dumps({"tool_input": {"file_path": str(root / "a.py")}}).encode(),

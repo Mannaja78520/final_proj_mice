@@ -22,17 +22,7 @@ A program, not memory, enforces: an objection record before code, reminders befo
 Checked `tools/plan_gate.py` and `qc/checks/check_gemini_guard.py`: a program cannot tell an honest record from a filled-in one, and a shell edit skips the hook, so QC is the gate.
 
 ## Doing now
-This PR (split after review): `tools/objection.py` (new), `tools/plan_gate.py`, `tools/hooks.py`, `.claude/settings.json`, `handoff/TEMPLATE.md`, `docs/ai_rules/packs/task_work.md`, `qc/checks/check_rule_gates.py`, `qc/checks/check_hooks_portable.py`, `tools/shared_rules/checked.txt`, `docs/systems.json`. Reminders, checker trial and parent-folder guard follow.
-Files, why, how checked (second half of the split plan; review points of PR 809 round 1 applied):
-- `tools/plan_gate.py`: `objection_gap`: `## Objections` has real text naming what was checked; cited repo paths exist. QC asks it of medium and large branches started after this lands.
-- `tools/hooks.py`: `guard`: deny a code edit only when the edited file's repo and branch have a task file without that record. No opinion on notes, files outside a repo, main, detached, no task, older branches, or any error.
-- `config/rule_reminders.json`: command patterns and one-line reminders.
-- `tools/gemini_guard.py`: the same guard for chats started in the folder above the repo.
-- `.claude/settings.json`: wire the guard.
-- `handoff/TEMPLATE.md`: the new section.
-- `tools/rule_check.py`: brief for a cheap second AI, records findings and tokens in `docs/experiments/rule_check_trial.md`; 10 tasks.
-- `docs/ai_rules/packs/task_work.md`, `tools/shared_rules/checked.txt`: say it; friend rules re-read.
-- `qc/checks/check_rule_gates.py`, `qc/checks/check_gemini_guard.py`, `docs/systems.json`, `docs/systems/`: checks and ownership.
+This PR: `tools/objection.py` (new), `tools/plan_gate.py`, `tools/hooks.py`, `.claude/settings.json`, `handoff/TEMPLATE.md`, `docs/ai_rules/packs/task_work.md`, `qc/checks/check_rule_gates.py`, `qc/checks/check_hooks_portable.py`, `tools/shared_rules/checked.txt`, `docs/systems.json`. Checked by check_rule_gates and check_hooks_portable.
 
 ## File status
 <!-- written by tools/handoff.py sync; you write only the Change and Verification cells -->
@@ -54,7 +44,7 @@ For this handoff file itself, Commit may be `this checkpoint`.>
 - <what landed, with PR or commit and how it was verified>
 
 ## Next
-1. <the next concrete step, with the command if there is one>
+1. PR after this one: command reminders (`config/rule_reminders.json`), checker trial (`tools/rule_check.py`), the guard for chats opened above the repo, and the Objections section in the task texts written by idle_improve, limitwatch/planner, new_job and lease_dispatch.
 
 ## Blocked
 - <what it waits on: robot, user account, a person, a decision; or "nothing">
@@ -69,4 +59,10 @@ For this handoff file itself, Commit may be `this checkpoint`.>
   - The hook is an early notice only; QC is the gate; Bash edits skip it
   - Split: objection gate first, then reminders, trial and parent-folder guard
   - (outside-expert Opus subagent)
+  - (a fresh chat of the writer's own AI: no other one was free)
+- Round 2, claude: APPROVE
+  - objection.py belongs in RISK; ignored scratch files must pass (both fixed)
+  - QC proves the record exists, not that it came first (said in the docstring)
+  - Program-written task texts lack the section (follow-up listed in Next)
+  - (the same outside-expert Opus subagent)
   - (a fresh chat of the writer's own AI: no other one was free)

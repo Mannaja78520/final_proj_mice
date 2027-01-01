@@ -3,7 +3,8 @@
 
 Used twice: tools/plan_gate.py fails QC without it, and tools/hooks.py `guard` refuses the first code edit without it.
 Asked 2026-01-02: "disagree before you start" was only text, and text is forgotten. The hook is an early notice (an edit
-made through a shell skips it); the QC check is the gate. It cannot judge whether the words are honest.
+made through a shell skips it); the QC check is the gate. QC proves a record exists, not that it came first, and
+neither can judge whether the words are honest.
 """
 import re
 import subprocess
@@ -54,7 +55,8 @@ def edit_refusal(path):
     except ValueError:
         return ""
     branch = (P._git(root, "symbolic-ref", "--short", "-q", "HEAD") or "").strip()
-    if not P.is_code(rel) or branch in ("", "main", "master") or not applies(root):
+    if (not P.is_code(rel) or branch in ("", "main", "master") or not applies(root)
+            or P._git(root, "check-ignore", "-q", rel) is not None):    # a scratch file git ignores is not the change
         return ""
     open_tasks = []
     for f in sorted((root / "handoff" / "tasks").glob("*.md")):
