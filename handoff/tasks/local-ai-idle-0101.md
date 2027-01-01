@@ -8,12 +8,12 @@ ETA-why: the tries need the graphics card alone and QC waits for its place behin
 Tier: normal
 Kind: project
 Conversation:
-Lease-until: 2027-01-02 03:34 +0700
+Lease-until: 2027-01-02 03:44 +0700
 Status: doing
 Waiting-for:
-Updated: 2027-01-02 02:49 +0700
+Updated: 2027-01-02 02:59 +0700
 Branch: claude/local-ai-idle-0101
-Last commit: 1b1cce83
+Last commit: d8b42aed
 Plan: -
 
 ## Goal
@@ -41,31 +41,35 @@ User, 2027-01-01 (20:59 to 21:57): the model on this PC (Muse) works small and m
 
 ## File status
 <!-- written by tools/handoff.py sync; you write only the Change and Verification cells -->
-Baseline: 0fec3403
+Baseline: b8cec953
 
 | File | Change | State | Verification | Commit |
 | --- | --- | --- | --- | --- |
-| `config/ai_watch.json` | - | modified | not run | 34f66c61 |
-| `docs/CHANGELOG.md` | - | modified | not run | 1b1cce83 |
-| `docs/ai_rules/packs/task_work.md` | - | modified | not run | 1b1cce83 |
-| `docs/changelog/entries/2027-01-01-local-ai-idle-0101.md` | - | added | not run | 1b1cce83 |
-| `docs/experiments/experiment-records.md` | - | modified | not run | 86b5ce56 |
-| `docs/experiments/rule_check_trial.md` | - | modified | not run | ca313f5f |
-| `docs/systems.json` | - | modified | not run | 34f66c61 |
-| `docs/systems/agents.md` | - | modified | not run | 34f66c61 |
-| `docs/systems/ai-watch.md` | - | modified | not run | 34f66c61 |
-| `docs/systems/app-voice.md` | - | modified | not run | 34f66c61 |
-| `docs/systems/motion-smooth.md` | - | modified | not run | 34f66c61 |
-| `docs/systems/qc.md` | - | modified | not run | 34f66c61 |
-| `qc/checks/check_local_ai.py` | - | modified | not run | uncommitted |
-| `qc/checks/check_pc_free.py` | - | added | not run | uncommitted |
-| `tools/ai_watch.py` | - | modified | not run | 34f66c61 |
-| `tools/handoff.py` | - | modified | not run | 1d97413e |
-| `tools/limitwatch/watcher.py` | - | modified | not run | 34f66c61 |
-| `tools/local_ai.py` | - | modified | not run | uncommitted |
-| `tools/pc_free.py` | - | added | not run | uncommitted |
-| `tools/rc_watchdog.ps1` | - | modified | not run | uncommitted |
-| `tools/shared_rules/checked.txt` | - | modified | not run | 1b1cce83 |
+| `config/ai_watch.json` | switch `local_jobs` | modified | `run_qc.py --changed` green 2027-01-02 03:10 | 34f66c61 |
+| `docs/CHANGELOG.md` | generated | modified | `run_qc.py --changed` green 2027-01-02 03:10 | 1b1cce83 |
+| `docs/ai_rules/packs/task_work.md` | which jobs go to the local model | modified | `run_qc.py --changed` green 2027-01-02 03:10 | 1b1cce83 |
+| `docs/archive/tasks_done.md` | closed local-muse-use-0101 | modified | `run_qc.py --changed` green 2027-01-02 03:10 | 96a4bb02 |
+| `docs/changelog/entries/2027-01-01-local-ai-idle-0101.md` | change log entry | added | `run_qc.py --changed` green 2027-01-02 03:10 | 1b1cce83 |
+| `docs/experiments/experiment-records.md` | search, memory and pause results | modified | `run_qc.py --changed` green 2027-01-02 03:10 | 86b5ce56 |
+| `docs/experiments/rule_check_trial.md` | one checker row | modified | `run_qc.py --changed` green 2027-01-02 03:10 | ca313f5f |
+| `docs/systems.json` | new file and checks | modified | `run_qc.py --changed` green 2027-01-02 03:10 | 34f66c61 |
+| `docs/systems/agents.md` | generated | modified | `run_qc.py --changed` green 2027-01-02 03:10 | 34f66c61 |
+| `docs/systems/ai-watch.md` | generated | modified | `run_qc.py --changed` green 2027-01-02 03:10 | 34f66c61 |
+| `docs/systems/app-voice.md` | generated | modified | `run_qc.py --changed` green 2027-01-02 03:10 | 34f66c61 |
+| `docs/systems/motion-smooth.md` | generated | modified | `run_qc.py --changed` green 2027-01-02 03:10 | 34f66c61 |
+| `docs/systems/qc.md` | generated | modified | `run_qc.py --changed` green 2027-01-02 03:10 | 34f66c61 |
+| `handoff/tasks/local-muse-use-0101.md` | closed | deleted | `run_qc.py --changed` green 2027-01-02 03:10 | 96a4bb02 |
+| `qc/checks/check_idle_improve.py` | stand-in watcher gets settings | modified | `run_qc.py --changed` green 2027-01-02 03:10 | 740e07ea |
+| `qc/checks/check_late_challenge.py` | stand-in watcher gets settings | modified | `run_qc.py --changed` green 2027-01-02 03:10 | 740e07ea |
+| `qc/checks/check_local_ai.py` | queue, pause, reading jobs | modified | `run_qc.py --changed` green 2027-01-02 03:10 | 632595ff |
+| `qc/checks/check_pc_free.py` | free or busy PC | added | `run_qc.py --changed` green 2027-01-02 03:10 | 632595ff |
+| `tools/ai_watch.py` | starts the jobs | modified | `run_qc.py --changed` green 2027-01-02 03:10 | 34f66c61 |
+| `tools/handoff.py` | jobs on the board | modified | `run_qc.py --changed` green 2027-01-02 03:10 | 1d97413e |
+| `tools/limitwatch/watcher.py` | waiting jobs count as work | modified | `run_qc.py --changed` green 2027-01-02 03:10 | 34f66c61 |
+| `tools/local_ai.py` | queue, pause and go on, find --again | modified | `run_qc.py --changed` green 2027-01-02 03:10 | 632595ff |
+| `tools/pc_free.py` | is the PC free | added | `run_qc.py --changed` green 2027-01-02 03:10 | 632595ff |
+| `tools/rc_watchdog.ps1` | counts waiting jobs | modified | `run_qc.py --changed` green 2027-01-02 03:10 | 632595ff |
+| `tools/shared_rules/checked.txt` | rules read again | modified | `run_qc.py --changed` green 2027-01-02 03:10 | 1b1cce83 |
 
 <One latest row per owned source/generated/test/config/doc file, including additions,
 deletions and renames. Use exact paths; link evidence and label quick/full or
