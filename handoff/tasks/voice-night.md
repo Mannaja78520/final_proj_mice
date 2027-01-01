@@ -3,15 +3,15 @@
 <!-- header lines are written by the program (new / claim / renew / sync); add no other line or field here. Part of a bigger task or waiting for one: python tools/handoff.py link <name> --part-of X --after Y -->
 Owner: claude
 Tier: hard
-ETA: 2027-01-02 07:30
-Left: measure chain with the real think model, then fix the slowest step
-ETA-why: one measure-fix-verify round plus QC took about 2 hours in voice-speed2
+ETA: 2027-01-02 09:00
+Left: turn-end wait, think step, low voice bug, generator speed
+ETA-why: the first item with PR took about 1 h 30
 Kind: project
 Conversation:
 Lease-until: 2027-01-02 06:01 +0700
 Status: doing
 Waiting-for:
-Updated: 2027-01-02 06:20 +0700
+Updated: 2027-01-02 06:30 +0700
 Branch: claude/voice-night
 Last commit: 97ba5336
 Plan: -
@@ -27,10 +27,10 @@ User 2027-01-02: "คืนนี้เน้นเรื่องนี้อ�
 "Fastest and complete" has no end. So each method is kept only when a repeated measurement shows a gain with no worse quality, and dropped after 3 rounds without one. Checked with `tools/voice_chain_bench.py`: the think step is the largest delay in the first run, not speech.
 
 ## Doing now
-Fix the card overflow found by `tools/voice_chain_bench.py` (new; owner added in `docs/systems.json`).
-- `apps/voice/local_llm.py`: spare model only when the local AI is not ready; load only the listed hearing models. `apps/voice/listener.py`: warm a fresh GPU hearing model. `config/voice_providers.json`: `local.hear.preload`. Checked by check_voice_stt 33, check_voice_helper 27, check_voice_services 28, check_voice_idle_unload 21 and the bench before/after.
-- `qc/checks/check_voice_helper.py`: one load of a language model.
-- `apps/voice/help/en.html`, `apps/voice/help/th.html`, `apps/voice/help/zh.html`, `apps/voice/help/ja.html`: say what changes for the user. `docs/changelog/entries/2027-01-02-voice-gpu-memory.md`, `docs/CHANGELOG.md`.
+Second change (PR after 821): end a turn sooner when a Thai question clearly ended.
+- `apps/voice/faq.py` + `config/voice_intents.json` (`turnEnd`): question word + polite particle counts as complete. Checked by check_voice_early_hear (new case), check_voice_faq_speed, check_voice_intents.
+- `qc/checks/check_voice_early_hear.py`: the new case.
+- `apps/voice/help/en.html`, `apps/voice/help/th.html`, `apps/voice/help/zh.html`, `apps/voice/help/ja.html`: one paragraph on how a turn ends. `docs/changelog/entries/2027-01-02-voice-turn-end.md`, `docs/changelog/entries/2027-01-02-voice-gpu-memory.md` (wrong English number fixed), `docs/CHANGELOG.md`.
 Web skills: none - four Help pages get one sentence each, no layout or style change.
 Web proof: web_look pictures of the four Help pages, reviewed by another AI (docs/changelog/looks/voice-night.json).
 
