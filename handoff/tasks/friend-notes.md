@@ -23,7 +23,8 @@ Plan: -
 ## Doing now
 Why: comments and README must match Face_Regonize as it is (user 2027-01-01). Files and checks:
 - `apps/faces/friend_api.py`, `qc/lib/fake_friend.py`: docstrings only; QC face checks still pass.
-- `config/partners.json`: comments and testedWith; QC reads the file.
+- `config/partners.json`: comments only (testedWith unchanged: c847deb not run live); QC reads the file.
+- `apps/voice/face_link.py`, `qc/checks/check_voice_identify.py`: the same stale `persist=false` words; docstrings only.
 - `apps/faces/README.md`: what their main and branch offer; read from both branches.
 - `docs/changelog/entries/2027-01-01-friend-notes.md`, `docs/CHANGELOG.md`: entry; check_changelog.
 
@@ -33,10 +34,12 @@ Baseline: origin/main c4f1c2c1
 | File | Change | State | Verification | Commit |
 | --- | --- | --- | --- | --- |
 | `apps/faces/friend_api.py` | docstring | done | read their c847deb | this checkpoint |
-| `config/partners.json` | comments, testedWith + c847deb | done | static read, not run live | this checkpoint |
+| `config/partners.json` | comments | done | static read, not run live | this checkpoint |
 | `qc/lib/fake_friend.py` | docstring | done | QC | this checkpoint |
 | `apps/faces/README.md` | route status table | done | read both their branches | this checkpoint |
 | `docs/changelog/entries/2027-01-01-friend-notes.md` `docs/CHANGELOG.md` | entry | done | check_changelog | this checkpoint |
+
+| `apps/voice/face_link.py` `qc/checks/check_voice_identify.py` | docstrings | done | QC | this checkpoint |
 
 ## Facts found
 - Their feature/visitor-codename (PRs 9, 10, 15 merged into it) is 43 commits ahead of and 15 behind their main. This PC runs their main.
@@ -49,3 +52,13 @@ Baseline: origin/main c4f1c2c1
 
 ## Blocked
 - Merging their branch into their main: user decision.
+
+## Plan review
+Answer to round 1: all four points checked and done (two more files, fake_friend wording, c847deb taken out of testedWith).
+- Round 1, claude: CHANGES
+  - I found four problems with the plan:
+  - 1. **Missed file:** `apps/voice/face_link.py:220` still says `persist=false` "was a local patch to their code, never theirs". That is now wrong. Their main has `persist` on `/upload` (see `Face_Regonize/backend/app/api/recognition.py:179,340`), and `partners.json:166` already says so.
+  - 2. **Missed file:** `qc/checks/check_voice_identify.py:9` has the same wrong line: "a LOCAL PATCH to their code, never theirs".
+  - 3. **Still wrong in `qc/lib/fake_friend.py:11-12`:** the plan edited this docstring but kept "their app today (nothing new)". Their main now has look and present.
+  - 4. **`testedWith` is not a note:** adding `c847deb` changes what the Reconize screen says. `main_python/partner_version.py:82-88` will then show "the version MICE was tested with". But the plan's own comment says the code was "not run live", and the changelog says "notes only". Test `c847deb` live first, or leave `testedWith` as it was.
+  - (a fresh chat of the writer's own AI: no other one was free)

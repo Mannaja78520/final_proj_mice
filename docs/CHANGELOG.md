@@ -50,7 +50,7 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *By:* 2027-01-01 00:29 codex - Reserve Gemini Carbon for explicit AI Watch planning
 - Notes about Reconize now say what their program really has — `faces`
   - *Problem:* comments said Reconize had none of the asked features; some are there now.
-  - *Method:* read their code and updated comments, the Faces README and testedWith.
+  - *Method:* read their code and updated comments and the Faces README.
   - *By:* 2027-01-01 12:47 claude - Notes about Reconize now say what their program really has
 - 22 finished tasks closed on the board — `tools`
   - *Problem:* tasks whose PR had merged still showed as open on the board.

@@ -9,7 +9,7 @@ look and present (read 2027-01-01); if their names ever differ, this file and
 the registry change together.
 
 `offers` decides which of the new routes its /openapi.json lists, so one fake
-plays both their app today (nothing new) and their app after the brief.
+plays both an older copy without the new routes and one that has them.
 Everything that arrived is recorded in `calls`, for asserting on what reached
 them rather than on what our code says it sent.
 """
