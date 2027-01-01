@@ -2,22 +2,22 @@
 
 <!-- header lines are written by the program (new / claim / renew / sync); add no other line or field here -->
 Owner: gemini
-ETA: unknown
-Left: Verify live Gemini deployment before AGY history, native Claude guards, replay, QC and draft review
-ETA-why: PR 767 merged, AI Watch still runs a6498ed5. Other sessions own three conflicting paths in main.
+ETA: 2027-01-01 12:48
+Left: Plan review, quota/calibration fixes, replay, mutation proof, changed QC, draft PR
+ETA-why: Merged main and verified live gemini-pool-v1; implementation covers 3 small code/config files plus tests (~30m)
 Queue-reason: explicit queue
 Priority: urgent
 Queue: auto
 Tier: architect
 Kind: project
 Conversation: auto-20270101120657
-Lease-until: 2027-01-01 12:51 +0700
+Lease-until: 2027-01-01 13:03 +0700
 Status: doing
 Waiting-for:
-Updated: 2027-01-01 12:06 +0700
+Updated: 2027-01-01 12:18 +0700
 After: gemini-quota-calibration
 Branch: claude/agy-quota-observations
-Last commit: 3cf0daaf
+Last commit: 7424a172
 Plan: A53-5
 
 ## Goal
@@ -30,10 +30,24 @@ Keep durable local quota observations for the Claude and GPT models pool served 
 - User dispatch 2026-12-31: hard tier. Keep implementation PR a draft with auto-merge for independent AI Watch review. The live deployment requirement still applies even when the queue accepts Git merge evidence.
 
 ## Plan
-1. Check the merged Gemini task and existing quota history format. Verify that AGY already reads both groups from one response, and that Claude AGY observations do not currently reach history.
-2. Reuse the existing quota collection path for an observation-only row or an existing equivalent schema that does not train a fit. Test a mixed-pool fixture and repeated cached observation, verify no ordinary Claude or Codex state changes and no paid AI inference calls.
-3. For native Claude, parse modern and legacy /usage reset formats and test explicit year, year boundary, timezone, intervening elapsed text and absent reset. Keep a genuine unknown reset explicit; do not pair Claude observations across an unverified boundary. Reproduce a fall in the token counter in an unchanged reset window and verify no slope is fit across the fall, including a drop below minimum quota delta. Compare before/after on the fixed local corpus and preserve Claude promo semantics.
-4. Compare output with the concurrent live sample in the main checkout's ignored .local/ai_watch/gemini-quota-pool-observations.jsonl. Preserve the existing corpus. Build changelog, run changed QC and required mutation proof, then follow GitHub through merge.
+1. Keep durable local observation-only history for AGY's `Claude and GPT models` pool (`claude_agy`) without training a fit or fabricating tokens:
+   - `config/ai_calibration.default.json`: add `"claude_agy": {"kind": "quota_observation"}` under `"sources"` (no `"defaults"` fit).
+   - `tools/limitwatch/calibration.py`: handle `kind == "quota_observation"` in `collect()` via a dedicated `_record_observation()` (not reusing `_record_snapshot()` unchanged), reading `provider` (`cli`) and `pool` (`usage.group`) from `config/ai_agents.json` with config fallback. Append observation-only rows (`ts`, `ai`, `provider`, `pool`, `source`, `observed_at`, `observation_only: true`, `buckets` with `left_percent`, `used_percent`, `resets_at`, no `tokens` key) to `quota_history.jsonl`. Deduplicate by pool and source observation timestamp in `state["observations"][agent_id]`: skip repeated/stale cached reads (`observed_at <= prev_observed_at` for the same pool, or identical buckets only when `observed_at` is absent), while preserving fresh readings with equal quota values so pre-round freshness brackets stay intact. Keep `tokens`, `snapshots`, `fits`, `fits_by_kind` and `tokens_per_percent("claude_agy") == {}` untouched; render `observing` line in `format_line()`.
+2. Fix native Claude `/usage` reset timestamp parsing in `tools/limitwatch/quota.py`:
+   - Update `CLAUDE_LINE` to accept both modern intervening elapsed text (`1h 3m of 5h`, `day 2 of 7`) and legacy `/usage` lines, optional explicit year (`Jan 5, 2027`), optional timezone in parentheses `(Asia/Bangkok)` / `(UTC)` / `(+09:00)`, and absent reset without crossing line boundaries.
+   - Update `_claude_reset(day, clock, now, tz_name=None)` to resolve explicit numeric offsets, `UTC`/`GMT`, `ZoneInfo`, and `config/ai_watch.json` `timezones` before falling back to local TZ; handle explicit year, Dec->Jan and Jan->Dec year boundaries, and leap day Feb 29; return `None` for absent/invalid reset.
+3. Guard native Claude snapshot calibration in `tools/limitwatch/calibration.py`:
+   - Apply the adjacent token-counter drop guard (`tok < previous_tokens -> prev.clear()`) in `_fit_snapshots()` to all snapshot-fitted agents (including `claude`, not only `gemini`), covering drops below `min_delta_percent` and ticks missing a window.
+   - Refuse to pair observations across an unverified reset boundary (`if not resets: prev.pop(win, None); continue`) so `None == None` never pairs snapshots across resets.
+   - Add `CLAUDE_BASIS = "claude-guard-v1"` in `load_state()` to drop legacy unguarded `claude` `fits`/`fits_by_kind` before dispatch can read them (while preserving `snapshots`, `tokens`, and Codex/Gemini state); in `collect()`, clear `fits`/`fits_by_kind` for snapshot sources when a refit yields empty `by_kind`. Preserve Claude promo semantics (`config/ai_promos.json`) and leave Codex untouched.
+4. Verify with tests, fixed-corpus replay, live-sample comparison, mutation proof, and QC:
+   - `qc/checks/check_ai_calibration.py`: add mixed-pool single-call AGY observation tests covering both a cached repeat (`observed_at <= prev_observed_at` -> skipped) and a fresh equal reading (`observed_at > prev_observed_at`, unchanged buckets -> recorded), verifying no `tokens` key, no AGY fit, no paid inference calls, and unchanged Claude/Codex state; add native Claude `/usage` parsing tests (modern/legacy/elapsed/explicit year/year boundaries/timezone/absent reset/model bucket); add native Claude counter-drop (including below `min_delta_percent` and absent window), unknown-reset (`resets_at: None`), startup with legacy unguarded fit + zero valid pairs (both before and after `collect()`), and promo tests.
+   - Replay fixed frozen local corpus (`calibration.json` 200 live Claude snaps, `quota_history.jsonl` 2,257 Claude rows, and `.local/ai_watch/gemini-quota-pool-observations.jsonl` 99 live AGY rows) in isolated temp state and record raw before/after measurements in `docs/experiments/experiment-records.md`.
+   - Prove regression checks fail when each fix is mutated, restore, update `docs/changelog/entries/2027-01-01-agy-quota-observations.md` + `docs/CHANGELOG.md` and `docs/PLAN.html` + `docs/plan_state.js`, run `python qc/run_qc.py --changed --quiet`, push, and open draft PR with label `auto-merge` for AI Watch independent review.
+5. Post-deployment verification after merge (once main checkout updates and live AI Watch ticks): confirm `quota_history.jsonl` records a fresh `claude_agy` observation-only row (`pool: "Claude and GPT models"`, `observed_at`, `left_percent`/`used_percent`/`resets_at`, no `tokens`), `calibration.json` records `claude_basis: "claude-guard-v1"` with no `claude_agy` fit, and new native Claude snapshots carry parsed non-null `resets_at`.
+
+## Doing now
+Addressed Round 1 Codex plan review (legacy fit startup + empty refit test, fresh equal AGY observation dedup by pool + `observed_at`, post-deploy verification step). Pushing updated plan for Round 2 review (`tools/plan_gate.py review`) before editing `tools/limitwatch/quota.py`, `tools/limitwatch/calibration.py`, `config/ai_calibration.default.json`, and `qc/checks/check_ai_calibration.py`.
 
 ## Facts found
 - Existing quota_history held 2,004 Claude CLI and 3,199 Gemini snapshots at inspection, zero Claude-through-AGY snapshots despite seven worker usage rows. The temporary direct AGY sampler captures both separate pools now.
@@ -49,18 +63,22 @@ Keep durable local quota observations for the Claude and GPT models pool served 
 - Skills used for triage: mice-debugging, mice-contract-check, mice-verification and token-thrift. Generated AI rules match. Literal JS comparison missed the escaped dash. A53-5 matches decoded plan state exactly. Implementation, replay and mutation tests deferred until delivery.
 
 - 2027-01-01 00:04 +0700: added the missing plan changelog. Changed QC on 3cf0daaf passed 259/259 in 49.7s (qc/last_run.log). Eight generated web files matched HEAD byte for byte. Excluded QC running stamps. The live 00:03:36 calibration.json still lacks gemini_basis and main is still a6498ed5. Automatic failure tracking raised the tier to architect. No implementation PR yet.
+- 2027-01-01 12:15 +0700 gemini auto-20270101120657: merged origin/main (`d6f3aeea`, including #767 and #784) as `7424a172` (resolved `docs/PLAN.html`, `docs/plan_state.js`, `docs/CHANGELOG.md` keeping both sides). Confirmed live `mice_system/.local/ai_watch/calibration.json` has `gemini_basis: gemini-pool-v1`. Live inspection: 200 Claude snapshots have 19 counter drops and 198/200 `resets_at: null`; full `quota_history.jsonl` has 2,255 Claude rows (418 non-null resets, 1,837 all-null resets) and 3,469 Gemini rows, 0 `claude_agy` rows; `.local/ai_watch/gemini-quota-pool-observations.jsonl` has 99 rows (89 unique `observed_at`, 10 distinct `claude_agy` bucket transitions from 59.14% to 0.0% 5h left). Windows Python lacks `tzdata` (`ZoneInfoNotFoundError`), so timezone resolution must reuse `config/ai_watch.json` `timezones` alongside `ZoneInfo` and numeric offsets.
+- Skills used: mice-debugging, mice-contract-check, mice-verification, token-thrift.
 
 ## Blocked
-- Codex auto-20261231235232, claude/agy-quota-observations at 3cf0daaf. Runtime prerequisite pending. A53-5 and handoff only. No shared main checkout edits or service restart under this lease.
+None (live `gemini-pool-v1` prerequisite verified 2027-01-01).
 
 ## File status
+<!-- written by tools/handoff.py sync; you write only the Change and Verification cells -->
+Baseline: d6f3aeea
+
 | File | Change | State | Verification | Commit |
 | --- | --- | --- | --- | --- |
-| handoff/tasks/agy-quota-observations.md | Requirements, evidence and delivery blocker | recorded | PR #767 checks and runtime comparison | this checkpoint |
-| docs/PLAN.html | A53-5 dependency and next step | recorded | A53-5 matches published state | 2d9c6232 |
-| docs/plan_state.js | Publish A53-5 | recorded | A53-5 matches published state | 2d9c6232 |
-| docs/changelog/entries/2027-01-01-agy-quota-observations.md | A53-5 prerequisite | recorded | changelog.py check passed | 3cf0daaf |
-| docs/CHANGELOG.md | Generated entry | recorded | changelog.py check passed | 3cf0daaf |
+| `docs/CHANGELOG.md` | Generated entry | modified | changelog.py check passed | 3cf0daaf |
+| `docs/PLAN.html` | A53-5 dependency and next step | modified | A53-5 matches published state | 2d9c6232 |
+| `docs/changelog/entries/2027-01-01-agy-quota-observations.md` | A53-5 prerequisite | added | changelog.py check passed | 3cf0daaf |
+| `docs/plan_state.js` | Publish A53-5 | modified | A53-5 matches published state | 2d9c6232 |
 
 ## Next
 - 2027-01-01 production prerequisite satisfied: watcher restarted on 42fe4fab, containing #767 and #784; live calibration.json records gemini-pool-v1. Begin native reset parsing, counter continuity, and observation-only AGY history. User says AGY Claude is a small backup pool; do not spend paid calls just to calibrate it.
@@ -69,3 +87,11 @@ Keep durable local quota observations for the Claude and GPT models pool served 
 
 ## Tried
 - Tried 2027-01-01 00:01:48 codex (hard): Checked A53-5 plan and handoff without a changelog at 2d9c6232 - failed: Changed QC 258 passed, 1 failed in 101.0s. check_changelog counts docs/plan_state.js as code. Add an entry describing only the deployment prerequisite.
+- Stronger 2027-01-01 12:18:06 gemini (architect): gemini works on it now, model gemini-4-neon-high, effort high
+
+## Plan review
+- Round 1, codex: CHANGES
+  - Reviewed the pushed task branch. The local worktree and ignored telemetry were unavailable.
+  - A stricter Claude fit can yield zero valid pairs and leave the old fit in use. `collect()` only replaces saved fits when the result is nonempty, and dispatch runs before collection. Test startup with a legacy fit and zero valid pairs. [Calibration](https://github.com/Mannaja78520/final_proj_mice/blob/claude/agy-quota-observations/tools/limitwatch/calibration.py#L498-L531) · [Watcher](https://github.com/Mannaja78520/final_proj_mice/blob/claude/agy-quota-observations/tools/limitwatch/watcher.py#L210-L221)
+  - Reusing `_record_snapshot()` unchanged would drop fresh AGY readings with identical quota values when tokens are absent. Test both a cached repeat and a fresh equal reading, and deduplicate by pool and observation timestamp. [Snapshot writer](https://github.com/Mannaja78520/final_proj_mice/blob/claude/agy-quota-observations/tools/limitwatch/calibration.py#L356-L380)
+  - The plan ends at merge. Add a post-deployment watcher check that confirms an AGY history row was written and no AGY fit was created. [Task plan](https://github.com/Mannaja78520/final_proj_mice/blob/claude/agy-quota-observations/handoff/tasks/agy-quota-observations.md)
