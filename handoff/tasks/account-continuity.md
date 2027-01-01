@@ -8,12 +8,12 @@ Left: QC on the merged branch, push, PR, auto-merge
 ETA-why: changed-file QC took 5-11 min before, plus GitHub CI and merge
 Kind: project
 Conversation: cmsg_01R7BbYxaTb3Yv9YS3gQaaA3Bi4H8aByzKpEyWqu4BZWg9
-Lease-until: 2027-01-01 17:21 +0700
+Lease-until: 2027-01-01 18:36 +0700
 Status: doing
 Waiting-for:
-Updated: 2027-01-01 16:37 +0700
+Updated: 2027-01-01 17:51 +0700
 Branch: claude/account-continuity
-Last commit: 670f4f94
+Last commit: 2aa2d315
 Plan: -
 
 ## Goal
@@ -27,14 +27,14 @@ PR with auto-merge, then follow to merge. Fresh headless session test passed 202
 
 ## File status
 <!-- written by tools/handoff.py sync; you write only the Change and Verification cells -->
-Baseline: 267b3d2d
+Baseline: fddd87f2
 
 | File | Change | State | Verification | Commit |
 | --- | --- | --- | --- | --- |
 | `.claude/settings.json` | - | modified | quick QC --changed | 6ac1e2d8 |
 | `HANDOFF.md` | - | modified | quick QC --changed | 6ac1e2d8 |
 | `docs/CHANGELOG.md` | - | modified | quick QC --changed | 6ac1e2d8 |
-| `docs/changelog/entries/2027-01-01-account-continuity.md` | - | added | quick QC --changed | 6ac1e2d8 |
+| `docs/changelog/entries/2027-01-01-account-continuity.md` | - | added | quick QC --changed | a546eb36 |
 | `docs/decisions/0002-continue-from-the-folder.md` | - | added | quick QC --changed | 6ac1e2d8 |
 | `docs/decisions/README.md` | - | modified | quick QC --changed | 6ac1e2d8 |
 | `docs/systems.json` | - | modified | quick QC --changed | 6ac1e2d8 |
