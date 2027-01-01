@@ -15,10 +15,10 @@ Conversation: send-20270102045905
 Lease-until: 2027-01-02 05:54 +0700
 Status: doing
 Waiting-for:
-Updated: 2027-01-02 05:09 +0700
+Updated: 2027-01-02 05:17 +0700
 After: gemini-quota-calibration
 Branch: claude/agy-quota-observations
-Last commit: 2798d3eb
+Last commit: 52984bbd
 Plan: A53-5
 
 ## Goal
@@ -91,9 +91,11 @@ Baseline: d0680207
 | `docs/changelog/entries/2027-01-01-agy-quota-observations.md` | Describe AGY observation & Claude guard changes | added | changelog.py check passed | afc57291 |
 | `docs/experiments/experiment-records.md` | Record frozen-corpus replay & live /usage proof | modified | isolated replay on SHA-256 frozen inputs | afc57291 |
 | `docs/plan_state.js` | Publish updated A53-5 state | modified | A53-5 matches published state | afc57291 |
-| `qc/checks/check_ai_calibration.py` | Add AGY pool, /usage, pinger, eviction, guard & migration tests | modified | standalone 90/0 + 8/8 mutation caught | afc57291 |
-| `tools/limitwatch/calibration.py` | Add observation-only AGY history, CLAUDE_BASIS cumulative cache & guards | modified | standalone 90/0 + check_quota_share 100/0 + 8/8 mutation | afc57291 |
-| `tools/limitwatch/quota.py` | Carry AGY pool on AgentQuota, parse modern/legacy Claude /usage via ResetClock.zone | modified | standalone 90/0 + live /usage verified + 8/8 mutation | afc57291 |
+| `docs/systems/job-scheduler.md` | Rebuild header via `systems.py build` (`check_ai_calibration`) | modified | systems.verify() clean | 52984bbd |
+| `docs/systems/motion-smooth.md` | Rebuild header via `systems.py build` (`check_ai_calibration`) | modified | systems.verify() clean | 52984bbd |
+| `qc/checks/check_ai_calibration.py` | Add AGY pool, /usage, pinger, eviction, guard & #798 migration tests | modified | check_ai_calibration 98/0 + 4/4 sabotage | 52984bbd |
+| `tools/limitwatch/calibration.py` | Add observation-only AGY history, `claude-dedupe-guard-v1` & guards | modified | targeted QC 246/0 + 4/4 sabotage | 52984bbd |
+| `tools/limitwatch/quota.py` | Carry AGY pool on AgentQuota, parse modern/legacy Claude /usage via ResetClock.zone | modified | check_ai_calibration 98/0 + live /usage + 4/4 sabotage | 52984bbd |
 
 ## Next
 1. Finish `python qc/run_qc.py --changed --quiet` on the committed head, verify `git status` clean (restoring any QC-generated web/plan RUNNING noise if touched), push branch, and open draft PR with label `auto-merge`.
