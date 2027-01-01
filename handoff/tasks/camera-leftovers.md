@@ -2,13 +2,16 @@
 
 <!-- header lines are written by the program (new / claim / renew / sync); add no other line or field here -->
 Owner: claude
+ETA: 2027-01-01 20:40
+Left: QC, draft PR, review, merge
+ETA-why: QC lock queue with other worktrees
 Tier: normal
 Kind: project
 Conversation:
-Lease-until: 2027-01-01 19:42 +0700
+Lease-until: 2027-01-01 20:38 +0700
 Status: doing
 Waiting-for:
-Updated: 2027-01-01 18:57 +0700
+Updated: 2027-01-01 19:53 +0700
 Branch: claude/camera-leftovers
 Last commit: -
 Plan: -

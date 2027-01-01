@@ -76,7 +76,9 @@
   "p3-desk.png: Internal developer text is shown to visitors, including \"code/apps/camera · served at /app/camera/ · list: GET /api/cameras\" at the top and an unfinished note \"(รอฝั่งเพื่อนทำ)\" with \"Face_Regonize\" under \"ใช้กับการจำใบหน้า\".": "Older help text not part of this change; Face_Regonize is the real repo name.",
   "p3-desk.png: The page appears completely unstyled in default serif text stretching edge-to-edge across the full 1280 px width, with numbered items under section 1 packed together without spacing.": "Help files are fragments styled by the Hub help viewer.",
   "p3-phone.png: The page appears unstyled with cramped spacing between numbered steps under section 1, mixed English headings (\"Cameras\", \"Live Stream & Relay\"), and an extra space inside \"“ + เพิ่มกล้อง”\".": "Same as 8; the plus sign spacing matches the button label.",
-  "p2-phone.png: The wrapped two-line camera name in the top-left header sits very close to the top and bottom edges of the dark bar.": "A 70-letter made-up name; the bar still shows all of it without overlap."
+  "p2-phone.png: The wrapped two-line camera name in the top-left header sits very close to the top and bottom edges of the dark bar.": "A 70-letter made-up name; the bar still shows all of it without overlap.",
+  "p3-desk.png: The same two broken image icons (\"แผงภาพสดจากกล้อง\" and indented \"เพิ่มกล้องเครือข่าย\") appear in the upper part of the page.": "Same as 3: help pictures are filled by the Hub help viewer, not by the fragment opened alone.",
+  "p3-phone.png: Raw developer path and API text (\"code/apps/camera · served at /app/camera/ · list: GET /api/cameras\") sits at the top of the page above the main heading.": "Older help text, outside this small change; not introduced by this branch at all."
  },
  "look": {
   "by": "gemini",
