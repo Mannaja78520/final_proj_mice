@@ -2,15 +2,16 @@
 
 <!-- header lines are written by the program (new / claim / renew / sync); add no other line or field here -->
 Owner: claude
-ETA: 2027-01-01 23:20
+Late: missed 2027-01-01 23:20: was paused for the camera fault (was left: changed QC, PR, GitHub checks)
+ETA: 2027-01-02 02:55
 Left: changed QC, PR, GitHub checks
-ETA-why: waited for the laptop reboot
+ETA-why: was paused for the camera fault
 Kind: project
 Conversation:
-Lease-until: 2027-01-01 23:39 +0700
+Lease-until: 2027-01-02 03:12 +0700
 Status: doing
 Waiting-for:
-Updated: 2027-01-01 22:54 +0700
+Updated: 2027-01-02 02:28 +0700
 Branch: claude/lang-hotspots-2
 Last commit: -
 Plan: -
@@ -55,3 +56,4 @@ For this handoff file itself, Commit may be `this checkpoint`.>
 1. This branch: run `python qc/run_qc.py --changed --quiet` again (stopped for a reboot before it finished), then PR with `Not run:` line, auto-merge.
 2. Voice speed (user 2027-01-01, same chat, new task): speech-to-text measured on this laptop, Whisper small, 10 clips of 4.1 s: CUDA 1.45 s median (language th or auto), CPU 2.06 s (th) / 3.93 s (auto). Earlier records: saved answer 0.01 s, model 0.24-0.40 s, voice 0.4-0.6 s, and the page waits 1.5 s of quiet (conversation.endSilenceMs) with hearing started at 0.5 s. Look next at: why hearing takes 1.45 s on the GPU (beam, language pin, warm model, batched path), then answer and voice made during the quiet wait.
 3. Paused 2027-01-01 22:55 (user: grey-bar and USB fault first). origin/main merged; QC was stopped, not finished. Resume at step 1 on the coordinator's word. No camera, no heavy tests until then.
+4. 2027-01-02: changed QC 1123 passed, 0 failed. PR open; next is Voice (step 2), in its own branch.
