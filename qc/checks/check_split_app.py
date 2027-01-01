@@ -43,8 +43,8 @@ def run(t):
     claude = (out / "CLAUDE.md").read_text(encoding="utf-8")
     t.ok(split_app.RULE_SPLIT in claude and "# MICE" in claude.split(split_app.RULE_SPLIT, 1)[1],
          "the new repo's CLAUDE.md carries the full shared MICE rules under the app rules")
-    t.ok((out / split_app.SHARED_RULES).exists() and (out / split_app.SPLIT_MANIFEST).exists(),
-         "the new repo has AI_RULES.md and the record of what the build wrote")
+    t.ok(all((out / f).exists() for f in split_app.SHARED_RULES) and (out / split_app.SPLIT_MANIFEST).exists(),
+         "the new repo has AI_RULES.md, the task rules it points to, and the record of what the build wrote")
     sync(t, split_app, out)
     (out / "faces.db").write_bytes(b"x")          # protected data (registered faces) must stop the repo's QC
     r = subprocess.run([sys.executable, str(out / "qc" / "run_qc.py")], capture_output=True, text=True, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
