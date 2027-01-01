@@ -2,15 +2,15 @@
 
 <!-- header lines are written by the program (new / claim / renew / sync); add no other line or field here -->
 Owner: claude
-ETA: 2027-01-01 23:15
-Left: grey-bar check and pose smoothing on numpy, PR, GitHub checks
-ETA-why: like the WAV port plus one more file
+ETA: 2027-01-01 23:20
+Left: changed QC, PR, GitHub checks
+ETA-why: waited for the laptop reboot
 Kind: project
 Conversation:
-Lease-until: 2027-01-01 22:27 +0700
+Lease-until: 2027-01-01 23:39 +0700
 Status: doing
 Waiting-for:
-Updated: 2027-01-01 21:43 +0700
+Updated: 2027-01-01 22:54 +0700
 Branch: claude/lang-hotspots-2
 Last commit: -
 Plan: -
@@ -54,3 +54,4 @@ For this handoff file itself, Commit may be `this checkpoint`.>
 ## Next
 1. This branch: run `python qc/run_qc.py --changed --quiet` again (stopped for a reboot before it finished), then PR with `Not run:` line, auto-merge.
 2. Voice speed (user 2027-01-01, same chat, new task): speech-to-text measured on this laptop, Whisper small, 10 clips of 4.1 s: CUDA 1.45 s median (language th or auto), CPU 2.06 s (th) / 3.93 s (auto). Earlier records: saved answer 0.01 s, model 0.24-0.40 s, voice 0.4-0.6 s, and the page waits 1.5 s of quiet (conversation.endSilenceMs) with hearing started at 0.5 s. Look next at: why hearing takes 1.45 s on the GPU (beam, language pin, warm model, batched path), then answer and voice made during the quiet wait.
+3. Paused 2027-01-01 22:55 (user: grey-bar and USB fault first). origin/main merged; QC was stopped, not finished. Resume at step 1 on the coordinator's word. No camera, no heavy tests until then.
