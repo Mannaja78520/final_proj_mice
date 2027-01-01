@@ -18,8 +18,9 @@ def run(t):
     import idle_improve
     import local_ai
     import pc_free as P
+    from types import SimpleNamespace
 
-    now = {"idle": 3600000, "full": False, "charger": True, "qc": "", "use": {MINE: 99.0}}
+    now = {"idle": 3600000, "full": False, "charger": True, "pad": False, "qc": "", "use": {MINE: 99.0}}
 
     class Card:
         def read(self):
@@ -36,6 +37,7 @@ def run(t):
         return first, out
 
     with mock.patch.object(P, "Gpu", Card), mock.patch.object(P, "charger", lambda: now["charger"]), \
+            mock.patch.object(P, "controller", lambda: now["pad"]), \
             mock.patch.object(P, "family", lambda pid: {pid}), mock.patch.object(P, "program", lambda pid: "game.exe"), \
             mock.patch.object(P.polite, "user_idle_ms", lambda: now["idle"]), mock.patch.object(P.time, "sleep", lambda s: None), \
             mock.patch.object(idle_improve, "fullscreen", lambda: now["full"]), mock.patch.object(P, "tests", lambda ours=(): now["qc"]):
@@ -51,6 +53,7 @@ def run(t):
         del now["use"][GAME]
         t.eq(looks(idle=100)[1], ["", "somebody uses the PC"], "a person at the PC stops it, one bump of the mouse does not")
         t.contains(looks(charger=False)[1][0], "charger", "on battery it stops")
+        t.contains(looks(pad=True)[1][0], "controller", "a game that hardly uses the card is seen by its controller")
         t.contains(looks(full=True)[1][0], "whole screen", "a full-screen program stops it")
         t.eq(looks(idle=None)[1][-1], "somebody uses the PC", "when Windows does not say, it counts as used")
 
@@ -64,6 +67,14 @@ def run(t):
         t.contains(P.why_not(), "QC run", "nothing starts beside a big QC run")
         now["qc"] = ""
         t.contains(looks(qc="a QC run uses the PC")[1][0], "QC run", "and a job that works stops for one")
+    def pad(buttons, stick):
+        def state(n, room):
+            room.raw = P.struct.pack("<IHBB4h", 1, buttons, 0, 0, stick, 0, 0, 0)
+            return 0
+        return mock.patch.object(P.ctypes, "WinDLL", lambda name: SimpleNamespace(XInputGetState=state), create=True)
+    for buttons, stick, want in ((0, 3000, False), (0x1000, 0, True), (0, -20000, True)):
+        with pad(buttons, stick):
+            t.eq(P.controller(), want, "controller: buttons %d, stick %d" % (buttons, stick))
     P.tests()                                   # puts qc/lib on the path
     import runlock
     for held, want in (({"pid": MINE}, "a QC run uses the PC"), ({"pid": 0}, ""), (None, "")):
@@ -77,7 +88,6 @@ def run(t):
     # AI Watch: a waiting job keeps it on and is started; a broken look never stops the watcher.
     import tempfile
     from pathlib import Path
-    from types import SimpleNamespace
     with tempfile.TemporaryDirectory(prefix="qc_pc_free_", ignore_cleanup_errors=True) as box:
         folder = Path(box) / ".local" / "local_ai"
         folder.mkdir(parents=True)

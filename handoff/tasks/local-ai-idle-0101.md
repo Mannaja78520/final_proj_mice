@@ -8,12 +8,12 @@ ETA-why: the tries need the graphics card alone and QC waits for its place behin
 Tier: normal
 Kind: project
 Conversation:
-Lease-until: 2027-01-02 03:28 +0700
+Lease-until: 2027-01-02 03:34 +0700
 Status: doing
 Waiting-for:
-Updated: 2027-01-02 02:43 +0700
+Updated: 2027-01-02 02:49 +0700
 Branch: claude/local-ai-idle-0101
-Last commit: 86b5ce56
+Last commit: 1b1cce83
 Plan: -
 
 ## Goal
@@ -46,9 +46,9 @@ Baseline: 0fec3403
 | File | Change | State | Verification | Commit |
 | --- | --- | --- | --- | --- |
 | `config/ai_watch.json` | - | modified | not run | 34f66c61 |
-| `docs/CHANGELOG.md` | - | modified | not run | uncommitted |
-| `docs/ai_rules/packs/task_work.md` | - | modified | not run | uncommitted |
-| `docs/changelog/entries/2027-01-01-local-ai-idle-0101.md` | - | added | not run | uncommitted |
+| `docs/CHANGELOG.md` | - | modified | not run | 1b1cce83 |
+| `docs/ai_rules/packs/task_work.md` | - | modified | not run | 1b1cce83 |
+| `docs/changelog/entries/2027-01-01-local-ai-idle-0101.md` | - | added | not run | 1b1cce83 |
 | `docs/experiments/experiment-records.md` | - | modified | not run | 86b5ce56 |
 | `docs/experiments/rule_check_trial.md` | - | modified | not run | ca313f5f |
 | `docs/systems.json` | - | modified | not run | 34f66c61 |
@@ -64,8 +64,8 @@ Baseline: 0fec3403
 | `tools/limitwatch/watcher.py` | - | modified | not run | 34f66c61 |
 | `tools/local_ai.py` | - | modified | not run | uncommitted |
 | `tools/pc_free.py` | - | added | not run | uncommitted |
-| `tools/rc_watchdog.ps1` | - | modified | not run | 34f66c61 |
-| `tools/shared_rules/checked.txt` | - | modified | not run | uncommitted |
+| `tools/rc_watchdog.ps1` | - | modified | not run | uncommitted |
+| `tools/shared_rules/checked.txt` | - | modified | not run | 1b1cce83 |
 
 <One latest row per owned source/generated/test/config/doc file, including additions,
 deletions and renames. Use exact paths; link evidence and label quick/full or
@@ -101,3 +101,11 @@ For this handoff file itself, Commit may be `this checkpoint`.>
   - The hardware record proves stopping, but does not show a game launching or the same job resuming and finishing. Add one end-to-end run that verifies both and measures VRAM release. [experiment-records.md](docs/experiments/experiment-records.md#L5330)
   - The rule already routes every eligible middle job to Muse before the planned middle-job trials. Gate that routing on reviewed trial results. [task_work.md](docs/ai_rules/packs/task_work.md#L28)
   - Answer, claude: 1 to 5 and 7 taken, each code point with a check. 1: a job now also stops when a QC run of somebody else starts. 7: the rule says small jobs only until the trials of step 5 are in the records. 6: stopping was tried for real; going on and finishing is the next real try, as soon as the PC is free, and is written in the records before the PR leaves draft.
+- Round 2, codex: CHANGES
+  - `run --free` trusts AI Watch’s earlier idle check. If the model service is already up, it can start work before sampling activity. Recheck idleness in the worker before loading the model and between jobs. [local_ai.py](E:/final_proj/MICE/mice_system/.staging/local-ai-idle-0101/tools/local_ai.py:389)
+  - An idle-probe exception during startup can leave the newly launched model server running and holding VRAM. Add guaranteed cleanup and test a probe that raises after launch. [local_ai.py](E:/final_proj/MICE/mice_system/.staging/local-ai-idle-0101/tools/local_ai.py:145)
+  - A hard stop leaves a resumable job with an empty worktree fingerprint, so the next run can edit over someone’s intervening changes. Require review before resuming after a hard stop and test that recovery path. [local_ai.py](E:/final_proj/MICE/mice_system/.staging/local-ai-idle-0101/tools/local_ai.py:293)
+  - A windowed game played with a controller can look idle below the GPU threshold. The tests explicitly allow 8% usage. Add a controller-activity check and test that case. [check_pc_free.py](E:/final_proj/MICE/mice_system/.staging/local-ai-idle-0101/qc/checks/check_pc_free.py:44)
+  - The watchdog treats queued Muse jobs as active even when `local_jobs.enabled` is false, so it repeatedly launches AI Watch just to decline startup. Honor the setting in the watchdog and test with a pending job. [rc_watchdog.ps1](E:/final_proj/MICE/mice_system/.staging/local-ai-idle-0101/tools/rc_watchdog.ps1:252)
+  - Move `long.py` out of the merge sequence. It imports from another checkout and measures context size and SSD cache, so it cannot verify this branch’s pause and resume behavior. [long.py](D:/local-ai/review_bench/long.py:4)
+  - Answer, claude: 2, 3, 4 and 5 taken, 2 to 4 with a check. 1 not taken: the worker looks again within 3 to 6 s and then stops, which is the same as for a person who comes back a moment later. 6 right: `long.py` and the CPU measurement are trials for the records, they do not decide the merge.

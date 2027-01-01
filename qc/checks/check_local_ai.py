@@ -105,6 +105,7 @@ def run(t):
         argv = A.command("claude", half)
         t.eq(argv[argv.index("--resume") + 1], half["session"], "a paused job goes on in its own talk")
         t.eq(A.refuse(str(repo), ["check_a"], half["session"]), "", "its own half change does not stop it")
+        t.contains(A.work(A.load("one"), "claude")["why"], "stopped in the middle", "after a power cut nobody knows whose change it is")
         fake.write_text(FAKE % str(repo / "a.txt"))
         A.command = lambda exe, j: [sys.executable, str(fake)]
         try:
@@ -190,6 +191,15 @@ def run(t):
             t.eq((A.main(["add", "ask", "again", "--cwd", str(repo)]), A.main(["read", "ask"])), (0, 1), "the old answer is not read as the new one")
             A.save(dict(A.load("ask"), state="read"))
         t.ok("12 times" in said.getvalue() and "ask" not in [r["task"] for r in A.rows()], "until somebody reads it", str(A.rows()))
+
+        with mock.patch.object(A, "up", lambda m: False), mock.patch.object(A, "stop") as stopped, mock.patch.object(A.subprocess, "Popen") as began, \
+                mock.patch.object(A.shutil, "which", lambda x: x), mock.patch.object(A.time, "sleep"):
+            began.return_value.poll.return_value = None
+            try:
+                A.serve(busy=mock.Mock(side_effect=OSError("no counters")))
+            except OSError:
+                pass
+            t.eq(stopped.call_count, 1, "a look at the PC that fails leaves no model server behind")
 
         # Magnitude's service may run all day; then a finished job must still give the graphics memory back.
         with mock.patch.object(A.subprocess, "run") as ran:

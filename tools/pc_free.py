@@ -1,8 +1,8 @@
 """Is nobody using this PC right now? Background work on the graphics card starts and stops by this answer.
 
-User 2027-01-01: the local model works only while the PC is really free, and stops by itself for a game. Four signs, all
-read from Windows without administrator rights: keyboard and mouse, a program that fills the screen, the charger, and how
-much every OTHER program works on a graphics chip. The last one also sees a game in a window or on a gamepad, the voice,
+User 2027-01-01: the local model works only while the PC is really free, and stops by itself for a game. All signs are
+read from Windows without administrator rights: keyboard and mouse, a game controller, a big QC run, a program that fills the screen, the charger, and how
+much every OTHER program works on a graphics chip. The last one also sees a game in a window, the voice,
 the face recognition and CAD, without a list of program names.
 
 python tools/pc_free.py      say what keeps the PC busy now
@@ -11,6 +11,7 @@ Settings: config/ai_watch.json `local_jobs`.
 import ctypes
 import os
 import re
+import struct
 import sys
 import time
 from collections import defaultdict
@@ -72,6 +73,22 @@ def program(pid):
         return "program %s" % pid
 
 
+def controller():
+    """Somebody holds a button, a trigger or a stick of a game controller now. A light game in a window shows no other sign.
+    shortcut: only controllers that Windows knows as Xbox ones, upgrade when somebody here plays with another kind."""
+    try:
+        pads = ctypes.WinDLL("xinput1_4")
+    except OSError:
+        return False
+    now = ctypes.create_string_buffer(16)
+    for n in range(4):
+        if pads.XInputGetState(n, now) == 0:
+            _, buttons, left, right, *sticks = struct.unpack("<IHBB4h", now.raw)
+            if buttons or max(left, right) > 30 or max(map(abs, sticks)) > 12000:      # a worn stick rests a little beside the middle
+                return True
+    return False
+
+
 def charger():
     """False on battery; True on the charger and on a PC without a battery."""
     class Power(ctypes.Structure):
@@ -100,6 +117,8 @@ class Busy:
         before, self.before = self.before, now
         if self.touched and touched:
             return "somebody uses the PC"
+        if controller():
+            return "somebody uses a game controller"
         if not charger():
             return "the charger is not plugged in"
         if idle_improve.fullscreen():

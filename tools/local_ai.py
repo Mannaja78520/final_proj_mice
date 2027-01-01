@@ -151,17 +151,21 @@ def serve(m=USUAL, busy=lambda: ""):
         return None, "%s is not installed on this PC" % m["start"][0]
     p = subprocess.Popen([exe, *m["start"][1:]], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, stdin=subprocess.DEVNULL,
                          creationflags=NO_WINDOW)
-    for _ in range(120):
-        if up(m):
-            return p, ""
-        if p.poll() is not None:
-            break
-        time.sleep(1)
-        why = busy()
-        if why:
+    ready = False
+    try:
+        for _ in range(120):
+            if up(m):
+                ready = True
+                return p, ""
+            if p.poll() is not None:
+                break
+            time.sleep(1)
+            why = busy()
+            if why:
+                return None, why
+    finally:
+        if not ready:            # also when the look at the PC fails: nobody else would stop it
             stop(p)
-            return None, why
-    stop(p)
     return None, "%s did not start, or does not have the model %s (`magnitude models list`)" % (m["start"][0], m["model"])
 
 
@@ -296,6 +300,8 @@ def work(job, exe, busy=lambda: ""):
         "" if Path(job["cwd"]).is_dir() else "its folder is gone"
     if not why and job["checks"] and job.get("mark") and job["mark"] != mark(job["cwd"]):
         why = "somebody changed its folder while it was paused"
+    if not why and job["checks"] and job.get("begun") and not job.get("mark") and git(job["cwd"], "status", "--porcelain"):
+        why = "the PC was stopped in the middle of it, so nobody knows who made the changes in its folder: read them"
     if not why and job["checks"] and not job.get("session") and job.get("head") and job["head"] != git(job["cwd"], "rev-parse", "HEAD"):
         why = "somebody committed in its folder after it was added: look, then add it again"
     if why:
