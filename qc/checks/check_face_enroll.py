@@ -798,7 +798,7 @@ def _organizer_questions(t, g_base, photo):
     control = g_base + "/admin/control"
     _post_json(control, {"pauseIntake": False, "configRows": [["eventConsentRequired", False]], "tabs": {
         "FaceEnrollQuestions": [
-            ["Key"], ["food", True, True, "choice", "อาหาร", "Food", "", "", "ทั่วไป;ฮาลาล", "Any;Halal", "", ""],
+            ["Key"], ["food", True, True, "multi+text", "อาหาร", "Food", "", "", "มังสวิรัติ;ฮาลาล", "Vegetarian;Halal", "", ""],
             ["note", True, False, "text", "หมายเหตุ", "Note", "", "", "", "", "", ""],
             ["religion", False, False, "text", "ศาสนา", "Religion", "", "", "", "", "", ""]],
         "FaceEnrollTexts": [["Key"], ["title", "", "My event", "", ""],
@@ -809,17 +809,20 @@ def _organizer_questions(t, g_base, photo):
     receipt = "r" + "9f" * 16
     body = {"receipt": receipt, "alias": "AskedGuest", "consent": True, "publish_consent": "declined",
             "photo_b64": photo, "event_consent": False, "event_consent_label": "For research"}
-    for answers in ({}, {"food": "Pork"}, {"food": ["Any", "Halal"]}):
+    for answers in ({}, {"food": "Pork"}, {"food__other": "  "}):
         got = _post_json(g_base + "/rpc/submit", {"payload": dict(body, answers=answers)})
         t.ok(got.get("status") == "question", "a missing or made-up answer is refused: %r" % (answers,), got)
     got = _post_json(g_base + "/rpc/submit", {"payload": dict(body, answers={
-        "food": "Halal", "note": "=HYPERLINK(1)", "religion": "x", "extra": "x"})})
+        "food": ["Halal"], "food__other": "peanut", "note": "=HYPERLINK(1)", "religion": "x", "extra": "x"})})
     rows = _post_json(control, {})["answerRows"]
     t.ok(got.get("status") == "queued", "an unticked optional research consent still registers", got)
     line = dict(zip(rows[0], rows[-1])) if rows else {}
     t.eq((line.get("Nickname"), line.get("food"), line.get("note"), line.get("Research consent"), "religion" in line),
-         ("AskedGuest", "ฮาลาล", "=HYPERLINK(1)", "no", False),
+         ("AskedGuest", "ฮาลาล; peanut", "=HYPERLINK(1)", "no", False),
          "the Answers tab keeps one readable row, choices in one wording, only shown questions")
+    typed = _post_json(g_base + "/rpc/submit", {"payload": dict(
+        body, receipt="r" + "8e" * 16, alias="TypedOnly", answers={"food__other": "nuts"})})
+    t.ok(typed.get("status") == "queued", "typing alone answers a required tick question", typed)
     _post_json(control, {"configRows": [], "tabs": {
         "FaceEnrollQuestions": None, "FaceEnrollTexts": None, "FaceEnrollAnswers": None}})
 

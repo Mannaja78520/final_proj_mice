@@ -127,7 +127,7 @@ function readQuestions_(book) {
     var key = cleanText_(row[0], 31);
     if (!/^[A-Za-z][A-Za-z0-9_]{0,30}$/.test(key) || seen[key] || list.length >= 20
         || !parseBool_(row[1], false)) return;
-    var q = { key: key, required: parseBool_(row[2], false), type: cleanText_(row[3], 8).toLowerCase(),
+    var q = { key: key, required: parseBool_(row[2], false), type: cleanText_(row[3], 12).toLowerCase(),
       label: {}, choices: {} };
     SIGNUP_LANGS.forEach(function (lang, i) {
       q.label[lang] = cleanText_(row[4 + i], 200);
@@ -135,7 +135,7 @@ function readQuestions_(book) {
         .map(function (c) { return c.trim(); }).filter(String).slice(0, 30);
     });
     var base = SIGNUP_LANGS.map(function (l) { return q.choices[l]; }).filter(function (c) { return c.length; })[0];
-    if (q.type !== 'choice' && q.type !== 'multi') q.type = 'text';
+    if (['choice', 'multi', 'multi+text'].indexOf(q.type) < 0) q.type = 'text';
     if (!base) q.type = 'text';
     if (!SIGNUP_LANGS.some(function (l) { return q.label[l]; })) return;
     seen[key] = true;
@@ -161,8 +161,11 @@ function readAnswers_(questions, given) {
     var picked = (Array.isArray(raw) ? raw.slice(0, 30) : [raw])
       .map(function (v) { return cleanText_(v, 200); }).filter(String);
     if (q.type !== 'text') picked = picked.map(function (v) { return canonicalChoice_(q, v); });
-    if (picked.indexOf('') >= 0 || (q.type !== 'multi' && picked.length > 1)
-        || (q.required && !picked.length)) return null;
+    if (picked.indexOf('') >= 0 || (q.type.indexOf('multi') !== 0 && picked.length > 1)) return null;
+    // multi+text: anyone may also type, and typing alone answers a required question.
+    var typed = q.type === 'multi+text' && given ? cleanText_(given[q.key + '__other'], 200) : '';
+    if (typed) picked.push(typed);
+    if (q.required && !picked.length) return null;
     if (picked.length) answers[q.key] = picked.join('; ');
   }
   return answers;
@@ -216,10 +219,10 @@ function setupFormTabs() {
   var questions = [
     ['Key', 'แสดง', 'บังคับ', 'ชนิด (text, choice, multi)', 'คำถาม ไทย', 'Question EN', '问题 ZH', '質問 JA',
       'ตัวเลือก ไทย (คั่นด้วย ;)', 'Choices EN', '选项 ZH', '選択肢 JA'],
-    ['food', true, true, 'multi', 'อาหาร (เลือกได้หลายข้อ)', 'Food (tick all that apply)', '饮食（可多选）', '食事（複数選択可）',
-      'ไม่แพ้อาหาร;มังสวิรัติ;อิสลาม (ฮาลาล);มีอาหารที่แพ้', 'No food allergy;Vegetarian;Muslim (halal);I have a food allergy',
-      '无食物过敏;素食;清真;有食物过敏', '食物アレルギーなし;ベジタリアン;ハラール;食物アレルギーあり'],
-    ['allergy', true, false, 'text', 'แพ้อาหารอะไรไหม (พิมพ์ได้)', 'Any food allergy? (type it)', '对什么食物过敏？（请填写）', '食物アレルギーはありますか（入力）', '', '', '', ''],
+    ['food', true, true, 'multi+text', 'อาหาร (ติ๊กได้หลายข้อ และพิมพ์อาหารที่แพ้ได้)', 'Food (tick any, and type any allergy)',
+      '饮食（可多选，可填写过敏食物）', '食事（複数選択可、アレルギーは入力）',
+      'ไม่แพ้อาหาร;มังสวิรัติ;อิสลาม (ฮาลาล)', 'No food allergy;Vegetarian;Muslim (halal)',
+      '无食物过敏;素食;清真', '食物アレルギーなし;ベジタリアン;ハラール'],
     ['gender', false, false, 'choice', 'เพศ', 'Gender', '性别', '性別',
       'ชาย;หญิง;อื่น ๆ;ไม่ระบุ', 'Male;Female;Other;Prefer not to say', '男;女;其他;不愿透露', '男性;女性;その他;回答しない'],
     ['age', false, false, 'choice', 'ช่วงอายุ', 'Age range', '年龄段', '年齢層',

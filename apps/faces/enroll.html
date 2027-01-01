@@ -90,7 +90,7 @@ h1,.sub{text-wrap:balance}
   padding:20px;display:flex;flex-direction:column;gap:22px;counter-reset:step
 }
 .field{display:flex;flex-direction:column;gap:8px}
-.field>label{font-size:15px;font-weight:700;display:flex;gap:8px;align-items:center}
+.field>label{font-size:15px;font-weight:700;display:flex;gap:8px;align-items:center;min-width:0;overflow-wrap:anywhere}
 .field>label::before{
   counter-increment:step;content:counter(step);flex:0 0 auto;width:26px;height:26px;border-radius:999px;
   background:var(--en-glow);color:var(--en-txt);font-size:13px;display:flex;align-items:center;justify-content:center
@@ -313,6 +313,7 @@ input[aria-invalid="true"]{border-color:var(--en-err)}
       eventConsent: 'กรุณาตรวจสอบข้อกำหนดการเข้าร่วมกิจกรรมแล้วส่งอีกครั้ง',
       publicationPending: 'ระบบกำลังตรวจสอบการบันทึกตัวเลือกการเผยแพร่ กรุณาติดต่อเจ้าหน้าที่ก่อนลงทะเบียนซ้ำ',
       notSaved: 'การลงทะเบียนยังไม่ถึงระบบใบหน้า กรุณากดส่งอีกครั้ง',
+      otherPh: 'แพ้อะไร หรืออื่น ๆ พิมพ์ตรงนี้',
       needAnswer: 'กรุณาตอบ: ',
       needPubConsent: 'กรุณาเลือกว่ายินยอมหรือไม่ยินยอมให้เผยแพร่ภาพ (PDPA)',
       done: 'ลงทะเบียนสำเร็จ! ชื่อของคุณคือ: ',
@@ -355,6 +356,7 @@ input[aria-invalid="true"]{border-color:var(--en-err)}
       eventConsent: 'Please review the event consent terms and submit again.',
       publicationPending: 'Your photo-sharing choice is still being checked. Please ask event staff before registering again.',
       notSaved: 'Your registration did not reach the face server. Please send it again.',
+      otherPh: 'Allergy or anything else? Type here',
       needAnswer: 'Please answer: ',
       needPubConsent: 'Please choose Consent or Do not share for PDPA publication.',
       done: 'Registered! Your alias is: ',
@@ -397,6 +399,7 @@ input[aria-invalid="true"]{border-color:var(--en-err)}
       eventConsent: '请查看活动同意条款并重新提交。',
       publicationPending: '系统正在确认您的照片公开选项。重新登记前，请联系工作人员。',
       notSaved: '登记信息未送达人脸系统，请重新提交。',
+      otherPh: '过敏或其他，请在此填写',
       needAnswer: '请回答：',
       needPubConsent: '请选择是否同意公开活动照片（PDPA）。',
       done: '注册成功！您的昵称：',
@@ -439,6 +442,7 @@ input[aria-invalid="true"]{border-color:var(--en-err)}
       eventConsent: 'イベント参加の同意事項を確認して、もう一度送信してください。',
       publicationPending: '写真公開の選択を確認しています。再登録する前にスタッフにお尋ねください。',
       notSaved: '登録が顔認証サーバーに届きませんでした。もう一度送信してください。',
+      otherPh: 'アレルギーやその他はこちらに入力',
       needAnswer: '回答してください: ',
       needPubConsent: '公開への同意または不同意を選択してください（PDPA）。',
       done: '登録完了！ニックネーム: ',
@@ -550,6 +554,7 @@ input[aria-invalid="true"]{border-color:var(--en-err)}
     questions: []
   };
   var answers = {};
+  var typed = {};
   var randomStyle = 'en';
   var publishConsent = '';
   var photoDataUrl = '';
@@ -653,7 +658,7 @@ input[aria-invalid="true"]{border-color:var(--en-err)}
       field.appendChild(el('label', {htmlFor: id,
         textContent: questionLabel(q) + (q.required ? ' *' : '')}));
       var choices = q.type === 'text' ? [] : pick(q.choices);
-      if (q.type === 'multi'){
+      if (q.type === 'multi' || q.type === 'multi+text'){
         choices.forEach(function(text, i){
           var row = el('label', {className: 'consent'});
           var box = el('input', {type: 'checkbox', id: i ? id + '_' + i : id,
@@ -669,6 +674,13 @@ input[aria-invalid="true"]{border-color:var(--en-err)}
           row.appendChild(el('span', {textContent: text}));
           field.appendChild(row);
         });
+        if (q.type === 'multi+text'){
+          var more = el('input', {type: 'text', id: id + '__other', maxLength: 200, value: typed[q.key] || '',
+            placeholder: t('otherPh')});
+          more.setAttribute('aria-label', t('otherPh'));
+          more.addEventListener('input', function(){ typed[q.key] = more.value; });
+          field.appendChild(more);
+        }
       } else if (q.type === 'choice'){
         var select = el('select', {id: id});
         select.appendChild(el('option', {value: '', textContent: '-'}));
@@ -699,10 +711,12 @@ input[aria-invalid="true"]{border-color:var(--en-err)}
     formCfg.questions.forEach(function(q){
       var value = answers[q.key];
       if (q.type === 'choice') value = value === undefined ? '' : pick(q.choices)[value] || '';
-      else if (q.type === 'multi') value = (value || []).map(function(i){ return pick(q.choices)[i]; }).filter(Boolean);
+      else if (q.type.indexOf('multi') === 0) value = (value || []).map(function(i){ return pick(q.choices)[i]; }).filter(Boolean);
       else value = cleanAlias(value || '');
+      var other = q.type === 'multi+text' ? cleanAlias(typed[q.key] || '') : '';
+      if (other) out[q.key + '__other'] = other;
       if (value.length) out[q.key] = value;
-      else if (q.required && !missing) missing = q;
+      if (!value.length && !other && q.required && !missing) missing = q;
     });
     return {values: out, missing: missing};
   }
