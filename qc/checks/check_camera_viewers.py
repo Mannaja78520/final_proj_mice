@@ -110,6 +110,23 @@ window.cameraApp.bind(card, camera, true, false);
   assert.equal(panel.hidden, true, 'Escape closes the panel');
   assert.equal(toggle.attrs['aria-expanded'], 'false');
   assert.equal(toggle.focused, true, 'Escape returns focus to the viewer toggle');
+
+  camera.viewerList = [{kind: 'browser', detail: '192.0.2.10'}];
+  const shut = toggle.onclick();
+  await toggle.onclick();
+  requests[3].resolve({ok: false, status: 401});
+  await shut;
+  assert.ok(camera.viewerList.every(v => !v.detail), 'a failure after closing still forgets addresses');
+  assert.doesNotMatch(panel.innerHTML, /192\.0\.2\.10/);
+
+  const early = toggle.onclick();
+  window.cameraApp.authGen = 1;   // what the logout handler does
+  requests[4].resolve(response({dev: camera.dev, viewers: 1,
+    viewerList: [{kind: 'browser', detail: '192.0.2.10'}]}));
+  await early;
+  assert.doesNotMatch(panel.innerHTML, /192\.0\.2\.10/, 'an answer asked before logout is dropped');
+  assert.ok(camera.viewerList.every(v => !v.detail));
+  await toggle.onclick();
   console.log('viewer panel checked');
 })().catch(error => { console.error(error); process.exitCode = 1; });
 """
