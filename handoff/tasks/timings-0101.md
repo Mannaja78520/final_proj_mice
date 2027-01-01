@@ -76,3 +76,7 @@ For this handoff file itself, Commit may be `this checkpoint`.>
 
 ## Blocked
 - <what it waits on: robot, user account, a person, a decision; or "nothing">
+
+## Paused for a reboot (2027-01-01 about 22:00)
+
+Main is merged in (02211a93e); check_ui_0101, check_timings and check_changelog pass (35/0). Full `--changed` QC was stopped unfinished: NOT run on the merged head. Next: run `python qc/run_qc.py --changed --quiet`, fix any red, push, open the PR (Not run: line, auto-merge label), follow to merge.
