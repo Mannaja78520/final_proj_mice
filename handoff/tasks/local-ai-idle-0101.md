@@ -37,7 +37,7 @@ User, 2027-01-01 (20:59 to 21:57): the model on this PC (Muse) works small and m
 2. `tools/local_ai.py`, `qc/checks/check_local_ai.py`: queue, pause and go on, `run --free`, reading jobs, `read`, `rows`, `release`.
 3. `tools/ai_watch.py`, `tools/limitwatch/watcher.py`, `tools/rc_watchdog.ps1`, `config/ai_watch.json`: AI Watch starts it.
 4. `tools/handoff.py`: its jobs on the board, text and data.
-5. `docs/ai_rules/packs/task_work.md`, `docs/systems.json`, change log entry, `docs/experiments/experiment-records.md`, `tools/shared_rules/checked.txt` (friend rules read again after the rule line).
+5. `docs/ai_rules/packs/task_work.md`, `docs/systems.json`, change log entry, `docs/experiments/experiment-records.md`, `docs/archive/tasks_done.md`, `tools/shared_rules/checked.txt` (friend rules read again after the rule line).
 
 ## File status
 <!-- written by tools/handoff.py sync; you write only the Change and Verification cells -->
@@ -73,7 +73,7 @@ simulated/hardware. Do not attribute other owners' edits. No edits: say so.
 For this handoff file itself, Commit may be `this checkpoint`.>
 
 ## Facts found
-- Checks on 2027-01-01 21:58: check_local_ai 47 passed, check_pc_free 19, check_ai_watch 67.
+- Checks on 2027-01-01 21:58: check_ai_watch 67 passed; 2027-01-02 02:49: check_local_ai 62, check_pc_free 34, check_rc_watchdog 46, 0 failed.
 - A `magnitude serve` service keeps running after any `magnitude` command and uses no graphics memory; `magnitude models stop` frees the card in 0.7 s.
 - Bench files on this PC: `D:/local-ai/review_bench` (`mem.py` parts B and C, `long.py` without its wait are not run yet).
 
@@ -81,12 +81,10 @@ For this handoff file itself, Commit may be `this checkpoint`.>
 - Everything of steps 1 to 4 is written and pushed.
 
 ## Next
-1. Keep the jobs without a check (code and tests are done); add them to the doc line and the change log entry. Measured: 7 task files summed up in 151 s, one missing file named as missing; compare that answer with the files. Add the `watch-log` job again (its file was removed at 22:56).
-2. Measure the 17 GB model on the CPU only against the normal split, then `long.py`.
-3. Merge main here (PR 794 is merged), experiment record, real pause tries, `run_qc.py --changed`, PR.
-4. PR for `claude/end-guard-lines-0101`.
-
-5. Real middle jobs for Muse (see the decision of 22:02); then the routing line in `docs/ai_rules/packs/task_work.md` and the model config.
+1. Real try to the end (`D:/local-ai/rules/try1.py`, job `watch-log`) as soon as `tools/pc_free.py` says free; write it in the records.
+2. `run_qc.py --changed --quiet`, draft PR, ready, follow to merged; update the main checkout; see AI Watch start a job by itself.
+3. Three real middle jobs (`mid-json`, `mid-links`, `mid-parent`, clones in `D:/local-ai/mid`, made by `D:/local-ai/rules/mid_add.sh`): compare with the merged versions of Sonnet and Gemini, then the routing line in `docs/ai_rules/packs/task_work.md`.
+4. Trials for the records, one heavy thing at a time: `D:/local-ai/review_bench/cpu.py`, then `long.py`.
 
 ## Blocked
 - nothing
@@ -109,3 +107,4 @@ For this handoff file itself, Commit may be `this checkpoint`.>
   - The watchdog treats queued Muse jobs as active even when `local_jobs.enabled` is false, so it repeatedly launches AI Watch just to decline startup. Honor the setting in the watchdog and test with a pending job. [rc_watchdog.ps1](E:/final_proj/MICE/mice_system/.staging/local-ai-idle-0101/tools/rc_watchdog.ps1:252)
   - Move `long.py` out of the merge sequence. It imports from another checkout and measures context size and SSD cache, so it cannot verify this branch’s pause and resume behavior. [long.py](D:/local-ai/review_bench/long.py:4)
   - Answer, claude: 2, 3, 4 and 5 taken, 2 to 4 with a check. 1 not taken: the worker looks again within 3 to 6 s and then stops, which is the same as for a person who comes back a moment later. 6 right: `long.py` and the CPU measurement are trials for the records, they do not decide the merge.
+Plan decision: claude - go on with this design; eleven of the thirteen points are in the code, one waits for the real try, one (a second idle look in the worker) is answered by the stop within 6 s
