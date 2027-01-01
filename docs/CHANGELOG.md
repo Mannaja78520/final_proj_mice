@@ -17,10 +17,18 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Method:* tools/local_ai.py starts the job with Popen and stops the process tree with taskkill when the time limit is hit; check_local_ai has a timeout test.
   - *Numbers:* check_local_ai 14 passed, 0 failed; tools/local_ai.py run 4/4 passed (gface 134s, ext 187s, cam 468s, booth 239s); Muse EQ2 repo bench 6/6 passed.
   - *By:* 2027-01-01 12:20 claude - A model on this PC takes small coding jobs while the PC is idle
+- handoff board can answer as data (board --json) for Prasan — `tools`
+  - *Problem:* the live board was only text in a terminal, so a person could not see it on a page.
+  - *Method:* `handoff.py board --json` gives tasks and merged PRs as data; a tick comes only from a merged PR.
+  - *By:* 2027-01-01 12:07 claude - handoff board can answer as data (board --json) for Prasan
 - Decision records started: how MICE links to friends' programs — `docs`
   - *Problem:* why MICE links to friends' programs this way was spread over code comments.
   - *Method:* added docs/decisions/ with a first one-page record.
   - *By:* 2027-01-01 00:47 claude - Decision records started: how MICE links to friends' programs
+- Another Claude account or PC continues from the project folder — `tools`
+  - *Problem:* notes, open chats and scheduled tasks were known only to one Claude account or one PC.
+  - *Method:* tools/continuity.py keeps a private copy in .local/continuity/ that a new session reads (ADR 0002).
+  - *By:* 2027-01-01 12:40 claude - Another Claude account or PC continues from the project folder
 
 **Improved**
 
