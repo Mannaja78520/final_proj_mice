@@ -337,13 +337,21 @@ class LeaseDispatcher:
     def notice_person(self, task, *, local_path=None):
         if not self.needs_person_notice(task):
             return
+        key = self.person_notice_key(task)
+        if local_path:
+            try:
+                local = L.Task(task.name, Path(local_path).read_text(encoding="utf-8"))
+            except OSError:
+                local = None
+            if not local or not local.needs_person or self.person_notice_key(local) != key:
+                local_path = None
         import handoff_live as HL
         repo = HL.origin_slug(self.repo_root) if self.has_git else None
         try:
             self.event(L.person_notice(task, repo, local_path=local_path))
         except OSError:
             return  # an unavailable local log must not hold unrelated tasks
-        self.state.setdefault("person_notified", {})[task.name] = self.person_notice_key(task)
+        self.state.setdefault("person_notified", {})[task.name] = key
 
     def observe_person_gates(self, entries):
         if self._unsure_reason:
@@ -353,7 +361,7 @@ class LeaseDispatcher:
             if copy.get("unsure"):
                 continue
             if task.needs_person and not self.is_done(task, copy):
-                self.notice_person(task)
+                self.notice_person(task, local_path=copy.get("path"))
             else:
                 notified.pop(name, None)
 

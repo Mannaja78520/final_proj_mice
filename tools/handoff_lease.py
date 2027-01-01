@@ -173,7 +173,7 @@ def person_notice(task, repo=None, *, local_path=None):
     legacy = lines[0] if lines and not explicit else ""
     details = (
         explicit.get("decision") or legacy or "Resolve the recorded person gate",
-        explicit.get("step") or ("Continue after the recorded decision" if legacy else next_step(task.text, width=240)),
+        explicit.get("step") or (next_step(task.text, width=240) if not legacy else "") or "Continue after the recorded decision",
         explicit.get("evidence") or "Waiting-for: person in the task header",
     )
     return "NEEDS_PERSON %s | decision: %s | step: %s | evidence: %s | %s%s" % (

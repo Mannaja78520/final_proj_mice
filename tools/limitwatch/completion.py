@@ -341,7 +341,7 @@ class CompletionTracker:
                                   "- Step: Resume implementation within the task's token budget.\n"
                                   "- Evidence: %s (%s)\n" % (reason, why)).encode("utf-8"))
 
-        self.checkpoint(job, now, "BUDGET_FOLD", update_task=requeue)
+        checkpoint = self.checkpoint(job, now, "BUDGET_FOLD", update_task=requeue)
         self.d.state["auto_jobs"].pop(name, None)
         if ours is False:                                    # paused, or another AI took it over while this round ran
             self.d.event("BUDGET_STOP %s: %s; saved, its task file is not ours to change" % (name, why))
@@ -350,7 +350,8 @@ class CompletionTracker:
             rec["folds"] = 0                                 # sent again by a person = a new start
             task = self._task(name, job)
             if task:
-                self.d.notice_person(task)
+                local_path = None if (checkpoint or {}).get("state") == "pushed" else self._task_path(name, job)
+                self.d.notice_person(task, local_path=local_path)
             self.d.event("BLOCKED %s: %s; saved (%s)" % (name, reason, why))
             return [("blocked", name, job["agent"], job.get("tier"))]
         self.d.event("BUDGET_QUEUE %s: %s; saved, back in the queue (%s)" % (name, why, reason))
@@ -627,8 +628,11 @@ class CompletionTracker:
                 actions += self._check_ended(name, job, rc, now, quotas)
         return actions
 
+    def _task_path(self, name, job):
+        return Path(job.get("cwd") or self.d.repo_root) / "handoff" / "tasks" / (name + ".md")
+
     def _task(self, name, job):
-        path = Path(job.get("cwd") or self.d.repo_root) / "handoff" / "tasks" / (name + ".md")
+        path = self._task_path(name, job)
         local = L.Task(name, path.read_text(encoding="utf-8")) if path.is_file() else None
         branch = job.get("branch")
         if branch and not self.d._unsure_reason and not (local and (local.waiting or local.f.get("Queue") == "paused")):
@@ -641,9 +645,9 @@ class CompletionTracker:
         if not task or not task.waiting:
             return False
         d = self.d
-        if ended:
-            self.checkpoint(job, now, "WAITING")
-        d.notice_person(task)
+        checkpoint = self.checkpoint(job, now, "WAITING") if ended else None
+        local_path = None if (checkpoint or {}).get("state") == "pushed" else self._task_path(name, job)
+        d.notice_person(task, local_path=local_path)
         review = job.get("review") or {}
         reviewer = d._procs.get(name + "-review")
         if not self.procs.alive(review, reviewer):
@@ -795,7 +799,7 @@ class CompletionTracker:
                 if self._stop(job, popen, now):
                     self._hold_waiting(name, job, task, now, ended=True)
                 else:
-                    d.notice_person(task)
+                    d.notice_person(task, local_path=self._task_path(name, job))
                 return []
         if job.get("one_shot"):
             return OS.step(self, name, job, popen, now, quotas)

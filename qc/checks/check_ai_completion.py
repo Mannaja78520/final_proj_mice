@@ -178,8 +178,14 @@ def _person_gate_replay(t, tmp):
     job = w.jobs["demo"]
     Path(job["log"] + ".err").write_text("Permission denied. Private diagnostic PRIVATE_TEST_PAYLOAD\n", encoding="utf-8")
     job["pending_send"] = {"agent": "gemini", "tier": "hard"}
+    git = w.d._default_git
+
+    def offline_push(*args, **kwargs):
+        return (1, "", "offline") if args[0] == "push" else git(*args, **kwargs)
+
     with patch.object(w.d, "_launch", wraps=w.d._launch) as launch:
-        w.d.check_auto_jobs(NOW + dt.timedelta(minutes=1))
+        with patch.object(w.d, "_default_git", side_effect=offline_push):
+            w.d.check_auto_jobs(NOW + dt.timedelta(minutes=1))
         w.d.tick(NOW + dt.timedelta(minutes=2))
         for state in ({"waiting": True, "not_before": (NOW + dt.timedelta(hours=5)).isoformat()},
                       {"awaiting_merge": True}, {"after": "claude"}):
@@ -191,8 +197,10 @@ def _person_gate_replay(t, tmp):
     notices = [line for line in notice_file.read_text(encoding="utf-8").splitlines() if " NEEDS_PERSON demo " in line]
     t.ok(not launch.called and "demo" not in w.jobs and w.task.read_text() == blocked,
          "recorded person gate prevents PR repair, pending takeover and lease redispatch", repr(watcher.state["events"][-7:]))
+    t.ok("Waiting-for: person" not in _git(w.repo, "show", "origin/claude/demo:handoff/tasks/demo.md"),
+         "the blocker was not published to the remote branch")
     t.ok(len(notices) == 1 and all(word in notices[0] for word in (
-         "Approve the one-time access request", "Verify the board connection", "approval pending", "demo.md#blocked")),
+         "Approve the one-time access request", "Verify the board connection", "approval pending", str(w.task) + "#blocked")),
          "one actionable notice across completion and discovery", repr(notices))
     t.ok(all("PRIVATE_TEST_PAYLOAD" not in notice for notice in notices), "the notice omits raw process output")
     watcher.save()
@@ -207,15 +215,20 @@ def _person_gate_replay(t, tmp):
     device_wait = L.Task("demo", L.set_field(blocked, "Waiting-for", "hardware"))
     restarted.observe_person_gates([("demo", device_wait, {})])
     t.eq(notice_file.read_text(encoding="utf-8").count(" NEEDS_PERSON demo "), 1, "hardware waits do not page a person")
-    restarted.observe_person_gates([("demo", unchanged, {})])
-    t.eq(notice_file.read_text(encoding="utf-8").count(" NEEDS_PERSON demo "), 2, "a new person gate after resolution gets a notice")
+    restarted.observe_person_gates([("demo", unchanged, {"path": w.task})])
+    notices = [line for line in notice_file.read_text(encoding="utf-8").splitlines() if " NEEDS_PERSON demo " in line]
+    t.ok(len(notices) == 2 and str(w.task) + "#blocked" in notices[-1],
+         "discovery links to the local decision when the person gate reopens", repr(notices))
     revised = L.Task("demo", blocked.replace("one-time access request", "revised access request"))
-    restarted.observe_person_gates([("demo", revised, {})])
+    restarted.observe_person_gates([("demo", revised, {"path": w.task})])
     notices = notice_file.read_text(encoding="utf-8")
     t.ok(notices.count(" NEEDS_PERSON demo ") == 3 and "Approve the revised access request" in notices,
          "a changed decision on the same branch gets a new notice")
+    t.ok(str(w.task) not in notices.splitlines()[-1], "a stale checkout does not replace the remote decision link")
     legacy = L.Task("demo", blocked.split("\n## Blocked\n")[0] + "\n## Blocked\n- Confirm the board address.\n")
     t.contains(L.person_notice(legacy), "decision: Confirm the board address.", "legacy blocker supplies the actual decision")
+    decision_only = L.Task("demo", "Waiting-for: person\n\n## Blocked\n- Decision: Confirm the account.\n")
+    t.contains(L.person_notice(decision_only), "step: Continue after the recorded decision", "missing Next has a usable fallback")
 
     other = w.repo.parent / "independent"
     _git(w.repo, "worktree", "add", "-qb", "claude/independent", str(other), "origin/main")
