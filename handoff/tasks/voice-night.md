@@ -2,6 +2,7 @@
 
 <!-- header lines are written by the program (new / claim / renew / sync); add no other line or field here. Part of a bigger task or waiting for one: python tools/handoff.py link <name> --part-of X --after Y -->
 Owner: claude
+Tier: hard
 ETA: 2027-01-02 07:30
 Left: measure chain with the real think model, then fix the slowest step
 ETA-why: one measure-fix-verify round plus QC took about 2 hours in voice-speed2
@@ -26,7 +27,11 @@ User 2027-01-02: "คืนนี้เน้นเรื่องนี้อ�
 "Fastest and complete" has no end. So each method is kept only when a repeated measurement shows a gain with no worse quality, and dropped after 3 rounds without one. Checked with `tools/voice_chain_bench.py`: the think step is the largest delay in the first run, not speech.
 
 ## Doing now
-Measure the whole chain. New file `tools/voice_chain_bench.py` times hear, first sentence, think and speak through a running Voice helper; checked by running it against a test helper on port 8799. `docs/systems.json` gets the file's owner (checked by `python tools/systems.py build`).
+Fix the card overflow found by `tools/voice_chain_bench.py` (new; owner added in `docs/systems.json`).
+- `apps/voice/local_llm.py`: spare model only when the local AI is not ready; load only the listed hearing models. `apps/voice/listener.py`: warm a fresh GPU hearing model. `config/voice_providers.json`: `local.hear.preload`. Checked by check_voice_stt 33, check_voice_helper 27, check_voice_services 28, check_voice_idle_unload 21 and the bench before/after.
+- `apps/voice/help/en.html`, `apps/voice/help/th.html`, `apps/voice/help/zh.html`, `apps/voice/help/ja.html`: say what changes for the user. `docs/changelog/entries/2027-01-02-voice-gpu-memory.md`, `docs/CHANGELOG.md`.
+Web skills: none - four Help pages get one sentence each, no layout or style change.
+Web proof: web_look pictures of the four Help pages, reviewed by another AI (docs/changelog/looks/voice-night.json).
 
 ## File status
 <!-- written by tools/handoff.py sync; you write only the Change and Verification cells -->
@@ -52,3 +57,6 @@ For this handoff file itself, Commit may be `this checkpoint`.>
 
 ## Blocked
 - <what it waits on: robot, user account, a person, a decision; or "nothing">
+
+## Tried
+- Tried 2027-01-02 05:33:44 claude (normal): a code change - failed: still red: check_voice_stt
