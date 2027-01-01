@@ -26,7 +26,7 @@ Plan: -
 - 2027-01-02, user in chat: treat delivery as hard. Open a draft PR with `auto-merge`; AI Watch owns independent review and marks it ready. Verify both GitHub QC jobs and the merge.
 
 ## Doing now
-1. Run `python qc/run_qc.py --changed --quiet` on the restored task tree.
+1. Rerun `python qc/run_qc.py --changed --quiet` with Windows temporary storage outside `.staging`, using QC's normal lock.
 2. Open the draft PR and track independent review, CI and merge.
 
 ## File status
@@ -52,12 +52,14 @@ Baseline: fb472e1c
 - Written by the local model in 203 s (8 turns), diff read by claude: correct, smallest change.
 - Lease returned `CONTINUE`; read the AI Watch brief. Generated AI rules match their sources. Reviewed the five-file branch diff and confirmed the regression asserts exclusion of the older turn for each of the three separators.
 - PID `33104` exited. The sabotage run caught the old parser and passed again with the fix restored (1/1 caught, 193 s including the external wait).
+- First changed QC selected 25 checks, with 1,140 assertions passing and four failing in `check_gemini_guard` (361.5 s). `check_end_guard` ran in 9.9 s. Original output: `.local/ai-scratch/wait_for_q7nn7ynp.log`.
+- The four failures concern parent rule contents, propagation, following main and resolving a linked worktree. The fixture landed under the worker's `.staging/.../.local/ai-scratch`, and `gemini_guard.main_root()` explicitly strips `/.staging/…`. Rerun with Windows temp to verify whether that placement accounts for all four failures.
 
 ## Next
-1. Run changed QC, then open the draft and follow AI Watch review, CI and merge.
+1. Rerun changed QC with Windows temp outside `.staging`, then open the draft and follow AI Watch review, CI and merge.
 
 ## Blocked
-- No known blocker at the regression checkpoint.
+- Draft creation awaits green changed QC.
 
 ## Tried
 - Tried 2027-01-02 00:16:23 codex (simple): a round of work by the program - failed: over its token limit and nothing changed: 527k of 500k units (start value), nothing ticked off
