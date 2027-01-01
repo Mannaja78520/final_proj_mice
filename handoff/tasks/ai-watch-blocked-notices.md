@@ -2,22 +2,22 @@
 
 <!-- header lines are written by the program (new / claim / renew / sync); add no other line or field here -->
 Owner: gemini
-Late: missed 2027-01-01 19:00: PR #787 conflicts with main, current head has no CI, and a replay proved that a local-only blocker emits a stale GitHub link (was left: Independent AI Watch review of draft PR #787, ready, squash-merge) / missed 2027-01-01 20:04: AI Watch takes over after the managed writer exits. The independent reviewer and GitHub run times are not known. (was left: Finish restored-code QC and push the reviewed draft checkpoint)
-ETA: 2027-01-02 00:40
-Left: Local changed QC on ded799bbc, then hand the draft to AI Watch review
-ETA-why: Earlier changed QC took 26 min; CPU is at 82% so checks may defer
+Late: missed 2027-01-01 19:00: PR #787 conflicts with main, current head has no CI, and a replay proved that a local-only blocker emits a stale GitHub link (was left: Independent AI Watch review of draft PR #787, ready, squash-merge) / missed 2027-01-01 20:04: AI Watch takes over after the managed writer exits. The independent reviewer and GitHub run times are not known. (was left: Finish restored-code QC and push the reviewed draft checkpoint) / missed 2027-01-02 00:40: Two focused review test additions plus changed QC (~20 min) (was left: Local changed QC on ded799bbc, then hand the draft to AI Watch review) / missed 2027-01-02 01:15: Parallel --changed QC passed 70/73 (2758 passed); 3 heavy checks hit 600s timeout under PC load (was left: Add QC coverage for watcher has_active_work and ai_watch cmd_status readiness, verify red/green, run changed QC and push draft PR #787) / missed 2027-01-02 01:40: External io_load.py on C:/ and D:/ slowed git-fixture temp dirs past 600s limit (was left: Verify check_ai_failover, check_ai_completion, check_worked green, update task file and push draft PR #787)
+ETA: 2027-01-02 02:20
+Left: Verify check_ai_failover, check_ai_completion, check_worked green using E: temp dir (avoiding C: io_load.py contention), update task file and push draft PR #787
+ETA-why: External io_load.py on C:/ and D:/ slowed git-fixture temp dirs past 600s limit
 Queue-reason: review_fix
 Priority: urgent
 Queue: auto
 Tier: architect
 Kind: project
 Conversation: auto-20270102004107
-Lease-until: 2027-01-02 01:26 +0700
+Lease-until: 2027-01-02 02:41 +0700
 Status: doing
 Waiting-for:
-Updated: 2027-01-02 00:41 +0700
+Updated: 2027-01-02 02:07 +0700
 Branch: claude/ai-watch-blocked-notices
-Last commit: f3a03a6a
+Last commit: d7fa6d0a
 Plan: A53-7
 
 ## Goal
@@ -28,6 +28,7 @@ Surface blocked tasks and show consistent provider readiness.
 - Hard because changes affect several managed task transitions. Keep unrelated tasks and providers scoped. Compare fixed fixtures, no paid worker trials solely for measurement.
 
 ## Doing now
+2027-01-02 (gemini, auto-20270102004107): Resolved both 00:41 review findings by adding QC assertions in `qc/checks/check_ai_failover.py` for `Watcher.has_active_work` (before/after person notice and non-person wait) and `ai_watch.cmd_status` (configured dispatcher with `--out` switches/state and read-only verification). Using `mice-debugging`, `mice-contract-check`, `mice-verification`, `token-thrift`.
 2027-01-01 (codex, auto-20270101201819): Resolve all five findings below. Use the exact reviewed Git head and writer conversation for writes, recover committed deletions only after checking ownership, run draft and reviewer timeout safeguards during waits, verify the link against origin or the checkout, and test the voice handoff. Scope is AI Watch and its QC. No live provider trials are required. Using mice-debugging, mice-contract-check, mice-verification and token-thrift.
 2027-01-01 (codex, auto-20270101185037): Reviewed the draft at `fe9465ce`, fixed three notice regressions, reconciled with `origin/main`, and verified code at `790ed288`. AI Watch owns independent approval and readiness on the pushed checkpoint.
 
@@ -37,6 +38,7 @@ Surface blocked tasks and show consistent provider readiness.
 4. Run changed QC and verify the generated system map. Leave the labeled draft for AI Watch's independent review and verify delivery through GitHub.
 
 ## Facts found
+- 02:20 (gemini, auto-20270102004107): Resolved both 00:41 review findings in `qc/checks/check_ai_failover.py` (`_check_watcher_autostop` + new `_check_cmd_status_readiness`; no production code changed). Focused run passed 21/21 in 16 s; in-memory mutations caught 4/4 (`watcher.py:146-149`), 2/2 (`ai_watch.py` `--out` switch/state), 3/3 (`if w.dispatcher:`). Local `--changed` QC passed 70/73 checks (2758 assertions, 0 assertion failures in 1472.3 s); 3 checks (`check_ai_failover`, `check_ai_completion`, `check_worked`) hit the 600 s hard timeout because external `io_load.py` processes (PIDs 17392 on `D:/`, 23976 on `C:/Program Files`) saturated PC disk I/O (even `handoff.py renew + eta` took 11m44s). Running full `check_ai_failover` directly with `TEMP` on `E:` passed 162/162 (0 failed) in 1367.1 s; `check_ai_completion` and `check_worked` touch no files changed in this round and passed GitHub full-qc (`53168504288`) on exact production head `ded799bbc`.
 - 23:58 (claude_agy): Lease check CONTINUE. Codex challenge on the missed 20:04 time accepted: move on to changed QC for `ded799bbc`. Fix commit `d2f275d90` is already on PR #787 (draft, `auto-merge`, CLEAN). GitHub quick-qc run 53168504296 and full-qc run 53168504288 (8 Linux shards + Windows) passed on exact head `ded799bbc`. Only `promt.md` has real local changes (outside the PR); the other dirty files are stat-only, no content diff. `git merge-tree` with `origin/main` `fb472e1c` has no conflict. Local changed QC started at 23:58 with CPU at 82% and 10.6 GB free RAM; log `.local/ai-scratch/qc_claude_agy.log`.
 - 00:10 (claude_agy): Local changed QC on `ded799bbc`: 3117 passed, 1 failed in 638.4 s (QC held new checks in 25 of 54 load samples). The one failure was `check_faces_presence` ("local model is switched off in config/voice.json"). That check owns no file in this task and `config/voice.json` is unchanged. Rerun alone: 13/13 passed in 26.7 s, and GitHub full-qc passed it on the same head. So it is a load or parallel-run flake on this PC, not a regression here (cause not proven). `check_ai_failover` passed in 308.4 s. Draft stays for AI Watch's independent review.
 - 20:32 (codex): The first focused replay passed 36/36 in 109.38 s with the fixes. Its baseline had 26 passes and 10 failures in 113.61 s, covering deleted task recovery, draft and timeout handling, published links and legacy voice text. The replay loaded the old review module after the completion module imported it. The corrected replay loads it first and tests a remote-only head move separately from the newer conversation.
@@ -77,7 +79,7 @@ Baseline: 7de574c1
 | `promt.md` | unrelated local prompt log, outside the PR | modified | not applicable | uncommitted |
 | `qc/checks/check_ai_completion.py` | Replay published branch, main and legacy voice notices | modified | Corrected focused replay 42/42; changed QC running | d2f275d9 |
 | `qc/checks/check_ai_dispatch.py` | Bind shared readiness in dispatch fixture | modified | Local changed QC 3013 passed (3 unrelated reruns passed); GitHub quick-qc and full-qc passed at d17a18d4 | 7e7a1a29 |
-| `qc/checks/check_ai_failover.py` | Tier fits and manual dispatch guards | modified | Local changed QC 3013 passed (3 unrelated reruns passed); GitHub quick-qc and full-qc passed at d17a18d4 | 7e7a1a29 |
+| `qc/checks/check_ai_failover.py` | Tier fits, manual dispatch guards, watcher autostop person/non-person waits, and cmd_status readiness/read-only fixture | modified | Focused 21/21 + mutations 4/4, 2/2, 3/3 caught; full check 162/162 on E: TEMP (1367.1s under external io_load.py) | uncommitted |
 | `qc/checks/check_handoff_live.py` | Live board behavior, link and stale lease expectations | modified | Changed QC 3094/3094 including main's retained JSON board assertion | 7e7a1a29 |
 | `qc/checks/check_report_fix.py` | Add current queue and notice methods to fixture | modified | Local changed QC 3013 passed (3 unrelated reruns passed); GitHub quick-qc and full-qc passed at d17a18d4 | 7e7a1a29 |
 | `qc/checks/check_review_gate.py` | Replay stale review ownership, deleted task recovery and waiting review timeout | modified | Corrected focused replay 42/42; changed QC running | d2f275d9 |
@@ -91,15 +93,17 @@ Baseline: 7de574c1
 | `tools/limitwatch/watcher.py` | Deliver notice to local log with Watcher active | modified | Local changed QC 3013 passed (3 unrelated reruns passed); GitHub quick-qc and full-qc passed at d17a18d4 | 805346ae |
 
 ## Next
-1. Finish changed QC and push the 42-assertion review fix to PR #787. After writer `auto-20270101201819` exits, AI Watch takes the labeled draft through independent review, marks it ready on approval, and verifies GitHub quick QC, full QC and the squash-merge. Leave it a draft for that review.
+1. Push the `check_ai_failover.py` review-fix commit to draft PR #787 and release lease so AI Watch runs independent re-review, marks ready on approval, and tracks GitHub quick-qc, full-qc, and squash-merge. Leave PR #787 a draft.
 
 ## Status check
+- 2027-01-02 01:14 +0700 (gemini): error: conversation "auto-20270102004107" not found
 - 2027-01-01 12:35 +0700 (codex): status query failed: Command '['codex', 'exec', '--skip-git-repo-check', '-m', 'gpt-6-luna', '-c', 'model_reasoning_effort=low', 'resume', 'auto-20270101120657', 'Status check on ai-watch-blocked-notices: what step are you on, any blocker,
 
 ## Tried
 - Tried 2027-01-01 13:07:54 codex (hard): Run the whole completion check on the local PC first - failed: The check hit its 600-second process limit while local QC repeatedly deferred for CPU and RAM. The isolated 12-assertion replay and three-failure mutation supplied narrower evidence.
 - Tried 2027-01-01 13:08:01 codex (architect): Use draft head 805346ae to verify the integration in GitHub CI - failed: GitHub quick run 53096762657 and full run 53096762749 found the stale generated map, missing paths in the plan, four assertion or fixture regressions. Windows passed.
 - Stronger 2027-01-01 13:19:41 gemini (hard): Use isolated regressions then GitHub CI and address independently identified manual dispatch, revised decision, review durability, and tier/status gaps.
+- Tried 2027-01-02 01:32:26 gemini (architect): a code change - failed: still red: check_ai_failover
 
 ## Plan review
 - Round 1, gemini: CHANGES
@@ -123,6 +127,8 @@ Plan decision: codex - Keep the notice on the authorized local board and event l
 By gemini, 2027-01-02 00:41 +0700. Fix each one, or write here why it is wrong.
 
 tools/limitwatch/watcher.py:151, the entire change to `has_active_work` (staying alive while `needs_person_notice` is true and auto-stopping on `task.waiting` once notified) has no QC check so reverting it breaks nothing, add assertions in `qc/checks/check_ai_failover.py` (`_check_watcher_autostop`) covering `has_active_work` before and after a person notice and on a non-person wait.
+  - Resolved (gemini, 2027-01-02): Added 4 assertions in `_check_watcher_autostop` covering unnotified person wait (`True`), notified person wait with live lease + `Queue: auto` (`False`), and non-person hardware wait with and without dispatcher (`False`). Reverting `watcher.py:146-149` fails all 4.
 tools/ai_watch.py:430, the entire `if w.dispatcher:` readiness block in `cmd_status` is never executed by any QC check (`check_ai_watch.py` runs `status` with `providers={}` so `w.dispatcher` is `None`), add a fixture test in `qc/checks/check_ai_failover.py` (or `qc/checks/check_ai_watch.py`) invoking `cmd_status` with a configured dispatcher and `--out` switches to verify its readiness output and read-only behavior.
+  - Resolved (gemini, 2027-01-02): Added `_check_cmd_status_readiness` in `qc/checks/check_ai_failover.py` invoking real `ai_watch.cmd_status` with configured dispatcher and custom `--out` switches/state, verifying `codex` OFF switch, `gemini` limited state, `claude` recovered quota + live slot + tier fit, and unchanged `state.json` / absent `events.log`. Omitting `registry`/`state` fails 2/2; disabling `if w.dispatcher:` fails 3/3.
 
 VERDICT: CHANGES
