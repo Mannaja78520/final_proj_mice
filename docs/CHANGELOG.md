@@ -12,6 +12,10 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Method:* config/task_types.json maps words (Thai and English) to subsystem headers, skills, steps and reminders; tools/task_route.py hands that to Claude and Codex (UserPromptSubmit), Gemini (PreInvocation) and AI Watch workers. It only advises.
   - *Numbers:* SKILL.md text of the five web skills QC demands is about 46.5 kB (roughly 11.6k tokens, estimated as bytes/4); a brief is under 1 kB per request.
   - *By:* 2027-01-01 00:38 claude - A request gets its task type: files, skills, steps and reminders
+- No code change before the ask is questioned — `tools`
+  - *Problem:* 'disagree before you start' was only text, and text is forgotten.
+  - *Method:* the task file records what was checked and objected; QC and a Claude edit hook ask for it.
+  - *By:* 2027-01-01 18:24 claude - No code change before the ask is questioned
 - The choose-your-password box can stay quiet for the rest of today — `hub`
   - *Problem:* the choose-your-password box had no clear way to stay away for the rest of the day.
   - *Method:* new button, quiet until local midnight on that browser; Remind me later now waits one hour instead of 24.

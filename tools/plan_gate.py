@@ -188,6 +188,9 @@ def branch_gap(root=ROOT, main="origin/main"):
             LATE.search(_git(root, "show", "HEAD:" + f) or "") for f in entries if f.startswith(ENTRIES)):
         return ("the change was already past the size of a small one in commit %s, before a plan was committed. Add "
                 "'Late plan: <why it came late>' to the change-log entry" % late_at)
+    import objection            # here: objection.py reads this module
+    if last and objection.applies(root, main) and all(objection.gap(t) or objection.missing(t, root, base) for t in last.values()):
+        return "no record that the ask was questioned: %s (a cited path must exist or be in the plan)" % (objection.HOW % next(iter(last)))
     open_plans = [t for t in last.values() if review_gap(t)]
     left = uncovered(files, "\n".join(told[f] for f, t in last.items() if not review_gap(t)))
     if need == "large" and left:
