@@ -1,39 +1,43 @@
 # Two RS485 boards on two PCs stay two rows
 
 <!-- header lines are written by the program (new / claim / renew / sync); add no other line or field here. Part of a bigger task or waiting for one: python tools/handoff.py link <name> --part-of X --after Y -->
-Owner:
+Owner: claude
 Tier: normal
 Kind: project
 Conversation: 1be6f845-b64f-440f-9144-5d9e00748ee1
-Lease-until:
+Lease-until: 2027-01-02 03:12 +0700
 Status: doing
 Waiting-for:
-Updated: 2027-01-01 22:55 +0700
+Updated: 2027-01-02 02:27 +0700
 Branch: claude/rs485-two-hubs
 Last commit: -
 Plan: -
 
 ## Goal
-<the user's ask, in their words if possible>
+Two RS485 boards on two PCs with the same id and type show as two rows (found by the plan review of adr-ai-reads; coordinator asked for the fix, 2027-01-01).
 
 ## Requirements and decisions
-- Record each agreed requirement or decision, its date and source (chat/thread or document), and supersession when applicable. Keep unresolved questions separate. Do not put private data in this public repo.
+- 2027-01-01, coordinator: own PR, with a test that fails first. Done: the test was red (35 ok, 2 failed) before the code change.
+
+## Objections
+Checked `main_python/hub_modules.py` `board_key` and `main_python/main.py` `/api/mine`. Limits of this fix, real but accepted: (1) a PC on an older version sends no chip, so its bus board that is also on WiFi here stays two rows until it updates; (2) a board with old firmware (no chip) on WiFi here and on a cable elsewhere is two rows, because nothing proves it is one; (3) two chipless boards on direct USB cables with one id still merge, as on one PC today. Not run on real boards.
 
 ## Doing now
-<written and pushed BEFORE each step: what you are about to do, the files, the approach>
+Why: one row must mean one board. Files and checks:
+- `main_python/main.py` (`/api/mine`): send each board's chip.
+- `main_python/hub_modules.py` (`remote_modules`, `modules_everywhere`): a chipless bus board from another PC is keyed by that PC and cable.
+- `qc/checks/check_one_module_list.py`: two-PC test.
+- `docs/CHANGELOG.md`, `docs/changelog/entries/2027-01-02-rs485-two-hubs.md`: entry.
 
 ## File status
-<!-- written by tools/handoff.py sync; you write only the Change and Verification cells -->
-Baseline: <starting SHA; reconcile owned commits, working diff and untracked files>
+Baseline: origin/main a64306ab3, then main merged again
 
 | File | Change | State | Verification | Commit |
 | --- | --- | --- | --- | --- |
-| `<repo/relative/path>` | <short change> | pending | not run | uncommitted |
-
-<One latest row per owned source/generated/test/config/doc file, including additions,
-deletions and renames. Use exact paths; link evidence and label quick/full or
-simulated/hardware. Do not attribute other owners' edits. No edits: say so.
-For this handoff file itself, Commit may be `this checkpoint`.>
+| `main_python/main.py` | chip in /api/mine | done | check_one_module_list 37/0 | this checkpoint |
+| `main_python/hub_modules.py` | cable of a far bus board is part of its key | done | check_one_module_list 37/0 | this checkpoint |
+| `qc/checks/check_one_module_list.py` | two-PC test | done | red before, green after | this checkpoint |
+| `docs/changelog/entries/2027-01-02-rs485-two-hubs.md` `docs/CHANGELOG.md` | entry | done | QC | this checkpoint |
 
 ## Facts found
 - <file:line - what it does / why it matters; so the next AI does not read it again>
