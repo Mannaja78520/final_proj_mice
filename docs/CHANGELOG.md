@@ -118,6 +118,10 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Problem:* comments said Reconize had none of the asked features; some are there now.
   - *Method:* read their code and updated comments and the Faces README.
   - *By:* 2027-01-01 12:47 claude - Notes about Reconize now say what their program really has
+- The end-of-turn reminder finds the newest message with any line break in it — `ai`
+  - *Problem:* a newest message with a special line break inside (U+2028, U+2029 or U+0085, common in pasted text) was skipped, so the reminder reported the work of an older turn.
+  - *Method:* the transcript is cut into rows only at a real new line. Written by the model on this PC (Muse, 203 seconds), with the red check written first; a stronger AI read the change.
+  - *By:* 2027-01-01 22:00 claude - The end-of-turn reminder finds the newest message with any line break in it
 - 22 finished tasks closed on the board — `tools`
   - *Problem:* tasks whose PR had merged still showed as open on the board.
   - *Method:* checked each file, then `handoff.py tidy --close`; one line each stays in docs/archive/tasks_done.md.
