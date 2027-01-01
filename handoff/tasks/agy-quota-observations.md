@@ -1,23 +1,23 @@
 # Record separate Claude-through-AGY quota observations
 
 <!-- header lines are written by the program (new / claim / renew / sync); add no other line or field here -->
-Owner: gemini
-ETA: 2027-01-01 12:48
-Left: Plan review, quota/calibration fixes, replay, mutation proof, changed QC, draft PR
-ETA-why: Merged main and verified live gemini-pool-v1; implementation covers 3 small code/config files plus tests (~30m)
-Queue-reason: explicit queue
+Owner:
+ETA: 2027-01-01 13:20
+Left: Finish changed QC (33 checks under PC RAM/CPU polite pacing), verify check_ai_watch load flake, push, open draft PR
+ETA-why: PC RAM at 0.8-2.5 GB and CPU 100% from concurrent suites paced run_qc to 1 check at a time (~20m)
+Queue-reason: token limit, turn 2
 Priority: urgent
 Queue: auto
 Tier: architect
 Kind: project
 Conversation: auto-20270101120657
-Lease-until: 2027-01-01 13:03 +0700
+Lease-until:
 Status: doing
 Waiting-for:
-Updated: 2027-01-01 12:18 +0700
+Updated: 2027-01-01 13:12 +0700
 After: gemini-quota-calibration
 Branch: claude/agy-quota-observations
-Last commit: 7424a172
+Last commit: afc57291
 Plan: A53-5
 
 ## Goal
@@ -80,10 +80,15 @@ Baseline: d6f3aeea
 
 | File | Change | State | Verification | Commit |
 | --- | --- | --- | --- | --- |
-| `docs/CHANGELOG.md` | Generated entry | modified | changelog.py check passed | 3cf0daaf |
-| `docs/PLAN.html` | A53-5 dependency and next step | modified | A53-5 matches published state | 2d9c6232 |
-| `docs/changelog/entries/2027-01-01-agy-quota-observations.md` | A53-5 prerequisite | added | changelog.py check passed | 3cf0daaf |
-| `docs/plan_state.js` | Publish A53-5 | modified | A53-5 matches published state | 2d9c6232 |
+| `config/ai_calibration.default.json` | Add `claude_agy` `quota_observation` source | modified | standalone check_ai_calibration 90/0 + 8/8 mutation | afc57291 |
+| `docs/CHANGELOG.md` | Generated changelog entry | modified | changelog.py check passed | afc57291 |
+| `docs/PLAN.html` | Mark A53-5 at qc with current session | modified | A53-5 matches published state | afc57291 |
+| `docs/changelog/entries/2027-01-01-agy-quota-observations.md` | Describe AGY observation & Claude guard changes | added | changelog.py check passed | afc57291 |
+| `docs/experiments/experiment-records.md` | Record frozen-corpus replay & live /usage proof | modified | isolated replay on SHA-256 frozen inputs | afc57291 |
+| `docs/plan_state.js` | Publish updated A53-5 state | modified | A53-5 matches published state | afc57291 |
+| `qc/checks/check_ai_calibration.py` | Add AGY pool, /usage, pinger, eviction, guard & migration tests | modified | standalone 90/0 + 8/8 mutation caught | afc57291 |
+| `tools/limitwatch/calibration.py` | Add observation-only AGY history, CLAUDE_BASIS cumulative cache & guards | modified | standalone 90/0 + check_quota_share 100/0 + 8/8 mutation | afc57291 |
+| `tools/limitwatch/quota.py` | Carry AGY pool on AgentQuota, parse modern/legacy Claude /usage via ResetClock.zone | modified | standalone 90/0 + live /usage verified + 8/8 mutation | afc57291 |
 
 ## Next
 1. Finish `python qc/run_qc.py --changed --quiet` on the committed head, verify `git status` clean (restoring any QC-generated web/plan RUNNING noise if touched), push branch, and open draft PR with label `auto-merge`.
