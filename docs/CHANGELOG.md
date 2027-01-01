@@ -96,6 +96,10 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Method:* a message that stands in several transcript rows counts once, and a file that leaves the newest 50 keeps its tokens in the total. Numbers saved by the old counting are thrown away once.
   - *Numbers:* 6 transcripts were counted 2.1 to 2.7 times too high; 8 of 34 steps of the total went down.
   - *By:* 2027-01-01 17:52 claude - Claude quota numbers count every message once
+- Camera: no broken picture in the single-camera window, Thai guide uses Thai button names — `camera`
+  - *Problem:* the single-camera window showed a broken picture icon, and the Thai guide named buttons in English.
+  - *Method:* hide the picture when there is no stream, add a link back, use the Thai button names.
+  - *By:* 2027-01-01 18:57 claude - Camera: no broken picture in the single-camera window, Thai guide uses Thai button names
 - Camera: the open viewer list stays current and forgets addresses after logout — `camera`
   - *Problem:* the open viewer list went stale and could keep viewer addresses after logout.
   - *Method:* one refresh at a time every 3 seconds; answers asked before logout are stripped.
