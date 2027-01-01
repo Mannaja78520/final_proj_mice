@@ -53,7 +53,7 @@ Checked `tools/limitwatch/calibration.py`, `tools/limitwatch/quota.py`, `config/
 5. Post-deployment verification after merge (once main checkout updates and live AI Watch ticks): confirm `quota_history.jsonl` records a fresh `claude_agy` observation-only row (`pool: "Claude and GPT models"`, `observed_at`, `left_percent`/`used_percent`/`resets_at`, no `tokens`), `calibration.json` records `claude_basis: "claude-dedupe-guard-v1"` with no `claude_agy` fit, and new native Claude snapshots carry parsed non-null `resets_at`.
 
 ## Doing now
-Merged `origin/main` (including PR #798 `claude-dedupe-v1`, keeping message deduplication + `claude*` model filter and bumping `CLAUDE_BASIS = "claude-dedupe-guard-v1"`), rebuilt `docs/systems/` headers for `check_ai_calibration`, and running final `python qc/run_qc.py --changed --quiet` + `check_escalate` before pushing and opening draft PR with `auto-merge`.
+Changed QC (`1539/0`, 285.4s) and `check_escalate` (`77/0`, 43.9s) green on merged head (`CLAUDE_BASIS = "claude-dedupe-guard-v1"`). Pushing branch and opening draft PR with `auto-merge` for AI Watch independent review.
 
 ## Facts found
 - Existing quota_history held 2,004 Claude CLI and 3,199 Gemini snapshots at inspection, zero Claude-through-AGY snapshots despite seven worker usage rows. The temporary direct AGY sampler captures both separate pools now.
@@ -74,6 +74,7 @@ Merged `origin/main` (including PR #798 `claude-dedupe-v1`, keeping message dedu
 - 2027-01-01 12:30 +0700: frozen-corpus replay (SHA-256 `298607771b78`, `974e913de921`, `8b04ae72468a`) recorded in `docs/experiments/experiment-records.md`: 99 AGY pool observations -> 0 before vs 89 observation-only `claude_agy` rows after (`provider="agy"`, `pool="Claude and GPT models"`, no `tokens`, `tokens_per_percent("claude_agy") == {}`, 10 cached repeats skipped, `gemini` 68 rows unchanged); 200 live Claude snaps (20 drops, 2 non-null resets) -> 0 verified pairs after (legacy unguarded fit cleared); 2,257 full Claude history rows (375 drops, 418 non-null resets) -> `5h` normal 2,394,255 (n=30), `week` normal 11,275,612 (n=8), `5h` promo 1,662,142 (n=1), `week` promo 3,369,726 (n=1).
 - 2027-01-01 12:32 +0700: standalone `check_ai_calibration` 90/0 (15.6s), `check_quota_share` 100/0 (3.2s), reversible 8-case isolated mutation proof 8/8 caught and restored 90/0 (2m41s).
 - 2027-01-02 05:06 +0700 gemini (`send-20270102045905`): merged `origin/main` (`d0680207`, including PR #798 `claude-dedupe-v1`); verified live `mice_system/.local/ai_watch/calibration.json` under `claude-dedupe-v1` still had 85/86 `resets_at: null` Claude snapshots (`5h 2.84M n=30`, `week 9.23M n=19`). Combined #798 deduplication + `claude*` model filter with our verified-reset guard under `CLAUDE_BASIS = "claude-dedupe-guard-v1"`, tested migration from `"claude-dedupe-v1"`, passed targeted QC 246/0 (78.5s: `check_ai_calibration` 98/0, `check_quota_share` 100/0, `check_changelog` 16/0, `check_rule_gates` 32/0) and `tools/sabotage.py` 4/4 caught & restored (2m42s).
+- 2027-01-02 05:23 +0700 gemini (`send-20270102045905`): rebuilt `docs/systems/job-scheduler.md` and `docs/systems/motion-smooth.md` (`systems.py build`), proved `check_full_test` failure in managed scratch was caused solely by `TMPDIR` inside worktree (`52/0` green with standard `TEMP`), and passed `python qc/run_qc.py --changed --quiet` 1539/0 (285.4s) + `check_escalate` 77/0 (43.9s) on clean committed tree.
 - Skills used: mice-debugging, mice-contract-check, mice-verification, token-thrift.
 
 ## Blocked
@@ -85,22 +86,21 @@ Baseline: d0680207
 
 | File | Change | State | Verification | Commit |
 | --- | --- | --- | --- | --- |
-| `config/ai_calibration.default.json` | Add `claude_agy` `quota_observation` source | modified | standalone check_ai_calibration 90/0 + 8/8 mutation | afc57291 |
-| `docs/CHANGELOG.md` | Generated changelog entry | modified | changelog.py check passed | afc57291 |
-| `docs/PLAN.html` | Mark A53-5 at qc with current session | modified | A53-5 matches published state | afc57291 |
-| `docs/changelog/entries/2027-01-01-agy-quota-observations.md` | Describe AGY observation & Claude guard changes | added | changelog.py check passed | afc57291 |
-| `docs/experiments/experiment-records.md` | Record frozen-corpus replay & live /usage proof | modified | isolated replay on SHA-256 frozen inputs | afc57291 |
-| `docs/plan_state.js` | Publish updated A53-5 state | modified | A53-5 matches published state | afc57291 |
-| `docs/systems/job-scheduler.md` | Rebuild header via `systems.py build` (`check_ai_calibration`) | modified | systems.verify() clean | 52984bbd |
-| `docs/systems/motion-smooth.md` | Rebuild header via `systems.py build` (`check_ai_calibration`) | modified | systems.verify() clean | 52984bbd |
-| `qc/checks/check_ai_calibration.py` | Add AGY pool, /usage, pinger, eviction, guard & #798 migration tests | modified | check_ai_calibration 98/0 + 4/4 sabotage | 52984bbd |
-| `tools/limitwatch/calibration.py` | Add observation-only AGY history, `claude-dedupe-guard-v1` & guards | modified | targeted QC 246/0 + 4/4 sabotage | 52984bbd |
-| `tools/limitwatch/quota.py` | Carry AGY pool on AgentQuota, parse modern/legacy Claude /usage via ResetClock.zone | modified | check_ai_calibration 98/0 + live /usage + 4/4 sabotage | 52984bbd |
+| `config/ai_calibration.default.json` | Add `claude_agy` `quota_observation` source | modified | changed QC 1539/0 + 4/4 sabotage | 52984bbd |
+| `docs/CHANGELOG.md` | Generated changelog entry | modified | changed QC 1539/0 (`check_changelog` 16/0) | 52984bbd |
+| `docs/PLAN.html` | Mark A53-5 at qc with current session | modified | changed QC 1539/0 | afc57291 |
+| `docs/changelog/entries/2027-01-01-agy-quota-observations.md` | Describe AGY observation & Claude guard changes | added | changed QC 1539/0 (`check_changelog` 16/0) | 52984bbd |
+| `docs/experiments/experiment-records.md` | Record frozen-corpus replay & live /usage proof | modified | isolated replay on SHA-256 frozen inputs | 52984bbd |
+| `docs/plan_state.js` | Publish updated A53-5 state | modified | changed QC 1539/0 | afc57291 |
+| `docs/systems/job-scheduler.md` | Rebuild header via `systems.py build` (`check_ai_calibration`) | modified | changed QC 1539/0 (`check_systems` clean) | 52984bbd |
+| `docs/systems/motion-smooth.md` | Rebuild header via `systems.py build` (`check_ai_calibration`) | modified | changed QC 1539/0 (`check_systems` clean) | 52984bbd |
+| `qc/checks/check_ai_calibration.py` | Add AGY pool, /usage, pinger, eviction, guard & #798 migration tests | modified | changed QC 1539/0 (`check_ai_calibration` 98/0) + 4/4 sabotage | 52984bbd |
+| `tools/limitwatch/calibration.py` | Add observation-only AGY history, `claude-dedupe-guard-v1` & guards | modified | changed QC 1539/0 + 4/4 sabotage + `check_escalate` 77/0 | 52984bbd |
+| `tools/limitwatch/quota.py` | Carry AGY pool on AgentQuota, parse modern/legacy Claude /usage via ResetClock.zone | modified | changed QC 1539/0 + live /usage + 4/4 sabotage | 52984bbd |
 
 ## Next
-1. Finish `python qc/run_qc.py --changed --quiet` on the committed head, verify `git status` clean (restoring any QC-generated web/plan RUNNING noise if touched), push branch, and open draft PR with label `auto-merge`.
-2. Leave the PR a draft so AI Watch runs independent review, marks ready, and follows GitHub quick-qc + full-qc to squash-merge.
-3. Post-deployment verification after merge and live main pull: confirm `quota_history.jsonl` records a fresh `claude_agy` observation-only row (`pool: "Claude and GPT models"`, `observed_at`, `left_percent`/`used_percent`/`resets_at`, no `tokens`), `calibration.json` records `claude_basis: "claude-dedupe-guard-v1"` with no `claude_agy` fit, and new native Claude snapshots carry parsed non-null `resets_at`.
+1. Leave the draft PR with label `auto-merge` open so AI Watch runs independent review, marks it ready, and follows GitHub `quick-qc` + `full-qc` to squash-merge.
+2. Post-deployment verification after merge and live main pull: confirm `quota_history.jsonl` records a fresh `claude_agy` observation-only row (`pool: "Claude and GPT models"`, `observed_at`, `left_percent`/`used_percent`/`resets_at`, no `tokens`), `calibration.json` records `claude_basis: "claude-dedupe-guard-v1"` with no `claude_agy` fit, and new native Claude snapshots carry parsed non-null `resets_at`.
 
 ## Tried
 - Tried 2027-01-01 00:01:48 codex (hard): Checked A53-5 plan and handoff without a changelog at 2d9c6232 - failed: Changed QC 258 passed, 1 failed in 101.0s. check_changelog counts docs/plan_state.js as code. Add an entry describing only the deployment prerequisite.
