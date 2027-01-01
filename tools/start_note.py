@@ -14,6 +14,9 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 RULE_PATHS = ("AI_RULES.md", "CLAUDE.md", "AGENTS.md", "GEMINI.md", "HANDOFF.md", "docs/ai_rules", "handoff/memory")
 MAIN = "origin/main"
+# The task rules are not in the always-loaded file (user 2027-01-01), so the first command of a task says where they are.
+PACK_NOTE = ("TASK RULES: read docs/ai_rules/packs/task_work.md before you change a file, take, resume, dispatch, merge or end a "
+             "task, start a subagent or ask another AI.")
 
 
 def _git(root, *args, timeout=20):
@@ -51,7 +54,7 @@ def memory_note(root=ROOT):
 
 
 def note(root=ROOT, fetch=False):
-    return " ".join(x for x in (rules_note(root, fetch), memory_note(root)) if x)
+    return " ".join(x for x in (rules_note(root, fetch), PACK_NOTE, memory_note(root)) if x)
 
 
 if __name__ == "__main__":

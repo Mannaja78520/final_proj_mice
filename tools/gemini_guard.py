@@ -47,7 +47,7 @@ REWRITES = re.compile(r"--(force|delete|mirror|prune)|-[a-z]*[fd]", re.I)   # gi
 EDIT_TOOLS = re.compile(r"write|edit|replace|create_file|delete_file", re.I)
 
 RULES = """MICE rules, always on. The repo is %(root)s (this project folder may be the folder above it).
-1. Before implementation read the current %(root)s/AI_RULES.md, check the live board and take a task. Assess difficulty, challenge normal work, and plan/grill hard work. Questions alone need no task.
+1. Before implementation read the current %(root)s/AI_RULES.md and docs/ai_rules/packs/task_work.md there, check the live board and take a task. Assess difficulty, challenge normal work, and plan/grill hard work. Questions alone need no task.
 2. One branch and one worktree per task, from origin/main. Never push to main, however small the change.
 3. At coherent change checkpoints and before push: python qc/run_qc.py --changed --quiet. Red means fix it first, never push over it. Use the same python as the repo (python, not py -3.13).
 4. Every code change: one change-log entry (tools/changelog.py new, then build). User-facing changes require four-language Help parity.

@@ -15,8 +15,8 @@ RULE_2 = "goes into the STATE block the moment it is"
 
 
 def run(t):
-    claude_md = (F.CODE / "CLAUDE.md").read_text(encoding="utf-8")
-    t.contains(claude_md, RULE_2,
-               "CLAUDE.md still carries the plan-updates rule")
+    # the task rules CLAUDE.md sends every session to (check_read_rules holds that pointer)
+    rules = (F.CODE / "docs" / "ai_rules" / "packs" / "task_work.md").read_text(encoding="utf-8")
+    t.contains(rules, RULE_2, "the task rules still carry the plan-updates rule")
     t.ok((F.CODE / "tools" / "plan.py").is_file(),
          "tools/plan.py - the mechanism the rule names - is still there")
