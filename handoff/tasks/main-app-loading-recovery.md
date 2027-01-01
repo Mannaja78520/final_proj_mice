@@ -16,9 +16,9 @@ Lease-until: 2027-01-02 07:21 +0700
 Status: doing
 Waiting-for:
 After:
-Updated: 2027-01-02 05:51 +0700
+Updated: 2027-01-02 05:58 +0700
 Branch: claude/main-app-loading-recovery
-Last commit: 699afbfa
+Last commit: e945562a
 Plan: main-app-loading-recovery
 
 ## Goal
@@ -56,6 +56,10 @@ Keep Main usable during app launch, fix the verified cause of blank screens, and
 
 12. 05:54 +0700: final focused QC passed 182/182 in 35.8 s (check_wait_open, check_stop_chooser, check_usability_states, check_partners, check_local_program), including header Back cancellation, the All-Jao slow deadline and night visitor colors. The final PyInstaller build passed in 127.9 s after two checksum update retries; packaged runtime remains paused. Gemini marked all 12 new screenshots GOOD with no findings (390/1280 px, four Help languages, fake camera and Hub). The supplemental rule checker raised the pending exact-head proof and its own Git access limits, with no source finding. The refreshed web proof and the pre-push checks resolve those evidence gaps.
 
+13. The first changed QC caught the All-Jao Help package mismatch. Change the fallback fragments in apps/all-jao/help/en.html, apps/all-jao/help/ja.html, apps/all-jao/help/th.html and apps/all-jao/help/zh.html for the loader instructions, then copy the identical bytes into docs/friend/all_jao_help_package/help/en.html, docs/friend/all_jao_help_package/help/ja.html, docs/friend/all_jao_help_package/help/th.html and docs/friend/all_jao_help_package/help/zh.html. Both entire trees now match byte for byte. Verify with check_app_help and changed QC. The previous run lacked those file paths in this plan.
+
+14. The first changed run also found a byte restoration failure in check_dev_tools while its sabotage mutated tools/ai_panel.py. The only diff was that exact mutation. Removed it byte-for-byte and verified git diff was empty. The tracked source, assertion and test expectations stayed unchanged. The next serialized gate will retest restoration.
+
 Files, why and checks: see ## File status.
 
 ## Facts found
@@ -90,8 +94,12 @@ Baseline: d0680207
 | `docs/HUB_API.md` | built by tools/api_index.py (all-jao start takes try) | modified | check_api_index pass | c69d67d9 |
 | `docs/PLAN.html` | generated local QC status | modified | excluded from commit | uncommitted |
 | `docs/changelog/entries/2026-12-29-main-app-loading-recovery.md` | update the single entry for recovery repair, scope and browser proof | added | changed QC in progress | 699afbfa |
-| `docs/changelog/looks/main-app-loading-recovery.json` | refresh proof for loader and All-Jao Help | added | 12 screenshots, Gemini GOOD with no findings | uncommitted |
+| `docs/changelog/looks/main-app-loading-recovery.json` | refresh proof for loader and All-Jao Help | added | 12 screenshots, Gemini GOOD with no findings | e945562a |
 | `docs/experiments/rule_check_trial.md` | record the checker trial | modified | GPT-6 Luna CLEAN, 0 findings at eff5ae146 | 699afbfa |
+| `docs/friend/all_jao_help_package/help/en.html` | match the updated All-Jao fallback Help | modified | Help trees match byte for byte | uncommitted |
+| `docs/friend/all_jao_help_package/help/ja.html` | match the updated All-Jao fallback Help | modified | Help trees match byte for byte | uncommitted |
+| `docs/friend/all_jao_help_package/help/th.html` | match the updated All-Jao fallback Help | modified | Help trees match byte for byte | uncommitted |
+| `docs/friend/all_jao_help_package/help/zh.html` | match the updated All-Jao fallback Help | modified | Help trees match byte for byte | uncommitted |
 | `docs/plan_state.js` | generated local QC status | modified | excluded from commit | uncommitted |
 | `docs/systems.json` | shared-web lists check_wait_open | modified | systems build; changed QC | c69d67d9 |
 | `docs/systems/hub-apps.md` | built by tools/systems.py build | modified | check_systems in changed QC | c69d67d9 |
@@ -118,6 +126,7 @@ Baseline: d0680207
 | `shared/web/lang/ja.json` | three new recovery messages | modified | not run | eff5ae14 |
 | `shared/web/lang/th.json` | three new recovery messages | modified | not run | eff5ae14 |
 | `shared/web/lang/zh.json` | three new recovery messages | modified | not run | eff5ae14 |
+| `tools/ai_panel.py` | - | modified | not run | uncommitted |
 
 ## Next
 AI Watch: when worker `auto-20270102051329` exits, independently review the updated draft PR #764. On approval, mark it ready, follow quick/full QC on that head and squash merge, then verify the merge commit on `origin/main`. The worker must exit before `_check_ended` enters `_follow_merge` and invokes the review gate. Keep Track/Queue active until merged evidence is available.
