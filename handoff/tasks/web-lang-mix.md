@@ -1,15 +1,15 @@
 # Web pages: stop Thai text showing when English is selected
 
 Owner: gemini
-Queue-reason: explicit queue
+Queue-reason: repair_pr
 Priority: urgent
 Tier: normal
 Queue: auto
-Conversation: auto-20270101131840
-Lease-until: 2027-01-01 14:03 +0700
+Conversation: auto-20270101133538
+Lease-until: 2027-01-01 14:20 +0700
 Status: doing
 Waiting-for:
-Updated: 2027-01-01 13:18 +0700
+Updated: 2027-01-01 13:35 +0700
 Branch: codex/web-lang-mix
 Last commit:
 Plan:
