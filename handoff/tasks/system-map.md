@@ -5,12 +5,12 @@ Owner: claude
 Tier: hard
 Kind: project
 Conversation:
-Lease-until: 2027-01-01 22:26 +0700
+Lease-until: 2027-01-01 23:39 +0700
 Status: doing
 Waiting-for:
-Updated: 2027-01-01 21:41 +0700
+Updated: 2027-01-01 22:54 +0700
 Branch: claude/system-map
-Last commit: cf0d1ed0
+Last commit: 77454d7e
 Plan: -
 
 ## Goal
@@ -43,14 +43,14 @@ Baseline: 8f88cb2b
 | `apps/room/help/th.html` | - | modified | not run | af3daec4 |
 | `apps/room/help/zh.html` | - | modified | not run | af3daec4 |
 | `apps/room/index.html` | - | modified | not run | af3daec4 |
-| `apps/room/lang/ja.json` | - | modified | not run | d0537fd8 |
-| `apps/room/lang/th.json` | - | modified | not run | d0537fd8 |
-| `apps/room/lang/zh.json` | - | modified | not run | d0537fd8 |
+| `apps/room/lang/ja.json` | - | modified | not run | 053631a1 |
+| `apps/room/lang/th.json` | - | modified | not run | 053631a1 |
+| `apps/room/lang/zh.json` | - | modified | not run | 053631a1 |
 | `apps/room/map.html` | - | added | not run | d0537fd8 |
-| `apps/room/map.js` | - | added | not run | uncommitted |
-| `apps/room/map.json` | - | added | not run | uncommitted |
+| `apps/room/map.js` | - | added | not run | ca447567 |
+| `apps/room/map.json` | - | added | not run | 053631a1 |
 | `apps/room/room.css` | - | modified | not run | d0537fd8 |
-| `config/system_map.json` | - | added | not run | uncommitted |
+| `config/system_map.json` | - | added | not run | 053631a1 |
 | `docs/CHANGELOG.md` | - | modified | not run | bb9256a6 |
 | `docs/changelog/entries/2027-01-01-system-map.md` | - | added | not run | bb9256a6 |
 | `docs/changelog/looks/system-map.json` | - | added | not run | d0537fd8 |
@@ -60,10 +60,10 @@ Baseline: 8f88cb2b
 | `docs/systems/fw-core.md` | - | modified | not run | af3daec4 |
 | `docs/systems/hub-apps.md` | - | modified | not run | af3daec4 |
 | `docs/systems/installer.md` | - | modified | not run | af3daec4 |
-| `qc/checks/check_system_map.py` | - | added | not run | uncommitted |
-| `qc/data/scope.json` | - | modified | not run | uncommitted |
-| `tools/system_map.py` | - | added | not run | uncommitted |
-| `tools/systems.py` | - | modified | not run | af3daec4 |
+| `qc/checks/check_system_map.py` | - | added | not run | 053631a1 |
+| `qc/data/scope.json` | - | modified | not run | ca447567 |
+| `tools/system_map.py` | - | added | not run | 053631a1 |
+| `tools/systems.py` | - | modified | not run | 053631a1 |
 
 <One latest row per owned source/generated/test/config/doc file, including additions,
 deletions and renames. Use exact paths; link evidence and label quick/full or
@@ -108,3 +108,9 @@ For this handoff file itself, Commit may be `this checkpoint`.>
   - 4. **The check is slow on every branch.** `check_system_map` is in `alwaysRunInBranch` (`qc/data/scope.json:29`), so every branch runs it, even docs-only ones. Each run starts a Hub plus a headless browser for up to 20 s. Keep the quick stale-map test on every branch. Run the browser part only when `apps/room/map.*` or `room.css` change.
   - 5. **`tools/systems.py:329` now rebuilds the whole map inside `which`.** The rules tell every AI to run `which` before reading code. Catch errors there so a map bug can never break `which`, and add a test that checks the "affects" line.
   - (a fresh chat of the writer's own AI: no other one was free)
+- Round 2 answers (claude):
+  - 1 fixed: `impact` on `main_python/main.py` names the Hub and the parts that call its routes; tested.
+  - 2 fixed: served routes come from `main_python/api_index.json` plus the Hub's Python files, not the Hub page.
+  - 3 fixed: an unowned call is reported as lost and the check fails on it; Ollama is on the map as an outside program.
+  - 4 fixed: the browser part runs only when `apps/room/map.*` or `room.css` change.
+  - 5 fixed: `which` catches map errors and prints "affects: unknown"; the "affects" line is tested.
