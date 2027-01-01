@@ -5,12 +5,12 @@ Owner: claude
 Tier: simple
 Kind: project
 Conversation:
-Lease-until: 2027-01-01 22:42 +0700
+Lease-until: 2027-01-01 23:39 +0700
 Status: doing
 Waiting-for:
-Updated: 2027-01-01 21:57 +0700
+Updated: 2027-01-01 22:54 +0700
 Branch: claude/end-guard-lines-0101
-Last commit: -
+Last commit: 245decb7
 Plan: -
 
 ## Goal
@@ -26,11 +26,14 @@ Plan: -
 
 ## File status
 <!-- written by tools/handoff.py sync; you write only the Change and Verification cells -->
-Baseline: <starting SHA; reconcile owned commits, working diff and untracked files>
+Baseline: 0639cff6
 
 | File | Change | State | Verification | Commit |
 | --- | --- | --- | --- | --- |
-| `<repo/relative/path>` | <short change> | pending | not run | uncommitted |
+| `docs/CHANGELOG.md` | built | modified | built by tools/changelog.py | 18c13d41 |
+| `docs/changelog/entries/2027-01-01-end-guard-lines-0101.md` | change log entry | added | read | 18c13d41 |
+| `qc/checks/check_end_guard.py` | message with special line breaks | modified | red before, green after | 1a4f53d2 |
+| `tools/end_guard.py` | rows cut only at a new line | modified | check_end_guard 22 passed | 18c13d41 |
 
 <One latest row per owned source/generated/test/config/doc file, including additions,
 deletions and renames. Use exact paths; link evidence and label quick/full or
