@@ -42,6 +42,7 @@ def run(t):
         t.eq(looks(), ("", ["", ""]), "its own work on the card is not a reason to stop")
         t.eq(looks(use={MINE: 99.0, GAME: 40.0})[1][-1], "game.exe uses the graphics card", "another program on the card stops it")
         t.eq(looks(use={MINE: 99.0, GAME: 8.0})[1], ["", ""], "a little drawing does not")
+        t.eq(looks(use={MINE: 99.0, 4: 60.0})[1], ["", ""], "Windows that moves our own model into the card does not")
         t.eq(looks(idle=100)[1], ["", "somebody uses the PC"], "a person at the PC stops it, one bump of the mouse does not")
         t.contains(looks(charger=False)[1][0], "charger", "on battery it stops")
         t.contains(looks(full=True)[1][0], "whole screen", "a full-screen program stops it")

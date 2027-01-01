@@ -20,6 +20,7 @@ import polite
 
 USUAL = {"idle_minutes": 5, "gpu_percent": 15, "probe_seconds": 3}
 PID = re.compile(r"pid_(\d+)_")
+WINDOWS = 4                     # "System": moves graphics memory for other programs, also while our own model loads
 
 
 class Gpu:
@@ -94,7 +95,7 @@ class Busy:
         if idle_improve.fullscreen():
             return "a program fills the whole screen"
         for pid, percent in now.items():
-            if before is not None and pid not in ours and (percent + before.get(pid, 0)) / 2 > self.cfg["gpu_percent"]:
+            if before is not None and pid not in ours and pid != WINDOWS and (percent + before.get(pid, 0)) / 2 > self.cfg["gpu_percent"]:
                 return "%s uses the graphics card" % program(pid)
         return ""
 
