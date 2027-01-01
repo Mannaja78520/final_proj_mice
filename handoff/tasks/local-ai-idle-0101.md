@@ -14,13 +14,19 @@ Last commit: -
 Plan: -
 
 ## Goal
-<the user's ask, in their words if possible>
+User, 2027-01-01 (20:59 to 21:57): the model on this PC (Muse) works small and medium routine jobs by itself, but only while the PC is really free; it stops for a game or a person, gives the graphics memory back, and goes on later. AI Watch starts it. Every code job has a test that is red first. It may also do jobs without a check.
 
 ## Requirements and decisions
-- Record each agreed requirement or decision, its date and source (chat/thread or document), and supersession when applicable. Keep unresolved questions separate. Do not put private data in this public repo.
+- 2027-01-01, user in chat: work only when the PC is free, AI Watch decides; new work brings its own test; hard work and planning stay with the cloud models.
+- 2027-01-01, user in chat: "ได้ก็ช่วยงานที่ไม่มีเช็คอะไรได้เลยนะ". Jobs without a check only read and answer; the answer is marked "nobody checked it". Never a code change.
+- Prasan needs no change: its Board tab reads `tools/handoff.py board --json`, which now also lists the jobs of the local model.
 
 ## Doing now
-<written and pushed BEFORE each step: what you are about to do, the files, the approach>
+1. `tools/pc_free.py`, `qc/checks/check_pc_free.py`: is the PC free (input, game, graphics load, memory).
+2. `tools/local_ai.py`, `qc/checks/check_local_ai.py`: queue, pause and go on, `run --free`, reading jobs, `read`, `rows`, `release`.
+3. `tools/ai_watch.py`, `tools/limitwatch/watcher.py`, `tools/rc_watchdog.ps1`, `config/ai_watch.json`: AI Watch starts it.
+4. `tools/handoff.py`: its jobs on the board, text and data.
+5. `docs/ai_rules/packs/task_work.md`, `docs/systems.json`, change log entry, `docs/experiments/experiment-records.md`.
 
 ## File status
 <!-- written by tools/handoff.py sync; you write only the Change and Verification cells -->
@@ -36,13 +42,18 @@ simulated/hardware. Do not attribute other owners' edits. No edits: say so.
 For this handoff file itself, Commit may be `this checkpoint`.>
 
 ## Facts found
-- <file:line - what it does / why it matters; so the next AI does not read it again>
+- Checks on 2027-01-01 21:58: check_local_ai 47 passed, check_pc_free 19, check_ai_watch 67.
+- A `magnitude serve` service keeps running after any `magnitude` command and uses no graphics memory; `magnitude models stop` frees the card in 0.7 s.
+- Bench files on this PC: `D:/local-ai/review_bench` (`mem.py` parts B and C, `long.py` without its wait are not run yet).
 
 ## Done
-- <what landed, with PR or commit and how it was verified>
+- Everything of steps 1 to 4 is written and pushed.
 
 ## Next
-1. <the next concrete step, with the command if there is one>
+1. After the reboot: `python tools/local_ai.py list`, then `run stale-tasks` and `run watch-log` (the first was stopped in the middle on purpose; `run` resumes it, a real try of pause and go on). Judge both answers.
+2. Measure the 17 GB model on the CPU only against the normal split, then `long.py`.
+3. Merge main and PR 794 here, doc line for reading jobs, experiment record, real pause tries, `run_qc.py --changed`, PR.
+4. PR for `claude/end-guard-lines-0101`; follow PR 794 (body text in `D:/local-ai/rules/pr_use.md`, its `QCRESULT` must be filled).
 
 ## Blocked
-- <what it waits on: robot, user account, a person, a decision; or "nothing">
+- nothing
