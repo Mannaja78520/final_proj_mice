@@ -1,14 +1,14 @@
 # Live view: a slow viewer gets H.264 over WebRTC (everyone else keeps MJPEG)
 
 <!-- header lines are written by the program (new / claim / renew / sync); add no other line or field here -->
-Owner:
+Owner: claude:cam-h264
 Tier: hard
 Kind: project
 Conversation:
-Lease-until:
+Lease-until: 2027-01-02 01:36 +0700
 Status: doing
 Waiting-for:
-Updated: 2027-01-01 21:40 +0700
+Updated: 2027-01-01 21:36 +0700
 Branch: claude/cam-h264-0101
 Last commit: cfa538763
 Plan: -
@@ -19,6 +19,7 @@ Owner 2027-01-01, project chat: some receiving devices are slow, stream from the
 ## Requirements and decisions
 - 2027-01-01 owner: build it; library size is acceptable.
 - 2027-01-01 measured (docs/experiments/experiment-records.md on claude/cam-webrtc-0101, PR 799): H.264 costs the Hub more CPU and RAM than MJPEG (1080p, 8 viewers: 36% of a core and 320 MB with Intel decode+encode; 12% and 54 MB MJPEG) and is far sharper than fitted MJPEG when things move. So only a viewer that cannot take the full picture gets H.264.
+- 2027-01-01 coordinator (follow-up, after this task, own PR): local apps ask only for the size and frame rate they use; apps/voice reads the Hub camera. Friend apps stay untouched.
 - No friend apps, no NUC. MJPEG stays as the fallback. One shared implementation.
 
 ## Plan
