@@ -5,12 +5,12 @@ Owner: claude:board-0101
 Tier: hard
 Kind: project
 Conversation: board-0101
-Lease-until: 2027-01-01 13:15 +0700
+Lease-until: 2027-01-01 14:36 +0700
 Status: doing
 Waiting-for:
-Updated: 2027-01-01 12:30 +0700
+Updated: 2027-01-01 13:51 +0700
 Branch: claude/status-board-json
-Last commit: 58f0f988
+Last commit: 612671ef
 Plan: -
 
 ## Goal
@@ -30,16 +30,17 @@ User 2027-01-01 (project thread): a board people can see, with problems, what is
 
 ## File status
 <!-- written by tools/handoff.py sync; you write only the Change and Verification cells -->
-Baseline: 58f0f988
+Baseline: c4f1c2c1
 
 | File | Change | State | Verification | Commit |
 | --- | --- | --- | --- | --- |
-| `docs/CHANGELOG.md` | generated | modified | changelog build | uncommitted |
-| `docs/changelog/entries/2027-01-01-board-json.md` | entry | added | changelog build | uncommitted |
-| `qc/checks/check_handoff_live.py` | states and merged list | modified | check_handoff_live | uncommitted |
-| `tools/handoff.py` | board --json | modified | check_handoff_live, ran it on the live repo | uncommitted |
-| `tools/handoff_live.py` | board_json(), merged PR titles | modified | check_handoff_live | uncommitted |
+| `docs/CHANGELOG.md` | generated | modified | changelog build | 3ac24510 |
+| `docs/changelog/entries/2027-01-01-board-json.md` | entry | added | changelog build | 3ac24510 |
+| `qc/checks/check_handoff_live.py` | states and merged list | modified | check_handoff_live | 3ac24510 |
+| `tools/handoff.py` | board --json | modified | check_handoff_live, ran it on the live repo | 3ac24510 |
+| `tools/handoff_live.py` | board_json(), merged PR titles | modified | check_handoff_live | 3ac24510 |
 
 ## Tried
 - Tried 2027-01-01 13:00:41 claude (normal): a code change - failed: still red: check_worked
 - 2027-01-01 13:10 claude: check_worked timed out at 600 s twice (in --changed and alone) with about 10 other run_qc processes on this PC. Guess, not proven: load, not this change (`board --json` only adds an option). Wrong idea: running it again right away. Next: wait until the other QC runs end, then run it once; if it still times out, run it on origin/main to compare and ask the advisor. Not pushed while red.
+- 2027-01-01 14:00 claude: check_worked passed alone when the PC was less busy (92 passed, 387 s). The two timeouts were under load.
