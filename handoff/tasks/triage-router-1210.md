@@ -25,7 +25,7 @@ Starts after handoff/tasks/ai-failover-1210.md is merged.
 4. Parallel jobs: start low, raise while jobs burn little, drop to one when heavy; still one heavy QC at a time and
    never two writers on the same files.
 5. Add the rule "argue once with the reason and a better way, then follow the user's decision" (user ordered it).
-6. Measure tokens before and after on past tasks (max 3 rounds, stop if the gain is under 2%), record in
+6. Measure tokens before and after on past tasks (max 3 rounds; any real gain counts, user 2027-01-01), record in
    docs/experiments/experiment-records.md.
 
 User 2026-12-10, agreed additions:

@@ -77,7 +77,9 @@ Every line printed stays in the context and is paid again on every later call.
 - Read pointers/summaries first, open only the needed class/method, reuse
   modules and earlier results.
 - Experiments: numeric budget + stop rule before starting (default max 3
-  rounds, stop if gain < 2%). It ends that trial, not a requested fix/delivery.
+  rounds). It ends that trial, not a requested fix/delivery. Any real gain
+  without a quality loss counts, even 1%; the 2% stop limit is only for RL we
+  train ourselves (user 2027-01-01).
 - No polling: wait in one call, `python tools/wait_for.py -- <command>` (or
   `--pr N`, `--file f`, `--pid N`); run it blocking or in the background.
   Without that tool: `--done-file`, and check every 5-10 min, tail only.
