@@ -4,12 +4,12 @@
 Owner: claude
 Kind: project
 Conversation:
-Lease-until: 2027-01-01 19:14 +0700
+Lease-until: 2027-01-01 20:03 +0700
 Status: doing
 Waiting-for:
-Updated: 2027-01-01 18:29 +0700
+Updated: 2027-01-01 19:18 +0700
 Branch: claude/system-map
-Last commit: af3daec4
+Last commit: d0537fd8
 Plan: -
 
 ## Goal
@@ -20,6 +20,15 @@ User 2027-01-01 (project chat): a map of the system: which app links to which, b
 
 ## Doing now
 tools/system_map.py + config/system_map.json generate apps/room/map.json from code and configs; apps/room/map.html shows it (buyer view, technician view); `tools/systems.py which` prints what a file affects; qc/checks/check_system_map.py fails when map.json is stale.
+
+Files, why, how checked:
+- apps/room/map.html, apps/room/map.js, apps/room/room.css, apps/room/map.json: the new page; checked by pictures, worst-case data and layout-shift runs.
+- apps/room/index.html: one button to the map; checked by picture.
+- apps/room/lang/th.json, apps/room/lang/zh.json, apps/room/lang/ja.json: new words; checked by check_system_map and help/language checks.
+- apps/room/help/th.html, apps/room/help/en.html, apps/room/help/zh.html, apps/room/help/ja.html: one Help line about the button; checked by help checks.
+- config/system_map.json, tools/system_map.py, qc/checks/check_system_map.py: data, builder, check.
+- tools/systems.py, docs/systems.json, docs/systems/app-gacha.md, docs/systems/bench.md, docs/systems/fw-core.md, docs/systems/hub-apps.md, docs/systems/installer.md: ownership and generated headers; checked by check_systems.
+- docs/changelog/entries/2027-01-01-system-map.md, docs/CHANGELOG.md, docs/changelog/looks/system-map.json: change log and picture record.
 
 ## File status
 <!-- written by tools/handoff.py sync; you write only the Change and Verification cells -->
@@ -32,16 +41,17 @@ Baseline: 5100100b
 | `apps/room/help/th.html` | - | modified | not run | af3daec4 |
 | `apps/room/help/zh.html` | - | modified | not run | af3daec4 |
 | `apps/room/index.html` | - | modified | not run | af3daec4 |
-| `apps/room/lang/ja.json` | - | modified | not run | af3daec4 |
-| `apps/room/lang/th.json` | - | modified | not run | af3daec4 |
-| `apps/room/lang/zh.json` | - | modified | not run | af3daec4 |
-| `apps/room/map.html` | - | added | not run | af3daec4 |
-| `apps/room/map.js` | - | added | not run | af3daec4 |
-| `apps/room/map.json` | - | added | not run | af3daec4 |
-| `apps/room/room.css` | - | modified | not run | af3daec4 |
+| `apps/room/lang/ja.json` | - | modified | not run | d0537fd8 |
+| `apps/room/lang/th.json` | - | modified | not run | d0537fd8 |
+| `apps/room/lang/zh.json` | - | modified | not run | d0537fd8 |
+| `apps/room/map.html` | - | added | not run | d0537fd8 |
+| `apps/room/map.js` | - | added | not run | d0537fd8 |
+| `apps/room/map.json` | - | added | not run | d0537fd8 |
+| `apps/room/room.css` | - | modified | not run | d0537fd8 |
 | `config/system_map.json` | - | added | not run | af3daec4 |
-| `docs/CHANGELOG.md` | - | modified | not run | af3daec4 |
-| `docs/changelog/entries/2027-01-01-system-map.md` | - | added | not run | af3daec4 |
+| `docs/CHANGELOG.md` | - | modified | not run | d0537fd8 |
+| `docs/changelog/entries/2027-01-01-system-map.md` | - | added | not run | d0537fd8 |
+| `docs/changelog/looks/system-map.json` | - | added | not run | d0537fd8 |
 | `docs/systems.json` | - | modified | not run | af3daec4 |
 | `docs/systems/app-gacha.md` | - | modified | not run | af3daec4 |
 | `docs/systems/bench.md` | - | modified | not run | af3daec4 |
@@ -49,7 +59,7 @@ Baseline: 5100100b
 | `docs/systems/hub-apps.md` | - | modified | not run | af3daec4 |
 | `docs/systems/installer.md` | - | modified | not run | af3daec4 |
 | `qc/checks/check_system_map.py` | - | added | not run | af3daec4 |
-| `tools/system_map.py` | - | added | not run | af3daec4 |
+| `tools/system_map.py` | - | added | not run | d0537fd8 |
 | `tools/systems.py` | - | modified | not run | af3daec4 |
 
 <One latest row per owned source/generated/test/config/doc file, including additions,
