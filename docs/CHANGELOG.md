@@ -75,6 +75,10 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Method:* a message that stands in several transcript rows counts once, and a file that leaves the newest 50 keeps its tokens in the total. Numbers saved by the old counting are thrown away once.
   - *Numbers:* 6 transcripts were counted 2.1 to 2.7 times too high; 8 of 34 steps of the total went down.
   - *By:* 2027-01-01 17:52 claude - Claude quota numbers count every message once
+- Camera: the open viewer list stays current and forgets addresses after logout — `camera`
+  - *Problem:* the open viewer list went stale and could keep viewer addresses after logout.
+  - *Method:* one refresh at a time every 3 seconds; answers asked before logout are stripped.
+  - *By:* 2027-01-01 12:29 claude - Camera: the open viewer list stays current and forgets addresses after logout
 
 ## 2026-12-31
 
