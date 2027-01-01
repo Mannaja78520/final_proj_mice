@@ -1,21 +1,21 @@
 # Surface blocked tasks and show consistent provider readiness
 
 <!-- header lines are written by the program (new / claim / renew / sync); add no other line or field here -->
-Owner:
+Owner: gemini
 Late: missed 2027-01-01 19:00: PR #787 conflicts with main, current head has no CI, and a replay proved that a local-only blocker emits a stale GitHub link (was left: Independent AI Watch review of draft PR #787, ready, squash-merge) / missed 2027-01-01 20:04: AI Watch takes over after the managed writer exits. The independent reviewer and GitHub run times are not known. (was left: Finish restored-code QC and push the reviewed draft checkpoint)
 ETA: 2027-01-02 00:40
 Left: Local changed QC on ded799bbc, then hand the draft to AI Watch review
 ETA-why: Earlier changed QC took 26 min; CPU is at 82% so checks may defer
-Queue-reason: wake
+Queue-reason: review_fix
 Priority: urgent
 Queue: auto
 Tier: architect
 Kind: project
-Conversation: auto-20270101234606
-Lease-until:
+Conversation: auto-20270102004107
+Lease-until: 2027-01-02 01:26 +0700
 Status: doing
 Waiting-for:
-Updated: 2027-01-02 00:11 +0700
+Updated: 2027-01-02 00:41 +0700
 Branch: claude/ai-watch-blocked-notices
 Last commit: f3a03a6a
 Plan: A53-7
@@ -120,26 +120,9 @@ Baseline: 7de574c1
 Plan decision: codex - Keep the notice on the authorized local board and event log. The named branch URLs with either escaped or literal separators returned HTTP 200 on PR #787. Respect configured AI Watch state, hold a verified remote wait in a running worker, and publish an exhausted review gate only on the unchanged managed review head after release. Use the real local path if publishing is unavailable. A separate AI must still review the code before readiness.
 
 ## Review findings
-By codex, 2027-01-01 20:18 +0700. Fix each one, or write here why it is wrong.
+By gemini, 2027-01-02 00:41 +0700. Fix each one, or write here why it is wrong.
 
-tools/limitwatch/review_gate.py:273, the fallback writes the blocker even when checkpointing rejects ownership, so a stale reviewer can clear a newer same-provider lease. Verify the owner, conversation, and reviewed head before any write.
-
-Fixed. Both the current branch tips and the reviewed writer identity must match before applying the verdict under the task lock. A rejected checkpoint does not fall back to writing the file.
-
-tools/limitwatch/review_gate.py:250, if the final repair removed the task file with `handoff.py done`, review exhaustion drops the job without recording a blocker or notifying the operator. Restore the task from Git after verifying ownership, then persist and report the gate.
-
-Fixed. Recover the committed task from the deletion parent after the same checks, then checkpoint the blocker with the verdict and report its location.
-
-tools/limitwatch/completion.py:670, a wait returns before the review gate can enforce draft status or time out an active reviewer. Keep those safeguards active while suppressing writer redispatch.
-
-Fixed. A waiting task still enforces the draft hold and reaps a timed-out reviewer before removing the job. The wait suppresses redispatch.
-
-tools/limitwatch/lease_dispatch.py:364, discovery can log a temporary checkout path for a published blocker or link to a task branch that does not exist when the gate is on `origin/main`. Link to the verified ref containing the gate and use the checkout path for unpublished gates.
-
-Fixed. Discovery and completion use the published ref that contains the gate, including `main`, and use a validated checkout path when the blocker exists only locally.
-
-tools/handoff_lease.py:176, legacy blockers discard the recorded `## Next` step and substitute generic text. Use the available step and blocker evidence, and cover the existing voice-recording handoff in QC.
-
-Fixed. Notice text uses the recorded next step and available blocker evidence. The replay includes the existing voice-recording handoff.
+tools/limitwatch/watcher.py:151, the entire change to `has_active_work` (staying alive while `needs_person_notice` is true and auto-stopping on `task.waiting` once notified) has no QC check so reverting it breaks nothing, add assertions in `qc/checks/check_ai_failover.py` (`_check_watcher_autostop`) covering `has_active_work` before and after a person notice and on a non-person wait.
+tools/ai_watch.py:430, the entire `if w.dispatcher:` readiness block in `cmd_status` is never executed by any QC check (`check_ai_watch.py` runs `status` with `providers={}` so `w.dispatcher` is `None`), add a fixture test in `qc/checks/check_ai_failover.py` (or `qc/checks/check_ai_watch.py`) invoking `cmd_status` with a configured dispatcher and `--out` switches to verify its readiness output and read-only behavior.
 
 VERDICT: CHANGES
