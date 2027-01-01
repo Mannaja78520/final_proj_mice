@@ -38,3 +38,18 @@ Limits: Chrome 93+, old TVs and phones without H.264 WebRTC stay on MJPEG. Not c
 Plan review by another AI, then cam_rtc.py and its check.
 
 ## Plan review
+Round 1, 2027-01-01, fresh Claude (opus) subagent: Codex was at its limit until 23:40 and Gemini for 141 h. VERDICT CHANGES. All taken unless noted:
+1. Pre-encoded packets ignore REMB: fixed modest size and bitrate (1280 wide, 2 Mbit), read fractionLost, send a lossy peer back to MJPEG.
+2. PLI does not reach a packet track: wrap sender._send_keyframe (pin aiortc, QC on it), at most 1 key frame/s, GOP 30, no B-frames.
+3. H.264 (+rtx) only via setCodecPreferences, Baseline; refuse an offer without it.
+4. Firewall: ICE uses random UDP ports; the Hub needs a UDP rule and a second-device test. Changing the firewall needs the owner's yes.
+5. RTCConfiguration(iceServers=[]), checked.
+6. Packaging: av is excluded from the exe and a separate install cannot be imported by a frozen exe: run a helper process with its own Python that reads the Hub's MJPEG (as Voice does).
+7, 8. POST needs origin_is_hub and JSON, caps on SDP and candidates, caller IP or .local only; refuse hub: devices.
+9. Cap encoders (2) and peers per IP; reserve before the first await.
+10, 11. Camera gone closes peers and the page returns to MJPEG; rebuild codec on size or pixel-format change; CPU fallback at run time.
+12, 13. Loop-thread ownership, timeouts, one idempotent close; page closes the peer on re-render, off, snapshot, pagehide.
+14, 15. No <img> pixel fallback needed; video muted autoplay playsinline, old-browser parsable; switch only after 2-3 slow polls; bounded, validated v= table.
+16. aiortc in .github/qc-requirements.txt and tests for the above.
+
+Order: first prove shared H.264 at 3 Mbit to a second device over real WiFi (scratch prototype, made frames). If it fails, stop at fit=auto.
