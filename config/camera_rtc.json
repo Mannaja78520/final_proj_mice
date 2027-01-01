@@ -1,0 +1,27 @@
+{
+  // H.264 video for a live view too slow for the normal picture (user 2027-01-01).
+  // The Hub starts apps/camera/rtc_service.py only when such a viewer asks.
+  // It needs the Python packages in apps/camera/requirements-rtc.txt; without
+  // them the viewer keeps the normal (smaller) picture.
+  // python: tried in order when the hub is MiceHub.exe (as voice_helper.json).
+  "autoStart": true,
+  "port": 8771,                 // this PC only
+  "python": [
+    "%LOCALAPPDATA%\\Programs\\Python\\Python312\\python.exe",
+    "%ProgramFiles%\\Python312\\python.exe",
+    "python",
+    "python3",
+    ["py", "-3.12"],
+    ["py", "-3"]
+  ],
+  "startSeconds": 30,
+  "maxWidth": 1280,             // never send wider than this
+  "bitrate": 2000000,           // bits per second, shared by all viewers of a camera
+  "maxCameras": 2,              // encoded at the same time
+  "maxViewers": 16,
+  "maxViewersPerAddress": 4,
+  "connectSeconds": 10,         // never connected: closed
+  "lossPercent": 10,            // losing more than this for 6 s: back to the normal picture
+  "log": ".local/camera/rtc.log",
+  "logBytes": 1000000
+}

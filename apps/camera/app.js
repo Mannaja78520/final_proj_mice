@@ -230,7 +230,11 @@ class CameraApp extends (window.MICE && window.MICE.App ? window.MICE.App : Obje
     shot.disabled = box.disabled = !live;
     if (!live) shot.title = 'this camera is only on a cable — pictures need WiFi';
 
+    let video = null;                  // rtc.js: a slow screen gets video instead
+    const stopVideo = () => { if (video) video.stop(); video = null; };
+
     shot.onclick = () => {
+      stopVideo();
       say.textContent = 'taking…';
       img.onerror = () => { failed(shot, 'no picture — is the camera plugged in?'); img.hidden = true; ph.hidden = false; };
       img.onload = () => { say.textContent = ''; img.hidden = false; ph.hidden = true; };
@@ -245,12 +249,15 @@ class CameraApp extends (window.MICE && window.MICE.App ? window.MICE.App : Obje
         box.checked = false;
         img.hidden = true; ph.hidden = false;
       };
-      img.src = url('cam.stream') + '&who=live&fit=auto&t=' + Date.now();
+      stopVideo();
+      video = window.MiceVideo ? window.MiceVideo(img, c.dev, start) : null;
+      img.src = url('cam.stream') + '&who=live&fit=auto&t=' + Date.now() + (video ? '&v=' + video.id : '');
     };
     box.onchange = async () => {
       const on = box.checked;
       if (on) start();
       else {
+        stopVideo();
         img.removeAttribute('src');      // dropping the src closes the connection
         img.hidden = true; ph.hidden = false;
         say.textContent = '';
@@ -424,6 +431,7 @@ class CameraApp extends (window.MICE && window.MICE.App ? window.MICE.App : Obje
 
     const rm = card.querySelector('.rm');
     if (rm) rm.onclick = async () => {
+      stopVideo();
       img.removeAttribute('src');
       const r = await fetch('/api/cameras/remove', {method: 'POST', body: JSON.stringify({id: c.id})});
       if (r.status === 401) { this.needLogin(rm, 'Not saved. Log in first, then try again.'); return; }

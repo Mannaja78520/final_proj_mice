@@ -19,7 +19,7 @@ html,body{height:100%;margin:0;background:#000;color:#fff}
 #bar button{font:inherit}
 #mirror[aria-pressed="true"]{background:#1d4ed8;color:#fff;border:2px solid #93c5fd;border-radius:4px}
 @media (pointer:coarse){#bar button{min-height:36px}}
-#v{flex:1;min-height:0;width:100%;object-fit:contain;background:#000}
+#v,#wrap video{flex:1;min-height:0;width:100%;object-fit:contain;background:#000}
 #say{position:fixed;left:0;right:0;bottom:12px;text-align:center;font:16px system-ui,sans-serif}
 </style>
 <div id="wrap">
@@ -30,11 +30,12 @@ html,body{height:100%;margin:0;background:#000;color:#fff}
 <!-- The chosen language (UI pass 2026-12-13): this window loads no MICE-ui.js, so it never
      translated although apps/camera/lang already held its words. MICE-lang.js is plain ES5. -->
 <script src="/MICE-lang.js"></script>
+<script src="rtc.js"></script>
 <script>
 (function () {
   var q = new URLSearchParams(location.search);
   var dev = q.get('dev') || '', say = document.getElementById('say');
-  var img = document.getElementById('v'), tries = 0;
+  var img = document.getElementById('v'), tries = 0, video = null;
   document.getElementById('name').textContent = q.get('name') || dev || 'Camera';
   document.title = (q.get('name') || 'Camera') + ' — MICE';
   document.getElementById('full').onclick = function () {
@@ -43,7 +44,10 @@ html,body{height:100%;margin:0;background:#000;color:#fff}
   };
   function start() {
     say.textContent = tries ? 'reconnecting…' : 'connecting…';
-    img.src = '/api/dev/cam.stream?dev=' + encodeURIComponent(dev) + '&who=window&fit=auto&t=' + Date.now();
+    if (video) video.stop();
+    video = window.MiceVideo ? window.MiceVideo(img, dev, start) : null;
+    img.src = '/api/dev/cam.stream?dev=' + encodeURIComponent(dev) + '&who=window&fit=auto&t=' + Date.now() +
+      (video ? '&v=' + video.id : '');
   }
   img.onload = function () { say.textContent = ''; tries = 0; };
   // A stream ends when the camera goes quiet or the hub restarts: ask again,

@@ -7,6 +7,7 @@ working by delegating here with no duplicate functions.
 """
 import io
 import json
+import re
 import socket
 import sys
 import threading
@@ -162,6 +163,17 @@ class Fit:
             self.step, self.since, self.tried_up = self.step - 1, now, True
 
 
+# The Fit of each open view that gave itself an id (v=), so its page can ask how
+# small its picture is now and change to video (cam_rtc.py).
+VIEWS = {}
+VIEWS_MAX = 200
+
+
+def fit_step(view):
+    fit = VIEWS.get(view)
+    return fit.step if fit else 0
+
+
 class CameraStreamService:
     """Serves MJPEG live streams and single JPEG frames for all camera types."""
 
@@ -224,10 +236,12 @@ class CameraStreamService:
             handler.send_header("Connection", "close")
             handler.close_connection = True
             handler.end_headers()
+            fit, view = None, (q.get("v") or [""])[0]
             try:
-                fit = None
                 if (q.get("fit") or [""])[0] == "auto":
                     fit = Fit()
+                    if re.fullmatch(r"[A-Za-z0-9]{8,32}", view) and len(VIEWS) < VIEWS_MAX:
+                        VIEWS[view] = fit
                     conn = getattr(handler, "connection", None)
                     if conn is not None:
                         try:
@@ -251,6 +265,9 @@ class CameraStreamService:
                     jpeg = b""
             except Exception:                                  # noqa: BLE001
                 pass
+            finally:
+                if fit is not None and VIEWS.get(view) is fit:
+                    del VIEWS[view]
         finally:
             _relay_leave(relay, token)
         return None
@@ -292,6 +309,11 @@ def bind(hub):
 
 def serve_stream(handler, dev, q):
     return _service.serve_stream(handler, dev, q)
+
+
+def refused(handler, dev):
+    """True (and answered 401) when this viewer must log in for this camera."""
+    return _service._private(handler, dev)
 
 
 def serve_jpg(handler, dev, q):

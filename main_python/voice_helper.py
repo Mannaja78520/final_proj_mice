@@ -39,6 +39,9 @@ def refused(err):
 class VoiceHelper:
     """Start, watch and wait for apps/voice/service.py."""
 
+    SCRIPT = ("apps", "voice", "service.py")   # a subclass starts another helper (cam_rtc)
+    NAME = "voice helper"
+
     def __init__(self, url, settings, root, data, env=None,
                  popen=subprocess.Popen, which=shutil.which, exists=os.path.isfile,
                  clock=time.monotonic, frozen=None):
@@ -172,9 +175,9 @@ class VoiceHelper:
                     self._proc.wait(timeout=5)
                 except (OSError, subprocess.TimeoutExpired):
                     return {"ok": False, "error": self._why}
-            script = self.root / "apps" / "voice" / "service.py"
+            script = self.root.joinpath(*self.SCRIPT)
             if not script.is_file():
-                self._why = "apps/voice/service.py not found on disk"
+                self._why = "/".join(self.SCRIPT) + " not found on disk"
                 return {"ok": False, "error": self._why}
             py = self.python()
             if not py:
@@ -192,7 +195,7 @@ class VoiceHelper:
                                             env=self.env(), stdin=subprocess.DEVNULL,
                                             stdout=log, stderr=subprocess.STDOUT,
                                             creationflags=flags, **children.session_flags())
-                    children.CHILDREN.adopt("voice helper", self._proc)
+                    children.CHILDREN.adopt(self.NAME, self._proc)
                 finally:
                     log.close()              # the child holds its own handle
             except OSError as e:

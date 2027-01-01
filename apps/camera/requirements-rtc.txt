@@ -1,0 +1,2 @@
+# The H.264 live view helper (apps/camera/rtc_service.py). pip install -r this file.
+aiortc==1.18.1

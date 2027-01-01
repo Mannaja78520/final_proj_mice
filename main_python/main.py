@@ -121,6 +121,7 @@ import build_stamp                                         # noqa: E402
 import cam_relay                                           # noqa: E402
 import cam_sources                                         # noqa: E402
 import cam_stream                                          # noqa: E402
+import cam_rtc                                             # noqa: E402
 import lang_packs                                         # noqa: E402
 import lang_settings                                      # noqa: E402
 import children                                            # noqa: E402
@@ -1733,6 +1734,7 @@ hub_api_tables.bind(sys.modules[__name__])
 import hub_api_cameras  # noqa: E402
 hub_api_cameras.bind(sys.modules[__name__])
 cam_stream.bind(sys.modules[__name__])
+cam_rtc.bind(sys.modules[__name__])
 import hub_api_peers  # noqa: E402
 import alone  # noqa: E402
 import peers  # noqa: E402
@@ -2079,6 +2081,10 @@ class Handler(hub_api_scheduler.SchedulerRoutes, hub_api_resources.ResourceRoute
         # that owns it, unchanged. Everything downstream then works exactly
         # as it does locally — the same routes, the same module website,
         # the same Studio — because only the address had to change.
+        if what == "cam.rtc":                # never forwarded: its body is capped there
+            return cam_rtc.offer(self, method, q)
+        if what == "cam.fit":
+            return self.send_json({"step": cam_stream.fit_step((q.get("v") or [""])[0])})
         try:
             hub_ip, inner = split_hub_dev(dev)
         except ValueError as e:

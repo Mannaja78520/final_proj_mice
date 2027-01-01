@@ -2,13 +2,16 @@
 
 <!-- header lines are written by the program (new / claim / renew / sync); add no other line or field here -->
 Owner: claude:cam-h264
+ETA: 2027-01-02 00:30
+Left: helper process, hub route, page switch, check, Help, review, PR
+ETA-why: phone test passed; building now
 Tier: hard
 Kind: project
 Conversation:
 Lease-until: 2027-01-02 01:36 +0700
 Status: doing
 Waiting-for:
-Updated: 2027-01-01 21:36 +0700
+Updated: 2027-01-01 21:53 +0700
 Branch: claude/cam-h264-0101
 Last commit: cfa538763
 Plan: -
@@ -19,8 +22,8 @@ Owner 2027-01-01, project chat: some receiving devices are slow, stream from the
 ## Requirements and decisions
 - 2027-01-01 owner: build it; library size is acceptable.
 - 2027-01-01 measured (docs/experiments/experiment-records.md on claude/cam-webrtc-0101, PR 799): H.264 costs the Hub more CPU and RAM than MJPEG (1080p, 8 viewers: 36% of a core and 320 MB with Intel decode+encode; 12% and 54 MB MJPEG) and is far sharper than fitted MJPEG when things move. So only a viewer that cannot take the full picture gets H.264.
-- 2027-01-01 coordinator (follow-up, after this task, own PR): local apps ask only for the size and frame rate they use; apps/voice reads the Hub camera. Friend apps stay untouched.
-- No friend apps, no NUC. MJPEG stays as the fallback. One shared implementation.
+- 2027-01-01 coordinator (follow-up, after this task, own PR): local apps ask only for the size and frame rate they use; apps/voice reads the Hub camera. (2027-01-01 later owner message: friend apps too, see Doing now.)
+- No friend apps in this PR, no NUC. MJPEG stays as the fallback. One shared implementation.
 
 ## Plan
 1. Base: PR 799 (fit=auto), merged into this branch once it is on main.
@@ -35,7 +38,10 @@ Owner 2027-01-01, project chat: some receiving devices are slow, stream from the
 Limits: Chrome 93+, old TVs and phones without H.264 WebRTC stay on MJPEG. Not covered: audio, internet viewers, voice app (follow-up).
 
 ## Doing now
-Plan review by another AI, then cam_rtc.py and its check.
+Paused 2027-01-01 about 22:00: the owner reboots the PC into Ubuntu for about 2 hours. Carry on after that.
+Done: apps/camera/rtc_service.py (helper), cam_rtc.py (hub side), rtc.js (pages), cam.fit, config/camera_rtc.json, qc/checks/check_cam_rtc.py (20 ok with aiortc). Tried through a real Hub handler with a made camera and headless Chrome on a throttled link: the watch page changed to 1280-wide video after about 16 s and stayed for 40 s (scratch e2e, not in the repo; one 503 while the helper started).
+Next step: Help in th/en/ja/zh, change-log entry with Web skills and Web proof (open the web skills first), check the Cameras page at 390 and 1280 px, install aiortc for the PC's Python 3.12 and try the packaged Hub with the FHD Camera by name, systems.json ownership of the new files, independent review by another AI, draft PR. Still open from the review: UDP firewall rule needs the owner's yes (the phone test passed without one).
+- 2027-01-01 owner: friend apps (Photobooth, APOE, Face_Regonize) also take the camera from the Hub when it is there and keep working alone. Own PRs, after this one. Voice reads the Hub camera.
 
 ## Plan review
 Round 1, 2027-01-01, fresh Claude (opus) subagent: Codex was at its limit until 23:40 and Gemini for 141 h. VERDICT CHANGES. All taken unless noted:

@@ -8,3 +8,4 @@ edge-tts
 psutil
 imageio-ffmpeg
 matplotlib
+aiortc==1.18.1
