@@ -1,7 +1,7 @@
 # System map: what connects to what, impact of a change, why an app will not open
 
 <!-- header lines are written by the program (new / claim / renew / sync); add no other line or field here -->
-Owner: gemini:ai-watch
+Owner:
 ETA: 2027-01-02 00:28
 Left: Run changed QC after web_look/plan fixes, commit final handoff status, push and open draft PR with auto-merge
 ETA-why: Previous --changed run took ~11 minutes under parallel load
@@ -9,10 +9,10 @@ Queue: auto
 Tier: hard
 Kind: project
 Conversation: auto-20270101234606
-Lease-until: 2027-01-02 00:54 +0700
+Lease-until:
 Status: doing
 Waiting-for:
-Updated: 2027-01-02 00:10 +0700
+Updated: 2027-01-02 00:27 +0700
 Branch: claude/system-map
 Last commit: a592628e
 Plan: -
@@ -86,7 +86,7 @@ Baseline: fb472e1c
 - Ran `python qc/run_qc.py --changed --quiet` (3,972 passed, 1 external-store race in `check_worked` while concurrent workers ran; isolated `check_worked` passed 92/92).
 
 ## Next
-1. Draft PR opened with `auto-merge`; waiting for AI Watch independent hard-work review to approve and mark ready for GitHub CI + squash-merge.
+1. Draft PR #805 (https://github.com/Mannaja78520/final_proj_mice/pull/805) opened with label `auto-merge`; waiting for AI Watch independent hard-work review to approve and mark ready for GitHub CI + squash-merge.
 
 ## Blocked
 - nothing
