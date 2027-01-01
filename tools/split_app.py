@@ -32,7 +32,7 @@ import code_map_for  # noqa: E402
 
 TEMPLATE = HERE / "split_template"
 RULE_FILES = ("CLAUDE.md", "AGENTS.md", "GEMINI.md")
-SHARED_RULES = "AI_RULES.md"          # the one shared rule file, copied as is
+SHARED_RULES = ("AI_RULES.md", "docs/ai_rules/packs/task_work.md")     # the shared rule files, copied as they are
 RULE_SPLIT = "\n\n---\n\n"           # app rules above, this repo's shared rule file of the same name below
 SHARED_RECORD = ".agents/mice-shared.json"  # what tools/share_rules.py wrote there
 SPLIT_MANIFEST = ".mice-split.json"  # what the build wrote; read by publish_split.update()
@@ -125,8 +125,8 @@ def build(app_id, out):
         shared = CODE / name
         write(out / name, rule_file(name, app_id, meta["name"], core["repo"], split_on, template,
                                     shared.read_text(encoding="utf-8") if shared.exists() else ""))
-    if (CODE / SHARED_RULES).exists():
-        write(out / SHARED_RULES, (CODE / SHARED_RULES).read_text(encoding="utf-8"))
+    for name in SHARED_RULES:
+        write(out / name, (CODE / name).read_text(encoding="utf-8"))
     write(out / "docs" / "APP_RULES.md", app_rules(app_id, meta["name"]))
     shutil.copyfile(TEMPLATE / "run_alone.py", out / "run_alone.py")
     write(out / "qc" / "run_qc.py", (TEMPLATE / "run_qc.py").read_text(encoding="utf-8"))

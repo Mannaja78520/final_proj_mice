@@ -4994,3 +4994,108 @@ Setup: this PC, made-up JPEGs (gradient plus noise, quality 85), output 1280x720
 Colour through the real UnityCapture driver (BGR in, read back by ffmpeg): sent (230,120,20), read (229,120,18).
 
 Verdict: keep OpenCV with one thread; Pillow stays as the fallback. These numbers are decode and resize only; a full end-to-end run with a reader was not repeated. Not tried: a real camera, Linux, the packaged exe (it may not load OpenCV and then uses Pillow).
+
+## 2027-01-01 When to compact a chat: replay of 157 real chats
+
+Question (user): is compacting near 200k tokens too early when long text is pasted in, so that compacting itself costs more?
+
+Setup: the call logs of 157 Claude chats on this PC since 2026-12-11 (17,853 calls, 620 real compactions). Each chat was replayed with another compaction point; tokens are weighted with the API prices (cache read 0.1, cache write, output). A summary is assumed to cost 6k tokens. Control: replay at 190k gives 626 compactions and 586M weighted tokens, the real logs 620 and 535M, so the replay counts right and costs about 10% high.
+
+| Compact at | All 157 chats | 16 chats that grow fast | 47 other long chats |
+| --- | ---: | ---: | ---: |
+| 190k (before) | 0 | 0 | 0 |
+| 200k | -2.3% | -3.5% | not kept |
+| 220k | -3.4% | -6.0% | -2.9% |
+| 250k | -2.9% | -6.8% | -1.8% |
+| 270k | -1.0% | -5.0% | not kept |
+| 300k | +1.0% | -3.9% | +2.8% |
+| 350k | +6.6% | +2.2% | not kept |
+| 400k | +11.8% | +6.2% | +15.0% |
+
+- Longer pasted text (growth per call made larger, against 200k): twice as fast 250k -6.8%, 300k -5.4%, 400k +2.4%; three times as fast 250k -10.2%, 300k -11.2%, 400k -6.5%, 500k +1.3%.
+- 250k needs 253 compactions instead of 626.
+- What a chat starts with matters more than the point: 90k instead of 130k after a compaction gives -14% at 200k.
+
+Verdict: the user is right that 190k was too early, and most so with long pastes. 250k is within half a percent of the cheapest point and loses the least detail, so `CLAUDE_AUTOCOMPACT_PCT_OVERRIDE` went from 50 to 66 of the 400k window. 400k is dearer. Not measured: answer quality after fewer compactions, and a live week with the new setting.
+
+## 2027-01-01 What fills a chat before the first word
+
+Setup: first call of the logged chats of this PC, and the size of each part in characters.
+
+First call: median 97,834 tokens. System prompt about 60.7k characters, skill list 30.0k, `CLAUDE.md` 23.8k, connector instructions about 21.7k, names of tools not loaded 16.4k, memory index about 11k, the user's own `CLAUDE.md` 3.9k.
+
+| Entry file | Before | After |
+| --- | ---: | ---: |
+| `CLAUDE.md` | 23,814 bytes | 16,248 bytes |
+| `AGENTS.md` | 26,276 | 18,939 |
+| `GEMINI.md` | 24,323 | 16,986 |
+| `AI_RULES.md` | 22,746 | 16,749 |
+
+Verdict: the rules were about a sixth of what we can change; connectors nobody uses here (ChEMBL, Clinical Trials, bioRxiv, PubMed, a second Canva) are the next part and are the user's to switch off. A chat that changes files reads the pack once and pays about the old size; every other chat pays a third less for rules. Not measured: a live token count per chat after the change.
+
+## 2027-01-01 Mix languages: where our own Python is slow (claude, lang-hotspots)
+
+Setup: this PC (Core Ultra 9 275HX), busy with other sessions (processor load 93 %, GPU 100 %), made-up sound and pictures, best of 3 to 20 runs, wall time. Script: a throw-away bench calling the app functions.
+
+| Job | Before | After |
+| --- | --- | --- |
+| `stream_audio.wav_pcm`, 60 s stereo 44.1 kHz to 22.05 kHz | 2611 ms | 349 ms (numpy) |
+| `stream_audio.wav_pcm`, 10 s mono 24 kHz to 22.05 kHz | 168 ms | 31 ms (numpy) |
+| `cam_relay.Mender.mend`, one picture 640x480 / 1280x720 / 1920x1080 | 1.5 / 3.7 / 9.6 ms | not changed yet |
+| `motion_smooth.Smoother.vias`, 120 keys x 8 joints | 401 ms | not changed yet |
+
+`grey_lines` on 1920x1080: 5.6 ms of 7.8 ms is the JPEG decode (already C), so porting its Python part can gain about 2 ms a picture at most.
+
+Verdict: keep numpy for the WAV path. No new compiled language for these: the heavy engines are already C/C++, and numpy needs no compiler at install. Not tried: a real board speaker, the packaged exe.
+
+## 2027-01-01 Local Muse Glimmer 1.5 30B vs Haiku and Sonnet on real repo bugs (local-muse-0101)
+
+Setup: laptop RTX 5070 Ti 12 GB, Magnitude 0.3.60, Muse EQ2 8.67 GB, context 64K. Bench script `D:/local-ai/repo_bench/run_three.sh` (Claude Code `--bare`, short system prompt, `ANTHROPIC_BASE_URL=http://127.0.0.1:10100/inference/anthropic`). Each task is a real past bug verified by its real QC check (without fix all fail; with real fix all pass). Cloud USD is reported by Claude Code; local model costs $0 quota.
+
+Speed (Muse EQ2, Voice service running, 9.3-9.9 GB VRAM): 26.9 tokens/s, 0.49 s first token, 13,361-token prompt 13.12 s, 3 streams 55.9 tokens/s combined. Neural drafter dropped when VRAM is short. Own test sets: agent 6/6, coding 10/10, hard 11/11, Thai 11/12 (said 76 provinces). Older 4B models: coding 6, 9, 10; hard 9/11.
+
+### Real-bug benchmark (`D:/local-ai/repo_bench/results.txt`)
+
+| Model | Task | Time | Score | Turns | Out tok | USD (API est.) | Note |
+| --- | --- | ---: | --- | ---: | ---: | ---: | --- |
+| haiku | gface | 25 s | 22/0 | 14 | 2,698 | 0.010 | pass |
+| haiku | ext | 35 s | 53/0 | 16 | 4,813 | 0.012 | pass |
+| haiku | systems | 395 s | 19/1 | 41 | 76,310 | 0.220 | invalid: permission list blocked `systems.py build` |
+| haiku | systems | 57 s | 20/0 | 20 | 6,781 | 0.013 | pass (rerun) |
+| haiku | voice | 92 s | 29/0 | 36 | 15,781 | 0.023 | pass |
+| haiku | cam | 30 s | 9/0 | 11 | 2,399 | 0.005 | pass |
+| haiku | booth | 2 s | 27/1 | 1 | 0 | 0.000 | quota hit (5-hour limit) |
+| sonnet | gface | 33 s | 22/0 | 14 | 2,031 | 0.079 | pass |
+| sonnet | ext | 23 s | 53/0 | 9 | 1,889 | 0.055 | pass |
+| sonnet | systems | 37 s | 19/1 | 10 | 2,350 | 0.084 | invalid: permission list blocked `systems.py build` |
+| sonnet | systems | 74 s | 20/0 | 11 | 2,421 | 0.085 | pass (rerun) |
+| sonnet | voice | 44 s | 29/0 | 15 | 5,227 | 0.149 | pass |
+| sonnet | cam | 2 s | 8/1 | 1 | 0 | 0.000 | quota hit (5-hour limit) |
+| sonnet | booth | 2 s | 27/1 | 1 | 0 | 0.000 | quota hit (5-hour limit) |
+| muse | gface | 77 s | 22/0 | 10 | 1,076 | 0.077 | pass ($0 local) |
+| muse | ext | 122 s | 53/0 | 12 | 2,397 | 0.108 | pass ($0 local) |
+| muse | systems | 207 s | 4/4 | - | - | - | stopped: permission list blocked `systems.py build` |
+| muse | systems | 288 s | 20/0 | 12 | 3,539 | 0.206 | pass ($0 local) |
+| muse | voice | 587 s | 29/0 | 16 | 5,463 | 0.297 | pass ($0 local) |
+| muse | cam | 86 s | 9/0 | 6 | 909 | 0.089 | pass ($0 local) |
+| muse | booth | 233 s | 28/0 | 22 | 3,665 | 0.279 | pass ($0 local) |
+| muse17 | gface | 249 s | 22/0 | 11 | 1,106 | 0.092 | pass ($0 local) |
+| muse17 | ext | 558 s | 53/0 | 11 | 2,236 | 0.190 | pass ($0 local) |
+| muse17 | cam | 299 s | 9/0 | 10 | 1,173 | 0.095 | pass ($0 local) |
+| muse17 | booth | 945 s | 28/0 | 16 | 3,410 | 0.215 | pass ($0 local) |
+| muse17 | systems | 873 s | 20/0 | 19 | 3,381 | 0.263 | pass ($0 local) |
+| muse17 | voice | 1388 s | 29/0 | 24 | 5,940 | 0.338 | pass ($0 local) |
+
+### End-to-end runner (`python tools/local_ai.py run`)
+
+| Job | State | Time | Turns | Out tok | Files | Check |
+| --- | --- | ---: | ---: | ---: | ---: | --- |
+| gface | passed | 134 s | 15 | 1,838 | 1 (`main_python/hub_api_gacha.py`) | `check_gacha_routes` (22/0) |
+| ext | passed | 187 s | 13 | 2,460 | 1 (`main_python/extensions.py`) | `check_extensions` (53/0) |
+| cam | passed | 468 s | 9 | 1,193 | 1 (`apps/camera/cam_stream.py`) | `check_cam_viewers` (9/0) |
+| booth | passed | 239 s | 19 | 3,769 | 2 (`main_python/hub_api_apps.py`, `shared/web/MICE-ui.js`) | `check_ways_in` (28/0) |
+
+After `tools/local_ai.py run` finished, Magnitude stopped and GPU memory returned to 16 MiB / 12,227 MiB (0%).
+
+Verdict: Muse EQ2 passed 6/6 real repo bugs (86-587 s) and 4/4 jobs through `tools/local_ai.py run` (134-468 s) at $0 cloud quota; slower than Haiku (25-92 s) and Sonnet (23-74 s) when cloud quota is available, but works when cloud quota is exhausted. Diffs for `gface`, `ext`, `cam`, and `booth` were minimal and exact. Not tested: Muse as a code reviewer, speed with Voice closed.
+

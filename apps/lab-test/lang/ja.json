@@ -23,12 +23,19 @@
   "กรุณาเข้าสู่ระบบในหน้า Hub แล้วลองอีกครั้ง": "ハブのページでログインしてもう一度お試しください",
   "ทดสอบผ่าน: {}": "合格：{}",
   "ทดสอบไม่ผ่าน: {}": "不合格：{}",
-    "hub, wifi board, image": "ハブ、WiFi接続ボード、ファームウェアファイル",
-    "hub, rs485 board": "ハブ、RS485ボード",
-    "hub, 2 boards, tape measure": "ハブ、ボード2枚、メジャー",
-    "hub, gacha board": "ハブ、ガチャ基板",
-    "hub, nong on WiFi, a person at STOP": "ハブ、WiFi接続のNong、STOP担当の人",
-    "hub, WiFi board, router/hotspot": "ハブ、WiFi接続ボード、ルーターまたはホットスポット",
-    "hub, a TV": "ハブ、テレビ"
-  }
+  "hub, wifi board, image": "ハブ、WiFi接続ボード、ファームウェアファイル",
+  "hub, rs485 board": "ハブ、RS485ボード",
+  "hub, 2 boards, tape measure": "ハブ、ボード2枚、メジャー",
+  "hub, gacha board": "ハブ、ガチャ基板",
+  "hub, nong on WiFi, a person at STOP": "ハブ、WiFi接続のNong、STOP担当の人",
+  "hub, WiFi board, router/hotspot": "ハブ、WiFi接続ボード、ルーターまたはホットスポット",
+  "hub, a TV": "ハブ、テレビ",
+  "ไม่พบรายการทดสอบใน config/lab_tests.d/": "config/lab_tests.d/ にテストが見つかりません",
+  "ยืนยันรันทดสอบจริง: {} ?": "本番テストを実行しますか: {} ?",
+  "กำลังรัน {} ({})…": "{} を実行中 ({})…",
+  "กำลังรัน: {} · โหมด {}": "実行中: {} · モード {}",
+  "{} · โหมด {} · ผ่าน": "{} · モード {} · 合格",
+  "{} · โหมด {} · ไม่ผ่าน (exit {})": "{} · モード {} · 不合格 (exit {})",
+  "(ไม่มีข้อความออก)": "(出力なし)"
+ }
 }

@@ -130,7 +130,8 @@ def run(t):
     # and PyInstaller REWRITES MICEHub.spec with a generated stub, destroying
     # the curated one — so the next build from "the spec" is broken too. The
     # rule cost three builds and a `git checkout -- MICEHub.spec`.
-    rules = (F.CODE / "CLAUDE.md").read_text(encoding="utf-8", errors="replace")
+    rules = "\n".join((F.CODE / f).read_text(encoding="utf-8", errors="replace")
+                      for f in ("CLAUDE.md", "docs/ai_rules/packs/task_work.md"))     # the build line lives in the pack
     builds = [ln for ln in rules.splitlines() if "PyInstaller" in ln]
     t.ok(builds, "the project rules say how to build the app")
     bad = [ln for ln in builds if "main_python/main.py" in ln]
