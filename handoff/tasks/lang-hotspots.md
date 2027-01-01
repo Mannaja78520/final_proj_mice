@@ -23,25 +23,25 @@ PR 1: `main_python/stream_audio.py` WAV mix and resample on numpy (C), pure Pyth
 
 ## File status
 <!-- written by tools/handoff.py sync; you write only the Change and Verification cells -->
-Baseline: <starting SHA; reconcile owned commits, working diff and untracked files>
+Baseline: d6f3aeea
 
 | File | Change | State | Verification | Commit |
 | --- | --- | --- | --- | --- |
-| `<repo/relative/path>` | <short change> | pending | not run | uncommitted |
-
-<One latest row per owned source/generated/test/config/doc file, including additions,
-deletions and renames. Use exact paths; link evidence and label quick/full or
-simulated/hardware. Do not attribute other owners' edits. No edits: say so.
-For this handoff file itself, Commit may be `this checkpoint`.>
+| `main_python/stream_audio.py` | resample and mix on numpy, Python fallback | done | check_stream_audio pass | this checkpoint |
+| `qc/checks/check_stream_audio.py` | numpy and Python give same bytes | done | pass | this checkpoint |
+| `docs/experiments/experiment-records.md` | hot spot measurements | done | check_changelog pass | this checkpoint |
+| `docs/changelog/entries/2027-01-01-wav-numpy.md` | change log entry | done | pass | this checkpoint |
+| `docs/CHANGELOG.md` | rebuilt | done | pass | this checkpoint |
 
 ## Facts found
-- <file:line - what it does / why it matters; so the next AI does not read it again>
+- apps/camera/cam_relay.py Mender.mend: 1.5 / 3.7 / 9.6 ms at 480p/720p/1080p, mostly JPEG decode
+- main_python/motion_smooth.py Smoother.vias: 401 ms for 120 keys x 8 joints; has a JS twin
 
 ## Done
-- <what landed, with PR or commit and how it was verified>
+- numpy WAV path: 60 s stereo 2611 -> 349 ms; QC --changed 1045 pass, 5 fail (camera checks under load, change log before commit); those three check files alone 77 pass
 
 ## Next
-1. <the next concrete step, with the command if there is one>
+1. Merge the PR, then measure the next hot spot (grey_lines byte mask)
 
 ## Blocked
-- <what it waits on: robot, user account, a person, a decision; or "nothing">
+nothing
