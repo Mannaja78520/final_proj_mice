@@ -38,7 +38,6 @@ Baseline: origin/main c4f1c2c1
 | `qc/lib/fake_friend.py` | docstring | done | QC | this checkpoint |
 | `apps/faces/README.md` | route status table | done | read both their branches | this checkpoint |
 | `docs/changelog/entries/2027-01-01-friend-notes.md` `docs/CHANGELOG.md` | entry | done | check_changelog | this checkpoint |
-
 | `apps/voice/face_link.py` `qc/checks/check_voice_identify.py` | docstrings | done | QC | this checkpoint |
 
 ## Facts found
@@ -61,4 +60,15 @@ Answer to round 1: all four points checked and done (two more files, fake_friend
   - 2. **Missed file:** `qc/checks/check_voice_identify.py:9` has the same wrong line: "a LOCAL PATCH to their code, never theirs".
   - 3. **Still wrong in `qc/lib/fake_friend.py:11-12`:** the plan edited this docstring but kept "their app today (nothing new)". Their main now has look and present.
   - 4. **`testedWith` is not a note:** adding `c847deb` changes what the Reconize screen says. `main_python/partner_version.py:82-88` will then show "the version MICE was tested with". But the plan's own comment says the code was "not run live", and the changelog says "notes only". Test `c847deb` live first, or leave `testedWith` as it was.
+  - (a fresh chat of the writer's own AI: no other one was free)
+- Round 2, claude: APPROVE
+  - `testedWith` is still `["46e958b", "cca7b86"]`, and `config/partners.json:231` says why c847deb is not in it.
+  - The new claims match their checkout, which is on `main`:
+  - `persist` is at `recognition.py:179,340`, and `nodes.py:432` also has it.
+  - `/api/look` is at `look.py:49`, and `/{node_id}/present` is at `nodes.py:399`.
+  - `call_as` is in `look_service.py` and `presence_service.py`.
+  - Their main has no `visitors` or `zones` routes.
+  - So the `apps/faces/README.md:59-63` table is correct for main.
+  - The only changes are docstrings, comments and the README. No code path or data changes, so nothing can be lost.
+  - One small problem: the blank line at `handoff/tasks/friend-notes.md:41` splits the File status table. The `face_link.py` row then shows outside the table. Delete that blank line.
   - (a fresh chat of the writer's own AI: no other one was free)
