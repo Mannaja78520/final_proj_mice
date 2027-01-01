@@ -73,12 +73,14 @@ Baseline: origin/main
 - Fixed `apps/lab-test/index.html`: changed `#labOut` from `<pre>` to `<div class="lab-log" role="log">` and updated `nameOf()` to use `MICELang.current()`.
 - Re-shot `web_look` in English (8 shots, 0 overflow, 0 console errors) and visually verified `p1-desk.png`–`p4-desk.png`.
 - Added mandatory `Web skills:` and `Web proof:` lines to `docs/changelog/entries/2026-12-31-web-lang-mix.md`.
+- Merged `origin/main` cleanly, rebuilt `docs/CHANGELOG.md`, fixed CI gates (`check_plan_first`, `check_ui_needs_lang`, `check_one_app_per_pr`), added `Not run:` to PR #766 body, and passed GitHub `full-qc` (`linux 1-8` + `windows`) on `c9cfd40e`.
 
 ## Next
-1. Merge `origin/main` to resolve generated-file conflicts, rebuild changelog, run `web_look.py review`, run `python qc/run_qc.py --changed --quiet`, push, label `auto-merge` on PR #766.
+1. Re-run fresh GitHub CI with the updated PR body (`Not run:` line), then label `auto-merge` on PR #766 once green and verify merge.
 
 ## Blocked
 - nothing
 
 ## Status check
+- 2027-01-01 14:02 +0700 (gemini): error: conversation "auto-20270101133538" not found
 - 2026-12-31 19:05 +0700 (claude_agy): error: conversation "auto-20261231184407" not found
