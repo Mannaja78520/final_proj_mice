@@ -2,14 +2,17 @@
 
 <!-- header lines are written by the program (new / claim / renew / sync); add no other line or field here. Part of a bigger task or waiting for one: python tools/handoff.py link <name> --part-of X --after Y -->
 Owner: claude
+ETA: 2027-01-02 05:25
+Left: changed QC, PR, auto-merge
+ETA-why: changed QC takes 15-25 min on this PC
 Kind: project
 Conversation:
 Lease-until: 2027-01-02 05:17 +0700
 Status: doing
 Waiting-for:
-Updated: 2027-01-02 04:32 +0700
+Updated: 2027-01-02 04:43 +0700
 Branch: claude/voice-speed2
-Last commit: -
+Last commit: b7c46159
 Plan: -
 
 ## Goal
@@ -27,11 +30,21 @@ Measured (record "2027-01-02 Voice: where the wait for a new spoken answer goes"
 
 ## File status
 <!-- written by tools/handoff.py sync; you write only the Change and Verification cells -->
-Baseline: <starting SHA; reconcile owned commits, working diff and untracked files>
+Baseline: d0680207
 
 | File | Change | State | Verification | Commit |
 | --- | --- | --- | --- | --- |
-| `<repo/relative/path>` | <short change> | pending | not run | uncommitted |
+| `apps/voice/help/en.html` | own-voice loading note | modified | help checks in changed QC | this checkpoint |
+| `apps/voice/help/th.html` | own-voice loading note | modified | help checks in changed QC | this checkpoint |
+| `apps/voice/help/zh.html` | own-voice loading note | modified | help checks in changed QC | this checkpoint |
+| `apps/voice/help/ja.html` | own-voice loading note | modified | help checks in changed QC | this checkpoint |
+| `apps/voice/service.py` | call wake_voice at start and /preload | modified | quick: check_voice_pre_speak, /preload only | b7c46159 |
+| `apps/voice/speaker.py` | new wake_voice | modified | quick: check_voice_pre_speak | b7c46159 |
+| `apps/voice/tts_omni/README.md` | when the helper starts | modified | docs | b7c46159 |
+| `docs/CHANGELOG.md` | built | modified | check_changelog in changed QC | b7c46159 |
+| `docs/changelog/entries/2027-01-02-voice-wake-own-voice.md` | entry | added | check_changelog in changed QC | b7c46159 |
+| `docs/experiments/experiment-records.md` | new record | modified | docs | b7c46159 |
+| `qc/checks/check_voice_pre_speak.py` | /preload starts the own voice | modified | quick: 8 ok | b7c46159 |
 
 <One latest row per owned source/generated/test/config/doc file, including additions,
 deletions and renames. Use exact paths; link evidence and label quick/full or
