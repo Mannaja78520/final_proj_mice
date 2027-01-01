@@ -1120,13 +1120,17 @@ class GachaApp extends (window.MICE && window.MICE.App ? window.MICE.App : Objec
     if (this.preset.busy) return;
     const p = PRESETS[key];
     if (!p) return;
-    this.$("evName").value = p.event;
+    // The preset's names are filled into boxes, which the page translator leaves alone: say them in the page language.
+    const say = s => (window.MICELang ? window.MICELang.say(s) : s);
+    this.$("evName").value = say(p.event);
     this.S.machines = JSON.parse(JSON.stringify(p.machines));
+    this.S.machines.forEach(m => { m.label = say(m.label); m.place = say(m.place); });
     this.drawMachines();
     this.S.items = JSON.parse(JSON.stringify(p.items));
+    Object.values(this.S.items).forEach(i => { i.label = say(i.label); });
     this.drawItems();
     this.$("rItems").tBodies[0].innerHTML = "";
-    p.rules.forEach(r => this.addRow("rItems", r));
+    p.rules.forEach(r => this.addRow("rItems", Object.assign({}, r, {event: say(r.event), note: say(r.note)})));
     this.$("presetNotice").innerHTML = "⚡ <b>นำเข้าพรีเซต: " + this.esc(p.name) + " เรียบร้อย!</b> " +
       '<div style="margin-top:6px;display:flex;gap:6px;flex-wrap:wrap;align-items:center">' +
       '<button class="primary" data-preset-start onclick="saveAllPreset()" style="font-weight:700">💾 บันทึกทุกตารางและเริ่มงานทันที</button>' +
