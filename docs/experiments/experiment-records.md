@@ -5294,3 +5294,41 @@ So the command now asks for that line (`--about`). Without it the scores above d
 Verdict: muse17 is about as good as Opus 5.5 at naming the bug in a piece of code that somebody reported (6 of 7 and then 4 of 4, Opus 5.5 7 of 7), 3 to 8 times slower and without quota. At fixing, both local builds pass every check like Opus 5.5, but leave cases that no check covers; muse17 left fewer than muse. So: local models for small fixes with a red check and for the first search after a report; Opus 5.5 or stronger for hard fixes and for reading the diff. Haiku passes the same checks fast and for about a cent when there is cloud quota, and also left one wrong case.
 
 Limits: one run per cell except the second search run, so a difference of a few seconds means nothing. The extra cases were written by the person who read the diffs, after reading them. Both ways of asking were tried on the same 10 pieces. Not tested: Opus 5.6, Codex and Gemini on these bugs, muse at high effort on the whole set (it thought too long on the first pieces), and speed with Voice closed.
+
+## 2027-01-02 Local Muse Glimmer 1.5 30B: repeating a search, a memory, and working alone while the PC is free (local-ai-idle-0101)
+
+Setup: owner's laptop (Core Ultra 9 275HX, 32 GB RAM, RTX 5070 Ti Laptop 12 GB). muse17 = the 17 GB build in llama.cpp, split over card and RAM. muse = the 8.67 GB build in Magnitude. Answers and scripts: `D:/local-ai/review_bench` (not in git).
+
+### Does asking again and again find the bug?
+
+muse17, the one bug that it had missed (gface) and the 3 clean pieces, 3 searches each ("three most likely bugs"), then the model judges its own list.
+
+| | Result |
+| --- | --- |
+| gface | named in 1 of 3 searches (2 of 5 with the earlier runs) |
+| clean pieces | 27 suspicions in 9 searches; after its own check 5 were still called real, and none is a bug that can happen now |
+| time | 94 to 247 s for a search, 59 to 169 s for its own check |
+
+So repeating helps to find, but the model cannot say by itself when it is done: something else has to judge (a red test, or a stronger AI).
+
+### Does a memory help?
+
+| | Result |
+| --- | --- |
+| The search is told "these were checked and are wrong, name 3 others" with its earlier list | gface named first in 3 of 3 searches (282, 369 and 381 s) |
+| Without that list | 1 of 3 |
+| Its own check with five lines of notes from earlier mistakes (1 run, 145 s) | the real bug kept, one wrong suspicion kept out, one more called real that nobody verified |
+
+Limits: one bug only. The notes were tried once; the notes together with the search were not tried.
+
+### Reading jobs (`tools/local_ai.py add <name> "<question>"`, muse)
+
+Seven task files summed up in 151 s. It gave line numbers and said itself that one file did not exist in that checkout. Only spot checks were made.
+
+### Stopping when the PC is needed (real tries 2027-01-02 02:32 to 02:34, not simulated)
+
+| What happened | Result |
+| --- | --- |
+| Mouse events (without movement) while the model worked | stopped within about 5 s of the first event, card at 0 MiB 1.1 s later |
+| Another program (a voice test, about 47% of the card) started | stopped, naming that program; the job stays paused |
+| First try of all | stopped after 26 s by mistake: Windows' own "System" process moves graphics memory while the model loads. That process is now ignored, with a check |

@@ -58,6 +58,12 @@ def family(pid):
     return {pid} | {c.pid for c in psutil.Process(pid).children(recursive=True)}
 
 
+def listener(port):
+    """The program that answers on this port of the PC, or None."""
+    import psutil
+    return next((c.pid for c in psutil.net_connections("tcp") if c.status == "LISTEN" and c.laddr.port == port), None)
+
+
 def program(pid):
     try:
         import psutil
@@ -76,15 +82,19 @@ def charger():
 
 class Busy:
     """Call it again and again: the reason why the PC is not free, or ''. Keyboard, mouse and graphics count over two looks,
-    so one bump of the mouse or one short flash on the screen stops nothing."""
+    so one bump of the mouse or one short flash on the screen stops nothing. `port`: a model service that already ran works for us too."""
 
-    def __init__(self, cfg=None):
+    def __init__(self, cfg=None, port=None):
+        self.port = port
         self.cfg, self.before, self.touched = dict(USUAL, **(cfg or {})), None, False
         self.gpu = Gpu()
 
     def __call__(self):
         import idle_improve
         idle, ours = polite.user_idle_ms(), family(os.getpid())
+        service = self.port and listener(self.port)
+        if service:
+            ours |= family(service)
         touched, self.touched = self.touched, idle is None or idle < self.cfg["probe_seconds"] * 1000
         now = self.gpu.read()
         before, self.before = self.before, now

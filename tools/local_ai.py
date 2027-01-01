@@ -67,6 +67,8 @@ READ_SYSTEM = ("You read files of a Python and JavaScript repository on Windows 
 
 
 def git(cwd, *args):
+    if not Path(cwd).is_dir():              # the worktree of a job was removed
+        return ""
     r = subprocess.run(["git", *args], cwd=cwd, capture_output=True, text=True, encoding="utf-8", errors="replace",
                        creationflags=NO_WINDOW)
     return r.stdout.strip() if r.returncode == 0 else ""
@@ -227,7 +229,7 @@ def find(targets, about=""):
                 f.write(out + "\n")
             print(out, flush=True)
     finally:
-        stop(server)
+        release(server, m)
     return bad
 
 
@@ -236,8 +238,18 @@ def load(name):
 
 
 def save(job):
+    """Whole or not at all: a power cut in the middle must not leave a broken file that stops the board and every later job."""
     JOBS.mkdir(parents=True, exist_ok=True)
-    (JOBS / (job["name"] + ".json")).write_text(json.dumps(job, ensure_ascii=False, indent=1), encoding="utf-8")
+    f = JOBS / (job["name"] + ".json")
+    tmp = f.with_suffix(".tmp")
+    tmp.write_text(json.dumps(job, ensure_ascii=False, indent=1), encoding="utf-8")
+    for left in range(20, -1, -1):
+        try:
+            return os.replace(tmp, f)
+        except PermissionError:             # Windows: the board reads it at this moment
+            if not left:
+                raise
+            time.sleep(0.05)
 
 
 def jobs():
@@ -266,7 +278,8 @@ def watched(cmd, busy, **how):
 
 def work(job, exe, busy=lambda: ""):
     """One job. The verdict is the check run by this program, never what the model says."""
-    why = refuse(job["cwd"], job["checks"], job.get("session")) if job["checks"] else ""
+    why = refuse(job["cwd"], job["checks"], job.get("session")) if job["checks"] else \
+        "" if Path(job["cwd"]).is_dir() else "its folder is gone"
     if not why and job["checks"] and job.get("mark") and job["mark"] != mark(job["cwd"]):
         why = "somebody changed its folder while it was paused"
     if why:
@@ -291,7 +304,7 @@ def work(job, exe, busy=lambda: ""):
         out = {"result": ended or (err or said or "no answer")[-500:]}
     job = dict(job, begun=True, seconds=(job.get("seconds") or 0) + round(time.monotonic() - began), turns=out.get("num_turns"),
                said=str(out.get("result"))[:1500], tokens=(out.get("usage") or {}).get("output_tokens"))
-    if "InsufficientMemory" in job["said"] or "enough GPU memory" in job["said"]:
+    if out.get("is_error", True) and ("InsufficientMemory" in job["said"] or "enough GPU memory" in job["said"]):
         return dict(job, mark=mark(job["cwd"]), retry_at=time.time() + RETRY_MINUTES * 60,
                     why="not enough free graphics memory now: close a game or the voice model, then run again")
     if not job["checks"]:
@@ -369,7 +382,7 @@ def run_jobs(name="", free=False):
     busy = wait = lambda: ""                                                                          # noqa: E731
     if free:
         import pc_free
-        busy, wait = pc_free.Busy(settings()), pc_free.tests
+        busy, wait = pc_free.Busy(settings(), int(BASE.split(":")[2].split("/")[0])), pc_free.tests
     server, why = serve(busy=busy)
     if why:
         print(why)
@@ -431,6 +444,8 @@ def main(argv=None):
         why = "a name is small letters, digits and -" if not re.fullmatch(r"[a-z0-9][a-z0-9-]*", args.name) else refuse(cwd, checks) if checks else ""
         if not why and checks and subprocess.run(test(checks), cwd=cwd, stdin=subprocess.DEVNULL, capture_output=True, creationflags=NO_WINDOW).returncode == 0:
             why = "its check is already green. Write and commit a test that fails until the job is done"
+        if not why and any(j["name"] == args.name and j["state"] in OPEN for j in jobs()):
+            why = "a job with this name is not finished"
         if why:
             print("not added: " + why)
             return 1

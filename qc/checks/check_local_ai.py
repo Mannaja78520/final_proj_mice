@@ -148,6 +148,26 @@ def run(t):
             t.eq(A.load("ask")["state"], "answered", "an answer is not called passed: nobody checked it")
             fake.write_text("print('{\"result\": \"\"}')")
             t.eq(A.work(dict(A.load("ask"), name="empty"), "claude")["state"], "failed", "an empty answer is a failure")
+            full = '{"result": "InsufficientMemory", "is_error": %s}'
+            fake.write_text("print(%r)" % (full % "false"))
+            t.eq(A.work(dict(A.load("ask"), name="full"), "claude")["state"], "answered", "an answer about a full card is an answer")
+            fake.write_text("print(%r)" % (full % "true"))
+            t.eq(A.work(dict(A.load("ask"), name="full"), "claude")["state"], "paused", "a card that is full pauses the job")
+            t.contains(A.work(dict(A.load("ask"), name="gone", cwd=str(Path(box) / "gone")), "claude")["why"], "gone", "a removed folder ends the job")
+            A.save(dict(A.load("two"), name="old", cwd=str(Path(box) / "gone")))
+            t.ok(not [x for x in A.summary() if " old" in x], "and does not stop the board")
+            A.save(dict(A.load("ask"), name="open", state="paused"))
+            with mock.patch("sys.stdout", said):
+                t.eq(A.main(["add", "open", "x", "--cwd", str(repo)]), 1, "a job that is not finished is not replaced by a new one")
+            (A.JOBS / "open.json").unlink()
+            (A.JOBS / "full.json").unlink()
+            kept_text = (A.JOBS / "ask.json").read_text(encoding="utf-8")
+            with mock.patch.object(A.os, "replace", side_effect=OSError("power cut")):
+                try:
+                    A.save(dict(A.load("ask"), state="x"))
+                except OSError:
+                    pass
+            t.eq((A.JOBS / "ask.json").read_text(encoding="utf-8"), kept_text, "a power cut while a job is written leaves the old file whole")
         finally:
             A.command = real
         t.ok(("ask", "review", "Muse") in [(r["task"], r["state"], r["owner"]) for r in A.rows()], "Prasan's board shows the answer that waits", str(A.rows()))
