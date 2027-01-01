@@ -2,15 +2,18 @@
 
 <!-- header lines are written by the program (new / claim / renew / sync); add no other line or field here -->
 Owner: claude
+ETA: 2027-01-01 14:30
+Left: QC, review by another AI, merge
+ETA-why: QC waits its turn on a busy PC
 Tier: hard
 Kind: rules
 Conversation: e04f0e06-0a9c-4ad9-9af0-c8c76cb00316
-Lease-until: 2027-01-01 02:24 +0700
+Lease-until: 2027-01-01 14:12 +0700
 Status: doing
 Waiting-for:
-Updated: 2027-01-01 01:39 +0700
+Updated: 2027-01-01 12:16 +0700
 Branch: claude/rules-slim-0101
-Last commit: dbf92ab7
+Last commit: 00e3fdd0
 Plan: -
 
 ## Goal
@@ -26,7 +29,7 @@ measurements, and give every AI a rule for choosing the model by difficulty.
 - Decision (this task): Ponytail goes into the repo rules, not a plugin: plugins on a PC do not reach cloud sessions, committed files do.
 
 ## Doing now
-PAUSED 2027-01-01 01:39 by the user ("pause ทุกงานก่อน", a priority item). Resume only when the user says so.
+Paused 01:39-12:10 by the user, resumed on the user's word. Merged origin/main 12:13; QC `--changed`, then draft PR.
 Plan (one PR, rules + the checks that hold them):
 1. Every chat loads CLAUDE.md (23,814 bytes) in each call. Rules that matter only while a task is worked on (leases,
    dispatch, merging, plan commands, model tiers, tests and locks) move word for word to `docs/ai_rules/packs/task_work.md`.
@@ -53,39 +56,39 @@ Way back: revert the PR; nothing outside the rule files, the checks and one sett
 
 ## File status
 <!-- written by tools/handoff.py sync; you write only the Change and Verification cells -->
-Baseline: 7b92346d
+Baseline: d6f3aeea
 
 | File | Change | State | Verification | Commit |
 | --- | --- | --- | --- | --- |
-| `.claude/settings.json` | - | modified | not run | 65423d10 |
-| `AGENTS.md` | - | modified | not run | 2bd450cb |
-| `AI_RULES.md` | - | modified | not run | 2bd450cb |
-| `CLAUDE.md` | - | modified | not run | 2bd450cb |
-| `GEMINI.md` | - | modified | not run | 2bd450cb |
-| `config/shared_rules.json` | - | modified | not run | 65423d10 |
-| `docs/CHANGELOG.md` | - | modified | not run | 65423d10 |
-| `docs/ai_rules/lean_code.md` | - | added | not run | 65423d10 |
-| `docs/ai_rules/manifest.json` | - | modified | not run | 65423d10 |
-| `docs/ai_rules/packs/task_work.md` | - | added | not run | 65423d10 |
-| `docs/ai_rules/start_here.md` | - | modified | not run | 65423d10 |
-| `docs/ai_rules/subsystem_and_reading.md` | - | modified | not run | 65423d10 |
-| `docs/ai_rules/vendor/agents.md` | - | modified | not run | 65423d10 |
-| `docs/ai_rules/vendor/claude.md` | - | modified | not run | 65423d10 |
-| `docs/ai_rules/vendor/gemini.md` | - | modified | not run | 65423d10 |
-| `docs/ai_rules/workflow_plan_qc.md` | - | modified | not run | 2bd450cb |
-| `docs/changelog/entries/2027-01-01-rules-slim-0101.md` | - | added | not run | 65423d10 |
-| `docs/experiments/experiment-records.md` | - | modified | not run | uncommitted |
-| `docs/systems/agents.md` | - | modified | not run | 65423d10 |
-| `docs/systems/hub-always-on.md` | - | modified | not run | 65423d10 |
-| `qc/checks/check_memory.py` | - | modified | not run | 65423d10 |
-| `qc/checks/check_onefile.py` | - | modified | not run | 65423d10 |
-| `qc/checks/check_plan_updates.py` | - | modified | not run | 2bd450cb |
-| `qc/checks/check_read_rules.py` | - | modified | not run | 2bd450cb |
-| `qc/checks/check_split_app.py` | - | modified | not run | 65423d10 |
-| `qc/checks/check_start_note.py` | - | modified | not run | 65423d10 |
-| `tools/shared_rules/checked.txt` | - | modified | not run | 2bd450cb |
-| `tools/split_app.py` | - | modified | not run | 65423d10 |
-| `tools/start_note.py` | - | modified | not run | 65423d10 |
+| `.claude/settings.json` | compaction 50 to 66 percent | modified | QC --changed running | 65423d10 |
+| `AGENTS.md` | built by build_ai_rules.py | modified | QC --changed running | 2bd450cb |
+| `AI_RULES.md` | built by build_ai_rules.py | modified | QC --changed running | 2bd450cb |
+| `CLAUDE.md` | built by build_ai_rules.py | modified | QC --changed running | 2bd450cb |
+| `GEMINI.md` | built by build_ai_rules.py | modified | QC --changed running | 2bd450cb |
+| `config/shared_rules.json` | sends the pack to the app repos | modified | QC --changed running | 65423d10 |
+| `docs/CHANGELOG.md` | built | modified | QC --changed running | this checkpoint |
+| `docs/ai_rules/lean_code.md` | full Ponytail text | added | QC --changed running | 65423d10 |
+| `docs/ai_rules/manifest.json` | lists the new parts | modified | QC --changed running | 65423d10 |
+| `docs/ai_rules/packs/task_work.md` | task rules, moved word for word | added | QC --changed running | 65423d10 |
+| `docs/ai_rules/start_here.md` | gate line, moved rules out | modified | QC --changed running | 65423d10 |
+| `docs/ai_rules/subsystem_and_reading.md` | moved rules out | modified | QC --changed running | 65423d10 |
+| `docs/ai_rules/vendor/agents.md` | moved rules out | modified | QC --changed running | 65423d10 |
+| `docs/ai_rules/vendor/claude.md` | moved rules out | modified | QC --changed running | 65423d10 |
+| `docs/ai_rules/vendor/gemini.md` | moved rules out | modified | QC --changed running | 65423d10 |
+| `docs/ai_rules/workflow_plan_qc.md` | Model for the work | modified | QC --changed running | 2bd450cb |
+| `docs/changelog/entries/2027-01-01-rules-slim-0101.md` | change log | added | QC --changed running | 65423d10 |
+| `docs/experiments/experiment-records.md` | compaction replay, chat start size | modified | QC --changed running | 842f4d0c |
+| `docs/systems/agents.md` | built | modified | QC --changed running | this checkpoint |
+| `docs/systems/hub-always-on.md` | built | modified | QC --changed running | 65423d10 |
+| `qc/checks/check_memory.py` | reads the pack | modified | QC --changed running | 65423d10 |
+| `qc/checks/check_onefile.py` | reads the pack | modified | QC --changed running | 65423d10 |
+| `qc/checks/check_plan_updates.py` | reads the pack | modified | QC --changed running | 2bd450cb |
+| `qc/checks/check_read_rules.py` | holds pointer, moved rules, size | modified | QC --changed running | 2bd450cb |
+| `qc/checks/check_split_app.py` | pack is sent | modified | QC --changed running | 65423d10 |
+| `qc/checks/check_start_note.py` | start names the pack | modified | QC --changed running | 65423d10 |
+| `tools/shared_rules/checked.txt` | confirmed | modified | QC --changed running | 2bd450cb |
+| `tools/split_app.py` | pack is sent | modified | QC --changed running | 65423d10 |
+| `tools/start_note.py` | start names the pack | modified | QC --changed running | 65423d10 |
 
 ## Facts found
 - qc checks that hold the shape of the rule files: check_handoff_first, check_ai_model_tiers, check_read_rules,
