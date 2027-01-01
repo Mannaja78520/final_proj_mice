@@ -79,7 +79,7 @@ For this handoff file itself, Commit may be `this checkpoint`.>
 - <what landed, with PR or commit and how it was verified>
 
 ## Next
-1. <the next concrete step, with the command if there is one>
+1. Paused for a laptop reboot (2027-01-01 22:05). All pushed, second review fixes in the last commit; `lost` calls are empty. Run `python qc/run_qc.py --changed --quiet` (not run since those fixes), shoot and review pictures again if check_web_look asks (apps/room/map.js and lang changed), then open the PR with auto-merge.
 
 ## Blocked
 - <what it waits on: robot, user account, a person, a decision; or "nothing">
