@@ -1,7 +1,8 @@
 """Open work for any AI: one file per task in handoff/tasks/ (see HANDOFF.md).
 
     python tools/handoff.py list                 open tasks, owner, last update
-    python tools/handoff.py new <name> "<title>" make handoff/tasks/<name>.md from the template
+    python tools/handoff.py new <name> "<title>" make handoff/tasks/<name>.md from the template (also takes --part-of / --after)
+    python tools/handoff.py link <name> [--part-of TASK] [--after TASK,TASK]   record what it belongs to / waits for (the board draws the lines)
     python tools/handoff.py take <name> <agent>  write your agent id as Owner, stamp Updated
     python tools/handoff.py eta <name> "<YYYY-MM-DD HH:MM[-HH:MM] | unknown>" --left "<what is left>" --why "<why it is left>"   finish time on the board; a missed one is challenged by another AI
     python tools/handoff.py sync <name>          program writes the header fields and File status rows from git
@@ -110,7 +111,58 @@ def cmd_list():
             print("  " + b)
 
 
-def cmd_new(name, title, kind="project", tier=None):
+def _join_after(text, more):
+    have = [a.strip() for a in fields(text).get("After", "").split(",") if a.strip()]
+    return ", ".join(dict.fromkeys(have + list(more)))
+
+
+def _waits_on(start, goal):
+    """True when `start` already waits, directly or not, for `goal` (read from the task files here)."""
+    todo, seen = [start], set()
+    while todo:
+        one = todo.pop()
+        if one == goal:
+            return True
+        if one not in seen and task_path(one).is_file():
+            todo += [a.strip() for a in fields(task_path(one).read_text(encoding="utf-8")).get("After", "").split(",") if a.strip()]
+        seen.add(one)
+    return False
+
+
+def _link(text, name, part_of=None, after=None):
+    """Write the two links the board draws: "Part of `x`." under Goal and the After: header."""
+    wanted = [a.strip() for a in (after or "").split(",") if a.strip()]
+    for other in wanted + ([part_of] if part_of else []):
+        if other == name or not re.fullmatch(r"[\w.-]+", other):
+            sys.exit("not a task name to link to: %r" % other)
+        if other != part_of and _waits_on(other, name):           # a loop would stop both from ever being started
+            sys.exit("refused: %s already waits for %s, so this link would make a circle" % (other, name))
+        if not task_path(other).is_file():
+            print("note: %s has no task file here (on another branch, or finished): linked by name" % other)
+    if wanted:                                                  # added to what it already waits for, never instead
+        text = _lease().set_field(text, "After", _join_after(text, wanted))
+    if part_of:
+        line = "Part of `%s`." % part_of                       # only the Goal section: history elsewhere stays
+        text, done = re.subn(r"^(## Goal[ \t]*\r?\n)(.*?)(?=^## |\Z)",
+                             lambda m: m.group(1) + line + "\n" + re.sub(r"^Part of `[\w.-]+`\.(?: |\r?\n)", "", m.group(2), flags=re.M),
+                             text, count=1, flags=re.M | re.S)
+        if not done:
+            text = text.rstrip("\n") + "\n\n## Goal\n" + line + "\n"
+    return text
+
+
+def cmd_link(name, part_of=None, after=None):
+    path = task_path(name)
+    if not re.fullmatch(r"[\w.-]+", name) or not path.is_file():
+        sys.exit("no such task: %s" % _shown(path))
+    if not (part_of or after):
+        sys.exit("say --part-of TASK and/or --after TASK,TASK")
+    text = _link(path.read_text(encoding="utf-8"), path.stem, part_of, after)
+    write(path, text)          # Updated stays: a link must not make an old copy look newer than a live lease
+    print("linked", _shown(path))
+
+
+def cmd_new(name, title, kind="project", tier=None, part_of=None, after=None):
     path = task_path(name)
     if path.exists():
         sys.exit("%s already exists - take it or pick another name" % _shown(path))
@@ -130,9 +182,12 @@ def cmd_new(name, title, kind="project", tier=None):
     text = L.set_field(text, "Kind", kind)
     if tier:
         text = L.set_field(text, "Tier", tier)
+    text = _link(text, path.stem, part_of, after)
     TASKS.mkdir(parents=True, exist_ok=True)
     write(path, text)
     print("made", _shown(path))
+    if not (part_of or after):
+        print("Part of a bigger task, or must wait for one? Record it: python tools/handoff.py link %s --part-of X --after Y" % path.stem)
 
 
 def cmd_take(name, agent):
@@ -959,7 +1014,7 @@ def split_cmd(argv, run_fn=None):
         sys.exit("not split: %s" % e)
     L = _lease()
     text = path.read_text(encoding="utf-8")
-    children = ", ".join("%s-%s" % (a.name, part["slug"]) for part in parts)
+    children = _join_after(text, ["%s-%s" % (a.name, part["slug"]) for part in parts])
     text = L.set_field(L.set_field(text, "Queue", "auto"), "Queue-reason", "parent integration waits for %d parts" % len(parts))
     text = L.set_field(L.set_field(L.set_field(text, "After", children), "Tier", "architect"), "Branch", own)
     text = L.set_field(text, "Updated", now())        # newer than the copy on origin/main, or AI Watch sees a conflict
@@ -1035,8 +1090,18 @@ def main(argv):
         parser.add_argument("title")
         parser.add_argument("--kind", choices=("project", "rules"), default="project")
         parser.add_argument("--tier")
+        parser.add_argument("--part-of")
+        parser.add_argument("--after")
         new_args = parser.parse_args(rest)
-        cmd_new(new_args.name, new_args.title, new_args.kind, new_args.tier)
+        cmd_new(new_args.name, new_args.title, new_args.kind, new_args.tier, new_args.part_of, new_args.after)
+    elif act == "link" and rest:
+        import argparse
+        parser = argparse.ArgumentParser(prog="handoff.py link")
+        parser.add_argument("name")
+        parser.add_argument("--part-of")
+        parser.add_argument("--after")
+        link_args = parser.parse_args(rest)
+        cmd_link(link_args.name, link_args.part_of, link_args.after)
     elif act == "take" and len(rest) == 2:
         cmd_take(*rest)
     elif act == "queue" and len(rest) in (1, 2):

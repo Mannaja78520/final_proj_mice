@@ -733,7 +733,7 @@ class LeaseDispatcher:
             prompt = "%s\n\n%s" % (prompt, route)
         missing = key in STARTS and plan_gate.gap(row.text)
         if missing:                      # never left waiting: the worker writes the plan, QC checks it
-            prompt = "PLAN FIRST: %s. Write and commit ## Goal and ## Doing now before any code. %s" % (missing, prompt)
+            prompt = "PLAN FIRST: %s. Write and commit ## Goal, ## Objections and ## Doing now before any code. %s" % (missing, prompt)
         if (row.f.get("Role") or "").strip().lower() == "reviewer":
             target_repo = brief_cwd or getattr(self, "repo_root", None)
             if target_repo:

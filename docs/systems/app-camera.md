@@ -20,7 +20,7 @@ Camera viewer app.
 - `apps/camera/cam_identity.py` - Which physical camera is this? One stable key per camera, across replugs.
 - `apps/camera/cam_relay.py` - One connection to a camera, many people watching it.  [CamRelay, Mender, FaceStreamChannel, PcCamRelay]
 - `apps/camera/cam_sources.py` - Every camera the rig can see, as ONE list (user 2026-11-23).  [UrlCamRelay]
-- `apps/camera/cam_stream.py` - Camera app HTTP stream and snapshot owner (/api/dev/cam.stream, /api/dev/cam.jpg).  [CameraStreamService]
+- `apps/camera/cam_stream.py` - Camera app HTTP stream and snapshot owner (/api/dev/cam.stream, /api/dev/cam.jpg).  [Fit, CameraStreamService]
 - `apps/camera/cam_web.py` - Cameras that are another device's browser (send.html posts JPEG frames here).  [WebCamRelay]
 - `apps/camera/help/en.html`
 - `apps/camera/help/help.json`
@@ -67,7 +67,7 @@ Camera viewer app.
 
 - nothing
 
-## Checks that test it (36)
+## Checks that test it (37)
 
 - `check_app_help`
 - `check_browser_leaks`
@@ -75,6 +75,7 @@ Camera viewer app.
 - `check_cam_boards_data`
 - `check_cam_caps`
 - `check_cam_controls`
+- `check_cam_fit`
 - `check_cam_ir`
 - `check_cam_lab`
 - `check_cam_liveness`
@@ -106,4 +107,4 @@ Camera viewer app.
 - `check_voice_import`
 - `check_web_skills`
 
-Run them: `python qc/run_qc.py --no-build check_app_help check_browser_leaks check_build_web check_cam_boards_data check_cam_caps check_cam_controls check_cam_ir check_cam_lab check_cam_liveness check_cam_panel check_cam_range_sim check_cam_uvc check_cam_viewers check_camera check_camera_hub check_camera_keep check_camera_need_login check_camera_people check_camera_standalone check_camera_viewers check_camera_web check_friend_camera_turn check_gemini_guard check_installer check_login_anywhere check_old_browser check_page_frame check_pc_camera check_rebrand check_serve_stale check_skill_packs check_studio_dialogs check_ux_audit_round2 check_virtual_cam check_voice_import check_web_skills`
+Run them: `python qc/run_qc.py --no-build check_app_help check_browser_leaks check_build_web check_cam_boards_data check_cam_caps check_cam_controls check_cam_fit check_cam_ir check_cam_lab check_cam_liveness check_cam_panel check_cam_range_sim check_cam_uvc check_cam_viewers check_camera check_camera_hub check_camera_keep check_camera_need_login check_camera_people check_camera_standalone check_camera_viewers check_camera_web check_friend_camera_turn check_gemini_guard check_installer check_login_anywhere check_old_browser check_page_frame check_pc_camera check_rebrand check_serve_stale check_skill_packs check_studio_dialogs check_ux_audit_round2 check_virtual_cam check_voice_import check_web_skills`
