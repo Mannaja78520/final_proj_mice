@@ -1,14 +1,14 @@
 # Live board as JSON for the Prasan board tab
 
 <!-- header lines are written by the program (new / claim / renew / sync); add no other line or field here -->
-Owner:
+Owner: claude:board-0101
 Tier: hard
 Kind: project
 Conversation: board-0101
-Lease-until:
+Lease-until: 2027-01-01 17:20 +0700
 Status: doing
 Waiting-for:
-Updated: 2027-01-01 14:00 +0700
+Updated: 2027-01-01 16:35 +0700
 Branch: claude/status-board-json
 Last commit: 612671ef
 Plan: -
@@ -20,7 +20,10 @@ User 2027-01-01 (project thread): a board people can see, with problems, what is
 - 2027-01-01, project thread: no second board; Prasan shows the MICE board. A tick comes from a merged PR.
 
 ## Doing now
-`board --json` written and tested; next: PR, then the Prasan tab (private repo, its own PR).
+`board --json` written and tested; PR 791 open.
+1. `tools/handoff_live.py`: `board_json()` turns the board data into JSON for the Prasan tab. Checked by `check_handoff_live`.
+2. `tools/handoff.py`: `board --json` option. Checked by `check_handoff_live` and one run on the live repo.
+3. `qc/checks/check_handoff_live.py`: the test for it.
 
 ## Next
 1. Merge this PR, then the Prasan board tab.
