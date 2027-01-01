@@ -245,6 +245,11 @@ def remote_modules(force=False):
             rows = []
             for m in (d.get("modules") or []):
                 m = dict(m)
+                # usb:PORT:ID is a bus board: ids repeat between cables, so the
+                # cable (on that PC) is part of who a chipless one is. Read from
+                # `dev`, so a PC on an older version is told apart too.
+                if m["dev"].count(":") == 2:
+                    m["_bus"] = "%s/%s" % (ip, m["dev"].split(":")[1])
                 m["dev"] = "hub:%s/%s" % (ip, m["dev"])
                 m["host"] = host
                 m["hostIp"] = ip
@@ -304,7 +309,7 @@ def modules_everywhere(force=False):
                  "hostIp": m.get("hostIp"), "mine": False}
         seen = out.get(key)
         if not seen:
-            seen = {k: v for k, v in m.items() if k not in ("dev", "host", "hostIp")}
+            seen = {k: v for k, v in m.items() if k not in ("dev", "host", "hostIp", "_bus")}
             seen["routes"] = []
             seen["mine"] = False
             seen["key"] = "/".join(str(p) for p in key)

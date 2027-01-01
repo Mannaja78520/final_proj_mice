@@ -2957,13 +2957,15 @@ class Handler(hub_api_scheduler.SchedulerRoutes, hub_api_resources.ResourceRoute
                     mods.append({"dev": "usb:" + u["port"],
                                  "name": m.get("name") or u["port"],
                                  "type": m.get("type", ""), "id": m.get("id"),
-                                 "group": m.get("group", ""), "via": u["port"]})
+                                 "group": m.get("group", ""), "via": u["port"],
+                                 "chip": m.get("chip", "")})
                 for b in (u.get("rs485") or []):
                     mods.append({"dev": "usb:%s:%s" % (u["port"], b.get("id")),
                                  "name": b.get("name") or ("id %s" % b.get("id")),
                                  "type": b.get("type", ""), "id": b.get("id"),
                                  "group": b.get("group", ""),
-                                 "via": "%s #%s" % (u["port"], b.get("id"))})
+                                 "via": "%s #%s" % (u["port"], b.get("id")),
+                                 "chip": b.get("chip", "")})
             # `url` is the address this hub can be reached at from ANOTHER
             # device - the same one the QR encodes, computed in one place. The
             # page cannot work it out itself: the hub is usually opened as
