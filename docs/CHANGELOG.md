@@ -26,6 +26,10 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Method:* The same model ran on the card alone and on the processor alone, twice each. The larger Muse then read two long texts, and one of them again from a saved copy.
   - *Numbers:* the card writes about 7 times and reads about 20 times faster; 52,323 tokens of text work, with 1.2 to 1.6 GB of swap used (docs/experiments/experiment-records.md).
   - *By:* 2027-01-02 09:05 claude - measured both and wrote the records
+- Filing 44 finished tasks whose pull requests had merged — `handoff`
+  - *Problem:* 44 task files stayed open after their pull requests merged, so AI Watch could send them out again.
+  - *Method:* `python tools/handoff.py tidy --close`, one archive row each with what is left for the PC or the lab.
+  - *By:* 2027-01-02 12:42 claude - Filing 44 finished tasks whose pull requests had merged
 
 **Fixed**
 
