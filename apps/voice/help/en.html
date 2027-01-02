@@ -104,4 +104,7 @@
   <div class="f"><h3>Running alone or sharing a camera<span class="tag t-new">new</span></h3>
     <p>The Voice helper works by itself without the MICE Hub or Camera app and reports versioned health at <code>GET /health</code> (<code>schemaVersion</code>, <code>standalone</code>, <code>hubPresent</code>, <code>cameraAppPresent</code>). When the MICE Camera app is open, Voice shares its camera stream. Without the Camera app, the first app takes the physical camera and a second app shows a busy notice asking you to install or open the MICE Camera app to share it.</p>
   </div>
+  <div class="f"><h3>Name sound joined to a ready answer<span class="tag t-new">new</span></h3>
+    <p>For the PC's own Thai voice: when the sound of a saved answer is already made, only the visitor's name is made and the two are joined, so the answer is not made again for each person. The name is made as soon as the camera knows the face. It is off until you set <code>face.joinName</code> to <code>true</code> in <code>config/voice.json</code>. The first word of <code>face.addressWords</code> is the word said before a name. A name said alone sounds a little slower than inside a sentence.</p>
+  </div>
 </section>

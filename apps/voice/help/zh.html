@@ -83,4 +83,7 @@
   <div class="f"><h3>独立运行或与其他 MICE 应用共享摄像头<span class="tag t-new">new</span></h3>
     <p>语音助手可在没有 MICE Hub 或 Camera 应用的情况下独立运行，并通过 <code>GET /health</code> 返回带版本号的健康状态（<code>schemaVersion</code>、<code>standalone</code>、<code>hubPresent</code>、<code>cameraAppPresent</code>）。当 MICE Camera 应用运行时，语音助手会使用其共享视频流；若未打开 Camera 应用，首个应用占用物理摄像头，第二个应用会显示提示信息，提醒安装或打开 MICE Camera 应用以共享摄像头。</p>
   </div>
+  <div class="f"><h3>把姓名声音接到已生成的回答上<span class="tag t-new">new</span></h3>
+    <p>用于本机的泰语声音：如果已保存回答的声音已经生成，就只生成访客姓名的声音并拼接在一起，不必为每个人重新生成回答。相机一认出人脸就开始生成姓名。默认关闭，在 <code>config/voice.json</code> 中把 <code>face.joinName</code> 设为 <code>true</code> 即可开启。<code>face.addressWords</code> 的第一个词是姓名前的称呼。单独生成的姓名比在句子里听起来稍慢。</p>
+  </div>
 </section>

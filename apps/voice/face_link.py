@@ -509,6 +509,7 @@ class FaceLink:
         google_voice.remember(person)
         self._seen_person = person
         self._seen_at = time.time()
+        self._saw(person)
         return person, "", ""
 
     def _query_reconize_direct(self):
@@ -584,6 +585,12 @@ class FaceLink:
                                   key=lambda obs: (obs["when"], obs["seq"]), reverse=True)
             return join_names(list(dict.fromkeys(name for obs in observations for name in obs["names"])))
 
+    def _saw(self, person):
+        """A face is known: let the speaking half get the name ready."""
+        ready = getattr(self, "pre_name", None)     # absent on a look-only copy
+        if ready:
+            ready(person)
+
     def address_words(self):
         """Words a Thai name may already start with, so no คุณ is added in
         front (config/voice.json face.addressWords)."""
@@ -648,6 +655,7 @@ class FaceLink:
                 person = self._query_reconize_direct()
             self._cached_person = person or ""
             self._cached_person_at = time.time()
+            self._saw(person)
         finally:
             self._person_busy = False
             self._person_done.set()

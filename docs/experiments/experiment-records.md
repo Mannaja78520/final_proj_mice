@@ -5546,3 +5546,11 @@ Limits: one try per job, the tests were written by a cloud AI, no time of the cl
 - Helper load, disk already read once: import torch 3.3 s, import omnivoice 10.3 s, weights 5-8 s, reference prompt 1.5-5.7 s, first generate 10-12.6 s (second 0.4 s). The first start measured 74 s. Another voice speaks during this time.
 - Not measured: Hub and browser time on top, a load right after a reboot, weaker GPUs. Sound unchanged, no ear test.
 - Verdict: generation is not worth changing without changing the sound (fewer steps). The app adds about 0.01 s. Change made: the own voice's helper now starts with Voice and /preload instead of at the first new line.
+
+## 2027-01-02 Voice: a name sound joined to a ready answer (claude)
+
+- Setup: the owner's laptop, RTX GPU, OmniVoice helper on its own port, voice person:nong, 12 steps, speed 1.0, Thai. Through `Brain.say` with face.joinName on.
+- Making a saved answer: 0.38-0.52 s. Name + answer, name not yet made: 0.40-0.46 s. Name already made (face seen): 0.02 s.
+- Name said alone, direct to the helper, 8 names: with no ending or คะ 1 take (one name 2 takes), 0.36-0.83 s. With ค่ะ: พุฒิพงศ์ failed every take (2.33 s, HTTP 422), กนกวรรณ and ปิยะนุช needed 4 takes (1.7 s). So the name is made without its ending.
+- Earlier same-day trial: joined lines run up to 0.56 s longer than whole ones (a name alone is spoken slower); name and answer loudness differed up to 5.5 dB before matching.
+- Not measured: joins judged by ear (user), through the Hub or a browser.
