@@ -1,5 +1,5 @@
 {
- "taken": "2027-01-02T00:06:42+07:00",
+ "taken": "2027-01-02T16:01:48+07:00",
  "screens": {
   "apps/room/help/en.html": "f20805916840b44c",
   "apps/room/help/ja.html": "0ed6f9626c190775",
@@ -7,7 +7,7 @@
   "apps/room/help/zh.html": "00edc2bc00cfff55",
   "apps/room/index.html": "6f4c9fdede565229",
   "apps/room/map.html": "24799e56e107aa3c",
-  "apps/room/map.js": "f6dc28b670668d81",
+  "apps/room/map.js": "2809ea9a99713df9",
   "apps/room/room.css": "049fe52fa87e00cc"
  },
  "shots": [
@@ -15,7 +15,7 @@
    "name": "p1-phone",
    "page": "/app/room/map.html",
    "w": 390,
-   "sha": "b1c7f2a0e1d1e1e8",
+   "sha": "9d9a722944a75b57",
    "overflow": false,
    "blank": false,
    "errors": []
@@ -24,7 +24,7 @@
    "name": "p1-desk",
    "page": "/app/room/map.html",
    "w": 1280,
-   "sha": "0c4c47f83aae4606",
+   "sha": "902860e34d4df1ac",
    "overflow": false,
    "blank": false,
    "errors": []
@@ -33,7 +33,7 @@
    "name": "p2-phone",
    "page": "/app/room/map.html#voice",
    "w": 390,
-   "sha": "34f9db6d5f3232d1",
+   "sha": "e8399a5536e98449",
    "overflow": false,
    "blank": false,
    "errors": []
@@ -42,31 +42,49 @@
    "name": "p2-desk",
    "page": "/app/room/map.html#voice",
    "w": 1280,
-   "sha": "ef37f6c2efb96361",
+   "sha": "8a9361851421f55b",
    "overflow": false,
    "blank": false,
    "errors": []
   },
   {
    "name": "p3-phone",
-   "page": "/app/room/",
+   "page": "/app/room/map.html#%",
    "w": 390,
-   "sha": "5dc288425b054c90",
+   "sha": "9d9a722944a75b57",
    "overflow": false,
    "blank": false,
    "errors": []
   },
   {
    "name": "p3-desk",
-   "page": "/app/room/",
+   "page": "/app/room/map.html#%",
    "w": 1280,
-   "sha": "6b2a9812bd41377a",
+   "sha": "902860e34d4df1ac",
    "overflow": false,
    "blank": false,
    "errors": []
   },
   {
    "name": "p4-phone",
+   "page": "/app/room/|eval:()=>new Promise((done,reject)=>{const end=Date.now()+12500; const ready=()=>{if(document.querySelector(\"#room-apps article\"))done();else if(Date.now()>end)reject(new Error(\"Room cards never loaded\"));else setTimeout(ready,150)};ready()})",
+   "w": 390,
+   "sha": "571126f8eae69f0b",
+   "overflow": false,
+   "blank": false,
+   "errors": []
+  },
+  {
+   "name": "p4-desk",
+   "page": "/app/room/|eval:()=>new Promise((done,reject)=>{const end=Date.now()+12500; const ready=()=>{if(document.querySelector(\"#room-apps article\"))done();else if(Date.now()>end)reject(new Error(\"Room cards never loaded\"));else setTimeout(ready,150)};ready()})",
+   "w": 1280,
+   "sha": "1aa0f1b3e9550bf2",
+   "overflow": false,
+   "blank": false,
+   "errors": []
+  },
+  {
+   "name": "p5-phone",
    "page": "/help#room",
    "w": 390,
    "sha": "6127dabb18759417",
@@ -75,7 +93,7 @@
    "errors": []
   },
   {
-   "name": "p4-desk",
+   "name": "p5-desk",
    "page": "/help#room",
    "w": 1280,
    "sha": "7afd49fae3106870",
@@ -84,55 +102,55 @@
    "errors": []
   },
   {
-   "name": "p5-phone",
-   "page": "/help#room|eval:new HelpApps().section({id:'room',anchor:'room'},'en').then(s=>document.getElementById('room').replaceWith(s))|wait:1500",
-   "w": 390,
-   "sha": "e80d9e9db87da275",
-   "overflow": false,
-   "blank": false,
-   "errors": []
-  },
-  {
-   "name": "p5-desk",
-   "page": "/help#room|eval:new HelpApps().section({id:'room',anchor:'room'},'en').then(s=>document.getElementById('room').replaceWith(s))|wait:1500",
-   "w": 1280,
-   "sha": "4e121cca2a73767d",
-   "overflow": false,
-   "blank": false,
-   "errors": []
-  },
-  {
    "name": "p6-phone",
-   "page": "/help#room|eval:new HelpApps().section({id:'room',anchor:'room'},'zh').then(s=>document.getElementById('room').replaceWith(s))|wait:1500",
+   "page": "/help?capture-lang=en#room",
    "w": 390,
-   "sha": "a61486f87e44ca7e",
+   "sha": "8a65bf00dddfcab3",
    "overflow": false,
    "blank": false,
    "errors": []
   },
   {
    "name": "p6-desk",
-   "page": "/help#room|eval:new HelpApps().section({id:'room',anchor:'room'},'zh').then(s=>document.getElementById('room').replaceWith(s))|wait:1500",
+   "page": "/help?capture-lang=en#room",
    "w": 1280,
-   "sha": "db74f9c813982e9c",
+   "sha": "e4ccddb9d8b95186",
    "overflow": false,
    "blank": false,
    "errors": []
   },
   {
    "name": "p7-phone",
-   "page": "/help#room|eval:new HelpApps().section({id:'room',anchor:'room'},'ja').then(s=>document.getElementById('room').replaceWith(s))|wait:1500",
+   "page": "/help?capture-lang=zh#room",
    "w": 390,
-   "sha": "63e35cacb6744005",
+   "sha": "0c8257d325692d92",
    "overflow": false,
    "blank": false,
    "errors": []
   },
   {
    "name": "p7-desk",
-   "page": "/help#room|eval:new HelpApps().section({id:'room',anchor:'room'},'ja').then(s=>document.getElementById('room').replaceWith(s))|wait:1500",
+   "page": "/help?capture-lang=zh#room",
    "w": 1280,
-   "sha": "143adcb6b07e0633",
+   "sha": "f0ef4b48817c524a",
+   "overflow": false,
+   "blank": false,
+   "errors": []
+  },
+  {
+   "name": "p8-phone",
+   "page": "/help?capture-lang=ja#room",
+   "w": 390,
+   "sha": "f329ad9b343f4912",
+   "overflow": false,
+   "blank": false,
+   "errors": []
+  },
+  {
+   "name": "p8-desk",
+   "page": "/help?capture-lang=ja#room",
+   "w": 1280,
+   "sha": "3c87fc0f4ff34f9f",
    "overflow": false,
    "blank": false,
    "errors": []
@@ -152,24 +170,32 @@
   "p2-desk.png: With Voice selected, labels such as Camera and Photobooth fade until they are hard to read.": "Intentional focus dimming (.far opacity 0.4) so the selected part and its connected partners stand out; every part stays clickable or reachable by keyboard, and clearing the selection restores full contrast.",
   "p3-phone.png: Below the Command room header, a small loading message is the only content in a mostly empty screen. p3-desk.png shows the same state.": "The demo hub /api/room scan takes longer than web_look's 1.5s capture wait; this branch only added the System map link to apps/room/index.html and did not change Command room loading.",
   "p4-phone.png: Text inside the Command room illustration above the Thai Help bullets is too small to read, including the card labels and status badges.": "Pre-existing Command room Help illustration (apps/room/help/img/), untouched by this branch; this change only added one bullet line at the bottom of the list.",
-  "p2-phone.png: The Voice detail card explains how some apps work with Voice, while entries such as MICE Hub and the face recognition system are bare links. The desktop card has the same gaps.": "By design: plain-language pair descriptions come from config/room.json for buyer-facing pairs, while plumbing links (Hub, local AI) stay clean links in buyer view and show exact /api/... calls when Show technical details is checked."
+  "p2-phone.png: The Voice detail card explains how some apps work with Voice, while entries such as MICE Hub and the face recognition system are bare links. The desktop card has the same gaps.": "By design: plain-language pair descriptions come from config/room.json for buyer-facing pairs, while plumbing links (Hub, local AI) stay clean links in buyer view and show exact /api/... calls when Show technical details is checked.",
+  "p5-phone.png: The Command room preview image below the heading shrinks a full desktop layout to phone width, making all text, badges, and cards inside it tiny and unreadable (same on p6-phone.png, p7-phone.png, and p8-phone.png).": "This is the existing desktop illustration on a phone viewport. Each instruction, including the new System map bullet, is fully readable in the live text below it.",
+  "p2-desk.png: Highlighted blue connection lines pass directly through unrelated nodes and labels—the line from เสียง to Nong Studio runs straight through the faded รีโมตและมอนิเตอร์ icon and text, the line to หุ่นยนต์และเครื่องต่าง ๆ cuts across เกม All-Jao, and the line to ระบบจดจำใบหน้า crosses behind the เสียง label (grey lines also cross labels in p1-desk.png and p3-desk.png).": "The graph draws chords below the labels. The screenshot shows both label and endpoints legible, and the selected part lists all seven neighbors as direct links below the graph.",
+  "p5-phone.png: The bullet dots in the explanation list sit flush against the left edge of the screen outside the page margin and misaligned with the heading above (same on p6-phone.png, p7-phone.png, and p8-phone.png, and bullets also hang left of the content column on p5-desk.png through p8-desk.png).": "The existing Help article uses an outside list marker. The new bullet follows the list and its text stays within the content column at both tested widths.",
+  "p2-desk.png: In the ทำงานร่วมกับ card below the map, four of the seven linked items (หุ่นยนต์และเครื่องต่าง ๆ, MICE Hub, AI ในเครื่อง (Ollama), ระบบจดจำใบหน้า) have blank space where the other three explain how they work together, looking like missing data (same in p2-phone.png).": "The map shows seven real dependencies. Three have buyer-facing explanations in config/room.json. The technical view exposes the relevant API list for the links without that copy.",
+  "p4-phone.png: The top header wraps awkwardly into three rows—หน้าช่าง, คู่มือ, and the grid button drop tightly beneath the back button on row 2, while the language picker and technical-details checkbox sit pushed to the right on row 3, leaving an empty gap on the left.": "The shared responsive header wraps the existing controls and the new link at 390 px. All controls stay visible, individually reachable and within the viewport in this capture.",
+  "p5-desk.png: The Command room preview has no border, box, or example label, so it blends into the Help page like a live control panel, and its last row under ทำงานร่วมกัน sits almost touching the first bullet point below it (same on p6-desk.png, p7-desk.png, and p8-desk.png).": "The article uses the existing static Help illustration. The added System map guidance is a separate bullet at the end of the list.",
+  "p5-desk.png: Mixed language inside the localized Command room preview—English phrases (\"Where is the restroom?\", \"Walk straight ahead and look for the sign on the left.\", \"Front door\", \"Sticker\") appear inside the Thai, Chinese (p7-desk.png), and Japanese (p8-desk.png) Help pages.": "These words belong to the existing sample data baked into the illustration. The real Help shell, selected language, and added instruction were captured together in all four languages.",
+  "p6-phone.png: The collapsed WHEN SOMETHING IS WRONG section in the top menu shows a count of 4, whereas the same expanded section in the desktop sidebar (p6-desk.png) displays only 2 items (same 4 vs 2 mismatch on p5, p7, and p8).": "The existing Help navigation builds its mobile group count and desktop status section independently. The new bullet is in Command room and introduces no navigation topic."
  },
  "look": {
-  "by": "codex",
-  "author": "gemini",
+  "by": "gemini",
+  "author": "codex",
   "verdict": "FIX",
   "notes": [
-   "p5-phone.png: The Command room illustration above the bullets is a broken image marked “room.” The same placeholder appears on p5-desk.png and on both Chinese and Japanese Help screenshots.",
-   "p5-phone.png: The Command room instructions are in English, but the heading, navigation, search, and language selector are in Thai. The same mismatch appears on p5-desk.png and around the Chinese and Japanese articles.",
-   "p1-phone.png: The system map shows a list of buttons with no visible connections and a large empty area beneath them.",
-   "p1-desk.png: Connection lines crisscross the map and run through labels near the robot and camera, making individual connections hard to follow.",
-   "p2-desk.png: With Voice selected, labels such as Camera and Photobooth fade until they are hard to read.",
-   "p3-phone.png: Below the Command room header, a small loading message is the only content in a mostly empty screen. p3-desk.png shows the same state.",
-   "p4-phone.png: Text inside the Command room illustration above the Thai Help bullets is too small to read, including the card labels and status badges.",
-   "p2-phone.png: The Voice detail card explains how some apps work with Voice, while entries such as MICE Hub and the face recognition system are bare links. The desktop card has the same gaps."
+   "p5-phone.png: The Command room preview image below the heading shrinks a full desktop layout to phone width, making all text, badges, and cards inside it tiny and unreadable (same on p6-phone.png, p7-phone.png, and p8-phone.png).",
+   "p2-desk.png: Highlighted blue connection lines pass directly through unrelated nodes and labels—the line from เสียง to Nong Studio runs straight through the faded รีโมตและมอนิเตอร์ icon and text, the line to หุ่นยนต์และเครื่องต่าง ๆ cuts across เกม All-Jao, and the line to ระบบจดจำใบหน้า crosses behind the เสียง label (grey lines also cross labels in p1-desk.png and p3-desk.png).",
+   "p5-phone.png: The bullet dots in the explanation list sit flush against the left edge of the screen outside the page margin and misaligned with the heading above (same on p6-phone.png, p7-phone.png, and p8-phone.png, and bullets also hang left of the content column on p5-desk.png through p8-desk.png).",
+   "p2-desk.png: In the ทำงานร่วมกับ card below the map, four of the seven linked items (หุ่นยนต์และเครื่องต่าง ๆ, MICE Hub, AI ในเครื่อง (Ollama), ระบบจดจำใบหน้า) have blank space where the other three explain how they work together, looking like missing data (same in p2-phone.png).",
+   "p4-phone.png: The top header wraps awkwardly into three rows—หน้าช่าง, คู่มือ, and the grid button drop tightly beneath the back button on row 2, while the language picker and technical-details checkbox sit pushed to the right on row 3, leaving an empty gap on the left.",
+   "p5-desk.png: The Command room preview has no border, box, or example label, so it blends into the Help page like a live control panel, and its last row under ทำงานร่วมกัน sits almost touching the first bullet point below it (same on p6-desk.png, p7-desk.png, and p8-desk.png).",
+   "p5-desk.png: Mixed language inside the localized Command room preview—English phrases (\"Where is the restroom?\", \"Walk straight ahead and look for the sign on the left.\", \"Front door\", \"Sticker\") appear inside the Thai, Chinese (p7-desk.png), and Japanese (p8-desk.png) Help pages.",
+   "p6-phone.png: The collapsed WHEN SOMETHING IS WRONG section in the top menu shows a count of 4, whereas the same expanded section in the desktop sidebar (p6-desk.png) displays only 2 items (same 4 vs 2 mismatch on p5, p7, and p8)."
   ],
-  "shots": "f30b213db44f60ef",
-  "at": "2027-01-02T00:07:37+07:00"
+  "shots": "a8b0977dc1abf10f",
+  "at": "2027-01-02T16:03:55+07:00"
  },
- "rounds": 3
+ "rounds": 5
 }
