@@ -1,7 +1,7 @@
 # Reconcile merged tasks and block unsafe auto-merge
 
 <!-- header lines are written by the program (new / claim / renew / sync); add no other line or field here -->
-Owner: codex
+Owner:
 Late: missed 2027-01-02 08:30: main moved and conflicted in docs/CHANGELOG.md, so PR #826 had no CI; last changed QC took 12 min, full QC about 20-30 min, one review round (was left: AI Watch independent review and GitHub exact-head QC merge of labelled draft PR) / missed 2027-01-02 11:15: Main #829 added a competing rule-check trial row. Prior changed QC took 9 to 12 minutes. Local QC queue and independent review timing are unknown. (was left: changed QC on the merged head, push, GitHub QC, AI Watch independent review, ready, squash-merge)
 ETA: 2027-01-02 13:33
 Left: Local changed QC, publish the draft head, then verify GitHub quick and full QC
@@ -12,10 +12,10 @@ Queue: auto
 Tier: architect
 Kind: project
 Conversation: auto-20270102121314
-Lease-until: 2027-01-02 13:49 +0700
+Lease-until:
 Status: doing
 Waiting-for:
-Updated: 2027-01-02 12:52 +0700
+Updated: 2027-01-02 13:20 +0700
 Branch: claude/ai-watch-merge-reconciliation
 Last commit: 18b56a4a
 Plan: A53-8
@@ -72,6 +72,7 @@ Reconcile merged tasks and block unsafe auto-merge.
 - 2027-01-02 12:52 +0700: WSL `check_ai_completion` assertions passed 139/0 in 48.4 s. The runner returned 1 because seven unrelated checks could not be discovered without NumPy. GitHub provides the full Linux environment.
 - 2027-01-02 13:05 +0700: `tools/sabotage.py` forced an empty mode and caught it with both original quota assertions. The wait wrapper's 700 s deadline expired as the result printed. Verified the fixture was restored byte-for-byte against the index. First two invocation attempts reached no test (stdin forwarding and PowerShell encoding).
 - #830 (`a9a905fdf`) on main archived the same five completed tasks. Integrated its 44 closeouts and removed only our duplicate archive rows. The exact PR head and squash SHAs for those five remain in `git show 9204247a -- docs/archive/tasks_done.md`. Their task deletions and archive rows are now delivered by #830.
+- 2027-01-02 13:18 +0700: changed QC passed 2841/0 in 605.7 s on `28f3fadda` against main `a9a905fdf`. Completion took 326.8 s, worked memory 286.1 s and review gate 99.2 s. The runner paused launches in 86/105 load samples at a 40% CPU cap. Check output included an unavailable OpenVINO GPU plugin and syntax warnings. No full PC or hardware run. Only task metadata changes after the tested tree.
 
 ## File status
 <!-- written by tools/handoff.py sync; you write only the Change and Verification cells -->
@@ -80,12 +81,12 @@ Baseline: a9a905fdf
 | File | Change | State | Verification | Commit |
 | --- | --- | --- | --- | --- |
 | `.github/workflows/auto-merge.yml` | Verify latest required checks and re-read PR before merging | modified | --changed QC pass (126/0) | 9204247a |
-| `docs/CHANGELOG.md` | Rebuild the changelog after integrating main | modified | not run | uncommitted |
-| `docs/changelog/entries/2027-01-02-ai-watch-exact-merge.md` | Record workflow and tracker fix and credit #830 for closeouts | added | not run | uncommitted |
+| `docs/CHANGELOG.md` | Rebuild the changelog after integrating main | modified | changed QC passed | 28f3fadd |
+| `docs/changelog/entries/2027-01-02-ai-watch-exact-merge.md` | Record workflow and tracker fix and credit #830 for closeouts | added | changed QC passed | 28f3fadd |
 | `docs/experiments/rule_check_trial.md` | Keep the independent checker record alongside #829 and #828 | modified | Both new parent rows verified byte for byte | b11ce5d0 |
 | `docs/systems/installer.md` | Rebuild generated subsystem header for check_handoff_tidy | modified | check_systems 20/0 | cc39f9de |
-| `handoff/tasks/ai-watch-merge-reconciliation.md` | Record draft repair, changed QC, and review handoff | added | not run | uncommitted |
-| `qc/checks/check_ai_completion.py` | Merge regression coverage and remove the fake worker's competing mode write | modified | WSL 139/0 with discovery warning; sabotage caught both original failures | b11ce5d0 |
+| `handoff/tasks/ai-watch-merge-reconciliation.md` | Record draft repair, changed QC, and review handoff | added | changed QC passed before evidence-only update | this checkpoint |
+| `qc/checks/check_ai_completion.py` | Merge regression coverage and remove the fake worker's competing mode write | modified | changed QC passed; WSL assertions 139/0; sabotage caught both original failures | b11ce5d0 |
 | `qc/checks/check_auto_merge_rules.py` | Required-check freshness and live PR regression | modified | --changed QC pass (126/0) | 9204247a |
 | `qc/checks/check_handoff_live.py` | Exact merge-tree board, merge_proof, MERGE UNVERIFIED and fresh check replay | modified | --changed QC pass (76/0) | 30689ebe |
 | `qc/checks/check_handoff_tidy.py` | Closeout proof, listing fetch, follow-up, isolation and idempotence regression | modified | --changed QC pass (26/0) | fdab1da9 |
@@ -99,13 +100,14 @@ Baseline: a9a905fdf
 | `tools/limitwatch/review_gate.py` | Require fresh exact-head QC before readiness | modified | --changed QC pass (40/0) | 9204247a |
 
 ## Next
-1. Run changed QC against #830, push, and verify the new GitHub SHA. AI Watch retains readiness and merge ownership.
+1. Verify GitHub quick and full QC on the published draft head of #826. Once the managed writer exits, AI Watch independently reviews the published change and owns readiness, merge follow-up and closeout.
 
 ## Tried
 - Tried 2027-01-02 02:32:07 codex (hard): Run all affected process fixtures in one scoped QC invocation - failed: Completion and tidy hit the 600 s per-check limit, and board and worked fixtures still used the older merge schema. Corrected the fixtures and isolated the workflow and readiness checks before rerunning changed QC.
 - Stronger 2027-01-02 08:21:51 gemini (architect): gemini works on it now, model gemini-4-neon-high, effort high
 
 ## Status check
+- 2027-01-02 13:12 +0700 (codex): status query failed: [WinError 2] The system cannot find the file specified
 - 2027-01-02 02:40 +0700 (codex): status query failed: [WinError 2] The system cannot find the file specified
 
 ## Plan review
