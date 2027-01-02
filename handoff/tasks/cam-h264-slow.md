@@ -2,19 +2,20 @@
 
 <!-- header lines are written by the program (new / claim / renew / sync); add no other line or field here -->
 Owner: gemini
+Late: missed 2027-01-02 00:30: resumed after pause; helper/route/js/tests exist, verifying packaging, real camera and QC (was left: helper process, hub route, page switch, check, Help, review, PR)
 Priority: urgent
 Queue-reason: wake
 Queue: auto
-ETA: 2027-01-02 00:30
-Left: helper process, hub route, page switch, check, Help, review, PR
-ETA-why: phone test passed; building now
+ETA: 2027-01-02 17:30
+Left: merge main, verify spec/exe, FHD Camera + throttled browser test, web_look, changed QC, rule_check, draft PR
+ETA-why: resumed after pause; helper/route/js/tests exist, verifying packaging, real camera and QC
 Tier: hard
 Kind: project
 Conversation: auto-20270102164804
 Lease-until: 2027-01-02 17:33 +0700
 Status: doing
 Waiting-for:
-Updated: 2027-01-02 16:48 +0700
+Updated: 2027-01-02 16:53 +0700
 Branch: claude/cam-h264-0101
 Last commit: 60dee987
 Plan: -
