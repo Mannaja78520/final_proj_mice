@@ -1,7 +1,7 @@
 # Choose Codex and Claude effort by execution phase
 
 <!-- header lines are written by the program (new / claim / renew / sync); add no other line or field here -->
-Owner:
+Owner: codex
 Late: missed 2027-01-02 06:30: baseline QC found 7 failures and Claude advisor reviewed the simpler plan; ~30 min for edits, QC, rule check and draft PR (was left: code, QC checks, rule sentence, changelog, PR)
 ETA: 2027-01-02 07:10
 Left: revert escalate.better, add Role:planner and no-progress escalation effort, add fixture tests, run scoped QC and open draft PR
@@ -11,11 +11,11 @@ Priority: urgent
 Queue: auto
 Tier: architect
 Kind: project
-Conversation: auto-20270102061517
-Lease-until:
+Conversation: auto-20270102095010
+Lease-until: 2027-01-02 10:35 +0700
 Status: doing
 Waiting-for:
-Updated: 2027-01-02 07:06 +0700
+Updated: 2027-01-02 09:50 +0700
 Branch: claude/ai-watch-effort-by-phase
 Last commit: 9dba7571
 Plan: A53-6
