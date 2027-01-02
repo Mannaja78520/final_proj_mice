@@ -8,4 +8,5 @@ Started 2027-01-02. One row per delivery. `real` = a miss that was fixed and tha
 | 2027-01-02 | local-ai-idle-0101 | 7 | 6 | local_ai/pc_free: service pauses itself, removed worktree, same name, full-card text, find leaves the model, half-written file; fixed with checks |
 | 2027-01-02 | rs485-two-hubs | 0 | 0 | claude sonnet read the diff: CLEAN |
 | 2027-01-01 | face-signup-settings | 6 | 4 | look record overwritten, setup tabs untested, swallowed error, help full stop |
+| 2027-01-02 | agy-quota-observations | 0 | 0 | gemini flash_lite read full diff and task file: CLEAN |
 | 2027-01-02 | ai-watch-merge-reconciliation | 7 | 4 | R1 (3/0, red QC): repair identity/opt-out, readiness read. R2 (flash checker, 4/4): added missing regression tests for merge_proof, MERGE UNVERIFIED, discover_tasks unsure, tidy listing, and paused _follow_merge; synced task rows. |
