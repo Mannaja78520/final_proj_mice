@@ -1,7 +1,7 @@
 # Reconcile merged tasks and block unsafe auto-merge
 
 <!-- header lines are written by the program (new / claim / renew / sync); add no other line or field here -->
-Owner: gemini
+Owner:
 ETA: 2027-01-02 08:30
 Left: AI Watch independent review and GitHub exact-head QC merge of labelled draft PR
 ETA-why: Merged origin/main (898807ff2), verified changed QC + check_systems, pushing and opening labelled draft PR now
@@ -11,10 +11,10 @@ Queue: auto
 Tier: architect
 Kind: project
 Conversation: auto-20270102074238
-Lease-until: 2027-01-02 08:27 +0700
+Lease-until:
 Status: doing
 Waiting-for:
-Updated: 2027-01-02 08:20 +0700
+Updated: 2027-01-02 08:21 +0700
 Branch: claude/ai-watch-merge-reconciliation
 Last commit: fe37ba1d
 Plan: A53-8
@@ -90,6 +90,7 @@ Baseline: 898807ff
 
 ## Tried
 - Tried 2027-01-02 02:32:07 codex (hard): Run all affected process fixtures in one scoped QC invocation - failed: Completion and tidy hit the 600 s per-check limit, and board and worked fixtures still used the older merge schema. Corrected the fixtures and isolated the workflow and readiness checks before rerunning changed QC.
+- Stronger 2027-01-02 08:21:51 gemini (architect): gemini works on it now, model gemini-4-neon-high, effort high
 
 ## Status check
 - 2027-01-02 02:40 +0700 (codex): status query failed: [WinError 2] The system cannot find the file specified
