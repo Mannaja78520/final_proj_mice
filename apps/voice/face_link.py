@@ -509,6 +509,7 @@ class FaceLink:
         google_voice.remember(person)
         self._seen_person = person
         self._seen_at = time.time()
+        self.pre_name(person)
         return person, "", ""
 
     def _query_reconize_direct(self):
@@ -648,6 +649,7 @@ class FaceLink:
                 person = self._query_reconize_direct()
             self._cached_person = person or ""
             self._cached_person_at = time.time()
+            self.pre_name(person)
         finally:
             self._person_busy = False
             self._person_done.set()

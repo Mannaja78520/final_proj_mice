@@ -78,8 +78,9 @@ def format_multi_person(person, lang="th", address=("คุณ",)):
             return f"{short_names[0]}、{short_names[1]}和大家"
     else:  # th
         # A name that already carries its form of address (call_as "พี่บอส")
-        # is not given a second one: config/voice.json face.addressWords.
-        th_names = [n if n.startswith(tuple(address)) else f"คุณ{n}" for n in short_names]
+        # is not given a second one. The FIRST word of face.addressWords is the
+        # one put in front of a bare name.
+        th_names = [n if n.startswith(tuple(address)) else f"{tuple(address)[0]}{n}" for n in short_names]
         if len(th_names) == 1:
             return th_names[0]
         elif len(th_names) == 2:

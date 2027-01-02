@@ -20,6 +20,7 @@ from pathlib import Path
 
 import providers
 import google_voice
+import name_join
 import registry
 import friend_api
 import spoken_form
@@ -541,6 +542,12 @@ class Speaker:
                 ident_o = "%s:%s|steps=%s|tempo=%.2f%s" % (pid, who["id"], steps, tempo,
                                                            self.clip_stamp(sjob.get("start") or {}))
                 path = self._cache_path(ident_o, text, rate="", pitch="")
+                ready = None
+
+                def synth(line):
+                    return providers.omni_speak(prov, "", sjob, line, lang, "",
+                                                timeout=float(sjob.get("timeoutSeconds") or 20),
+                                                tempo=tempo, steps=steps)
                 # A line made before plays at once, with the helper still closed.
                 if not (self._cached(path, ident_o) or _recent(path)):
                     if not prebuild:
@@ -550,11 +557,9 @@ class Speaker:
                     asked.append(pid)
                     if not self.feeling_ready(pid, prov):
                         return None, getattr(self, "_feeling_why", {}).get(pid) or "it is starting"
+                    ready = self._joined_name(ident_o, text, synth)
                 return self._spoken(ident_o, text, "", "",
-                                    lambda: providers.omni_speak(
-                                        prov, "", sjob, text, lang, "",
-                                        timeout=float(sjob.get("timeoutSeconds") or 20),
-                                        tempo=tempo, steps=steps))
+                                    lambda: (ready, None) if ready else synth(text))
             if kind == "feeling":
                 # An OmniVoice voice has no speaker numbers: its `fallback`
                 # voice of this service stands in.
@@ -1127,6 +1132,37 @@ class Speaker:
                 "why": getattr(self, "_feeling_why", {}),
                 "last": getattr(self, "_style_last", None) or {}}
 
+    def _joined_name(self, ident, text, synth):
+        """The name's sound in front of an answer already made, else None = make
+        the whole line (user 2027-01-02: a new visitor's name must not make the
+        same answer again). Before _spoken, so no speech slot is held twice."""
+        if not (self.cfg.get("face") or {}).get("joinName"):
+            return None
+        parts = name_join.split_name(text, self.address_words())
+        if not parts:
+            return None
+        head, rest = parts
+        path = self._cache_path(ident, rest, rate="", pitch="")
+        made = self._cached(path, ident)
+        if not made:
+            return None
+        name, _why = self._spoken(ident, head, "", "", lambda: synth(head))
+        return name_join.join(name, made) if name else None
+
+    def pre_name(self, person):
+        """Make the name's sound as soon as a face is known, before any question.
+        The thread that does it, or None when nothing is to be made."""
+        if not (person and (self.cfg.get("face") or {}).get("joinName") and self.helper_held()):
+            return None                         # never loads a voice just for a face
+        line = self._named("\u00a7", person, "th")     # the words /ask will put in front
+        head = line[:-1].strip() if line.endswith("\u00a7") else ""
+        if not head:
+            return None
+        worker = threading.Thread(target=self.say, args=(head, "th"), kwargs={"prebuild": True},
+                                  name="pre-name", daemon=True)
+        worker.start()
+        return worker
+
     def _spoken(self, ident, text, rate, pitch, make):
         """The cached sound for this line in this voice, else make() it and
         keep it. A background line leaves one slot for a visitor."""
@@ -1327,6 +1363,9 @@ class Speaker:
                             ans = trans
                             item[key] = trans
                 if ans:
+                    # The words /ask will say (the manner may change the ending),
+                    # or the sound made here is never the one asked for.
+                    ans = self.manner_saved(ans, lang_code)
                     ident, _name = self.resolve_voice(lang_code, text=ans)
                     if ident:
                         self._made.path = None

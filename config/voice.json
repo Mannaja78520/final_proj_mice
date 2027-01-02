@@ -258,6 +258,7 @@
  },
  "face": {
   "on": true,
+  "joinName": false,
   "addressWords": [
    "คุณ",
    "พี่",
