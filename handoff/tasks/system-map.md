@@ -1,7 +1,7 @@
 # System map: what connects to what, impact of a change, why an app will not open
 
 <!-- header lines are written by the program (new / claim / renew / sync); add no other line or field here -->
-Owner: gemini
+Owner:
 Late: missed 2027-01-02 00:28: last changed QC run took about 15 min, plus fixes (was left: Run changed QC after web_look/plan fixes, commit final handoff status, push and open draft PR with auto-merge) / missed 2027-01-02 03:15: conflict fix + changed QC ~15 min + CI ~10 min (was left: full changed QC, PR) / missed 2027-01-02 04:15: Five Git merge conflicts; prior changed QC took about 15 minutes; browser proof and exact-head CI still needed (was left: finish changed QC solo retries, re-run 4 TMPDIR-affected checks cleanly, push draft PR #805 and wait for GitHub CI green) / missed 2027-01-02 16:53: 7 scoped code/UI/QC fixes + web_look + changed QC (~45 min) (was left: Push draft #805 and verify GitHub QC)
 Queue-reason: wake
 ETA: 2027-01-02 21:38
@@ -11,10 +11,10 @@ Queue: auto
 Tier: architect
 Kind: project
 Conversation: auto-20270102203156
-Lease-until: 2027-01-02 21:59 +0700
+Lease-until:
 Status: doing
 Waiting-for:
-Updated: 2027-01-02 21:14 +0700
+Updated: 2027-01-02 21:29 +0700
 Branch: claude/system-map
 Last commit: 5d8727c1
 Plan: -
