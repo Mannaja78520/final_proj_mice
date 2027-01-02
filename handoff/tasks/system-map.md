@@ -10,11 +10,11 @@ ETA-why: Trimmed system-map.md from 180 to 121 lines (<150); local checks ~1m, G
 Queue: auto
 Tier: architect
 Kind: project
-Conversation: auto-20270102232208
-Lease-until: 2027-01-03 00:07 +0700
+Conversation: auto-20270103004844
+Lease-until: 2027-01-03 01:33 +0700
 Status: doing
 Waiting-for:
-Updated: 2027-01-02 23:30 +0700
+Updated: 2027-01-03 00:48 +0700
 Branch: claude/system-map
 Last commit: dcdc9454
 Plan: -
@@ -111,11 +111,8 @@ Baseline: b26d8b1d
 Plan decision: gemini:ai-watch - keep the current plan and implementation; all 5 Round 1 (codex) and 5 Round 2 (claude) findings are implemented and verified by check_system_map (27 passed).
 
 ## Review findings
-By codex, 2027-01-02 16:54 +0700. All 7 findings fixed in `ea357f7a` (checked by `check_system_map` 27/27 + 18-shot Codex look):
-- `tools/system_map.py:180`: `impact()` now resolves app-owned route callers (`apps/voice/service.py` -> `studio, voice`).
-- `tools/system_map.py:21`: `API` regex preserves dotted endpoints (`/api/dev/cam.stream`, `/api/dev/cam.jpg` -> `boards`).
-- `tools/system_map.py:112`: `_hub_routes()` matches exact routes + declared `startswith` patterns; `/api/whoami/typo` fails `lost`.
-- `tools/system_map.py:38`: `_sources()` prunes hidden/env/build dirs (`.venv`, `venv`, `node_modules`, `dist`, `build`, `site-packages`).
-- `apps/room/map.js:95`: `detail()` focuses the new `<h2>` (`tabIndex=-1`, `:focus-visible` ring) when navigating from `#map-one` links.
-- `apps/room/map.js:99`: `openRow()` renders translated prose in `<span>` and reserves `<code>` for literals (4-lang verified).
-- `config/system_map.json:49`: Added Hub sign-in step to `open.room` (with `th`/`zh`/`ja` translations).
+By gemini, 2027-01-03 00:13 +0700. Fix each one, or write here why it is wrong.
+
+- `apps/room/map.js:127`, `a.toggleAttribute("aria-current", true)` writes `aria-current=""` (empty string), which WAI-ARIA 1.2 defines as equivalent to `false` so screen readers do not announce the selected part in `#map-parts` as current, fix by calling `a.setAttribute("aria-current", "true")` when selected and `a.removeAttribute("aria-current")` otherwise (and assert `aria-current="true"` in `qc/checks/check_system_map.py`).
+
+VERDICT: CHANGES
