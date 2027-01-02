@@ -33,6 +33,7 @@ Second change (PR after 821): end a turn sooner when a Thai question clearly end
 - `apps/voice/help/en.html`, `apps/voice/help/th.html`, `apps/voice/help/zh.html`, `apps/voice/help/ja.html`: one paragraph on how a turn ends. `docs/changelog/entries/2027-01-02-voice-turn-end.md`, `docs/changelog/entries/2027-01-02-voice-gpu-memory.md` (wrong English number fixed), `docs/CHANGELOG.md`.
 - `apps/voice/tts_omni/server.py` `say_latin` + `config/voice_latin.json`: English words in a Thai line are said as Thai sounds (the voice came out male). Checked by check_voice_people (new cases) and by 50 lines through the helper.
 - `qc/checks/check_voice_people.py`: the new cases.
+- `tools/voice_chain_bench.py`: a voice that came from the cache is printed as "cached", not as a time. Checked by one live run against the test helper.
 Web skills: none - four Help pages get one sentence each, no layout or style change.
 Web proof: web_look pictures of the four Help pages, reviewed by another AI (docs/changelog/looks/voice-night.json).
 
