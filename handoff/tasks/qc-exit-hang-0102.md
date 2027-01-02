@@ -23,7 +23,10 @@ A QC run that has printed its report ends at once. Also record the last numbers 
 - Is it only one thread's problem? No: `cam-h264` (report 03:23), `system-map` (since 04:49) and `timings-0101` (since 06:09) all stood still at 08:05 with one worker each.
 
 ## Doing now
-PR, then the CPU numbers when no QC runs.
+- `qc/lib/check_pool.py`: a function that stops the workers still there after the report, names them, and exits without a wait. Why: Python joins them without a limit. Checked by `check_hard_timeout` (a worker that answers and stays 90 s).
+- `qc/run_qc.py`: ends with that function in place of `sys.exit`. Checked by the same check and a changed QC run.
+- `qc/checks/check_hard_timeout.py`: the red test, written first.
+- Then the CPU numbers of the local model when no QC runs, in `docs/experiments/experiment-records.md`.
 
 ## File status
 Baseline: 8f9bcaa89
@@ -34,6 +37,7 @@ Baseline: 8f9bcaa89
 | `qc/run_qc.py` | ends with `check_pool.leave` | done | 84 passed, 0 failed | this checkpoint |
 | `qc/checks/check_hard_timeout.py` | test with a worker that answers and stays | done | as above | this checkpoint |
 | `docs/changelog/entries/2027-01-02-qc-exit-hang-0102.md` | entry | done | changelog build | this checkpoint |
+| `docs/systems/job-scheduler.md`, `docs/systems/motion-smooth.md` | generated | done | systems build | this checkpoint |
 | `docs/CHANGELOG.md` | generated | done | changelog build | this checkpoint |
 | `docs/experiments/experiment-records.md` | AI Watch started the local model by itself; CPU numbers | doing | real run | this checkpoint |
 | `handoff/tasks/qc-exit-hang-0102.md` | this file | done | read | this checkpoint |
