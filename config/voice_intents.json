@@ -110,5 +110,11 @@
   // Thai greeting + English question 0.56-0.99 English in the later part;
   // Thai questions 0.00-0.05 (two people overlapping 0.18); "Hello ห้องน้ำทางไหน" 0.01.
   "codeSwitch": {"when": ["th"], "languages": ["en"], "faqBelow": 0.75, "minScore": 0.55, "margin": 0.15, "hintChars": 400,
-                 "minShare": 0.3, "windows": [[0, 1], [0.33, 1], [0, 0.67]]}
+                 "minShare": 0.3, "windows": [[0, 1], [0.33, 1], [0, 0.67]]},
+
+  // The page ends a turn sooner (conversation.completeSilenceMs) when the words
+  // already end like a finished Thai question: a question word AND a polite
+  // particle (a bare "ครับ" may be followed by the question). Letters only.
+  "turnEnd": {"minChars": 9,
+              "regex": "(ไหม|มั้ย|หรือเปล่า|รึเปล่า|อะไร|ที่ไหน|ตรงไหน|ทางไหน|เมื่อไหร่|เมื่อไร|กี่โมง|เท่าไหร่|เท่าไร|ยังไง|อย่างไร)(ครับผม|ครับ|คะ|ค่ะ|ค๊ะ)$"}
 }

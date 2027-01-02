@@ -164,3 +164,7 @@ file stays in the git history: `git log --diff-filter=D -- handoff/tasks/<task>.
 | 2027-01-01 19:58 +0700 | `claude-token-count-0101` | PR 798 merged 2027-01-01 | nothing |
 | 2027-01-01 19:58 +0700 | `local-muse-0101` | PR 792 merged 2027-01-01 | nothing |
 | 2027-01-01 19:58 +0700 | `no-min-gain-0101` | PR 789 merged 2027-01-01 | nothing |
+| 2027-01-02 02:52 +0700 | `local-muse-use-0101` | PR 794 merged 2027-01-01 22:54 | nothing |
+| 2027-01-02 06:05 +0700 | `face-signup-settings` | PR 819 merged 2027-01-02; live web app version 6, page seen. Not run: a real submission, a real phone. | rulesUrl waits for the user's Drive link |
+| 2027-01-02 08:28 +0700 | `local-ai-idle-0101` | PR 815 merged 2027-01-02 | nothing |
+| 2027-01-02 09:03 +0700 | `qc-exit-hang-0102` | PR 825 merged 2027-01-02 | nothing |

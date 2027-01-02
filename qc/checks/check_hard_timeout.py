@@ -10,6 +10,10 @@ heartbeat names what is running; and the budget is never below the floor or 3x t
 slowest healthy time.
 """
 import json
+import os
+import re
+import subprocess
+import sys
 import tempfile
 import time
 from pathlib import Path
@@ -81,7 +85,39 @@ def run(t):
          "the heartbeat file names the running check and the last finished one", repr(beat))
     _drain(pool2, 1)
 
+    # 2027-01-02: three runs had printed their report and stayed open for 2 to 5 hours, because Python
+    # waits without a limit for a worker that answered and never ended
+    code = ("import time, check_pool as cp\n"
+            "p = cp.CheckPool(cp.selftest_work, 1)\n"
+            "p.submit('check_stays', ('stays', 90), 60)\n"
+            "while p.busy():\n    print(p.poll() or '', end='', flush=True); time.sleep(0.1)\n"
+            "%s\n")
+
+    def end(how):
+        t0 = time.time()
+        # a file, not a pipe: a worker that is not stopped keeps a pipe open
+        with tempfile.TemporaryFile("w+") as out:
+            r = subprocess.run([sys.executable, "-c", code % how], stdout=out, stderr=out, timeout=150,
+                               env=dict(os.environ, PYTHONPATH=str(F.QC / "lib")),
+                               creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+            took = time.time() - t0
+            out.seek(0)
+            return r.returncode, took, out.read()
+
+    exit_code, took, said = end("cp.leave(3)")
+    t.ok("'ok', 'stays'" in said and exit_code == 3 and took < 60,
+         "a run ends with its own exit code although a worker that answered never ends",
+         "%.0f s, exit %s, %s" % (took, exit_code, said[-300:]))
+    t.ok("check_stays" in said.split("]")[-1], "and it names the check whose process stayed", said[-300:])
+    exit_code, took, said = end("cp.kill_tree = lambda pid: None; cp.leave(3, lambda: print('swept'), wait=1)")
+    t.ok(exit_code == 3 and took < 60 and "swept" in said,
+         "it also ends, after the clean-up, when that process cannot be stopped",
+         "%.0f s, exit %s, %s" % (took, exit_code, said[-300:]))
+    for pid in re.findall(r"\(pid (\d+)\)", said):
+        cp.kill_tree(int(pid))
+
     src = (F.QC / "run_qc.py").read_text(encoding="utf-8")
+    t.ok("check_pool.leave(_code, lambda: jobguard.kill_stale(" in src, "run_qc.py ends that way")
     t.ok("check_pool.CheckPool(" in src and "last_progress.json" in src
          and "kind != \"timeout\"" in src,
          "run_qc.py runs every check through the pool, writes the heartbeat, never retries a timeout")

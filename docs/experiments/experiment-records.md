@@ -5082,6 +5082,23 @@ Colour through the real UnityCapture driver (BGR in, read back by ffmpeg): sent 
 
 Verdict: keep OpenCV with one thread; Pillow stays as the fallback. These numbers are decode and resize only; a full end-to-end run with a reader was not repeated. Not tried: a real camera, Linux, the packaged exe (it may not load OpenCV and then uses Pillow).
 
+## 2027-01-01 Claude-AGY pool observations and native Claude calibration guards
+
+Setup: this PC (Windows 11), isolated temp `QuotaCalibrator` replay on a frozen copy of local telemetry from `mice_system/.local/ai_watch/` (SHA-256 prefixes: `calibration.json` `298607771b78`, `quota_history.jsonl` `974e913de921`, `gemini-quota-pool-observations.jsonl` `8b04ae72468a`), `min_delta_percent = 0.5`, shipped `config/ai_promos.json`. No paid AI inference calls were made.
+
+| Corpus | Rows | Counter drops | Rows with `resets_at` | Window / kind | Before (tok/1%, p25..p75, n) | After (tok/1%, p25..p75, n) |
+| --- | ---: | ---: | ---: | --- | --- | --- |
+| Live Claude buffer (`calibration.json`) | 200 | 20 | 2 | `5h` promo | `3,067,145` (`1,034,021..3,866,682`, n=32) | none (0 verified pairs) |
+| Live Claude buffer (`calibration.json`) | 200 | 20 | 2 | `week` promo | `13,625,992` (`6,575,245..17,096,966`, n=6) | none (0 verified pairs) |
+| Full Claude history (`quota_history.jsonl`) | 2,257 | 375 | 418 | `5h` normal | `2,290,779` (`1,000,716..3,564,782`, n=47) | `2,394,255` (`779,868..4,098,807`, n=30) |
+| Full Claude history (`quota_history.jsonl`) | 2,257 | 375 | 418 | `5h` promo | `3,055,212` (`1,821,800..4,647,631`, n=306) | `1,662,142` (`1,662,142..1,662,142`, n=1) |
+| Full Claude history (`quota_history.jsonl`) | 2,257 | 375 | 418 | `week` normal | `10,557,852` (`5,196,939..20,436,141`, n=9) | `11,275,612` (`9,217,624..124,195,246`, n=8) |
+| Full Claude history (`quota_history.jsonl`) | 2,257 | 375 | 418 | `week` promo | `19,924,014` (`15,183,915..25,762,618`, n=85) | `3,369,726` (`3,369,726..3,369,726`, n=1) |
+
+- Live `claude -p /usage` read (2027-01-01 12:21 +0700, zero model cost) emitted `Current session: 33% used · 51m of 5h · resets Jan 1, 4:30pm (Asia/Bangkok)` and `Current week (all models): 44% used · day 3 of 7 · resets Jan 5, 8pm (Asia/Bangkok)`. Legacy `CLAUDE_LINE` returned `reset_at = None` for both; updated parser returned `2027-01-01T16:30:00+07:00` and `2027-01-05T20:00:00+07:00`.
+- Replaying all 99 lines of `gemini-quota-pool-observations.jsonl` (89 distinct `observed_at` timestamps, 10 repeated cached reads, 10 distinct `claude_agy` bucket transitions from 59.1416% to 0.0% 5h left and 79.5708% to 50.0% week left): before fix `claude_agy` recorded 0 rows in `quota_history.jsonl`; after fix `claude_agy` recorded 89 observation-only rows (`provider="agy"`, `pool="Claude and GPT models"`, `observation_only=true`, no `tokens` key, `tokens_per_percent("claude_agy") == {}`), skipping all 10 cached repeats and keeping `gemini` (`68` rows) unaffected.
+- Verdict: keep. Refusing null-reset pairings and counter drops removes all unverified intervals from the legacy 200-snapshot Claude buffer (`claude_basis = claude-dedupe-guard-v1`, superseding PR #798 `claude-dedupe-v1` whose live `calibration.json` on 2027-01-02 still had 85/86 `resets_at: null` Claude snapshots), while the fixed `/usage` parser ensures new post-deploy Claude readings carry verified `resets_at` timestamps and cumulative `CLAUDE_BASIS` file caching (with message-id deduplication and `claude*` model filtering) prevents rolling-50 eviction drops or rising-total undercounts. Codex was not modified. Not measured here: post-deploy live watcher tick after merge to main.
+
 ## 2027-01-01 When to compact a chat: replay of 157 real chats
 
 Question (user): is compacting near 200k tokens too early when long text is pasted in, so that compacting itself costs more?
@@ -5397,6 +5414,103 @@ Verdict: muse17 is about as good as Opus 5.5 at naming the bug in a piece of cod
 
 Limits: one run per cell except the second search run, so a difference of a few seconds means nothing. The extra cases were written by the person who read the diffs, after reading them. Both ways of asking were tried on the same 10 pieces. Not tested: Opus 5.6, Codex and Gemini on these bugs, muse at high effort on the whole set (it thought too long on the first pieces), and speed with Voice closed.
 
+## 2027-01-02 Local Muse Glimmer 1.5 30B: repeating a search, a memory, and working alone while the PC is free (local-ai-idle-0101)
+
+Setup: owner's laptop (Core Ultra 9 275HX, 32 GB RAM, RTX 5070 Ti Laptop 12 GB). muse17 = the 17 GB build in llama.cpp, split over card and RAM. muse = the 8.67 GB build in Magnitude. Answers and scripts: `D:/local-ai/review_bench` (not in git).
+
+### Does asking again and again find the bug?
+
+muse17, the one bug that it had missed (gface) and the 3 clean pieces, 3 searches each ("three most likely bugs"), then the model judges its own list.
+
+| | Result |
+| --- | --- |
+| gface | named in 1 of 3 searches (2 of 5 with the earlier runs) |
+| clean pieces | 27 suspicions in 9 searches; after its own check 5 were still called real, and none is a bug that can happen now |
+| time | 94 to 247 s for a search, 59 to 169 s for its own check |
+
+So repeating helps to find, but the model cannot say by itself when it is done: something else has to judge (a red test, or a stronger AI).
+
+### Does a memory help?
+
+| | Result |
+| --- | --- |
+| The search is told "these were checked and are wrong, name 3 others" with its earlier list | gface named first in 3 of 3 searches (282, 369 and 381 s) |
+| Without that list | 1 of 3 |
+| Its own check with five lines of notes from earlier mistakes (1 run, 145 s) | the real bug kept, one wrong suspicion kept out, one more called real that nobody verified |
+
+So `tools/local_ai.py find ... --again` now sends its earlier list for the same piece along.
+
+Limits: one bug only. The notes were tried once; the notes together with the search were not tried.
+
+### Reading jobs (`tools/local_ai.py add <name> "<question>"`, muse)
+
+Seven task files summed up in 151 s. It gave line numbers and said itself that one file did not exist in that checkout. Claude compared what it called left, waiting and blocked for the other six with the files: all six match.
+
+### Stopping when the PC is needed (real tries 2027-01-02 02:32 to 02:34, not simulated)
+
+| What happened | Result |
+| --- | --- |
+| Mouse events (without movement) while the model worked | stopped within about 5 s of the first event, card at 0 MiB 1.1 s later |
+| Another program (a voice test, about 47% of the card) started | stopped, naming that program; the job stays paused |
+| First try of all | stopped after 26 s by mistake: Windows' own "System" process moves graphics memory while the model loads. That process is now ignored, with a check |
+
+### Working alone (2027-01-02 05:36 to 07:40, same rules as AI Watch uses, nobody at the PC)
+
+Between other sessions' QC runs and voice tests: 22 starts. Each run ended by itself when its jobs were done or when a QC run or another program needed the PC (one crashed, one was ended by Claude), and after that only memory of other programs was left on the card. All 5 jobs finished, 4 of them after stops, in the same talk. `mid-json` was refused once, because a test of Claude had written a file in its folder: right. What real use showed, each fixed and with a check:
+
+| Seen | Cause | Now |
+| --- | --- | --- |
+| A job stopped for "claude.exe" | the Claude app draws on the Intel chip, 0% on the NVIDIA card | only the card of the model counts |
+| "free" while 7 to 9 GB of the card were in use | a loaded program that waits uses no time on the card | 10,500 MB must be free (Muse takes 10,100) |
+| Model loaded again 4 times within a minute | no rest after a stop | rest of 5 minutes |
+| "graphics counters cannot be read", 4 times | NOT found: 887 and 16,799 reads in a row without a fault | one such look stops nothing, two in a row stop; the Windows code is written down |
+| Log counts wrong by half (75-80 for 147, 45 for 102) | `--bare` of Claude Code 2.1.346 takes Grep, Glob and Write away without a word, so it counted by eye | `--safe-mode`; the same question again: the day's counts of two kinds compared, both exact (285, 40), 350 s instead of 220 s |
+| Crash on a PC without Magnitude | `release` called it anyway | skipped |
+
+All benches before this (fixes 10 of 10 and the three jobs below) ran with `--bare`, so without Grep, Glob and Write.
+
+- After PR #815 merged (07:53): AI Watch loaded the new code by itself at 07:57:40 and started the waiting job `done-leftovers` at 08:00:06, nobody pressed anything. Finished in 123 s, graphics card back at 0 MiB at 08:02:44. Checked by hand: 3 of 3 files with "Status: done" found, 4 of 4 quoted lines exact. One of them was out of date (it asks to follow PR #639, merged 2026-12-23): it reports what a file says, not whether it is still true.
+
+### Graphics card alone against processor alone (2027-01-02 08:30 to 08:47, llama.cpp, no QC running, each run twice)
+
+Question of the user: when the processor is the slow part, is it better to leave the graphics card out? Same file, whole model on one side, a 1,305 to 1,400 token text read and 100 tokens written.
+
+| Model | Where | Reads tok/s | Writes tok/s | Start s |
+|---|---|---:|---:|---:|
+| Dense, Qwen3.5 9B Q4_K_M (5.7 GB) | graphics card | 3412, 3504 | 84.3, 84.9 | 7.7, 5.6 |
+| | processor | 174, 172 | 11.2, 11.6 | 5.6, 6.6 |
+| MoE, Typhoon 2.5 30B-A3B IQ2_XXS (8.2 GB) | graphics card | 4108, 4117 | 175, 173 | 8.6, 7.7 |
+| | processor | 184, 180 | 24.1, 26.3 | 3.6, 3.6 |
+
+- No: a model that fits on the card reads about 20 times and writes about 7 times faster there. A model that is half on the card (the 17 GB Muse, 4.9 tok/s) is held back by the half in RAM, so the cure is a smaller build (8.67 GB Muse: 26.9 tok/s), not leaving the card out.
+- Not measured: Muse itself on the processor alone. The 8.67 GB build loads only in Magnitude, and the 17 GB build did not fit in the 11 to 12 GB of free RAM.
+
+### Long text on the 17 GB Muse (2027-01-02 08:48 to 09:01, llama.cpp, half on the card, one run each)
+
+Question of the user: is RAM plus swap enough for long text? 32 GB RAM, 32 GB Windows swap. Real files of this repo as the text, 1,200 tokens written.
+
+| Context | Text read | Reads tok/s | Writes tok/s | Whole answer s | Card | Free RAM | Swap used |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| 32k | 21,931 | 631 | 7.6 | 192.7 | 10.3 GB | 0.7 GB | 1.25 GB |
+| 65k | 52,323 | 585 | 5.7 | 299.8 | 10.3 GB | 1.0 then 0.8 GB | 1.16 GB |
+| 65k, text from the SSD after a restart | 65 new | 62 | 5.4 | 222.3 | 10.3 GB | 0.3 GB | 1.61 GB |
+
+- Yes, 52,000 tokens work and little swap is used, so more swap would not help. Writing is the slow part, not reading: about 210 of the 300 s.
+- The text that was read can be kept: 1,024 MB saved in 0.9 s, loaded after a restart in 1.1 s. That saves the 90 s of reading, not the writing.
+- Not judged: how good the answers are. All three were cut at 1,200 tokens, much of it spent on thinking. Each setting ran once.
+
+### Middle jobs that a cloud AI had done before (muse, a red test first, one try each, worked alone)
+
+| Job | Done before by | Muse | Read by Claude |
+| --- | --- | --- | --- |
+| mid-parent: Stop hook also looks at the folder above (#755) | Gemini | passed, 318 s | same behaviour; one broken line in the transcript makes it skip every worktree, and a folder name anywhere in the text counts as used |
+| mid-links: links between tasks (#800) | Sonnet | passed, 591 s | works; finished tasks keep an owner, a wrong task name is not refused |
+| mid-json: the board as JSON (#791) | Sonnet | passed, 346 s | WRONG on live data: all 112 merged PRs without number and title, because it never added them to the question to GitHub; the test feeds ready data and cannot see it. Sonnet's version had them |
+
+So 3 of 3 pass their test and 1 of 3 is broken in real use. It can take middle jobs that wait anyway, but not alone: a stronger AI reads the diff and runs it once with real data. It is not as good as Sonnet.
+
+Limits: one try per job, the tests were written by a cloud AI, no time of the cloud AI was kept, and the seconds count only the time that Muse worked, not the waiting.
+
 ## 2027-01-02 Grey bars: made on demand with disk reading, removed with the fan
 
 - Setup: same laptop (BIOS E17S3IMS.113), camera and port, Windows, mains power, 1920x1080, 20 s reads of about 396 pictures. bad/pictures. Two SSDs: Micron 2500 (C:, E:) behind the chipset that also holds the camera's USB controller, WD SN5000 (D:) on the processor. Temperatures: processor zone, Micron sensor, WD composite sensor; the chipset has no readable sensor.
@@ -5422,3 +5536,13 @@ Limits: one run per cell except the second search run, so a difference of a few 
 - Change: `conversation.completeSilenceMs` 800 in place of `endSilenceMs` 1500 when the early hearing is a whole saved question (match 0.95+, not a social reply, not the start of a longer one).
 - Coverage: 284 of 302 saved non-social questions qualify (typed text, not spoken). The test costs 4.4 ms per question.
 - Result: expected wait after the last word 1.5 s to 0.8 s. Checked with a simulated microphone only; not tried with a person.
+
+## 2027-01-02 Voice: where the wait for a new spoken answer goes (claude)
+
+- Setup: the owner's laptop, RTX GPU, OmniVoice helper from this branch on its own port, voice person:nong, 12 steps, speed 1.2, short Thai lines. Measured through `Brain.say` (not through the Hub or a browser).
+- One new line, helper alone: 0.46, 0.47, 0.50, 0.68, 1.03 (2 tries), 1.99 (4 tries) s. Through `Brain.say`: 0.45-0.87 s; profile of one call: 0.554 s, of which 0.551 s waiting for the helper. Cached line 0.005-0.006 s. The 1.73 s of 2026-12-26 did not show again.
+- 23 saved answers, helper in the same process: median 0.39 s, 90th percentile 0.44 s, max 1.95 s; 22 passed first time, 1 failed all 4 takes (pitch check).
+- The failing kind of line: ending ครับ with English or a code, e.g. "รหัส WiFi คือ Welcome2024 ครับ": the takes come out at 0.34-0.52 of the reference pitch (a low, male-sounding voice), 4 takes, about 1.8 s, then another voice speaks. The same line with ค่ะ passed on take 3 (1.3 s). 5 of 7 wording variants failed. The app's own answers are changed to the voice's ค่ะ, so this shows mainly on typed text.
+- Helper load, disk already read once: import torch 3.3 s, import omnivoice 10.3 s, weights 5-8 s, reference prompt 1.5-5.7 s, first generate 10-12.6 s (second 0.4 s). The first start measured 74 s. Another voice speaks during this time.
+- Not measured: Hub and browser time on top, a load right after a reboot, weaker GPUs. Sound unchanged, no ear test.
+- Verdict: generation is not worth changing without changing the sound (fewer steps). The app adds about 0.01 s. Change made: the own voice's helper now starts with Voice and /preload instead of at the first new line.

@@ -2,10 +2,10 @@
 
 <!-- header lines are written by the program (new / claim / renew / sync); add no other line or field here -->
 Owner: codex
-Late: missed 2027-01-02 06:30: baseline QC found 7 failures and Claude advisor reviewed the simpler plan; ~30 min for edits, QC, rule check and draft PR (was left: code, QC checks, rule sentence, changelog, PR)
-ETA: 2027-01-02 07:10
-Left: revert escalate.better, add Role:planner and no-progress escalation effort, add fixture tests, run scoped QC and open draft PR
-ETA-why: baseline QC found 7 failures and Claude advisor reviewed the simpler plan; ~30 min for edits, QC, rule check and draft PR
+Late: missed 2027-01-02 06:30: baseline QC found 7 failures and Claude advisor reviewed the simpler plan; ~30 min for edits, QC, rule check and draft PR (was left: code, QC checks, rule sentence, changelog, PR) / missed 2027-01-02 07:10: Merge preview reported three conflicts; similar changed QC took 12–15 minutes; independent review and CI ETA unknown (was left: revert escalate.better, add Role:planner and no-progress escalation effort, add fixture tests, run scoped QC and open draft PR)
+ETA: 2027-01-02 10:25
+Left: Reconcile main, run changed QC, open labeled draft; AI Watch reviews and marks ready
+ETA-why: Merge preview reported three conflicts; similar changed QC took 12–15 minutes; independent review and CI ETA unknown
 Queue-reason: token limit, turn 2
 Priority: urgent
 Queue: auto
@@ -15,7 +15,7 @@ Conversation: auto-20270102095010
 Lease-until: 2027-01-02 10:35 +0700
 Status: doing
 Waiting-for:
-Updated: 2027-01-02 09:50 +0700
+Updated: 2027-01-02 09:57 +0700
 Branch: claude/ai-watch-effort-by-phase
 Last commit: 9dba7571
 Plan: A53-6
@@ -27,13 +27,17 @@ Choose Codex and Claude effort by execution phase.
 - User chat 2027-01-01, approved fix: Use medium for the initial Codex/native Claude implementation attempt (retain the configured model by difficulty), high for explicit planning and for evidence-triggered escalation. Retry with high after a real blocker or failed approach warrants it, preserve upgraded effort across handoff/wake, and honor explicit overrides, provider capability and safety. Keep approved Gemini behavior unchanged, and do not raise the backup Claude AGY pool by default.
 - Independent plan review 2027-01-02 (`tools/ai_advisor.py --provider claude`, after Codex hit usage limit until 09:43): keep `first_try_efforts`, revert `escalate.better()` change, add `full_effort: true` to `planner` in `config/ai_roles.json` routed through one helper, drop unnecessary `Effort:` header. Kept `job["high_effort"]` for evidence-triggered no-progress escalation (`ESCALATE`/`RESCUE`) because Codex/Claude share the same hard/architect model so escalating tier without raising effort would be a no-op.
 
-## Doing now
-Implementing phase-based effort for Codex and native Claude across:
+## Done
+Implemented phase-based effort for Codex and native Claude across:
 - `config/ai_agents.json`, `config/ai_roles.json`, `tools/limitwatch/agents.py`, `tools/limitwatch/roles.py`: `first_try_efforts` (hard/architect medium) for codex/claude, `--effort {tier_effort}` on codex `tier_dispatch`, `--effort high` on claude `plan`, `full_effort: true` on planner role.
 - `tools/escalate.py`, `tools/limitwatch/lease_dispatch.py`, `tools/limitwatch/completion.py`, `tools/handoff.py`: keep `escalate.better()` unchanged so 2-failure and SAME_ERROR guards hold; add `escalate.ever_failed()`, `LeaseDispatcher.launch_effort_for/launch_effort`, and persist `state["token_budget"][name]["high_effort"] = True` directly in `completion._again()` so escalation survives handoff, wake, `BUSY_CODE` requeue, `_start_tracked`, `handoff.py send`, and `fold()`, and clears on `budget_done()`.
 - `docs/ai_rules/packs/task_work.md`, `docs/changelog/entries/2027-01-02-ai-watch-effort-by-phase.md`, `docs/CHANGELOG.md`: narrow rule update and changelog entry.
 - `qc/checks/check_ai_model_tiers.py`, `qc/checks/check_escalate.py`, `qc/checks/check_ai_completion.py`: fixed-fixture and replay checks for argv, tracking, model aliases, planner role, no-progress escalation (including `new_budget`/fold, `BUSY_CODE` requeue, and `_start_tracked`), quota wake, Gemini/claude_agy invariance, and forecast compatibility.
-Checked by: mutation test + `python qc/run_qc.py --changed --quiet`.
+Prior checkpoint: changed QC 2632/0 and 3/3 mutations caught. Gemini caught stale task status cells; the trial row records the correction.
+- 09:59 +0700: reconciled `c098509be` (generated changelog rebuilt, current local-model rule retained, all trial rows retained). `tools/systems.py verify`, `build_ai_rules.py --check` and staged whitespace check passed. Initial merge refusal cleared after an index refresh confirmed the generated web/system files had no content edits; unowned `promt.md` remains unstaged.
+
+## Doing now
+Run local changed QC on the merged tree using the QC runner lock. Push only the checked branch, then open a labeled draft for AI Watch review.
 
 ## Objections
 - Rule conflict: `docs/ai_rules/packs/task_work.md:27` said hard/architect starts at high (user 2026-12-23). Updated that single sentence for the 2027-01-01 order; tier config `effort` stays `high` for planners, advisors, reviews, and escalation.
@@ -72,7 +76,7 @@ Baseline: d0680207
 | `tools/limitwatch/roles.py` | `Roles.full_effort()` | modified | --changed QC 2632/0 | 9dba7571 |
 
 ## Next
-1. Push branch and open draft PR with `auto-merge` label; leave PR as draft so AI Watch runs independent review and marks it ready before GitHub squash-merge.
+1. Recheck lease, changed QC, remote task head and PR mergeability. Push branch and open draft PR with `auto-merge`. AI Watch runs independent review and marks it ready before GitHub squash-merge.
 
 ## Tried
 - Tried 2027-01-02 06:41:14 gemini (hard): a code change - failed: still red: check_ai_model_tiers
