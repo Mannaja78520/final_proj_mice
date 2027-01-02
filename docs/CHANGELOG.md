@@ -138,6 +138,10 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Problem:* the board did not say which task waits on which or what it was split from.
   - *Method:* `handoff.py link` and `new --part-of/--after`; `board --json` carries part_of, after and owner.
   - *By:* 2027-01-01 19:10 claude - Board records what a task is part of, waits for, and who looks after it
+- Record Claude-through-AGY quota observations and guard native Claude calibration — `ai-watch`
+  - *Problem:* AI Watch dropped Antigravity Claude/GPT pool readings instead of recording local quota history, missed modern Claude `/usage` reset timestamps that include elapsed text or explicit years, and fit native Claude calibration slopes across rolling-file evictions, token counter drops, and unknown reset boundaries.
+  - *Method:* Carried the selected AGY pool on `AgentQuota`, added observation-only `claude_agy` recording in `QuotaCalibrator` (deduplicated by pool and source timestamp with no tokens fabricated and no fit trained), updated Claude `/usage` reset parsing using `ResetClock.zone()`, and guarded native Claude calibration with `CLAUDE_BASIS = "claude-dedupe-guard-v1"` (preserving message deduplication and `claude*` filtering while adding verified reset-window matching, empty-refit clearing, and migration from unguarded `claude-dedupe-v1` state).
+  - *By:* 2027-01-01 12:30 gemini - Record Claude-through-AGY quota observations and guard native Claude calibration
 - Every AI now reads the decision records before changing how things fit together — `docs`
   - *Problem:* the decision record existed, but no AI was told to read it.
   - *Method:* one line in the shared AI rules, and three more records (0003-0005).

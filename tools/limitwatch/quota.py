@@ -22,8 +22,37 @@ import threading
 from pathlib import Path
 
 from .pinger import _kill_tree, _resolve_exe
+from .reset_time import ResetClock
 
 UTC = dt.timezone.utc
+_RESET_CLOCK = None
+
+
+def _reset_clock():
+    global _RESET_CLOCK
+    if _RESET_CLOCK is None:
+        path = Path(__file__).resolve().parents[2] / "config" / "ai_watch.json"
+        try:
+            cfg = json.loads(path.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            cfg = {}
+        _RESET_CLOCK = ResetClock(cfg)
+    return _RESET_CLOCK
+
+
+def _claude_tz(name, fallback):
+    if not name:
+        return fallback
+    tz_name = name.strip()
+    if tz_name.upper() in ("ETC/UTC", "ETC/GMT", "Z"):
+        tz_name = "UTC"
+    m = re.fullmatch(r"(?:UTC|GMT)?([+-]\d{1,2})(?::?(\d{2}))?", tz_name, re.I)
+    if m:
+        tz_name = "%s:%s" % (m.group(1), m.group(2)) if m.group(2) else m.group(1)
+    try:
+        return _reset_clock().zone(tz_name, fallback)
+    except ValueError:
+        return fallback
 
 
 def _codex_rate_limits(argv, timeout):
@@ -120,26 +149,51 @@ def _window_label(raw):
     return text or "quota"
 
 
-CLAUDE_LINE = re.compile(r"Current (session|week(?: \([^\r\n)]+\))?):\s*([\d.]+)% used"
-                         r"(?:\s*\S\s*resets ([A-Z][a-z]{2} \d{1,2})?,?\s*([\d:]+\s*[ap]m))?")
+CLAUDE_LINE = re.compile(
+    r"Current (session|week(?: \([^\r\n)]+\))?):\s*([\d.]+)% used"
+    r"(?:[^\r\n]*?\bresets\s+(?:([A-Z][a-z]{2}\s+\d{1,2})(?:,?\s+(\d{4}))?(?:,|\s+at)?\s*)?"
+    r"(\d{1,2}(?::\d{2})?\s*[ap]m)(?:\s*\(([^)\r\n]+)\))?)?",
+    re.I,
+)
 
 
-def _claude_reset(day, clock, now):
-    """"Dec 11" + "3:40pm" in this PC's time zone; a time without a day is the next one."""
+def _claude_reset(day, clock, now, year=None, tz_name=None):
+    """"Dec 11" (+ optional year/tz) + "3:40pm"; a time without a day is the next one."""
     if not clock:
         return None
-    local = now.astimezone()
-    clock = clock.replace(" ", "")
+    tz = _claude_tz(tz_name, now.astimezone().tzinfo)
+    base = now.astimezone(tz)
+    clock_clean = re.sub(r"\s+", "", clock).lower()
     try:
-        t = dt.datetime.strptime(clock, "%I:%M%p" if ":" in clock else "%I%p")
-        at = local.replace(hour=t.hour, minute=t.minute, second=0, microsecond=0)
-        if day:
-            d = dt.datetime.strptime("%d %s" % (local.year, day), "%Y %b %d")
-            at = at.replace(month=d.month, day=d.day)
-            return at.replace(year=at.year + 1) if local - at > dt.timedelta(days=30) else at
-        return at if at > local else at + dt.timedelta(days=1)
+        t = dt.datetime.strptime(clock_clean, "%I:%M%p" if ":" in clock_clean else "%I%p")
     except ValueError:
         return None
+    if day:
+        day_clean = " ".join(day.replace(",", " ").split())
+        parts = day_clean.split()
+        if not year and len(parts) == 3 and parts[2].isdigit() and len(parts[2]) == 4:
+            day_clean, year = " ".join(parts[:2]), parts[2]
+        if year:
+            try:
+                d = dt.datetime.strptime("%s %s" % (year, day_clean), "%Y %b %d")
+            except ValueError:
+                return None
+            return dt.datetime(d.year, d.month, d.day, t.hour, t.minute, 0, tzinfo=tz)
+        candidates = []
+        for yr in (base.year - 1, base.year, base.year + 1):
+            try:
+                d = dt.datetime.strptime("%d %s" % (yr, day_clean), "%Y %b %d")
+            except ValueError:
+                continue
+            candidates.append(dt.datetime(d.year, d.month, d.day, t.hour, t.minute, 0, tzinfo=tz))
+        if not candidates:
+            return None
+        for cand in candidates:
+            if -dt.timedelta(days=30) <= cand - base <= dt.timedelta(days=180):
+                return cand
+        return min(candidates, key=lambda c: abs(c - base))
+    at = base.replace(hour=t.hour, minute=t.minute, second=0, microsecond=0)
+    return at if at > base else at + dt.timedelta(days=1)
 
 
 class QuotaBucket:
@@ -161,7 +215,8 @@ class QuotaBucket:
 
 class AgentQuota:
     def __init__(self, agent_id, status="unknown", buckets=None, extra_pools=None,
-                 observed_at=None, source="", error="", live=False, complete=True, model_buckets=None):
+                 observed_at=None, source="", error="", live=False, complete=True, model_buckets=None,
+                 pool=""):
         self.agent_id = agent_id
         self.status = status
         self.buckets = list(buckets or [])
@@ -172,6 +227,7 @@ class AgentQuota:
         self.live = live
         self.complete = complete
         self.recovery_buckets = self.buckets + list(model_buckets or [])
+        self.pool = pool
 
     def active_buckets(self, now=None):
         if now is None:
@@ -340,10 +396,11 @@ class QuotaReader:
         argv[0] = _resolve_exe(argv[0]) or argv[0]
         rc, out, err = self.run_fn(argv, int(spec.get("timeout_seconds", 30)))
         buckets, model_buckets = [], []
-        for kind, used, day, clock in CLAUDE_LINE.findall(out or ""):
-            left, reset = 100.0 - float(used), _claude_reset(day, clock, now)
-            if kind in ("session", "week", "week (all models)"):
-                buckets.append(QuotaBucket("5h" if kind == "session" else "week", left, reset))
+        for kind, used, day, year, clock, tz_name in CLAUDE_LINE.findall(out or ""):
+            left, reset = 100.0 - float(used), _claude_reset(day, clock, now, year=year, tz_name=tz_name)
+            kind_low = kind.lower()
+            if kind_low in ("session", "week", "week (all models)"):
+                buckets.append(QuotaBucket("5h" if kind_low == "session" else "week", left, reset))
             else:
                 model_buckets.append(QuotaBucket(kind, left, reset))
         if rc != 0 or not buckets:
@@ -377,7 +434,8 @@ class QuotaReader:
             return AgentQuota(agent_id, status="unknown", source="agy usage")
         return AgentQuota(agent_id, status="ok", buckets=buckets, extra_pools=extra,
                           observed_at=observed_at, source="agy usage", live=True,
-                          complete={b.window for b in buckets} == {"5h", "week"})
+                          complete={b.window for b in buckets} == {"5h", "week"},
+                          pool=target_group)
 
     def _parse_agy_json(self, text, target_group, extra_wanted):
         try:
