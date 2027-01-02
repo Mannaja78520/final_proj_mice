@@ -76,6 +76,13 @@ def run(t):
         t.ok((folder / "old.md").is_file() and not (root / tidy.ARCHIVE).exists(), "a refused command changes nothing")
 
         t.contains(close("--close", "old"), "has next steps", "ancillary delivery must have a next owner")
+        import contextlib, io
+        buf = io.StringIO()
+        with patch.object(HL, "origin_slug", return_value="o/r"), patch.object(HL, "fetch", return_value="") as fetched, \
+             contextlib.redirect_stdout(buf):
+            t.eq(close(), 0, "tidy listing runs cleanly")
+        t.ok(fetched.called and "old | PR 7" in buf.getvalue() and "again | PR" not in buf.getvalue(),
+             "tidy listing fetches first and shows only exact merged tasks", buf.getvalue())
         put("old", "2026-12-19 10:00 +0700", step="new work with same Updated stamp")
         t.contains(close("--close", "old", "--left", "robot queue"), "no exact merged copy", "a matching timestamp cannot replace file proof")
         put("old", "2026-12-19 10:00 +0700")

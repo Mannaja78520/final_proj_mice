@@ -82,6 +82,10 @@ def _board_json(t, HL, now):
     blobs["5:handoff/tasks/a.md"] += "\n## Next\nA newer task with the same Updated stamp.\n"
     with patch.object(HL, "_blobs", return_value=blobs):
         t.eq(HL.board_json(data)["tasks"][0]["state"], "idle", "board refuses delivery when the exact merge blob differs")
+        t.ok(any("MERGE UNVERIFIED task a:" in p for p in HL.digest(data)["problems"]),
+             "digest flags a task whose published copy differs from the merge blob")
+    t.ok(HL.merge_proof(dict(merges[0], baseRefName="dev")) is None, "merge_proof rejects a non-main base branch")
+    t.ok(HL.merge_proof(dict(merges[0], isCrossRepository=True)) is None, "merge_proof rejects a cross-repository PR")
 
 
 def _required_checks(t, HL):

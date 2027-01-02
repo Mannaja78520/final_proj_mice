@@ -608,6 +608,13 @@ def _run(t):
         pr["labels"]["nodes"].clear()
         w.d.check_auto_jobs(NOW + dt.timedelta(minutes=1))
         t.ok(any(event.startswith("PR_PAUSED demo") for event in w.events), "removed opt-in pauses the tracked PR")
+        orig_task = w.task.read_text(encoding="utf-8")
+        w.task.write_text(orig_task.replace("Queue: auto", "Queue: paused"), encoding="utf-8")
+        pr["mergeable"] = "CONFLICTING"
+        got_paused = w.d.completion._follow_merge("demo", w.jobs["demo"], NOW + dt.timedelta(minutes=1), {})
+        t.eq(got_paused, [], "paused task skips follow-merge repair on a conflicting PR")
+        pr["mergeable"] = "MERGEABLE"
+        w.task.write_text(orig_task, encoding="utf-8")
         w.d._merged_branches.add("claude/demo")
         w.d._merged_when["claude/demo"] = NOW - dt.timedelta(days=1)
         t.ok(not w.d.is_done(L.Task("demo", w.task.read_text())),
@@ -623,7 +630,8 @@ def _run(t):
         with (patch("handoff_live.origin_slug", return_value="o/r"),
               patch("handoff_live.github", return_value=({"o/r": {"merged": {"nodes": []}}}, "")),
               patch("handoff_live.cloud_github") as lookup,
-              patch("handoff_live.refs"), patch("handoff_live.task_copies", return_value={}),
+              patch("handoff_live.refs"),
+              patch("handoff_live.task_copies", return_value={}) as copies_fn,
               patch("handoff_live.merged_files", return_value={}) as merged_files):
             lookup.return_value = ({}, "offline")
             w.d.discover_tasks(NOW)
@@ -634,9 +642,12 @@ def _run(t):
             t.eq(sum(e.startswith("PR_CLOSED_UNMERGED demo") for e in w.events), 1,
                  "an unmerged closure stays pending and is reported once")
             lookup.return_value = ({("o/r", 5): pr}, "")
-            w.d.discover_tasks(NOW)
+            copies_fn.return_value = {"demo": [{"branch": "claude/demo", "text": TASK, "at": NOW, "where": "origin/claude/demo"}]}
+            found_tasks = w.d.discover_tasks(NOW)
             t.eq(merged_files.call_args.args[2]["merged"]["nodes"], [pr],
                  "old tracked PR proof also supplies the merge-tree blob lookup")
+            t.contains(found_tasks[0][2].get("unsure", ""), "differs from the merge",
+                       "discover_tasks marks a copy unsure when the exact merge blob is missing or differs")
         got = w.d.check_auto_jobs(NOW + dt.timedelta(minutes=3))
         t.ok(got == [] and "demo" in w.jobs, "a merge of a different head cannot complete the tracked PR")
         w.d._open_prs.clear()
