@@ -73,7 +73,9 @@ def run(t):
         now["room"] = None
         t.eq(P.why_not(), "", "a PC without an NVIDIA card is not asked for its memory")
         now["room"] = 12000
-        t.contains(looks(use=None)[1][0], "cannot be read", "counters that fail stop the job in the normal way, not with a crash")
+        once, twice = looks(use=None)[1]
+        t.eq(once, "", "one look that Windows does not answer stops nothing")
+        t.contains(twice, "cannot be read", "two in a row stop the job in the normal way, not with a crash")
 
         # After it gave the PC back it rests: two short looks that see nothing must not load the model again and again.
         import tempfile

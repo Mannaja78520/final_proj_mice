@@ -60,8 +60,9 @@ class Gpu:
         self.pdh.PdhCollectQueryData(self.query)
         self.pdh.PdhGetFormattedCounterArrayW(*args, None)
         room = ctypes.create_string_buffer(size.value + 1)
-        if not size.value or self.pdh.PdhGetFormattedCounterArrayW(*args, room):
-            raise OSError("the graphics counters cannot be read")
+        bad = not size.value or self.pdh.PdhGetFormattedCounterArrayW(*args, room)
+        if bad:
+            raise OSError("the graphics counters cannot be read (%s)" % ("empty" if bad is True else hex(bad & 0xFFFFFFFF)))
         use = defaultdict(float)
         for item in ctypes.cast(room, ctypes.POINTER(self._Item))[:count.value]:
             pid, chip = PID.match(item.name).groups()
@@ -127,11 +128,11 @@ def charger():
 
 class Busy:
     """Call it again and again: the reason why the PC is not free, or ''. Keyboard, mouse and graphics count over two looks,
-    so one bump of the mouse or one short flash on the screen stops nothing. `port`: a model service that already ran works for us too."""
+    so one bump of the mouse, one short flash on the screen or one look that Windows does not answer stops nothing. `port`: a model service that already ran works for us too."""
 
     def __init__(self, cfg=None, port=None):
         self.port = port
-        self.cfg, self.before, self.touched = dict(USUAL, **(cfg or {})), None, False
+        self.cfg, self.before, self.touched, self.blind = dict(USUAL, **(cfg or {})), None, False, False
         self.gpu = Gpu()
 
     def __call__(self):
@@ -143,8 +144,11 @@ class Busy:
         touched, self.touched = self.touched, idle is None or idle < self.cfg["probe_seconds"] * 1000
         try:
             now = self.gpu.read()
-        except OSError as e:
-            return str(e)
+            self.blind = False
+        except OSError as e:                # 4 times in the first 2 hours, cause not found
+            if self.blind:
+                return str(e)
+            self.blind, now = True, {}
         before, self.before = self.before, now
         if self.touched and touched:
             return "somebody uses the PC"
