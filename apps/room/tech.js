@@ -7,6 +7,7 @@ class TechRoomPage {
     this.status = new MICE.Status("tech-status");
     this.drawn = "";
     this.timer = 0;
+    this.busy = false;
   }
 
   el(tag, words, className) {
@@ -83,30 +84,53 @@ class TechRoomPage {
   }
 
   async refresh() {
+    if (this.busy) return;
+    this.busy = true;
     window.clearTimeout(this.timer);
-    const result = await MICE.Api.get("/api/tech-room", {timeout: 12000});
-    const signedOut = result.status === 401;
-    this.$("login").hidden = !signedOut;
-    if (signedOut) {
-      this.$("body").hidden = true;
-      this.drawn = "";
-      this.status.warn("Sign in to view the technician page.");
-    } else if (!result.ok || !Array.isArray(result.data.boards)) {
-      this.status.stale(this.drawn ? "Showing the last update. Trying again soon." :
-        "Could not load the technician page. Trying again soon.");
-    } else {
-      this.$("body").hidden = false;
-      this.status.show("ready", "");
-      this.render(result.data);
-      if (result.data.failed.length) this.status.warn("Some parts could not be read.");
+    try {
+      const who = await MICE.Api.get("/api/whoami", {timeout: 8000});
+      if (who.ok && who.data && who.data.authed === false) {
+        this.$("login-card").hidden = false;
+        this.$("empty").hidden = true;
+        this.$("body").hidden = true;
+        this.drawn = "";
+        this.status.warn("Sign in to view the technician page.");
+        return;
+      }
+      const result = await MICE.Api.get("/api/tech-room", {timeout: 12000});
+      const signedOut = result.status === 401;
+      this.$("login-card").hidden = !signedOut;
+      if (signedOut) {
+        this.$("empty").hidden = true;
+        this.$("body").hidden = true;
+        this.drawn = "";
+        this.status.warn("Sign in to view the technician page.");
+      } else if (!result.ok || !Array.isArray(result.data.boards)) {
+        this.$("empty").hidden = !!this.drawn;
+        if (!this.drawn) this.$("body").hidden = true;
+        this.status.stale(this.drawn ? "Showing the last update. Trying again soon." :
+          "Could not load the technician page. Trying again soon.");
+      } else {
+        this.$("empty").hidden = true;
+        this.$("body").hidden = false;
+        this.status.show("ready", "");
+        this.render(result.data);
+        if (result.data.failed.length) this.status.warn("Some parts could not be read.");
+      }
+    } finally {
+      this.busy = false;
+      this.timer = window.setTimeout(() => this.refresh(), 10000);
     }
-    this.timer = window.setTimeout(() => this.refresh(), 10000);
   }
 
   begin() {
     MICELogin.mount(this.$("login"));
     document.addEventListener("mice-login", () => this.refresh());
+    document.addEventListener("mice-auth", e => {
+      if (e.detail && e.detail.authed && !this.drawn) this.refresh();
+    });
     this.$("search").onclick = () => this.search();
+    this.$("retry").onclick = () => this.refresh();
     this.refresh();
   }
 }

@@ -23,6 +23,25 @@
   .task-line.mini > * + *::before { content: "·"; margin-inline-end: 10px; color: var(--line); }
   .task-list p { margin: 8px 0 0; white-space: pre-wrap; }
   .task-list p.task-line { margin-top: 4px; }
+  .topbar a.btn, .state-card a.btn, .state-card button {
+    display: inline-flex; align-items: center; justify-content: center;
+    min-height: 36px; padding: 0 14px; border-radius: var(--r-md);
+    border: 1px solid var(--line); background: var(--btn); color: var(--txt);
+    font-weight: 600; font-size: 14px; text-decoration: none; cursor: pointer;
+  }
+  .topbar a.btn:hover, .state-card a.btn:hover, .state-card button:hover {
+    border-color: var(--acc); background: var(--acc-soft);
+  }
+  .state-card a.btn.primary, .state-card button.primary {
+    background: var(--acc); border-color: var(--acc); color: var(--acc-txt, #fff);
+  }
+  .state-card a.btn.primary:hover, .state-card button.primary:hover { opacity: .92; }
+  .state-card { margin-top: var(--sp-3); }
+  .state-card h2 { margin: 0; font-size: 18px; color: var(--txt); }
+  .state-card p { margin: 0; }
+  @media (pointer: coarse) {
+    .topbar a.btn, .state-card a.btn, .state-card button { min-height: 44px; }
+  }
 </style>
 <body class="page">
 <header class="topbar">
@@ -30,8 +49,21 @@
   <a class="btn" href="/help#ai-status">Help</a>
 </header>
 <main>
-  <p id="task-status" class="statline">Loading AI work…</p>
-  <p id="task-login" hidden><a class="btn" href="/">Sign in on the Hub</a></p>
+  <p id="task-status" class="statline" aria-live="polite">Loading AI work…</p>
+  <section id="task-loading" class="empty-state mg-gate state-card">
+    <h2>Loading AI tasks</h2>
+    <p>Reading what the AI assistants are working on and what they finished. This takes a moment.</p>
+  </section>
+  <section id="task-login" class="empty-state mg-gate state-card" hidden>
+    <h2 id="task-login-title">Sign in to see AI work</h2>
+    <p id="task-login-body">This page shows what the AI assistants are working on right now and what they finished. Sign in on the Hub to open it.</p>
+    <a class="btn primary" href="/">Sign in on the Hub</a>
+  </section>
+  <section id="task-empty" class="empty-state mg-gate state-card" hidden>
+    <h2 id="task-empty-title">No AI tasks yet</h2>
+    <p id="task-empty-body">There are no active or recent AI tasks to show here yet. Check again after work starts.</p>
+    <button type="button" id="task-retry">Check again</button>
+  </section>
   <div id="task-list" class="task-list"></div>
 </main>
 <script src="/mice.js"></script>

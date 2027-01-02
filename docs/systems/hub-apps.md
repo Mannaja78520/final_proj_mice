@@ -81,7 +81,7 @@ The hub's routes for the app launcher, page access, partner programs and the voi
 - [hub](hub.md)
 - [hub-extensions](hub-extensions.md)
 
-## Checks that test it (46)
+## Checks that test it (47)
 
 - `check_ai_report`
 - `check_ai_status`
@@ -123,6 +123,7 @@ The hub's routes for the app launcher, page access, partner programs and the voi
 - `check_voice_services`
 - `check_voice_settings`
 - `check_voice_source`
+- `check_voice_start_page`
 - `check_voice_stt`
 - `check_voice_talkover`
 - `check_voice_tts`

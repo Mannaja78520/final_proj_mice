@@ -331,6 +331,8 @@ class VoiceApp extends (typeof MICE !== 'undefined' && MICE.App ? MICE.App : Obj
     this.camStations = [];                // cameras the face app already watches
     this.camStation = "";                 // the one being read, if any
     this.lookRefused = null;              // {why, detail}: the face app would keep a frame
+    this.helperReady = false;             // true only after /api/voice/health returns ok
+    this.authed = null;                   // null = unknown, false = signed out, true = signed in
   }
 
 
@@ -350,7 +352,7 @@ class VoiceApp extends (typeof MICE !== 'undefined' && MICE.App ? MICE.App : Obj
 
   // One look at a time: a slow answer must not pile up behind the timer.
   async pollFace(){
-    if (this.facePolling || !this.facesOn()) return;
+    if (this.facePolling || !this.helperReady || !this.facesOn()) return;
     this.facePolling = true;
     try {
       // With a station picked, ask who THAT camera sees - the face app is
@@ -896,25 +898,50 @@ class VoiceApp extends (typeof MICE !== 'undefined' && MICE.App ? MICE.App : Obj
   }
 
   async load(){
+  this.helperReady = false;
+  const authSeq = this._authSeq || 0;
   this.$("retry").hidden = true;
   this.$("down").hidden = true;
   this.$("ready").hidden = true;
+  const tabbed = this.$("voiceTabbed");
+  const loading = this.$("voiceLoading");
+  if (this.authed === false) {
+    this.stopHealthPolling();
+    if (loading) loading.hidden = true;
+    if (tabbed) tabbed.hidden = true;
+    const gate = this.$("voiceSignedOut");
+    if (gate) gate.hidden = false;
+    this.say("sign in to use Voice", "warn");
+    return;
+  }
+  const gate = this.$("voiceSignedOut");
+  if (gate) gate.hidden = true;
+  if (loading) loading.hidden = false;
   this.say("checking the voice helper…", "loading");
   let r;
   try {
     r = await fetch("/api/voice/health").then(r => r.json());
-  } catch(e) { return this.down("The hub did not answer."); }
+  } catch(e) {
+    if (authSeq !== (this._authSeq || 0) || this.authed === false) return;
+    return this.down("The hub did not answer.");
+  }
+  if (authSeq !== (this._authSeq || 0) || this.authed === false) return;
   if (!r.ok) {
     this.down(this.human(r.error));
     // The hub started it for us (A55-1): wait with a clock, not a dead end.
     if (r.starting) return this.waitForHelper();
     return;
   }
+  this.helperReady = true;
+  if (loading) loading.hidden = true;
+  if (tabbed) tabbed.hidden = false;
   this.$("down").hidden = true;
   this.$("talkOff").hidden = true;
   this.$("ready").hidden = false;
   this.$("settings").hidden = false;        // settings exist only while helper runs
   if (this.cfg === null) this.loadStores();
+  this.loadCamera();
+  this.pollFace();
   this.fillCameras();
   const p = r.parts || {};
   this.updateParts(p);
@@ -1029,12 +1056,15 @@ class VoiceApp extends (typeof MICE !== 'undefined' && MICE.App ? MICE.App : Obj
   }
 
   async waitForHelper(){
-    if (this.helperWait) return this.helperWait;
+    if (this.helperWait || this.authed === false) return this.helperWait;
+    const authSeq = this._authSeq || 0;
     this.helperWait = (async () => {
       const t0 = Date.now();
       let misses = 0;
       for (;;) {
+        if (this.authed === false || authSeq !== (this._authSeq || 0)) return;
         const r = await MICE.Api.get("/api/voice/helper");
+        if (this.authed === false || authSeq !== (this._authSeq || 0)) return;
         const st = r.ok ? r.data : {};
         if (!r.ok && ++misses > 5) return this.downStat(r.says, r.tech);
         if (st.running) { this.downStat(""); return this.load(); }
@@ -1072,9 +1102,12 @@ class VoiceApp extends (typeof MICE !== 'undefined' && MICE.App ? MICE.App : Obj
   }
 
   startHealthPolling() {
-    if (this.pollTimer) return;
+    if (this.pollTimer || this.authed === false) return;
+    const authSeq = this._authSeq || 0;
     this.pollTimer = setInterval(async () => {
+      if (this.authed === false || authSeq !== (this._authSeq || 0)) return;
       const result = await MICE.Api.get("/api/voice/health");
+      if (this.authed === false || authSeq !== (this._authSeq || 0)) return;
       if (!result.ok || !result.data.parts) return this.modelFailure(result.says);
       const parts = result.data.parts;
       this.updateParts(parts);
@@ -1102,6 +1135,11 @@ class VoiceApp extends (typeof MICE !== 'undefined' && MICE.App ? MICE.App : Obj
   async unloadModel() { return this.changeModel(true); }
 
   down(why){
+  this.helperReady = false;
+  const loading = this.$("voiceLoading");
+  if (loading) loading.hidden = true;
+  const tabbed = this.$("voiceTabbed");
+  if (tabbed) tabbed.hidden = true;
   this.say("the voice helper is off", "warn");
   this.$("down").hidden = false;
   this.$("talkOff").hidden = false;     // the Talk tab was blank while the helper is off
@@ -4116,7 +4154,7 @@ static SAMPLES = {
 // The login is a shared component, mounted where the page can see it. One
 // session across every page: log in here and the hub knows, and the other way
 // round (A25-5).
-  init(){
+  async init(){
     if (this.initialized) return;
     this.initialized = true;
     document.addEventListener("input", event => {
@@ -4196,25 +4234,51 @@ static SAMPLES = {
       if (!this.autoFaceOn()) this.closeCam();
     });
 
-    // Logged out, only the login box shows ("login first before do
-    // everything" for the voice app).
-    document.addEventListener("mice-auth", e => {
-      const authed = e.detail && e.detail.authed;
-      ["down", "ready", "answerCard", "settings"].forEach(id => {
+    // Logged out, show the sign-in card instead of empty tabs or a hidden
+    // "Start the voice helper" button.
+    const applyAuth = authed => {
+      const was = this.authed;
+      this.authed = !!authed;
+      if (was !== this.authed) this._authSeq = (this._authSeq || 0) + 1;
+      const gate = this.$("voiceSignedOut");
+      if (gate) gate.hidden = this.authed;
+      if (!this.authed) {
+        this.stopHealthPolling();
+        const loading = this.$("voiceLoading");
+        if (loading) loading.hidden = true;
+      }
+      ["down", "ready", "answerCard", "settings", "voiceTabbed"].forEach(id => {
         const el = this.$(id);
-        if (el && el.classList) el.classList.toggle("mg-off", !authed);
+        if (el && el.classList) el.classList.toggle("mg-off", !this.authed);
       });
+      if (!this.authed) {
+        this.helperReady = false;
+        this.say("sign in to use Voice", "warn");
+      } else if (was === false) {
+        this.load();
+      }
+    };
+    document.addEventListener("mice-auth", e => {
+      applyAuth(e.detail && e.detail.authed);
     });
 
     MICELogin.mount(this.$("loginHere"));
-    this.load();
-    this.pollFace();
+    const who = (window.MICE && MICE.Api)
+      ? await MICE.Api.get("/api/whoami", {timeout: 8000})
+      : {ok: false};
+    if (who.ok && who.data && who.data.authed === false) {
+      applyAuth(false);
+    } else {
+      this.authed = who.ok && who.data ? !!who.data.authed : true;
+      this.load();
+    }
     if (!this._faceInterval) {
       // Every second while the page is seen: with the watcher up an answer
       // is a local read, and a slower timer was half of the delay (A42-4).
-      this._faceInterval = setInterval(() => { if (!document.hidden) this.pollFace(); }, 1000);
+      this._faceInterval = setInterval(() => {
+        if (!document.hidden && this.helperReady) this.pollFace();
+      }, 1000);
     }
-    this.loadCamera();
   }
 
 }
@@ -4279,6 +4343,18 @@ if (document.readyState === "loading") {
        that says so points here. The control is shared: MICELogin in mice.js. -->
   <div class="card" id="loginHere"></div>
 
+  <section class="empty-state mg-gate" id="voiceLoading">
+    <h2>Checking the voice helper</h2>
+    <p>Getting your voice controls ready so you can ask the robot a question and pick how it sounds.</p>
+  </section>
+
+  <!-- Shown only while signed out: explains what Voice does and points up to
+       the login form above (no second login form, no empty tabs). -->
+  <section class="empty-state mg-gate" id="voiceSignedOut" hidden>
+    <h2>Sign in to use Voice</h2>
+    <p>Ask the robot a question, manage saved answers, and pick how it sounds. Sign in above to open Voice.</p>
+  </section>
+
   <!-- The helper is not running: the words name what to start, because that
        IS the fix. Nothing here pretends the rig is listening. -->
   <div class="card" id="down" hidden>
@@ -4297,7 +4373,7 @@ if (document.readyState === "loading") {
   <!-- One section at a time from the side list (MICE.Tabs, user 2026-10-23:
        "voice ส่วนใหญ่จะต้องเลื่อนลงด้านล่าง ... ให้มี tab แก้แบบ face reg").
        Talk is a section like the settings, so no setting sits under it. -->
-  <div class="tabbed"><nav id="setTabs"></nav><div>
+  <div id="voiceTabbed" hidden><div class="tabbed"><nav id="setTabs"></nav><div>
   <div data-pane="talk">
   <p class="card" id="talkOff" hidden>Talking starts as soon as the voice helper is running. Press “Start the voice helper” above.</p>
   <div class="card" id="ready" hidden>
@@ -4740,5 +4816,5 @@ if (document.readyState === "loading") {
       </div>
     </div>
   </section>
-  </div></div>
+  </div></div></div>
 </div>

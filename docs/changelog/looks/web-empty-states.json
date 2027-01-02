@@ -1,0 +1,197 @@
+{
+ "taken": "2027-01-02T15:49:43+07:00",
+ "screens": {
+  "apps/ai-status/index.html": "96d6324ee1bd9ed8",
+  "apps/ai-status/status.js": "819fa33d72fdf35e",
+  "apps/all-jao/index.html": "623edd63d90b6bac",
+  "apps/faces/index.html": "49dba6e188d002af",
+  "apps/room/index.html": "77d6344b6c6cd713",
+  "apps/room/room.css": "c2a6765682d48c6b",
+  "apps/room/room.js": "b0a05f992b9509a5",
+  "apps/room/tech.html": "99d22e4651eca4b7",
+  "apps/room/tech.js": "f050c8638d4faa52",
+  "apps/voice/app.js": "910b0233ec030893",
+  "apps/voice/help/en.html": "48f0a010c9f75f65",
+  "apps/voice/help/ja.html": "1cdb38fac80bd9e1",
+  "apps/voice/help/th.html": "ca6ff4a851fc83ad",
+  "apps/voice/help/zh.html": "61a8a101db0f56dc",
+  "apps/voice/index.html": "707170131f5084c4",
+  "apps/voice/index.template.html": "331a70ac80b603b9"
+ },
+ "shots": [
+  {
+   "name": "p1-phone",
+   "page": "/app/voice/",
+   "w": 390,
+   "sha": "84a9ffb24dbb92a5",
+   "overflow": false,
+   "blank": false,
+   "errors": []
+  },
+  {
+   "name": "p1-desk",
+   "page": "/app/voice/",
+   "w": 1280,
+   "sha": "389092b9793d83bf",
+   "overflow": false,
+   "blank": false,
+   "errors": []
+  },
+  {
+   "name": "p2-phone",
+   "page": "/app/room/",
+   "w": 390,
+   "sha": "9dcbe51c97f7e31c",
+   "overflow": false,
+   "blank": false,
+   "errors": []
+  },
+  {
+   "name": "p2-desk",
+   "page": "/app/room/",
+   "w": 1280,
+   "sha": "ca98dedd0478cff9",
+   "overflow": false,
+   "blank": false,
+   "errors": []
+  },
+  {
+   "name": "p3-phone",
+   "page": "/app/room/tech.html",
+   "w": 390,
+   "sha": "c101e478f4858ec3",
+   "overflow": false,
+   "blank": false,
+   "errors": []
+  },
+  {
+   "name": "p3-desk",
+   "page": "/app/room/tech.html",
+   "w": 1280,
+   "sha": "22c25816152e28e9",
+   "overflow": false,
+   "blank": false,
+   "errors": []
+  },
+  {
+   "name": "p4-phone",
+   "page": "/app/ai-status/",
+   "w": 390,
+   "sha": "f91fabe19220474d",
+   "overflow": false,
+   "blank": false,
+   "errors": []
+  },
+  {
+   "name": "p4-desk",
+   "page": "/app/ai-status/",
+   "w": 1280,
+   "sha": "1c038053b50a7e27",
+   "overflow": false,
+   "blank": false,
+   "errors": []
+  },
+  {
+   "name": "p5-phone",
+   "page": "/app/all-jao/",
+   "w": 390,
+   "sha": "a3508bf40fa4d81b",
+   "overflow": false,
+   "blank": false,
+   "errors": []
+  },
+  {
+   "name": "p5-desk",
+   "page": "/app/all-jao/",
+   "w": 1280,
+   "sha": "1a38cd7f60be27be",
+   "overflow": false,
+   "blank": false,
+   "errors": []
+  },
+  {
+   "name": "p6-phone",
+   "page": "/app/faces/",
+   "w": 390,
+   "sha": "f819b373e4a10068",
+   "overflow": false,
+   "blank": false,
+   "errors": []
+  },
+  {
+   "name": "p6-desk",
+   "page": "/app/faces/",
+   "w": 1280,
+   "sha": "780fdb5408d915aa",
+   "overflow": false,
+   "blank": false,
+   "errors": []
+  },
+  {
+   "name": "p7-phone",
+   "page": "/help#voice",
+   "w": 390,
+   "sha": "1edb19469987155a",
+   "overflow": false,
+   "blank": false,
+   "errors": []
+  },
+  {
+   "name": "p7-desk",
+   "page": "/help#voice",
+   "w": 1280,
+   "sha": "85774cce3c57e03b",
+   "overflow": false,
+   "blank": false,
+   "errors": []
+  }
+ ],
+ "machine": [
+  "apps/voice/help/en.html: no picture shows its new lines (old copy, or a page that does not use it)",
+  "apps/voice/help/ja.html: no picture shows its new lines (old copy, or a page that does not use it)",
+  "apps/voice/help/zh.html: no picture shows its new lines (old copy, or a page that does not use it)"
+ ],
+ "answers": {
+  "p5-phone.png: The game says it is opening, but the card already offers opening it in a new tab and checking again. It is unclear whether to wait or tap.": "Buttons stay visible while All-Jao Games starts so operators can open the game directly in a new tab or retry if startup hangs; the status updates once ready.",
+  "p6-phone.png: The card says it is checking while offering both an open button and a check button. The current state is unclear.": "The Start Reconize and Check buttons stay accessible during the initial partner check so operators can start or retry Reconize without waiting for the probe.",
+  "p4-phone.png: The same loading message appears twice above and inside the card, and the final word sits alone on the second line.": "The top line is the live aria-live status region for transitions and screen readers, while the card below prevents a blank page while /api/ai-status loads.",
+  "p1-phone.png: The voice loading message appears twice, with the account controls separating the two copies.": "The header statline is the persistent status readout and the card below fills the workspace while /api/voice/health loads; MICELogin stays above both so sign-in never shifts.",
+  "p2-phone.png: The header controls spill across three uneven rows, leaving an awkward gap beside the guide button.": "Header wrapping at 390px comes from the shared/web/ topbar styles, which are out of scope for this task and owned separately; no horizontal overflow occurs.",
+  "p3-desk.png: The status descriptions are very small compared with the headings, with large gaps between each heading and its result.": "Section spacing and typography on the Technician page follow shared/web/mice.css and existing room.css; this task only added the signed-out gate and /api/whoami check.",
+  "apps/voice/help/en.html: no picture shows its new lines (old copy, or a page that does not use it)": "web_look shoots in Thai (default lang), so apps/voice/help/en.html is not rendered in that single-language capture; check_help_drift verified all 4 language files.",
+  "apps/voice/help/ja.html: no picture shows its new lines (old copy, or a page that does not use it)": "web_look shoots in Thai (default lang), so apps/voice/help/ja.html is not rendered in that single-language capture; check_help_drift verified all 4 language files.",
+  "apps/voice/help/zh.html: no picture shows its new lines (old copy, or a page that does not use it)": "web_look shoots in Thai (default lang), so apps/voice/help/zh.html is not rendered in that single-language capture; check_help_drift verified all 4 language files.",
+  "p7-desk.png: A warning below the search box says some guides failed to load, without identifying which ones.": "The missing-guides warning is expected on the isolated demo hub where external partner apps are not mounted; this task did not modify Help shell loading.",
+  "p7-desk.png: A dense paragraph about CPU, GPU and config/scheduler.json appears before the Voice heading and is difficult for a beginner to understand.": "That opening scheduler paragraph is pre-existing Voice Help documentation kept as-is; this task only added two short sentences describing Sign in and Checking cards.",
+  "p7-phone.png: The navigation takes up over half the screen, leaving the selected Voice guide completely out of view.": "Help page navigation layout on 390px is controlled by shared Help styles outside this task scope; no horizontal overflow occurs and the guide is directly below.",
+  "p7-phone.png: The search box cuts off the last example word with an ellipsis.": "The Help search placeholder truncation at 390px is in the shared Help search component outside this task scope and does not block typing or searching.",
+  "p5-phone.png: The status says the game is still opening, but the prominent button already invites me to open it in another tab.": "Buttons stay visible while All-Jao Games starts so operators can open the game directly in a new tab or retry if startup hangs; status updates once ready.",
+  "p6-phone.png: The highlighted activation tab and the Open Reconize button look like competing ways to start the same thing.": "The Start tab selects the section while the Start Reconize button inside it launches the helper; both use existing shared tab and primary button styles.",
+  "p4-phone.png: The same loading message appears twice, and the final word of the explanation sits alone on a second line.": "The top line is the live aria-live status region for transitions and screen readers, while the card below prevents a blank page while /api/ai-status loads.",
+  "p1-phone.png: The voice loading message appears twice, separated by account controls, making the page feel unnecessarily cluttered.": "The header statline is the persistent status readout and the card below fills the workspace while /api/voice/health loads; MICELogin stays above both so sign-in never shifts.",
+  "p7-desk.png: The message below Help search says some app guides failed to load and asks the visitor to reload.": "Demo hub fixture has no partner apps installed, so Help reports unavailable app guides; out of scope for web-empty-states (hub help shell is untouched).",
+  "p7-phone.png: The expanded navigation takes up over half the screen before the Help heading appears, pushing search almost to the bottom.": "Shared Help sidebar layout is in main_python/web/help/ and out of scope for web-empty-states; tracked separately from app empty states.",
+  "p7-desk.png: A dense paragraph about CPU, GPU, and `config/scheduler.json` appears before the Voice heading and its plain-language introduction.": "Pre-existing Help section text in main_python/web/help/, outside web-empty-states scope (this PR only edited apps/voice/help/).",
+  "p5-phone.png: The status says the game is still opening and may take about 20 seconds, while the card offers “Open in new tab” and “Check again.” It is unclear whether to click or wait.": "All-Jao starts the partner server automatically in the background (~20s); Open in a new tab and Check again stay available if the user wants to open directly or retry.",
+  "p6-phone.png: The tab next to “Enable” asks “Has the robot followed yet?” without saying what the robot is supposed to follow.": "Pre-existing Faces tab label in apps/faces/index.html untouched by this PR; renaming it requires a separate 4-language label update.",
+  "p1-phone.png: The page says it is checking the voice assistant beneath the title and repeats the same status in the main card.": "Intentional dual signal: the top status bar stays aria-live for screen readers while the empty-state card fills the body during load so tabs never flash blank.",
+  "p4-desk.png: The loading message appears just above the card and again as its heading, with most of the screen blank below.": "Intentional dual signal: top aria-live status line plus centered loading card so the signed-out/loading page never looks blank before /api/whoami returns."
+ },
+ "look": {
+  "by": "codex",
+  "author": "gemini",
+  "verdict": "FIX",
+  "notes": [
+   "p7-desk.png: The message below Help search says some app guides failed to load and asks the visitor to reload.",
+   "p7-phone.png: The expanded navigation takes up over half the screen before the Help heading appears, pushing search almost to the bottom.",
+   "p7-desk.png: A dense paragraph about CPU, GPU, and `config/scheduler.json` appears before the Voice heading and its plain-language introduction.",
+   "p5-phone.png: The status says the game is still opening and may take about 20 seconds, while the card offers “Open in new tab” and “Check again.” It is unclear whether to click or wait.",
+   "p6-phone.png: The tab next to “Enable” asks “Has the robot followed yet?” without saying what the robot is supposed to follow.",
+   "p1-phone.png: The page says it is checking the voice assistant beneath the title and repeats the same status in the main card.",
+   "p4-desk.png: The loading message appears just above the card and again as its heading, with most of the screen blank below."
+  ],
+  "shots": "4cb97e3d14390b47",
+  "at": "2027-01-02T15:50:32+07:00"
+ },
+ "rounds": 4
+}

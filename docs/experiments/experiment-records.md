@@ -5546,3 +5546,34 @@ Limits: one try per job, the tests were written by a cloud AI, no time of the cl
 - Helper load, disk already read once: import torch 3.3 s, import omnivoice 10.3 s, weights 5-8 s, reference prompt 1.5-5.7 s, first generate 10-12.6 s (second 0.4 s). The first start measured 74 s. Another voice speaks during this time.
 - Not measured: Hub and browser time on top, a load right after a reboot, weaker GPUs. Sound unchanged, no ear test.
 - Verdict: generation is not worth changing without changing the sound (fewer steps). The app adds about 0.01 s. Change made: the own voice's helper now starts with Voice and /preload instead of at the first new line.
+
+### Local model and tests take turns on the graphics card (muse-loop, 2027-01-02 12:33 to 12:46, this laptop, 12 GB card)
+
+Loading the 8.67 GB build, three times in a row after the first (`D:/local-ai/load_time.py`, raw log `D:/local-ai/load_time2.log`):
+
+| Step | 1 | 2 | 3 |
+| --- | --- | --- | --- |
+| Magnitude program up | 11.3 s | 10.2 s | 10.2 s |
+| First answer (model goes onto the card) | 21.2 s | 16.0 s | 20.9 s |
+| Together | 32.5 s | 26.2 s | 31.1 s |
+| Second answer | 0.2 s | 0.2 s | 0.2 s |
+| Card used | 9,522 MiB | 9,522 MiB | 9,522 MiB |
+| Given back | 0.5 s | 0.5 s | 0.5 s |
+
+An earlier run at 12:34 stopped at its second load with HTTP 409 Conflict while QC ran beside it. It did not come back in 3 loads plus 3 loads of the trial; the cause is not known. `local_ai.py` now waits and tries again after a 409.
+
+Trial job `trial-gpu` (one run; write a most-similar-pairs search for 120,000 vectors on the card; its test takes 7 GB first and used up to 10.4 GB, so it cannot run beside the model): passed in round 3 after two red tests, 262 s of model time and 16 s of tests, 11 steps, 9,057 tokens written. The card read 0 MiB before and after every test (`D:/local-ai/trial.log`). About a third of the model time was loading. The test was written by a cloud AI.
+
+Five jobs where the model wrote its own browser test (2027-01-02, one try each; every test was then judged: green on the product, red after each break made on purpose):
+
+| Job | Model | Tests | Rounds | What the cloud AIs had to change |
+| --- | --- | --- | --- | --- |
+| Save pressed twice in Studio (product fix + test) | 448 s | 74 s | 3 | a line that could never run |
+| Help search in Thai, Japanese, Chinese | 298 s | 156 s | 3 | a part that was skipped silently |
+| Voice page while the helper starts or fails | 306 s | 112 s | 2 | nothing |
+| First prize kind in the gacha | 364 s | 86 s | 2 | a race with a page reload |
+| Cameras page with no camera | 591 s | 387 s | 3 | a possible race with the page's own first search |
+
+AI Watch started the last job by itself at 15:13:38, when the PC was idle, and it was done before 15:31. Nobody started it. A reading job over the whole repo ("which web cases have no check") was wrong: it said none for 24 of 24 cases, and at least 4 of them have one.
+
+Not run: a pause by a person in the middle of a real test.

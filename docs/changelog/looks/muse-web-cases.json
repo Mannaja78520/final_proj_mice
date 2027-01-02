@@ -1,0 +1,54 @@
+{
+ "taken": "2027-01-02T15:03:35+07:00",
+ "screens": {
+  "nong/main_python_set_nong/web/app.js": "11d1fccd242c1417",
+  "nong/main_python_set_nong/web/app_parts/project_save_load.js": "11d1fccd242c1417"
+ },
+ "shots": [
+  {
+   "name": "p1-phone",
+   "page": "/studio/",
+   "w": 390,
+   "sha": "eedb23f610ddad49",
+   "overflow": false,
+   "blank": false,
+   "errors": []
+  },
+  {
+   "name": "p1-desk",
+   "page": "/studio/",
+   "w": 1280,
+   "sha": "42c96658a1266ccc",
+   "overflow": false,
+   "blank": false,
+   "errors": []
+  }
+ ],
+ "machine": [],
+ "answers": {
+  "p1-phone.png: The Stop and Help bar covers the top of the pose controls, cutting into the first shoulder label.": "Pre-existing sticky Stop/Help bar overlap on 390px phone view; out of scope for this Save double-click guard change.",
+  "p1-desk.png: The pose panel cuts off the next control just above the timeline, leaving only the top edge of its value box visible.": "Pre-existing scrollable pose panel viewport clipping at 1280x800; out of scope for this Save double-click guard change.",
+  "p1-phone.png: Several shoulder and waist labels wrap across two or three short lines, making them hard to scan beside the sliders.": "Pre-existing Thai joint label wrapping beside sliders on 390px phone view; out of scope for this Save double-click guard change.",
+  "p1-phone.png: The keyframe card uses tiny text for a row of numbers ending in “...” and labels the 1000 field only “T”.": "Pre-existing keyframe card compact preview and 'T' duration label; out of scope for this Save double-click guard change.",
+  "p1-desk.png: The keyframe card also shows a truncated row of numbers and labels the 1000 field only “T”.": "Pre-existing keyframe card compact preview and 'T' duration label; out of scope for this Save double-click guard change.",
+  "p1-phone.png: The nine-dot button next to the theme menu has no visible label.": "Pre-existing app-switcher nine-dot icon button without visible text label; out of scope for this Save double-click guard change.",
+  "p1-desk.png: The nine-dot button at the top right has no visible label.": "Pre-existing app-switcher nine-dot icon button without visible text label; out of scope for this Save double-click guard change."
+ },
+ "look": {
+  "by": "codex",
+  "author": "gemini",
+  "verdict": "FIX",
+  "notes": [
+   "p1-phone.png: The Stop and Help bar covers the top of the pose controls, cutting into the first shoulder label.",
+   "p1-desk.png: The pose panel cuts off the next control just above the timeline, leaving only the top edge of its value box visible.",
+   "p1-phone.png: Several shoulder and waist labels wrap across two or three short lines, making them hard to scan beside the sliders.",
+   "p1-phone.png: The keyframe card uses tiny text for a row of numbers ending in “...” and labels the 1000 field only “T”.",
+   "p1-desk.png: The keyframe card also shows a truncated row of numbers and labels the 1000 field only “T”.",
+   "p1-phone.png: The nine-dot button next to the theme menu has no visible label.",
+   "p1-desk.png: The nine-dot button at the top right has no visible label."
+  ],
+  "shots": "391b0ad7b4714819",
+  "at": "2027-01-02T15:04:11+07:00"
+ },
+ "rounds": 1
+}

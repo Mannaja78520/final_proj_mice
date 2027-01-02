@@ -21,11 +21,21 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Problem:* the questions tab only had a few ready-made rows.
   - *Method:* more rows, unticked; setupFormTabs adds missing ones without touching existing rows.
   - *By:* 2027-01-02 05:06 claude - Ready-made sign-up questions in the Google Sheet, off until ticked
+- The PC's own AI gives the graphics card back while tests run — `ai`
+  - *Problem:* the model on this PC kept the graphics card while its tests ran, so it could not do jobs whose test needs the card, and a stronger AI had to write every test.
+  - *Method:* `tools/local_ai.py` now works in turns: load the model, write, free the card, run the test alone, load again with the result (at most 6 rounds). `--test "<command>"` takes any test, and `--own-check` lets the model write the failing check first; changing an older test ends the job. AI Watch starts a run again when it was cut off.
+  - *Numbers:* loading takes 26 to 32 s and giving the card back 0.5 s; a trial job whose test needs 10 GB of the card passed in its third round after 5 minutes. See docs/experiments/experiment-records.md, 2027-01-02.
+  - *By:* 2027-01-02 12:31 claude - The PC's own AI gives the graphics card back while tests run
 - Numbers for the local AI Muse on the graphics card, on the processor and with long text — `ai`
   - *Problem:* Nobody knew if the local AI runs better without the graphics card, or if this PC has enough memory for very long text.
   - *Method:* The same model ran on the card alone and on the processor alone, twice each. The larger Muse then read two long texts, and one of them again from a saved copy.
   - *Numbers:* the card writes about 7 times and reads about 20 times faster; 52,323 tokens of text work, with 1.2 to 1.6 GB of swap used (docs/experiments/experiment-records.md).
   - *By:* 2027-01-02 09:05 claude - measured both and wrote the records
+- Close 7 merged board tasks and record remaining lab/person checks — `hub`
+  - *Problem:* 7 merged tasks still had open task files on the board after `a9a905fd` closed the first 44.
+  - *Method:* Verified PR merge states on GitHub, moved remaining lab/person/friend checks to `lab-day.md` and `leftover-verify-1223.md`, and closed all 7 with `handoff.py tidy --close`.
+  - *Numbers:* 17 open -> 10 open (7 closed; 10 left open with real/ongoing software work).
+  - *By:* 2027-01-02 13:17 gemini - Close 7 merged board tasks and record remaining lab/person checks
 - Filing 44 finished tasks whose pull requests had merged — `handoff`
   - *Problem:* 44 task files stayed open after their pull requests merged, so AI Watch could send them out again.
   - *Method:* `python tools/handoff.py tidy --close`, one archive row each with what is left for the PC or the lab.
@@ -37,6 +47,10 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
 
 **Fixed**
 
+- Pressing Save twice quickly keeps the previous version — `studio`
+  - *Problem:* In Studio a second press on Save, before the first save was finished, wrote the same file again. The hub then kept the new file as the backup, so the version before it was lost.
+  - *Method:* A second press while a save is running now waits for that save. Three more page tests, all written by the local model and each proven red with the page broken on purpose: Help search in Thai, Japanese and Chinese; a Voice helper that starts slowly or fails; the first prize kind.
+  - *By:* 2027-01-02 13:50 claude - Pressing Save twice quickly keeps the previous version
 - Voice: answers 0.7 s sooner when a Thai question clearly ended — `hub`
   - *Problem:* after any question that is not saved word for word, the page waited 1.5 s of quiet.
   - *Method:* a Thai question word followed by a polite particle also ends the turn after completeSilenceMs (data: config/voice_intents.json turnEnd).
@@ -66,6 +80,10 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Method:* After the report, a process that is still there is named and stopped, and the run ends with its own result.
   - *Numbers:* a check that leaves something running for 90 s held the run for 90 s before, and no longer holds it.
   - *By:* 2027-01-02 08:13 claude - a finished run stops what a check left behind and ends; a test that failed before
+- The Cameras page is tested with no camera, a failed search and a retry — `camera`
+  - *Problem:* No test opened the Cameras page with no camera, so a page that says nothing, or that waits for ever, would not be noticed.
+  - *Method:* The local model wrote a browser test with made-up answers (no real camera is opened): waiting, no camera, a failed search, then one camera. It turns red for each of three breaks made on purpose.
+  - *By:* 2027-01-02 15:35 claude - The Cameras page is tested with no camera, a failed search and a retry
 - AI Watch verifies the PR head before completing a task — `tools`
   - *Problem:* A reused branch could make a managed run appear delivered by another PR.
   - *Method:* Verify the worker's published head, require exact-head review and fresh merge opt-in, and close tasks only with a changed merge blob and no outstanding worktree edits.
@@ -263,6 +281,11 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Problem:* with English selected, Lab Test run messages, result placeholder, and Prize machines quick-preset names still showed Thai.
   - *Method:* Lab Test run messages and Prize machines preset names go through MICELang.say; Lab Test #labOut changed from <pre> to <div role="log"> so MICE-lang.js translates its placeholder, and nameOf() uses MICELang.current(); missing en/ja/zh texts added. Web skills: webapp-design, impeccable, agent-browser, break-ui, fix-layout-shift Web proof: /app/lab-test/, /app/gacha/, /?hubTab=tools, /studio/, 390 and 1280 px, console errors 0, clicked Gacha preset button in en/zh/ja and verified zero Thai UI leftovers and no overflow UI impact: unchanged - Thai source copy stays the same; this fix only adds en/ja/zh translations and routes existing Thai strings through MICELang Cross-app reason: Both apps/gacha and apps/lab-test share the same language-following fix from the demo hub audit (no Thai leftovers when en/zh/ja is selected).
   - *By:* 2026-12-31 18:48 claude - Lab Test and Prize machines presets follow the selected language
+- Friendly empty and signed-out states without console errors — `web`
+  - *Problem:* Signed-out or unstarted pages showed blank tabs (Voice), bare login text/links (Command room, Technician page, AI work), raw 401/503 console errors, and unstyled header links.
+  - *Method:* Check `/api/whoami` before gated API calls (Voice, Command room, Technician page, AI work), gate Voice face/camera polling on `helperReady`, gate Faces watcher-backed fetches on `/api/faces/state` ok, add `.empty-state.mg-gate` cards and All-Jao retry card with 4-language packs, and style `.topbar a.btn` locally on Room and AI work.
+  - *Numbers:* Logged-out console errors reduced from 3 (Voice 503), 1 (Room 401), 1 (AI work 401), 6 (Faces 503) to 0 across all 6 pages at 390 px and 1280 px. Web skills: webapp-design, impeccable, agent-browser, break-ui, fix-layout-shift Web proof: /app/voice/, /app/room/, /app/room/tech.html, /app/ai-status/, /app/all-jao/, /app/faces/, 390 and 1280 px, console errors 0, checked logged-out cards, empty states, overflow, and web_look demo hub shots.
+  - *By:* 2026-12-31 18:50 gemini - Friendly empty and signed-out states without console errors
 - The Voice page no longer waits about ten seconds for a face app that is switched off — `voice`
   - *Problem:* every question about the camera waited for Windows to refuse several requests to apps that were not running.
   - *Method:* first test whether anything listens at the local address (0.3 s) before asking it.
