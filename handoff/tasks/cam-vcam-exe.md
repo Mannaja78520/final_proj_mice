@@ -1,16 +1,16 @@
 # Virtual camera works from MiceHub.exe
 
 <!-- header lines are written by the program (new / claim / renew / sync); add no other line or field here -->
-Owner: gemini
+Owner:
 Queue-reason: resend
 Queue: auto
 Tier: normal
 Kind: project
 Conversation: auto-20270102125535
-Lease-until: 2027-01-02 13:40 +0700
-Status: doing
+Lease-until:
+Status: done
 Waiting-for:
-Updated: 2027-01-02 12:55 +0700
+Updated: 2027-01-02 13:00 +0700
 Branch: claude/cam-vcam-exe
 Last commit: -
 Plan: -
