@@ -1,21 +1,21 @@
 # Record separate Claude-through-AGY quota observations
 
 <!-- header lines are written by the program (new / claim / renew / sync); add no other line or field here -->
-Owner: gemini
+Owner:
 Late: missed 2027-01-01 13:20: origin/main merged #798 into calibration.py; reconciling conflicts, re-verifying checks and changed QC (~25m) (was left: Finish changed QC (33 checks under PC RAM/CPU polite pacing), verify check_ai_watch load flake, push, open draft PR) / missed 2027-01-02 05:55: PR #818 linux (1) failed in check_ai_completion.py:302 (.astimezone() without BKK); fix + rule_check + changed QC (~15m) + GitHub CI (~10m) (was left: AI Watch independent review on draft PR #818, GitHub quick-qc + full-qc squash-merge, post-deploy live check)
-ETA: 2027-01-02 07:45
-Left: Fix check_ai_completion UTC TZ failure on PR #818, run rule_check trial, changed QC, push for green CI and AI Watch independent review
-ETA-why: PR #818 linux (1) failed in check_ai_completion.py:302 (.astimezone() without BKK); fix + rule_check + changed QC (~15m) + GitHub CI (~10m)
+ETA: 2027-01-02 08:05
+Left: AI Watch independent review on green draft PR #818, ready, squash-merge, post-deploy live check
+ETA-why: All 11/11 GitHub CI checks (quick-qc + full-qc) green on 6306b13ff; releasing lease so AI Watch runs independent review (~15m) + merge + live tick (~10m)
 Queue-reason: wake
 Priority: urgent
 Queue: auto
 Tier: architect
 Kind: project
 Conversation: auto-20270102070928
-Lease-until: 2027-01-02 08:03 +0700
+Lease-until:
 Status: doing
 Waiting-for:
-Updated: 2027-01-02 07:32 +0700
+Updated: 2027-01-02 07:39 +0700
 After: gemini-quota-calibration
 Branch: claude/agy-quota-observations
 Last commit: 385fbad0
