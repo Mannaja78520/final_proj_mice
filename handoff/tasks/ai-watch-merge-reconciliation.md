@@ -1,20 +1,20 @@
 # Reconcile merged tasks and block unsafe auto-merge
 
 <!-- header lines are written by the program (new / claim / renew / sync); add no other line or field here -->
-Owner:
+Owner: claude
 ETA: 2027-01-02 08:30
 Left: AI Watch independent review and GitHub exact-head QC merge of labelled draft PR
 ETA-why: Merged origin/main (898807ff2), verified changed QC + check_systems, pushing and opening labelled draft PR now
-Queue-reason: token limit, turn 2
+Queue-reason: wake
 Priority: urgent
 Queue: auto
 Tier: architect
 Kind: project
-Conversation: auto-20270102074238
-Lease-until:
+Conversation: auto-20270102092655
+Lease-until: 2027-01-02 10:11 +0700
 Status: doing
 Waiting-for:
-Updated: 2027-01-02 08:21 +0700
+Updated: 2027-01-02 09:26 +0700
 Branch: claude/ai-watch-merge-reconciliation
 Last commit: fe37ba1d
 Plan: A53-8
