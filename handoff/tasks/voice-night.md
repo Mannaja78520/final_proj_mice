@@ -11,9 +11,9 @@ Conversation:
 Lease-until: 2027-01-02 06:01 +0700
 Status: doing
 Waiting-for:
-Updated: 2027-01-02 06:38 +0700
+Updated: 2027-01-02 07:04 +0700
 Branch: claude/voice-night
-Last commit: d617788a
+Last commit: 13028648
 Plan: -
 
 ## Goal
@@ -31,6 +31,8 @@ Second change (PR after 821): end a turn sooner when a Thai question clearly end
 - `apps/voice/faq.py` + `config/voice_intents.json` (`turnEnd`): question word + polite particle counts as complete. Checked by check_voice_early_hear (new case), check_voice_faq_speed, check_voice_intents.
 - `qc/checks/check_voice_early_hear.py`: the new case.
 - `apps/voice/help/en.html`, `apps/voice/help/th.html`, `apps/voice/help/zh.html`, `apps/voice/help/ja.html`: one paragraph on how a turn ends. `docs/changelog/entries/2027-01-02-voice-turn-end.md`, `docs/changelog/entries/2027-01-02-voice-gpu-memory.md` (wrong English number fixed), `docs/CHANGELOG.md`.
+- `apps/voice/tts_omni/server.py` `say_latin` + `config/voice_latin.json`: English words in a Thai line are said as Thai sounds (the voice came out male). Checked by check_voice_people (new cases) and by 50 lines through the helper.
+- `qc/checks/check_voice_people.py`: the new cases.
 Web skills: none - four Help pages get one sentence each, no layout or style change.
 Web proof: web_look pictures of the four Help pages, reviewed by another AI (docs/changelog/looks/voice-night.json).
 
@@ -41,16 +43,22 @@ Baseline: df5f2be1
 | File | Change | State | Verification | Commit |
 | --- | --- | --- | --- | --- |
 | `apps/voice/faq.py` | - | modified | not run | d617788a |
-| `apps/voice/help/en.html` | - | modified | not run | d617788a |
-| `apps/voice/help/ja.html` | - | modified | not run | d617788a |
-| `apps/voice/help/th.html` | - | modified | not run | d617788a |
-| `apps/voice/help/zh.html` | - | modified | not run | d617788a |
+| `apps/voice/help/en.html` | - | modified | not run | uncommitted |
+| `apps/voice/help/ja.html` | - | modified | not run | uncommitted |
+| `apps/voice/help/th.html` | - | modified | not run | uncommitted |
+| `apps/voice/help/zh.html` | - | modified | not run | uncommitted |
+| `apps/voice/tts_omni/server.py` | - | modified | not run | uncommitted |
 | `config/voice_intents.json` | - | modified | not run | d617788a |
-| `docs/CHANGELOG.md` | - | modified | not run | d617788a |
+| `config/voice_latin.json` | - | added | not run | uncommitted |
+| `docs/CHANGELOG.md` | - | modified | not run | uncommitted |
+| `docs/changelog/entries/2027-01-02-voice-english-words.md` | - | added | not run | uncommitted |
 | `docs/changelog/entries/2027-01-02-voice-gpu-memory.md` | - | modified | not run | d617788a |
-| `docs/changelog/entries/2027-01-02-voice-turn-end.md` | - | added | not run | d617788a |
-| `docs/changelog/looks/voice-night.json` | - | modified | not run | uncommitted |
+| `docs/changelog/entries/2027-01-02-voice-turn-end.md` | - | added | not run | bb418401 |
+| `docs/changelog/looks/voice-night.json` | - | modified | not run | 13028648 |
+| `docs/systems.json` | - | modified | not run | uncommitted |
+| `docs/systems/app-voice.md` | - | modified | not run | uncommitted |
 | `qc/checks/check_voice_early_hear.py` | - | modified | not run | d617788a |
+| `qc/checks/check_voice_people.py` | - | modified | not run | uncommitted |
 
 <One latest row per owned source/generated/test/config/doc file, including additions,
 deletions and renames. Use exact paths; link evidence and label quick/full or
