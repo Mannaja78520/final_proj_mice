@@ -90,20 +90,31 @@ def run(t):
             "p = cp.CheckPool(cp.selftest_work, 1)\n"
             "p.submit('check_stays', ('stays', 90), 60)\n"
             "while p.busy():\n    print(p.poll() or '', end='', flush=True); time.sleep(0.1)\n"
-            "getattr(cp, 'leave', raise_exit)(3)\n")
-    code = "def raise_exit(c): raise SystemExit(c)\n" + code
-    t0 = time.time()
-    r = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, timeout=150,
-                       env=dict(os.environ, PYTHONPATH=str(F.QC / "lib")),
-                       creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
-    took = time.time() - t0
-    t.ok("'ok', 'stays'" in r.stdout and r.returncode == 3 and took < 60,
+            "%s\n")
+
+    def end(how):
+        t0 = time.time()
+        # a file, not a pipe: a worker that is not stopped keeps a pipe open
+        with tempfile.TemporaryFile("w+") as out:
+            r = subprocess.run([sys.executable, "-c", code % how], stdout=out, stderr=out, timeout=150,
+                               env=dict(os.environ, PYTHONPATH=str(F.QC / "lib")),
+                               creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+            took = time.time() - t0
+            out.seek(0)
+            return r.returncode, took, out.read()
+
+    exit_code, took, said = end("cp.leave(3)")
+    t.ok("'ok', 'stays'" in said and exit_code == 3 and took < 60,
          "a run ends with its own exit code although a worker that answered never ends",
-         "%.0f s, exit %s, %s" % (took, r.returncode, (r.stdout + r.stderr)[-300:]))
-    t.ok("check_stays" in r.stdout.split("]")[-1], "and it names the check whose process stayed", r.stdout[-300:])
+         "%.0f s, exit %s, %s" % (took, exit_code, said[-300:]))
+    t.ok("check_stays" in said.split("]")[-1], "and it names the check whose process stayed", said[-300:])
+    exit_code, took, said = end("cp.kill_tree = lambda pid: None; cp.leave(3, lambda: print('swept'), wait=1)")
+    t.ok(exit_code == 3 and took < 60 and "swept" in said,
+         "it also ends, after the clean-up, when that process cannot be stopped",
+         "%.0f s, exit %s, %s" % (took, exit_code, said[-300:]))
 
     src = (F.QC / "run_qc.py").read_text(encoding="utf-8")
-    t.ok("check_pool.leave(_code)" in src, "run_qc.py ends that way")
+    t.ok("check_pool.leave(_code, lambda: jobguard.kill_stale(" in src, "run_qc.py ends that way")
     t.ok("check_pool.CheckPool(" in src and "last_progress.json" in src
          and "kind != \"timeout\"" in src,
          "run_qc.py runs every check through the pool, writes the heartbeat, never retries a timeout")

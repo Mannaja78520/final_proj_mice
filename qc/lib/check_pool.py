@@ -54,14 +54,17 @@ def kill_tree(pid):
         pass
 
 
-def leave(code):
-    """End this run now. At exit Python waits for every worker without a limit, and a worker whose check
-    left a thread behind (or that locks up while it ends) kept finished runs open for hours (2027-01-02)."""
+def leave(code, sweep=None, wait=10):
+    """End this run now. `sweep` cleans up when the normal end, which does that itself, has to be skipped.
+    At exit Python waits for every worker without a limit, and a worker whose check left a thread behind
+    (or that locks up while it ends) kept finished runs open for hours (2027-01-02)."""
     for p in mp.active_children():
         print("QC: %s answered, but its process (pid %s) never ended; stopping it" % (p.name, p.pid), flush=True)
         kill_tree(p.pid)
-        p.join(timeout=10)
+        p.join(timeout=wait)
     if mp.active_children():                         # not even that worked: do not wait for it
+        if sweep:
+            sweep()
         sys.stdout.flush()
         sys.stderr.flush()
         os._exit(code)

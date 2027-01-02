@@ -1024,4 +1024,4 @@ if __name__ == "__main__":
     if _lock:
         _lock.release()
     _write_done(_df, _code)
-    check_pool.leave(_code)
+    check_pool.leave(_code, lambda: jobguard.kill_stale(include_owner=os.getpid()))

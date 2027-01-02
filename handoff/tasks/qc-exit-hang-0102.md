@@ -14,7 +14,7 @@ Last commit: -
 Plan: -
 
 ## Goal
-A QC run that has printed its report ends at once. Also record the last numbers of the local model work (user 2027-01-01 21:42: is the CPU alone better than the graphics card?).
+A QC run that has printed its report ends at once.
 
 ## Requirements and decisions
 - 2027-01-02: found while waiting for a quiet PC; not asked for by the user, needed by every thread (coordinator told).
@@ -26,7 +26,7 @@ A QC run that has printed its report ends at once. Also record the last numbers 
 - `qc/lib/check_pool.py`: a function that stops the workers still there after the report, names them, and exits without a wait. Why: Python joins them without a limit. Checked by `check_hard_timeout` (a worker that answers and stays 90 s).
 - `qc/run_qc.py`: ends with that function in place of `sys.exit`. Checked by the same check and a changed QC run.
 - `qc/checks/check_hard_timeout.py`: the red test, written first.
-- Then the CPU numbers of the local model when no QC runs, in `docs/experiments/experiment-records.md`.
+- After review round 1: the last way out (`os._exit`) first runs the browser clean-up of `qc/lib/jobguard.py` and has its own test; the record lines went to a PR of their own. The worktree was the folder of the merged task local-ai-idle-0101, so nobody else works in it; the changed web files there are only rebuilt by QC and were put back.
 
 ## File status
 Baseline: 8f9bcaa89
@@ -39,7 +39,6 @@ Baseline: 8f9bcaa89
 | `docs/changelog/entries/2027-01-02-qc-exit-hang-0102.md` | entry | done | changelog build | this checkpoint |
 | `docs/systems/job-scheduler.md`, `docs/systems/motion-smooth.md` | generated | done | systems build | this checkpoint |
 | `docs/CHANGELOG.md` | generated | done | changelog build | this checkpoint |
-| `docs/experiments/experiment-records.md` | AI Watch started the local model by itself; CPU numbers | doing | real run | this checkpoint |
 | `handoff/tasks/qc-exit-hang-0102.md` | this file | done | read | this checkpoint |
 
 ## Facts found
@@ -54,3 +53,13 @@ Baseline: 8f9bcaa89
 
 ## Blocked
 - nothing
+
+## Plan review
+- Round 1, claude: CHANGES
+  - 1. **Someone else's work could be lost.** This worktree is `.staging/local-ai-idle-0101`, the folder of a different task that is still "Doing now". It has this branch checked out and 8 uncommitted UI files: `apps/camera/index.html`, `apps/voice/*`, `main_python/web/help.html`, `hub.html` and `nong/.../web/*`. None of them are in the File status table. A careless `git add -A` would put them in this PR, and a reset would delete them. Fix: give this task its own worktree at `.staging/qc-exit-hang-0102`.
+  - 2. **Two tasks in one PR.** The `experiment-records.md` row (local model CPU numbers, "AI Watch started the model") belongs to `local-ai-idle-0101`. That row is still "doing" and needs a real run, so it holds up a fix every thread is waiting for. Ship the exit fix alone.
+  - 3. **The `os._exit` path skips cleanup.** In `leave()`, `os._exit` (`qc/lib/check_pool.py:67`) skips the browser sweep that `jobguard.install_exit_hooks` registers (`qc/lib/jobguard.py:228`). It also skips stdout buffers of other modules. It only protects you when the job object took effect. Call `jobguard.kill_stale(include_owner=os.getpid())` before `os._exit`.
+  - 4. **The test misses the fallback.** `check_hard_timeout` only tests "kill works". No check covers the branch where the child survives `kill_tree` and `os._exit` runs.
+  - 5. **Stale header.** It says `Last commit: -` and `Plan: -`, but commits 12928491d, 026c30b11 and 12cd5e57d are on the branch.
+  - 6. **The fix itself is right.** `run_qc.py:1027` is the only way a finished run ends. Signals become `SystemExit` (`jobguard.py:216`), which `run_qc.py:1022` catches, and no other script uses `CheckPool`.
+  - (a fresh chat of the writer's own AI: no other one was free)
