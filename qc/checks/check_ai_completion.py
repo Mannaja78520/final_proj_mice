@@ -299,7 +299,7 @@ def _run(t):
         asked = []
         reader = QuotaReader(w.reg, run_fn=lambda argv, timeout: (asked.append(argv), (0, text, ""))[1])
         q = reader.read("claude", NOW)
-        got = [(b.window, round(b.left_percent), b.reset_at and b.reset_at.astimezone().strftime("%m-%d %H:%M"))
+        got = [(b.window, round(b.left_percent), b.reset_at and b.reset_at.astimezone(BKK).strftime("%m-%d %H:%M"))
                for b in q.buckets]
         t.ok(got == [("5h", 56, "12-11 15:40"), ("week", 27, "12-15 20:00")] and "/usage" in asked[0],
              "Claude quota comes from `claude -p /usage`", repr((got, asked)))
