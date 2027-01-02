@@ -3,17 +3,17 @@
 <!-- header lines are written by the program (new / claim / renew / sync); add no other line or field here. Part of a bigger task or waiting for one: python tools/handoff.py link <name> --part-of X --after Y -->
 Owner: claude
 Tier: hard
-ETA: 2027-01-02 07:30
-Left: measure chain with the real think model, then fix the slowest step
-ETA-why: one measure-fix-verify round plus QC took about 2 hours in voice-speed2
+ETA: 2027-01-02 09:00
+Left: turn-end wait, think step, low voice bug, generator speed
+ETA-why: the first item with PR took about 1 h 30
 Kind: project
 Conversation:
 Lease-until: 2027-01-02 06:01 +0700
 Status: doing
 Waiting-for:
-Updated: 2027-01-02 06:20 +0700
+Updated: 2027-01-02 06:38 +0700
 Branch: claude/voice-night
-Last commit: 97ba5336
+Last commit: d617788a
 Plan: -
 
 ## Goal
@@ -27,33 +27,30 @@ User 2027-01-02: "คืนนี้เน้นเรื่องนี้อ�
 "Fastest and complete" has no end. So each method is kept only when a repeated measurement shows a gain with no worse quality, and dropped after 3 rounds without one. Checked with `tools/voice_chain_bench.py`: the think step is the largest delay in the first run, not speech.
 
 ## Doing now
-Fix the card overflow found by `tools/voice_chain_bench.py` (new; owner added in `docs/systems.json`).
-- `apps/voice/local_llm.py`: spare model only when the local AI is not ready; load only the listed hearing models. `apps/voice/listener.py`: warm a fresh GPU hearing model. `config/voice_providers.json`: `local.hear.preload`. Checked by check_voice_stt 33, check_voice_helper 27, check_voice_services 28, check_voice_idle_unload 21 and the bench before/after.
-- `qc/checks/check_voice_helper.py`: one load of a language model.
-- `apps/voice/help/en.html`, `apps/voice/help/th.html`, `apps/voice/help/zh.html`, `apps/voice/help/ja.html`: say what changes for the user. `docs/changelog/entries/2027-01-02-voice-gpu-memory.md`, `docs/CHANGELOG.md`.
+Second change (PR after 821): end a turn sooner when a Thai question clearly ended.
+- `apps/voice/faq.py` + `config/voice_intents.json` (`turnEnd`): question word + polite particle counts as complete. Checked by check_voice_early_hear (new case), check_voice_faq_speed, check_voice_intents.
+- `qc/checks/check_voice_early_hear.py`: the new case.
+- `apps/voice/help/en.html`, `apps/voice/help/th.html`, `apps/voice/help/zh.html`, `apps/voice/help/ja.html`: one paragraph on how a turn ends. `docs/changelog/entries/2027-01-02-voice-turn-end.md`, `docs/changelog/entries/2027-01-02-voice-gpu-memory.md` (wrong English number fixed), `docs/CHANGELOG.md`.
 Web skills: none - four Help pages get one sentence each, no layout or style change.
 Web proof: web_look pictures of the four Help pages, reviewed by another AI (docs/changelog/looks/voice-night.json).
 
 ## File status
 <!-- written by tools/handoff.py sync; you write only the Change and Verification cells -->
-Baseline: 3d598051
+Baseline: df5f2be1
 
 | File | Change | State | Verification | Commit |
 | --- | --- | --- | --- | --- |
-| `apps/voice/help/en.html` | - | modified | not run | d35b6664 |
-| `apps/voice/help/ja.html` | - | modified | not run | d35b6664 |
-| `apps/voice/help/th.html` | - | modified | not run | d35b6664 |
-| `apps/voice/help/zh.html` | - | modified | not run | d35b6664 |
-| `apps/voice/listener.py` | - | modified | not run | 97ba5336 |
-| `apps/voice/local_llm.py` | - | modified | not run | 58de8862 |
-| `config/voice_providers.json` | - | modified | not run | d35b6664 |
-| `docs/CHANGELOG.md` | - | modified | not run | 58de8862 |
-| `docs/changelog/entries/2027-01-02-voice-gpu-memory.md` | - | added | not run | 58de8862 |
-| `docs/changelog/looks/voice-night.json` | - | added | not run | d35b6664 |
-| `docs/systems.json` | - | modified | not run | 9eb4b25b |
-| `docs/systems/app-voice.md` | - | modified | not run | 9eb4b25b |
-| `qc/checks/check_voice_helper.py` | - | modified | not run | 97ba5336 |
-| `tools/voice_chain_bench.py` | - | added | not run | 97ba5336 |
+| `apps/voice/faq.py` | - | modified | not run | d617788a |
+| `apps/voice/help/en.html` | - | modified | not run | d617788a |
+| `apps/voice/help/ja.html` | - | modified | not run | d617788a |
+| `apps/voice/help/th.html` | - | modified | not run | d617788a |
+| `apps/voice/help/zh.html` | - | modified | not run | d617788a |
+| `config/voice_intents.json` | - | modified | not run | d617788a |
+| `docs/CHANGELOG.md` | - | modified | not run | d617788a |
+| `docs/changelog/entries/2027-01-02-voice-gpu-memory.md` | - | modified | not run | d617788a |
+| `docs/changelog/entries/2027-01-02-voice-turn-end.md` | - | added | not run | d617788a |
+| `docs/changelog/looks/voice-night.json` | - | modified | not run | uncommitted |
+| `qc/checks/check_voice_early_hear.py` | - | modified | not run | d617788a |
 
 <One latest row per owned source/generated/test/config/doc file, including additions,
 deletions and renames. Use exact paths; link evidence and label quick/full or

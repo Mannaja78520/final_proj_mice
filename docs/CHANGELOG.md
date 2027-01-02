@@ -20,10 +20,15 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
 
 **Fixed**
 
+- Voice: answers 0.7 s sooner when a Thai question clearly ended — `hub`
+  - *Problem:* after any question that is not saved word for word, the page waited 1.5 s of quiet.
+  - *Method:* a Thai question word followed by a polite particle also ends the turn after completeSilenceMs (data: config/voice_intents.json turnEnd).
+  - *Numbers:* wait after speech 1.5 s to 0.8 s for such questions (the configured values; not timed with a real microphone). Risk: a speaker who pauses 0.8 s after "...ไหมคะ" and goes on is cut off.
+  - *By:* 2027-01-02 06:32 claude - Voice: answers 0.7 s sooner when a Thai question clearly ended
 - Voice: hears in 0.4 s again - no more models than the graphics card holds — `hub`
   - *Problem:* at start Voice also loaded a spare answer model and the English hearing model; with the local AI and the robot's own voice the 12 GB graphics card overflowed and hearing took 4-6 s.
   - *Method:* the spare model loads only when the local AI is not ready; only Thai hearing loads at start (`local.hear.preload`), other languages are downloaded; a fresh hearing model is warmed with silence; Voice starts the local AI itself.
-  - *Numbers:* hear 4-6 s to 0.32-0.46 s, end of hearing to first spoken sentence 4.4-7 s to 0.4-1.2 s (`tools/voice_chain_bench.py`, synthetic Thai questions, RTX 5070 Ti laptop, test helper, no real microphone); first hearing after start 3.7 s to 2.5 s; the first English question takes 5.7 s, later ones 2.7 s (English hearing is still to be looked at).
+  - *Numbers:* hear 4-6 s to 0.32-0.46 s, end of hearing to first spoken sentence 4.4-7 s to 0.4-1.2 s (`tools/voice_chain_bench.py`, synthetic Thai questions, RTX 5070 Ti laptop, test helper, no real microphone); first hearing after start 3.7 s to 2.5 s; the first English question takes 5-6 s, later ones 0.25-0.3 s when the model fits on the card and 2.5 s when other programs need the room and it runs on the processor.
   - *By:* 2027-01-02 05:55 claude - Voice: hears in 0.4 s again - no more models than the graphics card holds
 - RS485 boards on two PCs with the same ID stay two rows — `hub`
   - *Problem:* two RS485 boards on different PCs with one ID and type showed as one row.
