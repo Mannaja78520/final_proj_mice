@@ -1,15 +1,15 @@
 # Virtual camera works from MiceHub.exe
 
 <!-- header lines are written by the program (new / claim / renew / sync); add no other line or field here -->
-Owner: claude:ai-watch
+Owner: gemini
 Queue: auto
 Tier: normal
 Kind: project
-Conversation: claude dispatch
-Lease-until: 2026-12-25 07:35 +0700
+Conversation: auto-20270102124231
+Lease-until: 2027-01-02 13:27 +0700
 Status: doing
 Waiting-for:
-Updated: 2026-12-25 06:50 +0700
+Updated: 2027-01-02 12:42 +0700
 Branch: claude/cam-vcam-exe
 Last commit: -
 Plan: -
@@ -44,5 +44,8 @@ Deliver by PR, then rebuild the Hub and share the FHD Camera for real.
 - nothing
 
 ## Status check
+- 2027-01-02 12:34 +0700 (claude): Ignoring 9 permissions.allow entries from .claude/settings.json: this workspace has not been trusted. Run Claude Code interactively here once and accept the trust dialog, or set projects["E:/final_proj/MICE/mice_system"].hasTrustDialogAccep
+- 2027-01-02 12:18 +0700 (claude): Ignoring 9 permissions.allow entries from .claude/settings.json: this workspace has not been trusted. Run Claude Code interactively here once and accept the trust dialog, or set projects["E:/final_proj/MICE/mice_system"].hasTrustDialogAccep
+- 2026-12-25 07:10 +0700 (claude): Ignoring 9 permissions.allow entries from .claude/settings.json: this workspace has not been trusted. Run Claude Code interactively here once and accept the trust dialog, or set projects["E:/final_proj/MICE/mice_system"].hasTrustDialogAccep
 - 2026-12-25 04:11 +0700 (claude): Ignoring 9 permissions.allow entries from .claude/settings.json: this workspace has not been trusted. Run Claude Code interactively here once and accept the trust dialog, or set projects["E:/final_proj/MICE/mice_system"].hasTrustDialogAccep
 - 2026-12-25 03:56 +0700 (claude): Ignoring 9 permissions.allow entries from .claude/settings.json: this workspace has not been trusted. Run Claude Code interactively here once and accept the trust dialog, or set projects["E:/final_proj/MICE/mice_system"].hasTrustDialogAccep
