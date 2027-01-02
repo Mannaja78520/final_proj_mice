@@ -1,0 +1,48 @@
+{
+ "taken": "2027-01-02T04:06:53+07:00",
+ "screens": {
+  "apps/voice/app.js": "cfa6ddc920794d63",
+  "apps/voice/index.html": "cfa6ddc920794d63"
+ },
+ "shots": [
+  {
+   "name": "p1-phone",
+   "page": "/app/voice/|wait:12000",
+   "w": 390,
+   "sha": "a7ac66f6d0d0bd3a",
+   "overflow": false,
+   "blank": false,
+   "errors": [
+    "console: Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+   ]
+  },
+  {
+   "name": "p1-desk",
+   "page": "/app/voice/|wait:12000",
+   "w": 1280,
+   "sha": "34a7da9f66ff99f4",
+   "overflow": false,
+   "blank": false,
+   "errors": [
+    "console: Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+   ]
+  }
+ ],
+ "machine": [
+  "p1-phone: console: Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
+  "p1-desk: console: Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+ ],
+ "answers": {
+  "p1-phone: console: Failed to load resource: the server responded with a status of 503 (Service Unavailable)": "Expected: this demo hub has no voice helper, and the page then shows the helper-is-off box with a Start button.",
+  "p1-desk: console: Failed to load resource: the server responded with a status of 503 (Service Unavailable)": "Expected: this demo hub has no voice helper, and the page then shows the helper-is-off box with a Start button."
+ },
+ "look": {
+  "by": "gemini",
+  "author": "claude",
+  "verdict": "GOOD",
+  "notes": [],
+  "shots": "eff774404316928a",
+  "at": "2027-01-02T04:07:43+07:00"
+ },
+ "rounds": 2
+}

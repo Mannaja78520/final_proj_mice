@@ -231,6 +231,13 @@ def run(t):
         mender.mend(jpg())
         t.ok(not blue(mender.mend(jpg((0, 0, 640, 480))), (200, 200)),
              "a picture that is all grey is left alone")
+        same = True
+        for box in ((0, 304, 640, 312), (304, 0, 312, 480), (300, 304, 400, 312), (0, 0, 640, 480)):
+            with Image.open(io.BytesIO(jpg(box))) as img:
+                img.draft("YCbCr", (80, 60))
+                planes = img.convert("YCbCr").split()
+            same = same and relay_mod._grey_runs_np(planes) == relay_mod._grey_runs_py(planes)
+        t.ok(same, "the grey bar search finds the same lines with and without numpy")
         _post(base, "/api/cameras/turn", {"dev": demo["dev"], "deg": 0})
 
         # ---- mirrored at the source (user 2026-12-25) --------------------

@@ -1288,6 +1288,8 @@ class VoiceApp extends (typeof MICE !== 'undefined' && MICE.App ? MICE.App : Obj
   const conv = (this.cfg && this.cfg.conversation) || {};
   const endMs = Number(conv.endSilenceMs) > 0 ? Number(conv.endSilenceMs) : 1500;
   const earlyMs = conv.earlyHearMs === undefined ? 500 : Number(conv.earlyHearMs) || 0;
+  // A whole saved question needs less quiet (the helper says so). 0 = off.
+  const doneMs = conv.completeSilenceMs === undefined ? 800 : Number(conv.completeSilenceMs) || 0;
   let early = null, wantEarly = null;     // wantEarly = the last speech it was asked after
   const dropEarly = () => { if (early) { early.stop.abort(); early = null; } };
   rec.ondataavailable = e => {
@@ -1298,7 +1300,8 @@ class VoiceApp extends (typeof MICE !== 'undefined' && MICE.App ? MICE.App : Obj
     // Spoken again since it was asked: these chunks miss words, never send them.
     if (settled || asked !== lastSpeech || !chunks.length) return;
     const stop = new AbortController();
-    early = {speech: asked, stop, heard: this.hearClip(new Blob(chunks.slice()), stop.signal)};
+    const guess = early = {speech: asked, stop, heard: this.hearClip(new Blob(chunks.slice()), stop.signal)};
+    guess.heard.then(r => { guess.complete = !!(r && r.ok && r.complete); }, () => {});
   };
   rec.onstop = () => {
     if (settled) return;
@@ -1325,7 +1328,7 @@ class VoiceApp extends (typeof MICE !== 'undefined' && MICE.App ? MICE.App : Obj
       if (early && early.speech !== lastSpeech) dropEarly();   // they went on talking
     }
     if (firstSpeech === null ? now - opened >= 10000
-        : now - firstSpeech >= durationMs || now - lastSpeech >= endMs) return finish();
+        : now - firstSpeech >= durationMs || now - lastSpeech >= (early && early.complete && doneMs > 0 ? Math.min(doneMs, endMs) : endMs)) return finish();
     if (earlyMs > 0 && lastSpeech !== null && !early && wantEarly === null && rec.requestData
         && now - lastSpeech >= earlyMs) {
       wantEarly = lastSpeech;

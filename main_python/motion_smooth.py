@@ -86,6 +86,28 @@ def hermite_d(q0, q1, v0, v1, T, s):
     return vel, acc
 
 
+# numpy runs the sample loops of _bad and move_jerk in C, several times quicker.
+# Without it the plain loops below give the same speeds.
+try:
+    import numpy as np
+except ImportError:
+    np = None
+
+
+def _curves_np(a, b, va, vb, T, s):
+    """curve() and curve_d() for every joint at once; s and T are columns."""
+    d = b - a
+    rest = (va == 0) & (vb == 0)
+    s2, s3 = s * s, s * s * s
+    pos = np.where(rest, a + d * (0.5 - 0.5 * np.cos(math.pi * s)),
+                   a + d * (3 * s2 - 2 * s3) + T * (va * (s3 - 2 * s2 + s) + vb * (s3 - s2)))
+    vel = np.where(rest, d * math.pi / 2 * np.sin(math.pi * s) / T,
+                   d * (6 * s - 6 * s * s) / T + va * (3 * s * s - 4 * s + 1) + vb * (3 * s * s - 2 * s))
+    acc = np.where(rest, d * math.pi * math.pi / 2 * np.cos(math.pi * s) / (T * T),
+                   (d * (6 - 12 * s) / T + va * (6 * s - 4) + vb * (6 * s - 2)) / T)
+    return pos, vel, acc
+
+
 def _times(keys):
     """Start time (ms) of every move into key i, and its length (ms)."""
     starts, t = [0.0] * len(keys), float(keys[0].get("hold", 0) or 0) if keys else 0.0
@@ -159,6 +181,41 @@ class Smoother:
         may be at most off more than the plain cosine move's, instead of near
         the line. Worst over the move, not per sample: a move that starts at
         rest lags a motion that does not, early, whatever its speeds."""
+        if np is not None:
+            return self._bad_np(a, b, va, vb, T, ref)
+        return self._bad_py(a, b, va, vb, T, ref)
+
+    def _bad_np(self, a, b, va, vb, T, ref):
+        nj, ns = len(a), int(self.cfg.get("samples", 24))
+        off = self._off
+        a, b = np.asarray(a, dtype=float), np.asarray(b, dtype=float)
+        va, vb = np.asarray(va, dtype=float), np.asarray(vb, dtype=float)
+        u = b - a
+        s = (np.arange(1, ns) / ns)[:, None]
+        p, vel, acc = _curves_np(a, b, va, vb, T, s)
+        R = np.asarray([ref(k / ns) for k in range(1, ns)], dtype=float) if ref else None
+        m = off if ref else 1e-6
+        lo, hi = np.minimum(a, b), np.maximum(a, b)
+        if ref:
+            lo, hi = np.minimum(lo, R.min(axis=0)), np.maximum(hi, R.max(axis=0))
+        vmax = np.asarray([self._vmax(j) for j in range(nj)]) / float(self.cfg.get("velScale", 0.85))
+        amax = np.maximum([self._amax(j) for j in range(nj)], 4.935 * np.abs(u) / (T * T))
+        if (((p < lo - m) | (p > hi + m)).any()
+                or ((np.abs(vel) > vmax + 1e-6) & ((va != 0) | (vb != 0))).any()
+                or (np.abs(acc) > amax + 1e-6).any()):
+            return True
+        if ref:
+            e = 0.5 - 0.5 * np.cos(math.pi * s)
+            worst = np.sqrt(((p - R) ** 2).sum(axis=1)).max()
+            was = np.sqrt(((a + u * e - R) ** 2).sum(axis=1)).max()
+            return bool(worst > was + off)
+        uu = float((u * u).sum())
+        if uu <= 0:
+            return False
+        w = np.clip((p - a) @ u / uu, 0.0, 1.0)[:, None]
+        return bool((np.sqrt(((p - a - w * u) ** 2).sum(axis=1)) > off).any())
+
+    def _bad_py(self, a, b, va, vb, T, ref):
         nj, ns = len(a), int(self.cfg.get("samples", 24))
         off = self._off
         u = [b[j] - a[j] for j in range(nj)]
@@ -335,6 +392,34 @@ def _frames(keys, V, frame_ms):
 def move_jerk(keys, V, frame_ms=20.0):
     """Per move (index of the key it goes into), the sum of squared jerk of
     every joint at the frames in that move and the hold after it."""
+    if np is not None and len(keys) > 1:
+        return _move_jerk_np(keys, V, frame_ms)
+    return _move_jerk_py(keys, V, frame_ms)
+
+
+def _move_jerk_np(keys, V, frame_ms):
+    """_frames and the jerk sum in one go; same phases as _frames."""
+    starts, end = _times(keys)
+    starts, n = np.asarray(starts), len(keys)
+    ms = np.arange(int(end / frame_ms) + 2) * frame_ms
+    owner = np.maximum(np.searchsorted(starts[1:], ms, side="right"), 1)
+    pose = np.asarray([k["pose"] for k in keys], dtype=float)
+    seg = np.asarray([0.0] + [float(k["t"]) for k in keys[1:]])[owner]
+    s = np.where(seg > 0, (ms - starts[owner]) / np.where(seg > 0, seg, 1.0), 1.0)
+    P = np.where((s < 0)[:, None], pose[0], pose[owner])
+    mid = (s >= 0) & (s < 1)
+    i, sm = owner[mid], s[mid][:, None]
+    a, b = pose[i - 1], pose[i]
+    if V is None:
+        P[mid] = a + (b - a) * (0.5 - 0.5 * np.cos(math.pi * sm))
+    else:
+        v = np.asarray(V, dtype=float)
+        P[mid] = _curves_np(a, b, v[i - 1], v[i], seg[mid][:, None] / 1000, sm)[0]
+    D = P[3:] - 3 * P[2:-1] + 3 * P[1:-2] - P[:-3]
+    return np.bincount(owner[3:], weights=(D * D).sum(axis=1), minlength=n).tolist()
+
+
+def _move_jerk_py(keys, V, frame_ms):
     P, owner = _frames(keys, V, frame_ms)
     out = [0.0] * len(keys)
     for k in range(3, len(P)):

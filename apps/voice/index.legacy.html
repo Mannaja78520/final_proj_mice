@@ -1290,6 +1290,7 @@ const _VoiceApp = class _VoiceApp extends (typeof MICE !== "undefined" && MICE.A
     const conv = this.cfg && this.cfg.conversation || {};
     const endMs = Number(conv.endSilenceMs) > 0 ? Number(conv.endSilenceMs) : 1500;
     const earlyMs = conv.earlyHearMs === void 0 ? 500 : Number(conv.earlyHearMs) || 0;
+    const doneMs = conv.completeSilenceMs === void 0 ? 800 : Number(conv.completeSilenceMs) || 0;
     let early = null, wantEarly = null;
     const dropEarly = () => {
       if (early) {
@@ -1304,7 +1305,11 @@ const _VoiceApp = class _VoiceApp extends (typeof MICE !== "undefined" && MICE.A
       wantEarly = null;
       if (settled || asked !== lastSpeech || !chunks.length) return;
       const stop = new AbortController();
-      early = { speech: asked, stop, heard: this.hearClip(new Blob(chunks.slice()), stop.signal) };
+      const guess = early = { speech: asked, stop, heard: this.hearClip(new Blob(chunks.slice()), stop.signal) };
+      guess.heard.then((r) => {
+        guess.complete = !!(r && r.ok && r.complete);
+      }, () => {
+      });
     };
     rec.onstop = () => {
       if (settled) return;
@@ -1340,7 +1345,7 @@ const _VoiceApp = class _VoiceApp extends (typeof MICE !== "undefined" && MICE.A
         lastSpeech = now;
         if (early && early.speech !== lastSpeech) dropEarly();
       }
-      if (firstSpeech === null ? now - opened >= 1e4 : now - firstSpeech >= durationMs || now - lastSpeech >= endMs) return finish();
+      if (firstSpeech === null ? now - opened >= 1e4 : now - firstSpeech >= durationMs || now - lastSpeech >= (early && early.complete && doneMs > 0 ? Math.min(doneMs, endMs) : endMs)) return finish();
       if (earlyMs > 0 && lastSpeech !== null && !early && wantEarly === null && rec.requestData && now - lastSpeech >= earlyMs) {
         wantEarly = lastSpeech;
         try {

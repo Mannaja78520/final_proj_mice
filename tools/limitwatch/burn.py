@@ -37,12 +37,12 @@ class BurnRate:
         return rows[-1][1] / (used / ((end - start).total_seconds() / 60))
 
     def runs_out(self, agent, quota, now, margin_minutes, floor_percent):
-        """The reset time to wait for when this AI will be empty before work can be saved, else None."""
-        waits = []
+        """The quota windows that will run out before the worker can save its work."""
+        depleting = []
         for b in quota.active_buckets(now):
             eta = self.minutes_left(agent, b.window, now)
             soon = eta is not None and eta < margin_minutes \
                 and not (b.reset_at and b.reset_at <= now + dt.timedelta(minutes=eta))
             if b.left_percent <= floor_percent or soon:
-                waits.append(b.reset_at)
-        return waits
+                depleting.append(b)
+        return depleting

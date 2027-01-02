@@ -40,6 +40,10 @@ Baseline: 066cf058. No edits.
 4. Robot nong 67, needs the user's OK for motion: one full dance per song with camera and mic. Covers nong-show-stall-1217.
 5. Robot nong 67: find why SD writes fail in the middle of an upload; user decides if the rebuilt `liblwip.a` goes into every build. Covers nong-wifi-speed-1217.
 6. Skills that are not in `.agents/skills`: list them with source and license before copying. Covers portable-skills-1213.
+7. Friend draft PRs for face zones: ChocolateOwO/Face_Regonize#7, Kittifirst/Photobooth-APOE#25, Kittifirst/APOE#8 (wait for their owners). Covers face-zones (PR #692 merged).
+8. Technician page (`/app/room/tech.html`): user looks at the page; real boards and cameras not tried yet. Covers tech-room-1224 (PR #678 merged).
+9. Own voice recording: when the owner records into `.local/voice_source/new_recording/`, cut usable parts, check one speaker, let owner listen, then add as a voice. Covers voice-own-recording (PR #710 merged).
+10. Voice playful: update main folder and restart hub if running this code; user picks a voice and hears it on robot speaker; user decides Ollama models folder and teasing approach. Covers voice-playful-1224 (PR #691 merged).
 
 ## Blocked
 - Lines 4 and 5: robot not reachable on 2026-12-22.

@@ -90,13 +90,47 @@ class CamRelay:
         self.frame = b""
         self.seq = 0                  # counts frames, so a viewer knows what is new
         self.viewers = 0
+        self._viewer_seq = 0
+        self._viewer_entries = {}
         self.error = ""
         self.thread = None
         self.hold = 0.0               # the far end's Retry-After, in seconds
         self.since = 0                # frames up to this one predate the viewers
 
     # ---------------------------------------------------------- viewers
-    def join(self):
+    def _add_viewer_locked(self, who="", detail=""):
+        self._viewer_seq += 1
+        tok = self._viewer_seq
+        self._viewer_entries[tok] = {
+            "kind": str(who or "other")[:40],
+            "detail": str(detail or "")[:80],
+            "since": time.time(),
+        }
+        return tok
+
+    def _remove_viewer_locked(self, token=None):
+        if token is not None:
+            self._viewer_entries.pop(token, None)
+        elif self._viewer_entries:
+            # a caller that gave no name has no token: drop an unnamed entry
+            # first, so a named viewer is not the one that disappears
+            keys = list(self._viewer_entries)
+            unnamed = [k for k in keys if self._viewer_entries[k]["kind"] == "other"]
+            self._viewer_entries.pop((unnamed or keys)[-1], None)
+        if not self.viewers:
+            self._viewer_entries.clear()
+
+    def viewer_list(self):
+        """Active viewers as [{kind, detail, seconds}] for the Cameras page."""
+        now = time.time()
+        with self.cond:
+            return [
+                {"kind": e["kind"], "detail": e["detail"],
+                 "seconds": max(0, int(now - e["since"]))}
+                for e in self._viewer_entries.values()
+            ]
+
+    def join(self, who="", detail=""):
         with self.cond:
             if not self.viewers:
                 # The last picture was taken while nobody watched, maybe
@@ -105,15 +139,20 @@ class CamRelay:
                 # a 200 with it before a busy webcam's 503 (2026-10-19).
                 self.since = self.seq
             self.viewers += 1
+            tok = self._add_viewer_locked(who, detail)
             self.error = ""
             self.cond.notify_all()        # wake a puller holding on for a reload
             if self.thread is None or not self.thread.is_alive():
                 self.thread = threading.Thread(target=self._pull, daemon=True)
                 self.thread.start()
+            return tok
 
-    def leave(self):
+    def leave(self, token=None):
         with self.cond:
+            if token is not None and token not in self._viewer_entries:
+                return                    # left already: do not take another's place
             self.viewers = max(0, self.viewers - 1)
+            self._remove_viewer_locked(token)
             self.cond.notify_all()
 
     def next_frame(self, seen, timeout=FRAME_WAIT):
@@ -448,6 +487,29 @@ def grey_lines(jpeg):
     with Image.open(io.BytesIO(jpeg)) as img:
         img.draft("YCbCr", (img.width // 8, img.height // 8))   # one pixel a block: cheap
         planes = img.convert("YCbCr").split()
+    try:
+        return _grey_runs_np(planes)
+    except ImportError:
+        return _grey_runs_py(planes)
+
+
+def _grey_runs_np(planes):
+    """The same search as _grey_runs_py in numpy (C), several times quicker."""
+    import numpy as np
+    y, u, v = (np.asarray(p) == 128 for p in planes)
+    flat = y & u & v
+
+    def lines(a):                              # lines holding BAR_RUN in a row
+        if a.shape[1] < BAR_RUN:
+            return set()
+        run = a[:, BAR_RUN - 1:].copy()
+        for k in range(BAR_RUN - 1):
+            run &= a[:, k:k + run.shape[1]]
+        return set(np.flatnonzero(run.any(axis=1)).tolist())
+    return lines(flat), lines(flat.T)
+
+
+def _grey_runs_py(planes):
     mask = [bytearray(p.point([1 if v == 128 else 0 for v in range(256)]).tobytes())
             for p in planes]
     w, h = planes[0].size
@@ -502,19 +564,41 @@ class FaceStreamChannel:
         self.frame = b""
         self.seq = 0
         self.viewers = 0
+        self._viewer_seq = 0
+        self._viewer_entries = {}
         self.since = 0
 
-    def join(self):
+    def viewer_list(self):
+        now = time.time()
+        with self.parent.cond:
+            return [
+                {"kind": e["kind"], "detail": e["detail"],
+                 "seconds": max(0, int(now - e["since"]))}
+                for e in self._viewer_entries.values()
+            ]
+
+    def join(self, who="faces", detail=""):
         with self.parent.cond:
             if not self.viewers:
                 self.since = self.seq
             self.viewers += 1
+            self._viewer_seq += 1
+            tok = self._viewer_seq
+            self._viewer_entries[tok] = {
+                "kind": str(who or "faces")[:40],
+                "detail": str(detail or "")[:80],
+                "since": time.time(),
+            }
             self.parent.error = ""
             self.parent._ensure_puller_locked()
+            return tok
 
-    def leave(self):
+    def leave(self, token=None):
         with self.parent.cond:
+            if token is not None and token not in self._viewer_entries:
+                return
             self.viewers = max(0, self.viewers - 1)
+            CamRelay._remove_viewer_locked(self, token)
             self.parent.cond.notify_all()
 
     def next_frame(self, seen, timeout=FRAME_WAIT):
@@ -594,6 +678,12 @@ class PcCamRelay(CamRelay):
 
     def total_viewers(self):
         return self.viewers + (self.face_channel.viewers if self.face_channel else 0)
+
+    def viewer_list(self):
+        out = super().viewer_list()
+        if self.face_channel:
+            out.extend(self.face_channel.viewer_list())
+        return out
 
     def _ensure_puller_locked(self):
         self.cond.notify_all()

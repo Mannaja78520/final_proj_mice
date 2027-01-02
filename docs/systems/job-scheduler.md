@@ -24,8 +24,9 @@ One shared priority scheduler (live work jumps the queue, background yields, agi
 
 - nothing
 
-## Checks that test it (6)
+## Checks that test it (7)
 
+- `check_ai_calibration`
 - `check_ai_watch`
 - `check_job_scheduler`
 - `check_job_scheduler_lease`
@@ -33,4 +34,4 @@ One shared priority scheduler (live work jumps the queue, background yields, agi
 - `check_perf`
 - `check_worked`
 
-Run them: `python qc/run_qc.py --no-build check_ai_watch check_job_scheduler check_job_scheduler_lease check_no_gpu_priorities check_perf check_worked`
+Run them: `python qc/run_qc.py --no-build check_ai_calibration check_ai_watch check_job_scheduler check_job_scheduler_lease check_no_gpu_priorities check_perf check_worked`

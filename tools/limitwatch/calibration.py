@@ -15,6 +15,8 @@ import os
 from pathlib import Path
 
 UTC = dt.timezone.utc
+GEMINI_BASIS = "gemini-pool-v1"
+CLAUDE_BASIS = "claude-dedupe-guard-v1"
 DEFAULT_CFG_PATH = Path("config") / "ai_calibration.default.json"
 DEFAULT_PROMOS_PATH = Path("config") / "ai_promos.json"
 LOG = logging.getLogger("limitwatch.calibration")
@@ -191,8 +193,19 @@ class QuotaCalibrator:
             st = json.loads(self.state_path.read_text(encoding="utf-8"))
         except (OSError, ValueError):
             st = {}
-        for k, v in (("fits", {}), ("fits_by_kind", {}), ("tokens", {}), ("snapshots", {}), ("file_cache", {})):
+        for k, v in (("fits", {}), ("fits_by_kind", {}), ("tokens", {}), ("snapshots", {}),
+                     ("file_cache", {}), ("observations", {})):
             st.setdefault(k, v)
+        # Dispatch reads state before the watcher collects. Never expose a mixed-pool fit.
+        if st.get("gemini_basis") != GEMINI_BASIS:
+            for key in ("tokens", "snapshots", "fits", "fits_by_kind"):
+                st[key].pop("gemini", None)
+            st["gemini_basis"] = GEMINI_BASIS
+        # Drop pre-dedupe/pre-guard Claude fits and unverified snapshots before dispatch reads them.
+        if st.get("claude_basis") != CLAUDE_BASIS:
+            for key in ("tokens", "snapshots", "fits", "fits_by_kind"):
+                st[key].pop("claude", None)
+            st["claude_basis"] = CLAUDE_BASIS
         return st
 
     def save_state(self, state):
@@ -285,11 +298,14 @@ class QuotaCalibrator:
                 by_kind[win] = entry
         return total_tokens, by_kind
 
-    def _sum_file_tokens(self, kind, path, mtime, size, cache):
+    def _sum_file_tokens(self, kind, path, mtime, size, cache, prefix=None, basis=None):
         hit = cache.get(path)
+        if basis and hit and hit.get("basis") != basis:
+            hit = None
         if hit and hit.get("mtime") == mtime and hit.get("size") == size:
             return int(hit.get("tokens", 0))
         total = 0
+        seen_ids = set()
         try:
             with open(path, encoding="utf-8", errors="replace") as f:
                 for line in f:
@@ -297,20 +313,29 @@ class QuotaCalibrator:
                         if "usage" not in line:
                             continue
                         try:
-                            u = (json.loads(line).get("message") or {}).get("usage")
+                            msg = json.loads(line).get("message") or {}
+                            u = msg.get("usage")
                         except ValueError:
                             continue
-                        if isinstance(u, dict):
+                        # Claude Code also drives the model on this PC; that one uses no Claude quota.
+                        if isinstance(u, dict) and str(msg.get("model")).startswith("claude"):
+                            mid = msg.get("id")
+                            if mid:
+                                if mid in seen_ids:
+                                    continue
+                                seen_ids.add(mid)
                             total += int(u.get("input_tokens") or 0)
                             total += int(u.get("cache_creation_input_tokens") or 0)
                             total += int(u.get("cache_read_input_tokens") or 0)
                             total += int(u.get("output_tokens") or 0)
                     elif kind == "gemini_transcript":
-                        if "input_tokens" not in line and "output_tokens" not in line:
+                        if "_tokens" not in line:
                             continue
                         try:
                             d = json.loads(line)
                         except ValueError:
+                            continue
+                        if not isinstance(d, dict) or not str(d.get("model") or "").startswith(prefix):
                             continue
                         total += int(d.get("input_tokens") or 0)
                         total += int(d.get("cache_read_tokens") or 0)
@@ -318,17 +343,95 @@ class QuotaCalibrator:
         except OSError:
             return 0
         cache[path] = {"mtime": mtime, "size": size, "tokens": total}
+        if basis:
+            cache[path]["basis"] = basis
         return total
 
     def _collect_transcripts(self, spec, cache):
         kind = spec.get("kind", "")
+        prefix = None
+        basis = None
+        if kind == "gemini_transcript":
+            # Use the same allowlist as model discovery. AGY stores several pools together.
+            registry = self.repo_root / "config" / "ai_agents.json"
+            try:
+                agents = json.loads(registry.read_text(encoding="utf-8"))["agents"]
+                prefix = agents["gemini"]["discover"]["prefix"]
+            except (OSError, ValueError, KeyError, TypeError):
+                return None
+            if not isinstance(prefix, str) or not prefix:
+                return None
+            basis = GEMINI_BASIS
+        elif kind == "claude_transcript":
+            basis = CLAUDE_BASIS
         total = 0
         for mtime, size, path in self._recent_files(spec):
-            total += self._sum_file_tokens(kind, path, mtime, size, cache)
+            total += self._sum_file_tokens(kind, path, mtime, size, cache, prefix, basis=basis)
+        if basis:
+            # Cap file reads, not the counter. Keep evicted files' last totals exactly once.
+            return sum(v["tokens"] for v in cache.values() if v.get("basis") == basis)
         return total
+
+    def _agent_meta(self, agent_id, spec=None, quota=None):
+        provider = (spec or {}).get("provider") or ""
+        pool = (getattr(quota, "pool", "") if quota is not None else "") or (spec or {}).get("pool") or ""
+        registry = self.repo_root / "config" / "ai_agents.json"
+        try:
+            entry = (json.loads(registry.read_text(encoding="utf-8")).get("agents") or {}).get(agent_id) or {}
+            provider = provider or str(entry.get("cli") or entry.get("vendor") or "")
+            pool = pool or str((entry.get("usage") or {}).get("group") or "")
+        except (OSError, ValueError, TypeError, AttributeError):
+            pass
+        return provider or agent_id, pool
+
+    def _record_observation(self, state, agent_id, spec, quota, now_iso):
+        if not quota or quota.status != "ok" or not quota.buckets:
+            return
+        if quota.agent_id != agent_id:
+            return
+        provider, pool = self._agent_meta(agent_id, spec, quota)
+        buckets = {}
+        for b in quota.buckets:
+            left = round(float(b.left_percent), 4)
+            used = round(100.0 - float(b.left_percent), 4)
+            resets = b.reset_at.isoformat() if b.reset_at else None
+            buckets[b.window] = {"left_percent": left, "used_percent": used, "resets_at": resets}
+        obs_map = state.setdefault("observations", {})
+        last = obs_map.get(agent_id)
+        observed = quota.observed_at
+        obs_iso = observed.isoformat() if observed else None
+        if last and last.get("pool") == pool:
+            prev_observed = _parse_ts(last.get("observed_at"))
+            if observed and prev_observed and observed <= prev_observed:
+                return  # repeated/stale cached pool reading
+            if observed is None and last.get("buckets") == buckets:
+                return  # unchanged reading with no source observation timestamp
+        row = {
+            "ts": now_iso,
+            "ai": agent_id,
+            "provider": provider,
+            "pool": pool,
+            "source": quota.source or "",
+            "observed_at": obs_iso,
+            "observation_only": True,
+            "buckets": buckets,
+        }
+        self.state_path.parent.mkdir(parents=True, exist_ok=True)
+        with open(self.state_path.with_name("quota_history.jsonl"), "a", encoding="utf-8", newline="\n") as f:
+            f.write(json.dumps(row) + "\n")
+        obs_map[agent_id] = {
+            "ts": now_iso,
+            "observed_at": obs_iso,
+            "provider": provider,
+            "pool": pool,
+            "buckets": buckets,
+            "count": int((last or {}).get("count") or 0) + 1,
+        }
 
     def _record_snapshot(self, state, agent_id, tokens, quota, now_iso):
         if not quota or quota.status != "ok" or not quota.buckets:
+            return
+        if quota.agent_id != agent_id:
             return
         buckets = {}
         for b in quota.buckets:
@@ -338,11 +441,20 @@ class QuotaCalibrator:
         snaps = state["snapshots"].setdefault(agent_id, [])
         if snaps and snaps[-1].get("tokens") == tokens and snaps[-1].get("buckets") == buckets:
             return
-        snaps.append({"ts": now_iso, "tokens": tokens, "buckets": buckets})
+        snap = {"ts": now_iso, "tokens": tokens, "buckets": buckets}
+        if agent_id == "claude":
+            snap["basis"] = CLAUDE_BASIS
+        if agent_id == "gemini":
+            observed = quota.observed_at
+            previous = _parse_ts(snaps[-1].get("observed_at")) if snaps else None
+            if observed and previous and observed <= previous:
+                return  # same cached AGY reading, possibly paired with a newer transcript
+            snap.update(basis=GEMINI_BASIS, observed_at=observed.isoformat() if observed else None)
+        snaps.append(snap)
         # The snapshot list is capped for the fit; this history is append-only so past use can be read back.
         self.state_path.parent.mkdir(parents=True, exist_ok=True)
         with open(self.state_path.with_name("quota_history.jsonl"), "a", encoding="utf-8", newline="\n") as f:
-            f.write(json.dumps({"ts": now_iso, "ai": agent_id, "tokens": tokens, "buckets": buckets}) + "\n")
+            f.write(json.dumps(dict(snap, ai=agent_id)) + "\n")
         cap = int(self.cfg.get("snapshot_max_points", 200))
         if len(snaps) > cap:
             del snaps[:-cap]
@@ -351,12 +463,20 @@ class QuotaCalibrator:
         slopes_by_win = {}
         last_promo_factor = {}
         prev = {}
+        previous_tokens = None
         for snap in snaps:
             tok = int(snap.get("tokens") or 0)
+            # Compare adjacent scans, even below min_dp and when a window is absent.
+            if previous_tokens is not None and tok < previous_tokens:
+                prev.clear()
+            previous_tokens = tok
             ts = _parse_ts(snap.get("ts"))
             for win, info in (snap.get("buckets") or {}).items():
                 used = float(info.get("used_percent") or 0.0)
                 resets = info.get("resets_at")
+                if agent_id == "claude" and not resets:
+                    prev.pop(win, None)
+                    continue
                 p = self._promo_at(promos, agent_id, win, ts) if agent_id else None
                 factor = p["factor"] if p else 1.0
                 last = prev.get(win)
@@ -402,6 +522,8 @@ class QuotaCalibrator:
             legacy = (state.get("fits") or {}).get(agent_id, {}).get(window)
             if legacy and legacy.get("tokens_per_percent"):
                 by_kind = {"normal": legacy}
+        if agent_id == "gemini" and state.get("gemini_basis") != GEMINI_BASIS:
+            by_kind = {}
         active = self._promo_at(promos, agent_id, window, at)
         min_samples = int(self.cfg.get("min_promo_samples", 3))
         default = (self.cfg.get("defaults") or {}).get(agent_id, {}).get(window)
@@ -467,13 +589,21 @@ class QuotaCalibrator:
             if kind == "codex_rollout":
                 tok, by_kind = self._collect_codex(spec, min_dp, now_iso, promos=promos)
                 state["tokens"][aid] = tok
+            elif kind == "quota_observation":
+                self._record_observation(state, aid, spec, (quota_map or {}).get(aid), now_iso)
+                continue
             elif kind in ("claude_transcript", "gemini_transcript"):
                 tok = self._collect_transcripts(spec, state["file_cache"])
+                if tok is None:
+                    continue
                 state["tokens"][aid] = tok
                 q = (quota_map or {}).get(aid)
                 self._record_snapshot(state, aid, tok, q, now_iso)
                 by_kind = self._fit_snapshots(state["snapshots"].get(aid) or [], min_dp, now_iso,
                                               agent_id=aid, promos=promos)
+                if aid == "claude" and not by_kind:
+                    state["fits_by_kind"].pop(aid, None)
+                    state["fits"].pop(aid, None)
             if by_kind:
                 state["fits_by_kind"][aid] = by_kind
                 resolved = {}
@@ -516,6 +646,12 @@ class QuotaCalibrator:
                 parts.append("%s %s/1%% (%s..%s, %s)" % (win, med, lo, hi, src))
         if parts:
             return "%s | %s" % (agent_id, ", ".join(parts))
+        spec = (self.cfg.get("sources") or {}).get(agent_id) or {}
+        if spec.get("kind") == "quota_observation":
+            obs = (st.get("observations") or {}).get(agent_id) or {}
+            count = int(obs.get("count") or 0)
+            pool = obs.get("pool") or self._agent_meta(agent_id, spec)[1] or "pool"
+            return "%s | observing (%d obs, %s)" % (agent_id, count, pool)
         tok = (st.get("tokens") or {}).get(agent_id, 0)
         snaps = len((st.get("snapshots") or {}).get(agent_id) or [])
         return "%s | collecting (%s tok, %d snaps)" % (agent_id, _fmt_m(tok), snaps)

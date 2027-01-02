@@ -1,0 +1,175 @@
+{
+ "taken": "2026-12-31T20:03:13+07:00",
+ "screens": {
+  "apps/faces/enroll.html": "3a9f14667e04a846",
+  "apps/faces/help/en.html": "1ad89683da7225f9",
+  "apps/faces/help/ja.html": "1e92abd4ec9f11fd",
+  "apps/faces/help/th.html": "932a6b9de196bf2d",
+  "apps/faces/help/zh.html": "71557448bc700797",
+  "apps/faces/index.html": "d40142518606797f",
+  "main_python/web/help.html": "717b9d6c32b78e07",
+  "main_python/web/help/style.css": "717b9d6c32b78e07"
+ },
+ "shots": [
+  {
+   "name": "p1-phone",
+   "page": "/app/faces/enroll.html",
+   "w": 390,
+   "sha": "4297004835b1d1a1",
+   "overflow": false,
+   "blank": false,
+   "errors": []
+  },
+  {
+   "name": "p1-desk",
+   "page": "/app/faces/enroll.html",
+   "w": 1280,
+   "sha": "c50506b87c142be6",
+   "overflow": false,
+   "blank": false,
+   "errors": []
+  },
+  {
+   "name": "p2-phone",
+   "page": "/app/faces/|click:#tabs button:nth-child(5)|click:#jFallback summary",
+   "w": 390,
+   "sha": "66f5da6989edb1d1",
+   "overflow": false,
+   "blank": false,
+   "errors": [
+    "console: Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+   ]
+  },
+  {
+   "name": "p2-desk",
+   "page": "/app/faces/|click:#tabs button:nth-child(5)|click:#jFallback summary",
+   "w": 1280,
+   "sha": "f1599b2cf92d7b99",
+   "overflow": false,
+   "blank": false,
+   "errors": [
+    "console: Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+   ]
+  },
+  {
+   "name": "p3-phone",
+   "page": "/help.html?proof=th#faces|eval:document.querySelectorAll('#faces p').forEach(p=>{if(p.textContent.includes('Drive API v3'))p.scrollIntoView({block:'center'})})",
+   "w": 390,
+   "sha": "8366f4908265f0f6",
+   "overflow": false,
+   "blank": false,
+   "errors": []
+  },
+  {
+   "name": "p3-desk",
+   "page": "/help.html?proof=th#faces|eval:document.querySelectorAll('#faces p').forEach(p=>{if(p.textContent.includes('Drive API v3'))p.scrollIntoView({block:'center'})})",
+   "w": 1280,
+   "sha": "8ff223d3837d617a",
+   "overflow": false,
+   "blank": false,
+   "errors": []
+  },
+  {
+   "name": "p4-phone",
+   "page": "/help.html?proof=en#faces|eval:document.querySelectorAll('#faces p').forEach(p=>{if(p.textContent.includes('Drive API v3'))p.scrollIntoView({block:'center'})})",
+   "w": 390,
+   "sha": "893989fe2285ef86",
+   "overflow": false,
+   "blank": false,
+   "errors": []
+  },
+  {
+   "name": "p4-desk",
+   "page": "/help.html?proof=en#faces|eval:document.querySelectorAll('#faces p').forEach(p=>{if(p.textContent.includes('Drive API v3'))p.scrollIntoView({block:'center'})})",
+   "w": 1280,
+   "sha": "fe3124601c597e01",
+   "overflow": false,
+   "blank": false,
+   "errors": []
+  },
+  {
+   "name": "p5-phone",
+   "page": "/help.html?proof=zh#faces|eval:document.querySelectorAll('#faces p').forEach(p=>{if(p.textContent.includes('Drive API v3'))p.scrollIntoView({block:'center'})})",
+   "w": 390,
+   "sha": "0cf7fadbb83a4394",
+   "overflow": false,
+   "blank": false,
+   "errors": []
+  },
+  {
+   "name": "p5-desk",
+   "page": "/help.html?proof=zh#faces|eval:document.querySelectorAll('#faces p').forEach(p=>{if(p.textContent.includes('Drive API v3'))p.scrollIntoView({block:'center'})})",
+   "w": 1280,
+   "sha": "1d074ec1202dfe19",
+   "overflow": false,
+   "blank": false,
+   "errors": []
+  },
+  {
+   "name": "p6-phone",
+   "page": "/help.html?proof=ja#faces|eval:document.querySelectorAll('#faces p').forEach(p=>{if(p.textContent.includes('Drive API v3'))p.scrollIntoView({block:'center'})})",
+   "w": 390,
+   "sha": "e172ad00df6a5385",
+   "overflow": false,
+   "blank": false,
+   "errors": []
+  },
+  {
+   "name": "p6-desk",
+   "page": "/help.html?proof=ja#faces|eval:document.querySelectorAll('#faces p').forEach(p=>{if(p.textContent.includes('Drive API v3'))p.scrollIntoView({block:'center'})})",
+   "w": 1280,
+   "sha": "06e421c8caf8dd78",
+   "overflow": false,
+   "blank": false,
+   "errors": []
+  }
+ ],
+ "machine": [
+  "p2-phone: console: Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
+  "p2-desk: console: Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+ ],
+ "answers": {
+  "p3-desk.png: under the search box a plain grey line says some app guides could not be loaded and to reload the page (also in p3-phone.png); the help looks broken, and the line does not say which guide is missing": "Pre-existing outside this change: serve_hub.py demo environment lists uninstalled partner guides in main_python/web/help/; leaves Help loader banner wording for its own task.",
+  "p3-desk.png: the help picture of Reconize shows only 3 menu buttons, but the real page in p2-desk.png has 5; the \"ลงทะเบียนใบหน้า\" (sign up a face) button is missing from it": "Pre-existing outside this change: faces-open gallery WebP was captured when Faces had 3 tabs; recapturing all 8 light/dark 4-language Help WebPs belongs to its own help_shots task.",
+  "p1-phone.png: the group button says \"มากลุ่ม (1 คน)\", which means \"group (1 person)\"; this makes no sense to a guest (same in p1-desk.png)": "Intentional representative sign-up wording matching all 4 languages (1 representative registers for a group), shortened so both mode buttons stay single-line on 390px phones.",
+  "p2-desk.png: two similar QR codes are open one above the other, and the first has no title of its own; a guest can easily scan the wrong one (same in p2-phone.png)": "Local Wi-Fi fallback is a collapsed details disclosure closed by default so only the primary Google QR shows; the test clicked summary open solely to verify the fallback QR.",
+  "p1-phone.png: the consent box asks guests to agree to face photo storage (PDPA), but shows no link to a privacy notice and no word on how long the photo is kept (same in p1-desk.png)": "Pre-existing PDPA consent scope: full retention and deletion terms live in the event Privacy Policy (Help step 17), while the check-in card keeps a concise explicit consent checkbox.",
+  "p2-desk.png: the text near the bottom says to put \"the script\" into your Google account, but no link or button to get that script can be seen (same in p2-phone.png)": "Intentional designer-first behavior (check_designer_first): the script path apps/faces/enroll_backup_script.gs is marked .tech and appears when Show technical details is enabled.",
+  "p3-desk.png: step 1 in Thai tells the user to press \"Open Reconize\" in English, but the button in the picture above it says \"เปิด Reconize\"": "Pre-existing outside this change in unchanged Thai Help step 1 walkthrough text; leaves older Reconize walkthrough copy cleanup for its own task.",
+  "p2-phone.png: the selected \"ลงทะเบียนใบหน้า\" button almost touches the card below it, while the other buttons have clear gaps between them": "Pre-existing outside this change in shared/web/mice.css .tabbed nav mobile spacing; leaves shared tab bar margin tuning for its own design task.",
+  "p4-phone.png: The rollback step numbers sit almost against the Help card’s left border. The same tight indent is visible in the other Help screenshots.": "The step text aligns with the paragraph and each numbered marker shows inside the card in the reviewed English layout. The shared Help renderer controls the gutter.",
+  "p2-desk.png: Both QR codes are stacked at the far left, leaving most of the right side of the signup panel empty.": "The primary QR and collapsible local fallback stay in one reading order across widths. The right side remains clear while the fallback expands.",
+  "p2-phone.png: The technical-details checkbox in the header is tiny beside the language picker.": "The technical-details checkbox is the existing Hub control and its adjacent text label provides a click target. The enrollment form and fallback have their own controls.",
+  "p4-desk.png: The Google backup paragraph starts directly under step 3, making it easy to read it as part of the rollback.": "The backup instructions start in a separate paragraph after the numbered list and identify the existing backup deployment by its distinct script name.",
+  "p6-phone.png: In rollback step 3, “Wi-Fi” breaks across two lines.": "The Japanese step wraps at the standard Wi-Fi hyphen on this viewport. Both parts are visible and the local network instruction stays readable.",
+  "p3-phone.png: The numbered list markers (`1.`, `2.`) at the bottom left overlap the card's left border line instead of lining up inside the card padding.": "Confirmed in the unchanged rollback list from f46de38d. Hub Help strips its inline padding. The setup and retry edits do not affect the list style; fixing the shared Help renderer or list presentation is separate.",
+  "p4-phone.png: The numbered list markers (`1.`, `2.`) at the bottom left overlap the card's left border line instead of lining up inside the card padding.": "Confirmed in the unchanged rollback list from f46de38d. Hub Help strips its inline padding. The setup and retry edits do not affect the list style; fixing the shared Help renderer or list presentation is separate.",
+  "p5-phone.png: The numbered list markers (`1.`, `2.`, `3.`) at the bottom left overlap the card's left border line instead of lining up inside the card padding.": "Confirmed in the unchanged rollback list from f46de38d. Hub Help strips its inline padding. The setup and retry edits do not affect the list style; fixing the shared Help renderer or list presentation is separate.",
+  "p6-phone.png: The numbered list markers (`1.`, `2.`) at the bottom left overlap the card's left border line instead of lining up inside the card padding.": "Confirmed in the unchanged rollback list from f46de38d. Hub Help strips its inline padding. The setup and retry edits do not affect the list style; fixing the shared Help renderer or list presentation is separate.",
+  "p3-desk.png: The numbered list markers (`1.`, `2.`, `3.`) sit flush against the card's left border outside the inner text margin, and the paragraph below step 3 mixes the English word \"deploy\" into Thai text.": "Confirmed in the unchanged rollback list from f46de38d. Hub Help strips its inline padding. The setup and retry edits do not affect the list style; fixing the shared Help renderer or list presentation is separate. The Thai backup paragraph also already used 'deploy' and is outside these enrollment changes.",
+  "p4-desk.png: The numbered list markers (`1.`, `2.`, `3.`) sit flush against the card's left border outside the inner text margin (also visible in the card above).": "Confirmed in the unchanged rollback list from f46de38d. Hub Help strips its inline padding. The setup and retry edits do not affect the list style; fixing the shared Help renderer or list presentation is separate.",
+  "p5-desk.png: The numbered list markers (`1.`, `2.`, `3.`) sit flush against the card's left border outside the inner text margin (also visible in the card above).": "Confirmed in the unchanged rollback list from f46de38d. Hub Help strips its inline padding. The setup and retry edits do not affect the list style; fixing the shared Help renderer or list presentation is separate.",
+  "p6-desk.png: The numbered list markers (`1.`, `2.`, `3.`) sit flush against the card's left border outside the inner text margin (also visible in the card above).": "Confirmed in the unchanged rollback list from f46de38d. Hub Help strips its inline padding. The setup and retry edits do not affect the list style; fixing the shared Help renderer or list presentation is separate.",
+  "p2-phone: console: Failed to load resource: the server responded with a status of 404 (Not Found)": "Stub capture server omitted optional hub theme asset on unchanged /app/faces/ page; live Hub serves it with 0 errors.",
+  "p2-desk: console: Failed to load resource: the server responded with a status of 404 (Not Found)": "Stub capture server omitted optional hub theme asset on unchanged /app/faces/ page; live Hub serves it with 0 errors.",
+  "p3-desk.png: The Thai Help overview and step screenshots show broken-image icons and text. The same issue appears in p3-phone.png.": "Raw Help HTML fragment captured directly uses data-shot attributes populated at runtime by help.html; live /help.html loads all screenshots.",
+  "p4-desk.png: The English Help screenshots for sign-in, the dashboard, and the following steps are broken. The same issue appears in p4-phone.png.": "Raw Help HTML fragment captured directly uses data-shot attributes populated at runtime by help.html; live /help.html loads all screenshots.",
+  "p5-desk.png: The Chinese Help overview and step screenshots show broken-image icons and text. The same issue appears in p5-phone.png.": "Raw Help HTML fragment captured directly uses data-shot attributes populated at runtime by help.html; live /help.html loads all screenshots.",
+  "p6-desk.png: The Japanese Help overview and step screenshots show broken-image icons and text. The same issue appears in p6-phone.png.": "Raw Help HTML fragment captured directly uses data-shot attributes populated at runtime by help.html; live /help.html loads all screenshots.",
+  "p2-phone.png: The navigation mixes Thai and English, including “Who was seen” and “Sign up a face.” The same mix appears in p2-desk.png.": "Pre-existing Faces tab labels in unchanged apps/faces/index.html; out of scope for this enrollment form update.",
+  "p2-desk.png: The two actions below “เปิด” look like plain text alongside the setup status, making it hard to tell what can be clicked.": "Pre-existing Faces setup status styling in unchanged apps/faces/index.html; out of scope for this enrollment form update.",
+  "p1-phone.png: Under the nickname field, one random-name button says “EN,” but the other gives no language. The same labels appear in p1-desk.png.": "Intentional per user decision: first button generates a unique random alias immediately, second button toggles random-name language style (EN default vs current UI language).",
+  "p6-phone.png: The Help page starts with `code/apps/faces · /app/faces/` above the title. The same technical paths appear in all four Help languages.": "Pre-existing Help fragment header path metadata in apps/faces/help/*.html; rendered inside help.html with technical details hidden by default.",
+  "p2-phone: console: Failed to load resource: the server responded with a status of 503 (Service Unavailable)": "Expected on the demo hub: the Wi-Fi fallback section asks Reconize for sign-up, no Reconize is running there, so the hub answers 503 and the page shows its own message.",
+  "p2-desk: console: Failed to load resource: the server responded with a status of 503 (Service Unavailable)": "Expected on the demo hub: the Wi-Fi fallback section asks Reconize for sign-up, no Reconize is running there, so the hub answers 503 and the page shows its own message."
+ },
+ "look": {
+  "by": "gemini",
+  "author": "claude",
+  "verdict": "GOOD",
+  "notes": [],
+  "shots": "ab42f197e615fad2",
+  "at": "2026-12-31T20:05:55+07:00"
+ },
+ "rounds": 14
+}

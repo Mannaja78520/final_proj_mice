@@ -24,6 +24,7 @@ if str(TOOLS_DIR) not in sys.path:
 import escalate  # noqa: E402
 import handoff_lease as L  # noqa: E402
 import plan_gate  # noqa: E402
+import task_route  # noqa: E402
 from . import one_shot, owner_proof, share  # noqa: E402
 from . import token_budget as TB  # noqa: E402
 from .activity import capture_pre_launch  # noqa: E402
@@ -670,9 +671,12 @@ class LeaseDispatcher:
         from .draft_only import is_draft_only          # its task text already says: draft, a person merges
         if gate and not is_draft_only(row.branch) and gate.wanted(self.task_tier(row), row.f.get("Role")):
             prompt = "%s %s" % (prompt, self.registry.prompt("review_hold"))
+        route = task_route.for_task(row.text) if key in STARTS and row.f.get("Role") != "reviewer" else ""
+        if route:
+            prompt = "%s\n\n%s" % (prompt, route)
         missing = key in STARTS and plan_gate.gap(row.text)
         if missing:                      # never left waiting: the worker writes the plan, QC checks it
-            prompt = "PLAN FIRST: %s. Write and commit ## Goal and ## Doing now before any code. %s" % (missing, prompt)
+            prompt = "PLAN FIRST: %s. Write and commit ## Goal, ## Objections and ## Doing now before any code. %s" % (missing, prompt)
         if (row.f.get("Role") or "").strip().lower() == "reviewer":
             target_repo = brief_cwd or getattr(self, "repo_root", None)
             if target_repo:
@@ -738,15 +742,16 @@ class LeaseDispatcher:
         log = self.log_path(target, task.name)
         try:
             prompt, attempt = self.prepare_launch(task, job_cwd, log, target, branch or task.branch, now, note=note)
+            effort = self.launch_effort(target, tier, job_cwd, task.name)
             proc = self._launch(target, task.name, prompt, section=section, cwd=job_cwd, tier=tier,
-                                attempt_start=attempt["started_at"],
+                                attempt_start=attempt["started_at"], tier_effort=effort,
                                 tier_model=self.registry.tier_model(target, tier))
         except OSError as e:             # the lease must not stay on a job that never ran
             self._requeue_task(path, target, "launch failed", now)
             self.failover.record_outcome(target, task.name, 127, str(e), now, tier=tier)
             self.event("LAUNCH_FAILED %s -> %s: %s" % (task.name, target, e))
             return None
-        self._track(task, target, tier, proc, log, job_cwd, branch or task.branch, now, jobs, attempt)
+        self._track(task, target, tier, proc, log, job_cwd, branch or task.branch, now, jobs, attempt, effort)
         counts[target] = counts.get(target, 0) + 1
         return proc
 
@@ -771,11 +776,26 @@ class LeaseDispatcher:
         attempt["conversation"] = held.f.get("Conversation", "")
         return " ".join(filter(None, (note, prompt, brief_note))), attempt
 
-    def _track(self, task, agent, tier, proc, log, cwd, branch, now, jobs, attempt):
+    def launch_effort_for(self, agent, tier, task):
+        """Effort for a managed start: full tier effort for explicit planning roles, any prior failed try,
+        or evidence-triggered escalation; otherwise the agent's first-try effort."""
+        text = task.text if task else ""
+        role_high = bool(task and self.roles.full_effort(task))
+        saved_high = bool(task and (self.state.get("token_budget") or {}).get(task.name, {}).get("high_effort"))
+        return self.registry.launch_effort(agent, tier, bool(role_high or saved_high or escalate.ever_failed(text)))
+
+    def launch_effort(self, agent, tier, cwd, name):
+        """Effort for this start, from the claimed task file: any `## Tried` line, planner role, or saved
+        escalation keeps the tier's higher effort across hand-over and wake (tools/escalate.py)."""
+        path = Path(cwd) / "handoff" / "tasks" / (name + ".md")
+        task = L.Task(name, path.read_text(encoding="utf-8")) if path.is_file() else None
+        return self.launch_effort_for(agent, tier, task)
+
+    def _track(self, task, agent, tier, proc, log, cwd, branch, now, jobs, attempt, effort=None):
         self._procs[task.name] = proc
-        model, effort = self.registry.resolve_tier(agent, tier)
+        model, tier_effort = self.registry.resolve_tier(agent, tier)
         job = {"task": task.name, "agent": agent, "tier": tier, "at": _iso(now),
-               "requested_model": model, "requested_effort": effort,
+               "requested_model": model, "requested_effort": effort or tier_effort,
                "pid": getattr(proc, "pid", None), "log": log, "cwd": str(cwd), "branch": branch}
         job.update(attempt)
         self.completion.start_record(job, now)
@@ -806,8 +826,9 @@ class LeaseDispatcher:
             section = "tier_dispatch"
         try:
             prompt, attempt = self.prepare_launch(task, cwd, log, agent, task.branch, now, key=key)
+            effort = self.launch_effort(agent, tier, cwd, task.name)
             proc = self._launch(agent, task.name, prompt, section=section, cwd=cwd,
-                                attempt_start=attempt["started_at"],
+                                attempt_start=attempt["started_at"], tier_effort=effort,
                                 tier=tier, tier_model=self.registry.tier_model(agent, tier))
         except OSError as e:
             path = Path(cwd) / "handoff" / "tasks" / (task.name + ".md")
@@ -815,7 +836,7 @@ class LeaseDispatcher:
             self.failover.record_outcome(agent, task.name, 127, str(e), now, tier=tier)
             self.event("LAUNCH_FAILED %s -> %s: %s" % (task.name, agent, e))
             return None
-        self._track(task, agent, tier, proc, log, cwd, task.branch, now, self.state["auto_jobs"], attempt)
+        self._track(task, agent, tier, proc, log, cwd, task.branch, now, self.state["auto_jobs"], attempt, effort)
         return proc
 
     def running_jobs(self, entries=(), now=None, exclude=None):
@@ -880,8 +901,13 @@ class LeaseDispatcher:
         needs = self._pass(now)[1]
         key = (agent, tier)
         if key not in needs:                   # the files are read once per AI and tier in one pass
-            tokens = TB.round_tokens(TB.read_rows(Path(self.repo_root) / ".local" / "ai_watch" / "token_usage.jsonl"),
-                                     agent, tier)
+            rows = TB.read_rows(Path(self.repo_root) / ".local" / "ai_watch" / "token_usage.jsonl")
+            worker = None
+            if tier in ("hard", "architect") and self.registry.model_tiers.get(agent, {}).get("planner"):
+                hard = self.registry.resolve_tier(agent, "hard")
+                if hard == self.registry.resolve_tier(agent, "architect"):
+                    worker = hard[0]
+            tokens = TB.round_tokens(rows, agent, tier, worker=worker)
             per = QuotaCalibrator(self.repo_root, now=lambda: now).tokens_per_percent(agent) if tokens else {}
             need = needs[key] = {window: tokens / one for window, one in per.items()}
             oversized = {window for window, percent in need.items() if percent + self.registry.min_left_percent > 100}

@@ -124,13 +124,14 @@ body.page { font-family: "MICE Thai", "MICE Emoji", "MICE Signs", "MICE Names", 
   /* a module row is name / type / address / buttons — stack it so nothing is
      squeezed to a few characters, and let the buttons span the width */
   .mod{flex-wrap:wrap;gap:6px}
-  .mod .nm{width:100%}
+  .mod .nm{flex:1 1 60%;min-width:0}
+  .mod button.pin{flex:0 0 auto}
   .mod button{flex:1 1 auto}
   h2 button{float:none!important;display:block;margin-top:var(--sp-2);width:100%}
 }
 @media (max-width:430px){
   body{padding:9px}
-  .mod .ip{font-size:11px;word-break:break-word}
+  .mod .ip{font-size:11px;word-break:break-word;flex:1 1 100%}
 }
 
 /* Tabs. The cards do not move in the DOM — they are shown or hidden by their
@@ -180,6 +181,13 @@ body:not(.adv) .mod.tool-tile.tech{display:none}
 .guest-open{display:inline-flex;align-items:center;gap:var(--sp-2);min-height:44px;padding:0 var(--sp-4);border-radius:var(--r-md);
             background:var(--acc);color:var(--on-acc);font-weight:600;text-decoration:none}
 .guest-open img{border-radius:var(--r-sm)}
+/* The Guest switch. Its words may wrap; its height is held so whoami does not move the page. */
+.card.guest-mode{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:var(--sp-3);margin-bottom:var(--sp-3)}
+.guest-mode-words{flex:1 1 16em;min-width:0;min-height:44px}
+.guest-mode button{min-height:44px}
+.card.guest-mode.on{border-color:var(--warn)}
+/* phone: the words take their own line and keep two lines, so the box does not grow when they arrive */
+@media (max-width:520px){.guest-mode-words{flex-basis:100%}#guestModeWhat{min-height:3em}}
 .tool-tile .nm,.tool-tile .ip{white-space:normal;overflow:visible;overflow-wrap:anywhere}
 .tool-tile .ip{line-height:1.5;font-size:14px;align-self:start}   /* its own size, not the 13px address style (panel review 2026-11-23) */
 /* Drawn app icon: 56 px, beside the name. Rounded like the tile it was drawn on. */

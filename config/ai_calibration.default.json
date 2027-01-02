@@ -18,6 +18,9 @@
    "kind": "gemini_transcript",
    "glob": "~/.gemini/antigravity-cli/brain/*/.system_generated/logs/transcript.jsonl",
    "max_files": 100
+  },
+  "claude_agy": {
+   "kind": "quota_observation"
   }
  },
  "defaults": {

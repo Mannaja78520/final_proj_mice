@@ -52,6 +52,11 @@ def open_tries(text):
     return still_open(lines(text))
 
 
+def ever_failed(text):
+    """Any failed try at all, also one a Stronger line closed: the next start keeps the higher effort."""
+    return any(x[0] == "Tried" for x in lines(text))
+
+
 def _add(text, line):
     eol = "\r\n" if "\r\n" in text else "\n"
     text = text.replace("\r\n", "\n")

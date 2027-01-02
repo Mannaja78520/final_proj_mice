@@ -26,6 +26,52 @@ def _load_mod(name, rel_path):
     return mod
 
 
+def _gemini_routes(t, registry, gemini, adv):
+    from unittest.mock import patch
+
+    def invoke(entry, argv):
+        with patch.object(sys, "argv", argv[1:]):
+            try:
+                entry()
+            except SystemExit as e:
+                return e.code
+
+    for tier, model, effort in (("simple", "gemini-helium-low", "low"), ("normal", "gemini-helium-medium", "medium"),
+                                ("hard", "gemini-4-neon-high", "high"), ("architect", "gemini-4-neon-high", "high")):
+        argv = registry.format_argv("gemini", "tier_dispatch", cwd=".", log="", tier=tier, prompt="work")
+        with patch.object(gemini, "managed_provider_enabled", return_value=True), \
+             patch.object(gemini, "enter", return_value=tier), patch.object(gemini, "run_agy", return_value=0) as run:
+            t.eq(invoke(gemini.main, argv), 0, tier + " worker launches")
+            cmd = run.call_args.args[0]
+            t.eq([cmd[cmd.index(k) + 1] for k in ("--mode", "--model", "--effort")],
+                 ["accept-edits", model, effort], tier + " Gemini worker argv")
+            t.eq(registry.resolve_tier("gemini", tier), (model, effort), tier + " Gemini tracking")
+
+    for section, model in (("plan", "gemini-4-carbon-high"), ("review", "gemini-4-neon-high")):
+        argv = registry.format_argv("gemini", section, cwd=".", prompt="read")
+        with patch.object(adv, "subprocess") as proc, patch.object(type(registry), "enabled", return_value=True), patch.object(adv, "_open_task", return_value=None) as opened, \
+             patch.object(sys, "stdout"):
+            run = proc.run
+            run.return_value.returncode, run.return_value.stdout = 0, "ok"
+            t.eq(invoke(adv.main, argv), 0, section + " CLI runs")
+            cmd = run.call_args.args[0]
+            t.eq([cmd[cmd.index(k) + 1] for k in ("--mode", "--model", "--effort")],
+                 ["plan", model, "high"], section + " read-only argv")
+            if section == "plan":
+                invoke(adv.main, [arg for arg in argv if arg != "--raw"])
+                t.ok(not opened.called, "planning never answers a failed attempt")
+
+    carbon = "gemini-4-carbon-high"
+    newer = "gemini-4.1-carbon-high"
+    with patch.object(gemini.model_choice, "load", return_value={"gemini": {carbon: newer}}), \
+         patch.object(gemini, "managed_provider_enabled", return_value=True), patch.object(gemini, "enter") as enter, \
+         patch.object(gemini, "run_agy") as run, patch.object(sys, "stderr"):
+        for model in (carbon, newer):
+            t.eq(invoke(gemini.main, ["python", "dispatch", "--cwd", ".", "--model", model, "work"]), 2,
+                 "explicit planning model refused: " + model)
+        t.ok(not enter.called and not run.called, "no lease or launch for a planner model override")
+
+
 def run(t):
     cfg_path = F.CODE / "config" / "ai_model_tiers.json"
     t.ok(cfg_path.is_file(), "config/ai_model_tiers.json exists", str(cfg_path))
@@ -94,6 +140,44 @@ def run(t):
         effort = agents_data["agents"]["claude"]["tier_efforts"][tier]
         t.eq(registry.resolve_tier("claude", tier), (model, effort), "Claude %s configured request" % tier)
     t.eq(registry.resolve_tier("codex", "missing"), (None, None), "unconfigured tier does not guess a request")
+    # User 2027-01-01: the first managed try of hard work runs at medium; planning, advisors and a failed try at high.
+    from limitwatch.roles import Roles
+    import handoff_lease as L
+    for agent in ("codex", "claude"):
+        for tier in ("hard", "architect"):
+            t.eq((registry.launch_effort(agent, tier, False), registry.launch_effort(agent, tier, True)),
+                 ("medium", "high"), "%s %s: first try medium, after a failed try high" % (agent, tier))
+        for tier in ("simple", "normal"):
+            t.eq(registry.launch_effort(agent, tier, False), registry.tier_effort(agent, tier),
+                 "%s %s keeps its own effort" % (agent, tier))
+    t.eq((registry.launch_effort("gemini", "hard", False), registry.launch_effort("gemini", "hard", True)),
+         ("high", "high"), "Gemini keeps its approved effort")
+    t.eq({registry.launch_effort("claude_agy", tier, True) for tier in ("hard", "architect")}, {"medium"},
+         "a failed try does not raise the small Claude AGY pool")
+    for agent in ("codex", "claude"):
+        first_argv = registry.format_argv(agent, "tier_dispatch", cwd=".", log="l", prompt="p", tier="hard",
+                                          tier_effort=registry.launch_effort(agent, "hard", False))
+        retry_argv = registry.format_argv(agent, "tier_dispatch", cwd=".", log="l", prompt="p", tier="hard",
+                                          tier_effort=registry.launch_effort(agent, "hard", True))
+        t.eq((first_argv[first_argv.index("--effort") + 1], retry_argv[retry_argv.index("--effort") + 1]),
+             ("medium", "high"), "%s tier_dispatch receives medium on first try and high after failure" % agent)
+    t.eq(codex.resolve_model_effort(tier="hard", effort="medium", config_path=cfg_path), ("gpt-6.2-sol", "medium"),
+         "Codex keeps the hard model and takes the phase effort")
+    import os, pathlib, tempfile
+    from unittest import mock
+    with tempfile.TemporaryDirectory() as alias_tmp:
+        choice_file = pathlib.Path(alias_tmp) / "model_choice.json"
+        choice_file.write_text(json.dumps({"codex": {"gpt-6.2-sol": "gpt-6.3-alias"}}), encoding="utf-8")
+        with mock.patch.dict(os.environ, {"MICE_MODEL_CHOICE": str(choice_file)}):
+            t.eq(codex.resolve_model_effort(tier="hard", effort="medium", config_path=cfg_path),
+                 ("gpt-6.3-alias", "medium"), "Codex preserves configured model alias under phase effort")
+    plan = registry.format_argv("claude", "plan", prompt="p")
+    t.eq(plan[plan.index("--effort") + 1], "high", "Claude planner asks for high")
+    roles = Roles()
+    t.ok(roles.full_effort(L.Task("p", "# p\n\nRole: planner\n")), "Role: planner requires full effort")
+    t.ok(not roles.full_effort(L.Task("i", "# i\n\nRole: implementer\n"))
+         and not roles.full_effort(L.Task("n", "# n\n\nTier: hard\n")),
+         "implementation tasks do not force full effort on first try")
     adv = _load_mod("mice_ai_advisor", "tools/ai_advisor.py")
     for provider, flag in (("codex", "read-only"), ("gemini", "plan")):
         cmd = adv.build_cmd(provider, "q", ".")
@@ -107,6 +191,7 @@ def run(t):
     t.ok("shell=" not in src, "the advisor starts no shell (cmd.exe cut every question after line 1)", "shell= is back")
     t.ok("do not run shell commands" in claude_cmd[-1], "Claude advisor prompt preserves read-only restriction", str(claude_cmd))
     t.ok("gpt-6.2-sol" in adv.build_cmd("codex", "q", "."), "codex advisor uses the hard model", "wrong model")
+    _gemini_routes(t, registry, gemini, adv)
     gem_adv_cmd = adv.build_cmd("gemini", "q", ".")
     t.ok("gemini-4-neon-high" in gem_adv_cmd and "high" in gem_adv_cmd,
          "gemini advisor uses gemini-4-neon-high (high)", str(gem_adv_cmd))
