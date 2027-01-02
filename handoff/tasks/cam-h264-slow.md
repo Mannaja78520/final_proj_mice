@@ -1,7 +1,7 @@
 # Live view: a slow viewer gets H.264 over WebRTC (everyone else keeps MJPEG)
 
 <!-- header lines are written by the program (new / claim / renew / sync); add no other line or field here -->
-Owner:
+Owner: gemini
 Late: missed 2027-01-02 00:30: resumed after pause; helper/route/js/tests exist, verifying packaging, real camera and QC (was left: helper process, hub route, page switch, check, Help, review, PR)
 Priority: urgent
 Queue-reason: token limit, turn 2
@@ -11,11 +11,11 @@ Left: commit rtc_service/check fixes, web_look shoot+review, build MiceHub.exe, 
 ETA-why: resumed after earlier early stop; verifying uncommitted GPU-fallback/keyframe fixes, web_look, exe build, real FHD Camera test, changed QC, and draft PR
 Tier: hard
 Kind: project
-Conversation: auto-20270102171552
-Lease-until:
+Conversation: auto-20270102212910
+Lease-until: 2027-01-02 22:14 +0700
 Status: doing
 Waiting-for:
-Updated: 2027-01-02 17:34 +0700
+Updated: 2027-01-02 21:29 +0700
 Branch: claude/cam-h264-0101
 Last commit: 9f1011e1
 Plan: -
