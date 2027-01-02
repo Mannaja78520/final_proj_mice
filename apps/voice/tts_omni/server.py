@@ -247,8 +247,29 @@ def say_numbers(text):
                   else number_words(int(m[0])), text)
 
 
+def say_latin(text, path=HERE.parents[2] / "config" / "voice_latin.json"):
+    """English words in a Thai line -> Thai sounds: with Latin letters the voice
+    came out male (config/voice_latin.json says what was measured)."""
+    if not re.search("[ก-๙]", text):
+        return text
+    try:
+        table = json.loads("".join(l for l in path.read_text(encoding="utf-8").splitlines(True)
+                                   if not l.lstrip().startswith("//")))
+    except (OSError, ValueError):
+        return text                     # no list: the line is said as written
+
+    def thai(m):
+        word = m[0].lower()
+        if word in table["words"]:
+            return table["words"][word]
+        if len(word) <= 3 and (m[0].isupper() or len(word) == 1):   # a code: A, B, ATM
+            return " ".join(table["letters"][c] for c in word)
+        return m[0]
+    return re.sub("[A-Za-z]+(?:-[A-Za-z]+)*", thai, text)
+
+
 def speak(S, text, speed, steps, seed):
-    text = say_numbers(say_repeats(say_name(text)))
+    text = say_latin(say_numbers(say_repeats(say_name(text))))
     torch, model, prompt = S["torch"], S["model"], S["prompt"]
     guess = (model._estimate_target_tokens(text, prompt.ref_text, prompt.ref_audio_tokens.shape[-1])
              / model.audio_tokenizer.config.frame_rate)
