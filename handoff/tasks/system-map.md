@@ -1,22 +1,22 @@
 # System map: what connects to what, impact of a change, why an app will not open
 
 <!-- header lines are written by the program (new / claim / renew / sync); add no other line or field here -->
-Owner: codex:ai-watch
+Owner:
 Late: missed 2027-01-02 00:28: last changed QC run took about 15 min, plus fixes (was left: Run changed QC after web_look/plan fixes, commit final handoff status, push and open draft PR with auto-merge) / missed 2027-01-02 03:15: conflict fix + changed QC ~15 min + CI ~10 min (was left: full changed QC, PR) / missed 2027-01-02 04:15: Five Git merge conflicts; prior changed QC took about 15 minutes; browser proof and exact-head CI still needed (was left: finish changed QC solo retries, re-run 4 TMPDIR-affected checks cleanly, push draft PR #805 and wait for GitHub CI green)
 Queue-reason: wait
 ETA: 2027-01-02 16:53
-Left: Diagnose five red checks, rerun changed QC, and push the draft
-ETA-why: Changed QC took 818.6 seconds and showed paging and worktree TEMP errors; an isolated rerun is underway
+Left: Push draft #805 and verify GitHub QC
+ETA-why: Changed QC passed in 652.9 seconds; earlier GitHub CI took about ten minutes
 Queue: auto
 Tier: architect
 Kind: project
 Conversation: auto-20270102153827
-Lease-until: 2027-01-02 17:09 +0700
+Lease-until:
 Status: doing
 Waiting-for:
-Updated: 2027-01-02 16:27 +0700
+Updated: 2027-01-02 16:41 +0700
 Branch: claude/system-map
-Last commit: a47faf0e
+Last commit: 2e1e5167
 Plan: -
 
 ## Goal
@@ -28,7 +28,7 @@ User 2027-01-01 (project chat): a map of the system: which app links to which, b
 - 2027-01-02 (user, managed resume): keep PR #805 draft with `auto-merge`. AI Watch owns independent review and readiness. Reuse prior evidence and keep new verification tied to the current tree.
 
 ## Doing now
-Changed QC is running against verified map fixes and refreshed browser proof. Push draft PR #805 after local QC passes.
+Changed QC passed. Handoff to AI Watch is through draft PR #805 with `auto-merge`; the independent code review and readiness decision are pending.
 
 ## File status
 <!-- written by tools/handoff.py sync; you write only the Change and Verification cells -->
@@ -36,17 +36,17 @@ Baseline: 5b74a01d
 
 | File | Change | State | Verification | Commit |
 | --- | --- | --- | --- | --- |
-| `apps/room/help/en.html` | add System map bullet | modified | --changed QC + web_look (14 shots) pass | af3daec4 |
-| `apps/room/help/ja.html` | add System map bullet | modified | --changed QC + web_look (14 shots) pass | af3daec4 |
-| `apps/room/help/th.html` | add System map bullet | modified | --changed QC + web_look (14 shots) pass | af3daec4 |
-| `apps/room/help/zh.html` | add System map bullet | modified | --changed QC + web_look (14 shots) pass | af3daec4 |
-| `apps/room/index.html` | add System map header link | modified | --changed QC + web_look (14 shots) pass | af3daec4 |
-| `apps/room/lang/ja.json` | add map UI & says strings; no shared/tile keys | modified | check_language 35/35 + check_system_map 16/16 | 292c9e77 |
-| `apps/room/lang/th.json` | add map UI & says strings; no shared/tile keys | modified | check_language 35/35 + check_system_map 16/16 | 292c9e77 |
-| `apps/room/lang/zh.json` | add map UI & says strings; no shared/tile keys | modified | check_language 35/35 + check_system_map 16/16 | 292c9e77 |
+| `apps/room/help/en.html` | add System map bullet | modified | changed QC and refreshed web review (16 shots) passed | af3daec4 |
+| `apps/room/help/ja.html` | add System map bullet | modified | changed QC and refreshed web review (16 shots) passed | af3daec4 |
+| `apps/room/help/th.html` | add System map bullet | modified | changed QC and refreshed web review (16 shots) passed | af3daec4 |
+| `apps/room/help/zh.html` | add System map bullet | modified | changed QC and refreshed web review (16 shots) passed | af3daec4 |
+| `apps/room/index.html` | add System map header link | modified | changed QC and refreshed web review (16 shots) passed | af3daec4 |
+| `apps/room/lang/ja.json` | add map UI & says strings; no shared/tile keys | modified | check_language 35/35 and check_system_map 19/19 | 292c9e77 |
+| `apps/room/lang/th.json` | add map UI & says strings; no shared/tile keys | modified | check_language 35/35 and check_system_map 19/19 | 292c9e77 |
+| `apps/room/lang/zh.json` | add map UI & says strings; no shared/tile keys | modified | check_language 35/35 and check_system_map 19/19 | 292c9e77 |
 | `apps/room/map.html` | new System map page | added | --changed QC + web_look + keyboard test | d0537fd8 |
 | `apps/room/map.js` | SystemMapPage ring/detail/focus and inherited malformed-fragment fix | added | browser regression passed; reintroducing decode failure made it fail | 607be4db |
-| `apps/room/map.json` | generated map data with upstream /api/whoami edges | added | rebuilt from 5b74a01d; changed QC running | a47faf0e |
+| `apps/room/map.json` | generated map data with upstream /api/whoami edges | added | rebuilt from 5b74a01d; map QC 19/19 | a47faf0e |
 | `apps/room/room.css` | System map responsive styles | modified | --changed QC + web_look (390/1280) | d0537fd8 |
 | `config/system_map.json` | descriptions, API owners, Ollama | added | check_system_map 16/16 (lost empty) | 053631a1 |
 | `docs/CHANGELOG.md` | rebuilt changelog | modified | --changed QC pass | bb9256a6 |
@@ -92,10 +92,10 @@ Baseline: 5b74a01d
 - Gemini Helium Low rechecked the two recovered fixes with `rule_check.py brief` and returned CLEAN. Two CLI attempts failed on Windows prompt quoting and read-only command permission; stdin with the code delta and task evidence worked (13.6 s). The trial already records this delivery.
 - #836 advanced `origin/main` to `5b74a01d` during changed QC. Stopped our stale run at 132.9 s, refreshed Git's CRLF-only stat entries, then merged in `7ac9dac29`. Each conflicting locale retained all 35 map and 10 upstream empty-state strings. Rebuilt map adds three `/api/whoami` links from AI status, Room and Voice to Hub. Visual gate and branch whitespace passed; changed QC restarted at 16:09 ICT.
 - Changed QC at 16:23 ICT had 4,081 passes and 20 failures in 818.6 s. System map passed 19/19. Page login, Voice profiles and login-anywhere recovered alone. Extensions, Voice settings/helper/start and Claude hooks stayed red. The runner reported paging pressure, and the managed TEMP was inside `.staging`; isolated reruns use the normal Windows TEMP to test that hypothesis.
-- All five affected checks and `check_language` passed serially using Windows TEMP (189/189, 123.3 s). The two settings changed together, so the rerun does not isolate every failure's cause. Changed QC restarted with Windows TEMP, four workers and two browser slots.
+- All five affected checks and `check_language` passed serially using Windows TEMP (189/189, 123.3 s). The two settings changed together, so the rerun does not isolate every failure's cause. Changed QC restarted with Windows TEMP, four workers and two browser slots; passed 4,198 checks with zero failures in 652.9 s at 16:39 ICT. Branch whitespace and local PR body checks passed.
 
 ## Next
-1. Finish `sabotage.py`, rule checker, and `--changed` QC, push `claude/system-map`, and confirm draft PR #805 (`auto-merge`) is conflict-free and GitHub CI green for AI Watch independent review.
+1. AI Watch verifies quick and full GitHub QC at the draft head, runs independent code review, marks #805 ready on approval, and verifies squash merge. Full QC was left to GitHub; physical touch and hardware were not exercised.
 
 ## Blocked
 - nothing
