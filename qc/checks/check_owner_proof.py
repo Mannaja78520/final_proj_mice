@@ -34,6 +34,21 @@ def _ai(root, task, owner, lease, child=""):
     return p, int(p.stdout.readline() or 0)
 
 
+def _kill_pid(psutil, pid):
+    try:
+        p = psutil.Process(pid)
+    except psutil.NoSuchProcess:
+        return
+    try:
+        p.kill()
+    except psutil.NoSuchProcess:
+        pass
+    try:
+        psutil.wait_procs([p], 10)
+    except psutil.NoSuchProcess:
+        pass
+
+
 def _end(p):
     p.kill()
     p.wait(10)
@@ -76,8 +91,7 @@ def run(t):
         O.stopped(root, "kid", "claude", lease)      # AI Watch looks while it runs; Linux forgets a dead parent
         _end(ai)
         t.ok(not O.stopped(root, "kid", "claude", lease)[0], "a child that still runs blocks the takeover", "")
-        psutil.Process(child).kill()
-        psutil.wait_procs([psutil.Process(child)] if psutil.pid_exists(child) else [], 10)
+        _kill_pid(psutil, child)
         t.ok(O.stopped(root, "kid", "claude", lease)[0], "after the child ends the stop is proven", "")
         _trees(t, root, O, psutil, lease)
         _dispatcher(t, root, O)
@@ -105,7 +119,7 @@ def _trees(t, root, O, psutil, lease):
         t.ok(not O.stopped(root, "again", "claude", lease)[0], "it is not a proof", "")
     finally:
         _end(ai)
-        psutil.Process(child).kill()
+        _kill_pid(psutil, child)
 
     # Grandchild: seen while the AI ran, still there after its parent and the AI are gone.
     code = ("import subprocess,sys;w=getattr(subprocess,'CREATE_NO_WINDOW',0);"

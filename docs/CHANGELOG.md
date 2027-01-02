@@ -95,6 +95,10 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Method:* After the report, a process that is still there is named and stopped, and the run ends with its own result.
   - *Numbers:* a check that leaves something running for 90 s held the run for 90 s before, and no longer holds it.
   - *By:* 2027-01-02 08:13 claude - a finished run stops what a check left behind and ends; a test that failed before
+- Handle psutil.NoSuchProcess race when reaping child in check_owner_proof — `tools`
+  - *Problem:* check_owner_proof.py crashed intermittently on Linux CI with psutil.NoSuchProcess between pid_exists(child) and psutil.Process(child) after killing child.
+  - *Method:* Add _kill_pid(psutil, pid) helper catching psutil.NoSuchProcess in qc/checks/check_owner_proof.py (written by local model Muse in 56s, verified by Gemini).
+  - *By:* 2027-01-02 23:28 gemini - Handle psutil.NoSuchProcess race when reaping child in check_owner_proof
 - The Cameras page is tested with no camera, a failed search and a retry — `camera`
   - *Problem:* No test opened the Cameras page with no camera, so a page that says nothing, or that waits for ever, would not be noticed.
   - *Method:* The local model wrote a browser test with made-up answers (no real camera is opened): waiting, no camera, a failed search, then one camera. It turns red for each of three breaks made on purpose.
