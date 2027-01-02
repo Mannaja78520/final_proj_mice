@@ -2,14 +2,15 @@
 
 <!-- header lines are written by the program (new / claim / renew / sync); add no other line or field here -->
 Owner: gemini
+Queue-reason: resend
 Queue: auto
 Tier: normal
 Kind: project
-Conversation: auto-20270102124231
-Lease-until: 2027-01-02 13:27 +0700
+Conversation: auto-20270102125120
+Lease-until: 2027-01-02 13:36 +0700
 Status: doing
 Waiting-for:
-Updated: 2027-01-02 12:42 +0700
+Updated: 2027-01-02 12:51 +0700
 Branch: claude/cam-vcam-exe
 Last commit: -
 Plan: -
@@ -35,10 +36,17 @@ Deliver by PR, then rebuild the Hub and share the FHD Camera for real.
 - The exe has numpy and PIL but no pyvirtualcam; apps/ is imported from disk even in the exe.
 
 ## Done
-- Code and test on claude/cam-vcam-exe.
+- Code and test merged in PR #704 (`c4b2c4a84`).
+- `E:\final_proj\MICE\mice_system\dist\MiceHub.exe` (45,478,788 bytes, built 2026-12-31 20:53:49) already rebuilt after PR #704; `apps/camera/virtual_cam.py` has `_find_pyvirtualcam` and `_load_pyvirtualcam`.
+- `python qc/run_qc.py --no-build check_virtual_cam`: 54 ok, 0 failed, 9.9s.
+- End-to-end test from frozen `dist/MiceHub.exe` on port 8642:
+  - `GET /api/cameras/virtual`: HTTP 200, `pyvirtualcam_installed: true`, `driver_installed: true`, `available: true`, `preferred_backend: "unitycapture"`.
+  - Logged in via `tools/board_login.py` (`board_login.login('hub')`), started `POST /api/cameras/virtual` with `{"dev": "pc:FHD Camera", "on": true}`: HTTP 200, `active: true`, `device: "Unity Video Capture"`, `frames_sent: 21`, `error: ""`.
+  - Read `"Unity Video Capture"` by name via `ffmpeg -f dshow -video_size 1280x720 -i "video=Unity Video Capture"`: RC 0, 12 frames saved; `f_01..f_04` black warmup (`mean=0.0`), `f_05..f_12` non-black live frames (`mean=123.99..124.36`, `std=109.66..112.21`).
+  - Stopped sharing (`{on: false}`) and stopped test `MiceHub.exe`.
 
 ## Next
-1. After merge: rebuild dist/MiceHub.exe, share FHD Camera, read "Unity Video Capture" by name.
+- none (PR #704 merged and verified on frozen `dist/MiceHub.exe` with real FHD Camera -> `"Unity Video Capture"`).
 
 ## Blocked
 - nothing
