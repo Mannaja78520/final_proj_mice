@@ -208,7 +208,7 @@ def run(t):
             t.eq(w.d.late.running_on(agent), ["demo"], "a running challenge counts as work of that AI")
             step(w, 2)
             t.eq(started(w), 1, "a running challenge is not started twice")
-            watch = types.SimpleNamespace(state={}, dispatcher=types.SimpleNamespace(
+            watch = types.SimpleNamespace(cfg={}, state={}, dispatcher=types.SimpleNamespace(
                 state={}, late=w.d.late, completion=types.SimpleNamespace(inbox=lambda: Path(tmp) / "no-inbox"),
                 discover_tasks=lambda now: [], _unsure_reason=""))
             t.eq(Watcher.has_active_work(watch, C.NOW), True, "AI Watch does not stop itself while a challenge runs")

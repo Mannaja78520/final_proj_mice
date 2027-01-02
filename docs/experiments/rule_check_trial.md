@@ -5,5 +5,6 @@ Started 2027-01-02. One row per delivery. `real` = a miss that was fixed and tha
 | Date | Task | Found | Real | What |
 | --- | --- | --- | --- | --- |
 | 2027-01-01 | rule-gates-0102 | 6 | 6 | QC results file committed by mistake; 3 wirings with no check; quoted git path not reminded; stale Next line. QC had passed these. Checker: Sonnet subagent |
+| 2027-01-02 | local-ai-idle-0101 | 7 | 6 | local_ai/pc_free: service pauses itself, removed worktree, same name, full-card text, find leaves the model, half-written file; fixed with checks |
 | 2027-01-02 | rs485-two-hubs | 0 | 0 | claude sonnet read the diff: CLEAN |
 | 2027-01-01 | face-signup-settings | 6 | 4 | look record overwritten, setup tabs untested, swallowed error, help full stop |

@@ -250,6 +250,14 @@
   "pr_days": 7,
   "open_pr_days": 3
  },
+ "local_jobs": {
+  "_why": "User 2027-01-01: the model on this PC works small jobs by itself, only while the PC is really free, and gives the graphics card back for a game. Free = no keyboard or mouse for idle_minutes, charger in, no full-screen program, no other program over gpu_percent of the graphics card, card_free_mb of graphics memory free (tools/pc_free.py). After it gave the PC back it rests idle_minutes. probe_seconds = how often a running job looks again. Jobs: tools/local_ai.py add.",
+  "enabled": true,
+  "idle_minutes": 5,
+  "gpu_percent": 15,
+  "card_free_mb": 10500,
+  "probe_seconds": 3
+ },
  "active_lock": ".local/ai_active.lock",
  "handback_on_reset": true,
  "agents_config": "config/ai_agents.json"
