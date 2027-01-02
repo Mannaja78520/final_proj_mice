@@ -51,10 +51,13 @@ For this handoff file itself, Commit may be `this checkpoint`.>
 - <file:line - what it does / why it matters; so the next AI does not read it again>
 
 ## Done
-- <what landed, with PR or commit and how it was verified>
+- Turns, `--test` and `--own-check` in `tools/local_ai.py`; `check_local_ai` 77 asserts green, red with the old file.
+- Rule sentence in `docs/ai_rules/packs/task_work.md`, change-log entry.
 
 ## Next
-1. <the next concrete step, with the command if there is one>
+1. Read `D:/local-ai/load_time.log` (load time + trial job `trial-gpu`, waits for a free card), write the numbers in `docs/experiments/experiment-records.md`.
+2. `python qc/run_qc.py --changed --quiet`, review by Gemini, push, PR with auto-merge.
+3. Split the backlog on the board; Muse jobs into the queue, Gemini or Codex reads each diff.
 
 ## Blocked
-- <what it waits on: robot, user account, a person, a decision; or "nothing">
+- nothing
