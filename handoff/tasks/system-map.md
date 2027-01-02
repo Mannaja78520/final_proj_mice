@@ -1,20 +1,20 @@
 # System map: what connects to what, impact of a change, why an app will not open
 
 <!-- header lines are written by the program (new / claim / renew / sync); add no other line or field here -->
-Owner:
+Owner: gemini
 Late: missed 2027-01-02 00:28: last changed QC run took about 15 min, plus fixes (was left: Run changed QC after web_look/plan fixes, commit final handoff status, push and open draft PR with auto-merge) / missed 2027-01-02 03:15: conflict fix + changed QC ~15 min + CI ~10 min (was left: full changed QC, PR) / missed 2027-01-02 04:15: Five Git merge conflicts; prior changed QC took about 15 minutes; browser proof and exact-head CI still needed (was left: finish changed QC solo retries, re-run 4 TMPDIR-affected checks cleanly, push draft PR #805 and wait for GitHub CI green)
-Queue-reason: wait
+Queue-reason: wake
 ETA: 2027-01-02 16:53
 Left: Push draft #805 and verify GitHub QC
 ETA-why: Changed QC passed in 652.9 seconds; earlier GitHub CI took about ten minutes
 Queue: auto
 Tier: architect
 Kind: project
-Conversation: auto-20270102153827
-Lease-until:
+Conversation: auto-20270102203156
+Lease-until: 2027-01-02 21:16 +0700
 Status: doing
 Waiting-for:
-Updated: 2027-01-02 16:41 +0700
+Updated: 2027-01-02 20:31 +0700
 Branch: claude/system-map
 Last commit: 2e1e5167
 Plan: -
@@ -147,3 +147,22 @@ Plan decision: gemini:ai-watch - keep the current plan and implementation; all 5
 ## Status check
 - 2027-01-02 01:14 +0700 (claude): Ignoring 9 permissions.allow entries from .claude/settings.json: this workspace has not been trusted. Run Claude Code interactively here once and accept the trust dialog, or set projects["E:/final_proj/MICE/mice_system"].hasTrustDialogAccep
 - 2027-01-02 00:57 +0700 (claude): Ignoring 9 permissions.allow entries from .claude/settings.json: this workspace has not been trusted. Run Claude Code interactively here once and accept the trust dialog, or set projects["E:/final_proj/MICE/mice_system"].hasTrustDialogAccep
+
+## Review findings
+By codex, 2027-01-02 16:54 +0700. Fix each one, or write here why it is wrong.
+
+tools/system_map.py:180, Impact for `apps/voice/service.py` omits Nong Studio even though Studio’s `/api/voice/say` reaches that service. Resolve consumer impact through the app’s route ownership and add a regression check for this caller.
+
+tools/system_map.py:21, The generated map lists `/api/dev/cam` for callers that use `/api/dev/cam.stream`. Preserve dotted route names and assert the exact stream endpoint in QC.
+
+tools/system_map.py:112, A nonexistent path such as `/api/whoami/typo` inherits the Hub owner from `/api/whoami` and passes the unowned-call check. Match exact routes and declared route patterns, and test an unknown path under a known group.
+
+tools/system_map.py:38, API literals inside an ignored app `.venv` can alter the generated map or fail drift QC on that machine. Exclude local environments from source discovery and cover an ignored directory in the scanner test.
+
+apps/room/map.js:95, Following a connection with the keyboard removes the focused link when the detail card redraws. Move focus to the newly selected part’s heading and test navigation through a detail link.
+
+apps/room/map.js:99, Troubleshooting instructions stay in English in Thai, Chinese, and Japanese because the translator skips `<code>`. Render translated instructions as text and reserve `<code>` for literal commands and paths.
+
+config/system_map.json:49, The Command room checklist omits Hub sign-in even though its data endpoint returns 401 without a session. Add sign-in to the checklist.
+
+VERDICT: CHANGES
