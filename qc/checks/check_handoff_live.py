@@ -67,13 +67,52 @@ def _board_json(t, HL, now):
                                                      "headRefOid": "2", "mergedAt": stamp},
                                                     {"number": 6, "title": "old", "headRefName": "br/b",
                                                      "headRefOid": "3", "mergedAt": stamp}]}}}}
-    out = HL.board_json(data)
+    merges = data["github"]["o/r"]["merged"]["nodes"]
+    for pr in merges:
+        pr.update(baseRefName="main", isCrossRepository=False, mergeCommit={"oid": str(pr["number"])})
+    blobs = {f"{i}:handoff/tasks/{name}.md": data["copies"][name][0]["text"] for i, name in ((5, "a"), (6, "b"))}
+    changed = {"5": {"handoff/tasks/a.md"}, "6": {"handoff/tasks/b.md"}}
+    with (patch.object(HL, "_blobs", return_value=blobs),
+          patch.object(HL, "merged_task_paths", side_effect=lambda root, oid: changed[oid])):
+        out = HL.board_json(data)
     states = {r["task"]: r["state"] for r in out["tasks"]}
     t.eq(states, {"a": "done", "b": "merged", "c": "waiting", "d": "review", "e": "idle"},
          "board --json states: only a merged PR ticks, not a task that says done")
     t.eq([r["pr"] for r in out["merged_prs"]], [5, 6], "board --json lists recently merged PRs")
     t.ok(json.loads(json.dumps(out))["tasks"][2]["waiting"] == "the user's click", "board --json says what a task waits for",
          str(out["tasks"][2]))
+    with (patch.object(HL, "_blobs", return_value=blobs),
+          patch.object(HL, "merged_task_paths", side_effect=lambda root, oid: changed[oid])):
+        changed["5"].clear()
+        t.eq(HL.board_json(data)["tasks"][0]["state"], "idle", "a reused branch cannot prove delivery with an inherited blob")
+        t.ok(any("MERGE UNVERIFIED task a:" in p for p in HL.digest(data)["problems"]),
+             "an inherited blob leaves the task flagged for reconciliation")
+        changed["5"].add("handoff/tasks/a.md")
+        blobs["5:handoff/tasks/a.md"] += "\n## Next\nA newer task with the same Updated stamp.\n"
+        t.eq(HL.board_json(data)["tasks"][0]["state"], "idle", "board refuses delivery when the exact merge blob differs")
+        t.ok(any("MERGE UNVERIFIED task a:" in p for p in HL.digest(data)["problems"]),
+             "digest flags a task whose published copy differs from the merge blob")
+    t.ok(HL.merge_proof(dict(merges[0], baseRefName="dev")) is None, "merge_proof rejects a non-main base branch")
+    t.ok(HL.merge_proof(dict(merges[0], isCrossRepository=True)) is None, "merge_proof rejects a cross-repository PR")
+
+
+def _required_checks(t, HL):
+    head = "current"
+    runs = [{"id": i, "name": name, "head_sha": head, "app": {"slug": "github-actions"},
+             "status": "completed", "conclusion": "success"} for i, name in enumerate(HL.REQUIRED, 1)]
+    pr = {"state": "open", "draft": True, "mergeable": True, "base": {"ref": "main"},
+          "head": {"sha": head, "repo": {"full_name": "o/r"}}, "labels": [{"name": "auto-merge"}]}
+    with patch.object(HL, "origin_slug", return_value="o/r"), patch.object(HL, "run") as run:
+        def ready(pages, live=pr):
+            run.side_effect = [(0, json.dumps(pages), ""), (0, json.dumps(live), "")]
+            return HL.exact_head_ready(".", 7, head)
+
+        t.ok(ready([{"check_runs": runs}]), "both required successful runs release the exact draft")
+        t.ok(not ready([{"check_runs": runs + [dict(runs[0], id=9, status="queued")]}]), "an older pass cannot release a queued rerun")
+        t.ok(not ready([{"check_runs": runs}], dict(pr, labels=[])), "a withdrawn label prevents readiness")
+        t.ok(not ready([{"check_runs": runs}], dict(pr, head=dict(pr["head"], sha="new"))), "a changed head invalidates approval readiness")
+        run.side_effect = [(0, "malformed", "")]
+        t.ok(not HL.exact_head_ready(".", 7, head), "unreadable checks leave the PR in draft")
 
 
 def _task_links(t, handoff, HL, now):
@@ -114,6 +153,7 @@ def run(t):
     _repo_list_and_edit(t, handoff, HL)
     _merged_pr_commit_accounting(t, HL)
     _board_json(t, HL, now)
+    _required_checks(t, HL)
     _task_links(t, handoff, HL, now)
     _copies_clash_ci_and_gh_fail(t, L, HL, now)
     _merged_task_not_working(t, L, HL, now)
@@ -214,7 +254,9 @@ def _untrusted_truth(t, HL, now):
     branch = "claude/reopened"
     reopened = dict(copy, text=text.replace("Branch: main", "Branch: " + branch), branch=branch)
     old_merge = (now - datetime.timedelta(days=1)).isoformat()
-    cloud = {"o/main": {"merged": {"nodes": [{"headRefName": branch, "mergedAt": old_merge}]}}}
+    cloud = {"o/main": {"merged": {"nodes": [{"number": 1, "headRefName": branch, "mergedAt": old_merge,
+                                             "headRefOid": "head", "baseRefName": "main", "isCrossRepository": False,
+                                             "mergeCommit": {"oid": "squash"}}]}}}
     with patch.object(HL, "fetch", return_value=""), patch.object(HL, "merged_prs", return_value=({branch}, set(), "")), \
          patch.object(HL, "origin_slug", return_value="o/main"), patch.object(HL, "github", return_value=(cloud, "")), \
          patch.object(HL, "refs", return_value=[]), patch.object(HL, "task_copies", return_value={"t": [reopened]}):
@@ -354,7 +396,9 @@ def _merged_task_not_working(t, L, HL, now):
 
     def board(copies, merged, open_heads=(), at=now):
         info = {"defaultBranchRef": {"name": "main", "target": {}}, "refs": {"nodes": []},
-                "merged": {"nodes": [{"headRefName": b, "headRefOid": "m" * 8, "mergedAt": w} for b, w in merged]},
+                "merged": {"nodes": [{"number": i, "headRefName": b, "headRefOid": "m" * 8, "mergedAt": w,
+                                      "baseRefName": "main", "isCrossRepository": False, "mergeCommit": {"oid": "squash"}}
+                                     for i, (b, w) in enumerate(merged, 1)]},
                 "open": {"nodes": [{"number": 9, "title": "again", "headRefName": h, "headRefOid": "o" * 8, "isDraft": False,
                                     "mergeable": "MERGEABLE", "updatedAt": at.isoformat(), "labels": {"nodes": []},
                                     "commits": {"nodes": [{}]}} for h in open_heads]}}

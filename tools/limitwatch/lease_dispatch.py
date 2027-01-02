@@ -98,6 +98,8 @@ class LeaseDispatcher:
         self.merged_prs_fn = merged_prs_fn
         self._merged_branches = set()
         self._merged_when = {}
+        self._merged_prs = {}
+        self._merged_files = None
         self._merged_oids = set()
         self._open_prs = {}
         self._cloud_delivery = False
@@ -135,7 +137,7 @@ class LeaseDispatcher:
         if self._cloud_delivery:
             import handoff_live as HL
             evidence = dict(copy or {}, text=task.text)
-            if HL.merged_task(task, evidence, self._merged_when):
+            if HL.merged_task(task, evidence, self._merged_when, self._merged_files):
                 return True
             # A task updated after its historical merge is new work.
             branches -= set(self._merged_when)
@@ -147,18 +149,46 @@ class LeaseDispatcher:
                 return True
         return False
 
+    def job_checkout_head(self, job):
+        if not self.has_git or not job.get("cwd"):
+            return ""
+        try:
+            rc, tip, _ = self._default_git("rev-parse", "HEAD", cwd=job["cwd"])
+        except OSError:
+            return ""
+        return tip.strip() if rc == 0 else ""
+
     def job_merged(self, job):
-        """A merge must belong to this run, not an earlier use of its branch."""
+        """Verify the tracked PR and exact head before clearing a managed run."""
         branch = job.get("branch", "")
+        if self._cloud_delivery:
+            import handoff_live as HL
+            number = job.get("pr_number")
+            pr = self._merged_prs.get(number, {})
+            head = job.get("pr_head")
+            has_checkout = bool(self.has_git and job.get("cwd") and Path(job["cwd"]).exists())
+            tip = self.job_checkout_head(job) if has_checkout else ""
+            if (not number or (pr and pr.get("headRefOid") != head)) and tip:
+                try:
+                    started = _t(job.get("started_at") or job.get("at"))
+                except (TypeError, ValueError):
+                    started = None
+                if started and started.tzinfo:
+                    candidates = [pr] if pr else ([] if number else self._merged_prs.values())
+                    matches = [p for p in candidates if p["headRefName"] == branch
+                               and p["headRefOid"] == tip
+                               and _t(p["mergedAt"].replace("Z", "+00:00")) >= started]
+                    if len(matches) == 1:
+                        pr, head = matches[0], tip
+            tip_ok = (not has_checkout) or (bool(tip) and pr.get("headRefOid") == tip)
+            if pr and (pr["headRefOid"] != head or not tip_ok) and job.get("unverified_pr_head") != pr["headRefOid"]:
+                job["unverified_pr_head"] = pr["headRefOid"]
+                self.event("PR_MERGE_UNVERIFIED #%s: merged head %s differs from tracked head %s"
+                           % (number, pr["headRefOid"], tip or head))
+            return bool(HL.merge_proof(pr) and pr["headRefName"] == branch
+                        and pr["headRefOid"] == head and tip_ok)
         if branch in self._open_prs:
             return False
-        if self._cloud_delivery and branch in self._merged_when:
-            when = self._merged_when[branch]
-            try:
-                started = dt.datetime.fromisoformat(job.get("started_at") or job["at"])
-            except (KeyError, ValueError, TypeError):
-                return False
-            return bool(when and started.tzinfo and when >= started)
         if not self._cloud_delivery and branch in self._merged_branches:
             return True
         if self.has_git:
@@ -180,16 +210,35 @@ class LeaseDispatcher:
             self._cloud_delivery = bool(repo and not self.merged_prs_fn)
             self._open_prs = {}
             self._merged_when = {}
+            self._merged_prs = {}
+            self._merged_files = None
             if self._cloud_delivery:
                 data, gh_err = HL.github(self.repo_root, [repo])
                 record = data.get(repo) or {}
                 if not record and not gh_err:
                     gh_err = "GitHub repo not read"
                 merged = (record.get("merged") or {}).get("nodes") or []
+                self._merged_prs = {pr["number"]: pr for pr in merged if HL.merge_proof(pr)}
+                opened = list((record.get("open") or {}).get("nodes") or [])
+                seen = self._merged_prs.keys() | {pr["number"] for pr in opened}
+                missing = {job.get("pr_number") for job in self.state["auto_jobs"].values()} - seen - {None}
+                if missing and not gh_err:
+                    exact, exact_err = HL.cloud_github(self.repo_root, [{"repo": repo, "pr": n} for n in sorted(missing)])
+                    if exact_err:
+                        self.event("PR_LOOKUP_ERROR %s: %s" % (sorted(missing), exact_err))
+                    self._merged_prs.update((pr["number"], pr) for pr in exact.values() if pr and HL.merge_proof(pr))
+                    opened.extend(pr for pr in exact.values() if pr and pr.get("state") == "OPEN")
+                    closed = {pr["number"] for pr in exact.values() if pr and pr.get("state") == "CLOSED"}
+                    for name, job in self.state["auto_jobs"].items():
+                        if job.get("pr_number") in closed and job.get("closed_pr") != job["pr_number"]:
+                            job["closed_pr"] = job["pr_number"]
+                            self.event("PR_CLOSED_UNMERGED %s: #%s remains pending" % (name, job["pr_number"]))
+                self._open_prs = {n["headRefName"]: n for n in opened if n.get("headRefName")
+                                  and n.get("baseRefName") == "main" and n.get("isCrossRepository") is False}
+                record = dict(record, merged={"nodes": list(self._merged_prs.values())}, open={"nodes": opened})
                 self._merged_when = HL._merged_at(record)
                 self._merged_branches = set(self._merged_when)
-                self._merged_oids = {n["headRefOid"] for n in merged if n.get("headRefOid")}
-                self._open_prs = {n["headRefName"]: n for n in (record.get("open") or {}).get("nodes") or [] if n.get("headRefName")}
+                self._merged_oids = {n["headRefOid"] for n in self._merged_prs.values()}
                 self._merged_branches.difference_update(self._open_prs)
                 self._note_closed_drafts((record.get("closed") or {}).get("nodes") or [])
             else:
@@ -200,12 +249,17 @@ class LeaseDispatcher:
                 self._unsure_reason = "GitHub merged PRs unread: %s" % gh_err
             branches = HL.refs(self.repo_root, now, merged_heads=self._merged_oids)
             all_copies = HL.task_copies(self.repo_root, now, branches)
+            if self._cloud_delivery:
+                self._merged_files = HL.merged_files(self.repo_root, all_copies, record)
             found = []
             for name, copies in sorted(all_copies.items()):
                 copy, unsure = HL.resolve_copy(name, copies)
+                task = L.Task(name, copy["text"])
+                if self._cloud_delivery and HL.merged_task(task, copy, self._merged_when) and not self.is_done(task, copy):
+                    unsure = "published task copy differs from the merge or is unavailable"
                 if unsure:
                     copy = dict(copy, unsure=unsure)
-                found.append((name, L.Task(name, copy["text"]), copy))
+                found.append((name, task, copy))
             return found
         if not self.tasks_dir.exists():
             return []

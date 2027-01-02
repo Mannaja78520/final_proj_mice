@@ -115,18 +115,18 @@ def _read(path):
         return ""
 
 
-_MERGES = {}  # repo -> (time read, {branch: merge time}); GitHub is asked at most once in ten minutes
+_MERGES = {}  # repo -> (time read, GitHub PR data); GitHub is asked at most once in ten minutes
 
 
 def merges(repo):
-    """{branch: merge time} of the repo on GitHub. Empty when it is not on GitHub or cannot be read."""
+    """Repository and GitHub PR data for proving a task copy's delivery."""
     read, found = _MERGES.get(str(repo), (0, {}))
     if read and time.time() - read < 600:
         return found
     import handoff_live as HL
     slug = HL.origin_slug(str(repo))
     data = HL.github(str(repo), [slug])[0].get(slug) if slug else None
-    found = HL._merged_at(data) if data else {}
+    found = (repo, data) if data else None
     _MERGES[str(repo)] = (time.time(), found)
     return found
 
@@ -136,15 +136,22 @@ def open_tasks(tasks, merged=None):
     again costs a worker turn that finds nothing (2026-12-23: six tasks). `merged` is what merges() returns."""
     import handoff_lease as L
     import handoff_live as HL
-    left = []
+    from handoff_tidy import steps
+    copies = {}
+    paths = {}
     for path in tasks:
         text = _read(path) if os.path.isfile(path) else ""
         if not text or STOPPED.search(text.split("\n## ", 1)[0]):
             continue
-        if merged and HL.merged_task(L.Task(Path(path).stem, text), {"text": text}, merged):
-            continue
-        left.append(path)
-    return left
+        name = Path(path).stem
+        copies[name] = [{"text": text}]
+        paths[name] = path
+    if not merged:
+        return list(paths.values())
+    root, info = merged
+    when, files = HL._merged_at(info), HL.merged_files(root, copies, info)
+    return [paths[name] for name, (copy,) in copies.items()
+            if steps(copy["text"]) or not HL.merged_task(L.Task(name, copy["text"]), copy, when, files)]
 
 
 def snapshot(repo, tasks):

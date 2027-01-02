@@ -4,6 +4,7 @@
 #   - the label was last added by the repo owner, ChocolateOwO, Kittifirst, or claude[bot] (acting for them)
 #   - the checks "quick-qc" (CI) and "full-qc" (Full QC, the whole suite on GitHub's machines, 2026-12-04)
 #     passed on the PR's latest commit
+#   - if AI Watch registered a review requirement, it approved that exact commit
 # The label is added by tools/batch_land.py --apply only after the BATCH full QC is green (PRs wait with
 # the label batch-ready first; see config/batch_qc.json), or by hand after a full QC on the PC. Remove the label to stop.
 # Safe by design: workflow_run, schedule and manual runs all run this file from main, and it never
@@ -39,6 +40,7 @@ jobs:
             const LABEL = 'auto-merge';
             const CONFLICT_TIMEOUT_MS = 60 * 60 * 1000;
             const CONFLICT_MARKER = '<!-- auto-merge-conflict:';
+            const REVIEW = /^<!-- ai-watch-review:(pending|[a-f0-9]{40}) -->/;
             const REQUIRED = ['quick-qc', 'full-qc'];
             const {owner, repo} = context.repo;
             const ALLOWED = [owner, 'Mannaja78520', 'ChocolateOwO', 'Kittifirst', 'claude[bot]'];
@@ -62,6 +64,13 @@ jobs:
             for (const p of prs) {
               const n = p.number;
               const skip = why => core.info(`#${n}: skipped, ${why}`);
+              const issueArgs = {owner, repo, issue_number: n, per_page: 100};
+              const latestLabelEvent = async () => {
+                const events = await github.paginate(github.rest.issues.listEvents, issueArgs);
+                return events.filter(e => ['labeled', 'unlabeled'].includes(e.event) && e.label?.name === LABEL)
+                  .sort((a, b) => b.id - a.id)[0];
+              };
+              const optedIn = e => e?.event === 'labeled' && ALLOWED.includes(e.actor?.login);
               // Re-read: the event payload can be stale.
               const {data: pr} = await github.rest.pulls.get({owner, repo, pull_number: n});
               if (pr.state !== 'open') { skip('not open'); continue; }
@@ -73,17 +82,20 @@ jobs:
               if (!pr.labels.some(l => l.name === LABEL)) { skip('no auto-merge label'); continue; }
 
               // Who added the label last? Must be the owner or the owner's bot.
-              const events = await github.paginate(github.rest.issues.listEvents, {owner, repo, issue_number: n, per_page: 100});
-              const added = events.filter(e => e.event === 'labeled' && e.label && e.label.name === LABEL).pop();
-              if (!added || !ALLOWED.includes(added.actor.login)) {
-                skip(`label added by ${added ? added.actor.login : 'unknown'}, not an allowed user`); continue;
+              const added = await latestLabelEvent();
+              if (!optedIn(added)) {
+                skip(`label ${added?.event === 'labeled' ? 'added by ' + added.actor?.login : 'opt-in missing'}`); continue;
               }
+              const sameOptIn = async () => {
+                const event = await latestLabelEvent();
+                return optedIn(event) && event.id === added.id;
+              };
 
               // Track observed conflict across runs in a single trusted bot comment.
               // The label event identifies the current opt-in; re-labeling begins a new wait.
               // null mergeable means GitHub is still computing it, not a conflict.
               if (pr.mergeable !== true && pr.mergeable !== false) { skip('mergeability unknown'); continue; }
-              const comments = await github.paginate(github.rest.issues.listComments, {owner, repo, issue_number: n, per_page: 100});
+              const comments = await github.paginate(github.rest.issues.listComments, issueArgs);
               const tracker = comments.find(c => c.user?.login === 'github-actions[bot]' &&
                 c.body?.startsWith(CONFLICT_MARKER));
               const pattern = /^<!-- auto-merge-conflict:(\d+):(\d+):(waiting|resolved|expired) -->/;
@@ -111,12 +123,10 @@ jobs:
                 // Re-check before mutating the label. A pushed fix, draft conversion,
                 // changed target or new opt-in invalidates the earlier decision.
                 const {data: current} = await github.rest.pulls.get({owner, repo, pull_number: n});
-                const currentEvents = await github.paginate(github.rest.issues.listEvents, {owner, repo, issue_number: n, per_page: 100});
-                const currentAdded = currentEvents.filter(e => e.event === 'labeled' && e.label?.name === LABEL).pop();
                 if (current.state !== 'open' || current.draft || current.base.ref !== 'main' ||
                     current.head.repo?.full_name !== `${owner}/${repo}` ||
                     current.head.sha !== pr.head.sha || current.mergeable !== false ||
-                    !current.labels.some(l => l.name === LABEL) || currentAdded?.id !== added.id) {
+                    !current.labels.some(l => l.name === LABEL) || !(await sameOptIn())) {
                   skip('conflict or opt-in changed, recheck next sweep');
                   continue;
                 }
@@ -130,9 +140,31 @@ jobs:
               }
 
               // Required checks must have succeeded on the latest commit.
-              const runs = await github.paginate(github.rest.checks.listForRef, {owner, repo, ref: pr.head.sha, per_page: 100});
-              const bad = REQUIRED.filter(name => !runs.some(r => r.name === name && r.conclusion === 'success'));
+              const runs = await github.paginate(github.rest.checks.listForRef, {owner, repo, ref: pr.head.sha, filter: 'all', per_page: 100});
+              const latest = new Map();
+              for (const run of runs) {
+                if (run.app?.slug !== 'github-actions' || run.head_sha !== pr.head.sha || !REQUIRED.includes(run.name)) continue;
+                if (!latest.has(run.name) || run.id > latest.get(run.name).id) latest.set(run.name, run);
+              }
+              const bad = REQUIRED.filter(name => latest.get(name)?.status !== 'completed' || latest.get(name)?.conclusion !== 'success');
               if (bad.length) { skip(`waiting for checks: ${bad.join(', ')}`); continue; }
+
+              const currentComments = await github.paginate(github.rest.issues.listComments, issueArgs);
+              const review = currentComments.filter(c => ALLOWED.includes(c.user?.login) && REVIEW.test(c.body))
+                .sort((a, b) => b.id - a.id)[0];
+              if (review && review.body.match(REVIEW)[1] !== pr.head.sha) {
+                skip('waiting for independent review of this head'); continue;
+              }
+
+              const {data: current} = await github.rest.pulls.get({owner, repo, pull_number: n});
+              if (current.state !== 'open' || current.draft || current.mergeable !== true || current.base.ref !== 'main' ||
+                  current.head.repo?.full_name !== `${owner}/${repo}` || current.head.sha !== pr.head.sha ||
+                  current.head.ref !== pr.head.ref || !current.labels.some(l => l.name === LABEL)) {
+                skip('PR changed after checks'); continue;
+              }
+              if (!(await sameOptIn())) {
+                skip('opt-in changed after checks'); continue;
+              }
 
               try {
                 await github.rest.pulls.merge({
@@ -148,7 +180,5 @@ jobs:
                   body: `Auto-merge could not merge this PR: ${e.message}\n\n---\n_Generated by [Claude Code](https://claude.ai/code)_`});
                 continue;
               }
-              try {
-                await github.rest.git.deleteRef({owner, repo, ref: `heads/${pr.head.ref}`});
-              } catch (e) { core.info(`branch delete skipped: ${e.message}`); }
+              // Keep the remote ref after squash so a concurrent push to the branch cannot be deleted.
             }

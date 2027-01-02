@@ -385,10 +385,17 @@ def _watcher(t, W, tmp):
         with path.open("a", encoding="utf-8") as f:
             f.write(json.dumps(row("demo", usage(tokens), ts=at(minutes).isoformat())) + "\n")
 
+    def merged_pr(w, minutes):
+        head = CC._git(w.repo, "rev-parse", "HEAD").strip()
+        w.jobs["demo"].update(pr_number=minutes, pr_head=head)
+        w.d._cloud_delivery = True
+        w.d._merged_prs[minutes] = {"number": minutes, "headRefName": "claude/demo", "headRefOid": head,
+                                   "baseRefName": "main", "isCrossRepository": False,
+                                   "mergedAt": at(minutes).isoformat(), "mergeCommit": {"oid": head}}
+
     def merge(w, minutes):
         w.stop_all()  # The watcher follows a merge after the worker exits and closes its logs.
-        w.d._cloud_delivery = True
-        w.d._merged_when["claude/demo"] = at(minutes)
+        merged_pr(w, minutes)
         w.jobs["demo"].update(awaiting_merge=True)
         w.d.check_auto_jobs(at(minutes + 1))
 
@@ -436,7 +443,7 @@ def _watcher(t, W, tmp):
         got = W.load(w.repo)
         t.eq([(r["way"], r["outcome"], r["units"]) for r in got], [("Use a queue", "worked", 2_000_000), ("demo", "failed", 1_000_000)],
              "a failed repair between release --done and the merge does not make a second success")
-        w.d._merged_when.clear()                                                    # the task is opened again and merged again
+        w.d._merged_prs.clear()                                                     # the task is opened again and merged again
         w.task.write_text(CC.TASK, newline="\n")
         CC._git(w.repo, "commit", "-qam", "open again")
         w.start("mute")
@@ -457,7 +464,7 @@ def _watcher(t, W, tmp):
         w = world("silent-ai-twice", title="Use a queue")                           # its AI never reports tokens
         worlds.append(w)
         merge(w, 6)
-        w.d._merged_when.clear()
+        w.d._merged_prs.clear()
         w.task.write_text(CC.TASK, newline="\n")
         CC._git(w.repo, "commit", "-qam", "open again")
         w.start("mute")
@@ -539,8 +546,7 @@ def _watcher(t, W, tmp):
         CC._git(w.repo, "rm", "-qf", "handoff/tasks/demo.md")
         CC._git(w.repo, "commit", "-qm", "done")
         w.stop_all()
-        w.d._cloud_delivery = True
-        w.d._merged_when["claude/demo"] = at(2)
+        merged_pr(w, 2)
         w.d.check_auto_jobs(at(3))
         t.eq([(r["way"], r["outcome"], r["why"]) for r in W.load(w.repo)], [("Use a queue", "worked", "merged")],
              "a round that ends after its branch was merged writes one success")

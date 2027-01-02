@@ -607,6 +607,19 @@ class CompletionTracker:
                 actions += self._check_ended(name, job, rc, now, quotas)
         return actions
 
+    def _job_pr(self, job):
+        """Remember a managed PR across repairs and ignore a reused branch's other PR."""
+        pr = self.d._open_prs.get(job.get("branch", ""))
+        if pr is None or (job.get("pr_number") and job["pr_number"] != pr.get("number")):
+            return None
+        if pr.get("number") and (head := pr.get("headRefOid")):
+            job["pr_number"] = pr["number"]
+            if head != job.get("pr_head") and head == self.d.job_checkout_head(job):
+                job["pr_head"] = head
+        if any(node.get("name") == "auto-merge" for node in (pr.get("labels") or {}).get("nodes") or []):
+            job["saw_auto_merge"] = True
+        return pr
+
     def _follow_merge(self, name, job, now, quotas):
         d = self.d
         branch = job.get("branch", "")
@@ -619,9 +632,14 @@ class CompletionTracker:
             return []
         if d._unsure_reason:
             return []
+        path = Path(job.get("cwd") or d.repo_root) / "handoff" / "tasks" / (name + ".md")
+        if path.is_file() and L.fields(path.read_text(encoding="utf-8")).get("Queue") == "paused":
+            return []
         if OS.waited_too_long(job, now):
             return OS.end(self, name, job, now, "its pull request did not merge within a day")
-        pr = d._open_prs.get(branch)
+        pr = self._job_pr(job)
+        if pr is None and d._cloud_delivery and (job.get("pr_number") or branch in d._open_prs):
+            return []
         from .draft_only import is_draft_only
         if pr and is_draft_only(branch):
             self.review.hold_running(name, job, pr, now)          # back to draft if somebody's AI marked it ready
@@ -635,9 +653,7 @@ class CompletionTracker:
             return []
         if pr:
             labels = {node.get("name") for node in (pr.get("labels") or {}).get("nodes") or []}
-            if "auto-merge" in labels:
-                job["saw_auto_merge"] = True
-            elif job.get("saw_auto_merge"):
+            if "auto-merge" not in labels and job.get("saw_auto_merge"):
                 # An operator removed opt-in, so do not undo the explicit stop.
                 d.event("PR_PAUSED %s: auto-merge label removed" % name)
                 return []
@@ -734,7 +750,7 @@ class CompletionTracker:
         activity = job["activity"] = observe_job(job, now=now)
         if activity["last_event_at"] or self.log_size(job) > int(job.get("log_offset", 0)) + int(job.get("err_offset", 0)):
             job["activity_seen"] = True
-        self.review.hold_running(name, job, d._open_prs.get(job.get("branch", "")), now)
+        self.review.hold_running(name, job, self._job_pr(job), now)
         task_path = Path(job.get("cwd") or d.repo_root) / "handoff" / "tasks" / (name + ".md")
         if task_path.is_file():
             task = L.Task(name, task_path.read_text(encoding="utf-8"))
@@ -857,7 +873,10 @@ class CompletionTracker:
             return []
         self._record_round_usage(job, rc, now)
         branch = job.get("branch", "")
-        if d._cloud_delivery and branch in d._open_prs:
+        if d._cloud_delivery and d.job_merged(job):
+            return self._follow_merge(name, job, now, quotas)
+        pr = self._job_pr(job)
+        if d._cloud_delivery and pr is not None:
             if path.is_file() and L.Task(name, path.read_text(encoding="utf-8")).f.get("Queue") == "paused":
                 jobs.pop(name, None)
                 return []
@@ -866,12 +885,15 @@ class CompletionTracker:
                 d.failover.record_outcome(agent, name, rc, output, now, tier=job.get("tier"))
                 d.event("LIMIT_HIT %s: %s" % (name, agent))
                 self.checkpoint(job, now, "LIMIT_HIT")
-            elif d.pr_needs_repair(dict(d._open_prs[branch], isDraft=False)):     # it was sent to repair this pull request
+            elif d.pr_needs_repair(dict(pr, isDraft=False)):     # it was sent to repair this pull request
                 self._same_error(name, job, rc, worked and path.is_file(), kind, now)   # removing its task file is no work
             if job.get("pending_send") and path.is_file():
                 if kind != "limit":
                     self.checkpoint(job, now, "TAKEOVER")
                 return self._start_next(name, job, agent, now, quotas, "TAKEOVER")
+            job.update(awaiting_merge=True, pid=None)
+            return self._follow_merge(name, job, now, quotas)
+        if d._cloud_delivery and job.get("pr_number"):
             job.update(awaiting_merge=True, pid=None)
             return self._follow_merge(name, job, now, quotas)
         if not path.is_file():
@@ -1107,7 +1129,7 @@ class CompletionTracker:
             return []
         old = job["agent"]
         keep = {k: job[k] for k in ("rounds", "strikes", "same_error", "error_kind", "hard_failed", "hard_rescue_used",
-                                  "review", "quota_wait_reported") if k in job}
+                                  "review", "quota_wait_reported", "pr_number", "pr_head", "saw_auto_merge") if k in job}
         keep["writers"] = list(dict.fromkeys((job.get("writers") or []) + [old]))
         proc = d._dispatch_task(path, task, agent, job.get("tier") or d.registry.default_tier, now, jobs, {},
                                 cwd=wt, branch=job.get("branch") or task.branch, note=job.get("note", ""))

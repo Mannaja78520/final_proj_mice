@@ -31,7 +31,7 @@ from limitwatch.failover import FailoverPolicy
 from limitwatch.late_challenge import answer_for
 from limitwatch.pinger import AgentPinger
 from limitwatch.quota import QuotaReader
-from limitwatch.worktrees import list_worktrees, main_worktree
+from limitwatch.worktrees import is_git_repo, list_worktrees, main_worktree
 
 CONFIG = "config/board_repos.json"
 CLOUD_CONFIG = "config/cloud_board.json"
@@ -107,9 +107,9 @@ _CHECKS = ("statusCheckRollup { contexts(first: 40) { nodes { __typename "
 _REPO = """r%d: repository(owner: "%s", name: "%s") {
   defaultBranchRef { name target { ... on Commit { oid committedDate messageHeadline """ + _CHECKS + """ } } }
   open: pullRequests(states: OPEN, first: 30, orderBy: {field: UPDATED_AT, direction: DESC}) { nodes {
-    number title headRefName headRefOid isDraft mergeable updatedAt labels(first: 10) { nodes { name } }
+    number title headRefName headRefOid baseRefName isCrossRepository isDraft mergeable updatedAt labels(first: 10) { nodes { name } }
     commits(last: 1) { nodes { commit { """ + _CHECKS + """ } } } } }
-  merged: pullRequests(states: MERGED, first: %d, orderBy: {field: UPDATED_AT, direction: DESC}) { nodes { number title headRefName headRefOid mergedAt } }
+  merged: pullRequests(states: MERGED, first: %d, orderBy: {field: UPDATED_AT, direction: DESC}) { nodes { number title headRefName headRefOid baseRefName isCrossRepository mergedAt mergeCommit { oid } } }
   closed: pullRequests(states: CLOSED, first: 50, orderBy: {field: UPDATED_AT, direction: DESC}) { nodes { headRefName } }
   refs(refPrefix: "refs/heads/", first: 50, orderBy: {field: TAG_COMMIT_DATE, direction: DESC}) { nodes {
     name target { ... on Commit { committedDate } } } }
@@ -136,6 +136,56 @@ def ci_state(commit, required=()):
         return "NONE", []
     missing = [r for r in required if r not in names]
     return ("PARTIAL", missing) if missing else ("GREEN", [])
+
+
+def merge_proof(pr):
+    """Only a same-repository PR merged into main carries delivery proof."""
+    if (pr.get("baseRefName") == "main" and pr.get("isCrossRepository") is False
+            and pr.get("number") and pr.get("mergedAt") and pr.get("headRefName") and pr.get("headRefOid")):
+        return (pr.get("mergeCommit") or {}).get("oid")
+    return None
+
+
+def _api_json(root, *args):
+    rc, out, _ = run(["gh", "api", *args], root)
+    if not rc:
+        try:
+            return json.loads(out)
+        except ValueError:
+            pass
+    return None
+
+
+def exact_head_ready(root, number, head):
+    """Re-read required GitHub Actions runs and the draft before marking it ready."""
+    repo = origin_slug(root)
+    if not repo or not number or not head:
+        return False
+    url = f"repos/{repo}"
+    pages = _api_json(root, "--paginate", "--slurp", f"{url}/commits/{head}/check-runs?filter=all&per_page=100")
+    if not isinstance(pages, list):
+        return False
+    latest = {}
+    for page in pages:
+        if not isinstance(page, dict) or not isinstance(page.get("check_runs"), list):
+            return False
+        for check in page["check_runs"]:
+            name = check.get("name")
+            if (name in REQUIRED and check.get("head_sha") == head
+                    and (check.get("app") or {}).get("slug") == "github-actions"
+                    and check.get("id", 0) > latest.get(name, {}).get("id", 0)):
+                latest[name] = check
+    if not all(latest.get(name, {}).get("status") == "completed"
+               and latest[name].get("conclusion") == "success" for name in REQUIRED):
+        return False
+    pr = _api_json(root, f"{url}/pulls/{number}")
+    if not isinstance(pr, dict):
+        return False
+    source = pr.get("head") or {}
+    return (pr.get("state") == "open" and pr.get("draft") is True and pr.get("mergeable") is True
+            and (pr.get("base") or {}).get("ref") == "main" and source.get("sha") == head
+            and ((source.get("repo") or {}).get("full_name") or "").lower() == repo.lower()
+            and any(label.get("name") == "auto-merge" for label in pr.get("labels") or []))
 
 
 def github(root, repos):
@@ -166,7 +216,7 @@ def cloud_github(root, items):
         owner, name = repo.split("/")
         i = len(keys)
         keys.append((repo.lower(), number))
-        queries.append('p%d: repository(owner: %s, name: %s) { pullRequest(number: %d) { number state isDraft mergeable headRefOid mergedAt commits(last: 1) { nodes { commit { %s } } } } }' %
+        queries.append('p%d: repository(owner: %s, name: %s) { pullRequest(number: %d) { number state isDraft mergeable headRefName headRefOid baseRefName isCrossRepository mergedAt mergeCommit { oid } labels(first: 10) { nodes { name } } commits(last: 1) { nodes { commit { %s } } } } }' %
                        (i, json.dumps(owner), json.dumps(name), number, _CHECKS))
     if not queries:
         return {}, ""
@@ -299,7 +349,7 @@ def merged_prs(root):
         return set(), set(), err or "GitHub repo not read"
     nodes = ((data[repo].get("merged") or {}).get("nodes") or [])
     open_heads = {n.get("headRefName") for n in (data[repo].get("open") or {}).get("nodes") or []}
-    nodes = [n for n in nodes if n.get("headRefName") not in open_heads]
+    nodes = [n for n in nodes if merge_proof(n) and n.get("headRefName") not in open_heads]
     names = {n["headRefName"] for n in nodes if n.get("headRefName")}
     oids = {n["headRefOid"] for n in nodes if n.get("headRefOid")}
     return names, oids, ""
@@ -375,7 +425,7 @@ def refs(root, now, merged_heads=()):
     return found
 
 
-def task_copies(root, now, branches):
+def task_copies(root, now, branches, checkout_names=()):
     """{task name: [{text, source, branch}]} from origin/main, each branch that changed it, and every checkout."""
     root = pathlib.Path(root)
     wanted = []                                                   # (spec, task, source, branch, commit time)
@@ -410,18 +460,36 @@ def task_copies(root, now, branches):
         if spec in texts and (source == "main" or not (task in gone and gone[task] >= when)):
             copies.setdefault(task, []).append({"text": texts[spec], "source": source, "branch": branch})
     # Checkouts: a lease claimed, yielded, queued, or just lapsed but not committed yet is only visible here.
-    wts = list_worktrees(root) or [{"path": root, "branch": ""}]
-    for wt in wts:
+    wts = list_worktrees(root)
+    if checkout_names and not wts and is_git_repo(root):
+        raise OSError("could not list worktrees for task closeout")
+    checkout_paths = ["handoff/tasks/%s.md" % name for name in sorted(set(checkout_names))]
+    for wt in wts or [{"path": root, "branch": ""}]:
         tree, wt_branch = wt["path"], wt.get("branch", "")
-        for f in (tree / "handoff" / "tasks").glob("*.md"):
+        mine = tree.resolve() == root.resolve()
+        dirty_paths = set()
+        if checkout_names and tree.is_dir() and is_git_repo(tree):
+            rc, out, err = run(["git", "--literal-pathspecs", "status", "--porcelain=v1",
+                                "-z", "-uall", "--no-renames", "--", *checkout_paths], tree)
+            if rc:
+                raise OSError("could not inspect uncommitted changes in %s: %s" % (tree, err.strip()))
+            dirty_paths = {entry[3:] for entry in out.split("\0") if len(entry) > 3}
+        paths = (tree / p for p in checkout_paths) if checkout_names else (tree / "handoff" / "tasks").glob("*.md")
+        for f in paths:
+            dirty = "handoff/tasks/" + f.name in dirty_paths
             try:
-                if now.timestamp() - f.stat().st_mtime > 86400:
+                if not checkout_names and now.timestamp() - f.stat().st_mtime > 86400:
                     continue
                 text = f.read_text(encoding="utf-8", errors="replace")
+            except FileNotFoundError:
+                if not dirty:
+                    continue
+                text = ""
             except OSError:
+                if checkout_names:
+                    raise
                 continue
-            mine = tree.resolve() == root.resolve()
-            if f.stem in gone:
+            if not checkout_names and f.stem in gone:
                 upd = _updated(text)
                 if upd is None or upd.timestamp() <= gone[f.stem]:
                     continue
@@ -429,14 +497,18 @@ def task_copies(root, now, branches):
             queued = task.f.get("Queue", "").strip().lower() in ("auto", "paused")
             end = task.lease_end()
             recent_lease = end is not None and now - end.astimezone() <= datetime.timedelta(hours=24)
-            if mine or task.live(now) or queued or recent_lease:
-                copies.setdefault(f.stem, []).append({
+            if checkout_names or mine or task.live(now) or queued or recent_lease:
+                copy = {
                     "text": text,
                     "source": "checkout " + tree.name,
                     "branch": wt_branch,
                     "worktree": str(tree),
                     "path": str(f),
-                })
+                }
+                if checkout_names:
+                    copy["dirty"] = dirty
+                    copy["mine"] = mine
+                copies.setdefault(f.stem, []).append(copy)
     return copies
 
 
@@ -518,7 +590,7 @@ def truth(root, name, agent, now):
         data, error = github(root, [repo]) if repo else ({}, "merge timestamp unavailable")
         if error or not data.get(repo):
             raise RuntimeError("live merge evidence unavailable: %s" % (error or "repo not read"))
-        if merged_task(task, latest, _merged_at(data[repo])):
+        if merged_task(task, latest, _merged_at(data[repo]), merged_files(root, {name: [latest]}, data[repo])):
             raise RuntimeError("task branch already merged: %s" % task_branch)
     live = live_copies(name, copies, now)
     if len(live) > 1:
@@ -671,7 +743,7 @@ def collect(root, now, brief=False):
         data["ais"] = ais.result()
     data["cloud_prs"], data["cloud_error"] = cloud_github(root, data["cloud_items"])
     main = data["github"].get(repos[0]) if repos else None
-    merged = {n["headRefOid"] for n in ((main or {}).get("merged") or {}).get("nodes", [])}
+    merged = {n["headRefOid"] for n in ((main or {}).get("merged") or {}).get("nodes", []) if merge_proof(n)}
     branches = refs(root, now, merged)
     data["copies"] = task_copies(root, now, branches)
     data["unpushed"] = []
@@ -705,7 +777,7 @@ def _merged_at(info):
     out = {}
     for n in ((info or {}).get("merged") or {}).get("nodes") or []:
         head = n.get("headRefName")
-        if not head:
+        if not merge_proof(n):
             continue
         when = None
         try:
@@ -719,15 +791,49 @@ def _merged_at(info):
     return out
 
 
-def merged_task(task, copy, merged):
+def merged_task_paths(root, oid, run=run):
+    """Task paths introduced or changed by the commit landed on main."""
+    rc, out, _ = run(["git", "diff", "--name-only", "--no-renames", oid + "^", oid, "--", "handoff/tasks/"], root)
+    return set(out.splitlines()) if rc == 0 else set()
+
+
+def merged_files(root, copies, info):
+    """Read the task blobs changed by the latest proven merge per branch."""
+    prs = {}
+    for pr in ((info or {}).get("merged") or {}).get("nodes") or []:
+        if merge_proof(pr):
+            branch = pr["headRefName"]
+            if pr["mergedAt"] > prs.get(branch, {}).get("mergedAt", ""):
+                prs[branch] = pr
+    candidates = {}
+    for name, versions in copies.items():
+        for copy in versions:
+            for branch in {copy.get("branch"), L.fields(copy["text"]).get("Branch")} & prs.keys():
+                candidates[name, branch] = merge_proof(prs[branch])
+    if not candidates:
+        return {}
+    oids = sorted(set(candidates.values()))
+    with concurrent.futures.ThreadPoolExecutor(8) as pool:
+        changed = dict(zip(oids, pool.map(lambda oid: merged_task_paths(root, oid), oids)))
+    specs = {}
+    for (name, branch), oid in candidates.items():
+        path = "handoff/tasks/%s.md" % name
+        if path in changed[oid]:
+            specs[name, branch] = "%s:%s" % (oid, path)
+    blobs = _blobs(root, sorted(set(specs.values())))
+    return {key: blobs[spec] for key, spec in specs.items() if spec in blobs}
+
+
+def merged_task(task, copy, merged, files=None):
     """Branch of a task whose PR already merged, else "". A merged task is not WORKING, running or STALE
     (user 2026-12-13: grill-one-round-1212 showed as working after PR #477 merged). A copy written after the merge is new work."""
     for branch in (task.f.get("Branch", ""), copy.get("branch", "")):
         if not branch or branch in ("main", "master") or branch not in merged:
             continue
         when, updated = merged[branch], _updated(copy["text"])
-        if when is None or updated is None or updated <= when:
-            return branch
+        if when and updated and updated <= when:
+            if files is None or files.get((task.name, branch), "").replace("\r\n", "\n") == copy["text"].replace("\r\n", "\n"):
+                return branch
     return ""
 
 
@@ -739,12 +845,15 @@ def digest(data):
     tasks = {}                      # name -> (Task, copy)
     by_branch = {}
     merged = _merged_at(data["github"].get(repos[0])) if repos else {}
+    files = merged_files(data["root"], data["copies"], data["github"].get(repos[0])) if repos and data.get("root") else None
     for name, copies in sorted(data["copies"].items()):
         live = live_copies(name, copies, now)
         copy = list(live.values())[-1] if live else newest(copies)
         task = L.Task(name, copy["text"])
         tasks[name] = (task, copy)
-        done_branch = merged_task(task, copy, merged)
+        done_branch = merged_task(task, copy, merged, files)
+        if not done_branch and files is not None and merged_task(task, copy, merged):
+            problems.append("MERGE UNVERIFIED task %s: published task copy differs from the merge or is unavailable" % name)
         if len(live) > 1 and not done_branch:
             problems.append("CLASH task %s: live leases by %s" % (name, " and ".join(sorted(live))))
         for branch in {task.f.get("Branch", ""), copy["branch"]} - {"", "main"}:
@@ -867,13 +976,14 @@ def board_json(data):
     now, repos = data["now"], data["repos"]
     info = (data["github"].get(repos[0]) if repos else None) or {}
     merged = _merged_at(info) if info else {}
+    files = merged_files(data["root"], data["copies"], info) if data.get("root") else None
     open_prs = {p.get("headRefName"): p for p in (info.get("open") or {}).get("nodes") or []}
     rows = []
     for name, copies in sorted(data["copies"].items()):
         live = live_copies(name, copies, now)
         copy = list(live.values())[-1] if live else newest(copies)
         task, text = L.Task(name, copy["text"]), copy["text"]
-        done_branch = merged_task(task, copy, merged)
+        done_branch = merged_task(task, copy, merged, files)
         branches = [b for b in (copy.get("branch", ""), task.f.get("Branch", "")) if b not in ("", "main")]
         pr = next((open_prs[b] for b in branches if b in open_prs), None)
         blocked = _section_line(text, "Blocked")

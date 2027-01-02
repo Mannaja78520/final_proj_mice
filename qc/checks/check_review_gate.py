@@ -36,6 +36,7 @@ def _world(tmp, name, says, tier="hard", role=""):
         spec["review"] = {"argv": ["{python}", str(fake), str(w.says), "{prompt}"]}
     w.gh = []
     w.d.completion.review.gh = lambda args, cwd: w.gh.append(args) or 0
+    w.d.completion.review.exact_head_ready = lambda root, number, head: True
     (w.repo / "code.py").write_text("x = 1\n")
     C._git(w.repo, "add", "code.py")
     C._git(w.repo, "commit", "-qm", "code")
@@ -80,7 +81,9 @@ def run(t):
         w, _ = _world(tmp, "unread", "VERDICT: APPROVE")
         w.d._open_prs["claude/demo"]["headRefOid"] = "f" * 40
         got = _step(w, C, 1)
-        t.ok(got == [] and w.gh == [["pr", "ready", "7", "--undo"]], "a change that cannot be read yet is held", repr((got, w.gh)))
+        t.ok(got == [] and w.gh[0] == ["pr", "ready", "7", "--undo"] and
+             w.gh[1][-1].startswith("<!-- ai-watch-review:pending -->"),
+             "an unreadable head is held and registered for review", repr((got, w.gh)))
         (w.repo / "code.py").write_text("x = 'สวัสดี'\n", encoding="utf-8")
         C._git(w.repo, "commit", "-qam", "thai")
         w.pr(C, draft=True)
@@ -89,7 +92,45 @@ def run(t):
         t.ok("สวัสดี" in brief, "Thai text in the change reaches the reviewer", brief[-300:])
         w.wait()
 
-        # approve: held, read by another vendor, released, and main moving on asks nothing new
+        # reviewer reads an immutable snapshot of the exact PR head, not mutable worker state
+        w, _ = _world(tmp, "snapshot", "VERDICT: APPROVE")
+        seen_file = Path(tmp) / "snapshot" / "seen.json"
+        probe = Path(tmp) / "snapshot" / "probe_reviewer.py"
+        probe.write_text(
+            "import json, os, sys\n"
+            "from pathlib import Path\n"
+            "Path(sys.argv[1]).write_text(json.dumps({\n"
+            "    'cwd': os.getcwd(),\n"
+            "    'code': Path('code.py').read_text(encoding='utf-8'),\n"
+            "    'task': Path('handoff/tasks/demo.md').read_text(encoding='utf-8'),\n"
+            "}), encoding='utf-8')\n"
+            "print('VERDICT: APPROVE')\n",
+            encoding="utf-8",
+        )
+        for spec in w.reg.agents.values():
+            spec["review"] = {"argv": ["{python}", str(probe), str(seen_file), "{prompt}"]}
+        w.pr(C, draft=True)
+        # Advance the worker checkout with a newer commit and uncommitted task edit while PR head stays fixed.
+        (w.repo / "code.py").write_text("x = 'LATER_COMMIT'\n", encoding="utf-8")
+        C._git(w.repo, "commit", "-qam", "later local commit")
+        w.task.write_text(w.task.read_text(encoding="utf-8") + "\nMUTATED TASK NOTE\n", encoding="utf-8")
+        got = _step(w, C, 1)
+        t.ok(got and got[0][0] == "review", "snapshot review launches", repr(got))
+        snap_dir = Path(w.jobs["demo"]["review"].get("snapshot") or "")
+        w.wait()
+        observed = json.loads(seen_file.read_text(encoding="utf-8")) if seen_file.is_file() else {}
+        t.ok(observed.get("cwd") and Path(observed["cwd"]).resolve() != w.repo.resolve(),
+             "reviewer runs in an immutable snapshot directory, not the mutable worker checkout", repr(observed.get("cwd")))
+        t.eq(observed.get("code"), "x = 1\n", "reviewer sees exact PR head code, not later worker commits")
+        t.ok("MUTATED TASK NOTE" not in observed.get("task", ""),
+             "reviewer sees exact PR head task file, not mutable worker edits", observed.get("task", "")[-120:])
+        brief = (w.repo / ".local" / "review" / "demo.md").read_text(encoding="utf-8")
+        t.ok("MUTATED TASK NOTE" not in brief, "review brief reads the task file from the snapshot", brief[-200:])
+        _step(w, C, 2)
+        t.ok(str(snap_dir) not in ("", ".") and not snap_dir.exists(),
+             "finished review removes its temporary snapshot", str(snap_dir))
+
+        # approve: held, read by another vendor and released for the exact head
         w, _ = _world(tmp, "approve", "fine\nVERDICT: APPROVE")
         got = _step(w, C, 1)
         r = w.jobs["demo"]["review"]
@@ -103,10 +144,19 @@ def run(t):
         _step(w, C, 2)
         t.ok(r.get("approved") and "demo" in w.jobs, "the approval is kept with the job", repr((r, w.events[-3:])))
         w.gh.clear()
+        gate = w.d.completion.review
+        record = gate.gh
+        gate.gh = lambda args, cwd: record(args, cwd) or int(args[:2] == ["pr", "comment"])
         got = _step(w, C, 3)
-        t.ok(w.gh == [["pr", "ready", "7"]] and got == [], "an approved PR is marked ready once", repr((w.gh, got)))
-        got = _step(w, C, 4)
-        t.ok(len(w.gh) == 1 and got == [], "an old PR list right after that starts no repair", repr((w.gh, got)))
+        t.ok(got == [] and len(w.gh) == 1 and w.gh[0][:2] == ["pr", "comment"],
+             "an approval publication failure leaves the PR a draft", repr(w.gh))
+        gate.gh = record
+        w.gh.clear()
+        got = _step(w, C, 8)
+        t.ok(got == [] and len(w.gh) == 2 and w.gh[0][-1].startswith("<!-- ai-watch-review:%s -->" % r["oid"])
+             and w.gh[1] == ["pr", "ready", "7"], "approved SHA is published before readiness", repr(w.gh))
+        got = _step(w, C, 9)
+        t.ok(len(w.gh) == 2 and got == [], "an old PR list right after that starts no repair", repr((w.gh, got)))
         w.pr(C, draft=False)
         w.gh.clear()
         C._git(w.repo, "checkout", "-q", "main")
@@ -118,7 +168,9 @@ def run(t):
         C._git(w.repo, "merge", "-q", "--no-edit", "main")
         w.pr(C, draft=False)
         got = _step(w, C, 20)
-        t.ok(got == [] and w.gh == [], "merging main into the branch keeps the approval", repr((got, w.gh, w.events[-2:])))
+        t.ok(got and got[0][0] == "review" and w.gh == [["pr", "ready", "7", "--undo"]],
+             "a new head with the same diff requires a new review", repr((got, w.gh, w.events[-2:])))
+        w.gh.clear()
         (w.repo / "code.py").write_text("x = 2\n")
         C._git(w.repo, "commit", "-qam", "new code")
         w.pr(C, draft=False)
@@ -173,7 +225,12 @@ def run(t):
         w.pr(C, draft=True)
         w.wait()
         _step(w, C, 2)
+        w.d.completion.review.exact_head_ready = lambda root, number, head: False
         _step(w, C, 3)
+        t.ok(["pr", "ready", "7"] not in w.gh, "approval alone does not release an unverified head")
+        expected = w.d._open_prs["claude/demo"]["headRefOid"]
+        w.d.completion.review.exact_head_ready = lambda root, number, head: (number, head) == (7, expected)
+        _step(w, C, 4)
         t.ok(w.gh[-1] == ["pr", "ready", "7"], "and its approval releases the PR", repr((w.gh, w.events[-3:])))
         w.stop_all()
 
@@ -183,7 +240,7 @@ def run(t):
             w.reg.set_enabled(agent, False)
         got = _step(w, C, 1)
         t.ok(got == [] and any(e.startswith("NO_INDEPENDENT_REVIEW") for e in w.events)
-             and w.gh == [["pr", "ready", "7", "--undo"]], "nobody is free: the PR waits as a draft", repr((got, w.gh, w.events[-2:])))
+             and w.gh[0] == ["pr", "ready", "7", "--undo"], "nobody is free: the PR waits as a draft", repr((got, w.gh, w.events[-2:])))
 
         quota = AgentQuota("codex", "ok", [QuotaBucket("5h", 100.0, C.NOW + dt.timedelta(hours=5)),
                                           QuotaBucket("week", 89.0, C.NOW + dt.timedelta(days=2))],

@@ -8,17 +8,20 @@ not merge drafts), asks an advisor to read the diff (read only), and then
 - nobody can read it -> the PR waits as a draft; that is never a pass
 Another vendor reads it when one is free. If none is, the strongest AI of the writer's own vendor does, in a
 fresh chat that knows nothing of the work and has the role of an expert who argues against it.
-The verdict belongs to the changed lines, so merging main into the branch does not ask for a new review.
+The verdict belongs to the exact PR head. Auto-merge checks the published verdict before squashing.
 Settings: config/ai_agents.json `review`, and the `review` argv of each agent.
 """
 import datetime as dt
-import hashlib
 import json
+import os
 import re
+import shutil
 import subprocess
+import tempfile
 from pathlib import Path
 
 import handoff_lease as L
+import handoff_live as HL
 
 from .brief import build_review_brief
 from .draft_only import is_draft_only
@@ -72,6 +75,7 @@ class ReviewGate:
         self.max_rounds = int(cfg.get("max_rounds", 3))
         self.strongest = list(cfg.get("own_vendor_order") or ())
         self.gh = _gh
+        self.exact_head_ready = HL.exact_head_ready
 
     # ---- which work, which change ---------------------------------------------------
     def wanted(self, tier, role=""):
@@ -91,15 +95,13 @@ class ReviewGate:
         return out if rc == 0 else None
 
     def mark(self, job, pr):
-        """Names the changed lines of the PR's head; "" when they cannot be read yet."""
+        """Return the PR head when the reviewer can read its diff."""
         r, oid = job.setdefault("review", {}), pr.get("headRefOid")
-        if oid and r.get("oid") != oid:
-            diff = self._diff(job, oid)
-            if diff is None:
+        if oid and r.get("mark") != oid:
+            if self._diff(job, oid) is None:
                 return ""
-            lines = [ln for ln in diff.splitlines() if ln[:1] in "+-"]
-            r.update(oid=oid, mark=hashlib.sha1("\n".join(lines).encode("utf-8")).hexdigest())
-        return r.get("mark", "") if oid else ""
+            r.update(oid=oid, mark=oid)
+        return oid or ""
 
     # ---- hold and release ------------------------------------------------------------
     def hold(self, name, job, pr, now):
@@ -123,6 +125,24 @@ class ReviewGate:
             mark = self.mark(job, pr)
             if not mark or job["review"].get("approved") != mark:
                 self.hold(name, job, pr, now)
+                self.publish(name, job, pr, "pending")
+
+    def publish(self, name, job, pr, verdict):
+        """Register the review gate on GitHub, then publish approval for the reviewed SHA."""
+        r, number = job["review"], pr.get("number")
+        if not number:
+            return False
+        published = r.get("published") or {}
+        if published.get("pr") == number and (verdict == "pending" or published.get("verdict") == verdict):
+            return True
+        message = "AI Watch independent review is required." if verdict == "pending" else (
+            "AI Watch independent review approved commit `%s`." % verdict)
+        body = "<!-- ai-watch-review:%s -->\n%s" % (verdict, message)
+        if self.gh(["pr", "comment", str(number), "--body", body], self.d.repo_root) != 0:
+            self.d.event("REVIEW_PUBLISH_FAILED %s: PR %s" % (name, number))
+            return False
+        r["published"] = {"pr": number, "verdict": verdict}
+        return True
 
     # ---- one pass ---------------------------------------------------------------------
     def step(self, name, job, pr, now, quotas):
@@ -133,17 +153,23 @@ class ReviewGate:
         r = job["review"]
         if not mark:                                 # not fetched yet: unread is never let through
             self.hold(name, job, pr, now)
+            self.publish(name, job, pr, "pending")
             return []
         if r.get("approved") == mark:
             if not pr.get("isDraft"):
-                return None
+                return None if self.publish(name, job, pr, mark) else []
             asked = r.get("ready_at")                # the PR list may be older than our last call
             if not asked or now - dt.datetime.fromisoformat(asked) >= dt.timedelta(minutes=5):
+                if not self.exact_head_ready(self.d.repo_root, pr.get("number"), pr.get("headRefOid")):
+                    return []
                 r["ready_at"] = _iso(now)
+                if not self.publish(name, job, pr, mark):
+                    return []
                 ok = self.gh(["pr", "ready", str(pr.get("number"))], self.d.repo_root) == 0
                 self.d.event("%s %s: PR %s" % ("REVIEW_RELEASE" if ok else "REVIEW_RELEASE_FAILED", name, pr.get("number")))
             return []
         self.hold(name, job, pr, now)
+        self.publish(name, job, pr, "pending")
         if r.get("pid"):
             key = name + "-review"
             popen = self.d._procs.get(key)
@@ -159,7 +185,35 @@ class ReviewGate:
             if not old:
                 return self._finish(name, job, mark, now, quotas, late=alive,
                                     rc=popen.poll() if popen is not None and hasattr(popen, "poll") else None)
+            self._drop_snapshot(r)
         return self._begin(name, job, mark, now, quotas)
+
+    def _drop_snapshot(self, r):
+        snap = r.pop("snapshot", None)
+        if snap:
+            shutil.rmtree(snap, ignore_errors=True)
+
+    def _snapshot(self, job, oid):
+        """Materialize an immutable directory of `oid` with no .git link so the reviewer never reads mutable worker state."""
+        cwd = Path(job.get("cwd") or self.d.repo_root)
+        base = self.d.repo_root / ".local" / "ai_watch" / "review_snapshots"
+        base.mkdir(parents=True, exist_ok=True)
+        snap = Path(tempfile.mkdtemp(dir=str(base), prefix="%s-" % oid[:12]))
+        idx = base / (snap.name + ".index")
+        env = dict(os.environ, GIT_INDEX_FILE=str(idx))
+        prefix = snap.resolve().as_posix().rstrip("/") + "/"
+        try:
+            for cmd in (["git", "read-tree", oid], ["git", "checkout-index", "-a", "-f", "--prefix=" + prefix]):
+                p = subprocess.run(cmd, cwd=str(cwd), env=env, stdin=subprocess.DEVNULL, capture_output=True,
+                                   text=True, timeout=120, creationflags=NO_WINDOW)
+                if p.returncode != 0:
+                    raise OSError((p.stderr or p.stdout or "git snapshot failed").strip())
+        except (OSError, subprocess.TimeoutExpired):
+            shutil.rmtree(snap, ignore_errors=True)
+            return None
+        finally:
+            idx.unlink(missing_ok=True)
+        return snap
 
     def _reviewer(self, name, job, now, quotas, exclude="review", quota_blocks=None):
         d, r = self.d, job["review"]
@@ -199,16 +253,25 @@ class ReviewGate:
                 r.pop("failed_at", None)
             return []
         cwd, rel = Path(job.get("cwd") or d.repo_root), "handoff/tasks/%s.md" % name
+        self._drop_snapshot(r)
+        snap = self._snapshot(job, r["oid"])
+        if not snap:
+            d.event("REVIEW_FAILED %s: could not snapshot %s" % (name, r["oid"][:12]))
+            return []
         names = self._diff(job, r["oid"], "--name-only") or ""
-        brief = build_review_brief(cwd, rel, diff_text=self._diff(job, r["oid"]) or "", changed_files=names.split("\n"))
+        brief = build_review_brief(snap, rel, diff_text=self._diff(job, r["oid"]) or "", changed_files=names.split("\n"))
+        snap_note = snap / ".local" / "review" / (name + ".md")
+        snap_note.parent.mkdir(parents=True, exist_ok=True)
+        snap_note.write_text(brief["text"], encoding="utf-8")
         note = cwd / ".local" / "review" / (name + ".md")
         note.parent.mkdir(parents=True, exist_ok=True)
         note.write_text(brief["text"], encoding="utf-8")
-        prompt = d.registry.prompt("review", brief=note.as_posix(), task_file=rel)
+        prompt = d.registry.prompt("review", brief=snap_note.as_posix(), task_file=rel)
         log = d.repo_root / ".local" / "ai_watch" / ("%s-%s-review.log" % (agent, name))
         try:
-            proc = d._launch(agent, name + "-review", prompt, section="review", cwd=cwd)
+            proc = d._launch(agent, name + "-review", prompt, section="review", cwd=snap)
         except OSError as e:
+            shutil.rmtree(snap, ignore_errors=True)
             r.setdefault("failed", []).append(agent)
             r["failed_at"] = _iso(now)
             d.event("REVIEW_FAILED %s: %s did not start: %s" % (name, agent, e))
@@ -216,7 +279,7 @@ class ReviewGate:
         d._procs[name + "-review"] = proc
         d.hold_round(agent, "normal", now)
         r.update(agent=agent, pid=getattr(proc, "pid", None), log=str(log), at=_iso(now), reading=mark,
-                 born=self.procs.born(getattr(proc, "pid", None)))
+                 snapshot=str(snap), born=self.procs.born(getattr(proc, "pid", None)))
         r.pop("nobody", None)
         own = " in a fresh chat: no other vendor is free" if d.registry.same_vendor(agent, job["agent"]) else ""
         d.event("REVIEW %s: %s reads the change of %s%s" % (name, agent, job["agent"], own))
@@ -224,6 +287,7 @@ class ReviewGate:
 
     def _finish(self, name, job, mark, now, quotas, late, rc):
         d, r = self.d, job["review"]
+        self._drop_snapshot(r)
         try:
             answer = Path(r["log"]).read_text(encoding="utf-8", errors="replace")
             errors = Path(r["log"] + ".err").read_text(encoding="utf-8", errors="replace")

@@ -45,37 +45,70 @@ def steps(text):
 
 
 def merged_pr(root, branch, run):
-    """(number, merge time) of the newest merged PR of a branch, or None. An open PR means live work."""
+    """Exact PR, head and squash commit for the latest delivery on this branch."""
     if not branch or branch in ("main", "master"):
         return None
-    rc, out, err = run(["gh", "pr", "list", "--state", "all", "--head", branch, "--json", "number,state,mergedAt"], root)
+    rc, out, err = run(["gh", "pr", "list", "--state", "all", "--head", branch, "--base", "main", "--json",
+                        "number,state,mergedAt,headRefName,headRefOid,baseRefName,isCrossRepository,mergeCommit"], root)
     if rc:
         raise RuntimeError("GitHub not read: %s" % (err or out)[-200:])
     prs = json.loads(out or "[]")
-    done = [p for p in prs if p["state"] == "MERGED"]
+    from handoff_live import merge_proof
+    done = [p for p in prs if p["state"] == "MERGED" and p.get("headRefName") == branch and merge_proof(p)]
     if not done or any(p["state"] == "OPEN" for p in prs):
         return None
     best = max(done, key=lambda p: p["mergedAt"])
-    return best["number"], datetime.datetime.fromisoformat(best["mergedAt"].replace("Z", "+00:00"))
+    when = datetime.datetime.fromisoformat(best["mergedAt"].replace("Z", "+00:00"))
+    return best["number"], when, best["headRefOid"], merge_proof(best)
 
 
 def finished(task, pr, now):
     """True when the file was not touched after the merge and nobody holds it."""
     updated = L.parse_stamp(task.f.get("Updated", ""))
-    return bool(pr) and not task.live(now) and updated is not None and updated <= pr[1]
+    return (bool(pr and pr[1]) and not task.live(now) and task.f.get("Queue") != "paused"
+            and updated is not None and updated <= pr[1])
+
+
+def delivered_file(root, task, pr, run):
+    import handoff_live as live
+    path = "handoff/tasks/%s.md" % task.name
+    if path not in live.merged_task_paths(root, pr[3], run):
+        return False
+    rc, text, _ = run(["git", "show", "%s:%s" % (pr[3], path)], root)
+    return rc == 0 and text.replace("\r\n", "\n") == task.text.replace("\r\n", "\n")
 
 
 def held_elsewhere(root, names, now):
     """{task: who holds it} from every branch and checkout, not only the file in this one."""
     import handoff_live as live                              # it imports this module
     from limitwatch import owner_proof
-    copies, main, held = live.task_copies(root, now, live.refs(root, now)), live.main_worktree(root), {}
+    try:
+        copies = live.task_copies(root, now, live.refs(root, now), checkout_names=names)
+    except OSError as e:
+        raise SystemExit("not closed: could not inspect worktrees: %s" % e)
+    main, held = live.main_worktree(root), {}
     for name in names:
-        task = L.Task(name, live.newest(copies[name])["text"]) if copies.get(name) else None
-        if task and task.live(now):
-            held[name] = "a live lease (%s)" % task.owner
+        versions = copies.get(name, [])
+        task = L.Task(name, live.newest(versions)["text"]) if versions else None
+        leases = live.live_copies(name, versions, now)
+        if leases:
+            held[name] = "a live lease (%s)" % ", ".join(sorted(leases))
+        elif task and task.f.get("Queue") == "paused":
+            held[name] = "a paused queue"
         elif owner_proof.running(main, name):
             held[name] = "a worker that still runs"
+        elif any(copy.get("dirty") and not copy.get("mine") for copy in versions):
+            held[name] = "uncommitted changes in another checkout"
+        elif any(copy.get("dirty") for copy in versions):
+            held[name] = "uncommitted changes in this checkout"
+        else:
+            path = pathlib.Path(root) / "handoff" / "tasks" / (name + ".md")
+            if path.is_file():
+                text = path.read_text(encoding="utf-8")
+                stamp = live._updated(text)
+                if any(copy["text"].replace("\r\n", "\n") != text and live._updated(copy["text"]) >= stamp
+                       for copy in versions if stamp and live._updated(copy["text"])):
+                    held[name] = "another copy with newer or same-minute changes"
     return held
 
 
@@ -92,29 +125,41 @@ def main(argv, root, run, now=None):
     p.add_argument("--why", default="", help="proof for a task without a merged PR of its own")
     a = p.parse_args(argv)
     folder = root / "handoff" / "tasks"
+    import handoff_live as live
+    if live.origin_slug(root) and (error := live.fetch(root)):
+        raise SystemExit("tidy: %s" % error)
     if not a.close:
         for f in sorted(folder.glob("*.md")):
             task = L.Task(f.stem, f.read_text(encoding="utf-8"))
             pr = merged_pr(root, task.branch, run)
-            if finished(task, pr, now):
+            if finished(task, pr, now) and delivered_file(root, task, pr, run):
                 print("%s | PR %d | next: %s" % (task.name, pr[0], "; ".join(steps(task.text))[:160] or "nothing written"))
         return 0
     rows, files, held = [], [], held_elsewhere(root, a.close, now)
-    for name in a.close:                                    # check them all before the first change
+    book = root / ARCHIVE
+    old = book.read_text(encoding="utf-8") if book.is_file() else HEAD
+    archived = closed(old)
+    for name in dict.fromkeys(a.close):                      # check them all before the first change
         f = folder / (name + ".md")
         task = L.Task(name, f.read_text(encoding="utf-8")) if f.is_file() else None
+        if task is None and name in archived:
+            continue
         pr = merged_pr(root, task.branch, run) if task and not a.why else None
         if name in held or (task and task.live(now)):
             raise SystemExit("not closed: %s has %s" % (name, held.get(name) or "a live lease (%s)" % task.owner))
-        if not a.why and not (task and finished(task, pr, now)):
-            raise SystemExit("not closed: %s has no merged PR after its last update; name the proof with --why" % name)
-        proof = a.why or "PR %d merged %s" % (pr[0], pr[1].astimezone(now.tzinfo).strftime("%Y-%m-%d"))
+        if task and task.f.get("Queue") == "paused":
+            raise SystemExit("not closed: %s has a paused queue" % name)
+        if not a.why and not (task and finished(task, pr, now) and delivered_file(root, task, pr, run)):
+            raise SystemExit("not closed: %s has no exact merged copy; name the proof with --why" % name)
+        if task and steps(task.text) and not a.left and not a.why:
+            raise SystemExit("not closed: %s has next steps; name where they continue with --left" % name)
+        proof = a.why or "PR %d head %s merged as %s" % (pr[0], pr[2], pr[3])
         left = a.left or (task and "; ".join(steps(task.text))) or "nothing"
         rows.append("| %s | `%s` | %s | %s |\n" % (now.strftime("%Y-%m-%d %H:%M %z"), name, cell(proof), cell(left)))
         files += [f] if task else []
-    book = root / ARCHIVE
+    if not rows:
+        return 0
     book.parent.mkdir(parents=True, exist_ok=True)
-    old = book.read_text(encoding="utf-8") if book.is_file() else HEAD
     book.write_bytes((old + "".join(rows)).encode("utf-8"))
     for f in files:
         f.unlink()

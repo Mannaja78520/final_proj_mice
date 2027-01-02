@@ -99,6 +99,11 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Problem:* No test opened the Cameras page with no camera, so a page that says nothing, or that waits for ever, would not be noticed.
   - *Method:* The local model wrote a browser test with made-up answers (no real camera is opened): waiting, no camera, a failed search, then one camera. It turns red for each of three breaks made on purpose.
   - *By:* 2027-01-02 15:35 claude - The Cameras page is tested with no camera, a failed search and a retry
+- AI Watch verifies the PR head before completing a task — `tools`
+  - *Problem:* A reused branch could make a managed run appear delivered by another PR.
+  - *Method:* Verify the worker's published and checkout head, review exact-head immutable snapshots, require fresh merge opt-in without unconditional branch deletion, and close tasks only with a changed merge blob and clean staged/unstaged status across all checkouts.
+  - *Numbers:* Audited 33 live board flags and verified exact merge evidence for five closeouts archived by PR #830.
+  - *By:* 2027-01-02 01:23 codex - AI Watch verifies the PR head before completing a task
 
 ## 2027-01-01
 

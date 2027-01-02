@@ -32,6 +32,7 @@ const AsyncFunction = Object.getPrototypeOf(async function () {}).constructor;
     const rec = {merged: [], comments: [], updated: [], removed: [], deleted: [], info: [], warning: [], error: null};
     Date.now = () => 1800000000000;
     rec.getCount = 0;
+    let checked = false;
     const byNum = n => s.prs.find(p => p.number === n);
     const github = {
       paginate: async (fn, params) => fn.__list(params),
@@ -50,14 +51,19 @@ const AsyncFunction = Object.getPrototypeOf(async function () {}).constructor;
           },
         },
         issues: {
-          listEvents: {__list: async ({issue_number}) => (s.events || {})[issue_number] || []},
-          listComments: {__list: async ({issue_number}) => (s.comments || {})[issue_number] || []},
+          listEvents: {__list: async ({issue_number}) =>
+            (checked && s.lateEvents ? s.lateEvents : s.events || {})[issue_number] || []},
+          listComments: {__list: async ({issue_number}) =>
+            (checked && s.lateComments ? s.lateComments : s.comments || {})[issue_number] || []},
           createComment: async (args) => { rec.comments.push(args); return {data: {}}; },
           updateComment: async (args) => { rec.updated.push(args); return {data: {}}; },
           removeLabel: async (args) => { rec.removed.push(args); return {data: {}}; },
         },
         checks: {
-          listForRef: {__list: async ({ref}) => (s.runs || {})[ref] || []},
+          listForRef: {__list: async ({ref}) => {
+            checked = true;
+            return (s.runs || {})[ref] || [];
+          }},
         },
         git: {
           deleteRef: async (args) => { rec.deleted.push(args.ref); return {data: {}}; },
@@ -112,14 +118,20 @@ def labelled(*who):
     return [{"id": i + 1, "event": "labeled", "label": {"name": "auto-merge"}, "actor": {"login": w}} for i, w in enumerate(who)]
 
 
-GREEN = [{"name": "quick-qc", "conclusion": "success"}, {"name": "full-qc", "conclusion": "success"}]
+def check(name, conclusion="success", **kw):
+    return dict({"name": name, "conclusion": conclusion, "id": 1,
+                 "status": "completed", "app": {"slug": "github-actions"}}, **kw)
+
+
+GREEN = [check("quick-qc"), check("full-qc")]
 
 
 def one(p, events=None, runs=None, event="schedule", payload=None, **kw):
     """A scenario with one PR (n) and its label events and check runs on its head sha."""
     s = {"owner": OWNER, "repo": REPO, "eventName": event, "payload": payload or {},
          "prs": [p], "events": {p["number"]: labelled(OWNER) if events is None else events},
-         "runs": {p["head"]["sha"]: GREEN if runs is None else runs}}
+         "runs": {p["head"]["sha"]: [dict({"head_sha": p["head"]["sha"]}, **r)
+                                      for r in (GREEN if runs is None else runs)]}}
     s.update(kw)
     return s
 
@@ -132,6 +144,7 @@ def scenarios():
     s["ok_kittifirst"] = one(pr(3, "a3"), events=labelled("Kittifirst"))
     s["ok_claude_bot"] = one(pr(4, "a4"), events=labelled("claude[bot]"))
     s["ok_manual_run"] = one(pr(5, "a5"), event="workflow_dispatch")
+    s["rerun_passed"] = one(pr(6, "a6"), runs=GREEN + [check("full-qc", "failure", id=0)])
     # ---- what must not
     s["draft"] = one(pr(10, "b0", draft=True))
     s["closed"] = one(pr(11, "b1", state="closed"), event="pull_request",
@@ -142,9 +155,27 @@ def scenarios():
     s["outsider_label"] = one(pr(15, "b5"), events=labelled("stranger"))
     s["outsider_last"] = one(pr(16, "b6"), events=labelled(OWNER, "stranger"))
     s["no_label_event"] = one(pr(17, "b7"), events=[])
-    s["full_qc_failed"] = one(pr(18, "b8"), runs=[GREEN[0], {"name": "full-qc", "conclusion": "failure"}])
+    s["full_qc_failed"] = one(pr(18, "b8"), runs=GREEN + [check("full-qc", "failure", id=2)])
     s["full_qc_missing"] = one(pr(19, "b9"), runs=[GREEN[0]])
-    s["quick_qc_pending"] = one(pr(20, "c0"), runs=[{"name": "quick-qc", "conclusion": None}, GREEN[1]])
+    s["quick_qc_pending"] = one(pr(20, "c0"), runs=GREEN + [check("quick-qc", None, id=2, status="queued")])
+    s["spoofed_check"] = one(pr(26, "c6"), runs=[GREEN[0], check("full-qc", app={"slug": "other-app"})])
+    s["head_changed"] = one(pr(27, "c7"), changedPr={"head": pr(27, "new-head")["head"]})
+    s["label_changed"] = one(pr(28, "c8"), changedPr={"labels": []})
+    for key, who in (("outsider_readded", "stranger"), ("owner_readded", OWNER)):
+        first, last = labelled(OWNER, who)
+        removed = dict(last, event="unlabeled")
+        last["id"] = 3
+        s[key] = one(pr(29, "c9"), lateEvents={29: [last, first, removed]})
+    head = "a" * 40
+    def review(oid, ident, who=OWNER):
+        return {"id": ident, "user": {"login": who}, "body": "<!-- ai-watch-review:%s -->\nverdict" % oid}
+    pending = review("pending", 1)
+    exact = review(head, 2)
+    stale = review("b" * 40, 2)
+    s["review_exact"] = one(pr(60, head), comments={60: [exact, pending]})
+    s["review_pending"] = one(pr(61, head), lateComments={61: [pending]})
+    s["review_stale"] = one(pr(62, head), comments={62: [pending, stale]})
+    s["review_spoofed"] = one(pr(63, head), comments={63: [pending, review(head, 2, "stranger")]})
     s["green_on_old_sha"] = one(pr(21, "c1"), runs=[])
     s["green_on_old_sha"]["runs"] = {"old-sha": GREEN, "c1": []}
     s["draft_report"] = one(pr(25, "c5", head={"sha": "c5", "ref": "claude/draft-report-x", "repo": {"full_name": FULL}}))
@@ -162,7 +193,7 @@ def scenarios():
     s["ci_success"] = {"owner": OWNER, "repo": REPO, "eventName": "workflow_run", "payload": run_ok,
                        "prs": [pr(30, "d1"), pr(31, "d2")],
                        "events": {30: labelled(OWNER), 31: labelled(OWNER)},
-                       "runs": {"d1": GREEN, "d2": GREEN}}
+                       "runs": {head: [dict(run, head_sha=head) for run in GREEN] for head in ("d1", "d2")}}
     s["ci_failed"] = dict(s["ci_success"], payload={"workflow_run": {"conclusion": "failure", "head_sha": "d1"}})
     # ---- a refused merge
     s["refused_event"] = one(pr(40, "e0"), event="workflow_run",
@@ -218,11 +249,13 @@ def run(t):
         t.eq(m[0].get("merge_method"), "squash", "the merge is a squash")
         t.eq(m[0].get("sha"), "a1", "the merge is pinned to the head sha the checks passed on")
         t.eq(m[0].get("commit_title"), "PR 1 (#1)", "the squash title is the PR title and number")
-    t.eq(out["ok_owner"]["deleted"], ["heads/branch-1"], "the merged branch is deleted")
+    t.eq(out["ok_owner"]["deleted"], [], "the merged branch ref is preserved so a concurrent push cannot be lost")
     for name, n, who in (("ok_chocolate", 2, "ChocolateOwO"), ("ok_kittifirst", 3, "Kittifirst"),
                          ("ok_claude_bot", 4, "claude[bot]")):
         t.eq(merged(name), [n], "a label added by %s is accepted" % who)
     t.eq(merged("ok_manual_run"), [5], "a manual run sweeps labelled PRs too")
+    t.eq(merged("rerun_passed"), [6], "a newer successful rerun supersedes an older failure")
+    t.eq(merged("review_exact"), [60], "the latest trusted verdict approves the exact green head")
 
     # ---- refusals
     for name, why in (("draft", "a draft PR"), ("closed", "a closed PR"),
@@ -234,6 +267,14 @@ def run(t):
                       ("full_qc_failed", "a PR whose full-qc failed"),
                       ("full_qc_missing", "a PR whose full-qc has not run"),
                       ("quick_qc_pending", "a PR whose quick-qc is still running"),
+                      ("spoofed_check", "a PR with a required check from another app"),
+                      ("head_changed", "a PR whose head changed during the check"),
+                      ("label_changed", "a PR whose label was removed during the check"),
+                      ("outsider_readded", "a PR relabelled by an outsider during QC lookup"),
+                      ("owner_readded", "a PR with a new opt-in during QC lookup"),
+                      ("review_pending", "a PR registered for review during QC lookup"),
+                      ("review_stale", "a replacement head with green QC and only an older head's approval"),
+                      ("review_spoofed", "a managed PR with an approval from an untrusted account"),
                       ("green_on_old_sha", "a PR green only on an older commit"),
                       ("draft_report", "a PR a person has to merge (draft-report branch)"),
                       ("stale_payload", "a PR that became a draft after the event was sent"),

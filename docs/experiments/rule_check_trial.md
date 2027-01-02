@@ -15,3 +15,4 @@ Started 2027-01-02. One row per delivery. `real` = a miss that was fixed and tha
 | 2027-01-02 | muse-web-tv-answers | 0 | 0 | flash_lite read check_tv_poll_failures.py, changelog, task file: CLEAN |
 | 2027-01-02 | muse-reports-refused | 0 | 0 | flash_lite read complaints.js, check_reports_refused.py, changelog, task file: CLEAN |
 | 2027-01-02 | muse-studio-views | 0 | 0 | flash_lite read check_studio_view_sides.py, changelog, task file: CLEAN |
+| 2027-01-02 | ai-watch-merge-reconciliation | 9 | 6 | R1 (3/0, red QC): repair identity/opt-out, readiness read. R2 (flash, 4/4): added regression tests for merge_proof, MERGE UNVERIFIED, discover_tasks unsure, tidy listing, paused _follow_merge. R3 (flash on 5 review fixes, 2/2): caught 3 unrelated dirty rows and stale pre-repair verification in File status; code/workflow/tests clean. |
