@@ -1,21 +1,21 @@
 # Record separate Claude-through-AGY quota observations
 
 <!-- header lines are written by the program (new / claim / renew / sync); add no other line or field here -->
-Owner:
+Owner: gemini
 Late: missed 2027-01-01 13:20: origin/main merged #798 into calibration.py; reconciling conflicts, re-verifying checks and changed QC (~25m) (was left: Finish changed QC (33 checks under PC RAM/CPU polite pacing), verify check_ai_watch load flake, push, open draft PR)
 ETA: 2027-01-02 05:55
 Left: AI Watch independent review on draft PR #818, GitHub quick-qc + full-qc squash-merge, post-deploy live check
 ETA-why: Draft PR #818 opened with auto-merge; awaiting independent review, CI (~15m) and post-merge watcher tick (~10m)
-Queue-reason: waiting for provider capacity
+Queue-reason: wake
 Priority: urgent
 Queue: auto
 Tier: architect
 Kind: project
-Conversation: send-20270102045905
-Lease-until:
+Conversation: auto-20270102070928
+Lease-until: 2027-01-02 07:54 +0700
 Status: doing
 Waiting-for:
-Updated: 2027-01-02 05:26 +0700
+Updated: 2027-01-02 07:09 +0700
 After: gemini-quota-calibration
 Branch: claude/agy-quota-observations
 Last commit: 52984bbd
