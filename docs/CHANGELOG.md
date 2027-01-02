@@ -12,6 +12,13 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Method:* Add qc/checks/check_all_jao_page.py (written by local model Muse in 1 round: 295s generation + 233s judge_break.py red on 3/3 intentional breaks; reviewed by Gemini, added fake_serial.reset()).
   - *By:* 2027-01-03 00:11 gemini - Add browser QC test for All-Jao Games start failure, ready frame, and popup block
 
+**Improved**
+
+- Attach Ponytail and skill profiles (--profile / --skill) to local_ai jobs — `tools`
+  - *Problem:* Local model jobs in tools/local_ai.py ran with --safe-mode and a 5-line prompt, without Ponytail lean-code rules or task-matching skills from config/skills_packs.json.
+  - *Method:* Load docs/ai_rules/lean_code.md into the coding system prompt and add --profile / --skill flags resolving SKILL.md paths from config/skills_packs.json (with --add-dir for external roots, turn-1 read instruction, and unit tests in check_local_ai.py).
+  - *By:* 2027-01-03 00:38 gemini - Attach Ponytail and skill profiles (--profile / --skill) to local_ai jobs
+
 ## 2027-01-02
 
 **New**
