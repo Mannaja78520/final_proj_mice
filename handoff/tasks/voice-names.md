@@ -2,7 +2,7 @@
 
 <!-- header lines are written by the program (new / claim / renew / sync); add no other line or field here. Part of a bigger task or waiting for one: python tools/handoff.py link <name> --part-of X --after Y -->
 Owner:
-Queue-reason: explicit queue
+Queue-reason: waiting for provider capacity
 Priority: urgent
 Queue: auto
 Tier: hard
