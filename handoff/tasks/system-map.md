@@ -2,21 +2,21 @@
 
 <!-- header lines are written by the program (new / claim / renew / sync); add no other line or field here -->
 Owner: codex:ai-watch
-Late: missed 2027-01-02 00:28: last changed QC run took about 15 min, plus fixes (was left: Run changed QC after web_look/plan fixes, commit final handoff status, push and open draft PR with auto-merge) / missed 2027-01-02 03:15: conflict fix + changed QC ~15 min + CI ~10 min (was left: full changed QC, PR)
+Late: missed 2027-01-02 00:28: last changed QC run took about 15 min, plus fixes (was left: Run changed QC after web_look/plan fixes, commit final handoff status, push and open draft PR with auto-merge) / missed 2027-01-02 03:15: conflict fix + changed QC ~15 min + CI ~10 min (was left: full changed QC, PR) / missed 2027-01-02 04:15: Five Git merge conflicts; prior changed QC took about 15 minutes; browser proof and exact-head CI still needed (was left: finish changed QC solo retries, re-run 4 TMPDIR-affected checks cleanly, push draft PR #805 and wait for GitHub CI green)
 Queue-reason: wait
-ETA: 2027-01-02 04:15
-Left: finish changed QC solo retries, re-run 4 TMPDIR-affected checks cleanly, push draft PR #805 and wait for GitHub CI green
-ETA-why: changed QC under heavy PC load + GitHub CI ~10 min
+ETA: 2027-01-02 16:20
+Left: Reconcile main, verify inherited fixes and changed QC, then push draft PR #805 for AI Watch review
+ETA-why: Five Git merge conflicts; prior changed QC took about 15 minutes; browser proof and exact-head CI still needed
 Queue: auto
 Tier: architect
 Kind: project
 Conversation: auto-20270102153827
-Lease-until: 2027-01-02 16:23 +0700
+Lease-until: 2027-01-02 16:46 +0700
 Status: doing
 Waiting-for:
-Updated: 2027-01-02 15:38 +0700
+Updated: 2027-01-02 15:46 +0700
 Branch: claude/system-map
-Last commit: dd7576e1
+Last commit: 1498493e
 Plan: -
 
 ## Goal
@@ -25,9 +25,10 @@ User 2027-01-01 (project chat): a map of the system: which app links to which, b
 ## Requirements and decisions
 - 2027-01-01 (user, project chat): auto-generate the system map from code/configs into `apps/room/map.json`, show buyer + technician views on `apps/room/map.html`, print `affects:` in `tools/systems.py which`, and gate drift in `check_system_map`.
 - 2027-01-01 (Plan review R1 codex + R2 claude): Hub routes resolved from `main_python/api_index.json` + `main_python/*.py`, unowned calls fail `check_system_map`, Ollama added as outside program, browser test scoped to map/CSS changes, `which` catches map errors.
+- 2027-01-02 (user, managed resume): keep PR #805 draft with `auto-merge`. AI Watch owns independent review and readiness. Reuse prior evidence and keep new verification tied to the current tree.
 
 ## Doing now
-Resolved `origin/main` merge conflict (`docs/experiments/rule_check_trial.md`), fixed the parallel-QC `map.json` flake (`tools/system_map.py` skips `_qc*` browser driver pages beside Studio) and missing `qcMark('done')` in `check_system_map.py`; verifying sabotage + changed QC, then pushing draft PR #805 (`auto-merge`) to CI green for AI Watch independent review.
+Resume from `1498493e0040`. Reconcile the five conflicts with `22f51bd7a` by retaining both trial histories and rebuilding generated outputs. Validate inherited fixes for malformed map links and unknown configured endpoints, refresh browser proof, then run changed QC and push draft PR #805.
 
 ## File status
 <!-- written by tools/handoff.py sync; you write only the Change and Verification cells -->
@@ -44,7 +45,7 @@ Baseline: e4f9d5d8
 | `apps/room/lang/th.json` | add map UI & says strings; no shared/tile keys | modified | check_language 35/35 + check_system_map 16/16 | 292c9e77 |
 | `apps/room/lang/zh.json` | add map UI & says strings; no shared/tile keys | modified | check_language 35/35 + check_system_map 16/16 | 292c9e77 |
 | `apps/room/map.html` | new System map page | added | --changed QC + web_look + keyboard test | d0537fd8 |
-| `apps/room/map.js` | SystemMapPage ring/detail/focus | added | --changed QC + web_look + keyboard test | ca447567 |
+| `apps/room/map.js` | SystemMapPage ring/detail/focus and inherited malformed-fragment fix | added | malformed-fragment regression not run on resumed tree | uncommitted |
 | `apps/room/map.json` | generated map data | added | check_system_map 16/16 (in sync) | 053631a1 |
 | `apps/room/room.css` | System map responsive styles | modified | --changed QC + web_look (390/1280) | d0537fd8 |
 | `config/system_map.json` | descriptions, API owners, Ollama | added | check_system_map 16/16 (lost empty) | 053631a1 |
@@ -62,12 +63,12 @@ Baseline: e4f9d5d8
 | `docs/systems/hub.md` | rebuilt system header | modified | check_systems pass (--changed QC) | a4cd2f00 |
 | `docs/systems/installer.md` | rebuilt system header | modified | check_systems pass (--changed QC) | af3daec4 |
 | `docs/systems/qc.md` | rebuilt system header | modified | check_systems pass (--changed QC) | a4cd2f00 |
-| `qc/checks/check_system_map.py` | 17 assertions (map/impact/focus/_qc skip + done) | added | sabotage 1/1 caught + check_system_map 17/17 | dd7576e1 |
+| `qc/checks/check_system_map.py` | map/impact/focus, scratch-file skip, unknown endpoint and malformed-fragment checks | added | inherited scratch sabotage 1/1 and 17/17 before later edits | uncommitted |
 | `qc/data/scope.json` | run check_system_map on branches | modified | check_system_map 16/16 pass | ca447567 |
 | `shared/web/lang/ja.json` | add Help tile name `Features & help` | modified | check_language 35/35 | 292c9e77 |
 | `shared/web/lang/th.json` | add Help tile name `Features & help` | modified | check_language 35/35 | 292c9e77 |
 | `shared/web/lang/zh.json` | add Help tile name `Features & help` | modified | check_language 35/35 | 292c9e77 |
-| `tools/system_map.py` | map builder + impact CLI; skip _qc* temp files | added | sabotage 1/1 caught + check_system_map 17/17 | dd7576e1 |
+| `tools/system_map.py` | map builder + impact CLI; skip _qc* temp files and report unknown configured endpoints | added | inherited scratch sabotage 1/1 and 17/17 before later edits | uncommitted |
 | `tools/systems.py` | print affects line in which | modified | check_system_map 16/16 pass | 053631a1 |
 
 ## Facts found
@@ -93,9 +94,11 @@ Baseline: e4f9d5d8
 - Tried 2027-01-01 20:23:49 claude (normal): a code change - failed: still red: check_web_skills
 - Stronger 2027-01-02 00:09:14 gemini:ai-watch (hard): gemini:ai-watch works on it now, model gemini-4-neon-high, effort high
 - Tried 2027-01-02 04:49:03 claude (hard): a code change - failed: still red: check_system_map
+- Stronger 2027-01-02 15:46:14 codex:ai-watch (architect): codex:ai-watch works on it now, model gpt-6.2-sol, effort high
 
 ## Objections
 (written 2027-01-02, after the code: the rule arrived when `origin/main` was merged)
+- Resume `git merge-tree --write-tree HEAD origin/main` reproduced five conflicts. Regenerate the changelog and headers from both branches' sources and preserve every rule trial row. Existing web evidence predates the inherited `map.js` fix, so refresh it before publishing.
 - The ask allows a map inside the Hub or a separate app. A separate app would copy what `apps/*/manifest.json` already holds and drift; the map is built by `tools/system_map.py` into `apps/room/map.json` and shown inside the Hub.
 - "Too big" risk: a hand-drawn map goes stale. `qc/checks/check_system_map.py` fails when it does.
 - Limit: only links through `/api` calls, manifests and `config/system_map.json` are seen.
