@@ -1,7 +1,7 @@
 # Reconcile merged tasks and block unsafe auto-merge
 
 <!-- header lines are written by the program (new / claim / renew / sync); add no other line or field here -->
-Owner:
+Owner: gemini
 Late: missed 2027-01-02 08:30: main moved and conflicted in docs/CHANGELOG.md, so PR #826 had no CI; last changed QC took 12 min, full QC about 20-30 min, one review round (was left: AI Watch independent review and GitHub exact-head QC merge of labelled draft PR) / missed 2027-01-02 11:15: Main #829 added a competing rule-check trial row. Prior changed QC took 9 to 12 minutes. Local QC queue and independent review timing are unknown. (was left: changed QC on the merged head, push, GitHub QC, AI Watch independent review, ready, squash-merge) / missed 2027-01-02 13:33: Two state machines and the GitHub workflow need regression coverage; previous changed QC took 9 to 13 minutes. Independent review and merge ETA unknown. (was left: Local changed QC, publish the draft head, then verify GitHub quick and full QC) / missed 2027-01-02 14:30-14:55: Scoped checks + main merge + prior changed QC took 9-13 min + rule check; GitHub CI and independent re-review timing unknown (was left: Resolve five review findings, run regression checks and changed QC, and push the labelled draft)
 ETA: 2027-01-02 16:35
 Left: Verify 5 review fixes, merge origin/main, run scoped and changed QC, rule check, push draft #826
@@ -11,11 +11,11 @@ Priority: urgent
 Queue: auto
 Tier: architect
 Kind: project
-Conversation: auto-20270102155509
-Lease-until:
+Conversation: auto-20270102194851
+Lease-until: 2027-01-02 20:33 +0700
 Status: doing
 Waiting-for:
-Updated: 2027-01-02 16:25 +0700
+Updated: 2027-01-02 19:48 +0700
 Branch: claude/ai-watch-merge-reconciliation
 Last commit: 1bdaa927
 Plan: A53-8
@@ -129,16 +129,14 @@ Response, codex. A repaired head now needs the same PR number and exact worktree
 Plan decision: codex - Use the same backfilled evidence for task blobs and managed PR proof. A missing checkout retains the pending job. An unobserved merged head remains pending with its exact SHA logged, since a remote update alone cannot prove that head belongs to this run. An unmerged closure is reported once and remains eligible for a read-only recheck if reopened. Tidy fetches before both entry points. The tests exercise lookup failure, closed PRs, missing checkouts and identity carryover. The file table tracks the task's owned changes. AI Watch still owns independent draft review and readiness.
 
 ## Review findings
-By codex, 2027-01-02 13:31 +0700. Fix each one, or write here why it is wrong.
+By codex, 2027-01-02 16:51 +0700. Fix each one, or write here why it is wrong.
 
-tools/limitwatch/completion.py:616, polling an open PR overwrites the tracked SHA even when the new head never appeared in the worker’s checkout, so its later merge can falsely complete the run. Fixed: reuse the checkout HEAD check when polling; replay a remote-only replacement and its later merge.
+tools/limitwatch/lease_dispatch.py:187, an earlier PR head can complete the job after the worker commits an unmerged repair. Keep the job pending until merge evidence covers the repair head.
 
-tools/limitwatch/review_gate.py:147, marking a PR ready by number can release a replacement head pushed after the check. Fixed: publish a trusted exact-SHA verdict before readiness and verify it at squash time; replay publish failure, pending review, spoofed review, and green QC on a replacement head.
+tools/limitwatch/review_gate.py:233, the reviewer reads surrounding code from the mutable worker checkout, which can differ from the SHA being approved. Give the reviewer an immutable snapshot of the exact PR head.
 
-.github/workflows/auto-merge.yml:145, the final read checks label presence but misses removal and re-addition by an unauthorized actor during QC lookup. Fixed: recheck the latest label event ID and actor immediately before squash; replay both authorized and unauthorized re-labels.
+tools/handoff_live.py:472, closeout skips staged changes in the invoking checkout and misses unstaged deletions in other checkouts. Check staged and unstaged status for each requested task path in every checkout.
 
-tools/handoff_live.py:784, an unrelated PR on a reused branch can inherit an identical task file from main and be credited with delivering it. Fixed: the board, resume brief and tidy require the merge to have changed the exact task blob; replay an identical inherited file.
-
-tools/handoff_tidy.py:81, the board scan skips checkout files older than 24 hours, so closeout can archive a task and hide newer uncommitted work in another checkout. Fixed: tidy reads the requested file and staged changes in every checkout without the board's age filter; replay a two-day-old unstaged edit and an index-only edit.
+.github/workflows/auto-merge.yml:184, branch deletion is unconditional after squash, so a push arriving after the merge can lose its remote ref. Remove the deletion or make it conditional on the branch still pointing to the merged head.
 
 VERDICT: CHANGES
