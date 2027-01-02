@@ -42,29 +42,41 @@ Checked `nong/main_python_set_nong/web/app_parts/project_save_load.js`, `qc/chec
 Finishing metadata/QC gates (`check_changelog`, `check_web_skills`, `check_web_look`, `check_systems`), running `python qc/run_qc.py --changed --quiet`, committing owned changes, pushing `claude/muse-web-cases`, opening a draft PR for review, and running `python tools/rule_check.py`.
 
 ## File status
-<!-- written by tools/handoff.py sync; you write only the Change and Verification cells -->
-Baseline: <starting SHA; reconcile owned commits, working diff and untracked files>
+Baseline: a9a905fdf (origin/main merge-base)
 
 | File | Change | State | Verification | Commit |
 | --- | --- | --- | --- | --- |
-| `<repo/relative/path>` | <short change> | pending | not run | uncommitted |
-
-<One latest row per owned source/generated/test/config/doc file, including additions,
-deletions and renames. Use exact paths; link evidence and label quick/full or
-simulated/hardware. Do not attribute other owners' edits. No edits: say so.
-For this handoff file itself, Commit may be `this checkpoint`.>
-
-## Facts found
-- <file:line - what it does / why it matters; so the next AI does not read it again>
+| `nong/main_python_set_nong/web/app_parts/project_save_load.js` | Guard `saveAll()` with `saveAllInFlight` and remove dead return | done | `run_qc --changed` (348 passed), `web_look` | `edb90f833` |
+| `nong/main_python_set_nong/web/app.js` | Rebuilt from `app_parts/` | done | `build_web.py` / `web_look` | `edb90f833` |
+| `nong/main_python_set_nong/web/app.legacy.js` | Rebuilt from `app_parts/` | done | `build_web.py` | `edb90f833` |
+| `qc/checks/check_studio_double_save.py` | New test: double Save writes once and keeps `.bak` | done | `run_qc --changed` (348 passed) | `d319b09fe` |
+| `qc/checks/check_help_search_lang.py` | New test: Help search in th/ja/zh; fail on missing marks | done | `run_qc --changed` (348 passed) | `edb90f833` |
+| `qc/checks/check_voice_start_page.py` | New test: Voice helper start/retry with API stand-in | done | `run_qc --changed` (348 passed) | `7f91cd30c` |
+| `qc/checks/check_gacha_first_kind.py` | New test: first prize kind saved and kept after reload (wait for iframe `load`) | done | `check_gacha_first_kind` PASS (5/5, 12.2s) | this checkpoint |
+| `docs/experiments/rule_check_trial.md` | Recorded `rule_check.py` trial row (8 of 10) | done | `rule_check.py record` | this checkpoint |
+| `docs/changelog/entries/2027-01-02-web-save-twice.md` | Change-log entry with `Fixed before: no` and `Web skills: none - ...` | done | `check_changelog` / `check_web_skills` | `edb90f833` |
+| `docs/changelog/looks/muse-web-cases.json` | `/studio/` 390px/1280px pictures reviewed by `codex`; 7 pre-existing findings answered | done | `web_look.py status` complete | `edb90f833` |
+| `docs/CHANGELOG.md` | Rebuilt changelog | done | `changelog.py build` | `edb90f833` |
+| `docs/systems/app-gacha.md` | Rebuilt systems map (+`check_gacha_first_kind`) | done | `systems.py build` | `edb90f833` |
+| `docs/systems/app-voice.md` | Rebuilt systems map (+`check_voice_start_page`) | done | `systems.py build` | `edb90f833` |
+| `docs/systems/hub-apps.md` | Rebuilt systems map (+`check_voice_start_page`) | done | `systems.py build` | `edb90f833` |
+| `docs/systems/hub-studio.md` | Rebuilt systems map (+`check_studio_double_save`) | done | `systems.py build` | `edb90f833` |
+| `docs/systems/qc.md` | Rebuilt systems map (+4 new checks) | done | `systems.py build` | `edb90f833` |
+| `docs/systems/studio.md` | Rebuilt systems map (+`check_studio_double_save`) | done | `systems.py build` | `edb90f833` |
+| `handoff/tasks/muse-web-cases.md` | Task record, objections, file status | done | - | this checkpoint |
 
 ## Done
-- <what landed, with PR or commit and how it was verified>
+- Reviewed all 4 local-model test commits (`d319b09fe`, `6ec4270db`, `7f91cd30c`, `ff8868853`) and cleaned up `project_save_load.js` and `check_help_search_lang.py`.
+- Added `Fixed before: no` to `docs/changelog/entries/2027-01-02-web-save-twice.md`, rebuilt `docs/CHANGELOG.md` and `docs/systems/*.md`.
+- Captured `/studio/` pictures at 390px and 1280px with `tools/web_look.py shoot`, obtained `codex` review, answered 7 pre-existing findings, saved `docs/changelog/looks/muse-web-cases.json`.
+- `rule_check.py` trial reviewer (`flash`) caught a pre-reload DOM race in `check_gacha_first_kind.py:44-45`; fixed to await iframe `load` event.
 
 ## Next
-1. <the next concrete step, with the command if there is one>
+1. Verify `check_changelog`, `check_web_skills`, `check_web_look`, `check_systems`, and `check_gacha_first_kind` pass.
+2. Commit `check_gacha_first_kind.py` and `handoff/tasks/muse-web-cases.md`, push `claude/muse-web-cases`, open draft PR for independent review.
 
 ## Blocked
-- <what it waits on: robot, user account, a person, a decision; or "nothing">
+- nothing
 
 ## Tried
 - Tried 2027-01-02 15:02:17 gemini (normal): a code change - failed: still red: check_web_skills, check_web_look

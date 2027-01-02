@@ -41,7 +41,12 @@ window.addEventListener('load', async () => {
     findBtn('Save kinds').click();
     if (!await qcWaitFor(() => opt() && opt().textContent === 'First Prize', 15000)) throw Error('first kind did not appear in #gItem after Save kinds');
     await mark('added_without_reload', opt().value + '~' + opt().textContent);
+    const reloaded = new Promise((res, rej) => {
+      const timer = setTimeout(() => rej(Error('gacha iframe did not reload')), 15000);
+      f.addEventListener('load', () => { clearTimeout(timer); res(); }, {once: true});
+    });
     f.contentWindow.location.reload();
+    await reloaded;
     if (!await qcWaitFor(() => opt() && opt().textContent === 'First Prize', 15000)) throw Error('first kind did not survive a reload in #gItem');
     await mark('persisted_after_reload', opt().value + '~' + opt().textContent);
   } catch (e) { await mark('error', String(e.message || e)); }
