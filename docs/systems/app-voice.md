@@ -250,7 +250,7 @@ model), speech out.
 
 - [app-gacha](app-gacha.md)
 
-## Checks that test it (84)
+## Checks that test it (85)
 
 - `check_ai_jobs`
 - `check_app_help`
@@ -327,6 +327,7 @@ model), speech out.
 - `check_voice_sound`
 - `check_voice_source`
 - `check_voice_standalone`
+- `check_voice_start_page`
 - `check_voice_stt`
 - `check_voice_styles`
 - `check_voice_tail`

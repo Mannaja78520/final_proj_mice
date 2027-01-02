@@ -8255,43 +8255,49 @@ async function savedNamesNow(kind) {
   const a = await MICE.Api.get("/api/list?kind=" + kind);
   return a.ok && a.data && Array.isArray(a.data.files) ? a.data.files : [];
 }
-async function saveAll() {
-  if (typeof sequenceAudio !== "undefined" && !sequenceAudio.readyForSave()) return false;
-  const name = cleanName($("projName").value || "my_move");
-  setWorkName(name);
-  const sig = workSig();
-  const writeYaml = playKeys().length > 0;
-  const have = [...$("seqList").options].map((o) => o.value);
-  let clash = "";
-  if (name !== savedName) {
-    const [ys, ps] = await Promise.all([savedNamesNow("sequences"), savedNamesNow("projects")]);
-    if (writeYaml && (have.includes(name + ".yaml") || ys.includes(name + ".yaml"))) clash = name + ".yaml";
-    else if (ps.includes(name + ".json")) clash = name + ".json";
-  }
-  if (clash && !confirm(clash + " is already saved. Replace it?\n\nCancel, then type a new name to keep both.")) {
-    $("tlStat").textContent = "not saved — " + clash + " was left as it was";
-    return false;
-  }
-  if (writeYaml && name === savedName && loadedSkipped > 0 && !confirm(name + ".yaml has " + loadedSkipped + " step(s) this editor cannot read. Saving over it removes them.\n\nOK — save anyway\nCancel — keep the file; type a new name to save a copy")) {
-    $("tlStat").textContent = "not saved — " + name + ".yaml was left as it was";
-    return false;
-  }
-  const boxes = [$("projName")].filter(Boolean);
-  boxes.forEach((b) => {
-    b.readOnly = true;
-  });
-  let ok = false;
-  try {
-    ok = await saveProject({ keepDraft: true }) && (!writeYaml || await exportYaml({ noAsk: true, keepDraft: true }));
-  } finally {
+let saveAllInFlight = null;
+function saveAll() {
+  if (saveAllInFlight) return saveAllInFlight;
+  return saveAllInFlight = (async () => {
+    if (typeof sequenceAudio !== "undefined" && !sequenceAudio.readyForSave()) return false;
+    const name = cleanName($("projName").value || "my_move");
+    setWorkName(name);
+    const sig = workSig();
+    const writeYaml = playKeys().length > 0;
+    const have = [...$("seqList").options].map((o) => o.value);
+    let clash = "";
+    if (name !== savedName) {
+      const [ys, ps] = await Promise.all([savedNamesNow("sequences"), savedNamesNow("projects")]);
+      if (writeYaml && (have.includes(name + ".yaml") || ys.includes(name + ".yaml"))) clash = name + ".yaml";
+      else if (ps.includes(name + ".json")) clash = name + ".json";
+    }
+    if (clash && !confirm(clash + " is already saved. Replace it?\n\nCancel, then type a new name to keep both.")) {
+      $("tlStat").textContent = "not saved — " + clash + " was left as it was";
+      return false;
+    }
+    if (writeYaml && name === savedName && loadedSkipped > 0 && !confirm(name + ".yaml has " + loadedSkipped + " step(s) this editor cannot read. Saving over it removes them.\n\nOK — save anyway\nCancel — keep the file; type a new name to save a copy")) {
+      $("tlStat").textContent = "not saved — " + name + ".yaml was left as it was";
+      return false;
+    }
+    const boxes = [$("projName")].filter(Boolean);
     boxes.forEach((b) => {
-      b.readOnly = false;
+      b.readOnly = true;
     });
-  }
-  if (!ok) return false;
-  markSaved(sig, name, 0);
-  $("tlStat").textContent = "saved " + name + " — " + name + ".json (to edit later)" + (writeYaml ? " and " + name + ".yaml (what the robot plays)" : ". No .yaml: every move is suspended, so there is nothing to play");
-  return true;
+    let ok = false;
+    try {
+      ok = await saveProject({ keepDraft: true }) && (!writeYaml || await exportYaml({ noAsk: true, keepDraft: true }));
+    } finally {
+      boxes.forEach((b) => {
+        b.readOnly = false;
+      });
+    }
+    if (!ok) return false;
+    markSaved(sig, name, 0);
+    $("tlStat").textContent = "saved " + name + " — " + name + ".json (to edit later)" + (writeYaml ? " and " + name + ".yaml (what the robot plays)" : ". No .yaml: every move is suspended, so there is nothing to play");
+    return true;
+  })().finally(() => {
+    saveAllInFlight = null;
+  });
 }
 function askUnsaved(what) {
   if (!askUnsavedOn() || !isDirty()) return Promise.resolve(true);

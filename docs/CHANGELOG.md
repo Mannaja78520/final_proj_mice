@@ -47,6 +47,10 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
 
 **Fixed**
 
+- Pressing Save twice quickly keeps the previous version — `studio`
+  - *Problem:* In Studio a second press on Save, before the first save was finished, wrote the same file again. The hub then kept the new file as the backup, so the version before it was lost.
+  - *Method:* A second press while a save is running now waits for that save. Three more page tests, all written by the local model and each proven red with the page broken on purpose: Help search in Thai, Japanese and Chinese; a Voice helper that starts slowly or fails; the first prize kind.
+  - *By:* 2027-01-02 13:50 claude - Pressing Save twice quickly keeps the previous version
 - Voice: answers 0.7 s sooner when a Thai question clearly ended — `hub`
   - *Problem:* after any question that is not saved word for word, the page waited 1.5 s of quiet.
   - *Method:* a Thai question word followed by a polite particle also ends the turn after completeSilenceMs (data: config/voice_intents.json turnEnd).
