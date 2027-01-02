@@ -2,21 +2,22 @@
 
 <!-- header lines are written by the program (new / claim / renew / sync); add no other line or field here -->
 Owner: claude
-ETA: 2027-01-02 08:30
-Left: AI Watch independent review and GitHub exact-head QC merge of labelled draft PR
-ETA-why: Merged origin/main (898807ff2), verified changed QC + check_systems, pushing and opening labelled draft PR now
+Late: missed 2027-01-02 08:30: main moved and conflicted in docs/CHANGELOG.md, so PR #826 had no CI; last changed QC took 12 min, full QC about 20-30 min, one review round (was left: AI Watch independent review and GitHub exact-head QC merge of labelled draft PR)
+ETA: 2027-01-02 11:15
+Left: changed QC on the merged head, push, GitHub QC, AI Watch independent review, ready, squash-merge
+ETA-why: main moved and conflicted in docs/CHANGELOG.md, so PR #826 had no CI; last changed QC took 12 min, full QC about 20-30 min, one review round
 Queue-reason: wake
 Priority: urgent
 Queue: auto
 Tier: architect
 Kind: project
 Conversation: auto-20270102092655
-Lease-until: 2027-01-02 10:11 +0700
+Lease-until: 2027-01-02 10:35 +0700
 Status: doing
 Waiting-for:
-Updated: 2027-01-02 09:26 +0700
+Updated: 2027-01-02 09:50 +0700
 Branch: claude/ai-watch-merge-reconciliation
-Last commit: fe37ba1d
+Last commit: aba440d8
 Plan: A53-8
 
 ## Goal
@@ -54,10 +55,12 @@ Reconcile merged tasks and block unsafe auto-merge.
 - The isolated tidy and resume checks passed 24/24 in 107.96 s after round 1. The second independent plan review found that exact backfill was missing from blob lookup, an absent checkout could raise, and tidy listing could inspect stale refs. The final regression run covers those fixes and repair metadata.
 - 2027-01-02 08:00 +0700 (gemini): Merged current `origin/main` (`8f9bcaa89`, rebuilt `docs/CHANGELOG.md`), ran before-delivery `rule_check.py` (flash subagent) and added missing regression assertions for `merge_proof` (non-main/cross-repo), `MERGE UNVERIFIED` digest, `discover_tasks` unsure copy, tidy listing fetch, and paused `_follow_merge` (`30689ebe4`). Isolated `check_handoff_tidy`'s first temp repo with `git init` (`fdab1da96`) so it no longer runs real `git fetch`/branch scans (143.3 s -> 15.6 s; 26/0). Scoped passes on merged tree: `check_handoff_live` 76/0 (38.4 s), `check_handoff_tidy` 26/0 (15.6 s), `check_auto_merge_rules` 126/0 (0.2 s), `check_review_gate` 40/0 (103.9 s), `check_plan_first` 79/0, `check_rule_gates` 32/0, `check_handoff_fields` 34/0, `check_handoff_first` 189/0, `check_changelog` 16/0.
 - 2027-01-02 08:14 +0700 (gemini): `python qc/run_qc.py --changed --quiet` on `71b8019b7` passed 2738/2739 across 68 checks in 734.0 s (`check_ai_completion` 107/0 in 386.3 s, `check_worked` 92/0 in 341.1 s, `check_review_gate` 40/0 in 109.4 s, `check_ai_failover` 145/0, `check_idle_improve` 71/0, `check_worker_checkpoints` 27/0). Sole failure was stale `docs/systems/installer.md` (missing `check_handoff_tidy`); rebuilt via `python tools/systems.py build` (`cc39f9de5`), then verified `check_systems` 20/0 + `check_plan_first` 79/0 + `check_rule_gates` 32/0 + `check_handoff_fields` 34/0 + `check_handoff_first` 189/0 + `check_changelog` 16/0 (370/0 in 145.3 s).
+- 2027-01-02 09:35 +0700 (claude): draft PR #826 (`https://github.com/Mannaja78520/final_proj_mice/pull/826`) had no CI at `cde2e9a73` because `docs/CHANGELOG.md` conflicted with main. Merged `origin/main` `c098509be` and rebuilt the changelog. A live read-only run of `exact_head_ready` gave the expected answers: green draft #787 true, red draft #764 false, conflicted draft #826 false. Read the tool and workflow diff again: a red or conflicted approved draft goes to repair before the review gate (`tools/limitwatch/completion.py` `_follow_merge`), so the new readiness test cannot block its repair. No new defect found.
+- 2027-01-02 09:50 +0700 (claude): `python qc/run_qc.py --changed --quiet` on merged head `aba440d8e`: 2790 passed, 1 failed in 652.3 s. The failure was `check_camera_standalone` (integrated hub `/api/cameras/health` gave no answer, `(0, {})`; that request has a 5 s limit). This branch changes no camera code. The check alone passed 12/0 three times (78.6, 15.0 and 26.5 s). Slow answers under load are a guess, not proven; the check was not changed here. Reran changed QC before the push.
 
 ## File status
 <!-- written by tools/handoff.py sync; you write only the Change and Verification cells -->
-Baseline: 898807ff
+Baseline: c098509b
 
 | File | Change | State | Verification | Commit |
 | --- | --- | --- | --- | --- |
@@ -86,7 +89,7 @@ Baseline: 898807ff
 | `tools/limitwatch/review_gate.py` | Require fresh exact-head QC before readiness | modified | --changed QC pass (40/0) | 9204247a |
 
 ## Next
-1. AI Watch runs independent review on the labelled draft PR, verifies exact-head GitHub quick-qc/full-qc, marks ready, and merges.
+1. AI Watch runs independent review on labelled draft PR #826, verifies exact-head GitHub quick-qc/full-qc, marks ready, and merges.
 
 ## Tried
 - Tried 2027-01-02 02:32:07 codex (hard): Run all affected process fixtures in one scoped QC invocation - failed: Completion and tidy hit the 600 s per-check limit, and board and worked fixtures still used the older merge schema. Corrected the fixtures and isolated the workflow and readiness checks before rerunning changed QC.
