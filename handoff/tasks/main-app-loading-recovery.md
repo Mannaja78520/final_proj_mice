@@ -16,9 +16,9 @@ Lease-until: 2027-01-02 10:06 +0700
 Status: doing
 Waiting-for:
 After:
-Updated: 2027-01-02 09:21 +0700
+Updated: 2027-01-02 09:23 +0700
 Branch: claude/main-app-loading-recovery
-Last commit: 1dd678eb
+Last commit: d4ac400b
 Plan: main-app-loading-recovery
 
 ## Goal
@@ -58,12 +58,12 @@ Baseline: c098509b
 | `apps/all-jao/help/zh.html` | describe waiting and retry through the Hub | modified | not run | eff5ae14 |
 | `apps/all-jao/index.html` | share visitor and staff recovery, including abandonment and Hub-only play | modified | check_wait_open pass | 699afbfa |
 | `dist/MiceHub.exe` | locally rebuilt packaged Hub | modified | final PyInstaller build passed; excluded from commit per packaging rules | uncommitted |
-| `docs/CHANGELOG.md` | rebuild with per-app attempt cap note | modified | check_changelog pass (focused 324/324) | this checkpoint |
+| `docs/CHANGELOG.md` | rebuild with per-app attempt cap note | modified | check_changelog pass (focused 324/324) | d4ac400b |
 | `docs/HUB_API.md` | built by tools/api_index.py (all-jao start takes try) | modified | check_api_index pass | c69d67d9 |
 | `docs/PLAN.html` | - | modified | not run | uncommitted |
-| `docs/changelog/entries/2026-12-29-main-app-loading-recovery.md` | update entry for per-app attempt cap eviction | added | check_changelog pass (focused 324/324) | this checkpoint |
+| `docs/changelog/entries/2026-12-29-main-app-loading-recovery.md` | update entry for per-app attempt cap eviction | added | check_changelog pass (focused 324/324) | d4ac400b |
 | `docs/changelog/looks/main-app-loading-recovery.json` | refresh proof for loader and All-Jao Help | added | 12 screenshots, Gemini GOOD with no findings | e945562a |
-| `docs/experiments/rule_check_trial.md` | record the checker trial | modified | GPT-6 Luna CLEAN, 0 findings at eff5ae146 | d0282f89 |
+| `docs/experiments/rule_check_trial.md` | record checker trial rows (latest: gemini flash_lite CLEAN on d4ac400bd) | modified | 0 found, 0 real | uncommitted |
 | `docs/friend/all_jao_help_package/help/en.html` | match the updated All-Jao fallback Help | modified | Help trees match byte for byte | f4ef0d4e |
 | `docs/friend/all_jao_help_package/help/ja.html` | match the updated All-Jao fallback Help | modified | Help trees match byte for byte | f4ef0d4e |
 | `docs/friend/all_jao_help_package/help/th.html` | match the updated All-Jao fallback Help | modified | Help trees match byte for byte | f4ef0d4e |
@@ -77,25 +77,25 @@ Baseline: c098509b
 | `docs/systems/shared-web.md` | built by tools/systems.py build | modified | check_systems in changed QC | c69d67d9 |
 | `main_python/api_index.json` | built by tools/api_index.py | modified | check_api_index pass | c69d67d9 |
 | `main_python/hub_api_apps.py` | /api/partners/start and /api/all-jao/start pass try to start() | modified | check_stop_chooser 27/27; check_wait_open jao_try | c69d67d9 |
-| `main_python/partner_launch.py` | per-app active/halted ID caps with oldest-drop eviction; Stop guard; keep surviving parts | modified | check_stop_chooser + check_partner_launch + check_partner_resume pass (324/324) | this checkpoint |
+| `main_python/partner_launch.py` | per-app active/halted ID caps with oldest-drop eviction; Stop guard; keep surviving parts | modified | check_stop_chooser + check_partner_launch + check_partner_resume pass (324/324) | d4ac400b |
 | `main_python/stop_chooser.py` | hold the launch guard through both sweeps and cleanup | modified | check_stop_chooser pass | eff5ae14 |
 | `main_python/web/help.html` | built Help with the new step | modified | help_texts; changed QC pass | 4e7b69d2 |
 | `main_python/web/help/parts/hub.html` | one Help step | modified | help_texts; changed QC pass | 4e7b69d2 |
 | `promt.md` | AI Watch prompt log, not this task's file | modified | not committed | uncommitted |
 | `qc/checks/check_board_frame.py` | - | modified | not run | f5a7c408 |
 | `qc/checks/check_partners.py` | keep the deliberately malformed registry out of other checks' processes | modified | check_partners and check_local_program pass | eff5ae14 |
-| `qc/checks/check_stop_chooser.py` | cover Stop interleavings, resume, per-app active/halted caps without refusal, expiry | modified | check_stop_chooser pass (focused 324/324) | this checkpoint |
+| `qc/checks/check_stop_chooser.py` | cover Stop interleavings, resume, per-app active/halted caps without refusal, expiry | modified | check_stop_chooser pass (focused 324/324) | d4ac400b |
 | `qc/checks/check_wait_open.py` | cover real progress, stale poll counts, navigation and All-Jao visitor timeout | added | check_wait_open pass | 699afbfa |
 | `qc/data/usability_apps.js` | set the staff page's path and query in the fixture | modified | Node fixture pass | eff5ae14 |
 | `shared/web/MICE-lang.js` | node(): write a {} status text only when it changes (identity en entries crashed the tab) | modified | probe2.py crash with old file, none with new; wait_check.py 28/28 | 1d1052c2 |
 | `shared/web/MICE-ui.js` | real progress, lifecycle cancellation and stale results for Partner waits | modified | check_wait_open pass | 699afbfa |
-| `shared/web/lang/en.json` | identity entries for recovery messages (removed unused Too-many string) | modified | check_language pass (focused 324/324) | this checkpoint |
+| `shared/web/lang/en.json` | identity entries for recovery messages (removed unused Too-many string) | modified | check_language pass (focused 324/324) | d4ac400b |
 | `shared/web/lang/help/en.json` | Help step translation | modified | check_language in changed QC pass | 4e7b69d2 |
 | `shared/web/lang/help/ja.json` | Help step translation | modified | check_language in changed QC pass | 4e7b69d2 |
 | `shared/web/lang/help/zh.json` | Help step translation | modified | check_language in changed QC pass | 4e7b69d2 |
-| `shared/web/lang/ja.json` | recovery messages (removed unused Too-many string) | modified | check_language pass (focused 324/324) | this checkpoint |
-| `shared/web/lang/th.json` | recovery messages (removed unused Too-many string) | modified | check_language pass (focused 324/324) | this checkpoint |
-| `shared/web/lang/zh.json` | recovery messages (removed unused Too-many string) | modified | check_language pass (focused 324/324) | this checkpoint |
+| `shared/web/lang/ja.json` | recovery messages (removed unused Too-many string) | modified | check_language pass (focused 324/324) | d4ac400b |
+| `shared/web/lang/th.json` | recovery messages (removed unused Too-many string) | modified | check_language pass (focused 324/324) | d4ac400b |
+| `shared/web/lang/zh.json` | recovery messages (removed unused Too-many string) | modified | check_language pass (focused 324/324) | d4ac400b |
 
 ## Next
 AI Watch: after worker `auto-20270102091045` exits, independently re-review draft PR #764. On approval, mark ready, follow quick/full QC and squash merge, then verify on `origin/main`.
