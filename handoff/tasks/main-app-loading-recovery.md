@@ -12,13 +12,13 @@ Queue: auto
 Tier: hard
 Kind: project
 Conversation: auto-20270102073040
-Lease-until: 2027-01-02 08:37 +0700
+Lease-until: 2027-01-02 09:00 +0700
 Status: doing
 Waiting-for:
 After:
-Updated: 2027-01-02 07:52 +0700
+Updated: 2027-01-02 08:15 +0700
 Branch: claude/main-app-loading-recovery
-Last commit: 0ccac6f7
+Last commit: e0236583
 Plan: main-app-loading-recovery
 
 ## Goal
@@ -46,6 +46,7 @@ Keep Main usable during app launch, fix the verified cause of blank screens, and
 3. 2027-01-02 claude: merged #819 (b0032d968, rule_check_trial rows kept). `check_board_frame` raced TopBar mount (failed 4/10 alone); it now waits for `header.topbar[data-mounted]`, 6/6 pass (f5a7c408). No product change. `check_dev_tools` twice left its own sabotage mutation in `tools/ai_panel.py` after a failed restore under load (cause unproven, guess Windows file lock); removed byte-for-byte, alone 106/106. This branch does not touch those files.
 4. Merged #821/#822 (e1b735f31), systems rebuilt (a1697530e). Changed QC 3862/3862 in 582.3 s.
 5. 2027-01-02 08:3x claude: merged #823 (9a2a702fc, clean); changed QC on 0ccac6f72: 3863 pass, 0 fail in 591.6 s; `check_handoff_first` alone 199/199.
+6. CI on 4d66f83bd: quick-qc and linux (8) red only on stale `docs/systems/motion-smooth.md` and `qc.md` (main moved: #815, #824). Merged, rebuilt (e0236583a); changed QC 3864 pass, 0 fail in 792.8 s.
 Files, why and checks: see ## File status.
 
 ## Facts found
@@ -64,7 +65,7 @@ Files, why and checks: see ## File status.
 
 ## File status
 <!-- written by tools/handoff.py sync; you write only the Change and Verification cells -->
-Baseline: 2a6ffbc9
+Baseline: 8f9bcaa8
 
 | File | Change | State | Verification | Commit |
 | --- | --- | --- | --- | --- |
@@ -88,8 +89,8 @@ Baseline: 2a6ffbc9
 | `docs/systems.json` | shared-web lists check_wait_open | modified | systems build; changed QC | c69d67d9 |
 | `docs/systems/hub-apps.md` | built by tools/systems.py build | modified | check_systems in changed QC | c69d67d9 |
 | `docs/systems/hub.md` | built by tools/systems.py build | modified | check_systems in changed QC | c69d67d9 |
-| `docs/systems/motion-smooth.md` | - | modified | not run | a1697530 |
-| `docs/systems/qc.md` | rebuilt with both branches' checks | modified | systems build and changed QC pass | b559ea8c |
+| `docs/systems/motion-smooth.md` | - | modified | not run | e0236583 |
+| `docs/systems/qc.md` | rebuilt with both branches' checks | modified | systems build and changed QC pass | e0236583 |
 | `docs/systems/shared-web.md` | built by tools/systems.py build | modified | check_systems in changed QC | c69d67d9 |
 | `main_python/api_index.json` | built by tools/api_index.py | modified | check_api_index pass | c69d67d9 |
 | `main_python/hub_api_apps.py` | /api/partners/start and /api/all-jao/start pass try to start() | modified | check_stop_chooser 27/27; check_wait_open jao_try | c69d67d9 |
