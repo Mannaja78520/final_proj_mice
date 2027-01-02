@@ -158,14 +158,21 @@ class Faq:
         return best, hit
 
     def complete_question(self, text):
-        """True when the words are a whole saved question, so the page may stop
+        """True when the words are a whole saved question or end like a finished
+        question (voice_intents.json turnEnd), so the page may stop
         waiting sooner (conversation.completeSilenceMs). Never a social reply
         ("hello" comes before the real question), never words that also start a
         longer saved question."""
         score, hit = self.faq_best(text)
-        if not hit or hit.get("wholeQuestion") or score < 0.95:
+        if hit and hit.get("wholeQuestion"):
             return False
         got = _short(intents.loanwords(text.strip().lower()))
+        end = intents.table().get("turnEnd") or {}
+        if (end.get("regex") and len(got) >= end.get("minChars", 8)
+                and re.search(end["regex"], got)):
+            return True
+        if not hit or score < 0.95:
+            return False
         return not any(len(q) > len(got) and q.startswith(got)
                        for item in self.faqs() for q in
                        (_prepared(x)[2] for x in item.get("questions", [])))
