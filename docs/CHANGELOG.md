@@ -5,6 +5,17 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
 
 ## 2027-01-02
 
+**New**
+
+- Test TV page poll failures and motion button disable/enable — `hub`
+  - *Problem:* TV page poll() failure modes (/api/dev/status, /api/play, /api/modules 500) and motion button disable/enable recovery had no browser QC check.
+  - *Method:* Add qc/checks/check_tv_poll_failures.py (written by local model Muse, verified with judge_break.py green on product and red on 3 intentional breaks, reviewed by Gemini).
+  - *By:* 2027-01-02 17:23 gemini - Test TV page poll failures and motion button disable/enable
+- Test Studio Front, Right, Top and 3D view handedness and rotation lock — `studio`
+  - *Problem:* Studio Front, Right, Top and 3D view buttons had no handedness or rotation-lock QC test.
+  - *Method:* Add qc/checks/check_studio_view_sides.py (written by local model Muse in 2 rounds, verified by judge_break.py green on product and red on 3 intentional breaks, reviewed by Gemini).
+  - *By:* 2027-01-02 17:28 gemini - Test Studio Front, Right, Top and 3D view handedness and rotation lock
+
 **Improved**
 
 - Voice: the robot's own voice starts loading when Voice starts — `hub`
@@ -75,6 +86,10 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Problem:* two RS485 boards on different PCs with one ID and type showed as one row.
   - *Method:* each PC now sends the chip; a board without one is told apart by PC and cable.
   - *By:* 2027-01-02 02:29 claude - RS485 boards on two PCs with the same ID stay two rows
+- Show failure instead of empty state when problem reports fail to load — `hub`
+  - *Problem:* Home page loadComplaints() ignored non-OK HTTP responses from GET /api/reports and displayed "No reports yet." instead of an error.
+  - *Method:* Check response.ok and JSON ok===false in main_python/web/home/parts/complaints.js, rebuild hub.html, and add QC check check_reports_refused (drafted by local model Muse, verified and finished by Gemini). Web skills: none - 3-line fetch error-handling fix in loadComplaints() with no layout, CSS, or DOM structure changes; browser proof via check_reports_refused (8/8 passed) and web_look (docs/changelog/looks/muse-reports-refused.json).
+  - *By:* 2027-01-02 17:22 gemini - Show failure instead of empty state when problem reports fail to load
 - The checks end when they are finished, instead of staying open for hours — `qc`
   - *Problem:* On 2027-01-02 three AIs waited 2 to 5 hours for checks that had already printed their result. One check had left a process behind, and Python waits for it without a limit.
   - *Method:* After the report, a process that is still there is named and stopped, and the run ends with its own result.
