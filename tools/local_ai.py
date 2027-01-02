@@ -35,6 +35,7 @@ import json
 import os
 import re
 import shutil
+import signal
 import subprocess
 import sys
 import time
@@ -206,6 +207,8 @@ def stop(p):
     if p and p.poll() is None:
         if os.name == "nt":
             subprocess.run(["taskkill", "/T", "/F", "/PID", str(p.pid)], capture_output=True, creationflags=NO_WINDOW)
+        elif os.getpgid(p.pid) == p.pid:           # `watched` gives it a group of its own: the shell and what it started
+            os.killpg(p.pid, signal.SIGTERM)
         else:
             p.terminate()
 
@@ -301,7 +304,7 @@ def watched(cmd, busy, minutes, **how):
     """(output, error text, exit code, why the PC is needed or '') of a program that is ended, with everything it started,
     when its time is over (no exit code) or the PC is needed."""
     p = subprocess.Popen(cmd, shell=isinstance(cmd, str), stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
-                         text=True, encoding="utf-8", errors="replace", creationflags=NO_WINDOW, **how)
+                         text=True, encoding="utf-8", errors="replace", creationflags=NO_WINDOW, start_new_session=os.name != "nt", **how)
     end = time.monotonic() + minutes * 60
     try:
         while True:
