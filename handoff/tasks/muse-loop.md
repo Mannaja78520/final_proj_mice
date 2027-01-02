@@ -87,6 +87,7 @@ For this handoff file itself, Commit may be `this checkpoint`.>
   - Kept: a new check that crashes counts as red. A check for a function that does not exist yet often crashes, and nothing passes before the same check is green.
   - Kept: the fingerprint is taken again after a finished test. Tests write files of their own, and this folder belongs to the job.
   - Kept: a stopped test needs the same free memory as the model, because the model is next.
+- Plan decision: claude - go on with the turns as built. The real faults of both rounds are fixed with checks; the kept points are safe stops or need a service list nobody asked for, and a cloud AI still reads every diff before it lands.
 
 ## Status check
 - 2027-01-02 12:42 +0700 (claude): Ignoring 9 permissions.allow entries from .claude/settings.json: this workspace has not been trusted. Run Claude Code interactively here once and accept the trust dialog, or set projects["E:/final_proj/MICE/mice_system"].hasTrustDialogAccep
