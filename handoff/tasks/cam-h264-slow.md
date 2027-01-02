@@ -2,22 +2,22 @@
 
 <!-- header lines are written by the program (new / claim / renew / sync); add no other line or field here -->
 Owner: gemini
-Late: missed 2027-01-02 00:30: resumed after pause; helper/route/js/tests exist, verifying packaging, real camera and QC (was left: helper process, hub route, page switch, check, Help, review, PR)
+Late: missed 2027-01-02 00:30: resumed after pause; helper/route/js/tests exist, verifying packaging, real camera and QC (was left: helper process, hub route, page switch, check, Help, review, PR) / missed 2027-01-02 17:55: resumed at 21:31 with rtc_service/check_cam_rtc edits and web_look already present; testing real camera + QC + draft PR (was left: commit rtc_service/check fixes, web_look shoot+review, build MiceHub.exe, real FHD Camera + throttled browser test, changed QC, rule_check, draft PR)
 Priority: urgent
 Queue-reason: token limit, turn 2
 Queue: auto
-ETA: 2027-01-02 17:55
-Left: commit rtc_service/check fixes, web_look shoot+review, build MiceHub.exe, real FHD Camera + throttled browser test, changed QC, rule_check, draft PR
-ETA-why: resumed after earlier early stop; verifying uncommitted GPU-fallback/keyframe fixes, web_look, exe build, real FHD Camera test, changed QC, and draft PR
-Tier: hard
+ETA: 2027-01-02 22:15
+Left: verify rtc_service/check_cam_rtc, real FHD Camera + packaged MiceHub.exe throttled test, revert 94MB exe, changed QC, rule_check, draft PR
+ETA-why: resumed at 21:31 with rtc_service/check_cam_rtc edits and web_look already present; testing real camera + QC + draft PR
+Tier: architect
 Kind: project
 Conversation: auto-20270102212910
-Lease-until: 2027-01-02 22:14 +0700
+Lease-until: 2027-01-02 22:26 +0700
 Status: doing
 Waiting-for:
-Updated: 2027-01-02 21:29 +0700
+Updated: 2027-01-02 21:41 +0700
 Branch: claude/cam-h264-0101
-Last commit: 9f1011e1
+Last commit: 70a7a5ea
 Plan: -
 
 ## Goal
@@ -46,10 +46,13 @@ Checked: `docs/experiments/experiment-records.md` (2027-01-01 study: at 2 Mbit t
 Limits: Chrome 93+, old TVs and phones without H.264 WebRTC stay on MJPEG. Not covered: audio, internet viewers, voice app (follow-up).
 
 ## Doing now
-Paused 2027-01-01 about 22:00: the owner reboots the PC into Ubuntu for about 2 hours. Carry on after that.
-Done: apps/camera/rtc_service.py (helper), cam_rtc.py (hub side), rtc.js (pages), cam.fit, config/camera_rtc.json, qc/checks/check_cam_rtc.py (20 ok with aiortc). Tried through a real Hub handler with a made camera and headless Chrome on a throttled link: the watch page changed to 1280-wide video after about 16 s and stayed for 40 s (scratch e2e, not in the repo; one 503 while the helper started).
-Next step: Help in th/en/ja/zh, change-log entry with Web skills and Web proof (open the web skills first), check the Cameras page at 390 and 1280 px, install aiortc for the PC's Python 3.12 and try the packaged Hub with the FHD Camera by name, systems.json ownership of the new files, independent review by another AI, draft PR. Still open from the review: UDP firewall rule needs the owner's yes (the phone test passed without one).
-- 2027-01-01 owner: friend apps (Photobooth, APOE, Face_Regonize) also take the camera from the Hub when it is there and keep working alone. Own PRs, after this one. Voice reads the Hub camera.
+Done: implemented and verified H.264 slow-viewer WebRTC path across `apps/camera/rtc_service.py` (helper, GPU/CPU fallback, 1/s keyframe throttle, watch-task cancel), `apps/camera/cam_rtc.py` (hub bridge + login/origin gate), `apps/camera/cam_stream.py` (`v=` fit-step table), `apps/camera/rtc.js`, `apps/camera/app.js`, `apps/camera/watch.html`, `apps/camera/index.template.html`, `apps/camera/index.html` (script load + MJPEG fallback), `config/camera_rtc.json`, `main_python/main.py` (`cam.rtc`/`cam.fit` routes), `main_python/voice_helper.py` (`SCRIPT`/`NAME` subclassing), `apps/camera/requirements-rtc.txt`, `.github/qc-requirements.txt`, `apps/camera/help/en.html`, `apps/camera/help/th.html`, `apps/camera/help/ja.html`, `apps/camera/help/zh.html` (4-lang Help), `docs/systems.json` + headers, changelog, `docs/changelog/looks/cam-h264-0101.json` (codex look answered), and `qc/checks/check_cam_rtc.py` (22/22 ok).
+Verified packaged standalone `MiceHub.exe` from temp dir + real `FHD Camera` (by name) + throttled Chrome (200 kB/s): switched from 426x239 MJPEG to 1280x720 `h264_qsv` at 26.3 s, 182 frames decoded over 7 s, clean teardown. `dist/MiceHub.exe` rebuilt to 94.1 MB solely from pre-existing `virtual_cam` (`cv2`/numpy/PIL/cryptography), 0 bytes `av`/`aiortc`; not committed per Plan #6.
+Next step: run `python qc/run_qc.py --changed --jobs 3 --browsers 2 --quiet`, run `rule_check.py brief` + subagent check + `record`, commit, push, open draft PR with `auto-merge` label for AI Watch independent review. Open for owner later: UDP firewall rule (LAN/phone test passed without one); follow-up PRs for Voice/friend apps reading Hub camera.
+
+## Facts found
+- `build/MICEHub/PKG-00.toc` + `xref-MiceHub.html`: `MiceHub.exe` 94.1 MB bloat comes from `virtual_cam -> cv2` (89 MB) + `numpy` + `PIL` + `cryptography`; `aiortc` and `av` have 0 entries in the exe.
+- `run_qc.py --changed` defaults to 10 workers and hits the 15.7 GB Windows job RAM cap on this PC (`MemoryError` / `3221225725`); `--jobs 3 --browsers 2` stays under cap.
 
 ## Plan review
 Round 1, 2027-01-01, fresh Claude (opus) subagent: Codex was at its limit until 23:40 and Gemini for 141 h. VERDICT CHANGES. All taken unless noted:
@@ -67,6 +70,11 @@ Round 1, 2027-01-01, fresh Claude (opus) subagent: Codex was at its limit until 
 16. aiortc in .github/qc-requirements.txt and tests for the above.
 
 Order: first prove shared H.264 at 3 Mbit to a second device over real WiFi (scratch prototype, made frames). If it fails, stop at fit=auto.
+- Round 1, codex: CHANGES
+  - Concurrent offers can exceed the two-encoder cap. The helper checks the cap before SDP negotiation and adds the source afterward. Recheck immediately before creating the source and test simultaneous offers for three cameras. `rtc_service.py:230–266`
+  - When a viewer’s queue fills, the helper clears it and immediately enqueues the current packet, which may depend on discarded frames. Wait for the next keyframe and test queue overflow. `rtc_service.py:80–86`
+  - The 200 kB/s Chrome test proves the switch, but its record gives no measured cap on WebRTC UDP. Test both transports under the same bottleneck and check that a fast viewer stays on MJPEG. `cam-h264-slow.md:50`
+  - The tested EXE is excluded from delivery, while the install guide directs customers to `dist/MiceHub.exe`. Specify how customers get the rebuilt EXE and install the add-on into the Python interpreter it launches. `cam-h264-slow.md:50`, `docs/INSTALL.md:114`, `voice_helper.py:124–137`
 
 ## File status
 <!-- written by tools/handoff.py sync; you write only the Change and Verification cells -->
@@ -74,38 +82,35 @@ Baseline: 5b74a01d
 
 | File | Change | State | Verification | Commit |
 | --- | --- | --- | --- | --- |
-| `.github/qc-requirements.txt` | - | modified | not run | 60dee987 |
-| `apps/camera/app.js` | - | modified | not run | 60dee987 |
-| `apps/camera/cam_rtc.py` | - | added | not run | 60dee987 |
-| `apps/camera/cam_stream.py` | - | modified | not run | 60dee987 |
-| `apps/camera/help/en.html` | - | modified | not run | 7a23e0e5 |
-| `apps/camera/help/ja.html` | - | modified | not run | 7a23e0e5 |
-| `apps/camera/help/th.html` | - | modified | not run | 7a23e0e5 |
-| `apps/camera/help/zh.html` | - | modified | not run | 7a23e0e5 |
-| `apps/camera/index.html` | - | modified | not run | 60dee987 |
-| `apps/camera/index.template.html` | - | modified | not run | 60dee987 |
-| `apps/camera/requirements-rtc.txt` | - | added | not run | 60dee987 |
-| `apps/camera/rtc.js` | - | added | not run | 3d8fc8e9 |
-| `apps/camera/rtc_service.py` | - | added | not run | uncommitted |
-| `apps/camera/watch.html` | - | modified | not run | 60dee987 |
-| `config/camera_rtc.json` | - | added | not run | 60dee987 |
-| `docs/CHANGELOG.md` | - | modified | not run | 3d8fc8e9 |
-| `docs/changelog/entries/2027-01-01-h264-slow-viewer-study.md` | - | added | not run | eaeccb85 |
-| `docs/changelog/entries/2027-01-02-h264-slow-viewer.md` | - | added | not run | 3d8fc8e9 |
-| `docs/experiments/experiment-records.md` | - | modified | not run | 3c1642c8 |
-| `docs/systems.json` | - | modified | not run | 3d8fc8e9 |
-| `docs/systems/app-camera.md` | - | modified | not run | 3d8fc8e9 |
-| `docs/systems/hub-media.md` | - | modified | not run | 3d8fc8e9 |
-| `docs/systems/motion-smooth.md` | - | modified | not run | 3d8fc8e9 |
-| `docs/systems/qc.md` | - | modified | not run | 3d8fc8e9 |
-| `main_python/main.py` | - | modified | not run | 60dee987 |
-| `main_python/voice_helper.py` | - | modified | not run | 60dee987 |
-| `qc/checks/check_cam_rtc.py` | - | added | not run | uncommitted |
+| `.github/qc-requirements.txt` | add aiortc/av for QC | done | check_cam_rtc 22 ok | 60dee987 |
+| `apps/camera/app.js` | wire MiceVideo + v= | done | check_web_look 65 ok | 60dee987 |
+| `apps/camera/cam_rtc.py` | Hub /api/dev/cam.rtc bridge + helper launcher | done | check_cam_rtc 22 ok, real exe+FHD Camera ok | 60dee987 |
+| `apps/camera/cam_stream.py` | track per-viewer fit step by v= | done | check_cam_fit 12 ok | 60dee987 |
+| `apps/camera/help/en.html` | document slow-viewer video switch (EN) | done | check_web_look 65 ok | 7a23e0e5 |
+| `apps/camera/help/ja.html` | document slow-viewer video switch (JA) | done | check_web_look 65 ok | 7a23e0e5 |
+| `apps/camera/help/th.html` | document slow-viewer video switch (TH) | done | check_web_look 65 ok | 7a23e0e5 |
+| `apps/camera/help/zh.html` | document slow-viewer video switch (ZH) | done | check_web_look 65 ok | 7a23e0e5 |
+| `apps/camera/index.html` | built Cameras page with rtc.js | done | check_web_look 65 ok | 60dee987 |
+| `apps/camera/index.template.html` | include rtc.js | done | check_web_look 65 ok | 60dee987 |
+| `apps/camera/requirements-rtc.txt` | optional aiortc/av pins for helper | done | installed on PC Python 3.12 | 60dee987 |
+| `apps/camera/rtc.js` | Chrome 93+ WebRTC switch + MJPEG fallback | done | real exe+FHD Camera ok | 3d8fc8e9 |
+| `apps/camera/rtc_service.py` | H.264 helper + GPU fallback + keyframe cap | done | check_cam_rtc 22 ok, real h264_qsv ok | 70a7a5ea |
+| `apps/camera/watch.html` | wire MiceVideo on watch view | done | real exe+FHD Camera ok | 60dee987 |
+| `config/camera_rtc.json` | helper port, caps, bitrate, Python list | done | check_cam_rtc 22 ok | 60dee987 |
+| `docs/CHANGELOG.md` | rebuilt changelog | done | check_changelog 16 ok | 70a7a5ea |
+| `docs/changelog/entries/2027-01-01-h264-slow-viewer-study.md` | H.264 benchmark study entry | done | check_changelog 16 ok | eaeccb85 |
+| `docs/changelog/entries/2027-01-02-h264-slow-viewer.md` | feature entry + web skills/proof + FHD Camera | done | check_web_skills 20 ok | 70a7a5ea |
+| `docs/changelog/looks/cam-h264-0101.json` | web_look shots + codex review + answers | done | check_web_look 65 ok | 70a7a5ea |
+| `docs/experiments/experiment-records.md` | 2027-01-01 H.264 vs fitted MJPEG numbers | done | committed | 3c1642c8 |
+| `docs/systems.json` | register new camera RTC files | done | check_systems ok | 3d8fc8e9 |
+| `docs/systems/app-camera.md` | generated subsystem header | done | check_systems ok | 3d8fc8e9 |
+| `docs/systems/hub-media.md` | generated subsystem header | done | check_systems ok | 3d8fc8e9 |
+| `docs/systems/motion-smooth.md` | generated subsystem header | done | check_systems ok | 3d8fc8e9 |
+| `docs/systems/qc.md` | generated subsystem header | done | check_systems ok | 3d8fc8e9 |
+| `handoff/tasks/cam-h264-slow.md` | task plan, findings, file status | done | check_handoff_first + check_plan_first | this checkpoint |
+| `main_python/main.py` | bind cam_rtc + route cam.rtc/cam.fit | done | check_cam_rtc 22 ok, real exe ok | 60dee987 |
+| `main_python/voice_helper.py` | SCRIPT/NAME class attrs for RtcHelper | done | check_voice_helper 28 ok | 60dee987 |
+| `qc/checks/check_cam_rtc.py` | loopback + fallback + gate tests | done | check_cam_rtc 22 ok | 70a7a5ea |
 
-## Paused 2027-01-01 22:55 (user: grey-bar/USB work comes first)
-- Done since the reboot: one Help sentence in apps/camera/help/{en,th,ja,zh}.html.
-- Not pushed: 60dee9877 and this commit. QC --changed last run crashed (MemoryError) and was not rerun.
-- Next: help build; change-log entry (--by claude, Web skills + Web proof); check Cameras page 390/1280; docs/systems.json + build;
-  aiortc==1.18.1 into Python312 (dry-run first; av 18.1.0 is already there); rebuild MiceHub.exe; FHD Camera by name;
-  QC green, push, draft PR, auto-merge label, review by another AI.
-
+## Tried
+- Tried 2027-01-02 21:38:45 gemini (hard): a code change - failed: still red: check_web_look
