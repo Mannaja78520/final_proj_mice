@@ -1,22 +1,22 @@
 {
- "taken": "2026-12-31T19:09:31+07:00",
+ "taken": "2027-01-02T15:49:43+07:00",
  "screens": {
   "apps/ai-status/index.html": "96d6324ee1bd9ed8",
   "apps/ai-status/status.js": "819fa33d72fdf35e",
-  "apps/all-jao/index.html": "84c6a5dd889df8fb",
-  "apps/faces/index.html": "a35b6466654ab079",
+  "apps/all-jao/index.html": "623edd63d90b6bac",
+  "apps/faces/index.html": "49dba6e188d002af",
   "apps/room/index.html": "77d6344b6c6cd713",
   "apps/room/room.css": "c2a6765682d48c6b",
   "apps/room/room.js": "b0a05f992b9509a5",
-  "apps/room/tech.html": "51710efea6da5193",
-  "apps/room/tech.js": "e8ddb40c6e038866",
-  "apps/voice/app.js": "5d5ff7dad05c232b",
+  "apps/room/tech.html": "99d22e4651eca4b7",
+  "apps/room/tech.js": "f050c8638d4faa52",
+  "apps/voice/app.js": "910b0233ec030893",
   "apps/voice/help/en.html": "48f0a010c9f75f65",
   "apps/voice/help/ja.html": "1cdb38fac80bd9e1",
   "apps/voice/help/th.html": "ca6ff4a851fc83ad",
   "apps/voice/help/zh.html": "61a8a101db0f56dc",
-  "apps/voice/index.html": "ea5602599956ebea",
-  "apps/voice/index.template.html": "c324b80e65831c33"
+  "apps/voice/index.html": "707170131f5084c4",
+  "apps/voice/index.template.html": "331a70ac80b603b9"
  },
  "shots": [
   {
@@ -131,7 +131,7 @@
    "name": "p7-phone",
    "page": "/help#voice",
    "w": 390,
-   "sha": "ec84bb3a6acb3548",
+   "sha": "1edb19469987155a",
    "overflow": false,
    "blank": false,
    "errors": []
@@ -140,7 +140,7 @@
    "name": "p7-desk",
    "page": "/help#voice",
    "w": 1280,
-   "sha": "accc971c18d5f849",
+   "sha": "85774cce3c57e03b",
    "overflow": false,
    "blank": false,
    "errors": []
@@ -168,24 +168,30 @@
   "p5-phone.png: The status says the game is still opening, but the prominent button already invites me to open it in another tab.": "Buttons stay visible while All-Jao Games starts so operators can open the game directly in a new tab or retry if startup hangs; status updates once ready.",
   "p6-phone.png: The highlighted activation tab and the Open Reconize button look like competing ways to start the same thing.": "The Start tab selects the section while the Start Reconize button inside it launches the helper; both use existing shared tab and primary button styles.",
   "p4-phone.png: The same loading message appears twice, and the final word of the explanation sits alone on a second line.": "The top line is the live aria-live status region for transitions and screen readers, while the card below prevents a blank page while /api/ai-status loads.",
-  "p1-phone.png: The voice loading message appears twice, separated by account controls, making the page feel unnecessarily cluttered.": "The header statline is the persistent status readout and the card below fills the workspace while /api/voice/health loads; MICELogin stays above both so sign-in never shifts."
+  "p1-phone.png: The voice loading message appears twice, separated by account controls, making the page feel unnecessarily cluttered.": "The header statline is the persistent status readout and the card below fills the workspace while /api/voice/health loads; MICELogin stays above both so sign-in never shifts.",
+  "p7-desk.png: The message below Help search says some app guides failed to load and asks the visitor to reload.": "Demo hub fixture has no partner apps installed, so Help reports unavailable app guides; out of scope for web-empty-states (hub help shell is untouched).",
+  "p7-phone.png: The expanded navigation takes up over half the screen before the Help heading appears, pushing search almost to the bottom.": "Shared Help sidebar layout is in main_python/web/help/ and out of scope for web-empty-states; tracked separately from app empty states.",
+  "p7-desk.png: A dense paragraph about CPU, GPU, and `config/scheduler.json` appears before the Voice heading and its plain-language introduction.": "Pre-existing Help section text in main_python/web/help/, outside web-empty-states scope (this PR only edited apps/voice/help/).",
+  "p5-phone.png: The status says the game is still opening and may take about 20 seconds, while the card offers “Open in new tab” and “Check again.” It is unclear whether to click or wait.": "All-Jao starts the partner server automatically in the background (~20s); Open in a new tab and Check again stay available if the user wants to open directly or retry.",
+  "p6-phone.png: The tab next to “Enable” asks “Has the robot followed yet?” without saying what the robot is supposed to follow.": "Pre-existing Faces tab label in apps/faces/index.html untouched by this PR; renaming it requires a separate 4-language label update.",
+  "p1-phone.png: The page says it is checking the voice assistant beneath the title and repeats the same status in the main card.": "Intentional dual signal: the top status bar stays aria-live for screen readers while the empty-state card fills the body during load so tabs never flash blank.",
+  "p4-desk.png: The loading message appears just above the card and again as its heading, with most of the screen blank below.": "Intentional dual signal: top aria-live status line plus centered loading card so the signed-out/loading page never looks blank before /api/whoami returns."
  },
  "look": {
   "by": "codex",
   "author": "gemini",
   "verdict": "FIX",
   "notes": [
-   "p7-desk.png: A warning below the search box says some guides failed to load, without identifying which ones.",
-   "p7-desk.png: A dense paragraph about CPU, GPU and config/scheduler.json appears before the Voice heading and is difficult for a beginner to understand.",
-   "p7-phone.png: The navigation takes up over half the screen, leaving the selected Voice guide completely out of view.",
-   "p7-phone.png: The search box cuts off the last example word with an ellipsis.",
-   "p5-phone.png: The status says the game is still opening, but the prominent button already invites me to open it in another tab.",
-   "p6-phone.png: The highlighted activation tab and the Open Reconize button look like competing ways to start the same thing.",
-   "p4-phone.png: The same loading message appears twice, and the final word of the explanation sits alone on a second line.",
-   "p1-phone.png: The voice loading message appears twice, separated by account controls, making the page feel unnecessarily cluttered."
+   "p7-desk.png: The message below Help search says some app guides failed to load and asks the visitor to reload.",
+   "p7-phone.png: The expanded navigation takes up over half the screen before the Help heading appears, pushing search almost to the bottom.",
+   "p7-desk.png: A dense paragraph about CPU, GPU, and `config/scheduler.json` appears before the Voice heading and its plain-language introduction.",
+   "p5-phone.png: The status says the game is still opening and may take about 20 seconds, while the card offers “Open in new tab” and “Check again.” It is unclear whether to click or wait.",
+   "p6-phone.png: The tab next to “Enable” asks “Has the robot followed yet?” without saying what the robot is supposed to follow.",
+   "p1-phone.png: The page says it is checking the voice assistant beneath the title and repeats the same status in the main card.",
+   "p4-desk.png: The loading message appears just above the card and again as its heading, with most of the screen blank below."
   ],
-  "shots": "73d21b233e79a7f2",
-  "at": "2026-12-31T19:10:11+07:00"
+  "shots": "4cb97e3d14390b47",
+  "at": "2027-01-02T15:50:32+07:00"
  },
- "rounds": 3
+ "rounds": 4
 }
