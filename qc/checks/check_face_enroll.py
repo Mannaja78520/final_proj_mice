@@ -843,7 +843,7 @@ def _google_queue_and_recovery(t, recon_base):
         "const c=vm.createContext({PropertiesService:{getScriptProperties:()=>({getProperty:k=>p[k]||null,"
         "setProperty:(k,v)=>{p[k]=v},setProperties:o=>Object.assign(p,o)})},"
         "Utilities:{getUuid:()=>'0000000'+(++n)+'-1111-2222-3333-444444444444'},"
-        "SpreadsheetApp:{openById:()=>({getSheetByName:()=>({})}),getActiveSpreadsheet:()=>({getId:()=>'sheet',getSheetByName:()=>({getLastRow:()=>1,getLastColumn:()=>12})})},"
+        "SpreadsheetApp:{openById:()=>({getSheetByName:()=>({getLastRow:()=>1,getDataRange:()=>({getValues:()=>[]}),getRange:()=>({setValues(){},insertCheckboxes(){}})})}),getActiveSpreadsheet:()=>({getId:()=>'sheet',getSheetByName:()=>({getLastRow:()=>1,getLastColumn:()=>12})})},"
         "DriveApp:{getFolderById:()=>({getId:()=>'photos'}),getFoldersByName:()=>({hasNext:()=>true,next:()=>({getId:()=>'photos'})}),createFolder:()=>(made++,{getId:()=>'queue'})}});"
         "for(const f of process.argv.slice(1))vm.runInContext(fs.readFileSync(f,'utf8'),c);"
         "c.setupOneScript();const a=JSON.stringify(p);c.setupOneScript();const same=a===JSON.stringify(p);"
@@ -869,7 +869,11 @@ def _google_queue_and_recovery(t, recon_base):
         "const c=vm.createContext({SpreadsheetApp:{openById:()=>book},"
         "PropertiesService:{getScriptProperties:()=>({getProperty:()=>'sheet'})}});"
         "vm.runInContext(fs.readFileSync(process.argv[1],'utf8'),c);c.setupFormTabs();c.setupFormTabs();"
-        "console.log(JSON.stringify({cfg:c.readEnrollConfig_({book}),ticks:ticks.length}))")
+        "const first={cfg:c.readEnrollConfig_({book}),ticks:ticks.length};"
+        "const q=tabs.FaceEnrollQuestions,all=q.getDataRange().getValues(),total=all.length;"
+        "all.splice(2);all[1][1]=false;all[1][4]='mine';c.setupFormTabs();"
+        "console.log(JSON.stringify({...first,total,after:all.length,kept:[all[1][1],all[1][4]],"
+        "on:all.slice(2).filter(r=>r[1]||r[2]).length}))")
     ran = subprocess.run([node, "-e", tabs_js, str(gs_file)], capture_output=True, text=True, encoding="utf-8",
                          timeout=30, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
     made = json.loads(ran.stdout or "{}")
@@ -881,6 +885,9 @@ def _google_queue_and_recovery(t, recon_base):
     t.ok(cfg.get("eventConsentShow") and not cfg.get("eventConsentRequired")
          and cfg["texts"]["en"].get("eventConsent") and made.get("ticks") == 2,
          "new tabs offer an optional research consent with tick boxes, and a second run changes nothing", made)
+    t.ok(made.get("total") == 20 and made.get("after") == 20 and made.get("kept") == [False, "mine"]
+         and made.get("on") == 0,
+         "an older questions tab gets the missing ready-made rows unticked and keeps its own row", made)
 
     secret = "S" * 48
     with tempfile.TemporaryDirectory() as tmp:
