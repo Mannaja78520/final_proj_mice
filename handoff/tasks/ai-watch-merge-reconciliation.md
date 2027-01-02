@@ -1,21 +1,21 @@
 # Reconcile merged tasks and block unsafe auto-merge
 
 <!-- header lines are written by the program (new / claim / renew / sync); add no other line or field here -->
-Owner: codex
+Owner: gemini
 Late: missed 2027-01-02 08:30: main moved and conflicted in docs/CHANGELOG.md, so PR #826 had no CI; last changed QC took 12 min, full QC about 20-30 min, one review round (was left: AI Watch independent review and GitHub exact-head QC merge of labelled draft PR) / missed 2027-01-02 11:15: Main #829 added a competing rule-check trial row. Prior changed QC took 9 to 12 minutes. Local QC queue and independent review timing are unknown. (was left: changed QC on the merged head, push, GitHub QC, AI Watch independent review, ready, squash-merge) / missed 2027-01-02 13:33: Two state machines and the GitHub workflow need regression coverage; previous changed QC took 9 to 13 minutes. Independent review and merge ETA unknown. (was left: Local changed QC, publish the draft head, then verify GitHub quick and full QC)
 ETA: 2027-01-02 14:30-14:55
 Left: Resolve five review findings, run regression checks and changed QC, and push the labelled draft
 ETA-why: Two state machines and the GitHub workflow need regression coverage; previous changed QC took 9 to 13 minutes. Independent review and merge ETA unknown.
-Queue-reason: review_fix
+Queue-reason: wake
 Priority: urgent
 Queue: auto
 Tier: architect
 Kind: project
-Conversation: auto-20270102133126
-Lease-until: 2027-01-02 14:53 +0700
+Conversation: auto-20270102155509
+Lease-until: 2027-01-02 16:40 +0700
 Status: doing
 Waiting-for:
-Updated: 2027-01-02 13:46 +0700
+Updated: 2027-01-02 15:55 +0700
 Branch: claude/ai-watch-merge-reconciliation
 Last commit: 2ecd8bc3
 Plan: A53-8
