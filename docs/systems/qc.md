@@ -333,6 +333,7 @@ The QC suite, the gate (`promote.py`) and the tools that keep checks honest.
 - `qc/checks/check_partners.py` - Outside programs are entries in one file, not code.
 - `qc/checks/check_pc_assistant_ensure.py` - Any AI turns the PC assistant's keep-running check on by itself, once, and never against the user's stop.
 - `qc/checks/check_pc_camera.py` - This PC's webcam is opened once, by the hub, and shared.
+- `qc/checks/check_pc_free.py` - tools/pc_free.py: background work on the graphics card starts only on a free PC and stops for a person or anot
 - `qc/checks/check_peerpass.py` - Module WiFi passwords: a default to get in, the owner's choice, and the hub
 - `qc/checks/check_perf.py` - PERF? - the board says whether it is keeping up.
 - `qc/checks/check_persistence.py` - Everything the user can save must come back exactly as it went in.
@@ -816,6 +817,7 @@ The QC suite, the gate (`promote.py`) and the tools that keep checks honest.
 - `check_palm_side`
 - `check_parallel_runs`
 - `check_pc_assistant_ensure`
+- `check_pc_free`
 - `check_persistence`
 - `check_phone_sliders`
 - `check_plan_live`

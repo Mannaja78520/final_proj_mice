@@ -209,6 +209,7 @@ def cmd_run(args):
                 w.event("ERROR %r" % e)
                 w.save()
             pidf.touch()
+            local_jobs(w)
             if control(w.cfg).get("auto_stop_when_idle", True) and w.providers and not w.has_active_work():
                 if idle_job(w):
                     continue
@@ -252,6 +253,21 @@ def say(args, cfg, key, extra=""):
     if getattr(args, "popup", False) and os.name == "nt":
         import ctypes
         ctypes.windll.user32.MessageBoxW(None, text, "AI Watch", 0x40 | 0x10000 | 0x40000)
+
+
+def local_jobs(w):
+    """Small jobs for the model on this PC go on while nobody uses it, and stop by themselves (tools/local_ai.py)."""
+    try:
+        cfg = w.cfg.get("local_jobs", {})
+        if not cfg.get("enabled"):
+            return
+        import local_ai
+        if local_ai.waiting(Path(w.repo_root) / ".local" / "local_ai"):
+            said = local_ai.start_when_free(cfg, *console_python())
+            if said:
+                w.event("LOCAL MODEL: " + said)
+    except Exception as e:                       # noqa: BLE001 - never a reason to stop watching
+        w.event("LOCAL MODEL ERROR %r" % e)
 
 
 def idle_job(w):

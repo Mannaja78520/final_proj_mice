@@ -1,6 +1,7 @@
 """Time the whole Voice chain on this PC: hear, think, speak. Talks to a running
 Voice helper (`--url`). The questions are spoken by the helper itself, so no
-microphone, camera or person is needed.
+microphone, camera or person is needed. A line spoken before comes from the
+cache and hides the time to make its sound: the `voice` column says which.
 `python tools/voice_chain_bench.py --url http://127.0.0.1:8767`"""
 import argparse
 import json
@@ -31,6 +32,7 @@ def one(url, q):
     if not heard.get("text"):
         return {"q": q, "error": "heard nothing: %s" % heard.get("error")}
     rid, first = uuid.uuid4().hex, {}
+    asked = time.time()
     t0 = time.perf_counter()
 
     def say(text, voice=""):            # the moment its sound can start playing
@@ -55,11 +57,14 @@ def one(url, q):
     if "audio" not in first:
         return {"q": q, "heard": heard["text"], "error": "no sound came back"}
     by = ans.get("source")
+    with urllib.request.urlopen(url + "/services", timeout=10) as r:
+        last = json.loads(r.read()).get("last") or {}
     if by == "model":                   # which model: a weak fallback must not pass as the main one
-        with urllib.request.urlopen(url + "/services", timeout=10) as r:
-            by = ((json.loads(r.read()).get("last") or {}).get("think") or {}).get("by") or by
+        by = (last.get("think") or {}).get("by") or by
+    made = last.get("speak") or {}       # only sound made for this answer is newer than the question
+    voice = made.get("ms", 0) / 1000 if made.get("at", 0) >= asked and made.get("ms", 0) >= 50 else None
     return {"q": q, "heard": heard["text"], "by": by, "hear": hear, "think": think,
-            "sound": first["audio"], "total": hear + first["audio"],
+            "sound": first["audio"], "total": hear + first["audio"], "voice": voice,
             "answer": ans["answer"]}
 
 
@@ -76,8 +81,9 @@ def main():
         if r.get("error"):
             print("FAIL %s: %s" % (q, r["error"]))
         else:
-            print("%-6s hear %.2f  first sound +%.2f (whole answer %.2f)  = %.2f s  | %s -> %s" % (
-                r["by"], r["hear"], r["sound"], r["think"], r["total"], r["heard"], r["answer"][:80]))
+            print("%-6s hear %.2f  first sound +%.2f (whole answer %.2f, voice %s)  = %.2f s  | %s -> %s" % (
+                r["by"], r["hear"], r["sound"], r["think"], "cached" if r["voice"] is None else "%.2f" % r["voice"],
+                r["total"], r["heard"], r["answer"][:80]))
     if a.json:
         with open(a.json, "w", encoding="utf-8") as f:
             json.dump(rows, f, ensure_ascii=False, indent=1)

@@ -203,6 +203,7 @@ One smoothing stage for every move (A54-1): pass through keyframes instead of st
 - `check_partners`
 - `check_password_reset`
 - `check_pc_assistant_ensure`
+- `check_pc_free`
 - `check_peerpass`
 - `check_perf`
 - `check_persistence`

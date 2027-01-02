@@ -696,6 +696,7 @@
       "files": [
         "tools/ai_watch.py",
         "tools/idle_improve.py",
+        "tools/pc_free.py",
         "tools/limitwatch/",
         "config/ai_watch.json",
         "config/ai_agents.json",
@@ -719,6 +720,8 @@
         "check_token_budget",
         "check_quota_share",
         "check_idle_improve",
+        "check_pc_free",
+        "check_local_ai",
         "check_worker_checkpoints",
         "check_task_route"
       ],
