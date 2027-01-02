@@ -76,6 +76,17 @@ For this handoff file itself, Commit may be `this checkpoint`.>
   - Kept: `add` runs the test once at once, as before for checks: who adds a job must see that it is red, and for the right reason.
   - Kept: during a test any graphics load is allowed. The load may be in a service such as Ollama, not in the test's own programs; keyboard, controller, full screen and charger still stop it.
   - Kept: a changed own test ends as passed with the note to read that first. The model may have a real reason, and a cloud AI reads every diff before it lands.
+- Round 2, codex: CHANGES
+  - `--test` can let Muse rewrite its judge. The path guard misses an absolute path to a test inside the worktree. Protect the resolved test file and add an absolute-path regression. [local_ai.py](/E:/final_proj/MICE/mice_system/.staging/muse-loop/tools/local_ai.py:421)
+  - The red baseline can accept a crash. Real QC counts crashes in `N failed`, which the runner treats as an assertion failure. A standalone `--test` timeout also qualifies as red. Require evidence that the intended assertion failed. [QC](/E:/final_proj/MICE/mice_system/.staging/muse-loop/qc/run_qc.py:607) · [Runner](/E:/final_proj/MICE/mice_system/.staging/muse-loop/tools/local_ai.py:556)
+  - With `--own-check` and `--test` together, the custom command can make the new check count as red even when that check passed. Run the new check alone for its red baseline. [local_ai.py](/E:/final_proj/MICE/mice_system/.staging/muse-loop/tools/local_ai.py:325)
+  - A test that finishes normally can still absorb someone else’s edits into the job. Compare the worktree fingerprint before and after the test before accepting green or sending Muse back to edit. [local_ai.py](/E:/final_proj/MICE/mice_system/.staging/muse-loop/tools/local_ai.py:365)
+  - AI Watch applies the model’s free-VRAM threshold when resuming a test. A resident Ollama model can block an interrupted test from restarting after the user leaves. Use the saved phase to choose the restart check. [Dispatch](/E:/final_proj/MICE/mice_system/.staging/muse-loop/tools/local_ai.py:454) · [VRAM check](/E:/final_proj/MICE/mice_system/.staging/muse-loop/tools/pc_free.py:175)
+- Answers, claude 2027-01-02 12:55:
+  - Fixed, with checks: a test named by its whole path is protected too; the first turn of `--own-check` runs only the new check.
+  - Kept: a new check that crashes counts as red. A check for a function that does not exist yet often crashes, and nothing passes before the same check is green.
+  - Kept: the fingerprint is taken again after a finished test. Tests write files of their own, and this folder belongs to the job.
+  - Kept: a stopped test needs the same free memory as the model, because the model is next.
 
 ## Status check
 - 2027-01-02 12:42 +0700 (claude): Ignoring 9 permissions.allow entries from .claude/settings.json: this workspace has not been trusted. Run Claude Code interactively here once and accept the trust dialog, or set projects["E:/final_proj/MICE/mice_system"].hasTrustDialogAccep

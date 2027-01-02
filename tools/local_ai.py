@@ -324,8 +324,9 @@ def watched(cmd, busy, minutes, **how):
 
 def tests(job):
     """What judges the job now, as commands: the checks, and the given command."""
-    checks = [job["own"]] if job.get("own") and not job.get("own_red") else job["checks"]
-    return ([[sys.executable, "qc/run_qc.py", "--no-build", "--quiet", *checks]] if checks else []) + ([job["test"]] if job.get("test") else [])
+    first = job.get("own") and not job.get("own_red")          # only the new check can show that the new check is red
+    checks = [job["own"]] if first else job["checks"]
+    return ([[sys.executable, "qc/run_qc.py", "--no-build", "--quiet", *checks]] if checks else []) + ([job["test"]] if job.get("test") and not first else [])
 
 
 def own_test(job):
@@ -418,7 +419,8 @@ def write(job, exe, busy):
     if now == before:
         return dict(job, state="failed", why="it changed nothing")
     edited, new = changes(job["cwd"])
-    if [f for f in edited + new if re.search(r"(?<![\w./-])(\./)?%s(?!\w)" % re.escape(f), (job.get("test") or "").replace("\\", "/"))] or [f for f in edited if f.startswith("qc/")] or \
+    here = re.escape(Path(job["cwd"]).as_posix())
+    if [f for f in edited + new if re.search(r"(?<![\w./-])(\./|%s/)?%s(?!\w)" % (here, re.escape(f)), (job.get("test") or "").replace("\\", "/"), re.I)] or [f for f in edited if f.startswith("qc/")] or \
             [f for f in new if f.startswith("qc/") and not re.fullmatch(r"qc/checks/check_\w+\.py", f)]:
         return dict(job, state="failed", why="it changed the tests: read the diff before you use anything")
     checks = sorted({*job["checks"], *(Path(f).stem for f in new if f.startswith("qc/"))})       # a test that it wrote must pass too

@@ -162,6 +162,9 @@ def run(t):
             t.ok(verdict[0] == "red" and "at step 4" in verdict[1] and "stopped after" in verdict[1], "a test that hangs is red and tells how far it came", str(verdict))
             t.contains(A.work(dict(own, test="python a.txt"), "claude")["why"], "changed the tests", "the file that judges the job may not be changed")
             git(repo, "checkout", "-q", "--", ".")
+            t.contains(A.work(dict(own, test='python "%s"' % (repo / "a.txt")), "claude")["why"], "changed the tests", "also when the command names it with its whole path")
+            t.eq(len(A.tests(dict(own, own="check_new", checks=["check_new"]))), 1, "the other test says nothing about a check the model has just written")
+            git(repo, "checkout", "-q", "--", ".")
 
             # No test yet: the model writes it first, and it counts only when it is red before the work.
             (repo / "qc" / "run_qc.py").write_text("import pathlib,sys\nf = pathlib.Path('qc/checks/check_mine.py').read_text()\n"
