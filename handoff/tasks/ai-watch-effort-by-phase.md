@@ -1,21 +1,21 @@
 # Choose Codex and Claude effort by execution phase
 
 <!-- header lines are written by the program (new / claim / renew / sync); add no other line or field here -->
-Owner:
+Owner: codex
 Late: missed 2027-01-02 06:30: baseline QC found 7 failures and Claude advisor reviewed the simpler plan; ~30 min for edits, QC, rule check and draft PR (was left: code, QC checks, rule sentence, changelog, PR) / missed 2027-01-02 07:10: Merge preview reported three conflicts; similar changed QC took 12–15 minutes; independent review and CI ETA unknown (was left: revert escalate.better, add Role:planner and no-progress escalation effort, add fixture tests, run scoped QC and open draft PR)
 ETA: 2027-01-02 10:25
 Left: Reconcile main, run changed QC, open labeled draft; AI Watch reviews and marks ready
 ETA-why: Merge preview reported three conflicts; similar changed QC took 12–15 minutes; independent review and CI ETA unknown
-Queue-reason: token limit, turn 2
+Queue-reason: repair_pr
 Priority: urgent
 Queue: auto
 Tier: architect
 Kind: project
-Conversation: auto-20270102095010
-Lease-until:
+Conversation: auto-20270102101621
+Lease-until: 2027-01-02 11:01 +0700
 Status: doing
 Waiting-for:
-Updated: 2027-01-02 10:13 +0700
+Updated: 2027-01-02 10:16 +0700
 Branch: claude/ai-watch-effort-by-phase
 Last commit: a33c2ac3
 Plan: A53-6
