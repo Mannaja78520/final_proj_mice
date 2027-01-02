@@ -1,15 +1,15 @@
 # Web pages: no more blank pages and console errors
 
 Owner: gemini
-Queue-reason: explicit queue
+Queue-reason: repair_pr
 Priority: urgent
 Tier: normal
 Queue: auto
-Conversation: auto-20270102150717
-Lease-until: 2027-01-02 15:52 +0700
+Conversation: auto-20270102152916
+Lease-until: 2027-01-02 16:14 +0700
 Status: doing
 Waiting-for:
-Updated: 2027-01-02 15:07 +0700
+Updated: 2027-01-02 15:29 +0700
 Branch: gemini/web-empty-states
 Last commit:
 Plan:
@@ -78,3 +78,6 @@ Baseline: origin/main
 
 ## Blocked
 - nothing
+
+## Status check
+- 2027-01-02 15:27 +0700 (gemini): error: conversation "auto-20270102150717" not found
