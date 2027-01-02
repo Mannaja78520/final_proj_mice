@@ -43,6 +43,8 @@ def run(t):
 
     with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as d:
         root = Path(d)
+        subprocess.run(["git", "init", "-q", "-b", "main"], cwd=d, check=True, capture_output=True,
+                       creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
         folder = root / "handoff" / "tasks"
         folder.mkdir(parents=True)
 
