@@ -5,16 +5,16 @@ Owner: gemini
 ETA: 2027-01-02 14:35
 Left: STT bench, Typhoon VRAM check, OmniVoice VRAM bench, zero-loss code + QC + draft PR
 ETA-why: 3 GPU benchmarks under BENCH_LOCK plus tests and QC
-Queue-reason: explicit queue
+Queue-reason: wake
 Priority: urgent
 Tier: hard
 Queue: auto
 Kind: project
-Conversation: auto-20270102132847
-Lease-until: 2027-01-02 14:33 +0700
+Conversation: auto-20270102163053
+Lease-until: 2027-01-02 17:15 +0700
 Status: doing
 Waiting-for:
-Updated: 2027-01-02 13:48 +0700
+Updated: 2027-01-02 16:30 +0700
 Branch: claude/voice-vram
 Last commit: 049bd361
 Plan: -
