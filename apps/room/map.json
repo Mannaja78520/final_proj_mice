@@ -19,6 +19,7 @@
 {"icon": "🎡", "id": "web:apoe", "kind": "online", "name": "Online games", "open": ["internet, then https://kittifirst.github.io/APOE/"], "says": "Online games. They update by themselves."}
 ],
 "links": [
+{"apis": ["/api/whoami"], "does": "", "from": "ai-status", "to": "hub"},
 {"apis": [], "does": "A game win is recorded for the person the camera knows", "from": "all-jao", "to": "faces"},
 {"apis": ["/api/gacha/game", "/api/games"], "does": "Winning a game gives a prize", "from": "all-jao", "to": "gacha"},
 {"apis": ["/api/dev", "/api/dev/cam", "/api/scan"], "does": "", "from": "camera", "to": "boards"},
@@ -30,7 +31,7 @@
 {"apis": [], "does": "A prize is counted for the person the camera knows", "from": "gacha", "to": "faces"},
 {"apis": ["/api/dev/cmd", "/api/dev/peers", "/api/dev/status", "/api/modules", "/api/modules/all", "/api/ports", "/api/scan"], "does": "", "from": "hub", "to": "boards"},
 {"apis": ["/api/modules"], "does": "", "from": "room", "to": "boards"},
-{"apis": ["/api/partners/start"], "does": "", "from": "room", "to": "hub"},
+{"apis": ["/api/partners/start", "/api/whoami"], "does": "", "from": "room", "to": "hub"},
 {"apis": ["/api/dev", "/api/dev/cmd", "/api/dev/files", "/api/dev/upload", "/api/ports", "/api/scan", "/api/usb/cmd"], "does": "", "from": "studio", "to": "boards"},
 {"apis": ["/api/export", "/api/gestures", "/api/gestures/fit", "/api/gestures/make", "/api/gestures/plan", "/api/gestures/think", "/api/hubs", "/api/list", "/api/load", "/api/loadseq", "/api/login", "/api/model/upload", "/api/play", "/api/play/beat", "/api/play/stop", "/api/report", "/api/rigcad", "/api/rigdefault", "/api/rigpresets", "/api/robot/cmd", "/api/robot/delete", "/api/robot/download", "/api/robot/files", "/api/robot/status", "/api/robot/upload", "/api/save", "/api/scanusb", "/api/seqdelete", "/api/servos", "/api/settings", "/api/settings/peer", "/api/show", "/api/show/delete", "/api/show/play", "/api/show/save", "/api/show/steps", "/api/show/yaml", "/api/shows", "/api/upload/cancel", "/api/upload/progress", "/api/video/fetch", "/api/video/file", "/api/video/lan", "/api/video/put", "/api/video/sound", "/api/whoami"], "does": "", "from": "studio", "to": "hub"},
 {"apis": ["/api/voice/config", "/api/voice/say"], "does": "The robot moves while it speaks", "from": "studio", "to": "voice"},
@@ -40,7 +41,7 @@
 {"apis": ["/api/dev/cam", "/api/modules/all"], "does": "", "from": "voice", "to": "boards"},
 {"apis": ["/api/faces/start"], "does": "The robot knows who is speaking and greets them by name", "from": "voice", "to": "faces"},
 {"apis": ["/api/voice/ask"], "does": "A right answer to a question can give a prize", "from": "voice", "to": "gacha"},
-{"apis": ["/api/gestures/play", "/api/list", "/api/partners", "/api/partners/start", "/api/play", "/api/play/stop", "/api/questions", "/api/questions/topics", "/api/seqsteps", "/api/settings", "/api/speak", "/api/stream/voice"], "does": "", "from": "voice", "to": "hub"},
+{"apis": ["/api/gestures/play", "/api/list", "/api/partners", "/api/partners/start", "/api/play", "/api/play/stop", "/api/questions", "/api/questions/topics", "/api/seqsteps", "/api/settings", "/api/speak", "/api/stream/voice", "/api/whoami"], "does": "", "from": "voice", "to": "hub"},
 {"apis": ["/api/generate", "/api/tags"], "does": "", "from": "voice", "to": "ollama"},
 {"apis": ["/api/auth/login", "/api/node/status"], "does": "", "from": "voice", "to": "reconize"}
 ]}
