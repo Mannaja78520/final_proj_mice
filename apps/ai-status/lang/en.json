@@ -12,6 +12,21 @@
   "Showing the last update. Trying again soon.": "Showing the last update. Trying again soon.",
   "Could not load AI work. Trying again soon.": "Could not load AI work. Trying again soon.",
   "There are no AI tasks yet.": "There are no AI tasks yet.",
-  "Task files are unavailable on this Hub.": "Task files are unavailable on this Hub."
+  "Task files are unavailable on this Hub.": "Task files are unavailable on this Hub.",
+  "Sign in to see AI work": "Sign in to see AI work",
+  "This page shows what the AI assistants are working on right now and what they finished. Sign in on the Hub to open it.": "This page shows what the AI assistants are working on right now and what they finished. Sign in on the Hub to open it.",
+  "Administrator access needed": "Administrator access needed",
+  "Only Hub administrators can view AI work right now. Ask an administrator if you need access.": "Only Hub administrators can view AI work right now. Ask an administrator if you need access.",
+  "No AI tasks yet": "No AI tasks yet",
+  "There are no active or recent AI tasks to show here yet. Check again after work starts.": "There are no active or recent AI tasks to show here yet. Check again after work starts.",
+  "Could not load AI work": "Could not load AI work",
+  "The Hub did not send the AI task list. Check that the Hub is running, then try again.": "The Hub did not send the AI task list. Check that the Hub is running, then try again.",
+  "Task files are unavailable": "Task files are unavailable",
+  "This Hub does not have AI task files set up yet. Open the Hub or check again later.": "This Hub does not have AI task files set up yet. Open the Hub or check again later.",
+  "Check again": "Check again",
+  "Ask a Hub administrator to view AI work.": "Ask a Hub administrator to view AI work.",
+  "Sign in to view AI work.": "Sign in to view AI work.",
+  "Loading AI tasks": "Loading AI tasks",
+  "Reading what the AI assistants are working on and what they finished. This takes a moment.": "Reading what the AI assistants are working on and what they finished. This takes a moment."
  }
 }

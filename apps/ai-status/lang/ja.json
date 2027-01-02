@@ -12,6 +12,21 @@
   "Showing the last update. Trying again soon.": "前回の更新を表示しています。まもなく再試行します。",
   "Could not load AI work. Trying again soon.": "AI の作業を読み込めませんでした。まもなく再試行します。",
   "There are no AI tasks yet.": "AI の作業はまだありません。",
-  "Task files are unavailable on this Hub.": "この Hub では作業ファイルを利用できません。"
+  "Task files are unavailable on this Hub.": "この Hub では作業ファイルを利用できません。",
+  "Sign in to see AI work": "AI の作業を見るにはサインインしてください",
+  "This page shows what the AI assistants are working on right now and what they finished. Sign in on the Hub to open it.": "このページでは AI アシスタントが現在進めている作業と完了した作業を確認できます。Hub でサインインして開いてください。",
+  "Administrator access needed": "管理者権限が必要です",
+  "Only Hub administrators can view AI work right now. Ask an administrator if you need access.": "現在、AI の作業を表示できるのは Hub 管理者のみです。必要な場合は管理者に依頼してください。",
+  "No AI tasks yet": "AI のタスクはまだありません",
+  "There are no active or recent AI tasks to show here yet. Check again after work starts.": "表示できる進行中または最近の AI タスクはまだありません。作業開始後に再度確認してください。",
+  "Could not load AI work": "AI の作業を読み込めませんでした",
+  "The Hub did not send the AI task list. Check that the Hub is running, then try again.": "Hub から AI タスク一覧を受信できませんでした。Hub が起動しているか確認して再度お試しください。",
+  "Task files are unavailable": "タスクファイルを利用できません",
+  "This Hub does not have AI task files set up yet. Open the Hub or check again later.": "この Hub では AI タスクファイルがまだ設定されていません。Hub を開くか、後で再度確認してください。",
+  "Check again": "もう一度確認",
+  "Ask a Hub administrator to view AI work.": "AI の作業を表示するには Hub 管理者に依頼してください。",
+  "Sign in to view AI work.": "AI の作業を見るにはサインインしてください。",
+  "Loading AI tasks": "AI タスクを読み込み中",
+  "Reading what the AI assistants are working on and what they finished. This takes a moment.": "AI アシスタントが進めている作業と完了した作業を読み取っています。少しお待ちください。"
  }
 }

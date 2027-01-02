@@ -40,6 +40,18 @@
        that says so points here. The control is shared: MICELogin in mice.js. -->
   <div class="card" id="loginHere"></div>
 
+  <section class="empty-state mg-gate" id="voiceLoading">
+    <h2>Checking the voice helper</h2>
+    <p>Getting your voice controls ready so you can ask the robot a question and pick how it sounds.</p>
+  </section>
+
+  <!-- Shown only while signed out: explains what Voice does and points up to
+       the login form above (no second login form, no empty tabs). -->
+  <section class="empty-state mg-gate" id="voiceSignedOut" hidden>
+    <h2>Sign in to use Voice</h2>
+    <p>Ask the robot a question, manage saved answers, and pick how it sounds. Sign in above to open Voice.</p>
+  </section>
+
   <!-- The helper is not running: the words name what to start, because that
        IS the fix. Nothing here pretends the rig is listening. -->
   <div class="card" id="down" hidden>
@@ -58,7 +70,7 @@
   <!-- One section at a time from the side list (MICE.Tabs, user 2026-10-23:
        "voice ส่วนใหญ่จะต้องเลื่อนลงด้านล่าง ... ให้มี tab แก้แบบ face reg").
        Talk is a section like the settings, so no setting sits under it. -->
-  <div class="tabbed"><nav id="setTabs"></nav><div>
+  <div class="tabbed" id="voiceTabbed" hidden><nav id="setTabs"></nav><div>
   <div data-pane="talk">
   <p class="card" id="talkOff" hidden>Talking starts as soon as the voice helper is running. Press “Start the voice helper” above.</p>
   <div class="card" id="ready" hidden>

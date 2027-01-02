@@ -21,12 +21,18 @@
 <div class="card staff">
   <h2>Play Games</h2>
   <p class="mini" id="whatIs">All-Jao Games runs beside MICE on this PC. The server starts automatically when opening this page.</p>
-  <p class="mini" id="prizeNote">A win here can give a real prize from the prize machines: choose which game and which result gives what on the <a href="/app/gacha/#games">Prize machines</a> page.</p>
+  <p class="mini" id="prizeNote">A win here can give a real prize from the prize machines: choose which game and which result gives what in <a href="/app/gacha/#games">Prize machines</a></p>
   <div class="row" style="margin-bottom:var(--sp-3)">
     <button class="primary" id="openBtn" onclick="openGames()">Open in a new tab ↗</button>
     <button id="checkBtn" onclick="look()">Check again</button>
   </div>
   <div class="statline tech mini" id="where"></div>
+
+  <section class="empty-state mg-gate" id="gameEmpty" hidden style="margin-top:var(--sp-3)">
+    <b id="gameEmptyTitle">All-Jao Games is not running yet</b>
+    <p id="gameEmptyBody">The game server did not answer yet. Check that All-Jao Games is installed on this PC, then try again.</p>
+    <button type="button" class="primary" onclick="look()">Try again</button>
+  </section>
 
   <!-- Embedded Live Game Iframe -->
   <div id="gameFrameContainer" style="margin-top:var(--sp-3)" hidden>
@@ -95,6 +101,8 @@ class AllJaoApp extends MICE.App {
 
   async look() {
     const visitor = MICE.Visitor.on();
+    const empty = this.$("gameEmpty");
+    if (empty) empty.hidden = true;
     if (visitor) MICE.Stage.say("Getting it ready. This can take a minute the first time.");
     try {
       const where = await this.where();
@@ -104,6 +112,11 @@ class AllJaoApp extends MICE.App {
     } catch (err) {
       const [words, detail] = Array.isArray(err) ? err : ["All-Jao Games could not be started.", String(err)];
       this.status.error(words, detail);
+      if (empty && !visitor) {
+        const body = this.$("gameEmptyBody");
+        if (body) body.textContent = words;
+        empty.hidden = false;
+      }
       if (visitor) MICE.Stage.say(words, () => this.look());
     }
   }

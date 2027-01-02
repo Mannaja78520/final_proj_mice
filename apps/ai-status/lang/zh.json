@@ -12,6 +12,21 @@
   "Showing the last update. Trying again soon.": "正在显示上次更新，即将重试。",
   "Could not load AI work. Trying again soon.": "无法加载 AI 工作，即将重试。",
   "There are no AI tasks yet.": "还没有 AI 任务。",
-  "Task files are unavailable on this Hub.": "此 Hub 无法读取任务文件。"
+  "Task files are unavailable on this Hub.": "此 Hub 无法读取任务文件。",
+  "Sign in to see AI work": "请先登录以查看 AI 工作",
+  "This page shows what the AI assistants are working on right now and what they finished. Sign in on the Hub to open it.": "此页面显示 AI 助手当前正在进行的任务和已完成的任务。请在 Hub 上登录以打开。",
+  "Administrator access needed": "需要管理员权限",
+  "Only Hub administrators can view AI work right now. Ask an administrator if you need access.": "目前只有 Hub 管理员可以查看 AI 工作。如需访问请联系管理员。",
+  "No AI tasks yet": "暂无 AI 任务",
+  "There are no active or recent AI tasks to show here yet. Check again after work starts.": "目前没有正在进行或最近的 AI 任务。请在任务开始后再次检查。",
+  "Could not load AI work": "无法加载 AI 工作",
+  "The Hub did not send the AI task list. Check that the Hub is running, then try again.": "Hub 未返回 AI 任务列表。请确认 Hub 正在运行，然后重试。",
+  "Task files are unavailable": "任务文件不可用",
+  "This Hub does not have AI task files set up yet. Open the Hub or check again later.": "此 Hub 尚未设置 AI 任务文件。请打开 Hub 或稍后再试。",
+  "Check again": "重新检查",
+  "Ask a Hub administrator to view AI work.": "请向 Hub 管理员申请查看 AI 工作。",
+  "Sign in to view AI work.": "请登录以查看 AI 工作。",
+  "Loading AI tasks": "正在加载 AI 任务",
+  "Reading what the AI assistants are working on and what they finished. This takes a moment.": "正在读取 AI 助手正在进行和已完成的任务，请稍候。"
  }
 }

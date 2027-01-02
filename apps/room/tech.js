@@ -84,9 +84,18 @@ class TechRoomPage {
 
   async refresh() {
     window.clearTimeout(this.timer);
+    const who = await MICE.Api.get("/api/whoami", {timeout: 8000});
+    if (who.ok && who.data && who.data.authed === false) {
+      this.$("login-card").hidden = false;
+      this.$("body").hidden = true;
+      this.drawn = "";
+      this.status.warn("Sign in to view the technician page.");
+      this.timer = window.setTimeout(() => this.refresh(), 10000);
+      return;
+    }
     const result = await MICE.Api.get("/api/tech-room", {timeout: 12000});
     const signedOut = result.status === 401;
-    this.$("login").hidden = !signedOut;
+    this.$("login-card").hidden = !signedOut;
     if (signedOut) {
       this.$("body").hidden = true;
       this.drawn = "";
@@ -106,6 +115,9 @@ class TechRoomPage {
   begin() {
     MICELogin.mount(this.$("login"));
     document.addEventListener("mice-login", () => this.refresh());
+    document.addEventListener("mice-auth", e => {
+      if (e.detail && e.detail.authed && !this.drawn) this.refresh();
+    });
     this.$("search").onclick = () => this.search();
     this.refresh();
   }

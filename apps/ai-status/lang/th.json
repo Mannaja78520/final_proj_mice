@@ -12,6 +12,21 @@
   "Showing the last update. Trying again soon.": "กำลังแสดงข้อมูลล่าสุดที่โหลดได้ จะลองใหม่อีกครั้ง",
   "Could not load AI work. Trying again soon.": "โหลดงาน AI ไม่สำเร็จ จะลองใหม่อีกครั้ง",
   "There are no AI tasks yet.": "ยังไม่มีงาน AI",
-  "Task files are unavailable on this Hub.": "Hub เครื่องนี้ไม่มีไฟล์ติดตามงาน"
+  "Task files are unavailable on this Hub.": "Hub เครื่องนี้ไม่มีไฟล์ติดตามงาน",
+  "Sign in to see AI work": "เข้าสู่ระบบเพื่อดูงาน AI",
+  "This page shows what the AI assistants are working on right now and what they finished. Sign in on the Hub to open it.": "หน้านี้แสดงงานที่ AI กำลังทำอยู่ตอนนี้และงานที่ทำเสร็จแล้ว เข้าสู่ระบบที่ Hub เพื่อเปิดดู",
+  "Administrator access needed": "ต้องใช้สิทธิ์ผู้ดูแลระบบ",
+  "Only Hub administrators can view AI work right now. Ask an administrator if you need access.": "ตอนนี้เฉพาะผู้ดูแล Hub เท่านั้นที่ดูงาน AI ได้ หากต้องการใช้งานกรุณาติดต่อผู้ดูแล",
+  "No AI tasks yet": "ยังไม่มีงาน AI",
+  "There are no active or recent AI tasks to show here yet. Check again after work starts.": "ยังไม่มีงาน AI ที่กำลังทำหรือเพิ่งทำเสร็จให้แสดง กดตรวจสอบอีกครั้งเมื่อเริ่มงานแล้ว",
+  "Could not load AI work": "โหลดงาน AI ไม่สำเร็จ",
+  "The Hub did not send the AI task list. Check that the Hub is running, then try again.": "Hub ไม่ได้ส่งรายการงาน AI มา ตรวจสอบว่า Hub กำลังทำงานอยู่ แล้วลองอีกครั้ง",
+  "Task files are unavailable": "ไม่พบไฟล์ติดตามงาน",
+  "This Hub does not have AI task files set up yet. Open the Hub or check again later.": "Hub เครื่องนี้ยังไม่ได้ตั้งค่าไฟล์ติดตามงาน AI เปิดหน้า Hub หรือลองตรวจสอบใหม่อีกครั้งภายหลัง",
+  "Check again": "ตรวจสอบอีกครั้ง",
+  "Ask a Hub administrator to view AI work.": "กรุณาขอสิทธิ์ผู้ดูแล Hub เพื่อดูงาน AI",
+  "Sign in to view AI work.": "เข้าสู่ระบบเพื่อดูงาน AI",
+  "Loading AI tasks": "กำลังโหลดงาน AI",
+  "Reading what the AI assistants are working on and what they finished. This takes a moment.": "กำลังอ่านงานที่ AI กำลังทำอยู่และงานที่ทำเสร็จแล้ว รอสักครู่"
  }
 }
