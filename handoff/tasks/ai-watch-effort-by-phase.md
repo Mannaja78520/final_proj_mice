@@ -12,12 +12,12 @@ Queue: auto
 Tier: architect
 Kind: project
 Conversation: auto-20270102061517
-Lease-until: 2027-01-02 07:16 +0700
+Lease-until: 2027-01-02 07:51 +0700
 Status: doing
 Waiting-for:
-Updated: 2027-01-02 06:47 +0700
+Updated: 2027-01-02 07:06 +0700
 Branch: claude/ai-watch-effort-by-phase
-Last commit: fcdf2a60
+Last commit: 9dba7571
 Plan: A53-6
 
 ## Goal
@@ -53,24 +53,26 @@ Baseline: d0680207
 
 | File | Change | State | Verification | Commit |
 | --- | --- | --- | --- | --- |
-| `config/ai_agents.json` | `first_try_efforts` for claude and codex; codex `tier_dispatch` passes `--effort`; claude `plan` `--effort high` | modified | check_ai_model_tiers 102/0 | fc032b26 |
-| `config/ai_roles.json` | `full_effort: true` on `planner` role | modified | check_ai_model_tiers 102/0 | uncommitted |
-| `docs/CHANGELOG.md` | Built changelog page | modified | not run | uncommitted |
-| `docs/ai_rules/packs/task_work.md` | Narrow rule update for managed first-try medium and high on planning/advisors/escalation | modified | build_ai_rules --check ok | uncommitted |
-| `docs/changelog/entries/2027-01-02-ai-watch-effort-by-phase.md` | One changelog entry + Late plan note | added | not run | uncommitted |
-| `promt.md` | unowned live prompt log from advisor hook; do not commit | modified | not run | uncommitted |
-| `qc/checks/check_ai_completion.py` | `_phase_effort_replay`: first-try, wake, no-progress escalation, fold/BUSY requeue, planner, gemini/claude_agy, forecast | modified | not run | uncommitted |
-| `qc/checks/check_ai_model_tiers.py` | Phase-effort, alias, planner, gemini/claude_agy assertions | modified | check_ai_model_tiers 102/0 | uncommitted |
-| `qc/checks/check_escalate.py` | Restored `better()` guard; added `ever_failed()` assertion | modified | check_escalate 79/0 | uncommitted |
-| `tools/escalate.py` | Added `ever_failed()`; kept `better()` guard unchanged | modified | check_escalate 79/0 | uncommitted |
-| `tools/handoff.py` | `send` dry-run and launch use unified `dispatcher.launch_effort_for/launch_effort` | modified | not run | uncommitted |
-| `tools/limitwatch/agents.py` | `launch_effort()` | modified | check_ai_model_tiers 102/0 | fc032b26 |
-| `tools/limitwatch/completion.py` | Persist `state["token_budget"][name]["high_effort"]` in `_again()` on no-progress escalation | modified | not run | uncommitted |
-| `tools/limitwatch/lease_dispatch.py` | `launch_effort_for/launch_effort` and tracking use phase effort | modified | not run | uncommitted |
-| `tools/limitwatch/roles.py` | `Roles.full_effort()` | modified | check_ai_model_tiers 102/0 | uncommitted |
+| `config/ai_agents.json` | `first_try_efforts` for claude and codex; codex `tier_dispatch` passes `--effort`; claude `plan` `--effort high` | modified | --changed QC 2632/0 (excl. systems rebuild) | fc032b26 |
+| `config/ai_roles.json` | `full_effort: true` on `planner` role | modified | --changed QC 2632/0 | 9dba7571 |
+| `docs/CHANGELOG.md` | Built changelog page | modified | check_changelog pass | 9dba7571 |
+| `docs/ai_rules/packs/task_work.md` | Narrow rule update for managed first-try medium and high on planning/advisors/escalation | modified | build_ai_rules --check ok; --changed QC | 9dba7571 |
+| `docs/changelog/entries/2027-01-02-ai-watch-effort-by-phase.md` | One changelog entry + Late plan note | added | check_changelog pass | 9dba7571 |
+| `docs/experiments/rule_check_trial.md` | Recorded before-delivery rule_check trial row (3/10) | modified | rule_check.py record ok | this checkpoint |
+| `docs/systems/nong-sim.md` | Rebuilt generated subsystem header (`tools/systems.py build`) | modified | systems.py verify ok | this checkpoint |
+| `promt.md` | unowned live prompt log from advisor hook; do not commit | modified | not committed | uncommitted |
+| `qc/checks/check_ai_completion.py` | `_phase_effort_replay`: first-try, wake, worked=True/transient, no-progress escalation, fold/BUSY requeue, planner, gemini/claude_agy, forecast | modified | --changed QC 2632/0; mutation 3/3 caught | 9dba7571 |
+| `qc/checks/check_ai_model_tiers.py` | Phase-effort, alias, planner, gemini/claude_agy assertions | modified | --changed QC 2632/0 | 9dba7571 |
+| `qc/checks/check_escalate.py` | Restored `better()` guard; added `ever_failed()` assertion | modified | --changed QC 2632/0 | 9dba7571 |
+| `tools/escalate.py` | Added `ever_failed()`; kept `better()` guard unchanged | modified | --changed QC 2632/0 | 9dba7571 |
+| `tools/handoff.py` | `send` dry-run and launch use unified `dispatcher.launch_effort_for/launch_effort` | modified | --changed QC 2632/0 | 9dba7571 |
+| `tools/limitwatch/agents.py` | `launch_effort()` | modified | --changed QC 2632/0 | fc032b26 |
+| `tools/limitwatch/completion.py` | Persist `state["token_budget"][name]["high_effort"]` in `_again()` on no-progress escalation | modified | --changed QC 2632/0 | 9dba7571 |
+| `tools/limitwatch/lease_dispatch.py` | `launch_effort_for/launch_effort` and tracking use phase effort | modified | --changed QC 2632/0 | 9dba7571 |
+| `tools/limitwatch/roles.py` | `Roles.full_effort()` | modified | --changed QC 2632/0 | 9dba7571 |
 
 ## Next
-1. Run mutation test, `python qc/run_qc.py --changed --quiet`, and `rule_check.py` trial, then push and open draft PR with `auto-merge`.
+1. Push branch and open draft PR with `auto-merge` label; leave PR as draft so AI Watch runs independent review and marks it ready before GitHub squash-merge.
 
 ## Tried
 - Tried 2027-01-02 06:41:14 gemini (hard): a code change - failed: still red: check_ai_model_tiers
