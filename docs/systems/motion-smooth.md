@@ -24,7 +24,7 @@ One smoothing stage for every move (A54-1): pass through keyframes instead of st
 
 - nothing
 
-## Checks that test it (289)
+## Checks that test it (290)
 
 - `check_accounts`
 - `check_accounts_firmware`
