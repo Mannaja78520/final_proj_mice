@@ -5564,4 +5564,16 @@ An earlier run at 12:34 stopped at its second load with HTTP 409 Conflict while 
 
 Trial job `trial-gpu` (one run; write a most-similar-pairs search for 120,000 vectors on the card; its test takes 7 GB first and used up to 10.4 GB, so it cannot run beside the model): passed in round 3 after two red tests, 262 s of model time and 16 s of tests, 11 steps, 9,057 tokens written. The card read 0 MiB before and after every test (`D:/local-ai/trial.log`). About a third of the model time was loading. The test was written by a cloud AI.
 
-Not run: a job whose own check it writes, a run started by AI Watch, a pause by a person in the middle of a real test.
+Five jobs where the model wrote its own browser test (2027-01-02, one try each; every test was then judged: green on the product, red after each break made on purpose):
+
+| Job | Model | Tests | Rounds | What the cloud AIs had to change |
+| --- | --- | --- | --- | --- |
+| Save pressed twice in Studio (product fix + test) | 448 s | 74 s | 3 | a line that could never run |
+| Help search in Thai, Japanese, Chinese | 298 s | 156 s | 3 | a part that was skipped silently |
+| Voice page while the helper starts or fails | 306 s | 112 s | 2 | nothing |
+| First prize kind in the gacha | 364 s | 86 s | 2 | a race with a page reload |
+| Cameras page with no camera | 591 s | 387 s | 3 | a possible race with the page's own first search |
+
+AI Watch started the last job by itself at 15:13:38, when the PC was idle, and it was done before 15:31. Nobody started it. A reading job over the whole repo ("which web cases have no check") was wrong: it said none for 24 of 24 cases, and at least 4 of them have one.
+
+Not run: a pause by a person in the middle of a real test.
