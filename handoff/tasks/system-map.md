@@ -4,9 +4,9 @@
 Owner: codex:ai-watch
 Late: missed 2027-01-02 00:28: last changed QC run took about 15 min, plus fixes (was left: Run changed QC after web_look/plan fixes, commit final handoff status, push and open draft PR with auto-merge) / missed 2027-01-02 03:15: conflict fix + changed QC ~15 min + CI ~10 min (was left: full changed QC, PR) / missed 2027-01-02 04:15: Five Git merge conflicts; prior changed QC took about 15 minutes; browser proof and exact-head CI still needed (was left: finish changed QC solo retries, re-run 4 TMPDIR-affected checks cleanly, push draft PR #805 and wait for GitHub CI green)
 Queue-reason: wait
-ETA: 2027-01-02 16:20
-Left: Reconcile main, verify inherited fixes and changed QC, then push draft PR #805 for AI Watch review
-ETA-why: Five Git merge conflicts; prior changed QC took about 15 minutes; browser proof and exact-head CI still needed
+ETA: 2027-01-02 16:23
+Left: Recapture browser proof, run changed QC, and push draft PR #805
+ETA-why: First Gemini look caught Help capture artifacts; changed QC previously took 15 minutes
 Queue: auto
 Tier: architect
 Kind: project
@@ -14,9 +14,9 @@ Conversation: auto-20270102153827
 Lease-until: 2027-01-02 16:46 +0700
 Status: doing
 Waiting-for:
-Updated: 2027-01-02 15:46 +0700
+Updated: 2027-01-02 16:04 +0700
 Branch: claude/system-map
-Last commit: 1498493e
+Last commit: 5636be49
 Plan: -
 
 ## Goal
@@ -28,11 +28,11 @@ User 2027-01-01 (project chat): a map of the system: which app links to which, b
 - 2027-01-02 (user, managed resume): keep PR #805 draft with `auto-merge`. AI Watch owns independent review and readiness. Reuse prior evidence and keep new verification tied to the current tree.
 
 ## Doing now
-Resume from `1498493e0040`. Reconcile the five conflicts with `22f51bd7a` by retaining both trial histories and rebuilding generated outputs. Validate inherited fixes for malformed map links and unknown configured endpoints, refresh browser proof, then run changed QC and push draft PR #805.
+Changed QC is running against verified map fixes and refreshed browser proof. Push draft PR #805 after local QC passes.
 
 ## File status
 <!-- written by tools/handoff.py sync; you write only the Change and Verification cells -->
-Baseline: e4f9d5d8
+Baseline: 22f51bd7
 
 | File | Change | State | Verification | Commit |
 | --- | --- | --- | --- | --- |
@@ -45,13 +45,13 @@ Baseline: e4f9d5d8
 | `apps/room/lang/th.json` | add map UI & says strings; no shared/tile keys | modified | check_language 35/35 + check_system_map 16/16 | 292c9e77 |
 | `apps/room/lang/zh.json` | add map UI & says strings; no shared/tile keys | modified | check_language 35/35 + check_system_map 16/16 | 292c9e77 |
 | `apps/room/map.html` | new System map page | added | --changed QC + web_look + keyboard test | d0537fd8 |
-| `apps/room/map.js` | SystemMapPage ring/detail/focus and inherited malformed-fragment fix | added | malformed-fragment regression not run on resumed tree | uncommitted |
+| `apps/room/map.js` | SystemMapPage ring/detail/focus and inherited malformed-fragment fix | added | browser regression passed; reintroducing decode failure made it fail | 607be4db |
 | `apps/room/map.json` | generated map data | added | check_system_map 16/16 (in sync) | 053631a1 |
 | `apps/room/room.css` | System map responsive styles | modified | --changed QC + web_look (390/1280) | d0537fd8 |
 | `config/system_map.json` | descriptions, API owners, Ollama | added | check_system_map 16/16 (lost empty) | 053631a1 |
 | `docs/CHANGELOG.md` | rebuilt changelog | modified | --changed QC pass | bb9256a6 |
 | `docs/changelog/entries/2027-01-01-system-map.md` | changelog + Web skills/proof | added | check_web_skills 20/20 + --changed QC | bb9256a6 |
-| `docs/changelog/looks/system-map.json` | 14 fresh shots + review + 8 answers | added | check_web_look pass | a592628e |
+| `docs/changelog/looks/system-map.json` | 16 fresh shots including malformed URL and localized Help | added | 390/1280 px, zero errors, blanks or overflow; Gemini review complete with 8 answers | 5636be49 |
 | `docs/experiments/rule_check_trial.md` | record system-map checker trial row | modified | merged origin/main + checker trial clean | c37b3e81 |
 | `docs/systems.json` | register system map files | modified | check_systems pass (--changed QC) | af3daec4 |
 | `docs/systems/agents.md` | rebuilt system header | modified | check_systems pass (--changed QC) | a4cd2f00 |
@@ -63,12 +63,12 @@ Baseline: e4f9d5d8
 | `docs/systems/hub.md` | rebuilt system header | modified | check_systems pass (--changed QC) | a4cd2f00 |
 | `docs/systems/installer.md` | rebuilt system header | modified | check_systems pass (--changed QC) | af3daec4 |
 | `docs/systems/qc.md` | rebuilt system header | modified | check_systems pass (--changed QC) | a4cd2f00 |
-| `qc/checks/check_system_map.py` | map/impact/focus, scratch-file skip, unknown endpoint and malformed-fragment checks | added | inherited scratch sabotage 1/1 and 17/17 before later edits | uncommitted |
+| `qc/checks/check_system_map.py` | map/impact/focus, scratch-file skip, unknown endpoint and malformed-fragment checks | added | both new mutations caught and restored run passed; prior scratch mutation caught | 607be4db |
 | `qc/data/scope.json` | run check_system_map on branches | modified | check_system_map 16/16 pass | ca447567 |
 | `shared/web/lang/ja.json` | add Help tile name `Features & help` | modified | check_language 35/35 | 292c9e77 |
 | `shared/web/lang/th.json` | add Help tile name `Features & help` | modified | check_language 35/35 | 292c9e77 |
 | `shared/web/lang/zh.json` | add Help tile name `Features & help` | modified | check_language 35/35 | 292c9e77 |
-| `tools/system_map.py` | map builder + impact CLI; skip _qc* temp files and report unknown configured endpoints | added | inherited scratch sabotage 1/1 and 17/17 before later edits | uncommitted |
+| `tools/system_map.py` | map builder + impact CLI; skip _qc* temp files and report unknown configured endpoints | added | builder output unchanged; missing endpoint check failed on intentional revert | 607be4db |
 | `tools/systems.py` | print affects line in which | modified | check_system_map 16/16 pass | 053631a1 |
 
 ## Facts found
@@ -83,6 +83,12 @@ Baseline: e4f9d5d8
 - System map builder, UI, 4-lang strings/Help, `systems.py which` impact output, R1/R2 review fixes, and `web_look` (14 shots, cross-vendor reviewed, 8 answers) committed.
 - Merged `origin/main` (`e4f9d5d8a` -> `efc9ff054`), kept both `rule_check_trial.md` rows, rebuilt `docs/CHANGELOG.md` (`apps/room/map.json` and `docs/systems/` unchanged).
 - Fixed parallel-QC `_qc*` scan race in `tools/system_map.py` + regression check + `qcMark('done')` in `qc/checks/check_system_map.py`.
+- Merged `22f51bd7a` in `1e0ca7bf0`. Preserved every trial row, regenerated the changelog and system headers, and confirmed `apps/room/map.json` stayed byte-identical. First merge attempt stopped on CRLF-only worktree stat changes; Git's normalized hashes matched HEAD and refreshing the index allowed the merge. Branch diff whitespace and AI rules generation checks passed.
+- Web build succeeded (8 regenerated outputs). Two screenshot attempts stopped on the added click step: Windows stripped selector quotes, then the desktop view hid the mobile link. Capture the malformed URL directly and leave post-load navigation to the focused browser test. Applied repo debugging, contract, verification and web QA skills to the inherited fixes.
+- Fresh web capture completed at 15:53 ICT: 16 screenshots, no blank pages, console errors, or sideways scroll. `shoot` exited 1 because the new capture awaited its cross-vendor look.
+- Gemini's first look found mixed-language chrome and missing thumbnails in the three Help captures that injected article HTML, plus the Room loading state and a pre-existing small Help illustration. Reshoot with a real browser language per Help page and wait for the Room cards.
+- `tools/sabotage.py --check system_map` caught both mutations, one for a misspelled part in manual links and one for malformed fragments, and passed again after restoration (~219 s).
+- Reshot 16 views with native language per Help page and Room cards loaded (60 s). No blank pages, console errors or overflow. Gemini confirmed those capture issues cleared, then flagged chord crossings, link-only details, header wrapping, and pre-existing Help layout, illustration and menu traits. All eight notes have answers in the committed proof. `web_look.py status` passed.
 
 ## Next
 1. Finish `sabotage.py`, rule checker, and `--changed` QC, push `claude/system-map`, and confirm draft PR #805 (`auto-merge`) is conflict-free and GitHub CI green for AI Watch independent review.
@@ -95,6 +101,7 @@ Baseline: e4f9d5d8
 - Stronger 2027-01-02 00:09:14 gemini:ai-watch (hard): gemini:ai-watch works on it now, model gemini-4-neon-high, effort high
 - Tried 2027-01-02 04:49:03 claude (hard): a code change - failed: still red: check_system_map
 - Stronger 2027-01-02 15:46:14 codex:ai-watch (architect): codex:ai-watch works on it now, model gpt-6.2-sol, effort high
+- Tried 2027-01-02 15:59:19 codex (architect): a code change - failed: still red: check_system_map
 
 ## Objections
 (written 2027-01-02, after the code: the rule arrived when `origin/main` was merged)
