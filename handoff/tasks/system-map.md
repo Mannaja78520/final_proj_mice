@@ -2,21 +2,21 @@
 
 <!-- header lines are written by the program (new / claim / renew / sync); add no other line or field here -->
 Owner: gemini
-Late: missed 2027-01-02 00:28: last changed QC run took about 15 min, plus fixes (was left: Run changed QC after web_look/plan fixes, commit final handoff status, push and open draft PR with auto-merge) / missed 2027-01-02 03:15: conflict fix + changed QC ~15 min + CI ~10 min (was left: full changed QC, PR) / missed 2027-01-02 04:15: Five Git merge conflicts; prior changed QC took about 15 minutes; browser proof and exact-head CI still needed (was left: finish changed QC solo retries, re-run 4 TMPDIR-affected checks cleanly, push draft PR #805 and wait for GitHub CI green)
+Late: missed 2027-01-02 00:28: last changed QC run took about 15 min, plus fixes (was left: Run changed QC after web_look/plan fixes, commit final handoff status, push and open draft PR with auto-merge) / missed 2027-01-02 03:15: conflict fix + changed QC ~15 min + CI ~10 min (was left: full changed QC, PR) / missed 2027-01-02 04:15: Five Git merge conflicts; prior changed QC took about 15 minutes; browser proof and exact-head CI still needed (was left: finish changed QC solo retries, re-run 4 TMPDIR-affected checks cleanly, push draft PR #805 and wait for GitHub CI green) / missed 2027-01-02 16:53: 7 scoped code/UI/QC fixes + web_look + changed QC (~45 min) (was left: Push draft #805 and verify GitHub QC)
 Queue-reason: wake
-ETA: 2027-01-02 16:53
-Left: Push draft #805 and verify GitHub QC
-ETA-why: Changed QC passed in 652.9 seconds; earlier GitHub CI took about ten minutes
+ETA: 2027-01-02 21:25
+Left: Fix 7 review findings, rebuild map/web proof, run changed QC, push draft PR #805
+ETA-why: 7 scoped code/UI/QC fixes + web_look + changed QC (~45 min)
 Queue: auto
 Tier: architect
 Kind: project
 Conversation: auto-20270102203156
-Lease-until: 2027-01-02 21:16 +0700
+Lease-until: 2027-01-02 21:43 +0700
 Status: doing
 Waiting-for:
-Updated: 2027-01-02 20:31 +0700
+Updated: 2027-01-02 20:58 +0700
 Branch: claude/system-map
-Last commit: 2e1e5167
+Last commit: ea357f7a
 Plan: -
 
 ## Goal
@@ -28,48 +28,48 @@ User 2027-01-01 (project chat): a map of the system: which app links to which, b
 - 2027-01-02 (user, managed resume): keep PR #805 draft with `auto-merge`. AI Watch owns independent review and readiness. Reuse prior evidence and keep new verification tied to the current tree.
 
 ## Doing now
-Changed QC passed. Handoff to AI Watch is through draft PR #805 with `auto-merge`; the independent code review and readiness decision are pending.
+All 7 independent review findings fixed (`ea357f7a`), `origin/main` (`b26d8b1d`) merged (`da3fc50c`), and 18-shot Codex `web_look` review complete. Running `--changed` QC before pushing draft PR #805.
 
 ## File status
 <!-- written by tools/handoff.py sync; you write only the Change and Verification cells -->
-Baseline: 5b74a01d
+Baseline: b26d8b1d
 
 | File | Change | State | Verification | Commit |
 | --- | --- | --- | --- | --- |
-| `apps/room/help/en.html` | add System map bullet | modified | changed QC and refreshed web review (16 shots) passed | af3daec4 |
-| `apps/room/help/ja.html` | add System map bullet | modified | changed QC and refreshed web review (16 shots) passed | af3daec4 |
-| `apps/room/help/th.html` | add System map bullet | modified | changed QC and refreshed web review (16 shots) passed | af3daec4 |
-| `apps/room/help/zh.html` | add System map bullet | modified | changed QC and refreshed web review (16 shots) passed | af3daec4 |
-| `apps/room/index.html` | add System map header link | modified | changed QC and refreshed web review (16 shots) passed | af3daec4 |
-| `apps/room/lang/ja.json` | add map UI & says strings; no shared/tile keys | modified | check_language 35/35 and check_system_map 19/19 | 292c9e77 |
-| `apps/room/lang/th.json` | add map UI & says strings; no shared/tile keys | modified | check_language 35/35 and check_system_map 19/19 | 292c9e77 |
-| `apps/room/lang/zh.json` | add map UI & says strings; no shared/tile keys | modified | check_language 35/35 and check_system_map 19/19 | 292c9e77 |
-| `apps/room/map.html` | new System map page | added | --changed QC + web_look + keyboard test | d0537fd8 |
-| `apps/room/map.js` | SystemMapPage ring/detail/focus and inherited malformed-fragment fix | added | browser regression passed; reintroducing decode failure made it fail | 607be4db |
-| `apps/room/map.json` | generated map data with upstream /api/whoami edges | added | rebuilt from 5b74a01d; map QC 19/19 | a47faf0e |
-| `apps/room/room.css` | System map responsive styles | modified | --changed QC + web_look (390/1280) | d0537fd8 |
-| `config/system_map.json` | descriptions, API owners, Ollama | added | check_system_map 16/16 (lost empty) | 053631a1 |
-| `docs/CHANGELOG.md` | rebuilt changelog | modified | --changed QC pass | bb9256a6 |
-| `docs/changelog/entries/2027-01-01-system-map.md` | changelog + Web skills/proof | added | check_web_skills 20/20 + --changed QC | bb9256a6 |
-| `docs/changelog/looks/system-map.json` | 16 fresh shots including malformed URL and localized Help | added | 390/1280 px, zero errors, blanks or overflow; Gemini review complete with 8 answers | 5636be49 |
-| `docs/experiments/rule_check_trial.md` | record system-map checker trial row | modified | merged origin/main + checker trial clean | c37b3e81 |
-| `docs/systems.json` | register system map files | modified | check_systems pass (--changed QC) | af3daec4 |
-| `docs/systems/agents.md` | rebuilt system header | modified | check_systems pass (--changed QC) | a4cd2f00 |
-| `docs/systems/app-gacha.md` | rebuilt system header | modified | check_systems pass (--changed QC) | af3daec4 |
-| `docs/systems/app-voice.md` | rebuilt system header | modified | check_systems pass (--changed QC) | a4cd2f00 |
-| `docs/systems/bench.md` | rebuilt system header | modified | check_systems pass (--changed QC) | af3daec4 |
-| `docs/systems/fw-core.md` | rebuilt system header | modified | check_systems pass (--changed QC) | af3daec4 |
-| `docs/systems/hub-apps.md` | rebuilt system header | modified | check_systems pass (--changed QC) | af3daec4 |
-| `docs/systems/hub.md` | rebuilt system header | modified | check_systems pass (--changed QC) | a4cd2f00 |
-| `docs/systems/installer.md` | rebuilt system header | modified | check_systems pass (--changed QC) | af3daec4 |
-| `docs/systems/qc.md` | rebuilt system header | modified | check_systems pass (--changed QC) | a4cd2f00 |
-| `qc/checks/check_system_map.py` | map/impact/focus, scratch-file skip, unknown endpoint and malformed-fragment checks | added | both new mutations caught and restored run passed; prior scratch mutation caught | 607be4db |
-| `qc/data/scope.json` | run check_system_map on branches | modified | check_system_map 16/16 pass | ca447567 |
+| `apps/room/help/en.html` | add System map bullet | modified | check_web_look 65/65 (18-shot Codex review) + check_ui_needs_lang 8/8 | af3daec4 |
+| `apps/room/help/ja.html` | add System map bullet | modified | check_web_look 65/65 (18-shot Codex review) + check_ui_needs_lang 8/8 | af3daec4 |
+| `apps/room/help/th.html` | add System map bullet | modified | check_web_look 65/65 (18-shot Codex review) + check_ui_needs_lang 8/8 | af3daec4 |
+| `apps/room/help/zh.html` | add System map bullet | modified | check_web_look 65/65 (18-shot Codex review) + check_ui_needs_lang 8/8 | af3daec4 |
+| `apps/room/index.html` | add System map header link | modified | check_web_look 65/65 (18-shot Codex review) | af3daec4 |
+| `apps/room/lang/ja.json` | add map UI, says, and troubleshooting strings; no shared/tile keys | modified | check_language 35/35 and check_system_map 27/27 | ea357f7a |
+| `apps/room/lang/th.json` | add map UI, says, and troubleshooting strings; no shared/tile keys | modified | check_language 35/35 and check_system_map 27/27 | ea357f7a |
+| `apps/room/lang/zh.json` | add map UI, says, and troubleshooting strings; no shared/tile keys | modified | check_language 35/35 and check_system_map 27/27 | ea357f7a |
+| `apps/room/map.html` | new System map page | added | check_system_map 27/27 + check_web_look 65/65 | d0537fd8 |
+| `apps/room/map.js` | SystemMapPage ring/detail/focus, heading focus on detail links, translated troubleshooting prose | added | check_system_map 27/27 (ring + detail heading focus + spans + badlink) + 18-shot Codex look | ea357f7a |
+| `apps/room/map.json` | generated map data with dotted stream routes, Room sign-in, and structured open steps | added | rebuilt from b26d8b1d; check_system_map 27/27 | ea357f7a |
+| `apps/room/room.css` | System map responsive styles + heading `:focus-visible` outline | modified | check_system_map 27/27 + check_web_look 65/65 (390/1280) | ea357f7a |
+| `config/system_map.json` | descriptions, API owners (`cam.jpg`/`cam.stream` -> boards), Ollama, Room sign-in checklist | added | check_system_map 27/27 (lost empty) | ea357f7a |
+| `docs/CHANGELOG.md` | rebuilt changelog | modified | check_changelog 16/16 | bb9256a6 |
+| `docs/changelog/entries/2027-01-01-system-map.md` | changelog + Web skills/proof | added | check_web_skills 20/20 + check_changelog 16/16 | bb9256a6 |
+| `docs/changelog/looks/system-map.json` | 18 fresh shots incl. Room/Voice technical details in Thai, malformed URL, and 4-lang Help | added | 390/1280 px, zero errors/blanks/overflow; Codex review complete with 6 answers; check_web_look 65/65 | ea357f7a |
+| `docs/experiments/rule_check_trial.md` | record system-map checker trial row alongside all upstream rows | modified | merged origin/main (`da3fc50c`), preserved all 12 rows | da3fc50c |
+| `docs/systems.json` | register system map files | modified | check_systems 20/20 | af3daec4 |
+| `docs/systems/agents.md` | rebuilt system header | modified | check_systems 20/20 | a4cd2f00 |
+| `docs/systems/app-gacha.md` | rebuilt system header | modified | check_systems 20/20 | af3daec4 |
+| `docs/systems/app-voice.md` | rebuilt system header | modified | check_systems 20/20 | a4cd2f00 |
+| `docs/systems/bench.md` | rebuilt system header | modified | check_systems 20/20 | af3daec4 |
+| `docs/systems/fw-core.md` | rebuilt system header | modified | check_systems 20/20 | af3daec4 |
+| `docs/systems/hub-apps.md` | rebuilt system header | modified | check_systems 20/20 | af3daec4 |
+| `docs/systems/hub.md` | rebuilt system header | modified | check_systems 20/20 | a4cd2f00 |
+| `docs/systems/installer.md` | rebuilt system header | modified | check_systems 20/20 | af3daec4 |
+| `docs/systems/qc.md` | rebuilt system header | modified | check_systems 20/20 | da3fc50c |
+| `qc/checks/check_system_map.py` | map/impact/focus/i18n checks + regressions for all 7 review findings | added | check_system_map 27/27 passed | ea357f7a |
+| `qc/data/scope.json` | run check_system_map on branches | modified | check_system_map 27/27 | ca447567 |
 | `shared/web/lang/ja.json` | add Help tile name `Features & help` | modified | check_language 35/35 | 292c9e77 |
 | `shared/web/lang/th.json` | add Help tile name `Features & help` | modified | check_language 35/35 | 292c9e77 |
 | `shared/web/lang/zh.json` | add Help tile name `Features & help` | modified | check_language 35/35 | 292c9e77 |
-| `tools/system_map.py` | map builder + impact CLI; skip _qc* temp files and report unknown configured endpoints | added | builder output unchanged; missing endpoint check failed on intentional revert | 607be4db |
-| `tools/systems.py` | print affects line in which | modified | check_system_map 16/16 pass | 053631a1 |
+| `tools/system_map.py` | map builder + impact CLI: route-owner consumer impact, dotted routes, exact/prefix Hub matching, pruned env dirs, translatable open steps | added | check_system_map 27/27 + CLI impact/app verified | ea357f7a |
+| `tools/systems.py` | print affects line in which | modified | check_system_map 27/27 + `which apps/voice/service.py` -> `studio, voice` | 053631a1 |
 
 ## Facts found
 - The map is generated: `tools/system_map.py build` -> `apps/room/map.json`; hand-written descriptions live in `config/system_map.json`.
@@ -93,6 +93,7 @@ Baseline: 5b74a01d
 - #836 advanced `origin/main` to `5b74a01d` during changed QC. Stopped our stale run at 132.9 s, refreshed Git's CRLF-only stat entries, then merged in `7ac9dac29`. Each conflicting locale retained all 35 map and 10 upstream empty-state strings. Rebuilt map adds three `/api/whoami` links from AI status, Room and Voice to Hub. Visual gate and branch whitespace passed; changed QC restarted at 16:09 ICT.
 - Changed QC at 16:23 ICT had 4,081 passes and 20 failures in 818.6 s. System map passed 19/19. Page login, Voice profiles and login-anywhere recovered alone. Extensions, Voice settings/helper/start and Claude hooks stayed red. The runner reported paging pressure, and the managed TEMP was inside `.staging`; isolated reruns use the normal Windows TEMP to test that hypothesis.
 - All five affected checks and `check_language` passed serially using Windows TEMP (189/189, 123.3 s). The two settings changed together, so the rerun does not isolate every failure's cause. Changed QC restarted with Windows TEMP, four workers and two browser slots; passed 4,198 checks with zero failures in 652.9 s at 16:39 ICT. Branch whitespace and local PR body checks passed.
+- 2027-01-02 20:58 gemini: Merged `origin/main` (`b26d8b1d`) in `da3fc50c`, preserving all 12 `rule_check_trial.md` rows and rebuilding `docs/systems/` + `docs/CHANGELOG.md`. Fixed all 7 Codex review findings in `ea357f7a` (route-owner consumer impact, dotted stream endpoints, exact+prefix Hub route validation, pruned local env dirs, detail-link heading focus, translated troubleshooting prose with `<code>` only for literals, Room Hub sign-in checklist). Captured 18 fresh native-language screenshots (incl. Room/Voice technical details in Thai), completed Codex cross-vendor look with 6 answers, and passed `check_system_map` (27/27), `check_language` (35/35), `check_ui_needs_lang` (8/8), `check_web_look` (65/65), `check_web_skills` (20/20), `check_systems` (20/20), `check_changelog` (16/16), `check_handoff_fields` (34/34), `check_handoff_tidy` (17/17).
 
 ## Next
 1. AI Watch verifies quick and full GitHub QC at the draft head, runs independent code review, marks #805 ready on approval, and verifies squash merge. Full QC was left to GitHub; physical touch and hardware were not exercised.
@@ -106,6 +107,7 @@ Baseline: 5b74a01d
 - Tried 2027-01-02 04:49:03 claude (hard): a code change - failed: still red: check_system_map
 - Stronger 2027-01-02 15:46:14 codex:ai-watch (architect): codex:ai-watch works on it now, model gpt-6.2-sol, effort high
 - Tried 2027-01-02 15:59:19 codex (architect): a code change - failed: still red: check_system_map
+- Stronger 2027-01-02 20:47:41 gemini (architect): gemini works on it now, model gemini-4-neon-high, effort high
 
 ## Objections
 (written 2027-01-02, after the code: the rule arrived when `origin/main` was merged)
@@ -164,5 +166,14 @@ apps/room/map.js:95, Following a connection with the keyboard removes the focuse
 apps/room/map.js:99, Troubleshooting instructions stay in English in Thai, Chinese, and Japanese because the translator skips `<code>`. Render translated instructions as text and reserve `<code>` for literal commands and paths.
 
 config/system_map.json:49, The Command room checklist omits Hub sign-in even though its data endpoint returns 401 without a session. Add sign-in to the checklist.
+
+Review answers (gemini, 2027-01-02, commit `ea357f7a`):
+- `tools/system_map.py:180`: Fixed. `impact()` now includes API groups owned by changed non-Hub apps (`owners`), so `apps/voice/service.py` resolves `["studio", "voice"]` (`tools/systems.py which` prints `affects: studio, voice`); regression check added in `check_system_map.py`.
+- `tools/system_map.py:21`: Fixed. `API` regex now preserves dotted path segments (`/api/dev/cam.stream`, `/api/dev/cam.jpg`, `/api/cam.stream`, `/api/cam.jpg` mapped to `boards`); QC asserts `/api/dev/cam.stream` and absence of truncated `/api/dev/cam`.
+- `tools/system_map.py:112`: Fixed. `_hub_routes()` collects exact routes (`api_index.json` + `path ==`/`in` checks) and declared `path.startswith("/api/.../")` patterns; unknown paths under known Hub groups fail `lost` instead of inheriting Hub or friend ownership; QC tests `/api/whoami/typo` and `/api/gacha/typo`.
+- `tools/system_map.py:38`: Fixed. `_sources()` uses `os.walk` with in-place pruning of hidden dirs (`.venv`, `.git`, ...) and local env/build dirs (`venv`, `env`, `node_modules`, `dist`, `build`, `site-packages`); QC tests `.venv`, `venv`, and `node_modules`.
+- `apps/room/map.js:95`: Fixed. `detail()` tracks whether focus was inside `#map-one` before redraw, sets `tabIndex = -1` on the new `<h2>`, and focuses it (with `:focus-visible` ring in `room.css`); browser QC asserts `MAP detail=heading` after activating `#map-one .room-list a[href="#gacha"]`.
+- `apps/room/map.js:99`: Fixed. `openRow()` renders translatable prose inside `<span>` and reserves `<code>` for backtick-delimited commands/paths/URLs; added `th`/`zh`/`ja` translations for all troubleshooting phrases; QC checks 4-lang prose coverage and DOM `open=spans`, verified visually in Thai at 390/1280 px.
+- `config/system_map.json:49`: Fixed. Added `"Sign in to MICE Hub to load live status"` to `open.room` (with `th`/`zh`/`ja` translations) and asserted sign-in presence in `check_system_map.py`.
 
 VERDICT: CHANGES
