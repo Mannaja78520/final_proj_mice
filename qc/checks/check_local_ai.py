@@ -339,6 +339,35 @@ def run(t):
     allowed = argv[argv.index("--allowedTools") + 1:argv.index("--permission-mode")]
     t.ok("Edit" in allowed and not [x for x in allowed + argv[argv.index("--tools") + 1].split(",") if x.startswith("Bash")], "it can start no program")
     t.ok("--safe-mode" in argv and "--bare" not in argv and "bypassPermissions" not in argv, "it runs without plugins, with every tool it is given and with permissions on")
+    sys_prompt = argv[argv.index("--system-prompt") + 1]
+    t.ok("Ponytail" in sys_prompt or "lean_code" in sys_prompt or "lazy senior developer" in sys_prompt,
+         "coding jobs include Ponytail from docs/ai_rules/lean_code.md", sys_prompt[:120])
+    # Skill profile resolution: resolves skills from config/skills_packs.json, passes paths on turn 1, skips on resume, rejects unknown profile
+    with tempfile.TemporaryDirectory(prefix="qc_local_skills_", ignore_cleanup_errors=True) as sbox:
+        sroot = Path(sbox) / "wt"
+        ext = Path(sbox) / "global_skills"
+        (sroot / "config").mkdir(parents=True)
+        (sroot / ".agents" / "skills" / "local-one").mkdir(parents=True)
+        (sroot / ".agents" / "skills" / "local-one" / "SKILL.md").write_text("# local-one\n", encoding="utf-8")
+        (ext / "ext-two").mkdir(parents=True)
+        (ext / "ext-two" / "SKILL.md").write_text("# ext-two\n", encoding="utf-8")
+        (sroot / "config" / "skills_packs.json").write_text(json.dumps({
+            "local_roots": [".agents/skills", str(ext)],
+            "profiles": {"web-demo": {"skills": ["local-one", "ext-two"]}},
+        }), encoding="utf-8")
+        paths, missing, err = A.resolve_skills(str(sroot), "web-demo", ["local-one"])
+        t.eq((len(paths), missing, err), (2, [], ""), "profile resolves local and external skills without duplicates")
+        _, _, bad_err = A.resolve_skills(str(sroot), "no-such-profile")
+        t.contains(bad_err, "unknown skill profile", "unknown profile is rejected")
+        pjob = {"name": "s", "text": "fix it", "cwd": str(sroot), "checks": ["check_a"], "session": "s", "profile": "web-demo"}
+        pargv = A.command("claude", pjob)
+        prompt_text = pargv[pargv.index("-p") + 1]
+        t.ok("Before editing, read these skill files" in prompt_text and "local-one" in prompt_text and "ext-two" in prompt_text,
+             "turn 1 prompt lists resolved skill files", prompt_text[:200])
+        t.ok("--add-dir" in pargv and str(ext.resolve()) in pargv, "external skill root is granted via --add-dir", str(pargv))
+        rargv = A.command("claude", dict(pjob, begun=True))
+        t.ok("Before editing, read these skill files" not in rargv[rargv.index("-p") + 1],
+             "resume turn does not re-inject the initial skill list", rargv[rargv.index("-p") + 1][:120])
     env = A.model_env({"PATH": "p", "ANTHROPIC_AUTH_TOKEN": "secret", "CLAUDE_CODE_OAUTH_TOKEN": "secret"})
     t.ok("secret" not in json.dumps(env) and env["ANTHROPIC_BASE_URL"].startswith("http://127.0.0.1:"),
          "no cloud login reaches it, and it talks only to this PC")

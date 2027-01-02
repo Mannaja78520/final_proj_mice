@@ -123,22 +123,85 @@ def refuse(cwd, checks, session="", own=""):
     return "no such check: %s" % ", ".join(missing) if missing else ""
 
 
+def _ponytail(cwd):
+    """Canonical Ponytail rules from docs/ai_rules/lean_code.md (one source, no copy)."""
+    for base in (Path(cwd), ROOT):
+        p = base / "docs" / "ai_rules" / "lean_code.md"
+        if p.is_file():
+            return p.read_text(encoding="utf-8", errors="replace").strip()
+    return ""
+
+
+def _skills_cfg(cwd):
+    for base in (Path(cwd), ROOT):
+        p = base / "config" / "skills_packs.json"
+        if p.is_file():
+            return json.loads(p.read_text(encoding="utf-8"))
+    return {}
+
+
+def resolve_skills(cwd, profile="", extra=()):
+    """Resolve skill names from config/skills_packs.json profile + extras to (paths, missing, err)."""
+    cfg = _skills_cfg(cwd)
+    profiles = cfg.get("profiles") or {}
+    names = []
+    if profile:
+        if profile not in profiles:
+            return [], [], "unknown skill profile: %s (choices: %s)" % (profile, ", ".join(sorted(profiles)))
+        names.extend(profiles[profile].get("skills") or [])
+    for s in extra or ():
+        if s and s not in names:
+            names.append(s)
+    if not names:
+        return [], [], ""
+    roots = []
+    for raw in cfg.get("local_roots") or [".agents/skills", "~/.agents/skills", "~/.codex/skills"]:
+        r = Path(raw).expanduser() if raw.startswith("~") else Path(cwd) / raw
+        if r.is_dir() and r not in roots:
+            roots.append(r)
+    paths, missing = [], []
+    for name in names:
+        found = next((r / name / "SKILL.md" for r in roots if (r / name / "SKILL.md").is_file()), None)
+        if found:
+            paths.append(found)
+        else:
+            missing.append(name)
+    return paths, missing, ""
+
+
 def command(exe, job):
     """Claude Code as the hands of the local model. --safe-mode: no plugins, hooks or rule files, they would fill its
     small memory. Not --bare: that silently takes Grep, Glob and Write away too (2.1.346), and the model then counted log lines by eye."""
     text, system, tools = job["text"], READ_SYSTEM, "Read,Grep,Glob"
+    add_dirs = []
     if coding(job):
         text += "\n\nThis judges it, after you stop: %s" % "  and  ".join(c if isinstance(c, str) else " ".join(c[1:]) for c in tests(job))
         if job.get("own") and not job.get("own_red"):
             text += "\n\n" + OWN % job["own"]
-        system, tools = SYSTEM, "Read,Edit,Write,Grep,Glob"
+        ponytail = _ponytail(job["cwd"])
+        system = SYSTEM + ("\n\n" + ponytail if ponytail else "")
+        tools = "Read,Edit,Write,Grep,Glob"
+    skill_paths, _, _ = resolve_skills(job["cwd"], job.get("profile", ""), job.get("skills") or ())
+    if skill_paths:
+        cwd_res = Path(job["cwd"]).resolve()
+        for sp in skill_paths:
+            try:
+                sp.resolve().relative_to(cwd_res)
+            except ValueError:
+                root_dir = str(sp.parent.parent.resolve())
+                if root_dir not in add_dirs:
+                    add_dirs.append(root_dir)
+        if not job.get("begun") and not job.get("rounds"):
+            lines = "\n".join("- " + str(sp) for sp in skill_paths)
+            text = "Before editing, read these skill files with Read and follow them:\n" + lines + "\n\n" + text
     talk = ["--session-id", job["session"]]
     if job.get("begun"):
         talk = ["--resume", job["session"]]
         text = "You were stopped because the PC was needed. Go on with the same job from where you were.\n\n" + text
     if job.get("news"):
         text = job["news"] if job.get("rounds") else text + "\n\n" + job["news"]
-    return [exe, "--safe-mode", "-p", text, *talk, "--model", MODEL, "--system-prompt", system, "--tools", tools, "--allowedTools", *tools.split(","),
+    extra_dirs = [a for d in add_dirs for a in ("--add-dir", d)]
+    return [exe, "--safe-mode", "-p", text, *talk, *extra_dirs, "--model", MODEL, "--system-prompt", system, "--tools", tools, "--allowedTools", *tools.split(","),
             "--permission-mode", "acceptEdits", "--output-format", "json", "--max-turns", "60"]
 
 
@@ -521,6 +584,8 @@ def main(argv=None):
     a.add_argument("--check", nargs="+", default=[])
     a.add_argument("--test", default="")
     a.add_argument("--own-check", default="")
+    a.add_argument("--profile", default="")
+    a.add_argument("--skill", nargs="+", default=[])
     r = sub.add_parser("run")
     r.add_argument("name", nargs="?")
     r.add_argument("--free", action="store_true")
@@ -552,8 +617,16 @@ def main(argv=None):
         own, *checks = [c if not c or c.startswith("check_") else "check_" + c for c in [args.own_check, *args.check]]
         cwd = str(Path(args.cwd).resolve())
         job = {"name": args.name, "text": args.text, "cwd": cwd, "checks": checks, "test": args.test, "state": "waiting", "head": git(cwd, "rev-parse", "HEAD")}
+        if args.profile:
+            job["profile"] = args.profile
+        if args.skill:
+            job["skills"] = list(args.skill)
         why = "a name is small letters, digits and -" if not re.fullmatch(r"[a-z0-9][a-z0-9-]*", args.name) else \
             refuse(cwd, checks) if coding(job) or own else ""
+        if not why and (args.profile or args.skill):
+            _, _, prof_err = resolve_skills(cwd, args.profile, args.skill)
+            if prof_err:
+                why = prof_err
         if not why and any(j["name"] == args.name and j["state"] in (*OPEN, "answered") for j in jobs()):
             why = "a job with this name is not finished, or nobody read its answer"
         if not why and own and (not re.fullmatch(r"check_\w+", own) or (Path(cwd) / "qc" / "checks" / (own + ".py")).exists()):
