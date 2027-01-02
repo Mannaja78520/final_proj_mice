@@ -12,13 +12,13 @@ Queue: auto
 Tier: hard
 Kind: project
 Conversation: auto-20270102073040
-Lease-until: 2027-01-02 09:14 +0700
+Lease-until: 2027-01-02 09:28 +0700
 Status: doing
 Waiting-for:
 After:
-Updated: 2027-01-02 08:29 +0700
+Updated: 2027-01-02 08:43 +0700
 Branch: claude/main-app-loading-recovery
-Last commit: ead7bd45
+Last commit: a151f858
 Plan: main-app-loading-recovery
 
 ## Goal
@@ -46,7 +46,7 @@ Keep Main usable during app launch, fix the verified cause of blank screens, and
 3. 2027-01-02 claude: merged #819 (b0032d968, rule_check_trial rows kept). `check_board_frame` raced TopBar mount (failed 4/10 alone); it now waits for `header.topbar[data-mounted]`, 6/6 pass (f5a7c408). No product change. `check_dev_tools` twice left its own sabotage mutation in `tools/ai_panel.py` after a failed restore under load (cause unproven, guess Windows file lock); removed byte-for-byte, alone 106/106. This branch does not touch those files.
 4. Merged #821/#822 (e1b735f31), systems rebuilt (a1697530e). Changed QC 3862/3862 in 582.3 s.
 5. 2027-01-02 08:3x claude: merged #823 (9a2a702fc, clean); changed QC on 0ccac6f72: 3863 pass, 0 fail in 591.6 s; `check_handoff_first` alone 199/199.
-6. CI on 4d66f83bd: quick-qc and linux (8) red only on stale `docs/systems/motion-smooth.md` and `qc.md` (main moved: #815, #824). Merged, rebuilt (e0236583a); changed QC 3864 pass, 0 fail in 792.8 s. Merged #818 (ead7bd454, rule_check_trial rows from both sides kept); changed QC 3864/3864 in 602.3 s.
+6. CI on 4d66f83bd: quick-qc and linux (8) red only on stale `docs/systems/motion-smooth.md` and `qc.md` (main moved: #815, #824). Merged, rebuilt (e0236583a); changed QC 3864 pass, 0 fail in 792.8 s. Merged #818 (ead7bd454, rule_check_trial rows from both sides kept); changed QC 3864/3864 in 602.3 s. Merged #825 (a151f858f, `docs/systems/motion-smooth.md` regenerated); changed QC 3864/3864 in 593.6 s. Finding: each main PR that adds a check makes the generated systems counts stale here, so CI needs a fresh merge each time.
 Files, why and checks: see ## File status.
 
 ## Facts found
@@ -65,7 +65,7 @@ Files, why and checks: see ## File status.
 
 ## File status
 <!-- written by tools/handoff.py sync; you write only the Change and Verification cells -->
-Baseline: 898807ff
+Baseline: 28f75f8f
 
 | File | Change | State | Verification | Commit |
 | --- | --- | --- | --- | --- |
