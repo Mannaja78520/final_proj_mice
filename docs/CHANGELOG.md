@@ -30,6 +30,11 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Problem:* 44 task files stayed open after their pull requests merged, so AI Watch could send them out again.
   - *Method:* `python tools/handoff.py tidy --close`, one archive row each with what is left for the PC or the lab.
   - *By:* 2027-01-02 12:42 claude - Filing 44 finished tasks whose pull requests had merged
+- Record real frozen MiceHub.exe virtual camera verification — `camera`
+  - *Problem:* Archived cam-vcam-exe still listed the PC rebuild and real FHD Camera virtual-camera check as left over, and the old branch kept re-opening the closed task.
+  - *Method:* Synced claude/cam-vcam-exe with main, rebuilt standalone MiceHub.exe from origin/main in the worktree, verified pc:FHD Camera -> Unity Video Capture end-to-end, removed the stale task file, and updated docs/archive/tasks_done.md.
+  - *Numbers:* 65/65 check_virtual_cam passed; standalone MiceHub.exe (94,091,509 B) sent 20 frames to Unity Video Capture with 11/15 live non-black 1280x720 frames captured via ffmpeg dshow (mean 124.30, std 112.84).
+  - *By:* 2027-01-02 13:19 gemini - Verified rebuilt standalone MiceHub.exe with real FHD Camera and updated closed-task archive
 - AI Watch: choose Codex and Claude effort by execution phase — `ai`
   - *Problem:* Managed Codex and native Claude hard/architect implementation jobs always started at high effort, burning quota on routine first tries.
   - *Method:* Added `first_try_efforts` (hard/architect medium) in `config/ai_agents.json` and `full_effort: true` for planner in `config/ai_roles.json`; first managed implementation tries use medium on the same model while explicit planning, advisors, failed tries, and no-progress escalations use high and preserve it across handoff/wake, leaving Gemini and `claude_agy` unchanged.

@@ -180,7 +180,7 @@ file stays in the git history: `git log --diff-filter=D -- handoff/tasks/<task>.
 | 2027-01-02 12:41 +0700 | `cam-share-login` | PR 670 merged 2026-12-24 | PC: rebuild MiceHub.exe; real FHD test of live view and share |
 | 2027-01-02 12:41 +0700 | `cam-smooth-30fps` | PR 684 merged 2026-12-24 | PC: real camera test after a hub restart; grey bands continue in camera-torn-frames |
 | 2027-01-02 12:41 +0700 | `cam-stream-adaptive` | PR 799 merged 2027-01-01 | nothing |
-| 2027-01-02 12:41 +0700 | `cam-vcam-exe` | PR 704 merged 2026-12-25 | PC: rebuild dist/MiceHub.exe, share FHD Camera, read Unity Video Capture by name |
+| 2027-01-02 13:17 +0700 | `cam-vcam-exe` | PR 704 merged 2026-12-25 | nothing (verified on standalone rebuilt MiceHub.exe from origin/main: pc:FHD Camera -> Unity Video Capture, 11/15 live 1280x720 frames via ffmpeg dshow; main checkout dist/MiceHub.exe left untouched per worktree safety) |
 | 2027-01-02 12:41 +0700 | `cam-web-sender` | PR 718 merged 2026-12-25 | PC: rebuild MiceHub.exe, restart the Hub after checking with the CCTV thread; try a real second notebook |
 | 2027-01-02 12:41 +0700 | `camera-leftovers` | PR 804 merged 2027-01-01 | nothing |
 | 2027-01-02 12:41 +0700 | `camera-viewer-details` | PR 783 merged 2027-01-01 | nothing |
