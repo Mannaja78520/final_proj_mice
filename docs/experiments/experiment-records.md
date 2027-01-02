@@ -5452,6 +5452,8 @@ Between other sessions' QC runs and voice tests: 22 starts. Each run ended by it
 
 All benches before this (fixes 10 of 10 and the three jobs below) ran with `--bare`, so without Grep, Glob and Write.
 
+- After PR #815 merged (07:53): AI Watch loaded the new code by itself at 07:57:40 and started the waiting job `done-leftovers` at 08:00:06, nobody pressed anything. Finished in 123 s, graphics card back at 0 MiB at 08:02:44. Checked by hand: 3 of 3 files with "Status: done" found, 4 of 4 quoted lines exact. One of them was out of date (it asks to follow PR #639, merged 2026-12-23): it reports what a file says, not whether it is still true.
+
 ### Middle jobs that a cloud AI had done before (muse, a red test first, one try each, worked alone)
 
 | Job | Done before by | Muse | Read by Claude |

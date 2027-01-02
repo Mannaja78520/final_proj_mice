@@ -1024,4 +1024,4 @@ if __name__ == "__main__":
     if _lock:
         _lock.release()
     _write_done(_df, _code)
-    sys.exit(_code)
+    check_pool.leave(_code)
