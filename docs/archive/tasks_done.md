@@ -212,3 +212,10 @@ file stays in the git history: `git log --diff-filter=D -- handoff/tasks/<task>.
 | 2027-01-02 12:41 +0700 | `watch-worker-checkpoints` | PR 763 merged 2026-12-30 | PC: restart the watcher from the merged revision, keep local work |
 | 2027-01-02 12:41 +0700 | `web-lang-mix` | PR 766 merged 2027-01-01 | nothing |
 | 2027-01-02 12:41 +0700 | `web-skill-gate` | PR 779 merged 2027-01-01 | nothing |
+| 2027-01-02 13:13 +0700 | `ai-watch-effort-by-phase` | PR 828 merged 2027-01-02 | 1. GitHub runs `quick-qc` and `full-qc` on repaired PR #828 (`auto-merge`, review mark `b545b9a24918ac18515ed020c10524b45b8b809a` already approved and ready); confirm squash-merge before marking delivered. |
+| 2027-01-02 13:13 +0700 | `face-zones` | PR 692 merged 2026-12-25 | friend PRs and real-camera test (moved to lab-day.md and leftover-verify-1223.md) |
+| 2027-01-02 13:13 +0700 | `lab-test-1219` | PR 575 merged 2026-12-22 | real nong RS485/OTA/SD/dance/netdrop/TV (moved to lab-day.md) |
+| 2027-01-02 13:14 +0700 | `real-robot-all-1223` | PR 624 merged 2026-12-23 | real nong CRASH? core dump and replay (moved to lab-day.md) |
+| 2027-01-02 13:14 +0700 | `tech-room-1224` | PR 678 merged 2026-12-24 | user look and real boards/cameras (moved to leftover-verify-1223.md) |
+| 2027-01-02 13:14 +0700 | `voice-own-recording` | PR 710 merged 2026-12-25 | owner recording in .local/voice_source/new_recording/ (moved to leftover-verify-1223.md) |
+| 2027-01-02 13:14 +0700 | `voice-playful-1224` | PR 691 merged 2026-12-25 | hub restart, user voice pick and Ollama/teasing decisions (moved to leftover-verify-1223.md) |

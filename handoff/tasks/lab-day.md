@@ -135,3 +135,6 @@ Login after a board or laptop restart: `.local/lab_1211/robot_login.py` (the per
 - [ ] (vm-shortcut-check-1205) Fresh quick VM check of merged Winget and shortcut changes.
 - [ ] (voice-user-clips-1106) Person listens to `.local/voice_source/spark_test/` (`spark_*.wav` vs `edge_*.wav`) and checks clip purity.
 - [ ] (password-reset-1211) Flash one board with the new firmware, close the hub, run `python tools/reset_passwords.py --board COMx`; check admin/admin123 login and the hotspot password.
+- [ ] (face-zones) Real-camera test with the FHD camera plugged in and a person in front of it (PR #692 merged).
+- [ ] (lab-test-1219) When nong is reachable (CH340 adapter or hotspot manny): `python tools/rs485_test.py --dev usb:<COM>:67`, then OTA, SD, dance, netdrop, TV. Do not call `/api/files?dir=/moves` (PR #575 merged).
+- [ ] (real-robot-all-1223) Robot powered: OTA firmware from main (has `CRASH?`, PR #624), send `CRASH?` over RS485 or WiFi, check `elf=` starts `3a3e0e42`, decode with `xtensa-esp32-elf-addr2line -pfiaC -e .local/crash_1223/firmware.elf <pc and bt>`, else log serial and replay `/show_en_s.yaml`.

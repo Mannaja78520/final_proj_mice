@@ -26,32 +26,39 @@ User 2027-01-02 (thread): share out the work that is left. The board shows about
 - Never touch a task with a live lease, and never delete experiment numbers.
 
 ## Objections
-<before any code: what is wrong, unclear or missing in the ask, and what you checked, with a `file`, `command` or PR #>
+Checked `python tools/handoff.py board` and `python tools/handoff.py tidy`: `origin/main` (`a9a905fd`) already closed 44 merged tasks, leaving 17 open. Ten of those still have real software, PC, or ongoing daily work left, so they are left open. Only 7 are fully done or done except lab/person/friend steps.
 
 ## Doing now
-Not started. Files: handoff/tasks/*.md only.
+Closed 7 merged tasks (`ai-watch-effort-by-phase`, `face-zones`, `lab-test-1219`, `real-robot-all-1223`, `tech-room-1224`, `voice-own-recording`, `voice-playful-1224`). Left 10 open.
 
 ## File status
 <!-- written by tools/handoff.py sync; you write only the Change and Verification cells -->
-Baseline: <starting SHA; reconcile owned commits, working diff and untracked files>
+Baseline: 4f44bed1
 
 | File | Change | State | Verification | Commit |
 | --- | --- | --- | --- | --- |
-| `<repo/relative/path>` | <short change> | pending | not run | uncommitted |
-
-<One latest row per owned source/generated/test/config/doc file, including additions,
-deletions and renames. Use exact paths; link evidence and label quick/full or
-simulated/hardware. Do not attribute other owners' edits. No edits: say so.
-For this handoff file itself, Commit may be `this checkpoint`.>
+| `docs/archive/tasks_done.md` | archived 7 closed merged tasks | modified | handoff.py tidy --close | uncommitted |
+| `handoff/tasks/lab-day.md` | added leftover lab steps for face-zones, lab-test-1219, real-robot-all-1223 | modified | manual check | uncommitted |
+| `handoff/tasks/leftover-verify-1223.md` | added leftover steps for face-zones, tech-room-1224, voice-own-recording, voice-playful-1224 | modified | manual check | uncommitted |
+| `handoff/tasks/close-merged-tasks.md` | recorded closed and remaining tasks | modified | manual check | uncommitted |
 
 ## Facts found
-- <file:line - what it does / why it matters; so the next AI does not read it again>
+- `origin/main` `a9a905fd` already closed 44 merged tasks; `python tools/handoff.py tidy` listed 17.
+- All 7 closed tasks verified `MERGED` via `gh pr view`: #828, #692, #575, #624, #678, #691, #710.
 
 ## Done
-- <what landed, with PR or commit and how it was verified>
+- Closed 7 merged tasks via `python tools/handoff.py tidy --close`:
+  - `ai-watch-effort-by-phase` (PR #828, fully done)
+  - `face-zones` (PR #692, `--left`: friend PRs and real-camera test)
+  - `lab-test-1219` (PR #575, `--left`: real nong tests)
+  - `real-robot-all-1223` (PR #624, `--left`: real nong `CRASH?` core dump and replay)
+  - `tech-room-1224` (PR #678, `--left`: user look and real boards/cameras)
+  - `voice-own-recording` (PR #710, `--left`: owner recording)
+  - `voice-playful-1224` (PR #691, `--left`: hub restart, user voice pick and decisions)
+- Left 10 open with real/ongoing/unclear work: `camera-speed`, `face-google-enroll`, `gachapon`, `lab-robot-1210`, `pick-player`, `split-apps-repos-1210`, `tidy-layout-1027`, `triage-router-1210`, `visual-regression-1123`, `voice-night`.
 
 ## Next
-1. `python tools/handoff.py tidy`, ten tasks at a time, one PR.
+1. Run `python qc/run_qc.py --changed --quiet`, commit, push, open PR with `auto-merge`.
 
 ## Blocked
 - nothing
