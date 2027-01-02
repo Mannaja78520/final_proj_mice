@@ -36,7 +36,7 @@ The hub's routes for Nong Studio's files, shared settings and the list of other 
 
 - [hub](hub.md)
 
-## Checks that test it (65)
+## Checks that test it (66)
 
 - `check_gesture_legs`
 - `check_gesture_make`
@@ -93,6 +93,7 @@ The hub's routes for Nong Studio's files, shared settings and the list of other 
 - `check_studio_view_sides`
 - `check_studio_wifi_after_cable`
 - `check_thai_names`
+- `check_tv_poll_failures`
 - `check_tv_remote`
 - `check_ux_audit_round2`
 - `check_video_page`
