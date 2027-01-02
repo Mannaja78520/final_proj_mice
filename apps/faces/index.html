@@ -377,7 +377,7 @@ async function loadSeen(){
 
 // What the rig's watcher sees, asked THROUGH THE HUB (A41-2): the watcher
 // binds to loopback, so a page on a phone could never reach it directly.
-let watcherReady = null, watcherPollTimer = 0;
+let watcherReady = null, watcherPollTimer = 0, rulesLoadedOnce = false;
 function markWatcherDown() {
   line("rStat", "The face helper is not running on this PC. Press Start following Reconize, then reload.", "warn");
   line("lStat", "The face helper is not running on this PC.", "warn");
@@ -403,7 +403,10 @@ async function pollWatcher() {
     loadLogStore(); // a copy may start failing, or the disk fill, while the page is open
     if (firstUp) {
       loadBackup();
-      loadRules();
+      if (!rulesLoadedOnce) {
+        rulesLoadedOnce = true;
+        loadRules();
+      }
       const sStat = document.getElementById("sStat");
       if (sStat && !sStat.closest("[hidden]")) loadSeen();
     }

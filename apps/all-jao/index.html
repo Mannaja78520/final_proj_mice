@@ -54,8 +54,9 @@ class AllJaoApp extends MICE.App {
   }
 
   showEmpty(words) {
+    if (MICE.Visitor.on()) return MICE.Stage.say(words, () => this.retry());
     const empty = this.$("gameEmpty");
-    if (!empty || MICE.Visitor.on()) return;
+    if (!empty) return;
     const body = this.$("gameEmptyBody");
     if (body && words) body.textContent = words;
     empty.hidden = false;

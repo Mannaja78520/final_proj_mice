@@ -772,12 +772,15 @@ class VoiceApp extends (typeof MICE !== 'undefined' && MICE.App ? MICE.App : Obj
   }
 
   async waitForHelper(){
-    if (this.helperWait) return this.helperWait;
+    if (this.helperWait || this.authed === false) return this.helperWait;
+    const authSeq = this._authSeq || 0;
     this.helperWait = (async () => {
       const t0 = Date.now();
       let misses = 0;
       for (;;) {
+        if (this.authed === false || authSeq !== (this._authSeq || 0)) return;
         const r = await MICE.Api.get("/api/voice/helper");
+        if (this.authed === false || authSeq !== (this._authSeq || 0)) return;
         const st = r.ok ? r.data : {};
         if (!r.ok && ++misses > 5) return this.downStat(r.says, r.tech);
         if (st.running) { this.downStat(""); return this.load(); }
@@ -818,9 +821,9 @@ class VoiceApp extends (typeof MICE !== 'undefined' && MICE.App ? MICE.App : Obj
     if (this.pollTimer || this.authed === false) return;
     const authSeq = this._authSeq || 0;
     this.pollTimer = setInterval(async () => {
-      if (this.authed === false || authSeq !== (this._authSeq || 0)) return this.stopHealthPolling();
+      if (this.authed === false || authSeq !== (this._authSeq || 0)) return;
       const result = await MICE.Api.get("/api/voice/health");
-      if (this.authed === false || authSeq !== (this._authSeq || 0)) return this.stopHealthPolling();
+      if (this.authed === false || authSeq !== (this._authSeq || 0)) return;
       if (!result.ok || !result.data.parts) return this.modelFailure(result.says);
       const parts = result.data.parts;
       this.updateParts(parts);
