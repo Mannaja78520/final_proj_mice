@@ -115,6 +115,8 @@ def text_cases(t, reg):
 
     codex = tried(1, "codex", tier="hard")
     t.ok(not E.better(codex, "codex", "architect", reg), "the same model and effort under another Tier name is not stronger")
+    t.ok(E.ever_failed(E.stronger(codex, "gemini", "gemini looked and found the cause", NOW)) and not E.ever_failed(TASK),
+         "a Stronger line does not forget the failure: the higher effort stays")
     t.ok(E.better(codex, "gemini", "hard", reg), "another vendor is")
     t.ok(E.better(one, "claude", "hard", reg) == (reg.resolve_tier("claude", "hard") != reg.resolve_tier("claude", "normal")),
          "the same AI counts only with another model or effort")

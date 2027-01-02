@@ -937,9 +937,10 @@ def _send(a, popen_fn, git_fn, quota_reader):
         board_line=board_line, agent=chosen, head=task.last_commit or "HEAD",
     )
     log = dispatcher.log_path(chosen, task.name)
+    effort = dispatcher.launch_effort_for(chosen, tier, task)
     argv_out = registry.format_argv(
         chosen, section, cwd=str(work), log=log, prompt=prompt,
-        tier=tier, tier_model=registry.tier_model(chosen, tier),
+        tier=tier, tier_model=registry.tier_model(chosen, tier), tier_effort=effort,
     )
     if a.dry_run:
         print("chosen %s (tier %s)" % (chosen, tier))
@@ -952,10 +953,11 @@ def _send(a, popen_fn, git_fn, quota_reader):
         sys.exit("not sent: %s" % why)
     try:
         prompt, attempt = dispatcher.prepare_launch(task, work, log, chosen, task.branch or here, now)
+        effort = dispatcher.launch_effort(chosen, tier, work, task.name)
         proc = dispatcher._launch(
             chosen, task.name, prompt, section=section, cwd=work,
             attempt_start=attempt["started_at"],
-            tier=tier, tier_model=registry.tier_model(chosen, tier),
+            tier=tier, tier_model=registry.tier_model(chosen, tier), tier_effort=effort,
         )
     except OSError as exc:
         dispatcher._requeue_task(path, chosen, "launch failed", now, tier=tier)
@@ -963,7 +965,7 @@ def _send(a, popen_fn, git_fn, quota_reader):
         _maybe_start_watcher()
         print("queued: launch failed; recover through AI Watch: %s" % exc)
         return
-    model, effort = registry.resolve_tier(chosen, tier)
+    model = registry.resolve_tier(chosen, tier)[0]
     dispatcher.completion.hand_in({"task": path.stem, "agent": chosen, "tier": tier, "at": now.isoformat(),
                                    "requested_model": model, "requested_effort": effort,
                                    "pid": getattr(proc, "pid", None), "log": log, "cwd": str(work),
