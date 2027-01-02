@@ -978,6 +978,8 @@ class CompletionTracker:
                 job.pop("hard_failed", None)
                 upgraded = True
                 self.d.event("ESCALATE %s: %s %s -> %s; change approach" % (name, agent, old_tier, next_tier))
+            if (upgraded and next_tier in ("hard", "architect")) or force_hard or old_tier in ("hard", "architect"):
+                self.d.state.setdefault("token_budget", {}).setdefault(name, {})["high_effort"] = True
         if worked:
             job.pop("hard_failed", None)
         elif old_tier in ("hard", "architect") and not upgraded:

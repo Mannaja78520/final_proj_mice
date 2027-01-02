@@ -26,6 +26,10 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Method:* The same model ran on the card alone and on the processor alone, twice each. The larger Muse then read two long texts, and one of them again from a saved copy.
   - *Numbers:* the card writes about 7 times and reads about 20 times faster; 52,323 tokens of text work, with 1.2 to 1.6 GB of swap used (docs/experiments/experiment-records.md).
   - *By:* 2027-01-02 09:05 claude - measured both and wrote the records
+- AI Watch: choose Codex and Claude effort by execution phase — `ai`
+  - *Problem:* Managed Codex and native Claude hard/architect implementation jobs always started at high effort, burning quota on routine first tries.
+  - *Method:* Added `first_try_efforts` (hard/architect medium) in `config/ai_agents.json` and `full_effort: true` for planner in `config/ai_roles.json`; first managed implementation tries use medium on the same model while explicit planning, advisors, failed tries, and no-progress escalations use high and preserve it across handoff/wake, leaving Gemini and `claude_agy` unchanged.
+  - *By:* 2027-01-02 06:42 gemini - AI Watch: choose Codex and Claude effort by execution phase
 
 **Fixed**
 

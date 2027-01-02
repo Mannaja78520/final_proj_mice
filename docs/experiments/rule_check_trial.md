@@ -10,4 +10,5 @@ Started 2027-01-02. One row per delivery. `real` = a miss that was fixed and tha
 | 2027-01-01 | face-signup-settings | 6 | 4 | look record overwritten, setup tabs untested, swallowed error, help full stop |
 | 2027-01-02 | agy-quota-observations | 0 | 0 | gemini flash_lite read full diff and task file: CLEAN |
 | 2027-01-02 | signup-ready-questions | 0 | 0 | clean |
+| 2027-01-02 | ai-watch-effort-by-phase | 1 | 1 | flash subagent caught stale File status Verification/Commit cells and Next step that QC had passed; synced and updated |
 | 2027-01-02 | ai-watch-merge-reconciliation | 7 | 4 | R1 (3/0, red QC): repair identity/opt-out, readiness read. R2 (flash checker, 4/4): added missing regression tests for merge_proof, MERGE UNVERIFIED, discover_tasks unsure, tidy listing, and paused _follow_merge; synced task rows. |
