@@ -140,6 +140,44 @@ def run(t):
         effort = agents_data["agents"]["claude"]["tier_efforts"][tier]
         t.eq(registry.resolve_tier("claude", tier), (model, effort), "Claude %s configured request" % tier)
     t.eq(registry.resolve_tier("codex", "missing"), (None, None), "unconfigured tier does not guess a request")
+    # User 2027-01-01: the first managed try of hard work runs at medium; planning, advisors and a failed try at high.
+    from limitwatch.roles import Roles
+    import handoff_lease as L
+    for agent in ("codex", "claude"):
+        for tier in ("hard", "architect"):
+            t.eq((registry.launch_effort(agent, tier, False), registry.launch_effort(agent, tier, True)),
+                 ("medium", "high"), "%s %s: first try medium, after a failed try high" % (agent, tier))
+        for tier in ("simple", "normal"):
+            t.eq(registry.launch_effort(agent, tier, False), registry.tier_effort(agent, tier),
+                 "%s %s keeps its own effort" % (agent, tier))
+    t.eq((registry.launch_effort("gemini", "hard", False), registry.launch_effort("gemini", "hard", True)),
+         ("high", "high"), "Gemini keeps its approved effort")
+    t.eq({registry.launch_effort("claude_agy", tier, True) for tier in ("hard", "architect")}, {"medium"},
+         "a failed try does not raise the small Claude AGY pool")
+    for agent in ("codex", "claude"):
+        first_argv = registry.format_argv(agent, "tier_dispatch", cwd=".", log="l", prompt="p", tier="hard",
+                                          tier_effort=registry.launch_effort(agent, "hard", False))
+        retry_argv = registry.format_argv(agent, "tier_dispatch", cwd=".", log="l", prompt="p", tier="hard",
+                                          tier_effort=registry.launch_effort(agent, "hard", True))
+        t.eq((first_argv[first_argv.index("--effort") + 1], retry_argv[retry_argv.index("--effort") + 1]),
+             ("medium", "high"), "%s tier_dispatch receives medium on first try and high after failure" % agent)
+    t.eq(codex.resolve_model_effort(tier="hard", effort="medium", config_path=cfg_path), ("gpt-6.2-sol", "medium"),
+         "Codex keeps the hard model and takes the phase effort")
+    import os, pathlib, tempfile
+    from unittest import mock
+    with tempfile.TemporaryDirectory() as alias_tmp:
+        choice_file = pathlib.Path(alias_tmp) / "model_choice.json"
+        choice_file.write_text(json.dumps({"codex": {"gpt-6.2-sol": "gpt-6.3-alias"}}), encoding="utf-8")
+        with mock.patch.dict(os.environ, {"MICE_MODEL_CHOICE": str(choice_file)}):
+            t.eq(codex.resolve_model_effort(tier="hard", effort="medium", config_path=cfg_path),
+                 ("gpt-6.3-alias", "medium"), "Codex preserves configured model alias under phase effort")
+    plan = registry.format_argv("claude", "plan", prompt="p")
+    t.eq(plan[plan.index("--effort") + 1], "high", "Claude planner asks for high")
+    roles = Roles()
+    t.ok(roles.full_effort(L.Task("p", "# p\n\nRole: planner\n")), "Role: planner requires full effort")
+    t.ok(not roles.full_effort(L.Task("i", "# i\n\nRole: implementer\n"))
+         and not roles.full_effort(L.Task("n", "# n\n\nTier: hard\n")),
+         "implementation tasks do not force full effort on first try")
     adv = _load_mod("mice_ai_advisor", "tools/ai_advisor.py")
     for provider, flag in (("codex", "read-only"), ("gemini", "plan")):
         cmd = adv.build_cmd(provider, "q", ".")

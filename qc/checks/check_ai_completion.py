@@ -150,11 +150,110 @@ def _gemini_replay(t, tmp):
             t.ok("--model" not in argv, incident + " no stale model override")
 
 
+def _phase_effort_replay(t, tmp):
+    """User 2027-01-01: a managed first implementation try of hard/architect work asks for medium; explicit planning,
+    evidence-triggered escalation, and failed tries ask for high, preserved across hand-over and wake. Gemini stays
+    unchanged and claude_agy is not raised. Uses real command templates with intercepted Popen."""
+    import escalate
+    import handoff_lease as L
+    from limitwatch import token_budget as TB
+    from limitwatch.agents import AgentRegistry
+    from limitwatch.jobs import record_run_usage
+    from types import SimpleNamespace
+
+    real = AgentRegistry.load(F.CODE / "config" / "ai_agents.json")
+    for agent in ("codex", "claude"):
+        w = World(tmp, "phase-" + agent)
+        w.reg.agents[agent]["tier_dispatch"] = real.get(agent)["tier_dispatch"]
+        launches = []
+        w.d.popen_fn = lambda argv, **kw: launches.append(argv) or SimpleNamespace(pid=None)
+        want_model = w.reg.resolve_tier(agent, "hard")[0]
+
+        def seen(label, want):
+            argv, job = launches[-1], w.jobs["demo"]
+            t.eq((argv[argv.index("--effort") + 1], job["requested_effort"], job["requested_model"]),
+                 (want, want, want_model), "%s %s" % (agent, label))
+
+        # 1. First hard try asks for medium and keeps the hard model.
+        w.d._dispatch_task(w.task, L.Task("demo", w.task.read_text(encoding="utf-8")), agent, "hard", NOW, w.jobs, {},
+                           cwd=w.repo, branch="claude/demo")
+        seen("first hard try asks for medium", "medium")
+        # 2. Quota wake/resume, progress resend (worked=True), and transient retry without failure keep medium.
+        w.d._start_tracked(agent, L.Task("demo", w.task.read_text(encoding="utf-8")), "fresh_resume", w.repo,
+                           NOW + dt.timedelta(minutes=1))
+        seen("wake without failure keeps medium", "medium")
+        w.d.completion._again("demo", w.jobs["demo"], NOW + dt.timedelta(minutes=1, seconds=20), None, worked=True)
+        seen("progress resend (worked=True) keeps medium", "medium")
+        w.d.completion._again("demo", w.jobs["demo"], NOW + dt.timedelta(minutes=1, seconds=40), None, worked=False,
+                              res={"kind": "transient", "action": "retry"})
+        seen("transient outage retry keeps medium", "medium")
+        t.ok(not w.state.get("token_budget", {}).get("demo", {}).get("high_effort"),
+             "%s progress resend and transient retry leave high_effort unset" % agent)
+        # 3. Retry without progress escalates hard -> architect at high and preserves high across hand-over, wake, fold, and BUSY requeue.
+        w.d.completion._again("demo", w.jobs["demo"], NOW + dt.timedelta(minutes=2), None, worked=False)
+        seen("no-progress escalation upgrades to high", "high")
+        t.ok(w.state.get("token_budget", {}).get("demo", {}).get("high_effort") is True,
+             "%s no-progress escalation persists high_effort in state" % agent)
+        w.d.completion._start_next("demo", w.jobs["demo"], agent, NOW + dt.timedelta(minutes=3), None, "HANDOFF")
+        seen("quota hand-over after escalation preserves high", "high")
+        # Even after BUSY_CODE/fold pops auto_jobs, _start_tracked and re-dispatch preserve high_effort.
+        w.d.completion.new_budget("demo", NOW + dt.timedelta(minutes=3))
+        w.jobs.pop("demo", None)
+        w.d._start_tracked(agent, L.Task("demo", w.task.read_text(encoding="utf-8")), "fresh_resume", w.repo,
+                           NOW + dt.timedelta(minutes=4))
+        seen("wake/requeue after fold or BUSY_CODE preserves high", "high")
+        # 4. Failed try (## Tried) and Stronger line keep high on fresh wake even without state.
+        w.d.completion.budget_done("demo", NOW + dt.timedelta(minutes=4))
+        text = escalate.fail(w.task.read_text(encoding="utf-8"), agent, "first way", "still broken", NOW, tier="hard")
+        for label, body in (("retry after a failed try asks for high", text),
+                            ("a Stronger line keeps high on the next wake",
+                             escalate.stronger(text, "gemini", "gemini looked at it and found the cause", NOW))):
+            w.task.write_text(body, newline="\n")
+            w.d._start_tracked(agent, L.Task("demo", body), "fresh_resume", w.repo, NOW + dt.timedelta(minutes=5))
+            seen(label, "high")
+        # 5. Explicit Role: planner starts at high on first try (both dispatch and send dry-run helper).
+        w.d.completion.budget_done("demo", NOW + dt.timedelta(minutes=5))
+        plan_body = "# demo\n\nOwner:\nStatus: doing\nQueue: auto\nRole: planner\nTier: architect\nBranch: claude/demo\n\n## Next\n1. plan\n"
+        w.task.write_text(plan_body, newline="\n")
+        plan_task = L.Task("demo", plan_body)
+        t.eq(w.d.launch_effort_for(agent, "architect", plan_task), "high",
+             "%s send dry-run helper gives Role: planner high effort" % agent)
+        w.d._dispatch_task(w.task, plan_task, agent, "architect", NOW + dt.timedelta(minutes=6), w.jobs, {},
+                           cwd=w.repo, branch="claude/demo")
+        seen("Role: planner starts at high on first try", "high")
+
+    # 6. Gemini stays unchanged and claude_agy stays medium even after a failed try.
+    for agent, want_effort in (("gemini", "high"), ("claude_agy", "medium")):
+        w = World(tmp, "phase-" + agent)
+        w.reg.agents[agent]["tier_dispatch"] = real.get(agent)["tier_dispatch"]
+        launches = []
+        w.d.popen_fn = lambda argv, **kw: launches.append(argv) or SimpleNamespace(pid=None)
+        body = escalate.fail(w.task.read_text(encoding="utf-8"), agent, "first way", "still broken", NOW, tier="hard")
+        w.task.write_text(body, newline="\n")
+        w.d._dispatch_task(w.task, L.Task("demo", body), agent, "hard", NOW, w.jobs, {}, cwd=w.repo, branch="claude/demo")
+        t.eq(w.jobs["demo"]["requested_effort"], want_effort, "%s keeps configured effort %s" % (agent, want_effort))
+        t.ok("--effort" not in launches[-1], "%s tier_dispatch argv unchanged (no --effort flag)" % agent, str(launches[-1]))
+
+    # 7. Forecast compatibility: mixed medium/high requested_effort rows still compute round_tokens cleanly.
+    usage_log = Path(tmp) / "phase-forecast" / "token_usage.jsonl"
+    for idx, eff in enumerate(("medium", "high", "medium")):
+        record_run_usage(usage_log, {"task": "p%d" % idx, "agent": "codex", "tier": "hard", "rc": 0,
+                                     "requested_model": "gpt-6.2-sol", "requested_effort": eff},
+                         {"status": "reported", "source": "codex_rollout",
+                          "input_tokens": 200_000, "cached_input_tokens": 100_000, "output_tokens": 5_000}, now=NOW)
+    rows = TB.read_rows(usage_log)
+    t.eq([r["requested_effort"] for r in rows], ["medium", "high", "medium"],
+         "token_usage.jsonl records exact medium/high requested_effort")
+    t.eq(TB.round_tokens(rows, "codex", "hard"), 205_000,
+         "round_tokens stays compatible across medium and high phase-effort rounds")
+
+
 def _run(t):
     from limitwatch.quota import AgentQuota, QuotaBucket
 
     with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as tmp:
         _gemini_replay(t, tmp)
+        _phase_effort_replay(t, tmp)
         # An operator can reserve one provider without stopping a difficult task.
         w = World(tmp, "provider-off")
         w.reg.control_dir = Path(tmp) / "provider-off-switches"
