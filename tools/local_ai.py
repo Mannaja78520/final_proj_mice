@@ -337,7 +337,7 @@ def judge(job, busy):
     """(red or green, what it said, why the PC is needed or ''). The verdict is the exit code, never what the model says."""
     for cmd in tests(job):
         out, err, code, why = watched(cmd, busy, TEST_MINUTES, cwd=job["cwd"])
-        said = re.sub(r"\x1b\[\d*m", "", out + err).strip()[-3000:]
+        said = re.sub(r"\x1b\[\d*m", "", err + out).strip()[-3000:]          # the verdict is at the end of `out`
         if why or code != 0:
             return "red", said, why
     return "green", said, ""
