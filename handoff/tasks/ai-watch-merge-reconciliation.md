@@ -3,8 +3,8 @@
 <!-- header lines are written by the program (new / claim / renew / sync); add no other line or field here -->
 Owner: gemini
 ETA: 2027-01-02 08:25
-Left: Run scoped and changed QC on merged tree, sync task file, push and open labelled draft PR
-ETA-why: Merged origin/main (172a0b53c); running QC next
+Left: Verify check_systems and task-gate checks, push branch, open labelled draft PR for AI Watch review
+ETA-why: Changed QC ran 2738/1 (only docs/systems/installer.md stale, rebuilt at cc39f9de); verifying gate checks and opening draft PR next
 Queue-reason: token limit, turn 2
 Priority: urgent
 Queue: auto
@@ -14,9 +14,9 @@ Conversation: auto-20270102074238
 Lease-until: 2027-01-02 08:27 +0700
 Status: doing
 Waiting-for:
-Updated: 2027-01-02 08:00 +0700
+Updated: 2027-01-02 08:15 +0700
 Branch: claude/ai-watch-merge-reconciliation
-Last commit: fdab1da9
+Last commit: cc39f9de
 Plan: A53-8
 
 ## Goal
@@ -53,6 +53,7 @@ Reconcile merged tasks and block unsafe auto-merge.
 - The second changed run passed 2550 assertions in 577.2 s and failed the formal plan-review gate. The original plan advisor returned guidance without the required gate verdict. Started the formal independent review. GitHub's live check-runs API returned both successful Actions jobs on exactly `5750ca92` for #777.
 - The isolated tidy and resume checks passed 24/24 in 107.96 s after round 1. The second independent plan review found that exact backfill was missing from blob lookup, an absent checkout could raise, and tidy listing could inspect stale refs. The final regression run covers those fixes and repair metadata.
 - 2027-01-02 08:00 +0700 (gemini): Merged current `origin/main` (`8f9bcaa89`, rebuilt `docs/CHANGELOG.md`), ran before-delivery `rule_check.py` (flash subagent) and added missing regression assertions for `merge_proof` (non-main/cross-repo), `MERGE UNVERIFIED` digest, `discover_tasks` unsure copy, tidy listing fetch, and paused `_follow_merge` (`30689ebe4`). Isolated `check_handoff_tidy`'s first temp repo with `git init` (`fdab1da96`) so it no longer runs real `git fetch`/branch scans (143.3 s -> 15.6 s; 26/0). Scoped passes on merged tree: `check_handoff_live` 76/0 (38.4 s), `check_handoff_tidy` 26/0 (15.6 s), `check_auto_merge_rules` 126/0 (0.2 s), `check_review_gate` 40/0 (103.9 s), `check_plan_first` 79/0, `check_rule_gates` 32/0, `check_handoff_fields` 34/0, `check_handoff_first` 189/0, `check_changelog` 16/0.
+- 2027-01-02 08:14 +0700 (gemini): `python qc/run_qc.py --changed --quiet` on `71b8019b7` passed 2738/2739 across 68 checks in 734.0 s (`check_ai_completion` 107/0 in 386.3 s, `check_worked` 92/0 in 341.1 s, `check_review_gate` 40/0 in 109.4 s, `check_ai_failover` 145/0, `check_idle_improve` 71/0, `check_worker_checkpoints` 27/0). Sole failure was stale `docs/systems/installer.md` (missing `check_handoff_tidy`); rebuilt via `python tools/systems.py build` and committed at `cc39f9de5`.
 
 ## File status
 <!-- written by tools/handoff.py sync; you write only the Change and Verification cells -->
@@ -60,28 +61,29 @@ Baseline: 8f9bcaa8
 
 | File | Change | State | Verification | Commit |
 | --- | --- | --- | --- | --- |
-| `.github/workflows/auto-merge.yml` | Verify latest required checks and re-read PR before merging | modified | check_auto_merge_rules 126/0 | 9204247a |
-| `docs/CHANGELOG.md` | Build the changelog | modified | check_changelog 16/0 | 9204247a |
-| `docs/archive/tasks_done.md` | Archive five proven closeouts | modified | check_handoff_tidy 26/0 | 9204247a |
-| `docs/changelog/entries/2027-01-02-ai-watch-exact-merge.md` | Record workflow and tracker fix | added | check_changelog 16/0 | ce405366 |
-| `docs/experiments/rule_check_trial.md` | Record independent rule checker findings | modified | R1+R2 recorded | 30689ebe |
-| `handoff/tasks/booth-blank-screen.md` | Archive #723 closeout | deleted | check_handoff_tidy 26/0 | 9204247a |
-| `handoff/tasks/cam-stream-adaptive.md` | Archive #799 closeout | deleted | check_handoff_tidy 26/0 | 9204247a |
-| `handoff/tasks/camera-leftovers.md` | Archive #804 closeout | deleted | check_handoff_tidy 26/0 | 9204247a |
-| `handoff/tasks/voice-omni-1226.md` | Archive #740 closeout | deleted | check_handoff_tidy 26/0 | 9204247a |
-| `handoff/tasks/web-skill-gate.md` | Archive #779 closeout | deleted | check_handoff_tidy 26/0 | 9204247a |
-| `qc/checks/check_ai_completion.py` | Exact proof, branch reuse, backfill, repair, paused/unsure regression | modified | pending --changed QC | 30689ebe |
-| `qc/checks/check_auto_merge_rules.py` | Required-check freshness and live PR regression | modified | check_auto_merge_rules 126/0 | 9204247a |
-| `qc/checks/check_handoff_live.py` | Exact merge-tree board, merge_proof, MERGE UNVERIFIED and fresh check replay | modified | check_handoff_live 76/0 | 30689ebe |
-| `qc/checks/check_handoff_tidy.py` | Closeout proof, listing fetch, follow-up, isolation and idempotence regression | modified | check_handoff_tidy 26/0 | fdab1da9 |
-| `qc/checks/check_review_gate.py` | Readiness waits for current checks | modified | check_review_gate 40/0 | 9204247a |
-| `qc/checks/check_worked.py` | Use exact merge evidence in delivery accounting fixtures | modified | pending --changed QC | ce405366 |
-| `tools/handoff_live.py` | Read merge tree evidence and current required checks | modified | check_handoff_live 76/0 | 22fa8e72 |
-| `tools/handoff_tidy.py` | Fetch merge evidence for listing and closeout | modified | check_handoff_tidy 26/0 | 238b8a86 |
-| `tools/limitwatch/brief.py` | Retain task copies without exact merge proof | modified | check_handoff_tidy 26/0 | 22fa8e72 |
-| `tools/limitwatch/completion.py` | Preserve tracked PR identity across passes | modified | pending --changed QC | ce405366 |
-| `tools/limitwatch/lease_dispatch.py` | Verify merge proof and report unresolved tracked PRs | modified | pending --changed QC | 238b8a86 |
-| `tools/limitwatch/review_gate.py` | Require fresh exact-head QC before readiness | modified | check_review_gate 40/0 | 9204247a |
+| `.github/workflows/auto-merge.yml` | Verify latest required checks and re-read PR before merging | modified | --changed QC pass (126/0) | 9204247a |
+| `docs/CHANGELOG.md` | Build the changelog | modified | --changed QC pass (16/0) | 9204247a |
+| `docs/archive/tasks_done.md` | Archive five proven closeouts | modified | --changed QC pass (26/0) | 9204247a |
+| `docs/changelog/entries/2027-01-02-ai-watch-exact-merge.md` | Record workflow and tracker fix | added | --changed QC pass (16/0) | ce405366 |
+| `docs/experiments/rule_check_trial.md` | Record independent rule checker findings | modified | R1+R2 recorded; --changed QC pass | 30689ebe |
+| `docs/systems/installer.md` | Rebuild generated subsystem header for check_handoff_tidy | modified | pending check_systems | cc39f9de |
+| `handoff/tasks/booth-blank-screen.md` | Archive #723 closeout | deleted | --changed QC pass (26/0) | 9204247a |
+| `handoff/tasks/cam-stream-adaptive.md` | Archive #799 closeout | deleted | --changed QC pass (26/0) | 9204247a |
+| `handoff/tasks/camera-leftovers.md` | Archive #804 closeout | deleted | --changed QC pass (26/0) | 9204247a |
+| `handoff/tasks/voice-omni-1226.md` | Archive #740 closeout | deleted | --changed QC pass (26/0) | 9204247a |
+| `handoff/tasks/web-skill-gate.md` | Archive #779 closeout | deleted | --changed QC pass (26/0) | 9204247a |
+| `qc/checks/check_ai_completion.py` | Exact proof, branch reuse, backfill, repair, paused/unsure regression | modified | --changed QC pass (107/0) | 30689ebe |
+| `qc/checks/check_auto_merge_rules.py` | Required-check freshness and live PR regression | modified | --changed QC pass (126/0) | 9204247a |
+| `qc/checks/check_handoff_live.py` | Exact merge-tree board, merge_proof, MERGE UNVERIFIED and fresh check replay | modified | --changed QC pass (76/0) | 30689ebe |
+| `qc/checks/check_handoff_tidy.py` | Closeout proof, listing fetch, follow-up, isolation and idempotence regression | modified | --changed QC pass (26/0) | fdab1da9 |
+| `qc/checks/check_review_gate.py` | Readiness waits for current checks | modified | --changed QC pass (40/0) | 9204247a |
+| `qc/checks/check_worked.py` | Use exact merge evidence in delivery accounting fixtures | modified | --changed QC pass (92/0) | ce405366 |
+| `tools/handoff_live.py` | Read merge tree evidence and current required checks | modified | --changed QC pass (76/0) | 22fa8e72 |
+| `tools/handoff_tidy.py` | Fetch merge evidence for listing and closeout | modified | --changed QC pass (26/0) | 238b8a86 |
+| `tools/limitwatch/brief.py` | Retain task copies without exact merge proof | modified | --changed QC pass (26/0) | 22fa8e72 |
+| `tools/limitwatch/completion.py` | Preserve tracked PR identity across passes | modified | --changed QC pass (107/0) | ce405366 |
+| `tools/limitwatch/lease_dispatch.py` | Verify merge proof and report unresolved tracked PRs | modified | --changed QC pass (107/0) | 238b8a86 |
+| `tools/limitwatch/review_gate.py` | Require fresh exact-head QC before readiness | modified | --changed QC pass (40/0) | 9204247a |
 
 ## Next
 1. Finish scoped and changed QC, open the labelled draft and leave readiness to AI Watch independent review.
