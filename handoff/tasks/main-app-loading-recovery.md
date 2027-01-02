@@ -12,13 +12,13 @@ Queue: auto
 Tier: hard
 Kind: project
 Conversation: auto-20270102060156
-Lease-until: 2027-01-02 07:49 +0700
+Lease-until: 2027-01-02 08:08 +0700
 Status: doing
 Waiting-for:
 After:
-Updated: 2027-01-02 07:05 +0700
+Updated: 2027-01-02 07:24 +0700
 Branch: claude/main-app-loading-recovery
-Last commit: d0282f89
+Last commit: a1697530
 Plan: main-app-loading-recovery
 
 ## Goal
@@ -64,6 +64,8 @@ Keep Main usable during app launch, fix the verified cause of blank screens, and
 
 16. 07:35 claude: changed QC on f5a7c4089: 3859 pass, 2 fail in 626.6 s. check_board_frame passed in the crowd. Both fails are check_dev_tools: tools/sabotage.py:103 `f.write_bytes(was)` raised while restoring tools/ai_panel.py (CPU 77%, GPU 100% at the time), leaving the self-test mutation `PANEL = [] or [`. Same as item 14. Cause unknown: the QC log cuts the exception text (guess: a Windows file lock during the restore; the full exception would prove it). Removed the mutation byte-for-byte, git diff empty; check_dev_tools alone 106/106 in 135.9 s. This branch does not touch sabotage.py, ai_panel.py or check_dev_tools. Rule-check trial: claude haiku found 3, real 0 (the 150 s tab and Voice/Faces loaders are listed follow-ups; the run counts are written here).
 
+17. claude: pushed d0282f89 and d19023a3 (PR #764 draft, auto-merge, mergeable). quick-qc on d19023a3 failed: docs/systems/motion-smooth.md out of date after main #821/#822. Merged origin/main (e1b735f31, clean; docs/systems/app-voice.md had only a stat change, same blob a1d43d04, restored from the index so the merge could run). Rebuilt systems: motion-smooth lists check_stop_chooser (a1697530e). check_systems 20/20. Changed QC on a1697530e: 3862 pass, 0 fail in 582.3 s.
+
 Files, why and checks: see ## File status.
 
 ## Facts found
@@ -84,7 +86,7 @@ Files, why and checks: see ## File status.
 
 ## File status
 <!-- written by tools/handoff.py sync; you write only the Change and Verification cells -->
-Baseline: 671d1d1b
+Baseline: 22341888
 
 | File | Change | State | Verification | Commit |
 | --- | --- | --- | --- | --- |
@@ -108,7 +110,7 @@ Baseline: 671d1d1b
 | `docs/systems.json` | shared-web lists check_wait_open | modified | systems build; changed QC | c69d67d9 |
 | `docs/systems/hub-apps.md` | built by tools/systems.py build | modified | check_systems in changed QC | c69d67d9 |
 | `docs/systems/hub.md` | built by tools/systems.py build | modified | check_systems in changed QC | c69d67d9 |
-| `docs/systems/motion-smooth.md` | - | modified | not run | uncommitted |
+| `docs/systems/motion-smooth.md` | - | modified | not run | a1697530 |
 | `docs/systems/qc.md` | rebuilt with both branches' checks | modified | systems build and changed QC pass | b559ea8c |
 | `docs/systems/shared-web.md` | built by tools/systems.py build | modified | check_systems in changed QC | c69d67d9 |
 | `main_python/api_index.json` | built by tools/api_index.py | modified | check_api_index pass | c69d67d9 |
