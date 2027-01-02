@@ -3,22 +3,22 @@
 <!-- header lines are written by the program (new / claim / renew / sync); add no other line or field here -->
 Owner: claude
 Late: missed 2026-12-30 03:30: only a generated file conflicts; review round about 30-60 min (was left: AI Watch re-review of draft PR 764, then ready and merge) / missed 2026-12-31 20:00: Eight merge conflicts and the independent review queue determine delivery time (was left: merge main (CHANGELOG conflict), QC, push, AI Watch re-review, merge)
-ETA: 2027-01-02 09:00
-Left: AI Watch independent review of draft #764, then ready, CI, squash merge, verify on origin/main
-ETA-why: review runs after this worker exits; GitHub full QC takes about 20-30 min
+ETA: 2027-01-02 09:30
+Left: changed QC, push, CI, AI Watch review of draft #764, merge
+ETA-why: CI failed on task-file length; QC ~10 min, GitHub full QC ~20-30 min, review queue
 Queue-reason: repair_pr
 Priority: urgent
 Queue: auto
 Tier: hard
 Kind: project
 Conversation: auto-20270102073040
-Lease-until: 2027-01-02 08:22 +0700
+Lease-until: 2027-01-02 08:37 +0700
 Status: doing
 Waiting-for:
 After:
-Updated: 2027-01-02 07:37 +0700
+Updated: 2027-01-02 07:52 +0700
 Branch: claude/main-app-loading-recovery
-Last commit: 2345a48b
+Last commit: 0ccac6f7
 Plan: main-app-loading-recovery
 
 ## Goal
@@ -45,6 +45,7 @@ Keep Main usable during app launch, fix the verified cause of blank screens, and
 2. 2027-01-02 codex: merged d06802073 (c9713f9ad, disjoint translation keys kept). Changed QC 3494/3494 in 618.7 s. Fixed the seven Codex review findings (dispositions in ## Review findings); focused checks 182/182 in 35.8 s; `tools/sabotage.py` caught each regression in check_stop_chooser and check_wait_open. Gemini marked 12 screenshots GOOD (390/1280 px, four Help languages, fake camera). GPT-6 Luna rule trial CLEAN. PyInstaller build passed; packaged runtime paused (hardware pause). `check_partners` now writes its malformed registry to a temp file via `MICE_PARTNERS` (it broke Host checks in parallel CI, run 53207856209).
 3. 2027-01-02 claude: merged #819 (b0032d968, rule_check_trial rows kept). `check_board_frame` raced TopBar mount (failed 4/10 alone); it now waits for `header.topbar[data-mounted]`, 6/6 pass (f5a7c408). No product change. `check_dev_tools` twice left its own sabotage mutation in `tools/ai_panel.py` after a failed restore under load (cause unproven, guess Windows file lock); removed byte-for-byte, alone 106/106. This branch does not touch those files.
 4. Merged #821/#822 (e1b735f31), systems rebuilt (a1697530e). Changed QC 3862/3862 in 582.3 s.
+5. 2027-01-02 08:3x claude: merged #823 (9a2a702fc, clean); changed QC on 0ccac6f72: 3863 pass, 0 fail in 591.6 s; `check_handoff_first` alone 199/199.
 Files, why and checks: see ## File status.
 
 ## Facts found
@@ -63,7 +64,7 @@ Files, why and checks: see ## File status.
 
 ## File status
 <!-- written by tools/handoff.py sync; you write only the Change and Verification cells -->
-Baseline: 22341888
+Baseline: 2a6ffbc9
 
 | File | Change | State | Verification | Commit |
 | --- | --- | --- | --- | --- |
@@ -73,7 +74,7 @@ Baseline: 22341888
 | `apps/all-jao/help/zh.html` | describe waiting and retry through the Hub | modified | not run | eff5ae14 |
 | `apps/all-jao/index.html` | share visitor and staff recovery, including abandonment and Hub-only play | modified | check_wait_open pass | 699afbfa |
 | `dist/MiceHub.exe` | locally rebuilt packaged Hub | modified | final PyInstaller build passed; excluded from commit per packaging rules | uncommitted |
-| `docs/CHANGELOG.md` | rebuild the entry with review changes and browser evidence | modified | rebuilt; changed QC in progress | f5a7c408 |
+| `docs/CHANGELOG.md` | rebuild the entry with review changes and browser evidence | modified | rebuilt; changed QC in progress | uncommitted |
 | `docs/HUB_API.md` | built by tools/api_index.py (all-jao start takes try) | modified | check_api_index pass | c69d67d9 |
 | `docs/PLAN.html` | generated local QC status | modified | excluded from commit | uncommitted |
 | `docs/changelog/entries/2026-12-29-main-app-loading-recovery.md` | update the single entry for recovery repair, scope and browser proof | added | changed QC in progress | f5a7c408 |
