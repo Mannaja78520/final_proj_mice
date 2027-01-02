@@ -83,4 +83,7 @@
   <div class="f"><h3>単体動作と他の MICE アプリとのカメラ共有<span class="tag t-new">new</span></h3>
     <p>音声ヘルパーは MICE Hub や Camera アプリがなくても単体で動作し、<code>GET /health</code> でバージョン付きヘルス情報（<code>schemaVersion</code>、<code>standalone</code>、<code>hubPresent</code>、<code>cameraAppPresent</code>）を返します。MICE Camera アプリが開いている場合は共有ストリームを使用し、開いていない場合は最初のアプリが物理カメラを使用し、2 つ目のアプリには共有のため MICE Camera アプリのインストールまたは起動を促す通知を表示します。</p>
   </div>
+  <div class="f"><h3>名前の音声を作成済みの回答につなぐ<span class="tag t-new">new</span></h3>
+    <p>このPCのタイ語音声用です。保存した回答の音声ができていれば、来場者の名前だけを作ってつなぐので、人ごとに回答を作り直しません。カメラが顔を認識するとすぐに名前を作ります。最初はオフで、<code>config/voice.json</code> の <code>face.joinName</code> を <code>true</code> にすると有効になります。<code>face.addressWords</code> の最初の語が名前の前に付きます。単独で作った名前は、文の中より少しゆっくり聞こえます。</p>
+  </div>
 </section>
