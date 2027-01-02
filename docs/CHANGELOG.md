@@ -113,6 +113,10 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Method:* config/task_types.json maps words (Thai and English) to subsystem headers, skills, steps and reminders; tools/task_route.py hands that to Claude and Codex (UserPromptSubmit), Gemini (PreInvocation) and AI Watch workers. It only advises.
   - *Numbers:* SKILL.md text of the five web skills QC demands is about 46.5 kB (roughly 11.6k tokens, estimated as bytes/4); a brief is under 1 kB per request.
   - *By:* 2027-01-01 00:38 claude - A request gets its task type: files, skills, steps and reminders
+- A map of the system: what links to what, and what a change affects — `hub`
+  - *Problem:* no single place showed which app uses which, what a change can affect, or what to check when an app does not open.
+  - *Method:* tools/system_map.py reads the app manifests, partner configs and "/api/..." calls into apps/room/map.json; Command room > System map shows it (technical parts behind "Show technical details"); tools/systems.py which now prints the apps a file affects; check_system_map fails when the map is stale.
+  - *By:* 2027-01-01 18:18 claude - A map of the system: what links to what, and what a change affects
 - Sign-up questions, wording and consents are set in the Google Sheet — `faces`
   - *Problem:* changing a sign-up question or wording needed a code edit and redeploy.
   - *Method:* settings, question and wording tabs in the one Google Sheet, answers in a private tab.

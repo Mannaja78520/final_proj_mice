@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>System map — MICE</title>
+<link rel="stylesheet" href="/mice.css">
+<link rel="stylesheet" href="/app/room/room.css">
+<body class="page">
+<header class="topbar">
+  <h1>System map</h1>
+  <a class="btn" href="/app/room/">Command room</a>
+  <a class="btn" href="/help#room">Help</a>
+</header>
+<main>
+  <p id="map-status" class="statline" aria-live="polite">Loading the map…</p>
+  <svg id="map-ring" viewBox="0 0 900 600" role="group" aria-label="System map"></svg>
+  <nav id="map-parts" aria-label="All parts"></nav>
+  <section id="map-one" class="card" hidden></section>
+</main>
+<script src="/mice.js"></script>
+<script src="/MICE-ui.js"></script>
+<script src="/app/room/map.js"></script>
+</body>
+</html>

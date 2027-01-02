@@ -324,6 +324,14 @@ def main(argv):
         skills = skill_pick.for_file(rel, sid)
         if skills:
             print("skills: %s (.agents/skills/<name>/SKILL.md)" % ", ".join(skills))
+        # what a change here can reach (user 2027-01-01, tools/system_map.py)
+        try:                              # `which` is run before every read: a map fault must not stop it
+            import system_map
+            hit = system_map.impact(rel, CODE)["apps"]
+            if hit:
+                print("affects: %s (python tools/system_map.py app <id>)" % ", ".join(hit))
+        except Exception as e:            # noqa: BLE001
+            print("affects: unknown (system map: %s)" % e)
         return 0
     print(" ".join(checks_for(argv[1], reg=reg)))
     return 0

@@ -15,3 +15,4 @@ Started 2027-01-02. One row per delivery. `real` = a miss that was fixed and tha
 | 2027-01-02 | muse-web-tv-answers | 0 | 0 | flash_lite read check_tv_poll_failures.py, changelog, task file: CLEAN |
 | 2027-01-02 | muse-reports-refused | 0 | 0 | flash_lite read complaints.js, check_reports_refused.py, changelog, task file: CLEAN |
 | 2027-01-02 | muse-studio-views | 0 | 0 | flash_lite read check_studio_view_sides.py, changelog, task file: CLEAN |
+| 2027-01-02 | system-map | 0 | 0 | clean; pass counts and web proof not verifiable by the checker |
