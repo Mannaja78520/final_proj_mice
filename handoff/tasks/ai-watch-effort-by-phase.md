@@ -4,20 +4,20 @@
 Owner: gemini
 Late: missed 2027-01-02 06:30: baseline QC found 7 failures and Claude advisor reviewed the simpler plan; ~30 min for edits, QC, rule check and draft PR (was left: code, QC checks, rule sentence, changelog, PR) / missed 2027-01-02 07:10: Merge preview reported three conflicts; similar changed QC took 12–15 minutes; independent review and CI ETA unknown (was left: revert escalate.better, add Role:planner and no-progress escalation effort, add fixture tests, run scoped QC and open draft PR) / missed 2027-01-02 10:25: Changed QC previously took 9.5 minutes. Independent review and merge time are unknown. (was left: Reconcile main, run changed QC, open labeled draft; AI Watch reviews and marks ready)
 ETA: unknown
-Left: GitHub CI on the repaired draft, AI Watch exact-head review, and squash-merge
-ETA-why: Focused and changed QC pass locally. Independent reviewer and merge timing are unknown.
+Left: GitHub quick-qc, full-qc, and squash-merge on repaired PR #828 (already approved/ready by AI Watch)
+ETA-why: Merge conflict resolved and --changed QC passed (2797/0 in 752.9s); GitHub CI and merge timing are external/unknown
 Queue-reason: repair_pr
 Priority: urgent
 Queue: auto
 Tier: architect
 Kind: project
 Conversation: auto-20270102121314
-Lease-until: 2027-01-02 12:58 +0700
+Lease-until: 2027-01-02 13:06 +0700
 Status: doing
 Waiting-for:
-Updated: 2027-01-02 12:13 +0700
+Updated: 2027-01-02 12:37 +0700
 Branch: claude/ai-watch-effort-by-phase
-Last commit: d35dfcc1
+Last commit: 1df2bd77
 Plan: A53-6
 
 ## Goal
@@ -41,10 +41,11 @@ Prior checkpoint: changed QC 2632/0 and 3/3 mutations caught. Gemini caught stal
 - 10:38 +0700: Gemini's ETA challenge agreed with the small confirmation repair. `share_rules.py confirm` changed only the expected digest. The focused rerun passed 71/0 in 73.9 s (`.local/ai-scratch/wait_for_qnd4gnws.log`), and pre-push changed QC passed 2,797/0 in 518.2 s (`.local/ai-scratch/wait_for_hzprp825.log`). The repair includes only the digest and this checkpoint. `docs/PLAN.html`, `docs/plan_state.js`, and `promt.md` are unowned local edits and excluded.
 - PR #828 at `606694d67`: quick QC and the original failing shard 6 passed (2,572/0 in 109.8 s). Linux shard 7 failed `check_plan_first` (3,944/1 in 117.0 s) because I moved `tools/shared_rules/checked.txt` out of `Doing now` before the checkpoint. The gate reads committed `Plan`, `Doing now`, and `Next` sections, so the file-table row alone did not cover it. Restore coverage and run the gate directly on the committed checkpoint.
 - 10:58 +0700: `plan_gate.branch_gap()` reproduced the missing-file failure before the plan edit and passed after it was committed. `check_plan_first` passed 79/0 in 37.1 s (`.local/ai-scratch/wait_for_b0wbhyz6.log`). Changed QC passed 2,797/0 in 511.7 s (`.local/ai-scratch/wait_for_f8f71mv1.log`).
+- 12:36 +0700: Merged `origin/main` (`38bcdaeda`, PR #829) at `1df2bd77d` to resolve PR #828 conflict in `docs/experiments/rule_check_trial.md` (both rows retained) and rebuilt `docs/CHANGELOG.md`. Verified `systems.py verify`, `build_ai_rules.py --check`, `plan_gate.py` (`plan: ok`), `git diff --check`, unchanged `ReviewGate.mark` (`b545b9a24918ac18515ed020c10524b45b8b809a`, already approved/ready), and `python qc/run_qc.py --changed --quiet` (2,797 passed, 0 failed, 752.9 s, `qc/last_run.log`). Used `mice-verification`. Unowned `docs/PLAN.html`, `docs/plan_state.js`, `promt.md` remain excluded.
 
 ## Doing now
 - Refresh `tools/shared_rules/checked.txt` with `python tools/share_rules.py confirm` after verifying the short friend rules still fit the scoped task-work change. Verify with `check_share_rules` and check that the committed plan names the confirmation file with `check_plan_first`.
-- Draft PR #828 awaits CI on the repaired head and AI Watch's exact-head independent review. The managed worker must exit before AI Watch starts the review.
+- PR #828 (`auto-merge`, already approved & marked ready by AI Watch at matching mark `b545b9a24918ac18515ed020c10524b45b8b809a`) awaits GitHub `quick-qc`, `full-qc`, and squash-merge on the conflict-repaired head.
 
 ## Objections
 - Rule conflict: `docs/ai_rules/packs/task_work.md:27` said hard/architect starts at high (user 2026-12-23). Updated that single sentence for the 2027-01-01 order; tier config `effort` stays `high` for planners, advisors, reviews, and escalation.
@@ -52,6 +53,7 @@ Prior checkpoint: changed QC 2632/0 and 3/3 mutations caught. Gemini caught stal
 - Checked `config/ai_roles.json` + `tools/handoff.py:934`: `Role: planner` uses `tier_dispatch` (`architect`) and would have started at medium without `full_effort: true` + unified `dispatcher.launch_effort_for`.
 - Scope limit: hand-run `tools/codex_dispatch.py --tier hard` keeps `high` and honors explicit `--effort`. `claude_agy` and `gemini` have no `first_try_efforts`, so nothing changes for them. Quota wake/hand-over before failure stays `medium`; any `## Tried` line or no-progress escalation keeps `high` across hand-over, wake, and fold.
 - PR #828 exact head `d35dfcc19df5`: quick QC passed, Windows and seven Linux shards passed, Linux shard 6 finished 2,571/1 in 105.8 s. `check_share_rules` compares `tools/shared_rules/checked.txt` (`1ee03736c6bfd15e`, same as main) with the digest of the current packs (`ad875d946beb539a`). Read `tools/shared_rules/friend_rules.md` and its three entry points. The shared advice does not specify managed MICE worker effort. Refresh the confirmation with `tools/share_rules.py confirm` and rerun the existing check.
+- PR #828 conflict after `#829` (`38bcdaeda`) merged to `origin/main`: only `docs/experiments/rule_check_trial.md` conflicted (plus auto-merged `docs/CHANGELOG.md`). Verified via `git merge-tree` and `ReviewGate.mark`; no code, rule, or test edits needed—merge main, rebuild changelog, run `--changed` QC, and push.
 
 ## Facts found
 - Native Claude effort: `config/ai_agents.json` `claude.tier_efforts` -> `AgentRegistry.resolve_tier` -> `format_argv` `{tier_effort}` in `tier_dispatch`.
@@ -61,17 +63,17 @@ Prior checkpoint: changed QC 2632/0 and 3/3 mutations caught. Gemini caught stal
 
 ## File status
 <!-- written by tools/handoff.py sync; you write only the Change and Verification cells -->
-Baseline: c098509b
+Baseline: 38bcdaed
 
 | File | Change | State | Verification | Commit |
 | --- | --- | --- | --- | --- |
 | `config/ai_agents.json` | `first_try_efforts` for claude and codex; codex `tier_dispatch` passes `--effort`; claude `plan` `--effort high` | modified | --changed QC 2797/0 | fc032b26 |
 | `config/ai_roles.json` | `full_effort: true` on `planner` role | modified | --changed QC 2797/0 | 9dba7571 |
-| `docs/CHANGELOG.md` | Built changelog page | modified | check_changelog pass | 9dba7571 |
+| `docs/CHANGELOG.md` | Built changelog page (rebuilt on `38bcdaed` merge `1df2bd77d`) | modified | --changed QC 2797/0; check_changelog pass | 9dba7571 |
 | `docs/PLAN.html` | - | modified | not run | uncommitted |
 | `docs/ai_rules/packs/task_work.md` | Narrow rule update for managed first-try medium and high on planning/advisors/escalation | modified | build_ai_rules --check ok; --changed QC | 9dba7571 |
 | `docs/changelog/entries/2027-01-02-ai-watch-effort-by-phase.md` | One changelog entry + Late plan note | added | check_changelog pass | 9dba7571 |
-| `docs/experiments/rule_check_trial.md` | Recorded before-delivery rule_check trial row, retained alongside current main rows | modified | rule_check.py record ok | 6b321898 |
+| `docs/experiments/rule_check_trial.md` | Recorded before-delivery rule_check trial row, retained alongside `38bcdaed` main rows (`1df2bd77d`) | modified | --changed QC 2797/0; rule_check.py record ok | 6b321898 |
 | `docs/plan_state.js` | - | modified | not run | uncommitted |
 | `docs/systems/nong-sim.md` | Rebuilt generated subsystem header (`tools/systems.py build`) | modified | systems.py verify ok | 6b321898 |
 | `promt.md` | unowned live prompt log from advisor hook; do not commit | modified | not committed | uncommitted |
@@ -84,10 +86,10 @@ Baseline: c098509b
 | `tools/limitwatch/completion.py` | Persist `state["token_budget"][name]["high_effort"]` in `_again()` on no-progress escalation | modified | --changed QC 2797/0 | 9dba7571 |
 | `tools/limitwatch/lease_dispatch.py` | `launch_effort_for/launch_effort` and tracking use phase effort | modified | --changed QC 2797/0 | 9dba7571 |
 | `tools/limitwatch/roles.py` | `Roles.full_effort()` | modified | --changed QC 2797/0 | 9dba7571 |
-| `tools/shared_rules/checked.txt` | Refresh existing confirmation after rereading the short friend rules against the managed effort change | modified | check_share_rules 71/0; changed QC 2,797/0; GitHub Linux shard 6 2,572/0 | 606694d67 |
+| `tools/shared_rules/checked.txt` | Refresh existing confirmation after rereading the short friend rules against the managed effort change | modified | check_share_rules 71/0; changed QC 2,797/0; GitHub Linux shard 6 2,572/0 | 606694d6 |
 
 ## Next
-1. AI Watch independently reviews the labeled draft. On approval it marks the exact reviewed head ready, then GitHub runs the merge gate. Confirm squash-merge before marking delivered.
+1. GitHub runs `quick-qc` and `full-qc` on repaired PR #828 (`auto-merge`, review mark `b545b9a24918ac18515ed020c10524b45b8b809a` already approved and ready); confirm squash-merge before marking delivered.
 
 ## Tried
 - Tried 2027-01-02 06:41:14 gemini (hard): a code change - failed: still red: check_ai_model_tiers
