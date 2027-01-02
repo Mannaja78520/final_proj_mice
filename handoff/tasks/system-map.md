@@ -4,9 +4,9 @@
 Owner: codex:ai-watch
 Late: missed 2027-01-02 00:28: last changed QC run took about 15 min, plus fixes (was left: Run changed QC after web_look/plan fixes, commit final handoff status, push and open draft PR with auto-merge) / missed 2027-01-02 03:15: conflict fix + changed QC ~15 min + CI ~10 min (was left: full changed QC, PR) / missed 2027-01-02 04:15: Five Git merge conflicts; prior changed QC took about 15 minutes; browser proof and exact-head CI still needed (was left: finish changed QC solo retries, re-run 4 TMPDIR-affected checks cleanly, push draft PR #805 and wait for GitHub CI green)
 Queue-reason: wait
-ETA: 2027-01-02 16:30
-Left: Verify merged main with changed QC and push draft PR #805
-ETA-why: PR #836 conflicted in three Room locale packs and added map edges; changed QC restarts from the resolved tree
+ETA: 2027-01-02 16:53
+Left: Diagnose five red checks, rerun changed QC, and push the draft
+ETA-why: Changed QC took 818.6 seconds and showed paging and worktree TEMP errors; an isolated rerun is underway
 Queue: auto
 Tier: architect
 Kind: project
@@ -14,7 +14,7 @@ Conversation: auto-20270102153827
 Lease-until: 2027-01-02 17:09 +0700
 Status: doing
 Waiting-for:
-Updated: 2027-01-02 16:09 +0700
+Updated: 2027-01-02 16:27 +0700
 Branch: claude/system-map
 Last commit: a47faf0e
 Plan: -
@@ -91,6 +91,8 @@ Baseline: 5b74a01d
 - Reshot 16 views with native language per Help page and Room cards loaded (60 s). No blank pages, console errors or overflow. Gemini confirmed those capture issues cleared, then flagged chord crossings, link-only details, header wrapping, and pre-existing Help layout, illustration and menu traits. All eight notes have answers in the committed proof. `web_look.py status` passed.
 - Gemini Helium Low rechecked the two recovered fixes with `rule_check.py brief` and returned CLEAN. Two CLI attempts failed on Windows prompt quoting and read-only command permission; stdin with the code delta and task evidence worked (13.6 s). The trial already records this delivery.
 - #836 advanced `origin/main` to `5b74a01d` during changed QC. Stopped our stale run at 132.9 s, refreshed Git's CRLF-only stat entries, then merged in `7ac9dac29`. Each conflicting locale retained all 35 map and 10 upstream empty-state strings. Rebuilt map adds three `/api/whoami` links from AI status, Room and Voice to Hub. Visual gate and branch whitespace passed; changed QC restarted at 16:09 ICT.
+- Changed QC at 16:23 ICT had 4,081 passes and 20 failures in 818.6 s. System map passed 19/19. Page login, Voice profiles and login-anywhere recovered alone. Extensions, Voice settings/helper/start and Claude hooks stayed red. The runner reported paging pressure, and the managed TEMP was inside `.staging`; isolated reruns use the normal Windows TEMP to test that hypothesis.
+- All five affected checks and `check_language` passed serially using Windows TEMP (189/189, 123.3 s). The two settings changed together, so the rerun does not isolate every failure's cause. Changed QC restarted with Windows TEMP, four workers and two browser slots.
 
 ## Next
 1. Finish `sabotage.py`, rule checker, and `--changed` QC, push `claude/system-map`, and confirm draft PR #805 (`auto-merge`) is conflict-free and GitHub CI green for AI Watch independent review.
