@@ -1,6 +1,9 @@
 {
  "strings": {
   "เปิดเกมไม่ได้ ลองอีกครั้ง": "Could not open the game. Try again",
-  "เปิดแท็บไม่ได้ อนุญาตป๊อปอัปแล้วกดลองอีกครั้ง": "Could not open the tab. Allow pop-ups and try again"
+  "เปิดแท็บไม่ได้ อนุญาตป๊อปอัปแล้วกดลองอีกครั้ง": "Could not open the tab. Allow pop-ups and try again",
+  "All-Jao Games is not running yet": "All-Jao Games is not running yet",
+  "The game server did not answer yet. Check that All-Jao Games is installed on this PC, then try again.": "The game server did not answer yet. Check that All-Jao Games is installed on this PC, then try again.",
+  "Try again": "Try again"
  }
 }

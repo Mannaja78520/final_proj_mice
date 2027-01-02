@@ -115,6 +115,7 @@
     "Recognised": "Recognised",
     "Not recognised": "Not recognised",
     "Stopped to look": "Stopped to look",
-    "Nothing yet. Stand in front of a camera that MICE looks through.": "Nothing yet. Stand in front of a camera that MICE looks through."
+    "Nothing yet. Stand in front of a camera that MICE looks through.": "Nothing yet. Stand in front of a camera that MICE looks through.",
+    "The face helper is not running on this PC. Press Start following Reconize, then reload.": "The face helper is not running on this PC. Press Start following Reconize, then reload."
   }
 }

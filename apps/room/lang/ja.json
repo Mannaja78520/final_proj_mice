@@ -78,6 +78,16 @@
   "The search did not finish. Try again.": "検索が完了しませんでした。もう一度お試しください。",
   "Sign in to view the technician page.": "技術者ページを見るにはサインインしてください。",
   "Could not load the technician page. Trying again soon.": "技術者ページを読み込めません。まもなく再試行します。",
-  "Some parts could not be read.": "一部を読み込めませんでした。"
+  "Some parts could not be read.": "一部を読み込めませんでした。",
+  "Sign in to open the Command room": "コマンドルームを開くにはサインインしてください",
+  "See every app on one screen, what needs your attention, and which apps are working together. Sign in below to load it.": "すべてのアプリの状態、確認が必要な項目、連携中のアプリを一画面で確認できます。下でサインインしてください。",
+  "Sign in to open the Technician page": "技術者ページを開くにはサインインしてください",
+  "Check connected boards, USB ports, cameras in use, and open reports. Sign in below to load it.": "接続中のボード、USB ポート、使用中のカメラ、未解決のレポートを確認できます。下でサインインしてください。",
+  "No apps found yet": "アプリがまだ見つかりません",
+  "There are no apps installed on this PC right now. Check again after installing an app.": "この PC にはまだアプリがインストールされていません。インストール後に再度確認してください。",
+  "Could not load the command room": "コマンドルームを読み込めませんでした",
+  "The Hub did not answer in time. Check that it is running, then try again.": "Hub が時間内に応答しませんでした。起動しているか確認して再度お試しください。",
+  "Checking every app": "すべてのアプリを確認中",
+  "Reading live status for every app on this PC. This takes a moment.": "この PC のすべてのアプリの最新状態を読み取っています。少しお待ちください。"
  }
 }

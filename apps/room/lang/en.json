@@ -80,6 +80,17 @@
   "The search did not finish. Try again.": "The search did not finish. Try again.",
   "Sign in to view the technician page.": "Sign in to view the technician page.",
   "Could not load the technician page. Trying again soon.": "Could not load the technician page. Trying again soon.",
-  "Some parts could not be read.": "Some parts could not be read."
+  "Some parts could not be read.": "Some parts could not be read.",
+  "Sign in to open the Command room": "Sign in to open the Command room",
+  "See every app on one screen, what needs your attention, and which apps are working together. Sign in below to load it.": "See every app on one screen, what needs your attention, and which apps are working together. Sign in below to load it.",
+  "Sign in to open the Technician page": "Sign in to open the Technician page",
+  "Check connected boards, USB ports, cameras in use, and open reports. Sign in below to load it.": "Check connected boards, USB ports, cameras in use, and open reports. Sign in below to load it.",
+  "No apps found yet": "No apps found yet",
+  "There are no apps installed on this PC right now. Check again after installing an app.": "There are no apps installed on this PC right now. Check again after installing an app.",
+  "Could not load the command room": "Could not load the command room",
+  "The Hub did not answer in time. Check that it is running, then try again.": "The Hub did not answer in time. Check that it is running, then try again.",
+  "Check again": "Check again",
+  "Checking every app": "Checking every app",
+  "Reading live status for every app on this PC. This takes a moment.": "Reading live status for every app on this PC. This takes a moment."
  }
 }

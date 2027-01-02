@@ -1,4 +1,17 @@
 /* Command room and technician page. */
+  .topbar a.btn, .room-acts a.btn, .room-list a.btn, .room-gate > button {
+    display: inline-flex; align-items: center; justify-content: center;
+    min-height: 36px; padding: 0 14px; border-radius: var(--r-md);
+    border: 1px solid var(--line); background: var(--btn); color: var(--txt);
+    font-weight: 600; font-size: 14px; text-decoration: none; cursor: pointer;
+  }
+  .topbar a.btn:hover, .room-acts a.btn:hover, .room-list a.btn:hover, .room-gate > button:hover {
+    border-color: var(--acc); background: var(--acc-soft);
+  }
+  .room-gate { margin-top: var(--sp-3); }
+  .room-gate h2 { margin: 0; font-size: 18px; color: var(--txt); }
+  .room-gate p { margin: 0; }
+  #room-login, #tech-login { width: 100%; max-width: 780px; }
   .room-grid { display: grid; gap: var(--sp-3); grid-template-columns: repeat(auto-fill, minmax(min(260px, 100%), 1fr)); }
   .room-grid .card { margin: 0; min-width: 0; overflow-wrap: anywhere; display: flex; flex-direction: column; gap: var(--sp-2); }
   .room-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--sp-2); }
