@@ -12,12 +12,12 @@ Queue: auto
 Tier: architect
 Kind: project
 Conversation: auto-20270102084749
-Lease-until: 2027-01-02 09:32 +0700
+Lease-until: 2027-01-02 09:38 +0700
 Status: doing
 Waiting-for:
-Updated: 2027-01-02 08:47 +0700
+Updated: 2027-01-02 08:53 +0700
 Branch: claude/ai-watch-blocked-notices
-Last commit: 07c6407e
+Last commit: ec4f51e7
 Plan: A53-7
 
 ## Goal
@@ -26,6 +26,10 @@ Surface blocked tasks and show consistent provider readiness.
 ## Requirements and decisions
 - User chat 2027-01-01, approved fix: Send each actual person blocker through an existing authorized local board/chat notification surface with task link, concrete decision, blocked step and evidence. Deduplicate and never resend a writer on a still-unresolved person gate. Other eligible and independent tasks continue. Eliminate contradictory readiness by reporting quota recovery, enabled state, active slots and task fit separately. Use already-authorized access; do not bypass safety or approval checks.
 - Hard because changes affect several managed task transitions. Keep unrelated tasks and providers scoped. Compare fixed fixtures, no paid worker trials solely for measurement.
+
+## Objections
+- 2027-01-02 08:55 (claude): The last approval is same-vendor. `.local/ai_watch/reviews.jsonl` shows writer gemini and reviewer gemini, verdict APPROVE, on head `873f80bf`. The rule in `docs/ai_rules/packs/task_work.md` asks for another vendor first. The fix under review only added QC assertions, and earlier rounds had cross-vendor reviews (gemini on claude_agy's head `c64fcfe3`). So the risk is small, but the approval is weaker than the rule asks.
+- 2027-01-02 08:55 (claude): AI Watch marked PR #787 ready at 2027-01-01T19:41Z (`gh api .../issues/787/timeline`), but the PR was `CONFLICTING` with main, so no CI ran on `ec4f51e7`. Fix: merge `origin/main` (only `docs/PLAN.html` and `docs/plan_state.js` conflicted), run changed QC, push.
 
 ## Doing now
 2027-01-02 (gemini, auto-20270102004107): Resolved both 00:41 review findings by adding QC assertions in `qc/checks/check_ai_failover.py` for `Watcher.has_active_work` (before/after person notice and non-person wait) and `ai_watch.cmd_status` (configured dispatcher with `--out` switches/state and read-only verification). Using `mice-debugging`, `mice-contract-check`, `mice-verification`, `token-thrift`.
@@ -67,7 +71,7 @@ Surface blocked tasks and show consistent provider readiness.
 
 ## File status
 <!-- written by tools/handoff.py sync; you write only the Change and Verification cells -->
-Baseline: 7de574c1
+Baseline: 0fec3403
 
 | File | Change | State | Verification | Commit |
 | --- | --- | --- | --- | --- |
@@ -105,6 +109,7 @@ Baseline: 7de574c1
 - Tried 2027-01-01 13:08:01 codex (architect): Use draft head 805346ae to verify the integration in GitHub CI - failed: GitHub quick run 53096762657 and full run 53096762749 found the stale generated map, missing paths in the plan, four assertion or fixture regressions. Windows passed.
 - Stronger 2027-01-01 13:19:41 gemini (hard): Use isolated regressions then GitHub CI and address independently identified manual dispatch, revised decision, review durability, and tier/status gaps.
 - Tried 2027-01-02 01:32:26 gemini (architect): a code change - failed: still red: check_ai_failover
+- Stronger 2027-01-02 08:53:28 claude (architect): claude works on it now, model opus, effort high
 
 ## Plan review
 - Round 1, gemini: CHANGES
