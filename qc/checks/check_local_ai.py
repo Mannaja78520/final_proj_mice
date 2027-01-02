@@ -49,6 +49,8 @@ def run(t):
         t.ok(A.refuse(box, ["check_a"]), "a folder without git is refused")
 
         kept_jobs, A.JOBS = A.JOBS, Path(box) / "own"
+        kept_card, card = (A.serve, A.release), []          # no real model here; `card` is what happened on the graphics card
+        A.serve, A.release = lambda *a, **k: card.append("load") or (None, ""), lambda *a: card.append("free")
         job = {"name": "one", "text": "do it", "cwd": str(repo), "checks": ["check_a"], "state": "waiting"}
         real, fake = A.command, Path(box) / "fake.py"
 
@@ -62,6 +64,7 @@ def run(t):
 
         got = work("a.txt")
         t.eq((got["state"], got["turns"], got["tokens"]), ("passed", 3, 7), "a change that the check accepts passes")
+        t.eq((card, got["rounds"]), (["load", "free"], 1), "one turn is enough when the test is green")
         t.contains(A.refuse(str(repo), ["check_a"]), "not committed", "a folder with open changes is refused")
         t.eq(work("a.txt")["state"], "failed", "and no second job is worked on top of them")
         git(repo, "checkout", "-q", "--", ".")
@@ -69,7 +72,7 @@ def run(t):
         t.contains(A.refuse(str(repo), ["check_a"]), "not committed", "a new file that git does not know yet counts as an open change")
         (repo / "new.txt").unlink()
         got = work("b.txt")
-        t.eq((got["state"], got["why"]), ("failed", "the check is red"), "the model's own word does not count, the check does")
+        t.eq((got["state"], got["why"]), ("failed", "it changed nothing"), "the model's own word does not count, and it ends when it gives up")
         (repo / "b.txt").unlink()
         got = work("qc/checks/check_a.py")
         t.contains(got["why"], "changed the tests", "a job that edits the tests never passes")
@@ -80,12 +83,11 @@ def run(t):
         child = "import pathlib,sys,time; time.sleep(6); pathlib.Path(sys.argv[1]).write_text('x')"
         slow = [sys.executable, "-c", "import subprocess,sys; subprocess.run([sys.executable, '-c', sys.argv[1], sys.argv[2]])",
                 child, str(late)]
-        minutes, A.command, A.MINUTES, A.LATE = A.MINUTES, lambda exe, j: slow, 2 / 60, "stopped after 2 seconds"
+        minutes, A.command, A.MINUTES = A.MINUTES, lambda exe, j: slow, 2 / 60
         try:
             got = A.work(job, "claude")
         finally:
             A.command, A.MINUTES = real, minutes
-            A.LATE = "stopped after %d minutes" % minutes
         t.contains(got["said"], "stopped after", "a job over its time is stopped and says so")
         if os.name == "nt":
             time.sleep(5)
@@ -118,6 +120,76 @@ def run(t):
         git(repo, "checkout", "-q", "--", ".")
         if os.name == "nt":
             t.ok(not late.exists(), "what the paused job had started is stopped")
+
+        # The turns: the model leaves the card before every test, and comes back with what the test said.
+        step = Path(box) / "step.py"
+        step.write_text("import json, pathlib, sys\n"
+                        "a = pathlib.Path('a.txt'); n = len(a.read_text()) if a.read_text() != 'old\\n' else 0\n"
+                        "a.write_text('x' * (n + 1)); print(json.dumps({'result': 'done'}))\n")
+        (Path(box) / "judge.py").write_text("import pathlib,sys\nn = pathlib.Path('a.txt').read_text()\nprint('only', n)\nsys.exit(n != sys.argv[1])\n")
+        judged = '"%s" "%s" xxx' % (sys.executable, Path(box) / "judge.py")
+        own = dict(job, name="turns", checks=[], test=judged)
+        heard, tested = [], A.judge
+
+        def hear(exe, j):
+            heard.append(real("claude", j))
+            return [sys.executable, str(step)]
+
+        A.command, A.judge = hear, lambda j, b: card.append("test") or tested(j, b)
+        try:
+            card.clear()
+            got = A.work(own, "claude")
+            t.eq((got["state"], got["rounds"], got["why"]), ("passed", 3, ""), "it goes on until the test is green")
+            t.eq(card, ["load", "free", "test"] * 3, "the graphics card is free during every test")
+            t.ok("--resume" in heard[1] and "only x" in heard[1][heard[1].index("-p") + 1], "the next turn is the same talk and gets what the test said", str(heard[1]))
+            git(repo, "checkout", "-q", "--", ".")
+
+            A.ROUNDS, rounds = 2, A.ROUNDS
+            t.eq(A.work(own, "claude")["why"], "still red after 2 rounds", "the turns have an end")
+            A.ROUNDS = rounds
+            git(repo, "checkout", "-q", "--", ".")
+
+            # Somebody needs the PC during the test: the next start tests again and does not load the model for that.
+            wait = dict(own, test='"%s" -c "import time; time.sleep(20)"' % sys.executable)
+            got = A.work(wait, "claude", lambda: "", lambda: "somebody uses the PC")
+            t.eq((got["state"], got["testing"], got["why"]), ("paused", True, "somebody uses the PC"), "a test stops for a person")
+            card.clear()
+            t.eq((A.work(dict(got, test=judged.replace(" xxx", " x")), "claude")["state"], card), ("passed", ["test"]), "and only the test starts again")
+            git(repo, "checkout", "-q", "--", ".")
+            A.TEST_MINUTES, long = 2 / 60, A.TEST_MINUTES
+            verdict = tested(dict(own, test='"%s" -c "import time; print(\'at step 4\', flush=True); time.sleep(20)"' % sys.executable), lambda: "")
+            A.TEST_MINUTES = long
+            t.ok(verdict[0] == "red" and "at step 4" in verdict[1] and "stopped after" in verdict[1], "a test that hangs is red and tells how far it came", str(verdict))
+            t.contains(A.work(dict(own, test="python a.txt"), "claude")["why"], "changed the tests", "the file that judges the job may not be changed")
+            git(repo, "checkout", "-q", "--", ".")
+
+            # No test yet: the model writes it first, and it counts only when it is red before the work.
+            (repo / "qc" / "run_qc.py").write_text("import pathlib,sys\nf = pathlib.Path('qc/checks/check_mine.py').read_text()\n"
+                                                  "bad = f == 'real' and pathlib.Path('a.txt').read_text() != 'new'\nprint('QC: %d failed' % bad)\nsys.exit(bad)\n")
+            git(repo, "commit", "-qam", "qc")
+            turn = Path(box) / "turn.py"
+            turn.write_text("import json, pathlib\nf = pathlib.Path('qc/checks/check_mine.py')\n"
+                            "if not f.exists(): f.write_text('empty')\nelif f.read_text() == 'empty': f.write_text('real')\n"
+                            "else: pathlib.Path('a.txt').write_text('new')\nprint(json.dumps({'result': 'done'}))\n")
+            heard.clear()
+            A.command = lambda exe, j: heard.append(real("claude", j)) or [sys.executable, str(turn)]
+            with mock.patch("sys.stdout", io.StringIO()):
+                t.eq(A.main(["add", "mine", "do it", "--cwd", str(repo), "--own-check", "mine"]), 0, "a job may come without a test")
+                t.eq(A.main(["add", "mine2", "do it", "--cwd", str(repo), "--own-check", "a"]), 1, "but not with the name of one that is there")
+            got = A.work(A.load("mine"), "claude")
+            says = [h[h.index("-p") + 1] for h in heard]
+            t.eq((got["state"], got["rounds"], len(says)), ("passed", 3, 3), "it writes the test, makes it red, then does the work")
+            t.ok("First write only the test" in says[0] and "no test yet" in says[1] and "as it should" in says[2], "a test that is green before the work is sent back", str(says))
+            turn.write_text(turn.read_text().replace("else: ", "else:\n    f.write_text('real '); "))
+            (A.JOBS / "mine.json").unlink()
+            git(repo, "checkout", "-q", "--", ".")
+            (repo / "qc" / "checks" / "check_mine.py").unlink()
+            t.contains(A.work(dict(job, name="mine", checks=["check_mine"], own="check_mine"), "claude")["why"], "changed its own test", "the reader hears when it changed its own test later")
+            (repo / "qc" / "checks" / "check_mine.py").unlink()
+            git(repo, "checkout", "-q", "--", ".")
+            git(repo, "reset", "-q", "--hard", "HEAD~1")
+        finally:
+            A.command, A.judge = real, tested
 
         # A job needs a check that is red now; the board shows it until somebody commits in its folder.
         said = io.StringIO()
@@ -192,6 +264,7 @@ def run(t):
             A.save(dict(A.load("ask"), state="read"))
         t.ok("12 times" in said.getvalue() and "ask" not in [r["task"] for r in A.rows()], "until somebody reads it", str(A.rows()))
 
+        A.serve, A.release = kept_card
         with mock.patch.object(A, "up", lambda m: False), mock.patch.object(A, "stop") as stopped, mock.patch.object(A.subprocess, "Popen") as began, \
                 mock.patch.object(A.shutil, "which", lambda x: x), mock.patch.object(A.time, "sleep"):
             began.return_value.poll.return_value = None
@@ -261,7 +334,7 @@ def run(t):
 
     argv = A.command("claude", dict(job, session="s", checks=["check_a"]))
     allowed = argv[argv.index("--allowedTools") + 1:argv.index("--permission-mode")]
-    t.eq([x for x in allowed if x.startswith("Bash")], ["Bash(python qc/run_qc.py:*)"], "the only command it may run is QC")
+    t.ok("Edit" in allowed and not [x for x in allowed + argv[argv.index("--tools") + 1].split(",") if x.startswith("Bash")], "it can start no program")
     t.ok("--safe-mode" in argv and "--bare" not in argv and "bypassPermissions" not in argv, "it runs without plugins, with every tool it is given and with permissions on")
     env = A.model_env({"PATH": "p", "ANTHROPIC_AUTH_TOKEN": "secret", "CLAUDE_CODE_OAUTH_TOKEN": "secret"})
     t.ok("secret" not in json.dumps(env) and env["ANTHROPIC_BASE_URL"].startswith("http://127.0.0.1:"),
