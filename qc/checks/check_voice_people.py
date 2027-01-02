@@ -262,6 +262,11 @@ def _omni_safe(t, brain, svc):
          "the repeat mark is said as the word again; an unknown word is left alone")
     t.eq(srv.say_name("น้องมายซ์ งานไมซ์ ไมซ์ส์"), "น้องไมซ์ส์ งานไมซ์ส์ ไมซ์ส์",
          "the robot's name is written so its last s is said, once")
+    for text, said in (("บูธ A หนึ่งสอง อยู่ซ้าย", "บูธ เอ หนึ่งสอง อยู่ซ้าย"),
+                       ("ร้านกาแฟ Amazon และ WiFi", "ร้านกาแฟ อเมซอน และ ไวไฟ"),
+                       ("กด ATM ได้ ที่ Check-in ค่ะ", "กด เอ ที เอ็ม ได้ ที่ เช็คอิน ค่ะ"),
+                       ("ชื่อ Somchai ค่ะ", "ชื่อ Somchai ค่ะ"), ("Gate A", "Gate A")):
+        t.eq(srv.say_latin(text), said, "English in a Thai line is said as Thai sounds: %s" % text)
     for text, said in (("ชั้น 1 ค่ะ", "ชั้น หนึ่ง ค่ะ"), ("รหัส Welcome2024 ค่ะ", "รหัส Welcome สองศูนย์สองสี่ ค่ะ"),
                        ("เปิด 8:00 - 17:30 น. ค่ะ", "เปิด แปดนาฬิกา - สิบเจ็ดนาฬิกาสามสิบนาที ค่ะ"),
                        ("ราคา 1,521 บาท", "ราคา หนึ่งพันห้าร้อยยี่สิบเอ็ด บาท"), ("ห้อง 101 กับ 10 คน", "ห้อง หนึ่งร้อยเอ็ด กับ สิบ คน"),

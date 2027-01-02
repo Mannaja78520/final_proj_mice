@@ -699,6 +699,7 @@
       "files": [
         "tools/ai_watch.py",
         "tools/idle_improve.py",
+        "tools/pc_free.py",
         "tools/limitwatch/",
         "config/ai_watch.json",
         "config/ai_agents.json",
@@ -722,6 +723,8 @@
         "check_token_budget",
         "check_quota_share",
         "check_idle_improve",
+        "check_pc_free",
+        "check_local_ai",
         "check_worker_checkpoints",
         "check_task_route"
       ],
@@ -736,6 +739,7 @@
         "config/voice_helper.json",
         "config/voice.json",
         "config/voice_intents.json",
+        "config/voice_latin.json",
         "config/voice_providers.json",
         "config/voice_styles.json",
         "config/voice_teasing.json",
@@ -755,6 +759,7 @@
         "tools/perf_load.py",
         "tools/perf_turn.py",
         "tools/voice_idle_measure.py",
+        "tools/voice_chain_bench.py",
         "requirements-torch-cuda.txt",
         "tools/ollama_serve.py",
         "tools/ollama_backend.py",

@@ -1,0 +1,94 @@
+{
+ "taken": "2027-01-02T04:57:21+07:00",
+ "screens": {
+  "apps/voice/help/en.html": "4d5c4dfc1337cfe6",
+  "apps/voice/help/ja.html": "ff76e0ece8029c0e",
+  "apps/voice/help/th.html": "e7371267a5306d07",
+  "apps/voice/help/zh.html": "b263b39b07eb5498"
+ },
+ "shots": [
+  {
+   "name": "p1-phone",
+   "page": "/app/voice/help/en.html|wait:1500|eval:[...document.querySelectorAll('p')].find(p=>p.textContent.includes('own voice')).scrollIntoView({block:'center'})|wait:500",
+   "w": 390,
+   "sha": "1192ce8214151ef7",
+   "overflow": false,
+   "blank": false,
+   "errors": []
+  },
+  {
+   "name": "p1-desk",
+   "page": "/app/voice/help/en.html|wait:1500|eval:[...document.querySelectorAll('p')].find(p=>p.textContent.includes('own voice')).scrollIntoView({block:'center'})|wait:500",
+   "w": 1280,
+   "sha": "4e99ec18de780ccf",
+   "overflow": false,
+   "blank": false,
+   "errors": []
+  },
+  {
+   "name": "p2-phone",
+   "page": "/app/voice/help/th.html|wait:1500|eval:[...document.querySelectorAll('p')].find(p=>p.textContent.includes('เสียงของหุ่นเอง')).scrollIntoView({block:'center'})|wait:500",
+   "w": 390,
+   "sha": "ab6fafea8c2f83e6",
+   "overflow": false,
+   "blank": false,
+   "errors": []
+  },
+  {
+   "name": "p2-desk",
+   "page": "/app/voice/help/th.html|wait:1500|eval:[...document.querySelectorAll('p')].find(p=>p.textContent.includes('เสียงของหุ่นเอง')).scrollIntoView({block:'center'})|wait:500",
+   "w": 1280,
+   "sha": "fa87b7945088a5cf",
+   "overflow": false,
+   "blank": false,
+   "errors": []
+  },
+  {
+   "name": "p3-phone",
+   "page": "/app/voice/help/zh.html|wait:1500|eval:[...document.querySelectorAll('p')].find(p=>p.textContent.includes('机器人自己的声音')).scrollIntoView({block:'center'})|wait:500",
+   "w": 390,
+   "sha": "d101cd85421a5310",
+   "overflow": false,
+   "blank": false,
+   "errors": []
+  },
+  {
+   "name": "p3-desk",
+   "page": "/app/voice/help/zh.html|wait:1500|eval:[...document.querySelectorAll('p')].find(p=>p.textContent.includes('机器人自己的声音')).scrollIntoView({block:'center'})|wait:500",
+   "w": 1280,
+   "sha": "9c8b54f82cf5b69a",
+   "overflow": false,
+   "blank": false,
+   "errors": []
+  },
+  {
+   "name": "p4-phone",
+   "page": "/app/voice/help/ja.html|wait:1500|eval:[...document.querySelectorAll('p')].find(p=>p.textContent.includes('ロボット自身の声')).scrollIntoView({block:'center'})|wait:500",
+   "w": 390,
+   "sha": "49ac44c8f6b05af3",
+   "overflow": false,
+   "blank": false,
+   "errors": []
+  },
+  {
+   "name": "p4-desk",
+   "page": "/app/voice/help/ja.html|wait:1500|eval:[...document.querySelectorAll('p')].find(p=>p.textContent.includes('ロボット自身の声')).scrollIntoView({block:'center'})|wait:500",
+   "w": 1280,
+   "sha": "a52f1a811b535376",
+   "overflow": false,
+   "blank": false,
+   "errors": []
+  }
+ ],
+ "machine": [],
+ "answers": {},
+ "look": {
+  "by": "gemini",
+  "author": "claude",
+  "verdict": "GOOD",
+  "notes": [],
+  "shots": "5d7e729b2b7de20c",
+  "at": "2027-01-02T04:58:14+07:00"
+ },
+ "rounds": 2
+}

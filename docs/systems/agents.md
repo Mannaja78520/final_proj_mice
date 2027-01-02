@@ -117,7 +117,7 @@ The plan, handoffs, the multi-AI review panel and the files every AI reads first
 - `tools/layout.py` - Where things live: the repo root, working copies, tool output (A51-1).  [RepoLayout]
 - `tools/limitwatch/model_choice.py` - Per-PC model choice: the newer model ids that passed their test, laid over the config (user 2026-12-22).
 - `tools/livedoc.py` - Render a markdown file to a page that keeps itself current.
-- `tools/local_ai.py` - Give small coding jobs to the model on this PC, for the hours when the PC is idle or the cloud AIs are at thei
+- `tools/local_ai.py` - Give small coding jobs to the model on this PC. AI Watch works them while nobody uses the PC.
 - `tools/local_panel.py` - Ask several models ON THIS PC the same question, and collect what they say.
 - `tools/make_app_branch.py` - Publish the runnable app to its own branch, with nothing else in it.
 - `tools/make_diary.py` - Build a day-by-day diary of the project from what was actually recorded.
@@ -167,7 +167,7 @@ The plan, handoffs, the multi-AI review panel and the files every AI reads first
 
 - nothing
 
-## Checks that test it (109)
+## Checks that test it (110)
 
 - `check_ai_calibration`
 - `check_ai_completion`
@@ -232,6 +232,7 @@ The plan, handoffs, the multi-AI review panel and the files every AI reads first
 - `check_panel`
 - `check_parallel_runs`
 - `check_pc_assistant_ensure`
+- `check_pc_free`
 - `check_plan_areas`
 - `check_plan_first`
 - `check_plan_live`
