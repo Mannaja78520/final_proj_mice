@@ -30,6 +30,11 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Method:* the spare model loads only when the local AI is not ready; only Thai hearing loads at start (`local.hear.preload`), other languages are downloaded; a fresh hearing model is warmed with silence; Voice starts the local AI itself.
   - *Numbers:* hear 4-6 s to 0.32-0.46 s, end of hearing to first spoken sentence 4.4-7 s to 0.4-1.2 s (`tools/voice_chain_bench.py`, synthetic Thai questions, RTX 5070 Ti laptop, test helper, no real microphone); first hearing after start 3.7 s to 2.5 s; the first English question takes 5-6 s, later ones 0.25-0.3 s when the model fits on the card and 2.5 s when other programs need the room and it runs on the processor.
   - *By:* 2027-01-02 05:55 claude - Voice: hears in 0.4 s again - no more models than the graphics card holds
+- Voice: the robot voice stays a woman's voice on lines with English words — `hub`
+  - *Problem:* a Thai line with English words or codes came out male-pitched, was retried 4 times and then spoken by another voice.
+  - *Method:* English words are written as Thai sounds before the line is spoken (config/voice_latin.json); short codes are spelled.
+  - *Numbers:* 50 venue lines through the speech helper (12 steps, speed 1.2, RTX 5070 Ti laptop): refused lines 12 to 2; mean time for lines ending with the male polite word 0.90 s to 0.65 s. The 2 still refused have no English.
+  - *By:* 2027-01-02 07:01 claude - Voice: the robot voice stays a woman's voice on lines with English words
 - RS485 boards on two PCs with the same ID stay two rows — `hub`
   - *Problem:* two RS485 boards on different PCs with one ID and type showed as one row.
   - *Method:* each PC now sends the chip; a board without one is told apart by PC and cable.
