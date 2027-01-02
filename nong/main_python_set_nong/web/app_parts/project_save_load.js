@@ -247,7 +247,13 @@ async function savedNamesNow(kind) {
   const a = await MICE.Api.get("/api/list?kind=" + kind);
   return a.ok && a.data && Array.isArray(a.data.files) ? a.data.files : [];
 }
-async function saveAll() {
+// A second Save while one is still on the wire returns the running
+// save's promise, instead of writing the same files again (which would
+// move the new file over the .bak and lose the previous version).
+let saveAllInFlight = null;
+function saveAll() {
+  if (saveAllInFlight) return saveAllInFlight;
+  return saveAllInFlight = (async () => {
   if (typeof sequenceAudio !== "undefined" && !sequenceAudio.readyForSave()) return false;
   const name = cleanName($("projName").value || "my_move");
   setWorkName(name);
@@ -295,6 +301,7 @@ async function saveAll() {
     + (writeYaml ? " and " + name + ".yaml (what the robot plays)"
                  : ". No .yaml: every move is suspended, so there is nothing to play");
   return true;
+  })().finally(() => { saveAllInFlight = null; });
 }
 // Asks before something replaces the timeline. Resolves true to go ahead.
 function askUnsaved(what) {
