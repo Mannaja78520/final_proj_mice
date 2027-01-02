@@ -39,9 +39,12 @@ Prior checkpoint: changed QC 2632/0 and 3/3 mutations caught. Gemini caught stal
 - 10:10 +0700: `python qc/run_qc.py --changed --quiet` passed 2797 assertions, 0 failed, 568.2 s on `a33c2ac3f`. Local log: `qc/last_run.log`. Only the handoff evidence changed for publication. Unowned local `promt.md`; unstaged `docs/PLAN.html` and `docs/plan_state.js` appeared during QC and are outside the PR.
 - 10:25 +0700: Reproduced the sole full-QC failure on PR #828 with `python qc/run_qc.py --quiet check_share_rules` (70 passed, 1 failed, 73.9 s). The stale friend-rules confirmation is the failing assertion. Used `mice-debugging`, `mice-contract-check`, `mice-verification` and `token-thrift` for this repair.
 - 10:38 +0700: Gemini's ETA challenge agreed with the small confirmation repair. `share_rules.py confirm` changed only the expected digest. The focused rerun passed 71/0 in 73.9 s (`.local/ai-scratch/wait_for_qnd4gnws.log`), and pre-push changed QC passed 2,797/0 in 518.2 s (`.local/ai-scratch/wait_for_hzprp825.log`). The repair includes only the digest and this checkpoint. `docs/PLAN.html`, `docs/plan_state.js`, and `promt.md` are unowned local edits and excluded.
+- PR #828 at `606694d67`: quick QC and the original failing shard 6 passed (2,572/0 in 109.8 s). Linux shard 7 failed `check_plan_first` (3,944/1 in 117.0 s) because I moved `tools/shared_rules/checked.txt` out of `Doing now` before the checkpoint. The gate reads committed `Plan`, `Doing now`, and `Next` sections, so the file-table row alone did not cover it. Restore coverage and run the gate directly on the committed checkpoint.
+- 10:58 +0700: `plan_gate.branch_gap()` reproduced the missing-file failure before the plan edit and passed after it was committed. `check_plan_first` passed 79/0 in 37.1 s (`.local/ai-scratch/wait_for_b0wbhyz6.log`). Changed QC passed 2,797/0 in 511.7 s (`.local/ai-scratch/wait_for_f8f71mv1.log`).
 
 ## Doing now
-Draft PR #828 awaits CI on the repaired head and AI Watch's exact-head independent review. The managed worker must exit before AI Watch starts the review.
+- Refresh `tools/shared_rules/checked.txt` with `python tools/share_rules.py confirm` after verifying the short friend rules still fit the scoped task-work change. Verify with `check_share_rules` and check that the committed plan names the confirmation file with `check_plan_first`.
+- Draft PR #828 awaits CI on the repaired head and AI Watch's exact-head independent review. The managed worker must exit before AI Watch starts the review.
 
 ## Objections
 - Rule conflict: `docs/ai_rules/packs/task_work.md:27` said hard/architect starts at high (user 2026-12-23). Updated that single sentence for the 2027-01-01 order; tier config `effort` stays `high` for planners, advisors, reviews, and escalation.
@@ -81,7 +84,7 @@ Baseline: c098509b
 | `tools/limitwatch/completion.py` | Persist `state["token_budget"][name]["high_effort"]` in `_again()` on no-progress escalation | modified | --changed QC 2797/0 | 9dba7571 |
 | `tools/limitwatch/lease_dispatch.py` | `launch_effort_for/launch_effort` and tracking use phase effort | modified | --changed QC 2797/0 | 9dba7571 |
 | `tools/limitwatch/roles.py` | `Roles.full_effort()` | modified | --changed QC 2797/0 | 9dba7571 |
-| `tools/shared_rules/checked.txt` | Refresh existing confirmation after rereading the short friend rules against the managed effort change | modified | check_share_rules 71/0; changed QC 2,797/0 | this checkpoint |
+| `tools/shared_rules/checked.txt` | Refresh existing confirmation after rereading the short friend rules against the managed effort change | modified | check_share_rules 71/0; changed QC 2,797/0; GitHub Linux shard 6 2,572/0 | 606694d67 |
 
 ## Next
 1. AI Watch independently reviews the labeled draft. On approval it marks the exact reviewed head ready, then GitHub runs the merge gate. Confirm squash-merge before marking delivered.
