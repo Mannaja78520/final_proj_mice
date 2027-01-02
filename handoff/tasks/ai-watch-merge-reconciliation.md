@@ -2,9 +2,9 @@
 
 <!-- header lines are written by the program (new / claim / renew / sync); add no other line or field here -->
 Owner: gemini
-ETA: 2027-01-02 08:25
-Left: Verify check_systems and task-gate checks, push branch, open labelled draft PR for AI Watch review
-ETA-why: Changed QC ran 2738/1 (only docs/systems/installer.md stale, rebuilt at cc39f9de); verifying gate checks and opening draft PR next
+ETA: 2027-01-02 08:30
+Left: AI Watch independent review and GitHub exact-head QC merge of labelled draft PR
+ETA-why: Merged origin/main (898807ff2), verified changed QC + check_systems, pushing and opening labelled draft PR now
 Queue-reason: token limit, turn 2
 Priority: urgent
 Queue: auto
@@ -14,9 +14,9 @@ Conversation: auto-20270102074238
 Lease-until: 2027-01-02 08:27 +0700
 Status: doing
 Waiting-for:
-Updated: 2027-01-02 08:15 +0700
+Updated: 2027-01-02 08:20 +0700
 Branch: claude/ai-watch-merge-reconciliation
-Last commit: cc39f9de
+Last commit: fe37ba1d
 Plan: A53-8
 
 ## Goal
@@ -57,7 +57,7 @@ Reconcile merged tasks and block unsafe auto-merge.
 
 ## File status
 <!-- written by tools/handoff.py sync; you write only the Change and Verification cells -->
-Baseline: 8f9bcaa8
+Baseline: 898807ff
 
 | File | Change | State | Verification | Commit |
 | --- | --- | --- | --- | --- |
@@ -86,7 +86,7 @@ Baseline: 8f9bcaa8
 | `tools/limitwatch/review_gate.py` | Require fresh exact-head QC before readiness | modified | --changed QC pass (40/0) | 9204247a |
 
 ## Next
-1. Finish scoped and changed QC, open the labelled draft and leave readiness to AI Watch independent review.
+1. AI Watch runs independent review on the labelled draft PR, verifies exact-head GitHub quick-qc/full-qc, marks ready, and merges.
 
 ## Tried
 - Tried 2027-01-02 02:32:07 codex (hard): Run all affected process fixtures in one scoped QC invocation - failed: Completion and tidy hit the 600 s per-check limit, and board and worked fixtures still used the older merge schema. Corrected the fixtures and isolated the workflow and readiness checks before rerunning changed QC.
