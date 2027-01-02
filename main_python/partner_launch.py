@@ -36,7 +36,8 @@ import children
 
 _lock = threading.Lock()
 _procs = {}          # (partner id, command) -> Popen
-_attempts = {}       # (partner id, Open attempt) -> (expiry, stopped), in expiry order
+_attempts = {}       # partner id -> {Open attempt: expiry}, in expiry order (active tries)
+_halted = {}         # partner id -> {Open attempt: expiry}, in expiry order (stopped tries)
 _stops = {}          # partner id -> (Stop generation, active sweeps)
 ATTEMPT_TTL = 180    # the browser polls for up to 120 s, plus time for requests already sent
 ATTEMPT_LIMIT = 1024
@@ -262,16 +263,41 @@ def with_priority(name, flags, cmd):
     return flags, ("nice -n %d %s" % (nice, cmd)) if nice else cmd
 
 
+def _prune_attempts(bucket, now):
+    """Drop expired attempt IDs from one app's expiry-ordered dict. Call with _lock held."""
+    while bucket and next(iter(bucket.values())) <= now:
+        del bucket[next(iter(bucket))]
+
+
+def _record_attempt(store, pid, attempt, expiry):
+    """Keep up to ATTEMPT_LIMIT IDs per app, dropping the oldest on overflow. Call with _lock held."""
+    bucket = store.setdefault(pid, {})
+    if attempt not in bucket:
+        while len(bucket) >= ATTEMPT_LIMIT:
+            del bucket[next(iter(bucket))]
+        bucket[attempt] = expiry
+
+
 @contextmanager
 def stopping(pids):
     """Keep launches out from the first sweep until stopped records are cleaned up."""
     with _lock:
+        now = time.monotonic()
         for pid in pids:
             generation, active = _stops.get(pid, (0, 0))
             _stops[pid] = generation + 1, active + 1
-        for key, (expiry, _stopped) in _attempts.items():
-            if key[0] in pids:
-                _attempts[key] = expiry, True
+            pending = _attempts.pop(pid, None)
+            if pending:
+                _prune_attempts(pending, now)
+                halted = _halted.get(pid) or {}
+                _prune_attempts(halted, now)
+                merged = sorted(list(halted.items()) + list(pending.items()), key=lambda item: item[1])
+                if len(merged) > ATTEMPT_LIMIT:
+                    merged = merged[-ATTEMPT_LIMIT:]
+                if merged:
+                    _halted[pid] = dict(merged)
+                else:
+                    _halted.pop(pid, None)
     try:
         yield
     finally:
@@ -319,17 +345,18 @@ def start(pid, entry, attempt="", *, observed_stop=None):
             if len(attempt) > 128:
                 return {"ok": False, "error": "Invalid app launch attempt."}
             now = time.monotonic()
-            while _attempts and next(iter(_attempts.values()))[0] <= now:
-                del _attempts[next(iter(_attempts))]
-            key = (pid, attempt)
-            if key in _attempts:
-                expiry, was_stopped = _attempts[key]
-                stopped = stopped or was_stopped
+            for store in (_attempts, _halted):
+                bucket = store.get(pid)
+                if bucket:
+                    _prune_attempts(bucket, now)
+                    if not bucket:
+                        del store[pid]
+            if attempt in _halted.get(pid, ()):
+                stopped = True
+            elif stopped:
+                _record_attempt(_halted, pid, attempt, now + ATTEMPT_TTL)
             else:
-                if len(_attempts) >= ATTEMPT_LIMIT:
-                    return {"ok": False, "error": "Too many app launch attempts. Wait a moment and try again."}
-                expiry = now + ATTEMPT_TTL
-            _attempts[key] = expiry, stopped
+                _record_attempt(_attempts, pid, attempt, now + ATTEMPT_TTL)
         if stopped:
             return halted
     folder = Path(entry.get("folder") or "")

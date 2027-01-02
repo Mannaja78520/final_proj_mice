@@ -149,7 +149,8 @@ def run(t):
         got = launch.resume("qc-resume", {**entry, "launch": [{"check": "up"}, {"check": "down"}]})
         t.ok(got and "Stop list" in got.get("error", ""), "Stop cancels startup recovery already probing an app", got)
 
-    with patch.object(launch, "_attempts", {}), patch.object(launch, "ATTEMPT_LIMIT", 2), \
+    with patch.object(launch, "_attempts", {}), patch.object(launch, "_halted", {}), \
+            patch.object(launch, "ATTEMPT_LIMIT", 2), \
             patch.object(launch.time, "monotonic", return_value=600) as clock, \
             patch.object(launch, "parts_of", return_value=([], "QC")):
         launch.start("qc-retained", entry, "first")
@@ -159,13 +160,27 @@ def run(t):
             got = launch.start("qc-retained", entry)
             t.ok("Stop list" in got.get("error", ""), "finishing one Stop leaves the other fence active", got)
         clock.return_value += 120
-        got = launch.start("qc-retained", entry, "new")
-        t.ok("Too many" in got.get("error", ""), "the Hub caps retained IDs", got)
+        for flood in ("g1", "g2", "g3"):
+            got = launch.start("qc-guest", entry, flood)
+            t.ok("Too many" not in got.get("error", ""), "flooding one app never refuses starts (%s)" % flood, got)
+        t.eq(list(launch._attempts["qc-guest"]), ["g2", "g3"], "active cap drops the oldest ID per app")
+        with launch.stopping({"qc-guest"}):
+            got = launch.start("qc-guest", entry, "g4")
+            t.ok("Stop list" in got.get("error", ""), "during-Stop start is halted on a flooded app", got)
+        t.eq(list(launch._halted["qc-guest"]), ["g3", "g4"], "halted cap drops the oldest ID per app")
+        for fresh in ("new1", "new2", "new3"):
+            got = launch.start("qc-retained", entry, fresh)
+            t.ok("Stop list" not in got.get("error", "") and "Too many" not in got.get("error", ""),
+                 "new opens work after Stop even when active tries overflow (%s)" % fresh, got)
+        t.eq(list(launch._attempts["qc-retained"]), ["new2", "new3"], "active IDs stay bounded per app")
         got = launch.start("qc-retained", entry, "first")
         t.ok("Stop list" in got.get("error", ""), "capacity pressure preserves stopped IDs through the polling window", got)
         clock.return_value += launch.ATTEMPT_TTL - 120
-        got = launch.start("qc-retained", entry, "new")
-        t.eq(list(launch._attempts), [("qc-retained", "new")], "expired IDs free capacity without extending on polls")
+        launch.start("qc-retained", entry, "new2")
+        t.eq(list(launch._halted.get("qc-retained", ())), [], "expired stopped IDs are pruned without extending on polls")
+        clock.return_value += 120
+        launch.start("qc-retained", entry, "after")
+        t.eq(list(launch._attempts["qc-retained"]), ["after"], "expired active IDs free capacity without extending on polls")
 
     code, _got = ask(base, "/api/stop/chosen", {"mice": True}, origin="http://evil.example")
     t.eq(code, 403, "a website cannot stop anything")
