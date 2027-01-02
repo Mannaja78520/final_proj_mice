@@ -1,17 +1,17 @@
 {
- "taken": "2027-01-02T06:37:22+07:00",
+ "taken": "2027-01-02T06:58:36+07:00",
  "screens": {
-  "apps/voice/help/en.html": "a4b6fb9de23fee16",
-  "apps/voice/help/ja.html": "90c764580a8ddd5b",
+  "apps/voice/help/en.html": "559a2bec7f05df7e",
+  "apps/voice/help/ja.html": "74064fd3ca2113b7",
   "apps/voice/help/th.html": "dc3f1d77ba8fa7ea",
-  "apps/voice/help/zh.html": "5e8c2a1cd242de00"
+  "apps/voice/help/zh.html": "faed7b7c80a261c0"
  },
  "shots": [
   {
    "name": "p1-phone",
    "page": "/app/voice/help/en.html|wait:1500|eval:[...document.querySelectorAll('p')].find(p=>p.textContent.includes('Ending your turn')).scrollIntoView({block:'center'})|wait:500",
    "w": 390,
-   "sha": "9395f742d0dc3d8f",
+   "sha": "2e7aeb55c92313d8",
    "overflow": false,
    "blank": false,
    "errors": []
@@ -20,7 +20,7 @@
    "name": "p1-desk",
    "page": "/app/voice/help/en.html|wait:1500|eval:[...document.querySelectorAll('p')].find(p=>p.textContent.includes('Ending your turn')).scrollIntoView({block:'center'})|wait:500",
    "w": 1280,
-   "sha": "a4845640fb922b08",
+   "sha": "b13c923c8b2a4f93",
    "overflow": false,
    "blank": false,
    "errors": []
@@ -47,7 +47,7 @@
    "name": "p3-phone",
    "page": "/app/voice/help/zh.html|wait:1500|eval:[...document.querySelectorAll('p')].find(p=>p.textContent.includes('结束发言')).scrollIntoView({block:'center'})|wait:500",
    "w": 390,
-   "sha": "158ca037c15c4dea",
+   "sha": "da773c8f6d4ad7ad",
    "overflow": false,
    "blank": false,
    "errors": []
@@ -56,7 +56,7 @@
    "name": "p3-desk",
    "page": "/app/voice/help/zh.html|wait:1500|eval:[...document.querySelectorAll('p')].find(p=>p.textContent.includes('结束发言')).scrollIntoView({block:'center'})|wait:500",
    "w": 1280,
-   "sha": "7b169e475e24ef9a",
+   "sha": "1a4d391812cf5d8d",
    "overflow": false,
    "blank": false,
    "errors": []
@@ -65,7 +65,7 @@
    "name": "p4-phone",
    "page": "/app/voice/help/ja.html|wait:1500|eval:[...document.querySelectorAll('p')].find(p=>p.textContent.includes('話の終わり')).scrollIntoView({block:'center'})|wait:500",
    "w": 390,
-   "sha": "7520e86ba7eecbe9",
+   "sha": "b61b547ae88b3748",
    "overflow": false,
    "blank": false,
    "errors": []
@@ -74,7 +74,7 @@
    "name": "p4-desk",
    "page": "/app/voice/help/ja.html|wait:1500|eval:[...document.querySelectorAll('p')].find(p=>p.textContent.includes('話の終わり')).scrollIntoView({block:'center'})|wait:500",
    "w": 1280,
-   "sha": "50964476d0e1e994",
+   "sha": "be38d4254099c0b4",
    "overflow": false,
    "blank": false,
    "errors": []
@@ -97,24 +97,30 @@
   "p1-phone.png: The heading \"Edit the table in Excelnew\" runs \"new\" directly into \"Excel\" with no space (six headings in p1-desk.png have the same glued \"new\").": "The Help file is a fragment that the Hub shows inside its own page with its styles and picture paths; opened alone it has no margins, no badge spacing and no pictures. Not changed by this work, which adds one paragraph.",
   "p3-phone.png: Mixed-language English \"new\" is glued directly onto the Chinese heading \"在 Excel 中编辑表格new\" with no space.": "The Help file is a fragment that the Hub shows inside its own page with its styles and picture paths; opened alone it has no margins, no badge spacing and no pictures. Not changed by this work, which adds one paragraph.",
   "p2-phone.png: Untranslated English text (\"opening the microphone...\", \"Load the AI\", \"Unload the AI\") is mixed into the Thai paragraphs, and English \"new\" is glued onto \"แก้ตารางใน Excelnew\".": "The English words are the exact button and status texts, in paragraphs that were there before this change.",
-  "p4-phone.png: Mixed-language English \"new\" is glued onto the Japanese heading \"表を Excel で編集するnew\", and numbered step 2 breaks mid-word after \"は残\" leaving a wide blank gap on the right.": "The Help file is a fragment that the Hub shows inside its own page with its styles and picture paths; opened alone it has no margins, no badge spacing and no pictures. Not changed by this work, which adds one paragraph. The Japanese line break is the browser's own wrapping in an older step."
+  "p4-phone.png: Mixed-language English \"new\" is glued onto the Japanese heading \"表を Excel で編集するnew\", and numbered step 2 breaks mid-word after \"は残\" leaving a wide blank gap on the right.": "The Help file is a fragment that the Hub shows inside its own page with its styles and picture paths; opened alone it has no margins, no badge spacing and no pictures. Not changed by this work, which adds one paragraph. The Japanese line break is the browser's own wrapping in an older step.",
+  "p2-phone.png: Mixed English in Thai text — \"opening the microphone...\" and \"Load the AI\" / \"Unload the AI\" are left untranslated in the top four paragraphs, and the heading \"แก้ตารางใน Excelnew\" ends with English \"new\" instead of Thai.": "Text that was there before this change, in a Help fragment opened without the Hub's page; this change touches only the turn-end paragraph.",
+  "p2-desk.png: Mixed English in Thai page — the last two headings end with English \"new\" while earlier headings use Thai \"ใหม่\", and body text mixes in untranslated English (\"opening the microphone...\", \"Load the AI\", \"Unload the AI\", \"hub\", \"helper\", \"Try\").": "Text that was there before this change, in a Help fragment opened without the Hub's page; this change touches only the turn-end paragraph.",
+  "p3-phone.png: Mixed English in Chinese heading — \"在 Excel 中编辑表格new\" ends with untranslated English \"new\".": "Text that was there before this change, in a Help fragment opened without the Hub's page; this change touches only the turn-end paragraph.",
+  "p3-desk.png: Mixed English in Chinese page — the last two headings end with English \"new\" while earlier headings use Chinese \"新\", the top line says \"served at\", and body text mixes in untranslated English (\"hub\", \"helper\", \"Try\").": "Text that was there before this change, in a Help fragment opened without the Hub's page; this change touches only the turn-end paragraph.",
+  "p4-phone.png: Mixed English and awkward line break — \"表を Excel で編集するnew\" ends with untranslated English \"new\", and step 2 below it splits mid-word (\"は残\" / \"し、.xlsx・.csv・.tsv・.ods\") leaving half the line blank.": "Text that was there before this change, in a Help fragment opened without the Hub's page; this change touches only the turn-end paragraph.",
+  "p4-desk.png: Mixed English in Japanese page — the last two headings end with English \"new\" while earlier headings use Japanese \"新\", the top line says \"served at\", and body text mixes in untranslated English (\"hub\", \"helper\", \"Try\").": "Text that was there before this change, in a Help fragment opened without the Hub's page; this change touches only the turn-end paragraph.",
+  "p1-desk.png: Numbered sections jump from \"Point 1:\" straight to \"Point 3:\" with no \"Point 2:\" (same gap appears in p2-desk.png, p3-desk.png, and p4-desk.png).": "Text that was there before this change, in a Help fragment opened without the Hub's page; this change touches only the turn-end paragraph."
  },
  "look": {
   "by": "gemini",
   "author": "claude",
   "verdict": "FIX",
   "notes": [
-   "p1-desk.png: Two broken image icons appear near the top (\"Voice Chat Box\" and \"Set up the speaking voice\"), and all text stretches edge-to-edge across the full 1280 px width with no margins, making long lines hard to read.",
-   "p2-desk.png: Two broken image icons appear near the top, text stretches edge-to-edge with no margins, and English \"new\" is glued directly onto the bottom two Thai headings (\"แก้ตารางใน Excelnew\" and \"...อื่นnew\") while earlier headings glue \"ใหม่\" with no space.",
-   "p3-desk.png: Two broken image icons appear near the top, text stretches edge-to-edge with no margins, and English \"new\" is glued directly onto the bottom two Chinese headings (\"在 Excel 中编辑表格new\" and \"...摄像头new\") while earlier headings glue \"新\" with no space.",
-   "p4-desk.png: Two broken image icons appear near the top, text stretches edge-to-edge with no margins, and English \"new\" is glued directly onto the bottom two Japanese headings (\"表を Excel で編集するnew\" and \"...カメラ共有new\") while earlier headings glue \"新\" with no space.",
-   "p1-phone.png: The heading \"Edit the table in Excelnew\" runs \"new\" directly into \"Excel\" with no space (six headings in p1-desk.png have the same glued \"new\").",
-   "p2-phone.png: Untranslated English text (\"opening the microphone...\", \"Load the AI\", \"Unload the AI\") is mixed into the Thai paragraphs, and English \"new\" is glued onto \"แก้ตารางใน Excelnew\".",
-   "p3-phone.png: Mixed-language English \"new\" is glued directly onto the Chinese heading \"在 Excel 中编辑表格new\" with no space.",
-   "p4-phone.png: Mixed-language English \"new\" is glued onto the Japanese heading \"表を Excel で編集するnew\", and numbered step 2 breaks mid-word after \"は残\" leaving a wide blank gap on the right."
+   "p2-phone.png: Mixed English in Thai text — \"opening the microphone...\" and \"Load the AI\" / \"Unload the AI\" are left untranslated in the top four paragraphs, and the heading \"แก้ตารางใน Excelnew\" ends with English \"new\" instead of Thai.",
+   "p2-desk.png: Mixed English in Thai page — the last two headings end with English \"new\" while earlier headings use Thai \"ใหม่\", and body text mixes in untranslated English (\"opening the microphone...\", \"Load the AI\", \"Unload the AI\", \"hub\", \"helper\", \"Try\").",
+   "p3-phone.png: Mixed English in Chinese heading — \"在 Excel 中编辑表格new\" ends with untranslated English \"new\".",
+   "p3-desk.png: Mixed English in Chinese page — the last two headings end with English \"new\" while earlier headings use Chinese \"新\", the top line says \"served at\", and body text mixes in untranslated English (\"hub\", \"helper\", \"Try\").",
+   "p4-phone.png: Mixed English and awkward line break — \"表を Excel で編集するnew\" ends with untranslated English \"new\", and step 2 below it splits mid-word (\"は残\" / \"し、.xlsx・.csv・.tsv・.ods\") leaving half the line blank.",
+   "p4-desk.png: Mixed English in Japanese page — the last two headings end with English \"new\" while earlier headings use Japanese \"新\", the top line says \"served at\", and body text mixes in untranslated English (\"hub\", \"helper\", \"Try\").",
+   "p1-desk.png: Numbered sections jump from \"Point 1:\" straight to \"Point 3:\" with no \"Point 2:\" (same gap appears in p2-desk.png, p3-desk.png, and p4-desk.png)."
   ],
-  "shots": "1b02dfeb622ba87b",
-  "at": "2027-01-02T06:38:32+07:00"
+  "shots": "d923c8b7ee164914",
+  "at": "2027-01-02T07:00:07+07:00"
  },
- "rounds": 2
+ "rounds": 3
 }
