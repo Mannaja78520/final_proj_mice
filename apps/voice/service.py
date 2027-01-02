@@ -861,6 +861,7 @@ class VoiceHandler(BaseHTTPRequestHandler):
             return self.do_gesture()
         if path == "/preload":
             self.brain.preload(force=True)
+            self.brain.wake_voice()
             return self._json({"ok": True, "llm": self.brain.llm_status(), "stt": self.brain.stt_status()})
         if path == "/unload":
             self.brain.unload()
@@ -1453,6 +1454,7 @@ def main():
     # Preload models in background
     print("[voice] preloading models in background...")
     brain.preload(force=False)
+    brain.wake_voice()                               # the own voice loads ~40 s too
     from idle_unload import IdleUnloader
     brain.idle_unload = IdleUnloader(brain)          # frees the GPU when nobody asks (config voice.json)
     brain.idle_unload.start()

@@ -16,6 +16,21 @@ import intents
 from langs import detect_lang, drop_ghosts, drop_repeats
 
 
+def warm_hearing(model):
+    """One second of silence through a fresh GPU model, so the card's first-run
+    setup is not paid by the first visitor (0.83 s -> 0.19 s, 2027-01-02)."""
+    try:
+        import numpy as np
+        silence = np.zeros(16000, dtype="float32")
+        model.detect_language(silence)
+        list(model.transcribe(silence, language="th", vad_filter=False, beam_size=1,
+                              temperature=0)[0])
+        from faster_whisper.vad import get_speech_timestamps
+        get_speech_timestamps(silence)
+    except Exception:                       # noqa: BLE001 - warm-up is best effort
+        pass
+
+
 class Listener:
     """Model loading, language choice and transcription for one microphone clip."""
 
@@ -72,7 +87,10 @@ class Listener:
     def _whisper_model(self, mid, unload=None):
         """Honor this machine's budget on primary and language-specific loads."""
         from faster_whisper import WhisperModel
-        return self._resources.whisper(mid, WhisperModel, unload=unload)
+        model = self._resources.whisper(mid, WhisperModel, unload=unload)
+        if getattr(getattr(model, "model", None), "device", None) == "cuda":
+            warm_hearing(model)
+        return model
 
     def _drop_main_stt(self):
         """The GPU planner needed this room for something more valuable: reload lazily (CPU or GPU, by then)."""
@@ -109,14 +127,18 @@ class Listener:
         errors = getattr(self, "_stt_own_err", None)
         if errors is None:
             errors = self._stt_own_err = {}
-        if mid not in got:
-            try:
-                got[mid] = self._whisper_model(mid, lambda mid=mid: self._drop_own_stt(mid))
-            except Exception as e:                      # noqa: BLE001
-                errors[mid] = "%s: %s" % (e.__class__.__name__, e)
-                raise
+        # One load at a time (as _load_stt): the preload and a first question
+        # would otherwise put two copies on the card.
+        with self.__dict__.setdefault("_load_lock_own", threading.Lock()):
+            model = got.get(mid)
+            if model is None:
+                try:
+                    model = got[mid] = self._whisper_model(mid, lambda mid=mid: self._drop_own_stt(mid))
+                except Exception as e:                  # noqa: BLE001
+                    errors[mid] = "%s: %s" % (e.__class__.__name__, e)
+                    raise
         errors.pop(mid, None)
-        return got[mid]
+        return model
 
     def _detect(self, path, scfg):
         """The language spoken, by the general model's quick look. Unsure =

@@ -5439,3 +5439,13 @@ Limits: one run per cell except the second search run, so a difference of a few 
 - Change: `conversation.completeSilenceMs` 800 in place of `endSilenceMs` 1500 when the early hearing is a whole saved question (match 0.95+, not a social reply, not the start of a longer one).
 - Coverage: 284 of 302 saved non-social questions qualify (typed text, not spoken). The test costs 4.4 ms per question.
 - Result: expected wait after the last word 1.5 s to 0.8 s. Checked with a simulated microphone only; not tried with a person.
+
+## 2027-01-02 Voice: where the wait for a new spoken answer goes (claude)
+
+- Setup: the owner's laptop, RTX GPU, OmniVoice helper from this branch on its own port, voice person:nong, 12 steps, speed 1.2, short Thai lines. Measured through `Brain.say` (not through the Hub or a browser).
+- One new line, helper alone: 0.46, 0.47, 0.50, 0.68, 1.03 (2 tries), 1.99 (4 tries) s. Through `Brain.say`: 0.45-0.87 s; profile of one call: 0.554 s, of which 0.551 s waiting for the helper. Cached line 0.005-0.006 s. The 1.73 s of 2026-12-26 did not show again.
+- 23 saved answers, helper in the same process: median 0.39 s, 90th percentile 0.44 s, max 1.95 s; 22 passed first time, 1 failed all 4 takes (pitch check).
+- The failing kind of line: ending ครับ with English or a code, e.g. "รหัส WiFi คือ Welcome2024 ครับ": the takes come out at 0.34-0.52 of the reference pitch (a low, male-sounding voice), 4 takes, about 1.8 s, then another voice speaks. The same line with ค่ะ passed on take 3 (1.3 s). 5 of 7 wording variants failed. The app's own answers are changed to the voice's ค่ะ, so this shows mainly on typed text.
+- Helper load, disk already read once: import torch 3.3 s, import omnivoice 10.3 s, weights 5-8 s, reference prompt 1.5-5.7 s, first generate 10-12.6 s (second 0.4 s). The first start measured 74 s. Another voice speaks during this time.
+- Not measured: Hub and browser time on top, a load right after a reboot, weaker GPUs. Sound unchanged, no ear test.
+- Verdict: generation is not worth changing without changing the sound (fewer steps). The app adds about 0.01 s. Change made: the own voice's helper now starts with Voice and /preload instead of at the first new line.

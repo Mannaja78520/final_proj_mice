@@ -751,6 +751,7 @@
         "tools/perf_load.py",
         "tools/perf_turn.py",
         "tools/voice_idle_measure.py",
+        "tools/voice_chain_bench.py",
         "requirements-torch-cuda.txt",
         "tools/ollama_serve.py",
         "tools/ollama_backend.py",

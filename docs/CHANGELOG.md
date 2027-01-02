@@ -7,6 +7,11 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
 
 **Improved**
 
+- Voice: the robot's own voice starts loading when Voice starts — `hub`
+  - *Problem:* the robot's own voice started loading only at the first new line, so that line was spoken by another voice.
+  - *Method:* Voice start and the model preload now also start the own-voice helper.
+  - *Numbers:* helper load 40-74 s on the owner's laptop (docs/experiments/experiment-records.md, 2027-01-02).
+  - *By:* 2027-01-02 04:41 claude - Voice: the robot's own voice starts loading when Voice starts
 - Voice answers a saved question about 0.7 s sooner — `hub`
   - *Problem:* a conversation turn always waited 1.5 s of quiet, also after a saved question already heard whole.
   - *Method:* the helper marks a whole saved question; the page then waits conversation.completeSilenceMs (800, 0 = off).
@@ -15,6 +20,16 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
 
 **Fixed**
 
+- Voice: answers 0.7 s sooner when a Thai question clearly ended — `hub`
+  - *Problem:* after any question that is not saved word for word, the page waited 1.5 s of quiet.
+  - *Method:* a Thai question word followed by a polite particle also ends the turn after completeSilenceMs (data: config/voice_intents.json turnEnd).
+  - *Numbers:* wait after speech 1.5 s to 0.8 s for such questions (the configured values; not timed with a real microphone). Risk: a speaker who pauses 0.8 s after "...ไหมคะ" and goes on is cut off.
+  - *By:* 2027-01-02 06:32 claude - Voice: answers 0.7 s sooner when a Thai question clearly ended
+- Voice: hears in 0.4 s again - no more models than the graphics card holds — `hub`
+  - *Problem:* at start Voice also loaded a spare answer model and the English hearing model; with the local AI and the robot's own voice the 12 GB graphics card overflowed and hearing took 4-6 s.
+  - *Method:* the spare model loads only when the local AI is not ready; only Thai hearing loads at start (`local.hear.preload`), other languages are downloaded; a fresh hearing model is warmed with silence; Voice starts the local AI itself.
+  - *Numbers:* hear 4-6 s to 0.32-0.46 s, end of hearing to first spoken sentence 4.4-7 s to 0.4-1.2 s (`tools/voice_chain_bench.py`, synthetic Thai questions, RTX 5070 Ti laptop, test helper, no real microphone); first hearing after start 3.7 s to 2.5 s; the first English question takes 5-6 s, later ones 0.25-0.3 s when the model fits on the card and 2.5 s when other programs need the room and it runs on the processor.
+  - *By:* 2027-01-02 05:55 claude - Voice: hears in 0.4 s again - no more models than the graphics card holds
 - RS485 boards on two PCs with the same ID stay two rows — `hub`
   - *Problem:* two RS485 boards on different PCs with one ID and type showed as one row.
   - *Method:* each PC now sends the chip; a board without one is told apart by PC and cable.
@@ -29,6 +44,10 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Method:* config/task_types.json maps words (Thai and English) to subsystem headers, skills, steps and reminders; tools/task_route.py hands that to Claude and Codex (UserPromptSubmit), Gemini (PreInvocation) and AI Watch workers. It only advises.
   - *Numbers:* SKILL.md text of the five web skills QC demands is about 46.5 kB (roughly 11.6k tokens, estimated as bytes/4); a brief is under 1 kB per request.
   - *By:* 2027-01-01 00:38 claude - A request gets its task type: files, skills, steps and reminders
+- Sign-up questions, wording and consents are set in the Google Sheet — `faces`
+  - *Problem:* changing a sign-up question or wording needed a code edit and redeploy.
+  - *Method:* settings, question and wording tabs in the one Google Sheet, answers in a private tab.
+  - *By:* 2027-01-01 22:22 claude - Sign-up questions, wording and consents are set in the Google Sheet
 - Reminders before risky commands and a trial rule checker — `tools`
   - *Problem:* rules about pushing, deleting, cameras and motors were forgotten at the moment they mattered, and chats opened above the repo had no edit gate.
   - *Method:* a one-line reminder before such a command, the same guard above the repo (Claude), and a 10-task trial of a second reader before delivery.
@@ -94,6 +113,8 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
 - Finished work on the task-type hook is filed in the archive (#782) — `docs`
   - *Method:* the finished task file is removed and one archive line says what was not tried (Gemini and Codex hooks in a live chat).
   - *By:* 2027-01-01 01:50 claude - Finished work on the task-type hook is filed in the archive
+- Filing the finished sign-up settings task — `faces`
+  - *By:* 2027-01-01 23:02 claude - Filing the finished sign-up settings task
 - Live view fits itself to a slow screen — `camera`
   - *Problem:* A slow screen or weak WiFi was sent the full picture, so it showed old pictures at a few per second.
   - *Method:* The Hub times each send and gives that one screen a smaller picture; programs keep the original.

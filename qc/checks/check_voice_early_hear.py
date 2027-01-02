@@ -175,3 +175,8 @@ def _complete_rule(t):
            yes("what time do you open")]
     t.ok(got == [True, False, False, False],
          "only a whole saved question that starts no longer one counts", str(got))
+    got = [yes("ห้องน้ำไปทางไหนครับ"), yes("มีที่จอดรถไหมคะ"), yes("ห้องน้ำ อยู่ ที่ไหน ครับผม?"),
+           yes("น้องคะ"), yes("สวัสดีครับ"), yes("ห้องน้ำอยู่ที่ไหน"), yes("อะไรครับ"),
+           yes("ผมอยากถามอะไรหน่อยครับ")]
+    t.ok(got == [True, True, True, False, False, False, False, False],
+         "a Thai question word plus a polite particle also counts", str(got))
