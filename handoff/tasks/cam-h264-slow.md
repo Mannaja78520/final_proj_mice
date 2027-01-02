@@ -1,20 +1,20 @@
 # Live view: a slow viewer gets H.264 over WebRTC (everyone else keeps MJPEG)
 
 <!-- header lines are written by the program (new / claim / renew / sync); add no other line or field here -->
-Owner: codex:ai-watch
+Owner: gemini
 Priority: urgent
-Queue-reason: explicit queue
+Queue-reason: wake
 Queue: auto
 ETA: 2027-01-02 00:30
 Left: helper process, hub route, page switch, check, Help, review, PR
 ETA-why: phone test passed; building now
 Tier: hard
 Kind: project
-Conversation: auto-20270102145327
-Lease-until: 2027-01-02 15:38 +0700
+Conversation: auto-20270102164804
+Lease-until: 2027-01-02 17:33 +0700
 Status: doing
 Waiting-for:
-Updated: 2027-01-02 14:53 +0700
+Updated: 2027-01-02 16:48 +0700
 Branch: claude/cam-h264-0101
 Last commit: 60dee987
 Plan: -
