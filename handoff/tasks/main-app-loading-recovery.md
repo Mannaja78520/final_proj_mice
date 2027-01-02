@@ -12,13 +12,13 @@ Queue: auto
 Tier: hard
 Kind: project
 Conversation: auto-20270102073040
-Lease-until: 2027-01-02 09:00 +0700
+Lease-until: 2027-01-02 09:14 +0700
 Status: doing
 Waiting-for:
 After:
-Updated: 2027-01-02 08:15 +0700
+Updated: 2027-01-02 08:29 +0700
 Branch: claude/main-app-loading-recovery
-Last commit: e0236583
+Last commit: ead7bd45
 Plan: main-app-loading-recovery
 
 ## Goal
@@ -46,7 +46,7 @@ Keep Main usable during app launch, fix the verified cause of blank screens, and
 3. 2027-01-02 claude: merged #819 (b0032d968, rule_check_trial rows kept). `check_board_frame` raced TopBar mount (failed 4/10 alone); it now waits for `header.topbar[data-mounted]`, 6/6 pass (f5a7c408). No product change. `check_dev_tools` twice left its own sabotage mutation in `tools/ai_panel.py` after a failed restore under load (cause unproven, guess Windows file lock); removed byte-for-byte, alone 106/106. This branch does not touch those files.
 4. Merged #821/#822 (e1b735f31), systems rebuilt (a1697530e). Changed QC 3862/3862 in 582.3 s.
 5. 2027-01-02 08:3x claude: merged #823 (9a2a702fc, clean); changed QC on 0ccac6f72: 3863 pass, 0 fail in 591.6 s; `check_handoff_first` alone 199/199.
-6. CI on 4d66f83bd: quick-qc and linux (8) red only on stale `docs/systems/motion-smooth.md` and `qc.md` (main moved: #815, #824). Merged, rebuilt (e0236583a); changed QC 3864 pass, 0 fail in 792.8 s.
+6. CI on 4d66f83bd: quick-qc and linux (8) red only on stale `docs/systems/motion-smooth.md` and `qc.md` (main moved: #815, #824). Merged, rebuilt (e0236583a); changed QC 3864 pass, 0 fail in 792.8 s. Merged #818 (ead7bd454, rule_check_trial rows from both sides kept); changed QC 3864/3864 in 602.3 s.
 Files, why and checks: see ## File status.
 
 ## Facts found
@@ -65,7 +65,7 @@ Files, why and checks: see ## File status.
 
 ## File status
 <!-- written by tools/handoff.py sync; you write only the Change and Verification cells -->
-Baseline: 8f9bcaa8
+Baseline: 898807ff
 
 | File | Change | State | Verification | Commit |
 | --- | --- | --- | --- | --- |
@@ -75,9 +75,9 @@ Baseline: 8f9bcaa8
 | `apps/all-jao/help/zh.html` | describe waiting and retry through the Hub | modified | not run | eff5ae14 |
 | `apps/all-jao/index.html` | share visitor and staff recovery, including abandonment and Hub-only play | modified | check_wait_open pass | 699afbfa |
 | `dist/MiceHub.exe` | locally rebuilt packaged Hub | modified | final PyInstaller build passed; excluded from commit per packaging rules | uncommitted |
-| `docs/CHANGELOG.md` | rebuild the entry with review changes and browser evidence | modified | rebuilt; changed QC in progress | uncommitted |
+| `docs/CHANGELOG.md` | rebuild the entry with review changes and browser evidence | modified | rebuilt; changed QC in progress | f5a7c408 |
 | `docs/HUB_API.md` | built by tools/api_index.py (all-jao start takes try) | modified | check_api_index pass | c69d67d9 |
-| `docs/PLAN.html` | generated local QC status | modified | excluded from commit | uncommitted |
+| `docs/PLAN.html` | - | modified | not run | uncommitted |
 | `docs/changelog/entries/2026-12-29-main-app-loading-recovery.md` | update the single entry for recovery repair, scope and browser proof | added | changed QC in progress | f5a7c408 |
 | `docs/changelog/looks/main-app-loading-recovery.json` | refresh proof for loader and All-Jao Help | added | 12 screenshots, Gemini GOOD with no findings | e945562a |
 | `docs/experiments/rule_check_trial.md` | record the checker trial | modified | GPT-6 Luna CLEAN, 0 findings at eff5ae146 | d0282f89 |
@@ -85,7 +85,7 @@ Baseline: 8f9bcaa8
 | `docs/friend/all_jao_help_package/help/ja.html` | match the updated All-Jao fallback Help | modified | Help trees match byte for byte | f4ef0d4e |
 | `docs/friend/all_jao_help_package/help/th.html` | match the updated All-Jao fallback Help | modified | Help trees match byte for byte | f4ef0d4e |
 | `docs/friend/all_jao_help_package/help/zh.html` | match the updated All-Jao fallback Help | modified | Help trees match byte for byte | f4ef0d4e |
-| `docs/plan_state.js` | generated local QC status | modified | excluded from commit | uncommitted |
+| `docs/plan_state.js` | - | modified | not run | uncommitted |
 | `docs/systems.json` | shared-web lists check_wait_open | modified | systems build; changed QC | c69d67d9 |
 | `docs/systems/hub-apps.md` | built by tools/systems.py build | modified | check_systems in changed QC | c69d67d9 |
 | `docs/systems/hub.md` | built by tools/systems.py build | modified | check_systems in changed QC | c69d67d9 |
