@@ -2,6 +2,7 @@
 
 <!-- header lines are written by the program (new / claim / renew / sync); add no other line or field here. Part of a bigger task or waiting for one: python tools/handoff.py link <name> --part-of X --after Y -->
 Owner: claude
+Tier: hard
 ETA: 2027-01-02 13:20
 Left: Muse writes the join, review, real Voice try, Help, PR
 ETA-why: Muse jobs took 2-10 min here, then about 30 min of review and docs
@@ -59,3 +60,6 @@ For this handoff file itself, Commit may be `this checkpoint`.>
 
 ## Blocked
 - <what it waits on: robot, user account, a person, a decision; or "nothing">
+
+## Tried
+- Tried 2027-01-02 12:24:42 claude (normal): a code change - failed: still red: check_voice_name_join, check_voice_teasing
