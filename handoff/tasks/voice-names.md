@@ -42,7 +42,8 @@ Left for the PC (needs a browser and the real voice), in order:
 1. Help pages `apps/voice/help/*.html` changed: run the web skills, `python tools/web_look.py shoot --page "/help"`, `review`, add `Web skills:` and `Web proof:` to `docs/changelog/entries/2027-01-02-voice-name-join.md`, `python tools/changelog.py build`. The cloud has no Chromium (download refused), so `check_web_look` and `check_web_skills` stay red until this is done.
 2. `check_character_dirs` needs Edge/Chromium: red in the cloud only, not caused by this branch.
 3. Real Voice try on the laptop with `face.joinName` true; keep it false in the repo until the user has heard the joins.
-4. Then mark the draft PR ready (independent review done, see Done).
+4. `check_plan_first` wants another AI's plan review: `python tools/plan_gate.py review voice-names` (needs Gemini or Codex; not in the cloud). The code review below is not that record.
+5. Then mark the draft PR ready (independent code review done, see Done).
 
 ## File status
 <!-- written by tools/handoff.py sync; you write only the Change and Verification cells -->
