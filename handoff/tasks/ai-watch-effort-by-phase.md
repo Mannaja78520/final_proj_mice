@@ -1,7 +1,7 @@
 # Choose Codex and Claude effort by execution phase
 
 <!-- header lines are written by the program (new / claim / renew / sync); add no other line or field here -->
-Owner: codex
+Owner: gemini
 Late: missed 2027-01-02 06:30: baseline QC found 7 failures and Claude advisor reviewed the simpler plan; ~30 min for edits, QC, rule check and draft PR (was left: code, QC checks, rule sentence, changelog, PR) / missed 2027-01-02 07:10: Merge preview reported three conflicts; similar changed QC took 12–15 minutes; independent review and CI ETA unknown (was left: revert escalate.better, add Role:planner and no-progress escalation effort, add fixture tests, run scoped QC and open draft PR) / missed 2027-01-02 10:25: Changed QC previously took 9.5 minutes. Independent review and merge time are unknown. (was left: Reconcile main, run changed QC, open labeled draft; AI Watch reviews and marks ready)
 ETA: unknown
 Left: GitHub CI on the repaired draft, AI Watch exact-head review, and squash-merge
@@ -11,11 +11,11 @@ Priority: urgent
 Queue: auto
 Tier: architect
 Kind: project
-Conversation: auto-20270102101621
-Lease-until: 2027-01-02 11:10 +0700
+Conversation: auto-20270102121314
+Lease-until: 2027-01-02 12:58 +0700
 Status: doing
 Waiting-for:
-Updated: 2027-01-02 10:39 +0700
+Updated: 2027-01-02 12:13 +0700
 Branch: claude/ai-watch-effort-by-phase
 Last commit: d35dfcc1
 Plan: A53-6
@@ -111,3 +111,8 @@ Baseline: c098509b
   - A limit hit goes to FAILOVER without calling `_again`, so a quota wake stays `medium`.
   - Round 1 answers are in the code: the flag is set at `completion.py:962` and read at `lease_dispatch.py:784`.
 Plan decision: gemini - core logic confirmed sound in Round 2; added worked=True and transient negative tests in _phase_effort_replay and confirmed the 8 web files have empty git diff (index stat only, never staged or committed).
+
+## Status check
+- 2027-01-02 11:00 +0700 (codex): status query failed: [WinError 2] The system cannot find the file specified
+- 2027-01-02 11:04 +0700 (codex): Verified GitHub quick QC `53245248705` and full QC `53245248780` green on `6276d7a72adf0e52b77ef0e589977940bbac9418`. Draft PR #828 has `auto-merge` and a clean merge state. AI Watch has live job `auto-20270102101621` for this worker and starts its independent review after the worker exits. Keep this exact green head for the review; squash-merge remains pending.
+- `tools/plan.py handoff A53-6` returned `no task A53-6 in PLAN.html`. The managed task file and PR carry the handoff. Keep this status note local to retain CI evidence for the exact published head.
