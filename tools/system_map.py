@@ -124,6 +124,8 @@ def build(code=CODE):
     for extra in cfg.get("calls", []):
         if extra["from"] in nodes and extra["to"] in nodes:
             link(extra["from"], extra["to"])["apis"] += extra["apis"]
+        else:
+            lost.append("config calls: %s -> %s" % (extra["from"], extra["to"]))
     for nid, more in cfg.get("open", {}).items():
         if nid in nodes:
             nodes[nid]["open"] += more

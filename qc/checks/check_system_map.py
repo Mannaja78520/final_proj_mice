@@ -25,7 +25,13 @@ window.addEventListener('load', function(){ setTimeout(function(){
     var now = d.activeElement;
     qcMark('MAP focus=' + (now && now.getAttribute('href') === '#voice' ? 'kept' : 'lost') +
            ' card=' + (d.querySelector('#map-one h2') ? 'shown' : 'missing'))
-      .then(function(){ qcMark('done'); });
+      .then(function(){
+        w.location.hash = '#%';
+        setTimeout(function(){
+          qcMark('MAP badlink=' + (d.querySelector('#map-one').hidden ? 'ignored' : 'broke'))
+            .then(function(){ qcMark('done'); });
+        }, 300);
+      });
   }, 500);
 }, 2500); });
 </script>"""
@@ -67,6 +73,20 @@ def run(t):
     t.ok("/api/voice/ask" in link.get(("voice", "gacha"), []), "a voice question that gives a prize is on the map")
 
     t.ok(not data["lost"], "every call in the code has an owner", str(data["lost"]))
+    real = m._json
+
+    def typo(code, rel):
+        got = real(code, rel)
+        if rel != "config/system_map.json":
+            return got
+        return dict(got, calls=got.get("calls", []) + [{"from": "voice", "to": "nowhere", "apis": []}])
+
+    m._json = typo
+    try:
+        lost = m.build(F.CODE)["lost"]
+    finally:
+        m._json = real
+    t.ok(any("nowhere" in x for x in lost), "a misspelled part in the hand-written links is reported", str(lost))
     t.ok("hub" in m.impact("main_python/main.py", F.CODE, data)["apps"], "a change of main.py names the Hub")
 
     import subprocess
@@ -95,5 +115,6 @@ def run(t):
     base, _main = F.start_hub()
     browser.raw_page(DRIVER, base, seconds=20)
     said = [x for x in fake_serial.qc_marks if x.startswith("MAP ")]
-    t.ok(said and "focus=kept" in said[-1] and "card=shown" in said[-1],
+    t.ok(any("focus=kept card=shown" in x for x in said),
          "choosing a part with the keyboard keeps the focus and shows its details", str(said))
+    t.ok("MAP badlink=ignored" in said, "a broken link after # does not break the page", str(said))

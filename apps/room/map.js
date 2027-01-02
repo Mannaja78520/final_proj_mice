@@ -106,7 +106,7 @@ class SystemMapPage {
   }
 
   show() {
-    const chosen = this.node(decodeURIComponent(location.hash.slice(1)));
+    const chosen = this.node(location.hash.slice(1));
     this.draw(chosen ? chosen.id : "");
     for (const a of this.$("parts").children)
       a.toggleAttribute("aria-current", !!chosen && a.hash === "#" + chosen.id);
