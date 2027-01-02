@@ -63,3 +63,13 @@ Baseline: 8f9bcaa89
   - 5. **Stale header.** It says `Last commit: -` and `Plan: -`, but commits 12928491d, 026c30b11 and 12cd5e57d are on the branch.
   - 6. **The fix itself is right.** `run_qc.py:1027` is the only way a finished run ends. Signals become `SystemExit` (`jobguard.py:216`), which `run_qc.py:1022` catches, and no other script uses `CheckPool`.
   - (a fresh chat of the writer's own AI: no other one was free)
+- Round 2, claude: APPROVE
+  - 1. The orphan worker in the fallback test is a real leak. In `qc/checks/check_hard_timeout.py:111`, `kill_tree` is set to do nothing, so the `('stays', 90)` worker lives on for about 90 s after the test ends. The test never kills it, but `leave()` prints its pid. Read that pid from `said`, then call `cp.kill_tree` on it, or use a shorter `stays` time there.
+  - 2. The header is still stale, and round 1 point 5 got no answer. It still says `Last commit: -` and `Plan: -`, but the branch has 5 commits. Run the sync with `tools/handoff.py`; do not edit the header by hand.
+  - 3. Round 1 point 1 says the worktree belonged to a merged task. This is not proven. `handoff/tasks/local-ai-idle-0101.md:13` still says `Status: doing`. Before the branch is pushed, ask that task's owner to confirm that the put-back web files were only QC rebuilds.
+  - 4. I checked the fix itself, and it is correct:
+  - `leave()` runs after `_lock.release()` and `_write_done` (`qc/run_qc.py:1024-1027`).
+  - The `--quiet` log is closed before that (`qc/run_qc.py:950`).
+  - The `os._exit` path now runs `jobguard.kill_stale` first.
+  - Both ways out have a test, and both have a time limit (`took < 60` against a 90 s worker).
+  - (a fresh chat of the writer's own AI: no other one was free)

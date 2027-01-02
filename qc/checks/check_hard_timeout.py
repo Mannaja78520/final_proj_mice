@@ -11,6 +11,7 @@ slowest healthy time.
 """
 import json
 import os
+import re
 import subprocess
 import sys
 import tempfile
@@ -112,6 +113,8 @@ def run(t):
     t.ok(exit_code == 3 and took < 60 and "swept" in said,
          "it also ends, after the clean-up, when that process cannot be stopped",
          "%.0f s, exit %s, %s" % (took, exit_code, said[-300:]))
+    for pid in re.findall(r"\(pid (\d+)\)", said):
+        cp.kill_tree(int(pid))
 
     src = (F.QC / "run_qc.py").read_text(encoding="utf-8")
     t.ok("check_pool.leave(_code, lambda: jobguard.kill_stale(" in src, "run_qc.py ends that way")
