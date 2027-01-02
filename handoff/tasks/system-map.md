@@ -4,19 +4,19 @@
 Owner: codex:ai-watch
 Late: missed 2027-01-02 00:28: last changed QC run took about 15 min, plus fixes (was left: Run changed QC after web_look/plan fixes, commit final handoff status, push and open draft PR with auto-merge) / missed 2027-01-02 03:15: conflict fix + changed QC ~15 min + CI ~10 min (was left: full changed QC, PR) / missed 2027-01-02 04:15: Five Git merge conflicts; prior changed QC took about 15 minutes; browser proof and exact-head CI still needed (was left: finish changed QC solo retries, re-run 4 TMPDIR-affected checks cleanly, push draft PR #805 and wait for GitHub CI green)
 Queue-reason: wait
-ETA: 2027-01-02 16:23
-Left: Recapture browser proof, run changed QC, and push draft PR #805
-ETA-why: First Gemini look caught Help capture artifacts; changed QC previously took 15 minutes
+ETA: 2027-01-02 16:30
+Left: Verify merged main with changed QC and push draft PR #805
+ETA-why: PR #836 conflicted in three Room locale packs and added map edges; changed QC restarts from the resolved tree
 Queue: auto
 Tier: architect
 Kind: project
 Conversation: auto-20270102153827
-Lease-until: 2027-01-02 16:46 +0700
+Lease-until: 2027-01-02 17:09 +0700
 Status: doing
 Waiting-for:
-Updated: 2027-01-02 16:04 +0700
+Updated: 2027-01-02 16:09 +0700
 Branch: claude/system-map
-Last commit: 5636be49
+Last commit: a47faf0e
 Plan: -
 
 ## Goal
@@ -32,7 +32,7 @@ Changed QC is running against verified map fixes and refreshed browser proof. Pu
 
 ## File status
 <!-- written by tools/handoff.py sync; you write only the Change and Verification cells -->
-Baseline: 22f51bd7
+Baseline: 5b74a01d
 
 | File | Change | State | Verification | Commit |
 | --- | --- | --- | --- | --- |
@@ -46,7 +46,7 @@ Baseline: 22f51bd7
 | `apps/room/lang/zh.json` | add map UI & says strings; no shared/tile keys | modified | check_language 35/35 + check_system_map 16/16 | 292c9e77 |
 | `apps/room/map.html` | new System map page | added | --changed QC + web_look + keyboard test | d0537fd8 |
 | `apps/room/map.js` | SystemMapPage ring/detail/focus and inherited malformed-fragment fix | added | browser regression passed; reintroducing decode failure made it fail | 607be4db |
-| `apps/room/map.json` | generated map data | added | check_system_map 16/16 (in sync) | 053631a1 |
+| `apps/room/map.json` | generated map data with upstream /api/whoami edges | added | rebuilt from 5b74a01d; changed QC running | a47faf0e |
 | `apps/room/room.css` | System map responsive styles | modified | --changed QC + web_look (390/1280) | d0537fd8 |
 | `config/system_map.json` | descriptions, API owners, Ollama | added | check_system_map 16/16 (lost empty) | 053631a1 |
 | `docs/CHANGELOG.md` | rebuilt changelog | modified | --changed QC pass | bb9256a6 |
@@ -89,6 +89,8 @@ Baseline: 22f51bd7
 - Gemini's first look found mixed-language chrome and missing thumbnails in the three Help captures that injected article HTML, plus the Room loading state and a pre-existing small Help illustration. Reshoot with a real browser language per Help page and wait for the Room cards.
 - `tools/sabotage.py --check system_map` caught both mutations, one for a misspelled part in manual links and one for malformed fragments, and passed again after restoration (~219 s).
 - Reshot 16 views with native language per Help page and Room cards loaded (60 s). No blank pages, console errors or overflow. Gemini confirmed those capture issues cleared, then flagged chord crossings, link-only details, header wrapping, and pre-existing Help layout, illustration and menu traits. All eight notes have answers in the committed proof. `web_look.py status` passed.
+- Gemini Helium Low rechecked the two recovered fixes with `rule_check.py brief` and returned CLEAN. Two CLI attempts failed on Windows prompt quoting and read-only command permission; stdin with the code delta and task evidence worked (13.6 s). The trial already records this delivery.
+- #836 advanced `origin/main` to `5b74a01d` during changed QC. Stopped our stale run at 132.9 s, refreshed Git's CRLF-only stat entries, then merged in `7ac9dac29`. Each conflicting locale retained all 35 map and 10 upstream empty-state strings. Rebuilt map adds three `/api/whoami` links from AI status, Room and Voice to Hub. Visual gate and branch whitespace passed; changed QC restarted at 16:09 ICT.
 
 ## Next
 1. Finish `sabotage.py`, rule checker, and `--changed` QC, push `claude/system-map`, and confirm draft PR #805 (`auto-merge`) is conflict-free and GitHub CI green for AI Watch independent review.
