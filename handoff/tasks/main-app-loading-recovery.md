@@ -3,9 +3,9 @@
 <!-- header lines are written by the program (new / claim / renew / sync); add no other line or field here -->
 Owner: claude
 Late: missed 2026-12-30 03:30: only a generated file conflicts; review round about 30-60 min (was left: AI Watch re-review of draft PR 764, then ready and merge) / missed 2026-12-31 20:00: Eight merge conflicts and the independent review queue determine delivery time (was left: merge main (CHANGELOG conflict), QC, push, AI Watch re-review, merge)
-ETA: 2027-01-02 08:00
-Left: changed QC on f5a7c4089, push draft #764, AI Watch review, CI, merge
-ETA-why: check_board_frame race fixed in the check; changed QC reruns about 10 min
+ETA: 2027-01-02 09:00
+Left: AI Watch independent review of draft #764, then ready, CI, squash merge, verify on origin/main
+ETA-why: review runs after this worker exits; GitHub full QC takes about 20-30 min
 Queue-reason: handoff
 Priority: urgent
 Queue: auto
@@ -16,9 +16,9 @@ Lease-until: 2027-01-02 07:49 +0700
 Status: doing
 Waiting-for:
 After:
-Updated: 2027-01-02 07:04 +0700
+Updated: 2027-01-02 07:05 +0700
 Branch: claude/main-app-loading-recovery
-Last commit: f5a7c408
+Last commit: d0282f89
 Plan: main-app-loading-recovery
 
 ## Goal
@@ -99,7 +99,7 @@ Baseline: 671d1d1b
 | `docs/PLAN.html` | generated local QC status | modified | excluded from commit | uncommitted |
 | `docs/changelog/entries/2026-12-29-main-app-loading-recovery.md` | update the single entry for recovery repair, scope and browser proof | added | changed QC in progress | f5a7c408 |
 | `docs/changelog/looks/main-app-loading-recovery.json` | refresh proof for loader and All-Jao Help | added | 12 screenshots, Gemini GOOD with no findings | e945562a |
-| `docs/experiments/rule_check_trial.md` | record the checker trial | modified | GPT-6 Luna CLEAN, 0 findings at eff5ae146 | 699afbfa |
+| `docs/experiments/rule_check_trial.md` | record the checker trial | modified | GPT-6 Luna CLEAN, 0 findings at eff5ae146 | d0282f89 |
 | `docs/friend/all_jao_help_package/help/en.html` | match the updated All-Jao fallback Help | modified | Help trees match byte for byte | f4ef0d4e |
 | `docs/friend/all_jao_help_package/help/ja.html` | match the updated All-Jao fallback Help | modified | Help trees match byte for byte | f4ef0d4e |
 | `docs/friend/all_jao_help_package/help/th.html` | match the updated All-Jao fallback Help | modified | Help trees match byte for byte | f4ef0d4e |
