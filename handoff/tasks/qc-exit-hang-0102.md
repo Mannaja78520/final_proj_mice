@@ -8,9 +8,9 @@ Conversation:
 Lease-until: 2027-01-02 08:58 +0700
 Status: doing
 Waiting-for:
-Updated: 2027-01-02 08:13 +0700
+Updated: 2027-01-02 08:19 +0700
 Branch: claude/qc-exit-hang-0102
-Last commit: -
+Last commit: 54f3c3b9
 Plan: -
 
 ## Goal
@@ -29,17 +29,17 @@ A QC run that has printed its report ends at once.
 - After review round 1: the last way out (`os._exit`) first runs the browser clean-up of `qc/lib/jobguard.py` and has its own test; the record lines went to a PR of their own. The worktree was the folder of the merged task local-ai-idle-0101, so nobody else works in it; the changed web files there are only rebuilt by QC and were put back.
 
 ## File status
-Baseline: 8f9bcaa89
+<!-- written by tools/handoff.py sync; you write only the Change and Verification cells -->
+Baseline: 898807ff
 
 | File | Change | State | Verification | Commit |
 | --- | --- | --- | --- | --- |
-| `qc/lib/check_pool.py` | `leave()`: stop workers that never end, then exit | done | check_hard_timeout red before, green after | this checkpoint |
-| `qc/run_qc.py` | ends with `check_pool.leave` | done | 84 passed, 0 failed | this checkpoint |
-| `qc/checks/check_hard_timeout.py` | test with a worker that answers and stays | done | as above | this checkpoint |
-| `docs/changelog/entries/2027-01-02-qc-exit-hang-0102.md` | entry | done | changelog build | this checkpoint |
-| `docs/systems/job-scheduler.md`, `docs/systems/motion-smooth.md` | generated | done | systems build | this checkpoint |
-| `docs/CHANGELOG.md` | generated | done | changelog build | this checkpoint |
-| `handoff/tasks/qc-exit-hang-0102.md` | this file | done | read | this checkpoint |
+| `docs/CHANGELOG.md` | generated | modified | changelog build | 12928491 |
+| `docs/changelog/entries/2027-01-02-qc-exit-hang-0102.md` | entry | added | changelog build | 12cd5e57 |
+| `docs/systems/motion-smooth.md` | - | modified | not run | 026c30b1 |
+| `qc/checks/check_hard_timeout.py` | test with a worker that answers and stays | modified | as above | 54f3c3b9 |
+| `qc/lib/check_pool.py` | `leave()`: stop workers that never end, then exit | modified | check_hard_timeout red before, green after | 08a1a3f0 |
+| `qc/run_qc.py` | ends with `check_pool.leave` | modified | 84 passed, 0 failed | 08a1a3f0 |
 
 ## Facts found
 - Python's `multiprocessing` joins every child without a limit at exit. Worker 572 was `check_voice_styles` (one thread left, locked up while ending); 34464 was still alive with 32 threads.
