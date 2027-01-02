@@ -21,6 +21,11 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Problem:* the questions tab only had a few ready-made rows.
   - *Method:* more rows, unticked; setupFormTabs adds missing ones without touching existing rows.
   - *By:* 2027-01-02 05:06 claude - Ready-made sign-up questions in the Google Sheet, off until ticked
+- The PC's own AI gives the graphics card back while tests run — `ai`
+  - *Problem:* the model on this PC kept the graphics card while its tests ran, so it could not do jobs whose test needs the card, and a stronger AI had to write every test.
+  - *Method:* `tools/local_ai.py` now works in turns: load the model, write, free the card, run the test alone, load again with the result (at most 6 rounds). `--test "<command>"` takes any test, and `--own-check` lets the model write the failing check first; changing an older test ends the job. AI Watch starts a run again when it was cut off.
+  - *Numbers:* loading takes 26 to 32 s and giving the card back 0.5 s; a trial job whose test needs 10 GB of the card passed in its third round after 5 minutes. See docs/experiments/experiment-records.md, 2027-01-02.
+  - *By:* 2027-01-02 12:31 claude - The PC's own AI gives the graphics card back while tests run
 - Numbers for the local AI Muse on the graphics card, on the processor and with long text — `ai`
   - *Problem:* Nobody knew if the local AI runs better without the graphics card, or if this PC has enough memory for very long text.
   - *Method:* The same model ran on the card alone and on the processor alone, twice each. The larger Muse then read two long texts, and one of them again from a saved copy.
