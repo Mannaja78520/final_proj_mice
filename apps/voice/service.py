@@ -861,6 +861,7 @@ class VoiceHandler(BaseHTTPRequestHandler):
             return self.do_gesture()
         if path == "/preload":
             self.brain.preload(force=True)
+            self.brain.wake_voice()
             return self._json({"ok": True, "llm": self.brain.llm_status(), "stt": self.brain.stt_status()})
         if path == "/unload":
             self.brain.unload()
@@ -1235,8 +1236,12 @@ class VoiceHandler(BaseHTTPRequestHandler):
             # The model ran fine; the recording just held no words it knew.
             return self._json({"ok": False, "error":
                                "that came out as no words - say it again"})
+        try:
+            complete = self.brain.complete_question(got["text"])
+        except Exception:                    # noqa: BLE001 - only the wait gets shorter
+            complete = False
         return self._json({"ok": True, "text": got["text"],
-                           "language": got.get("language")})
+                           "language": got.get("language"), "complete": complete})
 
     # /say answers with SOUND, not json - the browser plays the body
     # directly, so the Content-Type must be audio/wav and errors stay json.
@@ -1449,6 +1454,7 @@ def main():
     # Preload models in background
     print("[voice] preloading models in background...")
     brain.preload(force=False)
+    brain.wake_voice()                               # the own voice loads ~40 s too
     from idle_unload import IdleUnloader
     brain.idle_unload = IdleUnloader(brain)          # frees the GPU when nobody asks (config voice.json)
     brain.idle_unload.start()

@@ -253,7 +253,8 @@
  },
  "conversation": {
   "endSilenceMs": 1500,
-  "earlyHearMs": 500
+  "earlyHearMs": 500,
+  "completeSilenceMs": 800
  },
  "face": {
   "on": true,

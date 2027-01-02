@@ -16,7 +16,7 @@ from pathlib import Path
 
 UTC = dt.timezone.utc
 GEMINI_BASIS = "gemini-pool-v1"
-CLAUDE_BASIS = "claude-dedupe-v1"
+CLAUDE_BASIS = "claude-dedupe-guard-v1"
 DEFAULT_CFG_PATH = Path("config") / "ai_calibration.default.json"
 DEFAULT_PROMOS_PATH = Path("config") / "ai_promos.json"
 LOG = logging.getLogger("limitwatch.calibration")
@@ -193,13 +193,15 @@ class QuotaCalibrator:
             st = json.loads(self.state_path.read_text(encoding="utf-8"))
         except (OSError, ValueError):
             st = {}
-        for k, v in (("fits", {}), ("fits_by_kind", {}), ("tokens", {}), ("snapshots", {}), ("file_cache", {})):
+        for k, v in (("fits", {}), ("fits_by_kind", {}), ("tokens", {}), ("snapshots", {}),
+                     ("file_cache", {}), ("observations", {})):
             st.setdefault(k, v)
         # Dispatch reads state before the watcher collects. Never expose a mixed-pool fit.
         if st.get("gemini_basis") != GEMINI_BASIS:
             for key in ("tokens", "snapshots", "fits", "fits_by_kind"):
                 st[key].pop("gemini", None)
             st["gemini_basis"] = GEMINI_BASIS
+        # Drop pre-dedupe/pre-guard Claude fits and unverified snapshots before dispatch reads them.
         if st.get("claude_basis") != CLAUDE_BASIS:
             for key in ("tokens", "snapshots", "fits", "fits_by_kind"):
                 st[key].pop("claude", None)
@@ -370,6 +372,62 @@ class QuotaCalibrator:
             return sum(v["tokens"] for v in cache.values() if v.get("basis") == basis)
         return total
 
+    def _agent_meta(self, agent_id, spec=None, quota=None):
+        provider = (spec or {}).get("provider") or ""
+        pool = (getattr(quota, "pool", "") if quota is not None else "") or (spec or {}).get("pool") or ""
+        registry = self.repo_root / "config" / "ai_agents.json"
+        try:
+            entry = (json.loads(registry.read_text(encoding="utf-8")).get("agents") or {}).get(agent_id) or {}
+            provider = provider or str(entry.get("cli") or entry.get("vendor") or "")
+            pool = pool or str((entry.get("usage") or {}).get("group") or "")
+        except (OSError, ValueError, TypeError, AttributeError):
+            pass
+        return provider or agent_id, pool
+
+    def _record_observation(self, state, agent_id, spec, quota, now_iso):
+        if not quota or quota.status != "ok" or not quota.buckets:
+            return
+        if quota.agent_id != agent_id:
+            return
+        provider, pool = self._agent_meta(agent_id, spec, quota)
+        buckets = {}
+        for b in quota.buckets:
+            left = round(float(b.left_percent), 4)
+            used = round(100.0 - float(b.left_percent), 4)
+            resets = b.reset_at.isoformat() if b.reset_at else None
+            buckets[b.window] = {"left_percent": left, "used_percent": used, "resets_at": resets}
+        obs_map = state.setdefault("observations", {})
+        last = obs_map.get(agent_id)
+        observed = quota.observed_at
+        obs_iso = observed.isoformat() if observed else None
+        if last and last.get("pool") == pool:
+            prev_observed = _parse_ts(last.get("observed_at"))
+            if observed and prev_observed and observed <= prev_observed:
+                return  # repeated/stale cached pool reading
+            if observed is None and last.get("buckets") == buckets:
+                return  # unchanged reading with no source observation timestamp
+        row = {
+            "ts": now_iso,
+            "ai": agent_id,
+            "provider": provider,
+            "pool": pool,
+            "source": quota.source or "",
+            "observed_at": obs_iso,
+            "observation_only": True,
+            "buckets": buckets,
+        }
+        self.state_path.parent.mkdir(parents=True, exist_ok=True)
+        with open(self.state_path.with_name("quota_history.jsonl"), "a", encoding="utf-8", newline="\n") as f:
+            f.write(json.dumps(row) + "\n")
+        obs_map[agent_id] = {
+            "ts": now_iso,
+            "observed_at": obs_iso,
+            "provider": provider,
+            "pool": pool,
+            "buckets": buckets,
+            "count": int((last or {}).get("count") or 0) + 1,
+        }
+
     def _record_snapshot(self, state, agent_id, tokens, quota, now_iso):
         if not quota or quota.status != "ok" or not quota.buckets:
             return
@@ -409,13 +467,16 @@ class QuotaCalibrator:
         for snap in snaps:
             tok = int(snap.get("tokens") or 0)
             # Compare adjacent scans, even below min_dp and when a window is absent.
-            if agent_id in ("gemini", "claude") and previous_tokens is not None and tok < previous_tokens:
+            if previous_tokens is not None and tok < previous_tokens:
                 prev.clear()
             previous_tokens = tok
             ts = _parse_ts(snap.get("ts"))
             for win, info in (snap.get("buckets") or {}).items():
                 used = float(info.get("used_percent") or 0.0)
                 resets = info.get("resets_at")
+                if agent_id == "claude" and not resets:
+                    prev.pop(win, None)
+                    continue
                 p = self._promo_at(promos, agent_id, win, ts) if agent_id else None
                 factor = p["factor"] if p else 1.0
                 last = prev.get(win)
@@ -528,6 +589,9 @@ class QuotaCalibrator:
             if kind == "codex_rollout":
                 tok, by_kind = self._collect_codex(spec, min_dp, now_iso, promos=promos)
                 state["tokens"][aid] = tok
+            elif kind == "quota_observation":
+                self._record_observation(state, aid, spec, (quota_map or {}).get(aid), now_iso)
+                continue
             elif kind in ("claude_transcript", "gemini_transcript"):
                 tok = self._collect_transcripts(spec, state["file_cache"])
                 if tok is None:
@@ -537,6 +601,9 @@ class QuotaCalibrator:
                 self._record_snapshot(state, aid, tok, q, now_iso)
                 by_kind = self._fit_snapshots(state["snapshots"].get(aid) or [], min_dp, now_iso,
                                               agent_id=aid, promos=promos)
+                if aid == "claude" and not by_kind:
+                    state["fits_by_kind"].pop(aid, None)
+                    state["fits"].pop(aid, None)
             if by_kind:
                 state["fits_by_kind"][aid] = by_kind
                 resolved = {}
@@ -579,6 +646,12 @@ class QuotaCalibrator:
                 parts.append("%s %s/1%% (%s..%s, %s)" % (win, med, lo, hi, src))
         if parts:
             return "%s | %s" % (agent_id, ", ".join(parts))
+        spec = (self.cfg.get("sources") or {}).get(agent_id) or {}
+        if spec.get("kind") == "quota_observation":
+            obs = (st.get("observations") or {}).get(agent_id) or {}
+            count = int(obs.get("count") or 0)
+            pool = obs.get("pool") or self._agent_meta(agent_id, spec)[1] or "pool"
+            return "%s | observing (%d obs, %s)" % (agent_id, count, pool)
         tok = (st.get("tokens") or {}).get(agent_id, 0)
         snaps = len((st.get("snapshots") or {}).get(agent_id) or [])
         return "%s | collecting (%s tok, %d snaps)" % (agent_id, _fmt_m(tok), snaps)

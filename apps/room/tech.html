@@ -13,7 +13,15 @@
 </header>
 <main>
   <p id="tech-status" class="statline" aria-live="polite">Reading what the Hub knows…</p>
-  <div id="tech-login" hidden></div>
+  <section id="tech-login-card" class="empty-state mg-gate room-gate" hidden data-login-here>
+    <h2>Sign in to open the Technician page</h2>
+    <p>Check connected boards, USB ports, cameras in use, and open reports. Sign in below to load it.</p>
+    <div id="tech-login"></div>
+  </section>
+  <section id="tech-empty" class="empty-state mg-gate room-gate" hidden>
+    <h2 id="tech-empty-title">Could not load the technician page. Trying again soon.</h2>
+    <button type="button" class="btn primary" id="tech-retry">Check again</button>
+  </section>
   <div id="tech-body" hidden>
     <div class="room-acts">
       <a class="btn" href="/app/lab-test/">Lab Test</a>

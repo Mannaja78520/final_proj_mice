@@ -6,3 +6,5 @@ Load ONLY the rule pack and `config/skills_packs.json` profile for your current 
 - **QC, batch landing, model tiers, packaging, hardware-lab**: read `docs/ai_rules/packs/qc_and_merge.md`.
 - **Friend repos, public hygiene, URDF/SolidWorks**: read `docs/ai_rules/packs/friend_and_public.md`.
 - **RL, `nong-sim`, `rl-compare`, `vram-plan`, benchmarks**: read `docs/ai_rules/packs/rl_experiments.md` + `rl` profile.
+
+**Decision records** (user 2027-01-01, all AIs): before you decide or change how apps, boards, settings or friends' programs fit together, read `docs/decisions/README.md` in the MICE repo (also from a split app) and the records that match, and follow them. To change a decision, ask the user, then add a new record.

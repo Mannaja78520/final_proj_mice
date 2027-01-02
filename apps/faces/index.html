@@ -276,7 +276,10 @@ async function startBoth(){
     else if (got.watcherError) st.textContent = got.watcherError;
     else if (got.reconize && !got.reconize.ok)
       st.textContent = "The rig's watcher is running, but Reconize did not start: " + (got.reconize.error || "no reason given");
-    else st.textContent = "Started. Reconize can take about fifteen seconds before it sees anybody.";
+    else {
+      st.textContent = "Started. Reconize can take about fifteen seconds before it sees anybody.";
+      pollWatcher();
+    }
     if (got && got.detail) st.appendChild(el("span", {className: "tech mini", text: " " + got.detail}));
   } finally {
     btn.disabled = false;
@@ -326,6 +329,7 @@ async function showFrame(where){
 
 // ---- the sighting log, to look at -----------------------------------
 async function loadSeen(){
+  if (watcherReady === false) return line("sStat", "The face helper is not running on this PC.", "warn");
   const a = await MICE.Api.get("/api/faces/sightings");
   const list = document.getElementById("sList");
   if (!a.ok) return line("sStat", "The face helper is not running on this PC.", "warn");
@@ -373,12 +377,21 @@ async function loadSeen(){
 
 // What the rig's watcher sees, asked THROUGH THE HUB (A41-2): the watcher
 // binds to loopback, so a page on a phone could never reach it directly.
+let watcherReady = null, watcherPollTimer = 0, rulesLoadedOnce = false;
+function markWatcherDown() {
+  line("rStat", "The face helper is not running on this PC. Press Start following Reconize, then reload.", "warn");
+  line("lStat", "The face helper is not running on this PC.", "warn");
+  line("bStat", "The face helper is not running on this PC. Press Start following Reconize, then reload.", "warn");
+}
 async function pollWatcher() {
+  clearTimeout(watcherPollTimer);
   const el = document.getElementById("wStat");
   const srcs = document.getElementById("wSrcs");
   const list = document.getElementById("wSrcList");
   const a = await MICE.Api.get("/api/faces/state");
   if (a.ok) {
+    const firstUp = watcherReady !== true;
+    watcherReady = true;
     const state = a.data;
     const dropped = state.live === false;       // the face app's feed broke; the helper retries by itself
     el.textContent = state.watching ? "Yes - the rig sees who arrives."
@@ -388,6 +401,15 @@ async function pollWatcher() {
     document.getElementById("wStartRow").hidden = true;
     loadKeep(state.look || []); // a camera may have been added since the page opened
     loadLogStore(); // a copy may start failing, or the disk fill, while the page is open
+    if (firstUp) {
+      loadBackup();
+      if (!rulesLoadedOnce) {
+        rulesLoadedOnce = true;
+        loadRules();
+      }
+      const sStat = document.getElementById("sStat");
+      if (sStat && !sStat.closest("[hidden]")) loadSeen();
+    }
 
     // What their payloads really carried (A9-2). Only tells; nothing turns off.
     const ct = document.getElementById("wContract");
@@ -410,14 +432,17 @@ async function pollWatcher() {
       li.append(`${s.kind}: `, cam, ", ", "reports", " " + rep);
       list.appendChild(li);
     }
+    watcherPollTimer = setTimeout(pollWatcher, 3000);
   } else {
+    watcherReady = false;
     el.textContent = a.status === 0 ? a.says
       : "The face helper is not running on this PC, so the rig cannot follow Reconize yet.";
     el.className = "statline err";
     document.getElementById("wStartRow").hidden = false;
     srcs.hidden = true;
+    markWatcherDown();
+    watcherPollTimer = setTimeout(pollWatcher, 30000);
   }
-  setTimeout(pollWatcher, 3000);
 }
 
 load();
@@ -847,10 +872,8 @@ class FacesApp extends MICE.App {
       {id: "join", label: "Sign up a face", icon: "📝"}
     ]);
     loadJoin();
-    loadBackup();
-    loadKeep();
-    loadLogStore();
-    await loadRules();
+    // Watcher-backed tabs (backup, keep, log-store, rules) load once
+    // pollWatcher() confirms the face helper is running, avoiding 503 spam.
   }
 
   addCam() {

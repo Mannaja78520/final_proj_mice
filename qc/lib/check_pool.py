@@ -25,6 +25,7 @@ import multiprocessing as mp
 import os
 import subprocess
 import sys
+import threading
 import time
 from pathlib import Path
 
@@ -51,6 +52,23 @@ def kill_tree(pid):
             os.kill(pid, 9)
     except (OSError, subprocess.SubprocessError):
         pass
+
+
+def leave(code, sweep=None, wait=10):
+    """End this run now. `sweep` cleans up when the normal end, which does that itself, has to be skipped.
+    At exit Python waits for every worker without a limit, and a worker whose check left a thread behind
+    (or that locks up while it ends) kept finished runs open for hours (2027-01-02)."""
+    for p in mp.active_children():
+        print("QC: %s answered, but its process (pid %s) never ended; stopping it" % (p.name, p.pid), flush=True)
+        kill_tree(p.pid)
+        p.join(timeout=wait)
+    if mp.active_children():                         # not even that worked: do not wait for it
+        if sweep:
+            sweep()
+        sys.stdout.flush()
+        sys.stderr.flush()
+        os._exit(code)
+    sys.exit(code)
 
 
 def _entry(worker, arg, conn):
@@ -95,7 +113,8 @@ class CheckPool:
         job.p0 = self.clock.paused if self.clock else 0.0
         parent, child = self.ctx.Pipe(duplex=False)
         job.conn = parent
-        job.proc = self.ctx.Process(target=_entry, args=(self.worker, job.arg, child))
+        job.proc = self.ctx.Process(target=_entry, args=(self.worker, job.arg, child),
+                                    name=Path(str(job.key)).stem)
         job.proc.start()
         child.close()
         job.t0 = time.time()
@@ -198,4 +217,6 @@ def selftest_work(arg):
         time.sleep(secs)
     elif kind == "die":
         os._exit(3)
+    elif kind == "stays":                            # answers, then a thread keeps its process open
+        threading.Thread(target=time.sleep, args=(secs,)).start()
     return ("ok", kind)

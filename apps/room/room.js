@@ -157,25 +157,58 @@ class CommandRoomPage {
   }
 
   async refresh() {
+    if (this.loading) return;
+    this.loading = true;
     window.clearTimeout(this.timer);
-    const result = await MICE.Api.get("/api/room", {timeout: 12000});
-    const signedOut = result.status === 401;
-    this.$("login").hidden = !signedOut;
-    if (signedOut) {
-      this.$("body").hidden = true;
-      this.drawn = "";
-      this.status.warn("Sign in to view the command room.");
-    } else if (!result.ok || !Array.isArray(result.data.apps)) {
-      this.status.stale(this.drawn ? "Showing the last update. Trying again soon." :
-        "Could not load the command room. Trying again soon.");
-    } else {
-      this.data = result.data;
-      for (const app of this.data.apps)
-        if (app.state === "ready") this.starting.delete(app.id);
-      this.$("body").hidden = false;
-      this.status.show(this.data.apps.length ? "ready" : "empty",
-                       this.data.apps.length ? "" : "No apps are installed on this PC.");
-      this.render(this.data);
+    try {
+      const who = await MICE.Api.get("/api/whoami", {timeout: 8000});
+      if (who.ok && who.data && who.data.authed === false) {
+        this.$("loading").hidden = true;
+        this.$("login-card").hidden = false;
+        this.$("empty").hidden = true;
+        this.$("body").hidden = true;
+        this.drawn = "";
+        this.status.warn("Sign in to view the command room.");
+        this.timer = window.setTimeout(() => this.refresh(), 10000);
+        return;
+      }
+      const result = await MICE.Api.get("/api/room", {timeout: 12000});
+      const signedOut = result.status === 401;
+      this.$("loading").hidden = true;
+      this.$("login-card").hidden = !signedOut;
+      if (signedOut) {
+        this.$("empty").hidden = true;
+        this.$("body").hidden = true;
+        this.drawn = "";
+        this.status.warn("Sign in to view the command room.");
+      } else if (!result.ok || !Array.isArray(result.data.apps)) {
+        if (!this.drawn) {
+          this.$("body").hidden = true;
+          this.$("empty").hidden = false;
+          this.$("empty-title").textContent = "Could not load the command room";
+          this.$("empty-body").textContent = "The Hub did not answer in time. Check that it is running, then try again.";
+        }
+        this.status.stale(this.drawn ? "Showing the last update. Trying again soon." :
+          "Could not load the command room. Trying again soon.");
+      } else {
+        this.data = result.data;
+        for (const app of this.data.apps)
+          if (app.state === "ready") this.starting.delete(app.id);
+        if (this.data.apps.length) {
+          this.$("empty").hidden = true;
+          this.$("body").hidden = false;
+          this.status.show("ready", "");
+          this.render(this.data);
+        } else {
+          this.$("body").hidden = true;
+          this.$("empty").hidden = false;
+          this.$("empty-title").textContent = "No apps found yet";
+          this.$("empty-body").textContent = "There are no apps installed on this PC right now. Check again after installing an app.";
+          this.status.show("empty", "No apps are installed on this PC.");
+        }
+      }
+    } finally {
+      this.loading = false;
     }
     this.timer = window.setTimeout(() => this.refresh(), 10000);
   }
@@ -183,6 +216,10 @@ class CommandRoomPage {
   begin() {
     MICELogin.mount(this.$("login"));
     document.addEventListener("mice-login", () => this.refresh());
+    document.addEventListener("mice-auth", e => {
+      if (e.detail && e.detail.authed && !this.drawn) this.refresh();
+    });
+    if (this.$("retry")) this.$("retry").onclick = () => this.refresh();
     this.refresh();
   }
 }

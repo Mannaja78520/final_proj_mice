@@ -186,6 +186,7 @@
     "hard": "high",
     "architect": "high"
    },
+   "first_try_efforts": {"hard": "medium", "architect": "medium"},
    "usage": {
     "kind": "claude_usage",
     "argv": [
@@ -234,6 +235,8 @@
      "-p",
      "--model",
      "opus",
+     "--effort",
+     "high",
      "--permission-mode",
      "plan",
      "{prompt}"
@@ -242,6 +245,7 @@
   },
   "codex": {
    "id": "codex",
+   "first_try_efforts": {"hard": "medium", "architect": "medium"},
    "discover": {"kind": "codex_cache", "file": "~/.codex/models_cache.json"},
    "vendor": "gpt",
    "cli": "codex",
@@ -309,6 +313,8 @@
      "{log}",
      "--tier",
      "{tier}",
+     "--effort",
+     "{tier_effort}",
      "{prompt}"
     ]
    },

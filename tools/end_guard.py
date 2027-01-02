@@ -34,7 +34,9 @@ def _turn_text(path):
     data = p.read_bytes()
     if len(data) > 512 * 1024:
         data = data[-512 * 1024:]
-    lines = data.decode("utf-8", errors="replace").splitlines()
+    lines = re.split(r"\r\n|\n", data.decode("utf-8", errors="replace"))
+    if lines and lines[-1] == "":
+        lines.pop()
     start = 0
     for i, line in enumerate(lines):
         try:

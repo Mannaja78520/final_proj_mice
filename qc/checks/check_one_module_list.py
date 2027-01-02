@@ -28,8 +28,10 @@ What is held here:
   * and Tools is the first tab, which is the third thing asked for in the same
     message.
 """
+import io
 import json
 import re
+import urllib.request
 
 import browser
 import fake_serial
@@ -172,6 +174,26 @@ def _kv_line(marks, head):
     return got[-1][len(head) + 1:].replace("~", " ") if got else ""
 
 
+def _two_pcs(main, remote_modules, chip):
+    """Rows seen here when two other PCs each report RS485 board 5."""
+    row = {"id": 5, "name": "twin", "type": "nong", "chip": chip,
+           "dev": "usb:COM3:5"}
+
+    def answer(url, timeout=None):
+        return io.BytesIO(json.dumps({"host": url, "modules": [row]}).encode())
+
+    real = urllib.request.urlopen, main.scan_hubs, main.remote_modules, main.probe_usb_all
+    urllib.request.urlopen = answer
+    main.scan_hubs = lambda force=False: [{"ip": "10.0.0.5"}, {"ip": "10.0.0.6"}]
+    main.remote_modules, main.probe_usb_all = remote_modules, lambda force=False: []
+    try:
+        mods, _ = main.modules_everywhere(True)
+        return len([m for m in mods if m.get("name") == "twin"])
+    finally:
+        (urllib.request.urlopen, main.scan_hubs,
+         main.remote_modules, main.probe_usb_all) = real
+
+
 def run(t):
     if not browser.available():
         t.ok(False, "headless Edge is available for browser checks")
@@ -242,6 +264,18 @@ def run(t):
         finally:
             main.probe_usb_all, main.scan_modules = real_usb, real_wifi
             main.MODULES.forget() if hasattr(main, "MODULES") else None
+
+        # ---- two PCs, each with its own RS485 cable ----------------------
+        # Ids repeat between cables (1..247 on each), so two boards on two PCs
+        # may share id and type. Only the chip, or failing that the cable they
+        # were heard on, tells them apart - and both have to cross the network.
+        _, body = F.get(base + "/api/mine")
+        t.contains([m.get("chip") for m in json.loads(body).get("modules", [])],
+                   fake_serial.CHIP, "a PC tells the others which chip each board is")
+        t.eq(_two_pcs(main, real_remote, ""), 2,
+             "two old boards with one id on two PCs' RS485 cables are two rows")
+        t.eq(_two_pcs(main, real_remote, "CC33"), 1,
+             "while one board that both PCs hear is still one row")
 
         # ---- and the page draws it that way ------------------------------
         fake_serial.reset()
