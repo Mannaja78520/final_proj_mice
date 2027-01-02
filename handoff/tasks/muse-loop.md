@@ -5,12 +5,12 @@ Owner: claude
 Tier: normal
 Kind: project
 Conversation: e04f0e06
-Lease-until: 2027-01-02 13:06 +0700
+Lease-until: 2027-01-02 13:36 +0700
 Status: doing
 Waiting-for:
-Updated: 2027-01-02 12:21 +0700
+Updated: 2027-01-02 12:51 +0700
 Branch: claude/muse-loop
-Last commit: -
+Last commit: 0cd02f88
 Plan: -
 
 ## Goal
@@ -36,11 +36,17 @@ Muse writes, leaves the graphics card, the test or QC runs alone, and Muse comes
 
 ## File status
 <!-- written by tools/handoff.py sync; you write only the Change and Verification cells -->
-Baseline: <starting SHA; reconcile owned commits, working diff and untracked files>
+Baseline: 38bcdaed
 
 | File | Change | State | Verification | Commit |
 | --- | --- | --- | --- | --- |
-| `<repo/relative/path>` | <short change> | pending | not run | uncommitted |
+| `docs/CHANGELOG.md` | - | modified | not run | 465d465f |
+| `docs/ai_rules/packs/task_work.md` | - | modified | not run | ab035ccd |
+| `docs/changelog/entries/2027-01-02-muse-loop.md` | - | added | not run | 465d465f |
+| `docs/experiments/experiment-records.md` | - | modified | not run | 465d465f |
+| `qc/checks/check_local_ai.py` | - | modified | not run | 400abe0c |
+| `qc/checks/check_pc_free.py` | - | modified | not run | 465d465f |
+| `tools/local_ai.py` | - | modified | not run | 400abe0c |
 
 <One latest row per owned source/generated/test/config/doc file, including additions,
 deletions and renames. Use exact paths; link evidence and label quick/full or
@@ -87,7 +93,7 @@ For this handoff file itself, Commit may be `this checkpoint`.>
   - Kept: a new check that crashes counts as red. A check for a function that does not exist yet often crashes, and nothing passes before the same check is green.
   - Kept: the fingerprint is taken again after a finished test. Tests write files of their own, and this folder belongs to the job.
   - Kept: a stopped test needs the same free memory as the model, because the model is next.
-- Plan decision: claude - go on with the turns as built. The real faults of both rounds are fixed with checks; the kept points are safe stops or need a service list nobody asked for, and a cloud AI still reads every diff before it lands.
+Plan decision: claude - go on with the turns as built. The real faults of both rounds are fixed with checks; the kept points are safe stops or need a service list nobody asked for, and a cloud AI still reads every diff before it lands.
 
 ## Status check
 - 2027-01-02 12:42 +0700 (claude): Ignoring 9 permissions.allow entries from .claude/settings.json: this workspace has not been trusted. Run Claude Code interactively here once and accept the trust dialog, or set projects["E:/final_proj/MICE/mice_system"].hasTrustDialogAccep
