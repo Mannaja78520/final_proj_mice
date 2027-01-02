@@ -2,15 +2,15 @@
 
 <!-- header lines are written by the program (new / claim / renew / sync); add no other line or field here -->
 Owner: gemini
-Queue-reason: resend
+Queue-reason: escalate
 Queue: auto
-Tier: normal
+Tier: hard
 Kind: project
-Conversation: auto-20270102130001
-Lease-until: 2027-01-02 13:45 +0700
+Conversation: auto-20270102130417
+Lease-until: 2027-01-02 13:49 +0700
 Status: doing
 Waiting-for:
-Updated: 2027-01-02 13:00 +0700
+Updated: 2027-01-02 13:04 +0700
 Branch: claude/cam-vcam-exe
 Last commit: -
 Plan: -
