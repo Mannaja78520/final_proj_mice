@@ -123,6 +123,18 @@
   "The map could not be loaded. Reload the page to try again.": "マップを読み込めません。ページを再読み込みしてください。",
   "The map has no parts yet.": "マップにはまだ項目がありません。",
   "An optional AI on this PC that can write answers.": "このPCで動く任意のAIで、回答を作成できます。",
-  "Local AI (Ollama)": "ローカルAI (Ollama)"
+  "Local AI (Ollama)": "ローカルAI (Ollama)",
+  "Start MICE Hub (port 8642):": "MICE Hub を起動（ポート 8642）：",
+  "Board powered and on the same WiFi, or on a USB cable": "基板の電源が入り、同じ WiFi または USB ケーブルで接続されていること",
+  "Open in MICE Hub:": "MICE Hub で開く：",
+  "Run without the Hub:": "Hub なしで単独起動：",
+  "Helper program must run:": "補助プログラムを起動しておくこと：",
+  "Installed in folder:": "インストール先フォルダー：",
+  "Started by:": "起動コマンド：",
+  "Answers at:": "応答先：",
+  "Internet connection, then open:": "インターネットに接続して開く：",
+  "Face engine must be installed and running": "顔認識エンジンをインストールして起動しておく必要があります",
+  "Optional: Ollama running on this PC with a model installed": "任意：この PC で Ollama を起動しモデルを導入しておくこと",
+  "Sign in to MICE Hub to load live status": "ライブ状態を読み込むには MICE Hub にサインインしてください"
  }
 }

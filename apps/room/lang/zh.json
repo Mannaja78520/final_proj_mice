@@ -123,6 +123,18 @@
   "The map could not be loaded. Reload the page to try again.": "无法加载地图。请重新加载页面。",
   "The map has no parts yet.": "地图中还没有任何部分。",
   "An optional AI on this PC that can write answers.": "本机上的可选 AI，可以编写回答。",
-  "Local AI (Ollama)": "本地 AI (Ollama)"
+  "Local AI (Ollama)": "本地 AI (Ollama)",
+  "Start MICE Hub (port 8642):": "启动 MICE Hub（端口 8642）：",
+  "Board powered and on the same WiFi, or on a USB cable": "主板已通电并连入同一 WiFi，或已连接 USB 线",
+  "Open in MICE Hub:": "在 MICE Hub 中打开：",
+  "Run without the Hub:": "不通过 Hub 单独运行：",
+  "Helper program must run:": "必须运行其辅助程序：",
+  "Installed in folder:": "安装目录：",
+  "Started by:": "启动命令：",
+  "Answers at:": "响应地址：",
+  "Internet connection, then open:": "连接网络后打开：",
+  "Face engine must be installed and running": "必须已安装并运行人脸引擎",
+  "Optional: Ollama running on this PC with a model installed": "可选：本机运行 Ollama 并已安装模型",
+  "Sign in to MICE Hub to load live status": "登录 MICE Hub 以加载实时状态"
  }
 }

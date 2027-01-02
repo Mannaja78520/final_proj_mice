@@ -123,6 +123,18 @@
   "The map could not be loaded. Reload the page to try again.": "โหลดแผนผังไม่ได้ ลองโหลดหน้าใหม่อีกครั้ง",
   "The map has no parts yet.": "แผนผังยังไม่มีส่วนใดเลย",
   "An optional AI on this PC that can write answers.": "AI บนเครื่องนี้ (ไม่บังคับ) ช่วยเรียบเรียงคำตอบ",
-  "Local AI (Ollama)": "AI ในเครื่อง (Ollama)"
+  "Local AI (Ollama)": "AI ในเครื่อง (Ollama)",
+  "Start MICE Hub (port 8642):": "เปิด MICE Hub (พอร์ต 8642):",
+  "Board powered and on the same WiFi, or on a USB cable": "บอร์ดเปิดไฟแล้วและอยู่ใน WiFi เดียวกัน หรือต่อสาย USB",
+  "Open in MICE Hub:": "เปิดใน MICE Hub:",
+  "Run without the Hub:": "เปิดแยกโดยไม่ใช้ Hub:",
+  "Helper program must run:": "ต้องเปิดโปรแกรมตัวช่วยนี้ไว้:",
+  "Installed in folder:": "ติดตั้งไว้ในโฟลเดอร์:",
+  "Started by:": "เริ่มด้วย:",
+  "Answers at:": "ตอบกลับที่:",
+  "Internet connection, then open:": "ต่ออินเทอร์เน็ต แล้วเปิด:",
+  "Face engine must be installed and running": "ต้องติดตั้งและเปิดใช้งานระบบจดจำใบหน้าไว้",
+  "Optional: Ollama running on this PC with a model installed": "ไม่บังคับ: เปิด Ollama บนเครื่องนี้และติดตั้งโมเดลไว้แล้ว",
+  "Sign in to MICE Hub to load live status": "เข้าสู่ระบบ MICE Hub เพื่อโหลดสถานะสด"
  }
 }

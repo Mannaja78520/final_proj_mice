@@ -9,6 +9,7 @@ User 2027-01-01. Everything comes from the code and configs; config/system_map.j
 holds only what code cannot say. check_system_map fails when map.json is stale.
 """
 import json
+import os
 import re
 import sys
 from pathlib import Path
@@ -18,8 +19,9 @@ from registry import strip_jsonc  # noqa: E402
 
 CODE = Path(__file__).resolve().parent.parent
 OUT = "apps/room/map.json"
-API = re.compile(r"""["'`](/api/[A-Za-z0-9_\-]+(?:/[A-Za-z0-9_\-]+)*)""")
+API = re.compile(r"""["'`](/api/[A-Za-z0-9_\-]+(?:\.[A-Za-z0-9_\-]+)*(?:/[A-Za-z0-9_\-]+(?:\.[A-Za-z0-9_\-]+)*)*)""")
 SRC = (".py", ".js", ".html")
+SKIP_DIRS = {"help", "lang", "__pycache__", "bench", "venv", "env", "node_modules", "dist", "build", "site-packages"}
 
 
 def _json(code, rel):
@@ -32,15 +34,32 @@ def _text(p):
 
 
 def _sources(folder):
-    for p in sorted(folder.rglob("*")):
-        parts = p.relative_to(folder).parts
-        # skip temporary _qc* driver pages written beside Studio by parallel browser checks
-        if p.suffix in SRC and not p.name.startswith("_qc") and not {"help", "lang", "__pycache__", "bench"} & set(parts):
-            yield p
+    for root, dirs, files in os.walk(folder):
+        # prune local environments, hidden dirs (.venv, .git, ...) and non-code dirs before descending
+        dirs[:] = sorted(d for d in dirs if d not in SKIP_DIRS and not d.startswith("."))
+        base = Path(root)
+        for name in sorted(files):
+            p = base / name
+            # skip temporary _qc* driver pages written beside Studio by parallel browser checks
+            if p.suffix in SRC and not name.startswith("_qc"):
+                yield p
 
 
 def _apis(paths):
     return {m for p in paths for m in API.findall(_text(p))}
+
+
+def _hub_routes(code):
+    """Exact routes and declared prefix patterns handled by the Hub."""
+    exact = {e["path"] for e in _json(code, "main_python/api_index.json").get("endpoints", [])}
+    prefixes = set()
+    for p in sorted((code / "main_python").glob("*.py")):
+        txt = _text(p)
+        exact.update(re.findall(r"""path\s*(?:==|!=)\s*["'](/api/[^"']+)["']""", txt))
+        for group in re.findall(r"""path\s+(?:not\s+)?in\s*\(([^)]+)\)""", txt):
+            exact.update(re.findall(r"""["'](/api/[^"']+)["']""", group))
+        prefixes.update(re.findall(r"""path\.startswith\(\s*["'](/api/[^"']+/)["']\s*\)""", txt))
+    return exact, prefixes
 
 
 def build(code=CODE):
@@ -54,9 +73,9 @@ def build(code=CODE):
         nodes[nid] = dict(id=nid, kind=kind, name=more.pop("name", names.get(nid, nid)),
                           says=says.get(nid, ""), icon=more.pop("icon", ""), needs=[], **more)
 
-    node("hub", "core", icon="🏠", open=["MiceHub.exe (or python main_python/main.py), port 8642"])
+    node("hub", "core", icon="🏠", open=["Start MICE Hub (port 8642): `MiceHub.exe` / `python main_python/main.py`"])
     calls["hub"] = _apis(_sources(code / "main_python/web/home"))
-    node("boards", "hardware", icon="🤖", open=["board powered and on the same WiFi, or on a USB cable"])
+    node("boards", "hardware", icon="🤖", open=["Board powered and on the same WiFi, or on a USB cable"])
 
     # programs the code calls that have no manifest of their own (a local AI)
     for oid, o in cfg.get("outside", {}).items():
@@ -66,11 +85,11 @@ def build(code=CODE):
         app = _json(code, manifest.relative_to(code).as_posix())
         aid = manifest.parent.name
         folder = code / app["root"] if app.get("root") and aid != "help" else manifest.parent
-        why = ["MICE Hub running, then open %s" % (app.get("url") or "/app/%s/" % aid)]
+        why = ["Open in MICE Hub: `%s`" % (app.get("url") or "/app/%s/" % aid)]
         if app.get("alonePort"):
-            why.append("without the Hub: MiceHub.exe --alone %s, port %s" % (aid, app["alonePort"]))
+            why.append("Run without the Hub: `MiceHub.exe --alone %s --port %s`" % (aid, app["alonePort"]))
         if (manifest.parent / "service.py").is_file():
-            why.append("its own helper program must run: apps/%s/service.py" % aid)
+            why.append("Helper program must run: `apps/%s/service.py`" % aid)
         node(aid, "app", name=names.get(aid, app.get("name", aid)), icon=app.get("icon") or "🧩", open=why,
              folder=folder.relative_to(code).as_posix())
         # "help" serves the Hub's web folder; it calls nothing of its own
@@ -79,11 +98,11 @@ def build(code=CODE):
             nodes[aid]["needs"].append(app["needs"])
 
     for pid, p in sorted(partners.items()):
-        why = ["installed in folder %s" % p.get("folder", "?")]
-        why += ["started by: %s (in %s)" % (" ".join(x["run"]), x.get("cwd") or "its folder")
+        why = ["Installed in folder: `%s`" % p.get("folder", "?")]
+        why += ["Started by: `%s`%s" % (" ".join(x["run"]), " (`%s`)" % x["cwd"] if x.get("cwd") else "")
                 for x in p.get("launch", [])]
         if p.get("api"):
-            why.append("answers at %s%s" % (p["api"], p.get("health", "")))
+            why.append("Answers at: `%s%s`" % (p["api"], p.get("health", "")))
         # a partner with an app of the same name is that app's outside program
         if pid in nodes:
             nodes[pid]["needs"] = [x for x in nodes[pid]["needs"] if x != pid]
@@ -93,23 +112,30 @@ def build(code=CODE):
 
     for wid, w in sorted(_json(code, "config/web_apps.json").get("apps", {}).items()):
         node("web:" + wid, "online", name=names.get("web:" + wid, w.get("name", wid)), icon=w.get("icon", ""),
-             open=["internet, then %s" % w.get("url")])
+             open=["Internet connection, then open: `%s`" % w.get("url")])
 
     links, lost = {}, []
 
     def link(a, b):
         return links.setdefault((a, b), {"from": a, "to": b, "apis": [], "does": ""})
 
-    # what the Hub itself answers: a call to anything else goes to the caller's outside program
-    # the route index, plus the Hub's own python (the index does not list every route)
-    served = {e["path"].split("/")[2] for e in _json(code, "main_python/api_index.json").get("endpoints", [])}
-    served |= {a.split("/")[2] for a in _apis(sorted((code / "main_python").glob("*.py")))}
+    # what the Hub itself answers: match exact routes and declared prefix patterns
+    exact, prefixes = _hub_routes(code)
+    hub_groups = {p.split("/")[2] for p in exact} | {p.split("/")[2] for p in prefixes}
     for src, used in calls.items():
         friends = [x for x in nodes[src]["needs"] + cfg.get("talks", {}).get(src, [])
                    if x in nodes and nodes[x]["kind"] == "friend"]
         for api in sorted(used):
             group = api.split("/")[2]
-            dst = owners.get(group) or ("hub" if group in served else friends[0] if len(friends) == 1 else None)
+            hub_ok = api in exact or (api + "/") in prefixes or any(api.startswith(p) for p in prefixes)
+            if hub_ok:
+                dst = owners.get(group, "hub")
+            elif group in hub_groups:
+                dst = None
+            elif group in owners or api in owners:
+                dst = owners.get(api) or (owners.get(group) if api == "/api/" + group else None)
+            else:
+                dst = friends[0] if len(friends) == 1 else None
             if dst not in nodes:
                 lost.append("%s %s" % (src, api))
             elif dst != src:
@@ -180,7 +206,10 @@ def impact(rel, code=CODE, data=None):
     own = [f for f in ([rel] if API.search(sources.get(rel, "")) else near)
            if f.startswith("main_python/") and (f != "main_python/main.py" or rel == f)]
     ids = {n["id"] for n in data["nodes"]}
-    for group in {a.split("/")[2] for f in own for a in API.findall(sources.get(f, ""))}:
+    groups = {a.split("/")[2] for f in own for a in API.findall(sources.get(f, ""))}
+    # also resolve callers of any API route groups owned by the changed app (e.g. apps/voice/service.py -> studio)
+    groups |= {g for g, o in owners.items() if o in apps and o != "hub"}
+    for group in groups:
         owner = owners.get(group, "hub")
         apps.update({owner} & ids)
         apps.update(l["from"] for l in data["links"]
@@ -204,7 +233,7 @@ def describe(data, only=None):
                                     "  uses: " + ", ".join(uses) if uses else "",
                                     "  used by: " + ", ".join(used) if used else ""))
         if only:
-            out += ["  to open: " + w for w in n["open"]]
+            out += ["  to open: " + w.replace("`", "") for w in n["open"]]
     return "\n".join(out)
 
 

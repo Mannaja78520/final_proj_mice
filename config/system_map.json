@@ -34,17 +34,22 @@
 
   // Which part answers /api/<group>/... Anything not listed is the Hub.
   "api": {
-    "ai-status": "ai-status", "all-jao": "all-jao", "cam": "camera", "cameras": "camera",
-    "faces": "faces", "gacha": "gacha", "games": "gacha", "lab-tests": "lab-test",
+    "ai-status": "ai-status", "all-jao": "all-jao", "cam.jpg": "boards", "cam.stream": "boards",
+    "cameras": "camera", "faces": "faces", "gacha": "gacha", "games": "gacha", "lab-tests": "lab-test",
     "room": "room", "tech-room": "room", "voice": "voice",
     "dev": "boards", "modules": "boards", "ports": "boards", "scan": "boards", "usb": "boards",
     "play": "hub", "seqsteps": "hub", "tags": "ollama", "generate": "ollama"
   },
   // Outside programs an app calls without needing them to open.
   "talks": { "voice": ["reconize"] },
-  "outside": { "ollama": { "open": ["optional: Ollama running on this PC with a model installed"] } },
+  "outside": { "ollama": { "open": ["Optional: Ollama running on this PC with a model installed"] } },
 
   // Links the code scan cannot see, and extra ways to open a part.
   "calls": [ { "from": "voice", "to": "gacha", "apis": ["/api/voice/ask"] } ],
-  "open": { "room": ["without the Hub: MiceHub.exe --alone room --port 8657"] }
+  "open": {
+    "room": [
+      "Sign in to MICE Hub to load live status",
+      "Run without the Hub: `MiceHub.exe --alone room --port 8657`"
+    ]
+  }
 }

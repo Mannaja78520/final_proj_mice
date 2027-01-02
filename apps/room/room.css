@@ -57,6 +57,7 @@
 #map-parts a { border: 1px solid var(--line); border-radius: 999px; padding: var(--sp-1) var(--sp-3); text-decoration: none; }
 #map-parts [aria-current] { border-color: var(--acc); font-weight: 600; }
 #map-parts a, #map-one { overflow-wrap: anywhere; min-width: 0; }
+#map-one h2:focus-visible { outline: 2px solid var(--acc); outline-offset: 2px; border-radius: var(--r-sm); }
 #map-one h3 { margin-top: var(--sp-4); }
 #map-one code { font-size: 12px; }
 #map-one .room-list li > code { flex: 1 1 260px; min-width: 0; }

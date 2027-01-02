@@ -57,7 +57,8 @@ class SystemMapPage {
     // redrawing removes the focused link: give the keyboard its place back
     const ring = this.$("ring"), held = ring.contains(document.activeElement) && document.activeElement.getAttribute("href");
     ring.replaceChildren(...lines, ...dots);
-    if (held) ring.querySelector('a[href="' + held + '"]').focus();
+    const kept = held && ring.querySelector('a[href="' + held + '"]');
+    if (kept) kept.focus();
   }
 
   list(title, rows, className) {
@@ -80,8 +81,26 @@ class SystemMapPage {
     return a;
   }
 
+  // keep translated prose as spans (MICE-lang skips <code>) and reserve <code> for commands/paths
+  openRow(text) {
+    const p = this.el("p");
+    for (const part of String(text).split(/(`[^`]+`)/)) {
+      if (!part) continue;
+      if (part.startsWith("`") && part.endsWith("`")) {
+        p.append(this.el("code", part.slice(1, -1)));
+      } else {
+        const m = part.match(/^(\s*)([\s\S]*?)(\s*)$/);
+        if (m[1]) p.append(m[1]);
+        if (m[2]) p.append(this.el("span", m[2]));
+        if (m[3]) p.append(m[3]);
+      }
+    }
+    return [p];
+  }
+
   detail(n) {
     const box = this.$("one");
+    const inDetail = box.contains(document.activeElement);
     const together = new Map(), uses = [], usedBy = [];
     for (const l of this.data.links) {
       if (l.from !== n.id && l.to !== n.id) continue;
@@ -92,17 +111,20 @@ class SystemMapPage {
       if (l.apis.length || !l.does)
         (l.from === n.id ? uses : usedBy).push([this.goto(other), this.el("code", l.apis.join("  "))]);
     }
-    box.replaceChildren(this.el("h2", n.name), this.el("p", n.says),
+    const heading = this.el("h2", n.name);
+    heading.tabIndex = -1;
+    box.replaceChildren(heading, this.el("p", n.says),
                         this.list("Works with", [...together].map(([id, does]) => [this.goto(id), this.el("span", does)])),
                         this.list("It calls", uses, "tech"),
                         this.list("A change here can affect", usedBy, "tech"),
-                        this.list("If it does not open, check", n.open.map(w => [this.el("code", w)]), "tech"));
+                        this.list("If it does not open, check", n.open.map(w => this.openRow(w)), "tech"));
     if (n.folder) {
       const where = this.el("p", "", "tech mini");
       where.append(this.el("span", "Folder:"), " ", this.el("code", n.folder));
       box.append(where);
     }
     box.hidden = false;
+    if (inDetail) heading.focus();
   }
 
   show() {
