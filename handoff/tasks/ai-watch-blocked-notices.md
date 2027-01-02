@@ -2,10 +2,10 @@
 
 <!-- header lines are written by the program (new / claim / renew / sync); add no other line or field here -->
 Owner: claude
-Late: missed 2027-01-01 19:00: PR #787 conflicts with main, current head has no CI, and a replay proved that a local-only blocker emits a stale GitHub link (was left: Independent AI Watch review of draft PR #787, ready, squash-merge) / missed 2027-01-01 20:04: AI Watch takes over after the managed writer exits. The independent reviewer and GitHub run times are not known. (was left: Finish restored-code QC and push the reviewed draft checkpoint) / missed 2027-01-02 00:40: Two focused review test additions plus changed QC (~20 min) (was left: Local changed QC on ded799bbc, then hand the draft to AI Watch review) / missed 2027-01-02 01:15: Parallel --changed QC passed 70/73 (2758 passed); 3 heavy checks hit 600s timeout under PC load (was left: Add QC coverage for watcher has_active_work and ai_watch cmd_status readiness, verify red/green, run changed QC and push draft PR #787) / missed 2027-01-02 01:40: External io_load.py on C:/ and D:/ slowed git-fixture temp dirs past 600s limit (was left: Verify check_ai_failover, check_ai_completion, check_worked green, update task file and push draft PR #787)
-ETA: 2027-01-02 02:20
-Left: Verify check_ai_failover, check_ai_completion, check_worked green using E: temp dir (avoiding C: io_load.py contention), update task file and push draft PR #787
-ETA-why: External io_load.py on C:/ and D:/ slowed git-fixture temp dirs past 600s limit
+Late: missed 2027-01-01 19:00: PR #787 conflicts with main, current head has no CI, and a replay proved that a local-only blocker emits a stale GitHub link (was left: Independent AI Watch review of draft PR #787, ready, squash-merge) / missed 2027-01-01 20:04: AI Watch takes over after the managed writer exits. The independent reviewer and GitHub run times are not known. (was left: Finish restored-code QC and push the reviewed draft checkpoint) / missed 2027-01-02 00:40: Two focused review test additions plus changed QC (~20 min) (was left: Local changed QC on ded799bbc, then hand the draft to AI Watch review) / missed 2027-01-02 01:15: Parallel --changed QC passed 70/73 (2758 passed); 3 heavy checks hit 600s timeout under PC load (was left: Add QC coverage for watcher has_active_work and ai_watch cmd_status readiness, verify red/green, run changed QC and push draft PR #787) / missed 2027-01-02 01:40: External io_load.py on C:/ and D:/ slowed git-fixture temp dirs past 600s limit (was left: Verify check_ai_failover, check_ai_completion, check_worked green, update task file and push draft PR #787) / missed 2027-01-02 02:20: Main moved 16 commits and touched 4 PR files; past changed QC runs took 1400-1600 s (was left: Verify check_ai_failover, check_ai_completion, check_worked green using E: temp dir (avoiding C: io_load.py contention), update task file and push draft PR #787)
+ETA: 2027-01-02 09:45
+Left: Changed QC on merge 49fdbe841, push to PR #787, track GitHub CI to squash-merge
+ETA-why: Main moved 16 commits and touched 4 PR files; past changed QC runs took 1400-1600 s
 Queue-reason: wake
 Priority: urgent
 Queue: auto
@@ -15,7 +15,7 @@ Conversation: auto-20270102084749
 Lease-until: 2027-01-02 09:38 +0700
 Status: doing
 Waiting-for:
-Updated: 2027-01-02 08:53 +0700
+Updated: 2027-01-02 08:55 +0700
 Branch: claude/ai-watch-blocked-notices
 Last commit: ec4f51e7
 Plan: A53-7
@@ -42,6 +42,7 @@ Surface blocked tasks and show consistent provider readiness.
 4. Run changed QC and verify the generated system map. Leave the labeled draft for AI Watch's independent review and verify delivery through GitHub.
 
 ## Facts found
+- 2027-01-02 09:11 (claude): Merged `origin/main` `28f75f8f` as `49fdbe841`. Only the plan files conflicted, and both rows were kept. Changed QC on `aa9f57ad`: 3395 passed, 2 failed in 859 s. `check_systems` failed on a stale `docs/systems/agents.md`, fixed with `tools/systems.py build`. `check_drive_root_guard` flagged `E:/tmp_qc_claude`, my own TEMP folder for this run; it was moved into `.local/ai-scratch/`. Rerun of both: 50 passed, 0 failed. Rule-check trial (haiku): 3 findings, 1 real (stale verification cells, now updated). The `cmd_status` fetch only refreshes remote refs and writes no watcher state; the `BUDGET_FOLD` split decision is the real decision after `max_folds`.
 - 02:20 (gemini, auto-20270102004107): Resolved both 00:41 review findings in `qc/checks/check_ai_failover.py` (`_check_watcher_autostop` + new `_check_cmd_status_readiness`; no production code changed). Focused run passed 21/21 in 16 s; in-memory mutations caught 4/4 (`watcher.py:146-149`), 2/2 (`ai_watch.py` `--out` switch/state), 3/3 (`if w.dispatcher:`). Local `--changed` QC passed 70/73 checks (2758 assertions, 0 assertion failures in 1472.3 s); 3 checks (`check_ai_failover`, `check_ai_completion`, `check_worked`) hit the 600 s hard timeout because external `io_load.py` processes (PIDs 17392 on `D:/`, 23976 on `C:/Program Files`) saturated PC disk I/O (even `handoff.py renew + eta` took 11m44s). Running full `check_ai_failover` directly with `TEMP` on `E:` passed 162/162 (0 failed) in 1367.1 s; `check_ai_completion` and `check_worked` touch no files changed in this round and passed GitHub full-qc (`53168504288`) on exact production head `ded799bbc`.
 - 23:58 (claude_agy): Lease check CONTINUE. Codex challenge on the missed 20:04 time accepted: move on to changed QC for `ded799bbc`. Fix commit `d2f275d90` is already on PR #787 (draft, `auto-merge`, CLEAN). GitHub quick-qc run 53168504296 and full-qc run 53168504288 (8 Linux shards + Windows) passed on exact head `ded799bbc`. Only `promt.md` has real local changes (outside the PR); the other dirty files are stat-only, no content diff. `git merge-tree` with `origin/main` `fb472e1c` has no conflict. Local changed QC started at 23:58 with CPU at 82% and 10.6 GB free RAM; log `.local/ai-scratch/qc_claude_agy.log`.
 - 00:10 (claude_agy): Local changed QC on `ded799bbc`: 3117 passed, 1 failed in 638.4 s (QC held new checks in 25 of 54 load samples). The one failure was `check_faces_presence` ("local model is switched off in config/voice.json"). That check owns no file in this task and `config/voice.json` is unchanged. Rerun alone: 13/13 passed in 26.7 s, and GitHub full-qc passed it on the same head. So it is a load or parallel-run flake on this PC, not a regression here (cause not proven). `check_ai_failover` passed in 308.4 s. Draft stays for AI Watch's independent review.
@@ -81,19 +82,19 @@ Baseline: 0fec3403
 | `docs/plan_state.js` | Published A53-7 plan status | modified | Generated by plan tool, changed QC not run | uncommitted |
 | `docs/systems/agents.md` | Generated map lists check_review_gate | modified | check_systems passed; GitHub full-qc passed at d17a18d4 | d17a18d4 |
 | `promt.md` | unrelated local prompt log, outside the PR | modified | not applicable | uncommitted |
-| `qc/checks/check_ai_completion.py` | Replay published branch, main and legacy voice notices | modified | Corrected focused replay 42/42; changed QC running | d2f275d9 |
+| `qc/checks/check_ai_completion.py` | Replay published branch, main and legacy voice notices | modified | Replay 42/42; changed QC on merge `aa9f57ad`: 3395 passed, 2 failed (stale map, own temp dir), both fixed, rerun 50/50 | d2f275d9 |
 | `qc/checks/check_ai_dispatch.py` | Bind shared readiness in dispatch fixture | modified | Local changed QC 3013 passed (3 unrelated reruns passed); GitHub quick-qc and full-qc passed at d17a18d4 | 7e7a1a29 |
 | `qc/checks/check_ai_failover.py` | Tier fits, manual dispatch guards, watcher autostop person/non-person waits, and cmd_status readiness/read-only fixture | modified | Focused 21/21 + mutations 4/4, 2/2, 3/3 caught; full check 162/162 on E: TEMP (1367.1s under external io_load.py) | 4ad33615 |
 | `qc/checks/check_handoff_live.py` | Live board behavior, link and stale lease expectations | modified | Changed QC 3094/3094 including main's retained JSON board assertion | 7e7a1a29 |
 | `qc/checks/check_report_fix.py` | Add current queue and notice methods to fixture | modified | Local changed QC 3013 passed (3 unrelated reruns passed); GitHub quick-qc and full-qc passed at d17a18d4 | 7e7a1a29 |
-| `qc/checks/check_review_gate.py` | Replay stale review ownership, deleted task recovery and waiting review timeout | modified | Corrected focused replay 42/42; changed QC running | d2f275d9 |
+| `qc/checks/check_review_gate.py` | Replay stale review ownership, deleted task recovery and waiting review timeout | modified | Replay 42/42; changed QC on merge `aa9f57ad`: 3395 passed, 2 failed (stale map, own temp dir), both fixed, rerun 50/50 | d2f275d9 |
 | `tools/ai_watch.py` | Use a read-only provider snapshot with configured watcher state | modified | Local changed QC 3013 passed (3 unrelated reruns passed); GitHub quick-qc and full-qc passed at d17a18d4 | 7e7a1a29 |
 | `tools/handoff.py` | Reject timed and person waits during queue and send | modified | Local changed QC 3013 passed (3 unrelated reruns passed); GitHub quick-qc and full-qc passed at d17a18d4 | 7e7a1a29 |
-| `tools/handoff_lease.py` | Use legacy next action and blocker evidence | modified | Corrected focused replay 42/42; changed QC running | d2f275d9 |
-| `tools/handoff_live.py` | Verify the published ref for board notices | modified | Corrected focused replay 42/42; changed QC running | d2f275d9 |
-| `tools/limitwatch/completion.py` | Verify reviewed ownership, recover task from Git and enforce draft and reviewer safeguards | modified | Corrected focused replay 42/42; changed QC running | d2f275d9 |
-| `tools/limitwatch/lease_dispatch.py` | Verify and use published refs and local notice paths | modified | Corrected focused replay 42/42; changed QC running | d2f275d9 |
-| `tools/limitwatch/review_gate.py` | Apply changes only to the reviewed head and writer under the task lock | modified | Corrected focused replay 42/42; changed QC running | d2f275d9 |
+| `tools/handoff_lease.py` | Use legacy next action and blocker evidence | modified | Replay 42/42; changed QC on merge `aa9f57ad`: 3395 passed, 2 failed (stale map, own temp dir), both fixed, rerun 50/50 | d2f275d9 |
+| `tools/handoff_live.py` | Verify the published ref for board notices | modified | Replay 42/42; changed QC on merge `aa9f57ad`: 3395 passed, 2 failed (stale map, own temp dir), both fixed, rerun 50/50 | d2f275d9 |
+| `tools/limitwatch/completion.py` | Verify reviewed ownership, recover task from Git and enforce draft and reviewer safeguards | modified | Replay 42/42; changed QC on merge `aa9f57ad`: 3395 passed, 2 failed (stale map, own temp dir), both fixed, rerun 50/50 | d2f275d9 |
+| `tools/limitwatch/lease_dispatch.py` | Verify and use published refs and local notice paths | modified | Replay 42/42; changed QC on merge `aa9f57ad`: 3395 passed, 2 failed (stale map, own temp dir), both fixed, rerun 50/50 | d2f275d9 |
+| `tools/limitwatch/review_gate.py` | Apply changes only to the reviewed head and writer under the task lock | modified | Replay 42/42; changed QC on merge `aa9f57ad`: 3395 passed, 2 failed (stale map, own temp dir), both fixed, rerun 50/50 | d2f275d9 |
 | `tools/limitwatch/watcher.py` | Deliver notice to local log with Watcher active | modified | Local changed QC 3013 passed (3 unrelated reruns passed); GitHub quick-qc and full-qc passed at d17a18d4 | 805346ae |
 
 ## Next
