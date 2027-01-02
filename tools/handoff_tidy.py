@@ -97,8 +97,10 @@ def held_elsewhere(root, names, now):
             held[name] = "a paused queue"
         elif owner_proof.running(main, name):
             held[name] = "a worker that still runs"
-        elif any(copy.get("dirty") for copy in versions):
+        elif any(copy.get("dirty") and not copy.get("mine") for copy in versions):
             held[name] = "uncommitted changes in another checkout"
+        elif any(copy.get("dirty") for copy in versions):
+            held[name] = "uncommitted changes in this checkout"
         else:
             path = pathlib.Path(root) / "handoff" / "tasks" / (name + ".md")
             if path.is_file():

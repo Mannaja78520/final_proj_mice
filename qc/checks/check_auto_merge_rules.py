@@ -249,7 +249,7 @@ def run(t):
         t.eq(m[0].get("merge_method"), "squash", "the merge is a squash")
         t.eq(m[0].get("sha"), "a1", "the merge is pinned to the head sha the checks passed on")
         t.eq(m[0].get("commit_title"), "PR 1 (#1)", "the squash title is the PR title and number")
-    t.eq(out["ok_owner"]["deleted"], ["heads/branch-1"], "the merged branch is deleted")
+    t.eq(out["ok_owner"]["deleted"], [], "the merged branch ref is preserved so a concurrent push cannot be lost")
     for name, n, who in (("ok_chocolate", 2, "ChocolateOwO"), ("ok_kittifirst", 3, "Kittifirst"),
                          ("ok_claude_bot", 4, "claude[bot]")):
         t.eq(merged(name), [n], "a label added by %s is accepted" % who)

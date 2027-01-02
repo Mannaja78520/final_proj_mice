@@ -166,26 +166,27 @@ class LeaseDispatcher:
             number = job.get("pr_number")
             pr = self._merged_prs.get(number, {})
             head = job.get("pr_head")
-            if (not number or (pr and pr.get("headRefOid") != head)) and self.has_git and job.get("cwd"):
+            has_checkout = bool(self.has_git and job.get("cwd") and Path(job["cwd"]).exists())
+            tip = self.job_checkout_head(job) if has_checkout else ""
+            if (not number or (pr and pr.get("headRefOid") != head)) and tip:
                 try:
                     started = _t(job.get("started_at") or job.get("at"))
                 except (TypeError, ValueError):
                     started = None
                 if started and started.tzinfo:
-                    tip = self.job_checkout_head(job)
-                    if tip:
-                        candidates = [pr] if pr else ([] if number else self._merged_prs.values())
-                        matches = [p for p in candidates if p["headRefName"] == branch
-                                   and p["headRefOid"] == tip
-                                   and _t(p["mergedAt"].replace("Z", "+00:00")) >= started]
-                        if len(matches) == 1:
-                            pr, head = matches[0], tip
-            if pr and pr["headRefOid"] != head and job.get("unverified_pr_head") != pr["headRefOid"]:
+                    candidates = [pr] if pr else ([] if number else self._merged_prs.values())
+                    matches = [p for p in candidates if p["headRefName"] == branch
+                               and p["headRefOid"] == tip
+                               and _t(p["mergedAt"].replace("Z", "+00:00")) >= started]
+                    if len(matches) == 1:
+                        pr, head = matches[0], tip
+            tip_ok = (not has_checkout) or (bool(tip) and pr.get("headRefOid") == tip)
+            if pr and (pr["headRefOid"] != head or not tip_ok) and job.get("unverified_pr_head") != pr["headRefOid"]:
                 job["unverified_pr_head"] = pr["headRefOid"]
                 self.event("PR_MERGE_UNVERIFIED #%s: merged head %s differs from tracked head %s"
-                           % (number, pr["headRefOid"], head))
+                           % (number, pr["headRefOid"], tip or head))
             return bool(HL.merge_proof(pr) and pr["headRefName"] == branch
-                        and pr["headRefOid"] == head)
+                        and pr["headRefOid"] == head and tip_ok)
         if branch in self._open_prs:
             return False
         if not self._cloud_delivery and branch in self._merged_branches:

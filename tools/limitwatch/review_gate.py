@@ -13,8 +13,11 @@ Settings: config/ai_agents.json `review`, and the `review` argv of each agent.
 """
 import datetime as dt
 import json
+import os
 import re
+import shutil
 import subprocess
+import tempfile
 from pathlib import Path
 
 import handoff_lease as L
@@ -182,7 +185,35 @@ class ReviewGate:
             if not old:
                 return self._finish(name, job, mark, now, quotas, late=alive,
                                     rc=popen.poll() if popen is not None and hasattr(popen, "poll") else None)
+            self._drop_snapshot(r)
         return self._begin(name, job, mark, now, quotas)
+
+    def _drop_snapshot(self, r):
+        snap = r.pop("snapshot", None)
+        if snap:
+            shutil.rmtree(snap, ignore_errors=True)
+
+    def _snapshot(self, job, oid):
+        """Materialize an immutable directory of `oid` with no .git link so the reviewer never reads mutable worker state."""
+        cwd = Path(job.get("cwd") or self.d.repo_root)
+        base = self.d.repo_root / ".local" / "ai_watch" / "review_snapshots"
+        base.mkdir(parents=True, exist_ok=True)
+        snap = Path(tempfile.mkdtemp(dir=str(base), prefix="%s-" % oid[:12]))
+        idx = base / (snap.name + ".index")
+        env = dict(os.environ, GIT_INDEX_FILE=str(idx))
+        prefix = snap.resolve().as_posix().rstrip("/") + "/"
+        try:
+            for cmd in (["git", "read-tree", oid], ["git", "checkout-index", "-a", "-f", "--prefix=" + prefix]):
+                p = subprocess.run(cmd, cwd=str(cwd), env=env, stdin=subprocess.DEVNULL, capture_output=True,
+                                   text=True, timeout=120, creationflags=NO_WINDOW)
+                if p.returncode != 0:
+                    raise OSError((p.stderr or p.stdout or "git snapshot failed").strip())
+        except (OSError, subprocess.TimeoutExpired):
+            shutil.rmtree(snap, ignore_errors=True)
+            return None
+        finally:
+            idx.unlink(missing_ok=True)
+        return snap
 
     def _reviewer(self, name, job, now, quotas, exclude="review", quota_blocks=None):
         d, r = self.d, job["review"]
@@ -222,16 +253,25 @@ class ReviewGate:
                 r.pop("failed_at", None)
             return []
         cwd, rel = Path(job.get("cwd") or d.repo_root), "handoff/tasks/%s.md" % name
+        self._drop_snapshot(r)
+        snap = self._snapshot(job, r["oid"])
+        if not snap:
+            d.event("REVIEW_FAILED %s: could not snapshot %s" % (name, r["oid"][:12]))
+            return []
         names = self._diff(job, r["oid"], "--name-only") or ""
-        brief = build_review_brief(cwd, rel, diff_text=self._diff(job, r["oid"]) or "", changed_files=names.split("\n"))
+        brief = build_review_brief(snap, rel, diff_text=self._diff(job, r["oid"]) or "", changed_files=names.split("\n"))
+        snap_note = snap / ".local" / "review" / (name + ".md")
+        snap_note.parent.mkdir(parents=True, exist_ok=True)
+        snap_note.write_text(brief["text"], encoding="utf-8")
         note = cwd / ".local" / "review" / (name + ".md")
         note.parent.mkdir(parents=True, exist_ok=True)
         note.write_text(brief["text"], encoding="utf-8")
-        prompt = d.registry.prompt("review", brief=note.as_posix(), task_file=rel)
+        prompt = d.registry.prompt("review", brief=snap_note.as_posix(), task_file=rel)
         log = d.repo_root / ".local" / "ai_watch" / ("%s-%s-review.log" % (agent, name))
         try:
-            proc = d._launch(agent, name + "-review", prompt, section="review", cwd=cwd)
+            proc = d._launch(agent, name + "-review", prompt, section="review", cwd=snap)
         except OSError as e:
+            shutil.rmtree(snap, ignore_errors=True)
             r.setdefault("failed", []).append(agent)
             r["failed_at"] = _iso(now)
             d.event("REVIEW_FAILED %s: %s did not start: %s" % (name, agent, e))
@@ -239,7 +279,7 @@ class ReviewGate:
         d._procs[name + "-review"] = proc
         d.hold_round(agent, "normal", now)
         r.update(agent=agent, pid=getattr(proc, "pid", None), log=str(log), at=_iso(now), reading=mark,
-                 born=self.procs.born(getattr(proc, "pid", None)))
+                 snapshot=str(snap), born=self.procs.born(getattr(proc, "pid", None)))
         r.pop("nobody", None)
         own = " in a fresh chat: no other vendor is free" if d.registry.same_vendor(agent, job["agent"]) else ""
         d.event("REVIEW %s: %s reads the change of %s%s" % (name, agent, job["agent"], own))
@@ -247,6 +287,7 @@ class ReviewGate:
 
     def _finish(self, name, job, mark, now, quotas, late, rc):
         d, r = self.d, job["review"]
+        self._drop_snapshot(r)
         try:
             answer = Path(r["log"]).read_text(encoding="utf-8", errors="replace")
             errors = Path(r["log"] + ".err").read_text(encoding="utf-8", errors="replace")

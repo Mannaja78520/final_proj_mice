@@ -767,7 +767,8 @@ def _run(t):
         (w.repo / "repair.py").write_text("fixed = True\n")
         _git(w.repo, "add", "repair.py")
         _git(w.repo, "commit", "-qm", "repair")
-        pr["headRefOid"] = _git(w.repo, "rev-parse", "HEAD").strip()
+        repair_head = _git(w.repo, "rev-parse", "HEAD").strip()
+        pr["headRefOid"] = repair_head
         with patch.object(w.d, "_default_git", side_effect=FileNotFoundError):
             t.ok(not w.d.job_merged(w.jobs["demo"]), "missing worktree leaves a different merged head pending")
         t.ok(w.d.job_merged(w.jobs["demo"]), "the tracked PR can merge a repaired checkout head before polling")
@@ -775,9 +776,15 @@ def _run(t):
         t.ok(w.d.job_merged(legacy), "a legacy run can prove its unique exact checkout head")
         pr["headRefOid"] = exact
         w.d._open_prs["claude/demo"] = {"number": 6, "headRefOid": "new-task"}
+        t.ok(not w.d.job_merged(w.jobs["demo"]),
+             "an earlier merged PR head cannot complete a job after the worker commits an unmerged repair")
+        got = w.d.check_auto_jobs(NOW + dt.timedelta(minutes=3))
+        t.ok(got == [] and "demo" in w.jobs,
+             "job stays pending until merge evidence covers the committed repair head", repr(got))
+        pr["headRefOid"] = repair_head
         got = w.d.check_auto_jobs(NOW + dt.timedelta(minutes=3))
         t.ok(got == [] and "demo" not in w.jobs,
-             "exact merged proof completes the tracked PR even with a newer PR on the branch", repr(got))
+             "exact merged proof covering the repair head completes the tracked PR even with a newer PR on the branch", repr(got))
 
         w = World(tmp, "merge-pending-limit")
         w.task.write_text(w.task.read_text() + "\n## File status\n| File | Change | State | Verification | Commit |\n"

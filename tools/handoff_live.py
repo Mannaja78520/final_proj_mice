@@ -463,21 +463,20 @@ def task_copies(root, now, branches, checkout_names=()):
     wts = list_worktrees(root)
     if checkout_names and not wts and is_git_repo(root):
         raise OSError("could not list worktrees for task closeout")
-    checkout_specs = []
     checkout_paths = ["handoff/tasks/%s.md" % name for name in sorted(set(checkout_names))]
     for wt in wts or [{"path": root, "branch": ""}]:
         tree, wt_branch = wt["path"], wt.get("branch", "")
         mine = tree.resolve() == root.resolve()
-        staged = set()
-        if checkout_names and not mine and tree.is_dir():
-            rc, out, err = run(["git", "--literal-pathspecs", "diff", "--cached", "--name-only",
-                                "--no-renames", "-z", "--", *checkout_paths], tree)
+        dirty_paths = set()
+        if checkout_names and tree.is_dir() and is_git_repo(tree):
+            rc, out, err = run(["git", "--literal-pathspecs", "status", "--porcelain=v1",
+                                "-z", "-uall", "--no-renames", "--", *checkout_paths], tree)
             if rc:
-                raise OSError("could not inspect staged changes in %s: %s" % (tree, err.strip()))
-            staged = set(out.split("\0"))
+                raise OSError("could not inspect uncommitted changes in %s: %s" % (tree, err.strip()))
+            dirty_paths = {entry[3:] for entry in out.split("\0") if len(entry) > 3}
         paths = (tree / p for p in checkout_paths) if checkout_names else (tree / "handoff" / "tasks").glob("*.md")
         for f in paths:
-            dirty = "handoff/tasks/" + f.name in staged
+            dirty = "handoff/tasks/" + f.name in dirty_paths
             try:
                 if not checkout_names and now.timestamp() - f.stat().st_mtime > 86400:
                     continue
@@ -506,14 +505,10 @@ def task_copies(root, now, branches, checkout_names=()):
                     "worktree": str(tree),
                     "path": str(f),
                 }
-                copies.setdefault(f.stem, []).append(copy)
-                if checkout_names and not mine:
+                if checkout_names:
                     copy["dirty"] = dirty
-                    checkout_specs.append(("%s:handoff/tasks/%s" % (wt.get("head", ""), f.name), copy))
-    if checkout_specs:
-        committed = _blobs(root, sorted({spec for spec, _ in checkout_specs}))
-        for spec, copy in checkout_specs:
-            copy["dirty"] |= spec not in committed or copy["text"] != committed[spec].replace("\r\n", "\n")
+                    copy["mine"] = mine
+                copies.setdefault(f.stem, []).append(copy)
     return copies
 
 

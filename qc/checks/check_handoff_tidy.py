@@ -46,15 +46,23 @@ def run(t):
 
     with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as d:
         root = Path(d)
-        subprocess.run(["git", "init", "-q", "-b", "main"], cwd=d, check=True, capture_output=True,
-                       creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+        git0 = lambda *a: subprocess.run(["git"] + list(a), cwd=d, check=True, capture_output=True,
+                                         creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+        git0("init", "-q", "-b", "main")
+        git0("config", "user.email", "qc@example.invalid")
+        git0("config", "user.name", "qc")
         folder = root / "handoff" / "tasks"
         folder.mkdir(parents=True)
 
         def put(name, updated, step="test on the robot", owner="", lease=""):
             (folder / (name + ".md")).write_text(TASK % (owner, lease, updated, name, step), encoding="utf-8")
 
+        def commit_old():
+            git0("add", "handoff/tasks/old.md")
+            git0("commit", "--allow-empty", "-qm", "old")
+
         put("old", "2026-12-19 10:00 +0700")
+        commit_old()
         put("again", "2026-12-21 10:00 +0700")                     # written after the merge: new work
         put("busy", "2026-12-21 10:00 +0700", owner="claude", lease="2026-12-23 12:30 +0700")
         put("reopened", "2026-12-21 10:00 +0700")
@@ -89,8 +97,10 @@ def run(t):
         t.ok(fetched.called and "old | PR 7" in buf.getvalue() and "again | PR" not in buf.getvalue(),
              "tidy listing fetches first and shows only exact merged tasks", buf.getvalue())
         put("old", "2026-12-19 10:00 +0700", step="new work with same Updated stamp")
+        commit_old()
         t.contains(close("--close", "old", "--left", "robot queue"), "no exact merged copy", "a matching timestamp cannot replace file proof")
         put("old", "2026-12-19 10:00 +0700")
+        commit_old()
         newer = {"text": TASK % ("", "", "2026-12-21 10:00 +0700", "old", "new work")}
         with patch.object(HL, "task_copies", return_value={"old": [newer]}):
             t.contains(close("--close", "old", "--left", "robot queue"), "another copy", "tidy retains a newer checkout copy")
@@ -200,3 +210,13 @@ def run(t):
             other.write_text(task.text, encoding="utf-8")
             t.contains(tidy.held_elsewhere(root, ["lost"], now).get("lost", ""), "uncommitted changes",
                        "tidy preserves staged changes even when the file on disk matches HEAD")
+            git("-C", str(checkout), "reset", "-q", "HEAD", "--", "handoff/tasks/lost.md")
+            other.unlink()
+            t.contains(tidy.held_elsewhere(root, ["lost"], now).get("lost", ""), "uncommitted changes in another checkout",
+                       "tidy preserves unstaged deletions in another checkout")
+            git("-C", str(checkout), "checkout", "-q", "--", "handoff/tasks/lost.md")
+            lost.write_text(task.text + "\nStaged in invoking checkout.\n", encoding="utf-8")
+            git("add", "handoff/tasks/lost.md")
+            lost.write_text(task.text, encoding="utf-8")
+            t.contains(tidy.held_elsewhere(root, ["lost"], now).get("lost", ""), "uncommitted changes",
+                       "tidy preserves staged changes in the invoking checkout even when disk matches HEAD")
