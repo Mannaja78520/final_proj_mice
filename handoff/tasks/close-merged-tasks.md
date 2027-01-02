@@ -2,16 +2,16 @@
 
 <!-- header lines are written by the program (new / claim / renew / sync); add no other line or field here. Part of a bigger task or waiting for one: python tools/handoff.py link <name> --part-of X --after Y -->
 Owner: gemini
-Queue-reason: explicit queue
+Queue-reason: repair_pr
 Priority: urgent
 Tier: simple
 Queue: auto
 Kind: project
-Conversation: auto-20270102130823
-Lease-until: 2027-01-02 13:53 +0700
+Conversation: auto-20270102131922
+Lease-until: 2027-01-02 14:04 +0700
 Status: doing
 Waiting-for:
-Updated: 2027-01-02 13:08 +0700
+Updated: 2027-01-02 13:19 +0700
 Branch: claude/close-merged-tasks-0102
 Last commit: -
 Plan: -
