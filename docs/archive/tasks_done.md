@@ -169,4 +169,5 @@ file stays in the git history: `git log --diff-filter=D -- handoff/tasks/<task>.
 | 2027-01-02 01:28 +0700 | `camera-leftovers` | PR 804 head 2cac5b6cf7ca817d8e887b639699a416a9548b54 merged as 0639cff604f2f68408663c1e23165d371f282e9f | nothing |
 | 2027-01-02 01:28 +0700 | `voice-omni-1226` | PR 740 head cad231d439b875a4ad39cb5a827bcd8a1fc65bda merged as c8da2760a6649923e14ed7f4b7c7e2f8c1c3a281 | nothing |
 | 2027-01-02 01:28 +0700 | `web-skill-gate` | PR 779 head 958ac6f5ffcca3ee2e92905b578e7e5717051eef merged as 8faea513594b41974e5b15d8e20b6238d249daa8 | nothing |
+| 2027-01-02 02:52 +0700 | `local-muse-use-0101` | PR 794 merged 2027-01-01 22:54 | nothing |
 | 2027-01-02 06:05 +0700 | `face-signup-settings` | PR 819 merged 2027-01-02; live web app version 6, page seen. Not run: a real submission, a real phone. | rulesUrl waits for the user's Drive link |

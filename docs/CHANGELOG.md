@@ -85,6 +85,10 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Method:* tools/local_ai.py starts the job with Popen and stops the process tree with taskkill when the time limit is hit; check_local_ai has a timeout test.
   - *Numbers:* check_local_ai 14 passed, 0 failed; tools/local_ai.py run 4/4 passed (gface 134s, ext 187s, cam 468s, booth 239s); Muse EQ2 repo bench 6/6 passed.
   - *By:* 2027-01-01 12:20 claude - A model on this PC takes small coding jobs while the PC is idle
+- The model on this PC works small jobs by itself while nobody uses the PC — `ai`
+  - *Problem:* small jobs for the model on this PC only ran when somebody started them, and nothing stopped them for a game.
+  - *Method:* AI Watch starts waiting jobs when nobody touched the PC for 5 minutes, the charger is in and no other program works on the graphics card (`tools/pc_free.py`, settings in `config/ai_watch.json` `local_jobs`). When a person, a game, the voice, a big QC run or another program needs the PC, the job stops within seconds, gives the graphics memory back and goes on later in the same conversation. Two heavy loads at once overheat the laptop, so a QC run counts too. A code job is only taken with a check that is red now, and not worked any more after somebody commits in its folder. A job without a check (`add <name> "<question>"`) can only read and answer, for example a log summary; `read <name>` prints the answer, which nobody has checked. `find ... --again` tells the model which suspicions were already checked and wrong, and asks for three others. The board, also the one in Prasan, shows waiting and finished jobs.
+  - *By:* 2027-01-01 21:40 claude - The model on this PC works small jobs by itself while nobody uses the PC
 - handoff board can answer as data (board --json) for Prasan — `tools`
   - *Problem:* the live board was only text in a terminal, so a person could not see it on a page.
   - *Method:* `handoff.py board --json` gives tasks and merged PRs as data; a tick comes only from a merged PR.
