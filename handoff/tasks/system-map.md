@@ -4,19 +4,19 @@
 Owner: gemini
 Late: missed 2027-01-02 00:28: last changed QC run took about 15 min, plus fixes (was left: Run changed QC after web_look/plan fixes, commit final handoff status, push and open draft PR with auto-merge) / missed 2027-01-02 03:15: conflict fix + changed QC ~15 min + CI ~10 min (was left: full changed QC, PR) / missed 2027-01-02 04:15: Five Git merge conflicts; prior changed QC took about 15 minutes; browser proof and exact-head CI still needed (was left: finish changed QC solo retries, re-run 4 TMPDIR-affected checks cleanly, push draft PR #805 and wait for GitHub CI green) / missed 2027-01-02 16:53: 7 scoped code/UI/QC fixes + web_look + changed QC (~45 min) (was left: Push draft #805 and verify GitHub QC)
 Queue-reason: wake
-ETA: 2027-01-02 21:25
-Left: Fix 7 review findings, rebuild map/web proof, run changed QC, push draft PR #805
-ETA-why: 7 scoped code/UI/QC fixes + web_look + changed QC (~45 min)
+ETA: 2027-01-02 21:38
+Left: Verify TMPDIR-cleared rerun of check_hooks_portable + check_voice_start_page and clean --changed QC, then push draft PR #805
+ETA-why: Unsetting managed TMPDIR inside .staging fixes hooks git-root leak; clean --changed QC takes ~12 min
 Queue: auto
 Tier: architect
 Kind: project
 Conversation: auto-20270102203156
-Lease-until: 2027-01-02 21:43 +0700
+Lease-until: 2027-01-02 21:59 +0700
 Status: doing
 Waiting-for:
-Updated: 2027-01-02 20:58 +0700
+Updated: 2027-01-02 21:14 +0700
 Branch: claude/system-map
-Last commit: ea357f7a
+Last commit: 5d8727c1
 Plan: -
 
 ## Goal
@@ -28,7 +28,7 @@ User 2027-01-01 (project chat): a map of the system: which app links to which, b
 - 2027-01-02 (user, managed resume): keep PR #805 draft with `auto-merge`. AI Watch owns independent review and readiness. Reuse prior evidence and keep new verification tied to the current tree.
 
 ## Doing now
-All 7 independent review findings fixed (`ea357f7a`), `origin/main` (`b26d8b1d`) merged (`da3fc50c`), and 18-shot Codex `web_look` review complete. Running `--changed` QC before pushing draft PR #805.
+All 7 review findings fixed (`ea357f7a`), `origin/main` (`b26d8b1d`) merged (`da3fc50c`), 18-shot Codex `web_look` complete, and `--changed` QC passed (4,209/4,209, 0 failed in 702.5 s). Pushed to draft PR #805 (`auto-merge` label kept) for GitHub QC and AI Watch independent re-review.
 
 ## File status
 <!-- written by tools/handoff.py sync; you write only the Change and Verification cells -->
@@ -52,7 +52,7 @@ Baseline: b26d8b1d
 | `docs/CHANGELOG.md` | rebuilt changelog | modified | check_changelog 16/16 | bb9256a6 |
 | `docs/changelog/entries/2027-01-01-system-map.md` | changelog + Web skills/proof | added | check_web_skills 20/20 + check_changelog 16/16 | bb9256a6 |
 | `docs/changelog/looks/system-map.json` | 18 fresh shots incl. Room/Voice technical details in Thai, malformed URL, and 4-lang Help | added | 390/1280 px, zero errors/blanks/overflow; Codex review complete with 6 answers; check_web_look 65/65 | ea357f7a |
-| `docs/experiments/rule_check_trial.md` | record system-map checker trial row alongside all upstream rows | modified | merged origin/main (`da3fc50c`), preserved all 12 rows | da3fc50c |
+| `docs/experiments/rule_check_trial.md` | record system-map checker trial row alongside all upstream rows | modified | merged origin/main (`da3fc50c`), preserved all 12 rows | c37b3e81 |
 | `docs/systems.json` | register system map files | modified | check_systems 20/20 | af3daec4 |
 | `docs/systems/agents.md` | rebuilt system header | modified | check_systems 20/20 | a4cd2f00 |
 | `docs/systems/app-gacha.md` | rebuilt system header | modified | check_systems 20/20 | af3daec4 |
@@ -62,7 +62,7 @@ Baseline: b26d8b1d
 | `docs/systems/hub-apps.md` | rebuilt system header | modified | check_systems 20/20 | af3daec4 |
 | `docs/systems/hub.md` | rebuilt system header | modified | check_systems 20/20 | a4cd2f00 |
 | `docs/systems/installer.md` | rebuilt system header | modified | check_systems 20/20 | af3daec4 |
-| `docs/systems/qc.md` | rebuilt system header | modified | check_systems 20/20 | da3fc50c |
+| `docs/systems/qc.md` | rebuilt system header | modified | check_systems 20/20 | a4cd2f00 |
 | `qc/checks/check_system_map.py` | map/impact/focus/i18n checks + regressions for all 7 review findings | added | check_system_map 27/27 passed | ea357f7a |
 | `qc/data/scope.json` | run check_system_map on branches | modified | check_system_map 27/27 | ca447567 |
 | `shared/web/lang/ja.json` | add Help tile name `Features & help` | modified | check_language 35/35 | 292c9e77 |
@@ -94,9 +94,10 @@ Baseline: b26d8b1d
 - Changed QC at 16:23 ICT had 4,081 passes and 20 failures in 818.6 s. System map passed 19/19. Page login, Voice profiles and login-anywhere recovered alone. Extensions, Voice settings/helper/start and Claude hooks stayed red. The runner reported paging pressure, and the managed TEMP was inside `.staging`; isolated reruns use the normal Windows TEMP to test that hypothesis.
 - All five affected checks and `check_language` passed serially using Windows TEMP (189/189, 123.3 s). The two settings changed together, so the rerun does not isolate every failure's cause. Changed QC restarted with Windows TEMP, four workers and two browser slots; passed 4,198 checks with zero failures in 652.9 s at 16:39 ICT. Branch whitespace and local PR body checks passed.
 - 2027-01-02 20:58 gemini: Merged `origin/main` (`b26d8b1d`) in `da3fc50c`, preserving all 12 `rule_check_trial.md` rows and rebuilding `docs/systems/` + `docs/CHANGELOG.md`. Fixed all 7 Codex review findings in `ea357f7a` (route-owner consumer impact, dotted stream endpoints, exact+prefix Hub route validation, pruned local env dirs, detail-link heading focus, translated troubleshooting prose with `<code>` only for literals, Room Hub sign-in checklist). Captured 18 fresh native-language screenshots (incl. Room/Voice technical details in Thai), completed Codex cross-vendor look with 6 answers, and passed `check_system_map` (27/27), `check_language` (35/35), `check_ui_needs_lang` (8/8), `check_web_look` (65/65), `check_web_skills` (20/20), `check_systems` (20/20), `check_changelog` (16/16), `check_handoff_fields` (34/34), `check_handoff_tidy` (17/17).
+- 2027-01-02 21:28 gemini: First `--changed` QC run (4,183/4,196) failed `check_hooks_portable` and `check_voice_start_page` because managed `TMPDIR` still pointed inside `.staging\system-map\.local\ai-scratch` (causing temp git hooks to resolve the enclosing repo). Clearing `TMPDIR` fixed both immediately (41/41 in 37.0 s), and clean `python qc/run_qc.py --changed --quiet --jobs 4 --browsers 2` passed 4,209 checks with 0 failures in 702.5 s.
 
 ## Next
-1. AI Watch verifies quick and full GitHub QC at the draft head, runs independent code review, marks #805 ready on approval, and verifies squash merge. Full QC was left to GitHub; physical touch and hardware were not exercised.
+1. AI Watch verifies quick and full GitHub QC at the updated draft head, re-runs independent code review on the 7 fixes, marks #805 ready on approval, and verifies squash merge. Full QC was left to GitHub; physical touch and hardware were not exercised.
 
 ## Blocked
 - nothing
