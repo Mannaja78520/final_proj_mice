@@ -258,10 +258,12 @@ def say_latin(text, path=HERE.parents[2] / "config" / "voice_latin.json"):
     except (OSError, ValueError):
         return text                     # no list: the line is said as written
 
+    words = {k.lower(): v for k, v in table["words"].items()}
+
     def thai(m):
         word = m[0].lower()
-        if word in table["words"]:
-            return table["words"][word]
+        if word in words:
+            return words[word]
         if len(word) <= 3 and (m[0].isupper() or len(word) == 1):   # a code: A, B, ATM
             return " ".join(table["letters"][c] for c in word)
         return m[0]
