@@ -480,11 +480,17 @@ def board_cmd(argv):
         if hasattr(sys.stdout, "reconfigure"):
             sys.stdout.reconfigure(errors="replace")                   # a Thai title on an old console must not crash it
         if argv == ["--json"]:
-            print(json.dumps(live.board_json(live.collect(ROOT, now))))         # ASCII: safe on any console
+            import local_ai
+            board = live.board_json(live.collect(ROOT, now))
+            board["tasks"] += local_ai.rows()
+            print(json.dumps(board))                                            # ASCII: safe on any console
         elif argv == ["--brief"]:
             print(live.brief(live.collect(ROOT, now, brief=True)))
         else:
             print(live.render(live.collect(ROOT, now), show_all=bool(argv)))
+            import local_ai
+            for line in local_ai.summary():
+                print(line)
     else:
         sys.exit("board [--all | --brief | --json] | board add <owner/repo> | board remove <owner/repo>")
 

@@ -100,5 +100,12 @@ def run(t):
         t.ok("wt-old" not in got and "old-br" not in got, "earlier turn worktree is ignored", got)
         t.ok("wt-other" not in got and "other-br" not in got, "unused worktree is ignored", got)
         t.eq(G.check(parent, {"transcript_path": str(log)}), "", "parent cwd asks once per worktree head")
+
+        # JSON leaves these line breaks as they are inside a text: the row must still be read as one row
+        for mark in ("\u2028", "\u2029", "\x85"):
+            rows[2] = {"type": "user", "message": {"content": "new%sturn" % mark}}
+            log.write_text("\n".join(json.dumps(r, ensure_ascii=False) for r in rows) + "\n", encoding="utf-8")
+            text = G._turn_text(str(log))
+            t.ok("wt-used" in text and "wt-old" not in text, "a %r inside the newest message does not hide that message" % mark, text)
     settings = json.loads((F.CODE / ".claude" / "settings.json").read_text(encoding="utf-8"))
     t.ok("end_guard.py" in json.dumps(settings.get("hooks", {}).get("Stop", [])), "the repo settings run the guard at Stop")

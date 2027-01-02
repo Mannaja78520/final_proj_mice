@@ -817,6 +817,19 @@ class Speaker:
         """True while an OmniVoice helper may hold graphics memory (idle unload)."""
         return bool(self.helpers_state()["up"])
 
+    def wake_voice(self):
+        """Start the chosen own voice's helper along with the models. It loads
+        for ~40 s and another voice speaks meanwhile, so waiting for the first
+        new line to start it made that line a stranger's voice."""
+        if not (self.cfg.get("tts") or {}).get("enabled") or google_voice.chosen(self):
+            return False
+        ident, named = self.resolve_voice("th")
+        who = self.person(named) if ident else None
+        if not who or who.get("engine") != "omni":
+            return False
+        self.helpers_state()["off"] = False
+        return self.feeling_ready("omni", self.service("omni"))
+
     def feeling_ready(self, pid, prov):
         """Is the feeling server up? If not and it is installed, start it in the
         background and say so; this line goes to the next service meanwhile.

@@ -125,6 +125,10 @@ class Watcher:
         now = now or self.now()
         if any(j["status"] in ("pending", "running") for j in self.state.get("jobs", [])):
             return True
+        if self.cfg.get("local_jobs", {}).get("enabled"):
+            import local_ai
+            if local_ai.waiting(Path(self.repo_root) / ".local" / "local_ai"):
+                return True          # a job for the model on this PC waits for an hour without anybody at the PC
         if self.dispatcher:
             inbox = self.dispatcher.completion.inbox()
             if self.state.get("auto_jobs") or any(inbox.glob("*.json")) or any((inbox / "requests").glob("*.json")):

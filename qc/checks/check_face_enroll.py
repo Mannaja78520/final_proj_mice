@@ -355,7 +355,7 @@ function makeSheet() {
 const owner = { type: 'user', role: 'owner' };
 const digest = (bytes) => crypto.createHash('sha256').update(Buffer.from(bytes)).digest('hex');
 const ctx = {
-  Date: { now: () => nowMs },
+  Date: Object.assign(function (ms) { return new Date(ms); }, { now: () => nowMs }),
   JSON, Math, Number, String, Array, Object, Error, RegExp,
   PropertiesService: { getScriptProperties: () => ({
     getProperty: (k) => props[k] || null,
@@ -623,6 +623,11 @@ const srv = http.createServer((req, res) => {
           sheets.FaceEnrollConfig = makeSheet();
           for (const pair of msg.configRows) sheets.FaceEnrollConfig.appendRow(pair);
         }
+        for (const [name, tabRows] of Object.entries(msg.tabs || {})) {
+          if (!tabRows) { delete sheets[name]; continue; }
+          sheets[name] = makeSheet();
+          for (const row of tabRows) sheets[name].appendRow(row);
+        }
         if ('lockBusy' in msg) lockBusy = msg.lockBusy;
         if (msg.duringAlertWrite) duringAlertWrite = msg.duringAlertWrite;
         if ('contendedMs' in msg) contendedMs = msg.contendedMs;
@@ -646,6 +651,7 @@ const srv = http.createServer((req, res) => {
           rows: tab ? tab.rows.length : 0,
           duplicateAlerts: sheets.FaceDuplicateAlerts ? sheets.FaceDuplicateAlerts.rows.slice(1) : [],
           duringAlertResult,
+          answerRows: sheets.FaceEnrollAnswers ? sheets.FaceEnrollAnswers.rows : [],
           receipts: tab ? tab.rows.slice(1).map((r) => ({
             id: r[0], fileId: r[3], state: r[4], request: JSON.parse(r[2] || '{}')
           })) : [],
@@ -787,6 +793,40 @@ def _signup_while_alert_waits(t):
         release_alert.set()
 
 
+def _organizer_questions(t, g_base, photo):
+    """Questions, wording and the research consent come from Sheet tabs, with no redeploy."""
+    control = g_base + "/admin/control"
+    _post_json(control, {"pauseIntake": False, "configRows": [["eventConsentRequired", False]], "tabs": {
+        "FaceEnrollQuestions": [
+            ["Key"], ["food", True, True, "multi+text", "อาหาร", "Food", "", "", "มังสวิรัติ;ฮาลาล", "Vegetarian;Halal", "", ""],
+            ["note", True, False, "text", "หมายเหตุ", "Note", "", "", "", "", "", ""],
+            ["religion", False, False, "text", "ศาสนา", "Religion", "", "", "", "", "", ""]],
+        "FaceEnrollTexts": [["Key"], ["title", "", "My event", "", ""],
+                            ["eventConsent", "เพื่องานวิจัย", "For research", "", ""]]}})
+    form = _post_json(g_base + "/rpc/config", {})["form"]
+    t.eq(([q["key"] for q in form["questions"]], form["texts"]["en"].get("title")), (["food", "note"], "My event"),
+         "only ticked questions reach the page, with per-language wording")
+    receipt = "r" + "9f" * 16
+    body = {"receipt": receipt, "alias": "AskedGuest", "consent": True, "publish_consent": "declined",
+            "photo_b64": photo, "event_consent": False, "event_consent_label": "For research"}
+    for answers in ({}, {"food": "Pork"}, {"food__other": "  "}):
+        got = _post_json(g_base + "/rpc/submit", {"payload": dict(body, answers=answers)})
+        t.ok(got.get("status") == "question", "a missing or made-up answer is refused: %r" % (answers,), got)
+    got = _post_json(g_base + "/rpc/submit", {"payload": dict(body, answers={
+        "food": ["Halal"], "food__other": "peanut", "note": "=HYPERLINK(1)", "religion": "x", "extra": "x"})})
+    rows = _post_json(control, {})["answerRows"]
+    t.ok(got.get("status") == "queued", "an unticked optional research consent still registers", got)
+    line = dict(zip(rows[0], rows[-1])) if rows else {}
+    t.eq((line.get("Nickname"), line.get("food"), line.get("note"), line.get("Research consent"), "religion" in line),
+         ("AskedGuest", "ฮาลาล; peanut", "=HYPERLINK(1)", "no", False),
+         "the Answers tab keeps one readable row, choices in one wording, only shown questions")
+    typed = _post_json(g_base + "/rpc/submit", {"payload": dict(
+        body, receipt="r" + "8e" * 16, alias="TypedOnly", answers={"food__other": "nuts"})})
+    t.ok(typed.get("status") == "queued", "typing alone answers a required tick question", typed)
+    _post_json(control, {"configRows": [], "tabs": {
+        "FaceEnrollQuestions": None, "FaceEnrollTexts": None, "FaceEnrollAnswers": None}})
+
+
 def _google_queue_and_recovery(t, recon_base):
     node = shutil.which("node")
     if not t.ok(bool(node), "node is available to execute enroll_google_script.gs"):
@@ -803,7 +843,7 @@ def _google_queue_and_recovery(t, recon_base):
         "const c=vm.createContext({PropertiesService:{getScriptProperties:()=>({getProperty:k=>p[k]||null,"
         "setProperty:(k,v)=>{p[k]=v},setProperties:o=>Object.assign(p,o)})},"
         "Utilities:{getUuid:()=>'0000000'+(++n)+'-1111-2222-3333-444444444444'},"
-        "SpreadsheetApp:{getActiveSpreadsheet:()=>({getId:()=>'sheet',getSheetByName:()=>({getLastRow:()=>1,getLastColumn:()=>12})})},"
+        "SpreadsheetApp:{openById:()=>({getSheetByName:()=>({})}),getActiveSpreadsheet:()=>({getId:()=>'sheet',getSheetByName:()=>({getLastRow:()=>1,getLastColumn:()=>12})})},"
         "DriveApp:{getFolderById:()=>({getId:()=>'photos'}),getFoldersByName:()=>({hasNext:()=>true,next:()=>({getId:()=>'photos'})}),createFolder:()=>(made++,{getId:()=>'queue'})}});"
         "for(const f of process.argv.slice(1))vm.runInContext(fs.readFileSync(f,'utf8'),c);"
         "c.setupOneScript();const a=JSON.stringify(p);c.setupOneScript();const same=a===JSON.stringify(p);"
@@ -820,6 +860,27 @@ def _google_queue_and_recovery(t, recon_base):
          "a sheet with no old backup secret gets its own")
     t.ok(len(made.get("SYNC_SECRET", "")) >= 32 and got.get("same") and got.get("made") == 1,
          "one-time setup makes the sync secret itself and can run again", ran.stderr[-300:])
+
+    tabs_js = (
+        "const vm=require('vm'),fs=require('fs'),tabs={},ticks=[];"
+        "const book={getSheetByName:n=>tabs[n]||null,insertSheet:n=>{const rows=[];return tabs[n]={"
+        "getLastRow:()=>rows.length,getDataRange:()=>({getValues:()=>rows}),setFrozenRows(){},autoResizeColumns(){},"
+        "getRange:(r,c,h,w)=>({setValues:v=>rows.push(...v),insertCheckboxes:()=>ticks.push([n,r,c,h,w])})}}};"
+        "const c=vm.createContext({SpreadsheetApp:{openById:()=>book},"
+        "PropertiesService:{getScriptProperties:()=>({getProperty:()=>'sheet'})}});"
+        "vm.runInContext(fs.readFileSync(process.argv[1],'utf8'),c);c.setupFormTabs();c.setupFormTabs();"
+        "console.log(JSON.stringify({cfg:c.readEnrollConfig_({book}),ticks:ticks.length}))")
+    ran = subprocess.run([node, "-e", tabs_js, str(gs_file)], capture_output=True, text=True, encoding="utf-8",
+                         timeout=30, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+    made = json.loads(ran.stdout or "{}")
+    cfg = made.get("cfg", {})
+    food = (cfg.get("questions") or [{}])[0]
+    t.ok([q.get("key") for q in cfg.get("questions", [])] == ["food"] and food.get("required")
+         and food.get("type") == "multi+text" and len(food.get("choices", {}).get("th", [])) == 3,
+         "new tabs start with only the food question: three ticks plus typing, required", ran.stderr[-300:])
+    t.ok(cfg.get("eventConsentShow") and not cfg.get("eventConsentRequired")
+         and cfg["texts"]["en"].get("eventConsent") and made.get("ticks") == 2,
+         "new tabs offer an optional research consent with tick boxes, and a second run changes nothing", made)
 
     secret = "S" * 48
     with tempfile.TemporaryDirectory() as tmp:
@@ -1339,6 +1400,7 @@ def _google_queue_and_recovery(t, recon_base):
             free = {"payload": {**cap_payload["payload"], "receipt": "r" + "46" * 16, "alias": "NoLimit"}}
             t.eq(_post_json(g_base + "/rpc/submit", free), {"status": "queued"},
                  "with no cap set, a long queue still accepts signups")
+            _organizer_questions(t, g_base, valid_jpg)
             _post_json(g_base + "/admin/control", {"configRows": [["maxPending", 200], ["maxPerDay", "500"]]})
             for state, limit in (("queued", 200), ("synced", 500)):
                 _post_json(g_base + "/admin/control", {"seed": {"state": state, "count": limit - 1}})
