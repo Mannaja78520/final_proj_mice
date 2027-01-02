@@ -1,22 +1,22 @@
 # Recover Main app launches and share animated loading UI
 
 <!-- header lines are written by the program (new / claim / renew / sync); add no other line or field here -->
-Owner: claude
+Owner: gemini
 Late: missed 2026-12-30 03:30: only a generated file conflicts; review round about 30-60 min (was left: AI Watch re-review of draft PR 764, then ready and merge) / missed 2026-12-31 20:00: Eight merge conflicts and the independent review queue determine delivery time (was left: merge main (CHANGELOG conflict), QC, push, AI Watch re-review, merge)
-ETA: 2027-01-02 09:30
-Left: changed QC, push, CI, AI Watch review of draft #764, merge
-ETA-why: CI failed on task-file length; QC ~10 min, GitHub full QC ~20-30 min, review queue
-Queue-reason: repair_pr
+ETA: 2027-01-02 10:30
+Left: AI Watch independent review of draft #764, then ready, CI, squash merge, verify on origin/main
+ETA-why: all checks green on c326c29f9; review queue timing unknown, full QC about 20-30 min
+Queue-reason: wake
 Priority: urgent
 Queue: auto
 Tier: hard
 Kind: project
-Conversation: auto-20270102073040
-Lease-until: 2027-01-02 09:28 +0700
+Conversation: auto-20270102091045
+Lease-until: 2027-01-02 09:55 +0700
 Status: doing
 Waiting-for:
 After:
-Updated: 2027-01-02 08:43 +0700
+Updated: 2027-01-02 09:10 +0700
 Branch: claude/main-app-loading-recovery
 Last commit: a151f858
 Plan: main-app-loading-recovery
@@ -131,19 +131,23 @@ None.
 - Round 2, codex: CHANGES. Answered 23:45: (1) Open now opens its tab inside the click (case 12); (2) Admin shares the `going` attempt (case 13); (3) `playHere()` gives up after 5 s (case 14); (4) each Open sends `try`, Stop halts it; (5) repo browser check and (6) exe rebuild deferred then; both done in round 4 below.
 Plan decision: claude - plan round 1 points 1 to 5 and round 2 points 1 to 4 fixed with proofs; round 2 points 5 and 6 first deferred, then done in the round 4 code review (repo browser check; exe built, not run as a hub during the hardware pause).
 
-## Review findings
-By codex, 2027-01-02 05:13 +0700, VERDICT: CHANGES. All seven fixed by codex 2027-01-02 (five focused checks, 195/195):
-1. `main_python/stop_chooser.py:102` Stop blocked starts only after both sweeps. Fixed: the launch block covers both sweeps and cleanup, new requests during Stop, old IDs and resume racing a Stop; tests include nested sweeps.
-2. `shared/web/MICE-ui.js:877` a superseded poll could send a new start. Fixed: browser test releases the older response and counts two POSTs total.
-3. `shared/web/MICE-ui.js:949` Back left the launch active. Fixed: Back and pagehide invalidate it; no `/enter` or open after.
-4. `apps/all-jao/index.html:130` visitor loader had no slow state. Fixed: visitors and staff share the timed loader and stale-result checks.
-5. `apps/all-jao/index.html:84` 5 s proxy timeout opened the direct game URL (no prize hook). Fixed: recovery controls, never the direct address.
-6. `shared/web/MICE-ui.js:885` loader stayed indeterminate. Fixed: ready and starting parts drive the count and bar.
-7. `main_python/partner_launch.py:300` launch IDs kept for the Hub's lifetime. Fixed: 180 s retention, 1,024-entry limit; polling does not extend it.
-
 ## Tried
 - Tried 2027-01-02 05:45:45 codex (hard): a code change - failed: still red: check_stop_chooser
 - Tried 2027-01-02 05:48:57 codex (architect): a code change - failed: still red: check_wait_open
 - Tried 2027-01-02 05:49:58 codex (architect): a code change - failed: still red: check_wait_open
 - Tried 2027-01-02 05:50:45 codex (architect): a code change - failed: still red: check_wait_open
 - Stronger 2027-01-02 06:00:02 claude (architect): claude answered as advisor, model opus
+
+## Review findings
+By claude, 2027-01-02 08:47 +0700. Fix each one, or write here why it is wrong.
+
+I found one problem I am over 80% sure of. I checked the seven earlier codex findings against the code, and all seven are fixed as the task file says.
+
+- `main_python/partner_launch.py:329`: the launch ID table holds at most 1024 IDs across all apps. When it is full, `start()` refuses every new ID for up to 180 s.
+  - **Who can fill it:** a visitor with no login. `/api/partners/start?view=guest` passes `start_refused()` when the Hub Origin is present and the app is ticked for visitors (`main_python/hub_api_apps.py:65-67`).
+  - **Effect:** one phone on the venue WiFi sends 1024 POSTs with random `try` values. After that, every Open fails with "Too many app launch attempts" for 3 minutes. This hits every app, staff included. Before this PR there was no such limit.
+  - **Fix:** when the table is full, drop the oldest entry (`next(iter(_attempts))`) instead of refusing. The table is already in expiry order, so the oldest entry is first. Another option: keep a limit per app and refuse only the caller that is over it. In both cases, update the full-table test in `qc/checks/check_stop_chooser.py`.
+
+I read the code only. I ran no checks and did not test this attack; both steps above come from reading the two lines cited.
+
+VERDICT: CHANGES
