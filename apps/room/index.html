@@ -14,7 +14,20 @@
 </header>
 <main>
   <p id="room-status" class="statline" aria-live="polite">Looking at every app…</p>
-  <div id="room-login" hidden></div>
+  <section id="room-loading" class="empty-state mg-gate room-gate">
+    <h2>Checking every app</h2>
+    <p>Reading live status for every app on this PC. This takes a moment.</p>
+  </section>
+  <section id="room-login-card" class="empty-state mg-gate room-gate" hidden data-login-here>
+    <h2>Sign in to open the Command room</h2>
+    <p>See every app on one screen, what needs your attention, and which apps are working together. Sign in below to load it.</p>
+    <div id="room-login"></div>
+  </section>
+  <section id="room-empty" class="empty-state mg-gate room-gate" hidden>
+    <h2 id="room-empty-title">No apps found yet</h2>
+    <p id="room-empty-body">There are no apps installed on this PC right now. Check again after installing an app.</p>
+    <button type="button" id="room-retry">Check again</button>
+  </section>
   <div id="room-body" hidden>
     <section id="room-attention" hidden>
       <h2>Needs you</h2>

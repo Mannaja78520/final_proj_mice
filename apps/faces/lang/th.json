@@ -127,6 +127,7 @@
     "Recognised": "จำได้",
     "Not recognised": "ไม่รู้จัก",
     "Stopped to look": "หยุดดู",
-    "Nothing yet. Stand in front of a camera that MICE looks through.": "ยังไม่มี ลองยืนหน้ากล้องที่ MICE ดูอยู่"
+    "Nothing yet. Stand in front of a camera that MICE looks through.": "ยังไม่มี ลองยืนหน้ากล้องที่ MICE ดูอยู่",
+    "The face helper is not running on this PC. Press Start following Reconize, then reload.": "ตัวช่วยจำหน้าไม่ได้เปิดอยู่ในเครื่องนี้ กดเริ่มติดตาม Reconize แล้วโหลดหน้านี้ใหม่"
   }
 }
