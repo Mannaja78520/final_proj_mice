@@ -30,6 +30,10 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Problem:* 44 task files stayed open after their pull requests merged, so AI Watch could send them out again.
   - *Method:* `python tools/handoff.py tidy --close`, one archive row each with what is left for the PC or the lab.
   - *By:* 2027-01-02 12:42 claude - Filing 44 finished tasks whose pull requests had merged
+- AI Watch: choose Codex and Claude effort by execution phase — `ai`
+  - *Problem:* Managed Codex and native Claude hard/architect implementation jobs always started at high effort, burning quota on routine first tries.
+  - *Method:* Added `first_try_efforts` (hard/architect medium) in `config/ai_agents.json` and `full_effort: true` for planner in `config/ai_roles.json`; first managed implementation tries use medium on the same model while explicit planning, advisors, failed tries, and no-progress escalations use high and preserve it across handoff/wake, leaving Gemini and `claude_agy` unchanged.
+  - *By:* 2027-01-02 06:42 gemini - AI Watch: choose Codex and Claude effort by execution phase
 
 **Fixed**
 
