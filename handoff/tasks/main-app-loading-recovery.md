@@ -34,7 +34,7 @@ Keep Main usable during app launch, fix the verified cause of blank screens, and
 - 2027-01-02 gemini (review fix): checked `main_python/partner_launch.py:329`, `hub_api_apps.py:65-67,224-238,341-352`, `check_stop_chooser.py:152-168`, CI `linux (8)` run 53234237811. Claude's finding is real (guest flood on `/api/partners/start?view=guest` DoS'd all apps for 180 s). Objected to naive global FIFO eviction (guest flood on `all-jao` could evict a stopped staff app's ID): split into per-app `_attempts[pid]` and `_halted[pid]` capped at `ATTEMPT_LIMIT` by dropping oldest. Also trimmed this file from 153 lines (`linux (8)` failure) and merged `#827`.
 
 ## Doing now
-2027-01-02 gemini: merged `origin/main` (#827, clean), fixed Claude's `partner_launch.py:329` review finding with per-app `_attempts`/`_halted` eviction (never refuses starts, isolates apps, preserves halted IDs under post-Stop traffic), removed unused `"Too many app launch attempts..."` string in en/th/ja/zh, updated `check_stop_chooser.py` and changelog, trimmed task file under 150 lines. Next: focused + changed QC, rule-checker trial, MiceHub.exe rebuild, push draft PR #764.
+2027-01-02 gemini: merged `origin/main` (#827, clean), fixed Claude's `partner_launch.py:329` review finding with per-app `_attempts`/`_halted` eviction (never refuses starts, isolates apps, preserves halted IDs under post-Stop traffic), removed unused `"Too many app launch attempts..."` string in en/th/ja/zh, updated `check_stop_chooser.py` and changelog, rebuilt `dist/MiceHub.exe`, recorded `flash_lite` rule-check trial (CLEAN), restored `## Plan review` markers for `check_plan_first` (changed QC 3873/3874 before restore). Next: final changed QC, release lease, push draft PR #764.
 Prior rounds (full history in `git log -p -- handoff/tasks/main-app-loading-recovery.md`): Codex review rounds 1-4 + 7 review-fix items fixed (`eff5ae14`, `699afbfa`), 12 screenshots Gemini GOOD (`e945562a`), `check_board_frame` mount wait (`f5a7c408`), merged #818-#825 with green changed QC (3864/3864).
 
 ## Facts found
@@ -105,7 +105,9 @@ Follow-ups (not this PR): packaged Stop->Open smoke test once hardware pause lif
 None.
 
 ## Plan review
-- Rounds 1-2 (codex): CHANGES; all points fixed with proofs (tab-after-ready, stale drop, Admin 30 s / All-Jao 15 s, Stop halts `try`, `forget()` keeps live parts, repo browser check `check_wait_open`, exe built).
+- Round 1, codex: CHANGES. Answered 2026-12-29 23:20: door before tab, stale drop, Admin 30 s / All-Jao 15 s, Faces deferred, `forget()` keeps live parts.
+- Round 2, codex: CHANGES. Answered 23:45: Open now inside click, Admin shares attempt, `playHere()` 5 s, Stop halts `try`; browser check + exe rebuild done in round 4.
+Plan decision: claude - plan round 1 points 1 to 5 and round 2 points 1 to 4 fixed with proofs; round 2 points 5 and 6 done in round 4 (check_wait_open; exe built, runtime paused).
 
 ## Tried
 - Tried 2027-01-02 05:45:45 codex (hard): a code change - failed: still red: check_stop_chooser
