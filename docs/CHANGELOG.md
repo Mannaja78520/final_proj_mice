@@ -17,6 +17,10 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Method:* the helper marks a whole saved question; the page then waits conversation.completeSilenceMs (800, 0 = off).
   - *Numbers:* wait after the last word 1.5 s to about 0.8 s (simulated microphone); 284 of 302 saved questions qualify. docs/experiments/experiment-records.md.
   - *By:* 2027-01-02 02:37 claude - Voice answers a saved question about 0.7 s sooner
+- Ready-made sign-up questions in the Google Sheet, off until ticked — `faces`
+  - *Problem:* the questions tab only had a few ready-made rows.
+  - *Method:* more rows, unticked; setupFormTabs adds missing ones without touching existing rows.
+  - *By:* 2027-01-02 05:06 claude - Ready-made sign-up questions in the Google Sheet, off until ticked
 - Numbers for the local AI Muse on the graphics card, on the processor and with long text — `ai`
   - *Problem:* Nobody knew if the local AI runs better without the graphics card, or if this PC has enough memory for very long text.
   - *Method:* The same model ran on the card alone and on the processor alone, twice each. The larger Muse then read two long texts, and one of them again from a saved copy.

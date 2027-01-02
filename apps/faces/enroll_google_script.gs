@@ -188,7 +188,8 @@ function saveAnswers_(store, row) {
     .setNumberFormat('@').setValues([line]);
 }
 
-// Makes the three settings tabs with tick boxes. A tab that exists is never touched.
+// Makes the three settings tabs with tick boxes. Existing rows are never changed; the questions tab
+// only gets the ready-made questions whose key it does not have yet, unticked.
 function setupFormTabs() {
   var book = SpreadsheetApp.openById(PropertiesService.getScriptProperties().getProperty('SHEET_ID'));
   var research = [
@@ -230,9 +231,46 @@ function setupFormTabs() {
     ['organization', false, false, 'text', 'หน่วยงาน / สถาบัน', 'Organization', '单位', '所属', '', '', '', ''],
     ['phone', false, false, 'text', 'เบอร์โทร', 'Phone number', '电话号码', '電話番号', '', '', '', ''],
     ['religion', false, false, 'choice', 'ศาสนา (ข้อมูลอ่อนไหว ตอบหรือไม่ก็ได้)', 'Religion (sensitive, optional)', '宗教（敏感信息，可不填）', '宗教（要配慮情報・任意）',
-      'พุทธ;คริสต์;อิสลาม;อื่น ๆ;ไม่ระบุ', 'Buddhism;Christianity;Islam;Other;Prefer not to say', '佛教;基督教;伊斯兰教;其他;不愿透露', '仏教;キリスト教;イスラム教;その他;回答しない']
+      'พุทธ;คริสต์;อิสลาม;อื่น ๆ;ไม่ระบุ', 'Buddhism;Christianity;Islam;Other;Prefer not to say', '佛教;基督教;伊斯兰教;其他;不愿透露', '仏教;キリスト教;イスラム教;その他;回答しない'],
+    ['email', false, false, 'text',
+      'อีเมล', 'Email', '电子邮箱', 'メールアドレス', '', '', '', ''],
+    ['lineId', false, false, 'text',
+      'LINE ID', 'LINE ID', 'LINE ID', 'LINE ID', '', '', '', ''],
+    ['studentId', false, false, 'text',
+      'รหัสนักศึกษา / รหัสพนักงาน', 'Student or staff ID', '学号/工号', '学籍番号・社員番号', '', '', '', ''],
+    ['faculty', false, false, 'text',
+      'คณะ / สาขา', 'Faculty / major', '学院/专业', '学部・専攻', '', '', '', ''],
+    ['year', false, false, 'choice',
+      'ชั้นปี', 'Year of study', '年级', '学年', 'ปี 1;ปี 2;ปี 3;ปี 4;ปี 5 ขึ้นไป;บัณฑิตศึกษา', 'Year 1;Year 2;Year 3;Year 4;Year 5 or above;Graduate', '一年级;二年级;三年级;四年级;五年级及以上;研究生', '1年;2年;3年;4年;5年以上;大学院'],
+    ['position', false, false, 'text',
+      'ตำแหน่ง / อาชีพ', 'Job or position', '职位/职业', '職業・役職', '', '', '', ''],
+    ['shirtSize', false, false, 'choice',
+      'ไซซ์เสื้อ', 'Shirt size', '衣服尺码', 'Tシャツサイズ', 'XS;S;M;L;XL;2XL;3XL', 'XS;S;M;L;XL;2XL;3XL', 'XS;S;M;L;XL;2XL;3XL', 'XS;S;M;L;XL;2XL;3XL'],
+    ['medical', false, false, 'text',
+      'โรคประจำตัว (ข้อมูลสุขภาพ ตอบหรือไม่ก็ได้)', 'Medical condition (health data, optional)', '疾病史（健康信息，可不填）', '持病（健康情報・任意）', '', '', '', ''],
+    ['emergency', false, false, 'text',
+      'ผู้ติดต่อฉุกเฉิน (ชื่อและเบอร์)', 'Emergency contact (name and phone)', '紧急联系人（姓名和电话）', '緊急連絡先（名前と電話番号）', '', '', '', ''],
+    ['access', false, false, 'text',
+      'ต้องการความช่วยเหลือด้านใดไหม (ตอบหรือไม่ก็ได้)', 'Accessibility needs (optional)', '无障碍需求（可不填）', '必要な配慮（任意）', '', '', '', ''],
+    ['transport', false, false, 'choice',
+      'เดินทางมาอย่างไร', 'How are you getting here', '交通方式', '来場方法', 'รถส่วนตัว (ต้องการที่จอด);รถจักรยานยนต์;ขนส่งสาธารณะ;เดิน;อื่น ๆ', 'Car (need parking);Motorcycle;Public transport;Walking;Other', '自驾（需停车位）;摩托车;公共交通;步行;其他', '車（駐車場が必要）;バイク;公共交通機関;徒歩;その他'],
+    ['heardFrom', false, false, 'choice',
+      'รู้จักงานนี้จากไหน', 'How did you hear about this event', '从何处得知本活动', 'このイベントをどこで知りましたか', 'เพื่อน;อาจารย์/หัวหน้า;โซเชียลมีเดีย;เว็บไซต์;โปสเตอร์;อื่น ๆ', 'Friend;Teacher or manager;Social media;Website;Poster;Other', '朋友;老师/主管;社交媒体;网站;海报;其他', '友人;先生・上司;SNS;ウェブサイト;ポスター;その他'],
+    ['nationality', false, false, 'text',
+      'สัญชาติ', 'Nationality', '国籍', '国籍', '', '', '', '']
   ];
-  make(SIGNUP_QUESTION_TAB, questions, [[2, 2, questions.length - 1, 2]]);
+  var asked = book.getSheetByName(SIGNUP_QUESTION_TAB);
+  if (!asked) make(SIGNUP_QUESTION_TAB, questions, [[2, 2, questions.length - 1, 2]]);
+  else {
+    var have = asked.getDataRange().getValues().map(function (row) { return String(row[0]).trim(); });
+    var more = questions.slice(1).filter(function (row) { return have.indexOf(row[0]) < 0; })
+      .map(function (row) { return [row[0], false, false].concat(row.slice(3)); });
+    if (more.length) {
+      var at = asked.getLastRow() + 1;
+      asked.getRange(at, 1, more.length, more[0].length).setValues(more);
+      asked.getRange(at, 2, more.length, 2).insertCheckboxes();
+    }
+  }
   var blank = function (key) { return [key, '', '', '', '']; };
   make(SIGNUP_TEXT_TAB, [
     ['Key', 'th', 'en', 'zh', 'ja'],
