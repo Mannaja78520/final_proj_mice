@@ -1,17 +1,17 @@
 # Voice: less graphics memory for the startup models, and one listening model for Thai and English?
 
 <!-- header lines are written by the program (new / claim / renew / sync); add no other line or field here. Part of a bigger task or waiting for one: python tools/handoff.py link <name> --part-of X --after Y -->
-Owner:
+Owner: gemini
 Queue-reason: explicit queue
 Priority: urgent
 Tier: hard
 Queue: auto
 Kind: project
-Conversation:
-Lease-until:
+Conversation: auto-20270102132847
+Lease-until: 2027-01-02 14:13 +0700
 Status: doing
 Waiting-for:
-Updated: 2027-01-02 12:33 +0700
+Updated: 2027-01-02 13:28 +0700
 Branch: claude/voice-vram
 Last commit: -
 Plan: -
