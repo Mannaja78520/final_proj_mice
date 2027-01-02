@@ -43,8 +43,10 @@ class AllJaoApp extends MICE.App {
     this.partner = new MICE.Partner("all-jao", {
       status: this.status,
       startPath: "/api/all-jao/start",
-      startWait: 15000
+      startWait: 15000,
+      slowAfter: 10000
     });
+    window.addEventListener("pagehide", () => { this.run = null; });
   }
 
   async init() {
@@ -63,49 +65,83 @@ class AllJaoApp extends MICE.App {
     if (container) container.hidden = false;
   }
 
+  // At most 5 s: a stalled answer must not keep the wait from its Try again.
   async playHere() {
+    const stop = new AbortController(), late = setTimeout(() => stop.abort(), 5000);
     try {
-      return (await fetch(this.playPath, {method: "GET", cache: "no-store"})).ok;
+      return (await fetch(this.playPath, {method: "GET", cache: "no-store", signal: stop.signal})).ok;
     } catch (e) {
       return false;
+    } finally {
+      clearTimeout(late);
     }
   }
 
-  // Where to play: through the hub (a win can give a prize), started first when
-  // it is silent. Its own address only when the hub cannot show it: opened that
-  // way right after a start, the first visitor's win never reached the hub.
-  async where() {
-    if (await this.partner.running() && await this.playHere()) return this.playPath;
-    const own = await this.partner.ensure();
-    return await this.playHere() ? this.playPath : own;
+  // Wins can give prizes only through the Hub's play route.
+  async where(again, mine) {
+    const p = this.partner, up = !again && await p.running();
+    if (!mine()) return "";
+    if (!up) {
+      const where = await (again ? p.restart() : p.ensure());
+      if (!mine() || !where) return "";
+    }
+    const ready = await this.playHere();
+    if (!mine()) return "";
+    if (!ready) throw ["The Hub could not open All-Jao Games.", this.playPath];
+    return this.playPath;
   }
 
-  async openGames() {
-    const tab = window.open("about:blank", "_blank");
-    if (!tab) return this.status.error("เปิดแท็บไม่ได้ อนุญาตป๊อปอัปแล้วกดลองอีกครั้ง");
-    try {
-      const where = await this.where();
-      if (!tab.closed) tab.location.href = where;
-    } catch (error) {
-      tab.close();
-      const [words, detail] = Array.isArray(error) ? error : ["เปิดเกมไม่ได้ ลองอีกครั้ง", String(error)];
-      this.status.error(words, detail);
-    }
-  }
+  openGames() { return this.open(true); }
+  look() { return this.open(false); }
 
-  async look() {
-    const visitor = MICE.Visitor.on();
-    if (visitor) MICE.Stage.say("Getting it ready. This can take a minute the first time.");
-    try {
-      const where = await this.where();
-      this.status.ready(where === this.playPath ? "All-Jao Games is ready. A win can give a prize."
-                                                : "All-Jao Games is running.");
-      this.showFrame(where);
-    } catch (err) {
-      const [words, detail] = Array.isArray(err) ? err : ["All-Jao Games could not be started.", String(err)];
-      this.status.error(words, detail);
-      if (visitor) MICE.Stage.say(words, () => this.look());
+  open(tab, again) {
+    const p = this.partner, visitor = MICE.Visitor.on();
+    if (visitor && !p.wait) p.wait = new MICE.Wait(MICE.Stage.box(), true);
+    const wait = visitor ? p.wait : tab ? p.waitBox(this.$("openBtn")) : null;
+    if (this.run && this.run.result && this.run.tab === tab && !again) {
+      if (wait) wait.focus();
+      return this.run.result;
     }
+    const run = this.run = {tab}, mine = () => this.run === run;
+    const home = MICE.Wait.home(() => { this.run = null; p.cancel(); });
+    const ways = [{text: "Try again", primary: true, run: () => this.open(tab, true)}, home];
+    if (wait) {
+      this.status.loading("Opening All-Jao Games…");
+      wait.run(visitor ? "Getting it ready. This can take a minute the first time." : "Opening All-Jao Games…");
+    }
+    const slow = wait && setTimeout(() => {
+      if (mine()) wait.slow("All-Jao Games is taking longer than usual. You can keep waiting.", ways);
+    }, p.opts.slowAfter || 30000);
+    run.result = (async () => {
+      try {
+        const where = await this.where(again, mine);
+        if (!where || !mine()) return;
+        this.status.ready("All-Jao Games is ready. A win can give a prize.");
+        if (wait) wait.hide();
+        this.showFrame(where);
+        if (!tab) return;
+        // A browser lets a page open a tab only just after a click.
+        if (window.open(where, "_blank")) {
+          this.status.ready("All-Jao Games is running.", where);
+          return;
+        }
+        wait.openNow("All-Jao Games is ready.", () => {
+          if (!mine()) return;
+          if (!window.open(where, "_blank")) return false;
+          wait.hide();
+          this.status.ready("All-Jao Games is running.", where);
+        }, this.status, home);
+      } catch (error) {
+        if (!mine()) return;
+        const [words, detail] = Array.isArray(error) ? error : ["All-Jao Games could not be started.", String(error)];
+        this.status.error(words, detail);
+        if (wait) wait.fail(words, detail, ways);
+      } finally {
+        clearTimeout(slow);
+        run.result = null;
+      }
+    })();
+    return run.result;
   }
 }
 

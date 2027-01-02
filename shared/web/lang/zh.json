@@ -1,6 +1,18 @@
 {
   "name": "中文",
   "strings": {
+    "Opening {}…": "正在打开 {}…",
+    "{} is taking longer than usual. You can keep waiting.": "{} 比平时慢，可以继续等待。",
+    "{} was stopped from the Stop list.": "{} 已从停止列表中停止。",
+    "This is taking longer than usual. You can keep waiting.": "比平时慢，可以继续等待。",
+    "{} is ready.": "{} 已就绪。",
+    "Open now ↗": "立即打开 ↗",
+    "The browser blocked the tab. Allow pop-ups for this page, then press Open now again.": "浏览器阻止了标签页。请允许此页面的弹出窗口，然后再次点击“立即打开”。",
+    "Opening admin…": "正在打开管理页…",
+    "Admin could not be opened.": "无法打开管理页。",
+    "All-Jao Games could not be started.": "无法启动 All-Jao Games。",
+    "The Hub could not open All-Jao Games.": "Hub 无法打开 All-Jao Games。",
+    "Invalid app launch attempt.": "应用启动请求无效。",
     "โหมด Guest": "访客模式",
     "โหมด Guest: เปิดอยู่": "访客模式：已开启",
     "โหมด Guest: ปิดอยู่": "访客模式：已关闭",

@@ -50,7 +50,10 @@
       var says = !hit && dict && /\S/.test(n.nodeValue) && n.parentNode && n.parentNode.closest &&
                  n.parentNode.closest(".statline,[role=status]") ? pattern(n.nodeValue) : null;
       if (says) hit = {to: says};
-      if (hit) n.nodeValue = n.nodeValue.replace(/\S[\s\S]*\S|\S/, function () { return hit.to; });
+      // Write only a real change: a {} entry that gives back the same text (English "Opening {}…")
+      // would be a mutation the observer sees again, forever (page crashed 2026-12-29).
+      var v = hit && n.nodeValue.replace(/\S[\s\S]*\S|\S/, function () { return hit.to; });
+      if (hit && v !== n.nodeValue) n.nodeValue = v;
       return;
     }
     if (n.nodeType !== 1 || n.nodeName === "SCRIPT" || n.nodeName === "STYLE") return;

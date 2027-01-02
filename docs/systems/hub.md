@@ -109,7 +109,7 @@ hub-support (+ hub_update.py), hub-studio, hub-modules, hub-media (+ hub_cam.py)
 
 - [hub-always-on](hub-always-on.md)
 
-## Checks that test it (42)
+## Checks that test it (43)
 
 - `check_app_window`
 - `check_code_patches`
@@ -151,6 +151,7 @@ hub-support (+ hub_update.py), hub-studio, hub-modules, hub-media (+ hub_cam.py)
 - `check_voice_identify`
 - `check_voice_reconize`
 - `check_voice_stt`
+- `check_wait_open`
 - `check_ways_in`
 - `check_windows_paths`
 

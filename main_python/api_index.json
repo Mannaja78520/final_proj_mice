@@ -20,7 +20,9 @@
    "path": "/api/all-jao/start",
    "method": "GET",
    "what": "",
-   "params": [],
+   "params": [
+    "try"
+   ],
    "file": "hub_api_apps.py"
   },
   {
@@ -780,6 +782,7 @@
    "what": "",
    "params": [
     "id",
+    "try",
     "view"
    ],
    "file": "hub_api_apps.py"

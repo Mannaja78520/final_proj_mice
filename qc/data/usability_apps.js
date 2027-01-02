@@ -94,10 +94,15 @@ const {read,vm,context,loadClass,response,check,test,finish}=require('./usabilit
   c.MICE.Api.get=async u=>({ok:true,data:u.includes('/stats')?{stats:{}}:{rows:[]}});await a.loadLog();
   check(c.el('logT').tBodies[0].innerHTML.includes("\u0e22\u0e31\u0e07\u0e44\u0e21\u0e48\u0e21\u0e35"),'Gacha successful empty log says no records');
  });
- await test('AllJao popup activation',async()=>{
+ // The page waits with MICE.Wait and opens the tab only when the games answer:
+ // an early tab stayed white for the whole start (user 2026-12-28).
+ await test('AllJao waits on the page, then opens one tab',async()=>{
   const c=context(),a=loadClass(c,'apps/all-jao/index.html','AllJaoApp','const allJaoApp =');let resolve,opened=0;
-  c.open=()=>{opened++;return {location:{},close(){}};};a.playPath='/play';a.playHere=()=>new Promise(r=>resolve=r);a.partner={open(){},running:async()=>true,ensure:async()=>'/play'};a.status={error(){},ready(){}};
-  const pending=a.openGames();check(opened===1,'AllJao reserves tab before awaiting network');while(!resolve)await null;resolve(true);await pending;
+  Object.assign(c.location,{pathname:'/app/all-jao/',search:''});
+  const wait={run(){},hide(){},offer(){},fail(){},slow(){},focus(){}};c.MICE.Wait={home:()=>({href:'/',text:'Hub'})};
+  c.open=()=>{opened++;return {location:{},close(){}};};a.playPath='/play';a.playHere=()=>new Promise(r=>resolve=r);a.partner={opts:{},waitBox:()=>wait,open(){},running:async()=>true,ensure:async()=>'/play'};Object.defineProperty(a,'status',{value:{error(){},ready(){},loading(){}}});
+  const pending=a.openGames();check(opened===0,'AllJao opens no tab before the games answer');check(a.openGames()===pending,'AllJao second press is the same wait');
+  while(!resolve)await null;resolve(true);await pending;check(opened===1,'AllJao opens one tab when the games answer');
  });
  await test('Studio project-list failure',async()=>{
   const c=context();c.syncAskUnsavedBox=()=>{};c.askUnsavedOn=()=>false;c.MICE.Api.get=async()=>({ok:false,says:'offline'});

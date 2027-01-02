@@ -7,6 +7,7 @@ tick boxes, "stop everything" and a warning before arms go limp.
 import json
 import urllib.error
 import urllib.request
+from unittest.mock import patch
 
 import qc as F
 
@@ -69,6 +70,117 @@ def run(t):
     out = stop_chooser.stop_boards(Deaf(), [{"id": 3, "name": "x", "routes": [{"dev": "usb:X"}]}],
                                    lambda _m: ["MOVE STOP", "RELAX"])
     t.eq(out["failed"], ["#3 x"], "a refused safe command is reported, not counted as stopped")
+
+    class Gone:                                     # a part the Stop list just ended
+        returncode = 0
+
+        def poll(self):
+            return 0
+
+    def stop(pid):
+        with patch.object(stop_chooser, "_entries", return_value={pid: {"name": "QC app"}}):
+            stop_chooser.choose(main, None, {"apps": [pid]})
+
+    main.partner_launch._procs[("qc-gone", "run")] = Gone()
+    stop("qc-gone")
+    t.ok(("qc-gone", "run") not in main.partner_launch._procs,
+         "an app stopped from the list is forgotten, so its next Open starts it instead of failing")
+
+    class Alive:                                    # a part whose stop failed: still running
+        returncode = None
+
+        def poll(self):
+            return None
+
+        def wait(self, timeout=None):
+            raise main.partner_launch.subprocess.TimeoutExpired("run", timeout)
+
+    main.partner_launch._procs[("qc-alive", "run")] = Alive()
+    stop("qc-alive")
+    t.ok(("qc-alive", "run") in main.partner_launch._procs,
+         "a part still running after Stop keeps its record, so the next Open cannot start a second copy")
+    main.partner_launch._procs.pop(("qc-alive", "run"), None)
+
+    # Two Opens still starting (one tab that launched it, a second tab or a
+    # Try again polling too): a Stop ends both, a later Open starts anew.
+    launch = main.partner_launch
+    for attempt in ("try1", "try2"):
+        launch.start("qc-halt", {"name": "QC app"}, attempt)
+    stop("qc-halt")
+    for attempt in ("try1", "try2"):
+        got = launch.start("qc-halt", {"name": "QC app"}, attempt)
+        t.ok(not got["ok"] and "Stop list" in got.get("error", ""),
+             "Stop during a start ends every attempt still asking (%s): its next poll "
+             "does not start the app again" % attempt, got)
+    got = launch.start("qc-halt", {"name": "QC app"}, "try3")
+    t.ok("Stop list" not in got.get("error", ""), "an Open after the Stop is a new attempt", got)
+
+    entry = {"name": "QC app"}
+    during = []
+
+    def start_during_stop(*_args, **_kwargs):
+        during.extend(launch.start("qc-selected", entry, attempt) for attempt in ("", "first-during-stop"))
+        return []
+
+    class StillStopping(Gone):
+        def poll(self):
+            start_during_stop()
+            return 0
+
+    launch._procs[("qc-selected", "run")] = StillStopping()
+    with patch.object(stop_chooser.partner_stop, "stop_all", side_effect=start_during_stop), \
+            patch.object(main.children.CHILDREN, "stop_all", side_effect=start_during_stop):
+        stop("qc-selected")
+    t.ok(len(during) == 6 and all("Stop list" in got.get("error", "") for got in during),
+         "Stop blocks selected starts before both sweeps and through process cleanup", during)
+    got = launch.start("qc-selected", entry, "first-during-stop")
+    t.ok("Stop list" in got.get("error", ""), "an ID first seen during Stop stays stopped", got)
+
+    def probe_during_stop(url):
+        if url == "up":
+            with launch.stopping({"qc-resume"}):
+                pass
+        return url == "up"
+
+    with patch.object(launch, "_memo", return_value={"started": ["first", "second"]}), \
+            patch.object(launch, "parts_of", return_value=([("", "first"), ("", "second")], "QC")), \
+            patch.object(launch, "answers", side_effect=probe_during_stop), \
+            patch.object(launch.subprocess, "Popen", side_effect=AssertionError("unexpected launch")):
+        got = launch.resume("qc-resume", {**entry, "launch": [{"check": "up"}, {"check": "down"}]})
+        t.ok(got and "Stop list" in got.get("error", ""), "Stop cancels startup recovery already probing an app", got)
+
+    with patch.object(launch, "_attempts", {}), patch.object(launch, "_halted", {}), \
+            patch.object(launch, "ATTEMPT_LIMIT", 2), \
+            patch.object(launch.time, "monotonic", return_value=600) as clock, \
+            patch.object(launch, "parts_of", return_value=([], "QC")):
+        launch.start("qc-retained", entry, "first")
+        with launch.stopping({"qc-retained"}):
+            with launch.stopping({"qc-retained"}):
+                launch.start("qc-retained", entry, "second")
+            got = launch.start("qc-retained", entry)
+            t.ok("Stop list" in got.get("error", ""), "finishing one Stop leaves the other fence active", got)
+        clock.return_value += 120
+        for flood in ("g1", "g2", "g3"):
+            got = launch.start("qc-guest", entry, flood)
+            t.ok("Too many" not in got.get("error", ""), "flooding one app never refuses starts (%s)" % flood, got)
+        t.eq(list(launch._attempts["qc-guest"]), ["g2", "g3"], "active cap drops the oldest ID per app")
+        with launch.stopping({"qc-guest"}):
+            got = launch.start("qc-guest", entry, "g4")
+            t.ok("Stop list" in got.get("error", ""), "during-Stop start is halted on a flooded app", got)
+        t.eq(list(launch._halted["qc-guest"]), ["g3", "g4"], "halted cap drops the oldest ID per app")
+        for fresh in ("new1", "new2", "new3"):
+            got = launch.start("qc-retained", entry, fresh)
+            t.ok("Stop list" not in got.get("error", "") and "Too many" not in got.get("error", ""),
+                 "new opens work after Stop even when active tries overflow (%s)" % fresh, got)
+        t.eq(list(launch._attempts["qc-retained"]), ["new2", "new3"], "active IDs stay bounded per app")
+        got = launch.start("qc-retained", entry, "first")
+        t.ok("Stop list" in got.get("error", ""), "capacity pressure preserves stopped IDs through the polling window", got)
+        clock.return_value += launch.ATTEMPT_TTL - 120
+        launch.start("qc-retained", entry, "new2")
+        t.eq(list(launch._halted.get("qc-retained", ())), [], "expired stopped IDs are pruned without extending on polls")
+        clock.return_value += 120
+        launch.start("qc-retained", entry, "after")
+        t.eq(list(launch._attempts["qc-retained"]), ["after"], "expired active IDs free capacity without extending on polls")
 
     code, _got = ask(base, "/api/stop/chosen", {"mice": True}, origin="http://evil.example")
     t.eq(code, 403, "a website cannot stop anything")

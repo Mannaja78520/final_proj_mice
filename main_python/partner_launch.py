@@ -28,6 +28,7 @@ import threading
 import time
 import urllib.error
 import urllib.request
+from contextlib import contextmanager
 from pathlib import Path
 from urllib.parse import urlsplit
 
@@ -35,6 +36,11 @@ import children
 
 _lock = threading.Lock()
 _procs = {}          # (partner id, command) -> Popen
+_attempts = {}       # partner id -> {Open attempt: expiry}, in expiry order (active tries)
+_halted = {}         # partner id -> {Open attempt: expiry}, in expiry order (stopped tries)
+_stops = {}          # partner id -> (Stop generation, active sweeps)
+ATTEMPT_TTL = 180    # the browser polls for up to 120 s, plus time for requests already sent
+ATTEMPT_LIMIT = 1024
 # This hub's own address, for `env` values written as "{hub}". main.py sets
 # the real port once it knows it (the hub may not be on 8642).
 _hub_url = ["http://127.0.0.1:8642"]
@@ -230,6 +236,7 @@ def resume(pid, entry):
     backend (started by their own .bat) kept running: the app half up, no
     page (PC, 2026-10-19). Only when some part still answers - a closed app
     stays closed - and only parts a hub started. -> start()'s answer or None."""
+    observed_stop = _stops.get(pid, (0, 0))
     memo = _memo(pid)
     ours = set(memo.get("started") or [])
     parts, _source = parts_of(entry)
@@ -241,7 +248,7 @@ def resume(pid, entry):
              for i, (_cwd, cmd) in enumerate(parts)}
     if not any(alive.values()) or all(alive.get(c, True) for c in ours):
         return None
-    return start(pid, entry)
+    return start(pid, entry, observed_stop=observed_stop)
 
 
 PRIORITY = {"belowNormal": (0x00004000, 10), "idle": (0x00000040, 19), "normal": (0, 0)}   # Windows class, nice
@@ -256,9 +263,102 @@ def with_priority(name, flags, cmd):
     return flags, ("nice -n %d %s" % (nice, cmd)) if nice else cmd
 
 
-def start(pid, entry):
-    """Start whatever part is silent. Returns {ok, up, starting, ready, open, ...}."""
+def _prune_attempts(bucket, now):
+    """Drop expired attempt IDs from one app's expiry-ordered dict. Call with _lock held."""
+    while bucket and next(iter(bucket.values())) <= now:
+        del bucket[next(iter(bucket))]
+
+
+def _record_attempt(store, pid, attempt, expiry):
+    """Keep up to ATTEMPT_LIMIT IDs per app, dropping the oldest on overflow. Call with _lock held."""
+    bucket = store.setdefault(pid, {})
+    if attempt not in bucket:
+        while len(bucket) >= ATTEMPT_LIMIT:
+            del bucket[next(iter(bucket))]
+        bucket[attempt] = expiry
+
+
+@contextmanager
+def stopping(pids):
+    """Keep launches out from the first sweep until stopped records are cleaned up."""
+    with _lock:
+        now = time.monotonic()
+        for pid in pids:
+            generation, active = _stops.get(pid, (0, 0))
+            _stops[pid] = generation + 1, active + 1
+            pending = _attempts.pop(pid, None)
+            if pending:
+                _prune_attempts(pending, now)
+                halted = _halted.get(pid) or {}
+                _prune_attempts(halted, now)
+                merged = sorted(list(halted.items()) + list(pending.items()), key=lambda item: item[1])
+                if len(merged) > ATTEMPT_LIMIT:
+                    merged = merged[-ATTEMPT_LIMIT:]
+                if merged:
+                    _halted[pid] = dict(merged)
+                else:
+                    _halted.pop(pid, None)
+    try:
+        yield
+    finally:
+        try:
+            _forget_stopped(pids)
+        finally:
+            with _lock:
+                for pid in pids:
+                    generation, active = _stops[pid]
+                    _stops[pid] = generation, active - 1
+
+
+def _forget_stopped(pids):
+    """Drop the record of parts a person stopped on purpose (Stop MICE list).
+
+    A killed part left here made the next Open fail at once with "stopped on
+    its own" (user 2026-12-28, measured 2026-12-29: Photobooth APOE).
+    A part that is still alive (the stop failed or is slow) keeps its record,
+    so the next Open waits for it instead of starting a second copy.
+    """
+    with _lock:
+        mine = [(k, p) for k, p in _procs.items() if k[0] in pids]
+    for key, proc in mine:
+        if proc.poll() is None:
+            try:
+                proc.wait(timeout=2)        # a killed tree takes a moment to end
+            except subprocess.TimeoutExpired:
+                continue
+        with _lock:
+            if _procs.get(key) is proc:
+                _procs.pop(key, None)
+
+
+def start(pid, entry, attempt="", *, observed_stop=None):
+    """Start whatever part is silent. Returns {ok, up, starting, ready, open, ...}.
+
+    attempt: the page's Open attempt (`try`); one the Stop list ended starts nothing.
+    """
     name = entry.get("name") or pid
+    halted = {"ok": False, "up": [], "error": "%s was stopped from the Stop list." % name}
+    stop = _stops.get(pid, (0, 0)) if observed_stop is None else observed_stop
+    with _lock:
+        stopped = bool(stop[1] or _stops.get(pid, (0, 0)) != stop)
+        if attempt:
+            if len(attempt) > 128:
+                return {"ok": False, "error": "Invalid app launch attempt."}
+            now = time.monotonic()
+            for store in (_attempts, _halted):
+                bucket = store.get(pid)
+                if bucket:
+                    _prune_attempts(bucket, now)
+                    if not bucket:
+                        del store[pid]
+            if attempt in _halted.get(pid, ()):
+                stopped = True
+            elif stopped:
+                _record_attempt(_halted, pid, attempt, now + ATTEMPT_TTL)
+            else:
+                _record_attempt(_attempts, pid, attempt, now + ATTEMPT_TTL)
+        if stopped:
+            return halted
     folder = Path(entry.get("folder") or "")
     bad = refused(folder, entry.get("refuseFolders"))
     if bad:
@@ -276,6 +376,8 @@ def start(pid, entry):
     hints = [p.get("check") or "" for p in entry.get("launch") or []]
     up, starting, logs = [], [], []
     with _lock:
+        if _stops.get(pid, (0, 0)) != stop:
+            return halted
         memo = _memo(pid)
         urls = memo.get("urls") or {}
         for i, (cwd, cmd) in enumerate(parts):

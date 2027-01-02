@@ -1,6 +1,8 @@
 {
   "name": "en",
   "strings": {
+    "กดเปิดแอปแล้วรออยู่หน้าเดิม": "Press Open and wait on the same page",
+    "กดเปิดแอปเพื่อนแล้วหน้านี้จะอยู่ต่อ พร้อมจุดเด้งและเวลาที่รอ แท็บใหม่จะเปิดเมื่อแอปพร้อมแล้วเท่านั้น จึงไม่มีแท็บขาวค้าง กดซ้ำก็ยังเป็นการรอเดิมและนับเวลาต่อ ถ้านานกว่าปกติจะมีปุ่มลองอีกครั้งและกลับหน้าหลัก ถ้าเบราว์เซอร์ไม่ให้เปิดแท็บเอง จะมีปุ่มเปิดเลยให้กดครั้งเดียว": "Press Open on a partner app and this page stays, with bouncing dots and the time waited. The new tab opens only when the app is ready, so there is no blank tab left hanging. Pressing again keeps the same wait and the same count. If it takes longer than usual, Try again and Back to the hub appear. If the browser does not let the page open a tab by itself, an Open now button appears; press it once.",
     "โหมด Guest:": "Guest mode:",
     "กล่อง": "The box",
     "โหมด Guest": "Guest mode",

@@ -20,7 +20,7 @@ A `-` in the table means the code has no comment for that URL yet.
 |---|---|---|---|---|
 | GET | `/api/access` | - | - | hub_api_apps.py |
 | GET | `/api/ai-status` | - | - | hub_api_apps.py |
-| GET | `/api/all-jao/start` | - | - | hub_api_apps.py |
+| GET | `/api/all-jao/start` | - | try | hub_api_apps.py |
 | GET | `/api/allmods` | every module on every PC, this one included scan_hubs() already finds the other hubs on this subnet (it is wha | force | main.py |
 | GET | `/api/app` | - | - | hub_api_support.py |
 | GET | `/api/app/version` | - | - | hub_api_support.py |
@@ -120,7 +120,7 @@ A `-` in the table means the code has no comment for that URL yet.
 | GET | `/api/partners/enter` | - | id, to | hub_api_apps.py |
 | GET | `/api/partners/go` | - | t | hub_api_apps.py |
 | GET | `/api/partners/health` | - | id | hub_api_apps.py |
-| GET | `/api/partners/start` | - | id, view | hub_api_apps.py |
+| GET | `/api/partners/start` | - | id, try, view | hub_api_apps.py |
 | GET | `/api/partners/version` | - | id | hub_api_apps.py |
 | GET | `/api/peers` | - | app, cap | hub_api_peers.py |
 | GET | `/api/pinout` | - | dev | main.py |

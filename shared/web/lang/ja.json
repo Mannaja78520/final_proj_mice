@@ -1,6 +1,18 @@
 {
   "name": "日本語",
   "strings": {
+    "Opening {}…": "{}を開いています…",
+    "{} is taking longer than usual. You can keep waiting.": "{}はいつもより時間がかかっています。このまま待てます。",
+    "{} was stopped from the Stop list.": "{}は停止リストから停止されました。",
+    "This is taking longer than usual. You can keep waiting.": "いつもより時間がかかっています。このまま待てます。",
+    "{} is ready.": "{}の準備ができました。",
+    "Open now ↗": "今すぐ開く ↗",
+    "The browser blocked the tab. Allow pop-ups for this page, then press Open now again.": "ブラウザーがタブをブロックしました。このページのポップアップを許可してから、もう一度「今すぐ開く」を押してください。",
+    "Opening admin…": "管理画面を開いています…",
+    "Admin could not be opened.": "管理画面を開けませんでした。",
+    "All-Jao Games could not be started.": "All-Jao Gamesを起動できませんでした。",
+    "The Hub could not open All-Jao Games.": "HubでAll-Jao Gamesを開けませんでした。",
+    "Invalid app launch attempt.": "アプリの起動リクエストが無効です。",
     "โหมด Guest": "ゲストモード",
     "โหมด Guest: เปิดอยู่": "ゲストモード: オン",
     "โหมด Guest: ปิดอยู่": "ゲストモード: オフ",

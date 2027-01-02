@@ -1,6 +1,18 @@
 {
   "name": "English",
   "strings": {
+    "Opening {}…": "Opening {}…",
+    "{} is taking longer than usual. You can keep waiting.": "{} is taking longer than usual. You can keep waiting.",
+    "{} was stopped from the Stop list.": "{} was stopped from the Stop list.",
+    "This is taking longer than usual. You can keep waiting.": "This is taking longer than usual. You can keep waiting.",
+    "{} is ready.": "{} is ready.",
+    "Open now ↗": "Open now ↗",
+    "The browser blocked the tab. Allow pop-ups for this page, then press Open now again.": "The browser blocked the tab. Allow pop-ups for this page, then press Open now again.",
+    "Opening admin…": "Opening admin…",
+    "Admin could not be opened.": "Admin could not be opened.",
+    "All-Jao Games could not be started.": "All-Jao Games could not be started.",
+    "The Hub could not open All-Jao Games.": "The Hub could not open All-Jao Games.",
+    "Invalid app launch attempt.": "Invalid app launch attempt.",
     "โหมด Guest": "Guest mode",
     "โหมด Guest: เปิดอยู่": "Guest mode: ON",
     "โหมด Guest: ปิดอยู่": "Guest mode: OFF",
