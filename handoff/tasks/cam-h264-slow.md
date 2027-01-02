@@ -1,7 +1,7 @@
 # Live view: a slow viewer gets H.264 over WebRTC (everyone else keeps MJPEG)
 
 <!-- header lines are written by the program (new / claim / renew / sync); add no other line or field here -->
-Owner: claude:cam-h264
+Owner: codex:ai-watch
 Priority: urgent
 Queue-reason: explicit queue
 Queue: auto
@@ -10,11 +10,11 @@ Left: helper process, hub route, page switch, check, Help, review, PR
 ETA-why: phone test passed; building now
 Tier: hard
 Kind: project
-Conversation:
-Lease-until: 2027-01-02 05:23 +0700
+Conversation: auto-20270102145327
+Lease-until: 2027-01-02 15:38 +0700
 Status: doing
 Waiting-for:
-Updated: 2027-01-02 02:53 +0700
+Updated: 2027-01-02 14:53 +0700
 Branch: claude/cam-h264-0101
 Last commit: 60dee987
 Plan: -
