@@ -1,0 +1,97 @@
+{
+ "taken": "2027-01-02T17:29:35+07:00",
+ "screens": {
+  "apps/camera/app.js": "ef80d58951a14698",
+  "apps/camera/help/en.html": "d5324bf6c0c8281f",
+  "apps/camera/help/ja.html": "9b9bd5b0681c779f",
+  "apps/camera/help/th.html": "199aaf738badfeab",
+  "apps/camera/help/zh.html": "205feb9fff8ba8e6",
+  "apps/camera/index.html": "d9d551ffb865e8c4",
+  "apps/camera/index.template.html": "bf0e0e7e47ca22a3",
+  "apps/camera/rtc.js": "76a190b474ef7b89",
+  "apps/camera/watch.html": "2d5a90444fc8e213"
+ },
+ "shots": [
+  {
+   "name": "p1-phone",
+   "page": "/app/camera/|wait:1000",
+   "w": 390,
+   "sha": "718f7db99edc1467",
+   "overflow": false,
+   "blank": false,
+   "errors": []
+  },
+  {
+   "name": "p1-desk",
+   "page": "/app/camera/|wait:1000",
+   "w": 1280,
+   "sha": "03785f2e78a75717",
+   "overflow": false,
+   "blank": false,
+   "errors": []
+  },
+  {
+   "name": "p2-phone",
+   "page": "/app/camera/watch.html?dev=cam:demo-camera-768f&name=Demo%20camera|wait:1000",
+   "w": 390,
+   "sha": "1c9b38e0e37a3921",
+   "overflow": false,
+   "blank": false,
+   "errors": []
+  },
+  {
+   "name": "p2-desk",
+   "page": "/app/camera/watch.html?dev=cam:demo-camera-768f&name=Demo%20camera|wait:1000",
+   "w": 1280,
+   "sha": "ba33bf152a5a2fd8",
+   "overflow": false,
+   "blank": false,
+   "errors": []
+  },
+  {
+   "name": "p3-phone",
+   "page": "/help#camera|eval:Promise.all(['th','ja','zh'].map(l=>fetch('/api/help/apps/camera/'+l+'.html').then(r=>r.text())))|wait:500",
+   "w": 390,
+   "sha": "d81e849ccca479cc",
+   "overflow": false,
+   "blank": false,
+   "errors": []
+  },
+  {
+   "name": "p3-desk",
+   "page": "/help#camera|eval:Promise.all(['th','ja','zh'].map(l=>fetch('/api/help/apps/camera/'+l+'.html').then(r=>r.text())))|wait:500",
+   "w": 1280,
+   "sha": "977cb22f5df46123",
+   "overflow": false,
+   "blank": false,
+   "errors": []
+  }
+ ],
+ "machine": [],
+ "answers": {
+  "p3-phone.png: The selected Cameras help section starts at the bottom of the screen. Its heading is cut off and none of its instructions are visible.": "Pre-existing Help mobile layout puts the topic list above the topic body, and the picture tool stops at 4000 px; scrolling shows the full Cameras Help section.",
+  "p2-phone.png: The camera picture takes up about a third of the screen, with large empty black areas above and below it.": "By design in watch.html: a landscape camera stream uses object-fit contain on black in portrait mode so the picture is never cropped.",
+  "p1-phone.png: The nine-dot button next to the camera count has no visible label explaining what it opens.": "Pre-existing shared MICE.TopBar app-switcher button in shared/web/MICE-ui.js, outside this H.264 live-view change.",
+  "p1-desk.png: The Remove button sits on the same line as the Mirror checkbox, making it unclear what Remove applies to.": "Pre-existing camera card control row layout in apps/camera/app.js, untouched by this H.264 live-view change.",
+  "p1-desk.png: The camera card sits on the left, leaving roughly half the content area empty on the right.": "Pre-existing responsive card grid in apps/camera/style.css caps card width at 480 px so a single demo camera sits in the first column.",
+  "p1-phone.png: The camera card shows “Demo camera” twice side by side.": "Pre-existing card header renders camera name beside its kind label; only the test fixture named its demo camera Demo camera.",
+  "p1-desk.png: The camera card shows “Demo camera” twice side by side.": "Pre-existing card header renders camera name beside its kind label; only the test fixture named its demo camera Demo camera."
+ },
+ "look": {
+  "by": "codex",
+  "author": "gemini",
+  "verdict": "FIX",
+  "notes": [
+   "p3-phone.png: The selected Cameras help section starts at the bottom of the screen. Its heading is cut off and none of its instructions are visible.",
+   "p2-phone.png: The camera picture takes up about a third of the screen, with large empty black areas above and below it.",
+   "p1-phone.png: The nine-dot button next to the camera count has no visible label explaining what it opens.",
+   "p1-desk.png: The Remove button sits on the same line as the Mirror checkbox, making it unclear what Remove applies to.",
+   "p1-desk.png: The camera card sits on the left, leaving roughly half the content area empty on the right.",
+   "p1-phone.png: The camera card shows “Demo camera” twice side by side.",
+   "p1-desk.png: The camera card shows “Demo camera” twice side by side."
+  ],
+  "shots": "6c62d82f3bdd744e",
+  "at": "2027-01-02T17:30:31+07:00"
+ },
+ "rounds": 1
+}

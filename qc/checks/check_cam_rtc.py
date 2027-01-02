@@ -176,9 +176,12 @@ def run(t):
         @pc.on("track")
         def track(tr):
             async def read():
-                while True:
-                    got.append(await tr.recv())
-                    first.set()
+                try:
+                    while True:
+                        got.append(await tr.recv())
+                        first.set()
+                except Exception:
+                    pass
             asyncio.ensure_future(read())
         pc.addTransceiver("video", direction="recvonly")
         await pc.setLocalDescription(await pc.createOffer())
@@ -210,6 +213,34 @@ def run(t):
         t.ok(_until(lambda: not service.sources and not service.peers),
              "the encoder stops when nobody watches", str((service.sources, service.peers)))
         t.ok(_until(lambda: camera["open"] == 0), "and lets the camera stream go", str(camera))
+
+        # runtime GPU encoder failure falls back to libx264 instead of dropping the stream
+        real_open = rtc_service.open_encoder
+        seen_names = []
+
+        class _BadGpu:
+            name, pix_fmt = "h264_qsv", "nv12"
+
+            def encode(self, _frame):
+                raise RuntimeError("gpu encode failed")
+
+        def _flaky_open(w, h, br, names=("h264_qsv", "h264_nvenc", "libx264")):
+            seen_names.append(tuple(names))
+            return _BadGpu() if "h264_qsv" in names else real_open(w, h, br, names)
+
+        rtc_service.open_encoder = _flaky_open
+        try:
+            async def fallback_scene():
+                a, frames_a = await viewer()
+                t.ok(bool(frames_a) and ("libx264",) in seen_names,
+                     "a GPU encoder failure at run time falls back to CPU", str(seen_names))
+                await a.close()
+                for peer in list(service.peers):
+                    service.call(service.close(peer))
+            asyncio.run(fallback_scene())
+            _until(lambda: not service.sources and not service.peers)
+        finally:
+            rtc_service.open_encoder = real_open
     finally:
         camera["on"] = False
         server.shutdown()

@@ -75,6 +75,7 @@ class Peer:
         self.pc = None
         self.closed = False
         self.source = None
+        self._watch = None
 
     def put(self, packet):
         """On the loop thread. A viewer that stopped reading restarts at a key frame."""
@@ -103,6 +104,7 @@ class Source:
         self.service, self.key, self.url = service, key, url
         self.peers = set()
         self.want_key = True
+        self._key_at = 0.0
         self._jpeg, self._new = None, threading.Condition()
         self.over = False
         for job in (self._read, self._encode):
@@ -158,15 +160,28 @@ class Source:
                     if size != shape:
                         shape, encoder = size, open_encoder(*size, int(cfg["bitrate"]))
                         print("camera", self.key, encoder.name, "%dx%d" % size, flush=True)
-                        self.want_key = True
-                    out = frame.reformat(width=size[0], height=size[1], format=encoder.pix_fmt)
-                    last = max(last + 1, int((time.monotonic() - start) * 90000))
-                    out.pts, out.time_base = last, TICKS
-                    out.pict_type = av.video.frame.PictureType.NONE
-                    if self.want_key:
-                        self.want_key = False
-                        out.pict_type = av.video.frame.PictureType.I
-                    for packet in encoder.encode(out):
+                        self.want_key, self._key_at = True, 0.0
+                    now = time.monotonic()
+                    key = self.want_key and (not self._key_at or now - self._key_at >= 1.0)
+                    last = max(last + 1, int((now - start) * 90000))
+                    try:
+                        out = frame.reformat(width=size[0], height=size[1], format=encoder.pix_fmt)
+                        out.pts, out.time_base = last, TICKS
+                        out.pict_type = (av.video.frame.PictureType.I if key
+                                         else av.video.frame.PictureType.NONE)
+                        packets = encoder.encode(out)
+                    except Exception:                       # noqa: BLE001 - runtime GPU encoder fallback
+                        if encoder.name == "libx264":
+                            raise
+                        encoder = open_encoder(*size, int(cfg["bitrate"]), ("libx264",))
+                        print("camera", self.key, "fallback libx264", "%dx%d" % size, flush=True)
+                        key = True
+                        out = frame.reformat(width=size[0], height=size[1], format=encoder.pix_fmt)
+                        out.pts, out.time_base, out.pict_type = last, TICKS, av.video.frame.PictureType.I
+                        packets = encoder.encode(out)
+                    if key:
+                        self.want_key, self._key_at = False, now
+                    for packet in packets:
                         packet.time_base = TICKS
                         for peer in list(self.peers):
                             self.service.loop.call_soon_threadsafe(peer.put, packet)
@@ -252,7 +267,7 @@ class Service:
         peer.source = source
         source.peers.add(peer)
         source.want_key = True
-        self.loop.create_task(self.watch(peer, sender))
+        peer._watch = self.loop.create_task(self.watch(peer, sender))
         return pc.localDescription.sdp, None
 
     async def watch(self, peer, sender):
@@ -282,6 +297,8 @@ class Service:
             source.peers.discard(peer)
             if not source.peers:
                 source.stop()
+        if peer._watch and peer._watch is not asyncio.current_task():
+            peer._watch.cancel()
         if peer.pc:
             await peer.pc.close()
 
