@@ -2,22 +2,22 @@
 
 <!-- header lines are written by the program (new / claim / renew / sync); add no other line or field here -->
 Owner: codex
-Late: missed 2027-01-02 06:30: baseline QC found 7 failures and Claude advisor reviewed the simpler plan; ~30 min for edits, QC, rule check and draft PR (was left: code, QC checks, rule sentence, changelog, PR) / missed 2027-01-02 07:10: Merge preview reported three conflicts; similar changed QC took 12–15 minutes; independent review and CI ETA unknown (was left: revert escalate.better, add Role:planner and no-progress escalation effort, add fixture tests, run scoped QC and open draft PR)
-ETA: 2027-01-02 10:25
-Left: Reconcile main, run changed QC, open labeled draft; AI Watch reviews and marks ready
-ETA-why: Merge preview reported three conflicts; similar changed QC took 12–15 minutes; independent review and CI ETA unknown
+Late: missed 2027-01-02 06:30: baseline QC found 7 failures and Claude advisor reviewed the simpler plan; ~30 min for edits, QC, rule check and draft PR (was left: code, QC checks, rule sentence, changelog, PR) / missed 2027-01-02 07:10: Merge preview reported three conflicts; similar changed QC took 12–15 minutes; independent review and CI ETA unknown (was left: revert escalate.better, add Role:planner and no-progress escalation effort, add fixture tests, run scoped QC and open draft PR) / missed 2027-01-02 10:25: Changed QC previously took 9.5 minutes. Independent review and merge time are unknown. (was left: Reconcile main, run changed QC, open labeled draft; AI Watch reviews and marks ready)
+ETA: unknown
+Left: GitHub CI on the repaired draft, AI Watch exact-head review, and squash-merge
+ETA-why: Focused and changed QC pass locally. Independent reviewer and merge timing are unknown.
 Queue-reason: repair_pr
 Priority: urgent
 Queue: auto
 Tier: architect
 Kind: project
 Conversation: auto-20270102101621
-Lease-until: 2027-01-02 11:01 +0700
+Lease-until: 2027-01-02 11:10 +0700
 Status: doing
 Waiting-for:
-Updated: 2027-01-02 10:16 +0700
+Updated: 2027-01-02 10:39 +0700
 Branch: claude/ai-watch-effort-by-phase
-Last commit: a33c2ac3
+Last commit: d35dfcc1
 Plan: A53-6
 
 ## Goal
@@ -37,15 +37,18 @@ Prior checkpoint: changed QC 2632/0 and 3/3 mutations caught. Gemini caught stal
 - 09:59 +0700: reconciled `c098509be` (generated changelog rebuilt, current local-model rule retained, all trial rows retained). `tools/systems.py verify`, `build_ai_rules.py --check` and staged whitespace check passed. Initial merge refusal cleared after an index refresh confirmed the generated web/system files had no content edits; unowned `promt.md` remains unstaged.
 
 - 10:10 +0700: `python qc/run_qc.py --changed --quiet` passed 2797 assertions, 0 failed, 568.2 s on `a33c2ac3f`. Local log: `qc/last_run.log`. Only the handoff evidence changed for publication. Unowned local `promt.md`; unstaged `docs/PLAN.html` and `docs/plan_state.js` appeared during QC and are outside the PR.
+- 10:25 +0700: Reproduced the sole full-QC failure on PR #828 with `python qc/run_qc.py --quiet check_share_rules` (70 passed, 1 failed, 73.9 s). The stale friend-rules confirmation is the failing assertion. Used `mice-debugging`, `mice-contract-check`, `mice-verification` and `token-thrift` for this repair.
+- 10:38 +0700: Gemini's ETA challenge agreed with the small confirmation repair. `share_rules.py confirm` changed only the expected digest. The focused rerun passed 71/0 in 73.9 s (`.local/ai-scratch/wait_for_qnd4gnws.log`), and pre-push changed QC passed 2,797/0 in 518.2 s (`.local/ai-scratch/wait_for_hzprp825.log`). The repair includes only the digest and this checkpoint. `docs/PLAN.html`, `docs/plan_state.js`, and `promt.md` are unowned local edits and excluded.
 
 ## Doing now
-Publish the checked branch as a labeled draft.
+Draft PR #828 awaits CI on the repaired head and AI Watch's exact-head independent review. The managed worker must exit before AI Watch starts the review.
 
 ## Objections
 - Rule conflict: `docs/ai_rules/packs/task_work.md:27` said hard/architect starts at high (user 2026-12-23). Updated that single sentence for the 2027-01-01 order; tier config `effort` stays `high` for planners, advisors, reviews, and escalation.
 - Guard regression caught in prior WIP (`fc032b268`): changing `escalate.better()` to treat same-model medium->high as Stronger broke `check_escalate` (`order` no longer preferred another vendor) and 4 `check_ai_completion` `SAME_ERROR` tests (`claude -> claude` instead of handing off). Reverted `better()` so guards stay intact; `launch_effort()` handles phase effort cleanly without weakening escalation.
 - Checked `config/ai_roles.json` + `tools/handoff.py:934`: `Role: planner` uses `tier_dispatch` (`architect`) and would have started at medium without `full_effort: true` + unified `dispatcher.launch_effort_for`.
 - Scope limit: hand-run `tools/codex_dispatch.py --tier hard` keeps `high` and honors explicit `--effort`. `claude_agy` and `gemini` have no `first_try_efforts`, so nothing changes for them. Quota wake/hand-over before failure stays `medium`; any `## Tried` line or no-progress escalation keeps `high` across hand-over, wake, and fold.
+- PR #828 exact head `d35dfcc19df5`: quick QC passed, Windows and seven Linux shards passed, Linux shard 6 finished 2,571/1 in 105.8 s. `check_share_rules` compares `tools/shared_rules/checked.txt` (`1ee03736c6bfd15e`, same as main) with the digest of the current packs (`ad875d946beb539a`). Read `tools/shared_rules/friend_rules.md` and its three entry points. The shared advice does not specify managed MICE worker effort. Refresh the confirmation with `tools/share_rules.py confirm` and rerun the existing check.
 
 ## Facts found
 - Native Claude effort: `config/ai_agents.json` `claude.tier_efforts` -> `AgentRegistry.resolve_tier` -> `format_argv` `{tier_effort}` in `tier_dispatch`.
@@ -62,9 +65,11 @@ Baseline: c098509b
 | `config/ai_agents.json` | `first_try_efforts` for claude and codex; codex `tier_dispatch` passes `--effort`; claude `plan` `--effort high` | modified | --changed QC 2797/0 | fc032b26 |
 | `config/ai_roles.json` | `full_effort: true` on `planner` role | modified | --changed QC 2797/0 | 9dba7571 |
 | `docs/CHANGELOG.md` | Built changelog page | modified | check_changelog pass | 9dba7571 |
+| `docs/PLAN.html` | - | modified | not run | uncommitted |
 | `docs/ai_rules/packs/task_work.md` | Narrow rule update for managed first-try medium and high on planning/advisors/escalation | modified | build_ai_rules --check ok; --changed QC | 9dba7571 |
 | `docs/changelog/entries/2027-01-02-ai-watch-effort-by-phase.md` | One changelog entry + Late plan note | added | check_changelog pass | 9dba7571 |
 | `docs/experiments/rule_check_trial.md` | Recorded before-delivery rule_check trial row, retained alongside current main rows | modified | rule_check.py record ok | 6b321898 |
+| `docs/plan_state.js` | - | modified | not run | uncommitted |
 | `docs/systems/nong-sim.md` | Rebuilt generated subsystem header (`tools/systems.py build`) | modified | systems.py verify ok | 6b321898 |
 | `promt.md` | unowned live prompt log from advisor hook; do not commit | modified | not committed | uncommitted |
 | `qc/checks/check_ai_completion.py` | `_phase_effort_replay`: first-try, wake, worked=True/transient, no-progress escalation, fold/BUSY requeue, planner, gemini/claude_agy, forecast | modified | --changed QC 2797/0; mutation 3/3 caught | 9dba7571 |
@@ -76,6 +81,7 @@ Baseline: c098509b
 | `tools/limitwatch/completion.py` | Persist `state["token_budget"][name]["high_effort"]` in `_again()` on no-progress escalation | modified | --changed QC 2797/0 | 9dba7571 |
 | `tools/limitwatch/lease_dispatch.py` | `launch_effort_for/launch_effort` and tracking use phase effort | modified | --changed QC 2797/0 | 9dba7571 |
 | `tools/limitwatch/roles.py` | `Roles.full_effort()` | modified | --changed QC 2797/0 | 9dba7571 |
+| `tools/shared_rules/checked.txt` | Refresh existing confirmation after rereading the short friend rules against the managed effort change | modified | check_share_rules 71/0; changed QC 2,797/0 | this checkpoint |
 
 ## Next
 1. AI Watch independently reviews the labeled draft. On approval it marks the exact reviewed head ready, then GitHub runs the merge gate. Confirm squash-merge before marking delivered.
