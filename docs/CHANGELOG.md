@@ -35,6 +35,11 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Method:* English words are written as Thai sounds before the line is spoken (config/voice_latin.json); short codes are spelled.
   - *Numbers:* 50 venue lines through the speech helper (12 steps, speed 1.2, RTX 5070 Ti laptop): refused lines 12 to 2; mean time for lines ending with the male polite word 0.90 s to 0.65 s. The 2 still refused have no English.
   - *By:* 2027-01-02 07:01 claude - Voice: the robot voice stays a woman's voice on lines with English words
+- Voice timing tool says when a line came from the cache — `hub`
+  - *Problem:* tools/voice_chain_bench.py made a cached line look as if new speech took 0.02 s.
+  - *Method:* a voice column, the time the sound was made or the word cached.
+  - *Numbers:* new lines on the test helper: sound made in 0.44-0.47 s, first sound 1.2 s after the words are heard; a saved line shows cached.
+  - *By:* 2027-01-02 07:16 claude - Voice timing tool says when a line came from the cache
 - RS485 boards on two PCs with the same ID stay two rows — `hub`
   - *Problem:* two RS485 boards on different PCs with one ID and type showed as one row.
   - *Method:* each PC now sends the chip; a board without one is told apart by PC and cable.
