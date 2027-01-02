@@ -1,22 +1,22 @@
 # Recover Main app launches and share animated loading UI
 
 <!-- header lines are written by the program (new / claim / renew / sync); add no other line or field here -->
-Owner:
+Owner: claude
 Late: missed 2026-12-30 03:30: only a generated file conflicts; review round about 30-60 min (was left: AI Watch re-review of draft PR 764, then ready and merge) / missed 2026-12-31 20:00: Eight merge conflicts and the independent review queue determine delivery time (was left: merge main (CHANGELOG conflict), QC, push, AI Watch re-review, merge)
 ETA: 2027-01-02 09:00
 Left: AI Watch independent review of draft #764, then ready, CI, squash merge, verify on origin/main
 ETA-why: review runs after this worker exits; GitHub full QC takes about 20-30 min
-Queue-reason: handoff
+Queue-reason: repair_pr
 Priority: urgent
 Queue: auto
 Tier: hard
 Kind: project
-Conversation: auto-20270102060156
-Lease-until:
+Conversation: auto-20270102073040
+Lease-until: 2027-01-02 08:15 +0700
 Status: doing
 Waiting-for:
 After:
-Updated: 2027-01-02 07:26 +0700
+Updated: 2027-01-02 07:30 +0700
 Branch: claude/main-app-loading-recovery
 Last commit: a1697530
 Plan: main-app-loading-recovery
