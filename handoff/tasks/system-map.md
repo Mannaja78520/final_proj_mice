@@ -1,20 +1,20 @@
 # System map: what connects to what, impact of a change, why an app will not open
 
 <!-- header lines are written by the program (new / claim / renew / sync); add no other line or field here -->
-Owner: gemini
+Owner: codex:ai-watch
 Late: missed 2027-01-02 00:28: last changed QC run took about 15 min, plus fixes (was left: Run changed QC after web_look/plan fixes, commit final handoff status, push and open draft PR with auto-merge) / missed 2027-01-02 03:15: conflict fix + changed QC ~15 min + CI ~10 min (was left: full changed QC, PR)
-Queue-reason: wake
+Queue-reason: wait
 ETA: 2027-01-02 04:15
 Left: finish changed QC solo retries, re-run 4 TMPDIR-affected checks cleanly, push draft PR #805 and wait for GitHub CI green
 ETA-why: changed QC under heavy PC load + GitHub CI ~10 min
 Queue: auto
-Tier: hard
+Tier: architect
 Kind: project
-Conversation: auto-20270102031413
-Lease-until: 2027-01-02 04:36 +0700
+Conversation: auto-20270102153827
+Lease-until: 2027-01-02 16:23 +0700
 Status: doing
 Waiting-for:
-Updated: 2027-01-02 03:55 +0700
+Updated: 2027-01-02 15:38 +0700
 Branch: claude/system-map
 Last commit: dd7576e1
 Plan: -
@@ -92,6 +92,7 @@ Baseline: e4f9d5d8
 ## Tried
 - Tried 2027-01-01 20:23:49 claude (normal): a code change - failed: still red: check_web_skills
 - Stronger 2027-01-02 00:09:14 gemini:ai-watch (hard): gemini:ai-watch works on it now, model gemini-4-neon-high, effort high
+- Tried 2027-01-02 04:49:03 claude (hard): a code change - failed: still red: check_system_map
 
 ## Objections
 (written 2027-01-02, after the code: the rule arrived when `origin/main` was merged)
