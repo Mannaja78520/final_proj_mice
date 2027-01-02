@@ -5437,6 +5437,33 @@ Seven task files summed up in 151 s. It gave line numbers and said itself that o
 | Another program (a voice test, about 47% of the card) started | stopped, naming that program; the job stays paused |
 | First try of all | stopped after 26 s by mistake: Windows' own "System" process moves graphics memory while the model loads. That process is now ignored, with a check |
 
+### Working alone (2027-01-02 05:36 to 07:40, same rules as AI Watch uses, nobody at the PC)
+
+Between other sessions' QC runs and voice tests: 22 starts. Each run ended by itself when its jobs were done or when a QC run or another program needed the PC (one crashed, one was ended by Claude), and after that only memory of other programs was left on the card. All 5 jobs finished, 4 of them after stops, in the same talk. `mid-json` was refused once, because a test of Claude had written a file in its folder: right. What real use showed, each fixed and with a check:
+
+| Seen | Cause | Now |
+| --- | --- | --- |
+| A job stopped for "claude.exe" | the Claude app draws on the Intel chip, 0% on the NVIDIA card | only the card of the model counts |
+| "free" while 7 to 9 GB of the card were in use | a loaded program that waits uses no time on the card | 10,500 MB must be free (Muse takes 10,100) |
+| Model loaded again 4 times within a minute | no rest after a stop | rest of 5 minutes |
+| "graphics counters cannot be read", 4 times | NOT found: 887 and 16,799 reads in a row without a fault | one such look stops nothing, two in a row stop; the Windows code is written down |
+| Log counts wrong by half (75-80 for 147, 45 for 102) | `--bare` of Claude Code 2.1.346 takes Grep, Glob and Write away without a word, so it counted by eye | `--safe-mode`; the same question again: the day's counts of two kinds compared, both exact (285, 40), 350 s instead of 220 s |
+| Crash on a PC without Magnitude | `release` called it anyway | skipped |
+
+All benches before this (fixes 10 of 10 and the three jobs below) ran with `--bare`, so without Grep, Glob and Write.
+
+### Middle jobs that a cloud AI had done before (muse, a red test first, one try each, worked alone)
+
+| Job | Done before by | Muse | Read by Claude |
+| --- | --- | --- | --- |
+| mid-parent: Stop hook also looks at the folder above (#755) | Gemini | passed, 318 s | same behaviour; one broken line in the transcript makes it skip every worktree, and a folder name anywhere in the text counts as used |
+| mid-links: links between tasks (#800) | Sonnet | passed, 591 s | works; finished tasks keep an owner, a wrong task name is not refused |
+| mid-json: the board as JSON (#791) | Sonnet | passed, 346 s | WRONG on live data: all 112 merged PRs without number and title, because it never added them to the question to GitHub; the test feeds ready data and cannot see it. Sonnet's version had them |
+
+So 3 of 3 pass their test and 1 of 3 is broken in real use. It can take middle jobs that wait anyway, but not alone: a stronger AI reads the diff and runs it once with real data. It is not as good as Sonnet.
+
+Limits: one try per job, the tests were written by a cloud AI, no time of the cloud AI was kept, and the seconds count only the time that Muse worked, not the waiting.
+
 ## 2027-01-02 Grey bars: made on demand with disk reading, removed with the fan
 
 - Setup: same laptop (BIOS E17S3IMS.113), camera and port, Windows, mains power, 1920x1080, 20 s reads of about 396 pictures. bad/pictures. Two SSDs: Micron 2500 (C:, E:) behind the chipset that also holds the camera's USB controller, WD SN5000 (D:) on the processor. Temperatures: processor zone, Micron sensor, WD composite sensor; the chipset has no readable sensor.
