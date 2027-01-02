@@ -164,12 +164,51 @@ file stays in the git history: `git log --diff-filter=D -- handoff/tasks/<task>.
 | 2027-01-01 19:58 +0700 | `claude-token-count-0101` | PR 798 merged 2027-01-01 | nothing |
 | 2027-01-01 19:58 +0700 | `local-muse-0101` | PR 792 merged 2027-01-01 | nothing |
 | 2027-01-01 19:58 +0700 | `no-min-gain-0101` | PR 789 merged 2027-01-01 | nothing |
-| 2027-01-02 01:28 +0700 | `booth-blank-screen` | PR 723 head 9e50e7985e73149bc8a3f84ca27a970b4e6428f3 merged as 3168b2051bf09c12d80721fcbfbf85ba85a196a5 | nothing |
-| 2027-01-02 01:28 +0700 | `cam-stream-adaptive` | PR 799 head 2fd1acb8ff122c213f6065de2cb86de3b6402748 merged as 3b4b62872add353015fe096262cb03d604c00dbf | nothing |
-| 2027-01-02 01:28 +0700 | `camera-leftovers` | PR 804 head 2cac5b6cf7ca817d8e887b639699a416a9548b54 merged as 0639cff604f2f68408663c1e23165d371f282e9f | nothing |
-| 2027-01-02 01:28 +0700 | `voice-omni-1226` | PR 740 head cad231d439b875a4ad39cb5a827bcd8a1fc65bda merged as c8da2760a6649923e14ed7f4b7c7e2f8c1c3a281 | nothing |
-| 2027-01-02 01:28 +0700 | `web-skill-gate` | PR 779 head 958ac6f5ffcca3ee2e92905b578e7e5717051eef merged as 8faea513594b41974e5b15d8e20b6238d249daa8 | nothing |
 | 2027-01-02 02:52 +0700 | `local-muse-use-0101` | PR 794 merged 2027-01-01 22:54 | nothing |
 | 2027-01-02 06:05 +0700 | `face-signup-settings` | PR 819 merged 2027-01-02; live web app version 6, page seen. Not run: a real submission, a real phone. | rulesUrl waits for the user's Drive link |
 | 2027-01-02 08:28 +0700 | `local-ai-idle-0101` | PR 815 merged 2027-01-02 | nothing |
 | 2027-01-02 09:03 +0700 | `qc-exit-hang-0102` | PR 825 merged 2027-01-02 | nothing |
+| 2027-01-02 12:41 +0700 | `adr-ai-reads` | PR 802 merged 2027-01-02 | nothing |
+| 2027-01-02 12:41 +0700 | `agy-quota-observations` | PR 818 merged 2027-01-02 | PC: after the main checkout pulls, check quota_history.jsonl gets a fresh claude_agy observation row |
+| 2027-01-02 12:41 +0700 | `ai-report-1224` | PR 667 merged 2026-12-24 | person: click through the Prasan tab against the real report |
+| 2027-01-02 12:41 +0700 | `app-switcher-1223` | PR 630 merged 2026-12-24 | nothing |
+| 2027-01-02 12:41 +0700 | `boot-start-no-login` | PR 638 merged 2026-12-24 | PC: VM boot level and boot_probe sound test (user clicks Yes); NUC only 00:00-08:00 and only on the user's word |
+| 2027-01-02 12:41 +0700 | `booth-blank-screen` | PR 723 merged 2026-12-25 | nothing |
+| 2027-01-02 12:41 +0700 | `cam-board-stream-boundary` | PR 655 merged 2026-12-24 | lab FW-039: live view of a freshly flashed camera board in Chrome (no board connected) |
+| 2027-01-02 12:41 +0700 | `cam-look-once` | PR 708 merged 2026-12-25 | PC: restart the Hub and check the watcher list |
+| 2027-01-02 12:41 +0700 | `cam-people-count` | PR 699 merged 2026-12-25 | not run: the real face app with real people |
+| 2027-01-02 12:41 +0700 | `cam-share-login` | PR 670 merged 2026-12-24 | PC: rebuild MiceHub.exe; real FHD test of live view and share |
+| 2027-01-02 12:41 +0700 | `cam-smooth-30fps` | PR 684 merged 2026-12-24 | PC: real camera test after a hub restart; grey bands continue in camera-torn-frames |
+| 2027-01-02 12:41 +0700 | `cam-stream-adaptive` | PR 799 merged 2027-01-01 | nothing |
+| 2027-01-02 12:41 +0700 | `cam-vcam-exe` | PR 704 merged 2026-12-25 | PC: rebuild dist/MiceHub.exe, share FHD Camera, read Unity Video Capture by name |
+| 2027-01-02 12:41 +0700 | `cam-web-sender` | PR 718 merged 2026-12-25 | PC: rebuild MiceHub.exe, restart the Hub after checking with the CCTV thread; try a real second notebook |
+| 2027-01-02 12:41 +0700 | `camera-leftovers` | PR 804 merged 2027-01-01 | nothing |
+| 2027-01-02 12:41 +0700 | `camera-viewer-details` | PR 783 merged 2027-01-01 | nothing |
+| 2027-01-02 12:41 +0700 | `camera-viewer-followup` | PR 796 merged 2027-01-01 | nothing |
+| 2027-01-02 12:41 +0700 | `codex-fork-1225` | PR 707 merged 2026-12-25 | measure spawn_agent history copies on the next real Codex jobs |
+| 2027-01-02 12:41 +0700 | `codex-quota-save` | PR 742 merged 2026-12-27 | after the next real Codex job: auto-compaction near 120k tokens, waiting calls, quota per task |
+| 2027-01-02 12:41 +0700 | `command-room-1223` | PR 639 merged 2026-12-24 | nothing |
+| 2027-01-02 12:41 +0700 | `end-guard-lines-0101` | PR 807 merged 2027-01-02 | nothing |
+| 2027-01-02 12:41 +0700 | `friend-notes` | PR 803 merged 2027-01-01 | nothing |
+| 2027-01-02 12:41 +0700 | `greet-kha-1227` | PR 756 merged 2026-12-27 | PC: before fast-forwarding the main checkout keep the live apps/faces/rules.json greeting switch, camera roles and wording |
+| 2027-01-02 12:41 +0700 | `hub-self-scan` | PR 721 merged 2026-12-25 | PC: rebuild MiceHub.exe on the laptop and watch the log |
+| 2027-01-02 12:41 +0700 | `lab-nong-1224` | PR 666 merged 2026-12-24 | lab: user checks the RS485 A/B wires between the CH340 adapter and Nong, then #67 PING |
+| 2027-01-02 12:41 +0700 | `lang-hotspots` | PR 788 merged 2027-01-01 | nothing; the grey_lines hot spot was done in lang-hotspots-2 (PR 813) |
+| 2027-01-02 12:41 +0700 | `lang-hotspots-2` | PR 813 merged 2027-01-02 | nothing; the Voice part went to voice-speed and voice-speed2 (PRs 816, 817) |
+| 2027-01-02 12:41 +0700 | `rs485-two-hubs` | PR 814 merged 2027-01-02 | not run on real boards; ADR 0004 already names PR 814 |
+| 2027-01-02 12:41 +0700 | `rules-enforce-1226` | PR 745 merged 2026-12-27 | PC: python tools/share_rules.py run --now |
+| 2027-01-02 12:41 +0700 | `sighting-log` | PR 713 merged 2026-12-25 | PC: pull the main checkout, restart watcher 8769, rebuild MiceHub.exe, keep-picture per camera |
+| 2027-01-02 12:41 +0700 | `status-board-json` | PR 791 merged 2027-01-01 | the Prasan board tab |
+| 2027-01-02 12:41 +0700 | `stop-chooser-1210` | PR 401 merged 2026-12-11 | lab: with the real nong tick it, hold the arms, check the servos let go |
+| 2027-01-02 12:41 +0700 | `ui-bugs` | PR 801 merged 2027-01-01 | nothing |
+| 2027-01-02 12:41 +0700 | `vcam-light` | PR 774 merged 2026-12-31 | PC: rebuild MiceHub when the hub is free; try with the real camera |
+| 2027-01-02 12:41 +0700 | `voice-english-words` | PR 724 merged 2026-12-25 | nothing |
+| 2027-01-02 12:41 +0700 | `voice-from-file` | PR 710 merged 2026-12-25 | PC: Voice page check; a real voice file heard by a person |
+| 2027-01-02 12:41 +0700 | `voice-google` | PR 716 merged 2026-12-25 | PC: restart the voice helper; the owner adds their own API key on the Voice page |
+| 2027-01-02 12:41 +0700 | `voice-omni-1226` | PR 740 merged 2026-12-27 | nothing |
+| 2027-01-02 12:41 +0700 | `voice-persona` | PR 709 merged 2026-12-25 | a person listens to the samples |
+| 2027-01-02 12:41 +0700 | `voice-speed` | PR 816 merged 2027-01-02 | nothing |
+| 2027-01-02 12:41 +0700 | `voice-speed2` | PR 817 merged 2027-01-02 | nothing |
+| 2027-01-02 12:41 +0700 | `watch-worker-checkpoints` | PR 763 merged 2026-12-30 | PC: restart the watcher from the merged revision, keep local work |
+| 2027-01-02 12:41 +0700 | `web-lang-mix` | PR 766 merged 2027-01-01 | nothing |
+| 2027-01-02 12:41 +0700 | `web-skill-gate` | PR 779 merged 2027-01-01 | nothing |

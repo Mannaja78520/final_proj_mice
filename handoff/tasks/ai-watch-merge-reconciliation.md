@@ -39,7 +39,7 @@ Reconcile merged tasks and block unsafe auto-merge.
 3. Prove the regression with scoped checks and mutation, update one changelog entry, run changed QC, open a draft with auto-merge and follow exact-head independent review and GitHub QC through verified merge.
 
 ## Doing now
-- Merge #828 from main. Preserve both appended rows in `docs/experiments/rule_check_trial.md` and rebuild `docs/CHANGELOG.md`. Review the combined watcher and completion fixture changes before changed QC.
+- Merged #828 and #830 from main. Keep the independent trial rows, retain #830's archive entries and regenerate `docs/CHANGELOG.md`.
 - Keep #826 a labelled draft while AI Watch independently reviews it and GitHub checks the published head.
 - `.github/workflows/auto-merge.yml`: select current required checks and re-read the PR before squash; replay changing heads, reruns and withdrawn labels in `check_auto_merge_rules`.
 - `tools/handoff_live.py` and `tools/handoff_tidy.py`: prove the exact closed task blob, retain follow-up work and respect leases and pauses; run `check_handoff_live` and `check_handoff_tidy`.
@@ -71,29 +71,21 @@ Reconcile merged tasks and block unsafe auto-merge.
 - WSL with the exact fake worker reproduced the exit 3/3 when its mode file was held truncated. With one completed `hang` write it created `half.py` and stayed alive 3/3. The Gemini ETA challenge independently traced the duplicate write and recommended waiting for `half.py` before exercising the quota decisions. Merged #828's effort routing and confirmed it does not replace the merge proof or draft checks.
 - 2027-01-02 12:52 +0700: WSL `check_ai_completion` assertions passed 139/0 in 48.4 s. The runner returned 1 because seven unrelated checks could not be discovered without NumPy. GitHub provides the full Linux environment.
 - 2027-01-02 13:05 +0700: `tools/sabotage.py` forced an empty mode and caught it with both original quota assertions. The wait wrapper's 700 s deadline expired as the result printed. Verified the fixture was restored byte-for-byte against the index. First two invocation attempts reached no test (stdin forwarding and PowerShell encoding).
+- #830 (`a9a905fdf`) on main archived the same five completed tasks. Integrated its 44 closeouts and removed only our duplicate archive rows. The exact PR head and squash SHAs for those five remain in `git show 9204247a -- docs/archive/tasks_done.md`. Their task deletions and archive rows are now delivered by #830.
 
 ## File status
 <!-- written by tools/handoff.py sync; you write only the Change and Verification cells -->
-Baseline: c098509b
+Baseline: a9a905fdf
 
 | File | Change | State | Verification | Commit |
 | --- | --- | --- | --- | --- |
 | `.github/workflows/auto-merge.yml` | Verify latest required checks and re-read PR before merging | modified | --changed QC pass (126/0) | 9204247a |
-| `docs/CHANGELOG.md` | Build the changelog with both entries | modified | --changed QC pass (16/0) | 38d42928 |
-| `docs/PLAN.html` | - | modified | not run | uncommitted |
-| `docs/archive/tasks_done.md` | Archive five proven closeouts | modified | --changed QC pass (26/0) | 9204247a |
-| `docs/changelog/entries/2027-01-02-ai-watch-exact-merge.md` | Record workflow and tracker fix | added | --changed QC pass (16/0) | ce405366 |
-| `docs/experiments/rule_check_trial.md` | Keep the independent checker record alongside #829 and #828 | modified | Both new parent rows verified byte for byte | uncommitted |
-| `docs/plan_state.js` | - | modified | not run | uncommitted |
+| `docs/CHANGELOG.md` | Rebuild the changelog after integrating main | modified | not run | uncommitted |
+| `docs/changelog/entries/2027-01-02-ai-watch-exact-merge.md` | Record workflow and tracker fix and credit #830 for closeouts | added | not run | uncommitted |
+| `docs/experiments/rule_check_trial.md` | Keep the independent checker record alongside #829 and #828 | modified | Both new parent rows verified byte for byte | b11ce5d0 |
 | `docs/systems/installer.md` | Rebuild generated subsystem header for check_handoff_tidy | modified | check_systems 20/0 | cc39f9de |
-| `handoff/tasks/ai-watch-merge-reconciliation.md` | Record draft repair, changed QC, and review handoff | added | Changed QC passed on repair; final checkpoint records evidence and releases lease | this checkpoint |
-| `handoff/tasks/booth-blank-screen.md` | Archive #723 closeout | deleted | --changed QC pass (26/0) | 9204247a |
-| `handoff/tasks/cam-stream-adaptive.md` | Archive #799 closeout | deleted | --changed QC pass (26/0) | 9204247a |
-| `handoff/tasks/camera-leftovers.md` | Archive #804 closeout | deleted | --changed QC pass (26/0) | 9204247a |
-| `handoff/tasks/voice-omni-1226.md` | Archive #740 closeout | deleted | --changed QC pass (26/0) | 9204247a |
-| `handoff/tasks/web-skill-gate.md` | Archive #779 closeout | deleted | --changed QC pass (26/0) | 9204247a |
-| `promt.md` | - | modified | not run | uncommitted |
-| `qc/checks/check_ai_completion.py` | Merge regression coverage and remove the fake worker's competing mode write | modified | WSL assertions 139/0; runner exit 1 on unrelated discovery | uncommitted |
+| `handoff/tasks/ai-watch-merge-reconciliation.md` | Record draft repair, changed QC, and review handoff | added | not run | uncommitted |
+| `qc/checks/check_ai_completion.py` | Merge regression coverage and remove the fake worker's competing mode write | modified | WSL 139/0 with discovery warning; sabotage caught both original failures | b11ce5d0 |
 | `qc/checks/check_auto_merge_rules.py` | Required-check freshness and live PR regression | modified | --changed QC pass (126/0) | 9204247a |
 | `qc/checks/check_handoff_live.py` | Exact merge-tree board, merge_proof, MERGE UNVERIFIED and fresh check replay | modified | --changed QC pass (76/0) | 30689ebe |
 | `qc/checks/check_handoff_tidy.py` | Closeout proof, listing fetch, follow-up, isolation and idempotence regression | modified | --changed QC pass (26/0) | fdab1da9 |
@@ -107,7 +99,7 @@ Baseline: c098509b
 | `tools/limitwatch/review_gate.py` | Require fresh exact-head QC before readiness | modified | --changed QC pass (40/0) | 9204247a |
 
 ## Next
-1. Run the merged completion check on Linux and Windows changed QC. Push and check the new GitHub SHA. AI Watch retains readiness and merge ownership.
+1. Run changed QC against #830, push, and verify the new GitHub SHA. AI Watch retains readiness and merge ownership.
 
 ## Tried
 - Tried 2027-01-02 02:32:07 codex (hard): Run all affected process fixtures in one scoped QC invocation - failed: Completion and tidy hit the 600 s per-check limit, and board and worked fixtures still used the older merge schema. Corrected the fixtures and isolated the workflow and readiness checks before rerunning changed QC.
