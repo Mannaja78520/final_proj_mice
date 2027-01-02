@@ -82,12 +82,13 @@ class World:
         cfg = json.loads((F.CODE / "config" / "ai_agents.json").read_text(encoding="utf-8"))
         for spec in cfg["agents"].values():
             spec.pop("stall_minutes", None)
-            for sec in ("dispatch", "fresh_dispatch", "tier_dispatch"):
+            for sec in ("dispatch", "fresh_dispatch", "tier_dispatch", "review"):
                 spec[sec] = {"argv": ["{python}", str(fake), str(self.mode), "{prompt}"]}
         self.state, self.events = {}, []
         self.reg = AgentRegistry(cfg)
         self.pinger = AgentPinger(self.reg, ResetClock({}), self.repo, self.state)
         self.d = LeaseDispatcher(self.reg, self.pinger, self.repo, self.state, event_fn=self.events.append)
+        self.d.completion.review.gh = lambda args, cwd: 0
         self.jobs = self.state["auto_jobs"]
 
     def start(self, mode, agent="claude"):
@@ -701,6 +702,7 @@ def _run(t):
         w = World(tmp, "merge-pending")
         w.start("ack")
         w.wait()
+        w.jobs["demo"]["tier"] = "normal"
         w.d._cloud_delivery = True
         exact = _git(w.repo, "rev-parse", "HEAD").strip()
         w.d._open_prs = {"claude/demo": {"number": 5, "headRefOid": exact, "mergeable": "MERGEABLE"}}
