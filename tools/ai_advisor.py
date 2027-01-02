@@ -32,7 +32,7 @@ def _load(name):
     return mod
 
 
-def build_cmd(provider, question, cwd, lines=LINES, raw=False):
+def build_cmd(provider, question, cwd, lines=LINES, raw=False, plan=False):
     """Return the read-only advisor command for a provider (pure, so QC can test it)."""
     clean_q = question.replace(chr(34), chr(39))
     if raw:
@@ -61,8 +61,12 @@ def build_cmd(provider, question, cwd, lines=LINES, raw=False):
     spec = registry.get(provider)
     if not spec or spec.get("cli") != "agy":
         raise ValueError("Unknown advisor provider: " + provider)
-    mod = _load("gemini_dispatch")
-    model, effort = _advisor_model_effort(provider, mod)
+    planner = registry.model_tiers[provider].get("planner") if plan else None
+    if planner:
+        from limitwatch import model_choice
+        model, effort = model_choice.apply(provider, planner["model"]), planner["effort"]
+    else:
+        model, effort = _advisor_model_effort(provider, _load("gemini_dispatch"))
     return ["agy", "--mode", "plan", "--add-dir", cwd, "--model", model, "--effort", effort, "-p", prompt]
 
 
@@ -117,12 +121,49 @@ def with_tried(question, files=(), error="", raw=False, root=None):
     return tried + "\n\n" + question if tried else question
 
 
+def _open_task(cwd):
+    """The task file of the branch in `cwd` when failed tries are open there (tools/escalate.py), else None."""
+    sys.path.insert(0, str(HERE))
+    import escalate
+    top = escalate._git(cwd, "rev-parse", "--show-toplevel")
+    path = escalate.task_of((escalate._git(cwd, "rev-parse", "--abbrev-ref", "HEAD") or "").strip(), top.strip()) if top else None
+    return path if path and escalate.open_tries(path.read_text(encoding="utf-8")) else None
+
+
+def with_failed(question, tried):
+    """The question with the failed tries of this task above it, so that the advisor does not repeat them."""
+    tries = ["- " + x[4] for x in tried]
+    return "Already tried here and failed, do not repeat it:\n" + "\n".join(tries) + "\n\n" + question
+
+
+def write_answered(path, tried, provider, registry, cmd, now):
+    """The answer is the proof that a stronger AI looked: another vendor, or a stronger model than the one that failed.
+    `tried`: the failed tries it was told. One that failed while it was thinking is not answered by it."""
+    import escalate
+    tier = "architect" if provider == "claude" else _advisor_tier(provider)          # as build_cmd picks it
+    how = "%s answered as advisor, model %s" % (provider, cmd[cmd.index("--model" if "--model" in cmd else "-m") + 1])
+    try:
+        for _ in range(3):
+            before = path.read_bytes()
+            text = before.decode("utf-8")
+            if escalate.open_tries(text) != tried or not escalate.better(text, provider, tier, registry):
+                return False
+            after = escalate.stronger(text, provider, how, now, tier).encode("utf-8")
+            if path.read_bytes() == before:                # else somebody wrote in the task meanwhile: start from theirs
+                path.write_bytes(after)
+                return True
+    except FileNotFoundError:                              # the task was closed while the advisor was thinking
+        pass
+    return False
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--provider", choices=_provider_choices(), required=True)
     ap.add_argument("--ask", required=True)
     ap.add_argument("--cwd", default=str(HERE.parent))
     ap.add_argument("--lines", type=int, default=LINES)
+    ap.add_argument("--plan", action="store_true", help="use the read-only split planner, never answer failed tries")
     ap.add_argument("--raw", action="store_true", help="send prompt without the advisor line-budget wrapper (used by plan/split)")
     ap.add_argument("--files", nargs="*", default=[], help="repo files the question is about: what was tried there goes above it")
     ap.add_argument("--error", default="", help="the error text: earlier tries on the same error go above the question")
@@ -135,7 +176,12 @@ def main():
                                   main_worktree(HERE.parent) / "_out" / "ai_watch" / "provider_disabled")
     if not registry.enabled(a.provider):
         raise SystemExit("%s is disabled by the user; enable it before requesting advice" % a.provider)
-    cmd = build_cmd(a.provider, with_tried(a.ask, a.files, a.error, a.raw, a.cwd), a.cwd, lines=a.lines, raw=a.raw)
+    task = None if a.raw or a.plan else _open_task(a.cwd)
+    if task:
+        import escalate
+        tried = escalate.open_tries(task.read_text(encoding="utf-8"))
+    question = with_tried(a.ask, a.files, a.error, a.raw or a.plan, a.cwd)
+    cmd = build_cmd(a.provider, with_failed(question, tried) if task else question, a.cwd, lines=a.lines, raw=a.raw, plan=a.plan)
     # Never through a shell: cmd.exe ends the command at the first new line, so Gemini got line 1 of every question
     # (found 2026-12-24), and it acts on & | > in the text.
     cmd[0] = shutil.which(cmd[0]) or cmd[0]
@@ -145,6 +191,10 @@ def main():
     code = exit_code(r.returncode, r.stdout)
     if code:
         sys.stderr.write(r.stderr[-500:] or "the advisor gave no answer; ask a narrower question\n")
+    elif task and task.is_file():
+        import datetime
+        if not write_answered(task, tried, a.provider, registry, cmd, datetime.datetime.now().astimezone()):
+            sys.stderr.write("the failed tries stay open: this AI is not stronger than the one that failed, or one more try failed meanwhile\n")
     raise SystemExit(code)
 
 

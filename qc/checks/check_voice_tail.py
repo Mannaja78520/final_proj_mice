@@ -72,6 +72,17 @@ def run(t):
          "a long line is split where Thai takes a breath", "not split at the space")
     t.ok(srv.pieces("a b c", 0) == ["a b c"], "split 0 keeps one piece", "split 0 still split")
 
+    # A take that never stops must not reach the visitor as another voice.
+    t.ok(srv.line_cap("x" * 30, 2000) == 450 and srv.line_cap("x" * 500, 2000) == 2000,
+         "a line's sound is capped by its length, never above the setting", "wrong cap")
+    seeds = []
+    takes = {7: [0] * 450, 8: [0] * 90}
+    got = srv.bounded(lambda s: seeds.append(s) or takes[s], 7, 450)
+    t.ok(len(got) == 90 and seeds == [7, 8], "a runaway take is retried with the next seed", repr(seeds))
+    del seeds[:]
+    got = srv.bounded(lambda s: seeds.append(s) or [s] * 450, 1, 450)
+    t.ok(got[0] == 1 and seeds == [1, 2, 3], "all runaway: the first take, after three tries", repr(seeds))
+
     provs = _jsonc("config/voice_providers.json")["providers"]
     feel = [p for p in provs.values() if p.get("kind") == "feeling"]
     job = feel[0]["jobs"]["speak"] if feel else {}

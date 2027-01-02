@@ -13,8 +13,8 @@ styles and a representative sibling page. Preserve shared tokens, offline assets
 keyboard access, labels, and existing DOM hooks used by scripts and checks.
 
 For browser execution, read `.claude/skills/web-page-check/SKILL.md` and relevant
-notes in `qc/lib/browser.py`. Its sample uses a machine-specific staging path;
-resolve the actual working tree rather than copying that absolute path.
+notes in `qc/lib/browser.py`. In its sample,
+`<worktree>` is your own task copy.
 Use the existing fake-module harness. Check browser availability first.
 
 Verify the changed user journey, including relevant loading, empty, error,

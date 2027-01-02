@@ -5,6 +5,8 @@ Moved out of apps/voice/service.py 2026-11-21 (architecture review: Brain was a
 `brain.identify(...)` etc. still works. State used here (set in Brain.__init__):
 _cached_person, _cached_person_at, _reconize_token, _reconize_token_exp, cfg.
 """
+import urllib.parse
+import socket
 import json
 import os
 import threading
@@ -22,7 +24,9 @@ sys.path.insert(0, str(CODE / "apps" / "faces"))
 import registry                                      # noqa: E402
 import camera_share                                  # noqa: E402
 import friend_api                                    # noqa: E402
+import rules as face_rules                           # noqa: E402
 from face_history import HistoryCursor, local_when    # noqa: E402
+import google_voice
 
 # What the page says when nothing answers at the face app's address. The page
 # turns this one sentence into a Start button, so the words name the fix.
@@ -42,6 +46,19 @@ FACE_APP_SAYS = {
     "tooBig": "that picture is too big for the face app",
     "badImage": "the face app could not read that picture - try again",
 }
+
+
+def app_listening(api):
+    """False only when nothing listens at a loopback address. Windows takes 2 s
+    to say so for every request, and the Voice page asks several in a row."""
+    u = urllib.parse.urlsplit(api)
+    if u.hostname not in ("127.0.0.1", "localhost", "::1"):
+        return True
+    try:
+        socket.create_connection((u.hostname, u.port or 80), 0.3).close()
+        return True
+    except OSError:
+        return False
 
 
 def short_person_name(person):
@@ -101,6 +118,11 @@ class FaceLink:
         # and the page starts the watcher when it hears this is False.
         self._watcher_ok = got is not None
         if got is not None:
+            # "front" is there only when the watcher chose who is being
+            # called; empty then means nobody, not "name the others".
+            if "front" in got:
+                who = got["front"] or {}
+                return join_names([call_name(who)] if who.get("known") else [])
             return join_names([call_name(p) for p in got.get("people") or []])
         try:
             req = urllib.request.Request(where)
@@ -136,6 +158,8 @@ class FaceLink:
         from urllib.parse import quote
         url = "%s/present?camera=%s&seconds=%s" % (
             where.rsplit("/state", 1)[0], quote(str(camera or "")), float(seconds))
+        if not app_listening(url):
+            return None
         try:
             with urllib.request.urlopen(url, timeout=1.5) as r:
                 got = json.loads(r.read().decode("utf-8"))
@@ -193,20 +217,22 @@ class FaceLink:
         """Whether the face app PROMISES to keep nothing of one frame.
 
         Their upload stores the frame, a history row and an attendance row.
-        `persist=false` was a local patch to their code, never theirs, and
-        resetting their folder to their own version removed it (2026-09-29).
-        FastAPI ignores a query it does not know, so sending the flag proves
+        `persist=false` was once only our local patch, and resetting their folder
+        removed it (2026-09-29); their main has its own now (c847deb). An older
+        copy may not, and FastAPI ignores a query it does not know, so sending the flag proves
         nothing: only their own /openapi.json listing it counts. Returns
         (True|False|None, why, detail); None = could not ask (app off).
         """
         import urllib.error
         import urllib.request
+        api = self._reconize_api()
+        if not app_listening(api):
+            return None, FACE_APP_OFF, "nothing listens at " + api
         # Their POST /api/look keeps nothing by design (A13-4), so it is
         # enough that their app lists it; identify() reads the promise again
         # on every answer.
         if friend_api.offers(self._reconize_entry(), "look")[0]:
             return True, "", "POST /api/look"
-        api = self._reconize_api()
         look = self._reconize_entry().get("look") or {}
         name = str(look.get("dontKeep") or "").partition("=")[0]
         if not api or not look.get("path") or not name or not look.get("spec"):
@@ -308,8 +334,8 @@ class FaceLink:
             return out
         label = str(face.get("cameraLabel") or "")
         where = "voice.json" if label else ""
-        if not label:
-            api = self._reconize_api()
+        api = "" if label else self._reconize_api()
+        if api and app_listening(api):
             try:
                 tok = self._reconize_login()
                 if api and tok:
@@ -344,7 +370,7 @@ class FaceLink:
         out = []
         try:
             api = self._reconize_api()
-            tok = self._reconize_login()
+            tok = self._reconize_login() if app_listening(api) else ""
             got = {}
             if api and tok:
                 req = urllib.request.Request(api + "/api/node/status",
@@ -433,7 +459,10 @@ class FaceLink:
             if state != "ok":
                 return "", FACE_APP_SAYS.get(state, "the face app refused to look at that picture"), \
                     "%s: %s" % (state, detail)
-            return self._remember_look([call_name(f) for f in faces if f["known"]], len(faces))
+            rules_got, rules_why = face_rules.load()
+            judged, who = friend_api.front(faces, {} if rules_why else rules_got.get("front"))
+            called = ([who] if who else []) if judged else faces
+            return self._remember_look([call_name(f) for f in called if f["known"]], len(faces))
         ok, why, detail = self.look_allowed()
         if not ok:
             return "", why, detail
@@ -477,6 +506,7 @@ class FaceLink:
             return "", ("nobody the face app knows was in that picture"
                         if faces else "no face in that picture - move into the light"), ""
         person = join_names(names)
+        google_voice.remember(person)
         self._seen_person = person
         self._seen_at = time.time()
         return person, "", ""
@@ -586,6 +616,11 @@ class FaceLink:
         return faces_on(self.cfg)
 
     def get_detected_person(self, req_person=None, camera=""):
+        person = self._detected_person(req_person, camera)
+        google_voice.remember(person)
+        return person
+
+    def _detected_person(self, req_person=None, camera=""):
         if req_person and str(req_person).strip():
             return str(req_person).strip()
         if not faces_on(self.cfg):

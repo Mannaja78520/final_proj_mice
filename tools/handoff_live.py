@@ -18,6 +18,9 @@ import re
 import subprocess
 import sys
 
+sys.path.append(str(pathlib.Path(__file__).resolve().parent.parent / "main_python"))
+
+import ai_status
 import handoff_lease as L
 import handoff_tidy
 import registry
@@ -25,6 +28,7 @@ import skill_updates
 from limitwatch.agents import AgentRegistry
 from limitwatch.calibration import QuotaCalibrator
 from limitwatch.failover import FailoverPolicy
+from limitwatch.late_challenge import answer_for
 from limitwatch.pinger import AgentPinger
 from limitwatch.quota import QuotaReader
 from limitwatch.worktrees import list_worktrees, main_worktree
@@ -105,7 +109,7 @@ _REPO = """r%d: repository(owner: "%s", name: "%s") {
   open: pullRequests(states: OPEN, first: 30, orderBy: {field: UPDATED_AT, direction: DESC}) { nodes {
     number title headRefName headRefOid isDraft mergeable updatedAt labels(first: 10) { nodes { name } }
     commits(last: 1) { nodes { commit { """ + _CHECKS + """ } } } } }
-  merged: pullRequests(states: MERGED, first: %d, orderBy: {field: UPDATED_AT, direction: DESC}) { nodes { headRefName headRefOid mergedAt } }
+  merged: pullRequests(states: MERGED, first: %d, orderBy: {field: UPDATED_AT, direction: DESC}) { nodes { number title headRefName headRefOid mergedAt } }
   closed: pullRequests(states: CLOSED, first: 50, orderBy: {field: UPDATED_AT, direction: DESC}) { nodes { headRefName } }
   refs(refPrefix: "refs/heads/", first: 50, orderBy: {field: TAG_COMMIT_DATE, direction: DESC}) { nodes {
     name target { ... on Commit { committedDate } } } }
@@ -604,26 +608,24 @@ def ai_statuses(root, now, quota_reader=None):
         return []
     reg = AgentRegistry.load(cfg_path, main_worktree(root) / "_out" / "ai_watch" / "provider_disabled")
     state = load_watch_state(root)
-    avail = state.get("availability") or {}
-    limited = state.get("limited") or {}
     pinger = AgentPinger(reg, None, root, state, now=lambda: now)
     failover = FailoverPolicy(reg, state)
-    qreader = quota_reader if quota_reader is not None else QuotaReader(reg, now=lambda: now)
+    qreader = quota_reader if quota_reader is not None else QuotaReader(reg, now=lambda: now, watch_state=state)
     lines, extras = [], []
     for aid in reg.ids():
+        q = pinger.read_quota(aid, qreader, now)
         if not reg.enabled(aid):
             base = "disabled by user"
         elif failover.is_paused(aid, now):
             until = failover.pause_until(aid, now)
             why = failover.pause_reason(aid)
             base = "paused until %s%s" % (L.stamp(until), " (%s)" % why if why else "")
-        elif aid not in avail and aid not in limited:
+        elif aid not in state["availability"] and aid not in state["limited"]:
             base = "unknown"
         elif pinger.is_available(aid, now):
             base = "free"
         else:
             base = ai_limit_reason(state, aid, now)
-        q = qreader.read(aid, now) if qreader else None
         max_age = float(reg.cfg.get("quota_parallel", {}).get("max_age_minutes", 30))
         qtext = q.format_summary(now, reg.min_left_percent, max_age_minutes=max_age) if q else "quota unknown"
         lines.append("%s | %s | %s" % (aid, base, qtext))
@@ -658,7 +660,7 @@ def unpublished_count(root, ref, merged_heads):
 def collect(root, now, brief=False):
     """Everything render() / brief() need, read now. brief skips what its 5 lines do not print."""
     repos = repo_list(root)
-    data = {"now": now, "repos": repos, "fetch_error": fetch(root)}
+    data = {"now": now, "repos": repos, "fetch_error": fetch(root), "root": main_worktree(root)}
     config = registry.load(pathlib.Path(root) / CLOUD_CONFIG, {})
     data["cloud_items"] = config.get("items", []) if isinstance(config, dict) else []
     data["cloud_selection"] = config.get("selection", {}) if isinstance(config, dict) else {}
@@ -748,18 +750,32 @@ def digest(data):
         for branch in {task.f.get("Branch", ""), copy["branch"]} - {"", "main"}:
             by_branch.setdefault(branch, []).append(name)
         row = L.board_line(task, now).split(" | ", 1)[1] + " | on " + copy["source"]
+        eta, late = task.f.get("ETA", ""), task.f.get("Late", "")
+        due = ai_status.eta_end(eta)
+        overdue = bool(due and task.status != "done" and not done_branch and now.timestamp() > due)
+        if eta:
+            row += " | ETA %s%s%s" % (eta, " LATE" if overdue else "", " | why: " + late if late else "")
+            row += "".join(" | %s: %s" % (word, task.f[key]) for word, key in (("left", "Left"), ("because", "ETA-why")) if task.f.get(key))
+        answer = answer_for(data["root"], name, eta, late, now) if live and eta and data.get("root") else None
+        asked = "%s challenged it: handoff.py check %s --agent <you>" % (answer["agent"], name) if answer else ""
+        if asked and not overdue:
+            row += " | missed %s, %s" % (answer["eta"], asked)
+        if overdue and live:        # an older reason in Late does not cover the time that passed now
+            problems.append("LATE task %s: past ETA %s and no new time (handoff.py eta %s <new time> --left ... --why ...)%s" % (
+                name, eta, name, "; " + asked if asked else ""))
         end = task.lease_end()
         if done_branch:
             merged_rows.append("%s | PR of branch %s merged; task file still open (handoff.py tidy) | on %s" % (name, done_branch, copy["source"]))
             problems.append("MERGED task file still open, task %s: PR of branch %s merged" % (name, done_branch))
         elif live:
-            working.append(row)
+            working.insert(0 if overdue else len(working), row)      # late ones on top
             running.append("%s (%s)" % (name, L.vendor(task.owner)))
         elif task.status != "done" and task.f.get("Queue", "").strip().lower() == "auto":
             tier = task.f.get("Tier", "").strip() or "simple"
             reason = task.f.get("Queue-reason", "").strip() or "queued"
-            queued.append("%s | tier %s | reason: %s | %s | on %s" % (
-                name, tier, reason, L.next_step(task.text), copy["source"]))
+            queued.append("%s | tier %s | reason: %s | %s | on %s%s" % (
+                name, tier, reason, L.next_step(task.text), copy["source"],
+                " | ETA %s%s%s" % (eta, " LATE" if overdue else "", " | why: " + late if late else "") if eta else ""))
         elif task.lost(now):
             age = now - end.astimezone()
             age_note = " (expired over %d days)" % RECENT_DAYS if age > datetime.timedelta(days=RECENT_DAYS) else ""
@@ -818,6 +834,91 @@ def digest(data):
             "idle": idle, "running": running, "red": red, "merged": merged_rows}
 
 
+MERGED_DAYS = 14                                   # merged PRs the page still shows as ticked
+
+
+def _section_line(text, heading):
+    """First real line under "## <heading>", else ""."""
+    m = re.search(r"^## %s[ \t]*\n(.*?)(?=^## |\Z)" % heading, text, re.M | re.S)
+    for line in (m.group(1) if m else "").splitlines():
+        line = re.sub(r"^\s*([0-9]+[.)]|[-*])\s*", "", line).strip()
+        if not handoff_tidy.EMPTY_STEP.match(line):
+            return line[:240]
+    return ""
+
+
+def _title_of(text, name):
+    return next((ln[2:].strip() for ln in text.splitlines() if ln.startswith("# ")), name)
+
+
+PART_OF = re.compile(r"^Part of `([\w.-]+)`", re.M)      # the line `split` and `link` write
+
+
+def _goal(text):
+    m = re.search(r"^## Goal[ \t]*\r?\n(.*?)(?=^## |\Z)", text, re.M | re.S)
+    return m.group(1) if m else ""
+
+
+def board_json(data):
+    """The board as plain data for a page that shows it (Prasan's board tab, user 2027-01-01).
+
+    One row per task file and one per recently merged PR. A row is ticked only by a merged PR:
+    "done" = merged and nothing left in the task file, "merged" = code is in but the file still lists work."""
+    now, repos = data["now"], data["repos"]
+    info = (data["github"].get(repos[0]) if repos else None) or {}
+    merged = _merged_at(info) if info else {}
+    open_prs = {p.get("headRefName"): p for p in (info.get("open") or {}).get("nodes") or []}
+    rows = []
+    for name, copies in sorted(data["copies"].items()):
+        live = live_copies(name, copies, now)
+        copy = list(live.values())[-1] if live else newest(copies)
+        task, text = L.Task(name, copy["text"]), copy["text"]
+        done_branch = merged_task(task, copy, merged)
+        branches = [b for b in (copy.get("branch", ""), task.f.get("Branch", "")) if b not in ("", "main")]
+        pr = next((open_prs[b] for b in branches if b in open_prs), None)
+        blocked = _section_line(text, "Blocked")
+        waiting = task.f.get("Waiting-for", "").strip() or blocked
+        if done_branch:
+            state = "merged" if _section_line(text, "Next") else "done"
+        elif live:
+            state = "working"
+        elif task.status == "blocked" or waiting:
+            state = "waiting"
+        elif pr:
+            state = "review"
+        elif task.f.get("Queue", "").strip().lower() == "auto":
+            state = "queued"
+        else:
+            state = "idle"
+        # `link` keeps Updated, so a branch copy can tie with the chosen one: read the links of every tied copy
+        tied = [text] + [c["text"] for c in copies if _updated(c["text"]) == _updated(text)]
+        parent = next((p for t in reversed(tied) for p in PART_OF.findall(_goal(t)) if p != name), "")
+        after = list(dict.fromkeys(a.strip() for t in tied for a in L.Task(name, t).f.get("After", "").split(",")
+                                   if a.strip() and a.strip() != name))
+        rows.append({"task": name, "part_of": parent, "after": after, "title": _title_of(text, name), "summary": _section_line(text, "สรุป"),
+                     "state": state, "pr": pr.get("number") if pr else None,
+                     "next": "" if state == "done" else _section_line(text, "Next"),
+                     "waiting": "" if state in ("done", "merged") else waiting,
+                     "owner": L.vendor(task.owner) if task.owner and state not in ("done", "merged") else "", "updated": task.f.get("Updated", ""),
+                     "eta": "" if state == "done" else task.f.get("ETA", "")})
+    since = now - datetime.timedelta(days=MERGED_DAYS)
+    prs = []
+    for node in (info.get("merged") or {}).get("nodes") or []:
+        try:
+            when = datetime.datetime.fromisoformat((node.get("mergedAt") or "").replace("Z", "+00:00"))
+        except ValueError:
+            continue
+        if when >= since:
+            prs.append({"pr": node.get("number"), "title": node.get("title") or node.get("headRefName", ""),
+                        "merged": node.get("mergedAt")})
+    prs.sort(key=lambda r: r["merged"], reverse=True)
+    found = digest(data)
+    errors = [text for text in (data.get("fetch_error"), data.get("github_error")) if text]
+    return {"made": now.isoformat(timespec="seconds"), "repo": repos[0] if repos else "", "errors": errors,
+            "tasks": rows, "merged_prs": prs,
+            "problems": [p for p in found["problems"] if not p.startswith("MERGED task file")]}
+
+
 def _short(items, keep=4):
     return ", ".join(items[:keep]) + (" +%d more" % (len(items) - keep) if len(items) > keep else "") or "nothing"
 
@@ -867,6 +968,8 @@ def render(data, show_all=False):
             len(cands["eligible"]), len(cands["blocked"]), len(cands["unknown"])))
         out += [c["brief"] for c in cands["eligible"]]
         out += ["UNKNOWN: " + u for u in cands["unknown"][:3]]
+    if not show_all:   # the MERGED section below already counts these; one line each made a quarter of the board (tokens)
+        problems = [p for p in problems if not p.startswith("MERGED task file still open")]
     for title, rows in (("PROBLEMS", problems), ("WORKING NOW (live lease): task | owner | until | sha | next | source", working),
                         ("QUEUED (auto-dispatch): task | tier | reason | next | source", queued),
                         ("OPEN PRS", prs), ("REPOS", summary)):

@@ -52,7 +52,7 @@ ROOT = Path(__file__).resolve().parent.parent
 def run_check(name):
     """Run one QC check and return (passed, [failed assertion labels])."""
     r = subprocess.run([sys.executable, str(ROOT / "qc" / "run_qc.py"),
-                        "--only", name],
+                        "--only", name, "--again"],
                        capture_output=True, text=True, encoding="utf-8",
                        errors="replace", cwd=str(ROOT), creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
     out = (r.stdout or "") + (r.stderr or "")

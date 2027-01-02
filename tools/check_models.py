@@ -92,7 +92,8 @@ def test_model(spec, model):
 def claude_resolve(model):
     """The full id the Claude CLI really used for an alias or id, or None when it is not available."""
     code, out = run_cli(["claude", "-p", "--model", model, "--output-format", "json",
-                         "--no-session-persistence", "--settings", '{"disableAllHooks": true}', "Reply: ok"])
+                         "--no-session-persistence", "--safe-mode", "--strict-mcp-config", "--tools", "",
+                         "--system-prompt", "Reply: ok", "Reply: ok"])
     try:
         data = json.loads(out[out.index("{"):])
     except ValueError:
@@ -141,7 +142,7 @@ def configured_models(spec, tiers):
     found = {m: None for m in (spec.get("models") or {}).values()}
     if not tiers:
         found.update({m: None for m in (spec.get("tier_models") or {}).values()})
-    entries = list((tiers.get("tiers") or {}).values()) + [tiers.get("advisor") or {}]
+    entries = list((tiers.get("tiers") or {}).values()) + [tiers.get(k) or {} for k in ("advisor", "planner")]
     for entry in entries:
         for key in ("model", "alt_model"):
             if entry.get(key):

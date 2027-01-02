@@ -85,6 +85,16 @@ def run(t):
         t.ok("oldest first" in said("".join(reversed(good.splitlines(True)))), "the wrong order is refused")
         t.ok("not one of" in said("By: 2026-12-05 09:00 somebody - x\n"), "an unknown name is refused")
 
+        # A fix says whether it was fixed before (user 2026-12-27); check_escalate then wants the failed try.
+        one.unlink()
+        one = M.ENTRIES / "2026-12-28-x.md"
+        head = head.replace("2026-12-05", M.FIXED_FROM)
+        by = "By: 2026-12-28 09:00 claude - t\n"
+        t.ok("Fixed before" in said(by), "a fix without the line is refused")
+        t.eq(said("Fixed before: no\n" + by), "", "a first fix says no")
+        t.eq(said("Fixed before: #12, #15 - the bars came back\n" + by), "", "a repeated fix names the pull requests")
+        t.ok("Fixed before" in said("Fixed before: yes\n" + by), "a bare yes is refused")
+
     t.eq(drop_rewritten(["docs/plan_state.js", "a.py"], []), ["a.py"], "a test run's own rewrite is not a code change")
     t.eq(drop_rewritten(["docs/plan_state.js"], ["docs/plan_state.js"]), ["docs/plan_state.js"], "a committed edit still is")
     files = changed_vs_main()

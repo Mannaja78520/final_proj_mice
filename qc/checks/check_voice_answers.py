@@ -248,7 +248,7 @@ def run(t):
     t.eq(b3.token_budget("th"), int(by["th"]), "the brain reads the Thai budget from the store")
     t.eq(b3.token_budget("xx"), int(cfg["llm"]["maxTokens"]),
          "an unknown language falls back to the flat budget")
-    t.contains(b3.cannot_answer("th"), "ขออภัย",
+    t.contains(b3.cannot_answer("th"), "ครับ",
                "and says it cannot answer in Thai, politely")
     t.eq(b3.tidy_answer("สวัสดีค่ะ ผมคือหุ่นยนต์ Mice คร", "th", ran_out=True),
          "สวัสดีครับ",

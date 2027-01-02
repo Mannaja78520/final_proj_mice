@@ -27,6 +27,7 @@ import subprocess
 import sys
 import tempfile
 from pathlib import Path
+from unittest.mock import patch
 
 import qc as F
 
@@ -102,7 +103,7 @@ def _make_git(origin_shas, push_ok_box):
 
 
 def _check_ping(t, reg, ResetClock):
-    from limitwatch.pinger import AgentPinger
+    from limitwatch.pinger import AgentPinger, mark_limit
 
     with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as d:
         tmp = Path(d)
@@ -110,6 +111,7 @@ def _check_ping(t, reg, ResetClock):
         state = {}
         events = []
         seen_argvs = []
+        seen_cwds = {}
         responses = {
             "claude": (0, "You've hit your limit · resets 11:00am (Asia/Bangkok)"),
             "codex": (0, "ok"),
@@ -124,6 +126,7 @@ def _check_ping(t, reg, ResetClock):
 
         def popen(argv, **kw):
             seen_argvs.append(list(argv))
+            seen_cwds[_aid_for(argv)] = (Path(kw["cwd"]), list(Path(kw["cwd"]).iterdir()))
             rc, out = responses[_aid_for(argv)]
             return FakeProc(rc=rc, out=out)
 
@@ -134,8 +137,30 @@ def _check_ping(t, reg, ResetClock):
         by_aid = {_aid_for(a): a for a in seen_argvs}
         t.ok("haiku" in by_aid["claude"] and by_aid["claude"][-1] == "ok",
              "claude ping uses cheap model haiku and tiny prompt", repr(by_aid.get("claude")))
+        lean = {"--safe-mode", "--strict-mcp-config", "--no-session-persistence", "--system-prompt", "--tools"}
+        c = by_aid["claude"]
+        t.ok(lean <= set(c) and c[c.index("--tools") + 1] == "",
+             "claude ping loads no rules, memory, connectors or tools", repr(c))
         t.ok("gpt-6-luna" in by_aid["codex"] and "model_reasoning_effort=low" in by_aid["codex"],
              "codex ping uses cheap model and low effort", repr(by_aid.get("codex")))
+        t.ok(seen_cwds["codex"][0] != tmp and not seen_cwds["codex"][1] and not seen_cwds["codex"][0].exists(),
+             "codex ping uses and cleans an empty isolated folder", repr(seen_cwds["codex"]))
+        t.ok(all(seen_cwds[a][0] == tmp for a in ("claude", "gemini", "claude_agy")),
+             "other agents retain the repo working folder", repr(seen_cwds))
+        t.ok({"--ignore-user-config", "--ignore-rules", "--sandbox", "read-only"} <= set(by_aid["codex"]),
+             "codex ping ignores rules and user config", repr(by_aid["codex"]))
+        with patch("limitwatch.pinger.tempfile.TemporaryDirectory", side_effect=OSError("scratch unavailable")):
+            error_state = {}
+            AgentPinger(reg, ResetClock({}), tmp, error_state, now=clk, popen_fn=popen).tick()
+        t.ok(error_state["availability"]["codex"]["status"] == "unknown"
+             and "gemini" in error_state["availability"],
+             "scratch failure is unknown and other pings continue", repr(error_state))
+        responses["codex"] = (1, "usage_limit_exceeded")
+        limited = pinger.ping("codex")
+        t.ok(limited["status"] == "unavailable" and "codex" in state["limited"],
+             "isolated codex ping still detects usage limits", repr(limited))
+        responses["codex"] = (0, "ok")
+        pinger.ping("codex")
         t.ok("gemini-helium-low" in by_aid["gemini"] and "low" in by_aid["gemini"],
              "gemini ping uses cheap model and low effort", repr(by_aid.get("gemini")))
         t.ok("claude-sonnet-5-5-low" in by_aid["claude_agy"] and "low" in by_aid["claude_agy"],
@@ -153,14 +178,14 @@ def _check_ping(t, reg, ResetClock):
         pinger.tick()
         t.ok(len(seen_argvs) == 0, "no re-ping before ping_interval_seconds", repr(seen_argvs))
 
-        # A known later reset is waited for, with one rare backstop ping
+        # Without a live reading, retry before the provider's announced reset.
         saved = copy.deepcopy(state)
         state["availability"]["claude"].update(unavailable_until="2026-12-05T02:00:00+00:00")
-        clk.advance(hours=3)
+        clk.advance(seconds=reg.unavailable_recheck - 180)
         pinger.tick()
         t.ok(not any("haiku" in a for a in seen_argvs),
-             "no ping of a limited AI hours before its known reset", repr(seen_argvs))
-        clk.advance(hours=4)
+             "no ping of a limited AI before the backstop interval", repr(seen_argvs))
+        clk.advance(minutes=1)
         pinger.tick()
         t.ok(any("haiku" in a for a in seen_argvs),
              "one backstop ping after unavailable_recheck_seconds (a limit can lift early)", repr(seen_argvs))
@@ -177,6 +202,76 @@ def _check_ping(t, reg, ResetClock):
         t.ok(pinger.is_available("claude") and pinger.is_available("gemini"),
              "after reset passes and ping succeeds, AIs flip back to available", repr(state["availability"]))
         t.ok(any("PING BACK claude" in e for e in events), "PING BACK event recorded", repr(events))
+
+        from limitwatch.quota import AgentQuota, QuotaBucket
+        future = clk() + dt.timedelta(hours=12)
+        wstate = {"limited": {"claude": future.isoformat()}, "limit_observed_at": {"claude": clk().isoformat()}}
+        clk.advance(minutes=1)
+        checked = AgentPinger(reg, ResetClock({}), tmp, wstate, now=clk, popen_fn=popen,
+                              quota_fn=lambda aid, now: AgentQuota(aid, "ok", [QuotaBucket("week", 70, future)],
+                                                                   observed_at=now, live=True))
+        seen_argvs.clear()
+        checked.tick()
+        t.ok(not any("haiku" in argv for argv in seen_argvs) and checked.is_available("claude")
+             and wstate["availability"]["claude"]["status"] == "available"
+             and "claude" not in wstate["limited"] and "claude" not in wstate["limit_observed_at"],
+             "watcher tick clears both limit marks from live quota without a model ping", repr(wstate))
+        mark_limit(wstate, "gemini", future, clk(), predicted=checked.quota_fn("gemini", clk()).buckets)
+        mark_limit(wstate, "gemini_argon", future, clk())
+        clk.advance(minutes=1)
+        t.eq(checked.reconcile_quota("gemini", checked.quota_fn("gemini", clk()), clk()), False,
+             "unchanged quota cannot clear a proactive burn-rate hold")
+        healthy = checked.quota_fn
+        checked.quota_fn = lambda aid, now: AgentQuota(aid, "ok", [QuotaBucket("week", 70, future)],
+            observed_at=now, live=True, model_buckets=[QuotaBucket("week (other pool)", 0, future)])
+        checked.tick()
+        checked.quota_fn = healthy
+        clk.advance(minutes=1)
+        t.eq(checked.reconcile_quota("gemini", checked.quota_fn("gemini", clk()), clk()), False,
+             "another pool hitting its limit does not discard the proactive hold")
+        refilled = AgentQuota("gemini", "ok", [QuotaBucket("week", 95, future + dt.timedelta(days=7)),
+                                               QuotaBucket("5h", 100)],
+                              observed_at=clk(), live=True)
+        t.ok(checked.reconcile_quota("gemini", refilled, clk()) and "gemini_argon" not in wstate["limited"],
+             "a refilled window clears the proactive hold and mirrored alias", repr(wstate))
+        mark_limit(wstate, "gemini", future, clk())
+        clk.advance(minutes=1)
+        refilled.observed_at = clk()
+        t.eq(checked.reconcile_quota("gemini", refilled, clk()), False,
+             "a limit right after apparent recovery backs off before trying again")
+        clk.advance(seconds=reg.unavailable_recheck - 120)
+        checked.quota_fn = lambda aid, now: AgentQuota(aid, "blocked", observed_at=now, live=True)
+        checked.tick()
+        checked.quota_fn = healthy
+        clk.advance(seconds=61)
+        refilled.observed_at = clk()
+        t.eq(checked.reconcile_quota("gemini", refilled, clk()), True,
+             "a newer denial cannot extend the first recovery backoff")
+
+        mark_limit(wstate, "codex", future, clk())
+        receipt = [checked.limit_snapshot("codex"), dict(wstate["availability"]["gemini"])]
+        checked.quota_fn = lambda aid, now: AgentQuota(aid, "blocked", observed_at=now, live=True)
+        clk.advance(minutes=1)
+        checked.tick()
+        checked.adopt_recovery("codex", receipt)
+        t.eq(checked.is_available("codex"), False, "a fresh denial invalidates an older launch receipt")
+
+        # an expired mark is still stored, and a later ping found the quota empty again
+        mark_limit(wstate, "claude", clk() - dt.timedelta(minutes=1), clk() - dt.timedelta(minutes=10))
+        old_receipt = [checked.limit_snapshot("claude"), dict(wstate["availability"]["claude"])]
+        wstate["availability"]["claude"] = {"status": "unavailable", "unavailable_until": future.isoformat(),
+                                            "last_ping": clk().isoformat(), "reason": "quota 0% left"}
+        between = AgentQuota("claude", "ok", [QuotaBucket("week", 70, future)], live=True,
+                             observed_at=clk() - dt.timedelta(minutes=5))
+        t.eq(checked.reconcile_quota("claude", between, clk()), False,
+             "a reading older than the newest denial cannot clear it")
+        checked.adopt_recovery("claude", old_receipt)
+        t.eq(checked.is_available("claude"), False, "a receipt older than the newest denial cannot clear it")
+
+        wstate["availability"]["gemini"] = {"status": "unavailable", "reason": "program not found",
+            "last_ping": clk().isoformat(), "unavailable_until": (clk() + dt.timedelta(minutes=30)).isoformat()}
+        clk.advance(minutes=1)
+        t.eq(checked.due("gemini", clk()), False, "a failed executable lookup is not retried every tick")
 
 
 def _check_reassign_and_return(t, reg, ResetClock):
@@ -265,7 +360,7 @@ def _check_reassign_and_return(t, reg, ResetClock):
         actions = disp.tick()
         body = task_path.read_text(encoding="utf-8")
         t.ok(actions == [("reassign", "demo")], "limited owner triggers reassign", repr(actions))
-        t.ok("Owner: codex:ai-watch" in body and "Conversation: codex dispatch" in body,
+        t.ok("Owner: codex:ai-watch" in body and "Conversation: auto-20" in body,
              "reassign writes new Owner and Conversation to task file", body[:300])
         t.ok(len(dispatched) == 1 and any(a.endswith("tools/codex_dispatch.py") for a in dispatched[0]),
              "codex dispatch invokes tools/codex_dispatch.py", repr(dispatched))
@@ -296,6 +391,15 @@ def _check_reassign_and_return(t, reg, ResetClock):
              "after fallback lease expires, task returns to original AI", repr((actions, body[:220])))
         t.ok(len(dispatched) == 1 and dispatched[0][0] == "claude" and "handoff/tasks/demo.md" in dispatched[0][-1],
              "return dispatches original AI (claude CLI) with short prompt", repr(dispatched))
+        sent = dispatched[0] if dispatched else []
+        t.ok("--tools" in sent and "ToolSearch" in sent[sent.index("--tools") + 1].split(",")
+             and sent.index("--tools") + 2 == sent.index("--output-format"),
+             "launched Claude worker gets the limited tool list, ToolSearch kept", repr(sent))
+        claude_cfg = reg.get("claude") or {}
+        for sec in ("tier_dispatch", "dispatch", "fresh_dispatch"):
+            argv = claude_cfg.get(sec, {}).get("argv", [])
+            t.ok("--tools" in argv and argv.index("--tools") + 2 == argv.index("--output-format"),
+                 "claude %s limits tools, list sits before --output-format" % sec, repr(argv))
 
         # 6. Fallback chain: if both claude and codex are unavailable, dispatch gemini via gemini_dispatch.py
         dispatched.clear()

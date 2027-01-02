@@ -306,6 +306,43 @@ def _quiet(fn):
         pass
 
 
+def _numpy():
+    """numpy (C loops, ~40x faster here) when this PC has it, else None."""
+    try:
+        import numpy
+    except ImportError:
+        return None
+    return numpy
+
+
+def _shorts(values):
+    import array
+    out = array.array("h")
+    out.frombytes(values.astype("int16").tobytes())
+    return out
+
+
+def _resample_np(np, a, r, m):
+    """The maths of _resample_py on whole arrays: same samples, bit for bit."""
+    n = len(a)
+    x = np.asarray(a, dtype=np.int64)
+    if r > 1:
+        k = max(1, int(round(r)))
+        lo = np.arange(n)
+        hi = np.minimum(n, lo + k)
+        pre = np.concatenate(([0], np.cumsum(x)))
+        x = (pre[hi] - pre[lo]) // (hi - lo)
+        pre = np.concatenate(([0], np.cumsum(x)))
+        j = np.arange(m, dtype=np.float64)
+        lo = (j * r).astype(np.int64)
+        hi = np.minimum(n, np.maximum(lo + 1, ((j + 1) * r).astype(np.int64)))
+        return _shorts((pre[hi] - pre[lo]) // (hi - lo))
+    at = np.arange(m, dtype=np.float64) * r
+    i = at.astype(np.int64)
+    first = x[i]
+    return _shorts(np.trunc(first + (x[np.minimum(i + 1, n - 1)] - first) * (at - i)))
+
+
 def resample(a, rate, want_rate):
     """16-bit mono samples (array 'h') from rate to want_rate.
 
@@ -314,16 +351,22 @@ def resample(a, rate, want_rate):
     sounds come out as harsh fizz - and going up it is a staircase. Now: each
     output sample is the AVERAGE of the input it covers when going down (a
     box low-pass, enough to stop the folding), and a straight line between
-    neighbours when going up. Pure Python, because audioop is gone in 3.13
-    and the exe does not carry numpy.
+    neighbours when going up. audioop is gone in 3.13: numpy does it, and the
+    pure-Python loop stays for a PC without numpy.
     """
-    import array
     n = len(a)
     if not n or rate == want_rate:
         return a
     m = int(n * want_rate / rate)
-    out = array.array("h", [0]) * m
     r = rate / want_rate
+    np = _numpy()
+    return _resample_np(np, a, r, m) if np else _resample_py(a, r, m)
+
+
+def _resample_py(a, r, m):
+    import array
+    n = len(a)
+    out = array.array("h", [0]) * m
     if r > 1:                                  # down: average the window
         # Twice: a box over a box is a triangle, about twice the rejection
         # of one box (a 15 kHz tone at 44.1 -> 22.05 kHz: -6 dB with one
@@ -354,6 +397,18 @@ def resample(a, rate, want_rate):
     return out
 
 
+def _mono(a, ch):
+    import array
+    frames, np = len(a) // ch, _numpy()
+    if np:
+        x = np.asarray(a[:frames * ch], dtype=np.int64)
+        return _shorts(x.reshape(frames, ch).sum(axis=1) // ch)
+    mono = array.array("h", [0]) * frames
+    for i in range(frames):
+        mono[i] = sum(a[i * ch:(i + 1) * ch]) // ch
+    return mono
+
+
 def wav_pcm(path, want_rate=DEF_RATE):
     """A wav file (a path, or bytes) -> 16-bit mono PCM at want_rate.
     Stereo is averaged."""
@@ -369,8 +424,5 @@ def wav_pcm(path, want_rate=DEF_RATE):
     a = array.array("h")
     a.frombytes(raw)
     if ch > 1:                                  # average the channels to mono
-        mono = array.array("h", [0]) * (len(a) // ch)
-        for i in range(len(mono)):
-            mono[i] = sum(a[i * ch:(i + 1) * ch]) // ch
-        a = mono
+        a = _mono(a, ch)
     return resample(a, rate, want_rate).tobytes()

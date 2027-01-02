@@ -64,6 +64,8 @@
   .f h3{margin:0 0 3px;font-size:14.5px;font-weight:650;letter-spacing:-.005em}
   .f p{margin:0;color:var(--mut);font-size:13.5px}
   .f p + p{margin-top:5px}
+  #faces .enroll-rollback-title{margin:10px 0 0;font-size:inherit}
+  #faces .enroll-rollback{margin:5px 0 12px;padding-inline-start:1.6em}
   /* Code in prose must WRAP: command strings like "POSE <a1..a10> [T <ms>]"
      are wider than a phone, and nowrap pushed the whole page sideways.
      Inside tables it stays on one line — the table has its own scroll box. */

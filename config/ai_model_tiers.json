@@ -1,6 +1,10 @@
 {
   "codex": {
     "default_tier": "normal",
+    "session": {
+      "model_auto_compact_token_limit": 120000,
+      "background_terminal_max_timeout": 900000
+    },
     "tiers": {
       "simple": {
         "model": "gpt-6-luna",
@@ -47,10 +51,15 @@
         "use_for": "normal code, UI, docs, multi-file edits with scoped QC"
       },
       "architect": {
-        "model": "gemini-4-carbon-high",
+        "model": "gemini-4-neon-high",
         "effort": "high",
-        "use_for": "on-demand deep planning and multi-module architecture before splitting"
+        "use_for": "implementation of architect tasks, including escalation and takeover"
       }
+    },
+    "planner": {
+      "model": "gemini-4-carbon-high",
+      "effort": "high",
+      "use_for": "explicit read-only planning before splitting"
     },
     "advisor_tier": "hard",
     "advisor": {

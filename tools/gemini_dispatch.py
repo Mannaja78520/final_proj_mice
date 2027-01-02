@@ -19,6 +19,7 @@ Run it detached. Standard library only. Safety rules stay in the prompt text (CL
 # agy's background updater re-runs itself with no console, which opens a visible window (caught 2026-12-18).
 __import__("os").environ.setdefault("AGY_CLI_DISABLE_AUTO_UPDATE", "true")
 import argparse
+import datetime as dt
 import json
 import os
 import subprocess
@@ -27,6 +28,7 @@ import threading
 from pathlib import Path
 
 from limitwatch import model_choice
+from limitwatch.activity import ActivityTracker, write_atomic_json
 from limitwatch.agents import managed_provider_enabled
 from limitwatch.direct_gate import enter
 
@@ -51,9 +53,13 @@ def is_permission_denied(text):
 class AgyStream:
     """Turn agy's stream-json events into the plain answer text, and keep what agy reports about the run."""
 
-    def __init__(self, dst, err):
+    def __init__(self, dst, err, usage_path=None, activity_path=None, started_at=None):
         self.dst, self.err = dst, err
-        self.model = self.usage = self.status = None
+        self.usage_path, self.activity_path = usage_path, activity_path
+        self.started_at = started_at
+        self.tracker = ActivityTracker(fmt="agy_stream", started_at=started_at)
+        self.model = self.usage = self.final_usage = self.status = None
+        self.step_usage = {}
         self.denied, self.step, self.at_line_start = [], None, True
         self.answered = False       # answer text arrived; a stray line agy prints does not count
 
@@ -67,6 +73,28 @@ class AgyStream:
         if not self.at_line_start:
             self._write("\n")
 
+    def _sum_step_usage(self):
+        if not self.step_usage:
+            return None
+        keys = ("input_tokens", "output_tokens", "thinking_tokens", "cache_read_tokens", "total_tokens")
+        summed = {}
+        for k in keys:
+            if any(k in u for u in self.step_usage.values()):
+                summed[k] = sum(int(u.get(k) or 0) for u in self.step_usage.values())
+        return summed or None
+
+    def _flush_sidecars(self):
+        if self.activity_path:
+            try:
+                write_atomic_json(self.activity_path, self.tracker.to_public_dict())
+            except OSError:
+                pass
+        if self.usage_path and (self.model or self.usage):
+            try:
+                self.save(self.usage_path)
+            except OSError:
+                pass
+
     def feed(self, line):
         """True when the line was an agy event; any other line is the caller's to pass on."""
         if not line.lstrip().startswith("{"):
@@ -79,17 +107,23 @@ class AgyStream:
         body = row.get(kind) if isinstance(kind, str) else None
         if not isinstance(body, dict):
             return False
+        self.tracker.feed_obj(row)
         if kind == "init":
             self.model = body.get("model") or self.model
-        elif kind == "step_update" and body.get("step_type") == "agent_response" and body.get("text_delta"):
-            if self.step not in (None, body.get("step_index")):
-                self._end_line()
-            self.step = body.get("step_index")
-            self._write(body["text_delta"])
-            self.answered = True
+        elif kind == "step_update":
+            if isinstance(body.get("usage"), dict):
+                self.step_usage[body.get("step_index")] = body["usage"]
+                self.usage = self.final_usage or self._sum_step_usage()
+            if body.get("step_type") == "agent_response" and body.get("text_delta"):
+                if self.step not in (None, body.get("step_index")):
+                    self._end_line()
+                self.step = body.get("step_index")
+                self._write(body["text_delta"])
+                self.answered = True
         elif kind == "result":
             self.status = body.get("status")
-            self.usage = body.get("usage") if isinstance(body.get("usage"), dict) else None
+            self.final_usage = body.get("usage") if isinstance(body.get("usage"), dict) else None
+            self.usage = self.final_usage or self._sum_step_usage()
             self.denied = body.get("denied_actions") or []
             if not self.answered and body.get("response"):
                 self._end_line()
@@ -101,11 +135,15 @@ class AgyStream:
             if self.denied:
                 self.err.write("agy refused: %s\n" % json.dumps(self.denied, ensure_ascii=False))
             self.err.flush()
+        self._flush_sidecars()
         return True
 
     def save(self, path):
         if path and (self.model or self.usage):
-            Path(path).write_text(json.dumps({"model": self.model, "usage": self.usage}) + "\n", encoding="utf-8")
+            payload = {"model": self.model, "usage": self.usage}
+            if self.started_at:
+                payload["started_at"] = self.started_at
+            write_atomic_json(path, payload)
 
 
 def _pump_events(src, stream, denied_flag):
@@ -131,7 +169,8 @@ def _pump(src, dst, denied_flag):
         src.close()
 
 
-def run_agy(cmd, cwd, out_stream=None, err_stream=None, usage_path=None, read_only=False):
+def run_agy(cmd, cwd, out_stream=None, err_stream=None, usage_path=None, read_only=False,
+            activity_path=None, started_at=None):
     """Run agy while streaming stdout/stderr and failing closed if a headless tool is denied.
 
     A read-only question may still answer after one refused command, so there only a refusal with no answer fails."""
@@ -151,7 +190,7 @@ def run_agy(cmd, cwd, out_stream=None, err_stream=None, usage_path=None, read_on
         creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
     )
     denied = [False]
-    stream = AgyStream(out_dst, err_dst)
+    stream = AgyStream(out_dst, err_dst, usage_path=usage_path, activity_path=activity_path, started_at=started_at)
     t_out = threading.Thread(target=_pump_events, args=(proc.stdout, stream, denied), daemon=True)
     t_err = threading.Thread(target=_pump, args=(proc.stderr, err_dst, denied), daemon=True)
     t_out.start()
@@ -160,6 +199,11 @@ def run_agy(cmd, cwd, out_stream=None, err_stream=None, usage_path=None, read_on
     t_out.join()
     t_err.join()
     stream.save(usage_path)
+    if activity_path:
+        try:
+            write_atomic_json(activity_path, stream.tracker.to_public_dict())
+        except OSError:
+            pass
     refused = denied[0] or (stream.denied and not (read_only and stream.answered))
     if rc == 0 and (refused or stream.status == "ERROR"):
         return 1
@@ -203,6 +247,13 @@ def main():
         ap.error("--read-only cannot be used with --skip-permissions")
     if not managed_provider_enabled(Path(__file__).resolve().parents[1], a.agent):
         raise SystemExit(f"{a.agent} is disabled by the user")
+    if a.model:
+        # Check before enter() can take a lease. Only the explicit read-only planner uses this model.
+        config = json.loads(TIERS_PATH.read_text(encoding="utf-8"))
+        for provider, settings in config.items():
+            planner = (settings.get("planner") or {}).get("model")
+            if planner and a.model in (planner, model_choice.apply(provider, planner)):
+                ap.error("planning model reserved for ai_advisor.py --plan")
     a.tier = enter(Path(__file__).resolve().parents[1], a.cwd, a.agent, a.tier, a.read_only, a.model)
     settings = os.environ.get("MICE_GEMINI_SETTINGS", "").strip()
     if settings and (not Path(settings).is_absolute() or not Path(settings).is_file()):
@@ -211,11 +262,14 @@ def main():
         a.prompt = " ".join(sys.stdin.buffer.read().decode("utf-8").split())
     model, effort = resolve_model_effort(tier=a.tier, model=a.model, effort=a.effort, agent=a.agent)
     # no --log: the caller already captures this process (the watcher's own job log)
-    out, err, usage_path = None, None, None
+    out, err, usage_path, activity_path = None, None, None, None
+    started_at = os.environ.get("MICE_AI_ATTEMPT_STARTED_AT") or dt.datetime.now(dt.timezone.utc).isoformat()
     if a.log:
         Path(a.log).parent.mkdir(parents=True, exist_ok=True)
         usage_path = Path(a.log + ".usage.json")
+        activity_path = Path(a.log + ".activity.json")
         usage_path.unlink(missing_ok=True)     # never report the last run's numbers for this one
+        activity_path.unlink(missing_ok=True)
         out = open(a.log, "w", encoding="utf-8")
         try:
             err = open(a.log + ".err", "w", encoding="utf-8")
@@ -231,7 +285,8 @@ def main():
     cmd += ["-p",
            RULES + a.prompt.replace('"', "'")]
     try:
-        rc = run_agy(cmd, a.cwd, out_stream=out, err_stream=err, usage_path=usage_path, read_only=a.read_only)
+        rc = run_agy(cmd, a.cwd, out_stream=out, err_stream=err, usage_path=usage_path, read_only=a.read_only,
+                     activity_path=activity_path, started_at=started_at)
     finally:
         if out:
             out.close()

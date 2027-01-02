@@ -191,25 +191,49 @@ class LocalLlm:
             return True
 
         def _worker():
-            self._warm_local_ai(force)
-            if force or (self.cfg.get("llm", {}).get("enabled") and self._llm_worth_preloading()):
-                if not self._llm:
-                    self._load_llm()
-            if force or self.cfg.get("stt", {}).get("enabled"):
+            # Hearing first: a question asked during the preload needs it first.
+            hearing = force or self.cfg.get("stt", {}).get("enabled")
+            if hearing:
                 if not self._stt:
                     self._load_stt()
-                # A language's own hearing model too: its first load is a
-                # download, which must not land on a visitor's first question.
-                own = (self.service("local")["jobs"].get("hear") or {}).get("byLanguage") or {}
-                for lang in own:
-                    try:
-                        self._own_model(lang)
-                    except Exception:                   # noqa: BLE001
-                        pass              # _own_model keeps each model's error until retry succeeds
+                self._ready_own_models()
+            # The spare model in this process is not loaded beside a ready local
+            # server: 2.4 GB on the card made hearing ten times slower (2027-01-02).
+            if not self._warm_local_ai(force) and (
+                    force or (self.cfg.get("llm", {}).get("enabled") and self._llm_worth_preloading())):
+                if not self._llm:
+                    self._load_llm()
+            if hearing:
+                self._fetch_own_models()         # downloads last: nothing waits on them
 
         self._preload_thread = threading.Thread(target=_worker, daemon=True)
         self._preload_thread.start()
         return True
+
+    def _own_models(self):
+        """([language to load at start], [model to only download]) from
+        local.hear: preload (all of byLanguage when not set) - all of them
+        together did not fit a 12 GB card."""
+        hear = self.service("local")["jobs"].get("hear") or {}
+        own = hear.get("byLanguage") or {}
+        first = [lang for lang in own if lang in (hear.get("preload") or own)]
+        return first, [mid for lang, mid in own.items() if lang not in first]
+
+    def _ready_own_models(self):
+        for lang in self._own_models()[0]:
+            try:
+                self._own_model(lang)
+            except Exception:                   # noqa: BLE001
+                pass              # _own_model keeps each model's error until retry succeeds
+
+    def _fetch_own_models(self):
+        """A download must not land on a visitor's first question."""
+        for mid in self._own_models()[1]:
+            try:
+                from faster_whisper import download_model
+                download_model(mid)
+            except Exception:                   # noqa: BLE001
+                pass
 
     def _llm_worth_preloading(self):
         """Load this PC's own model at boot only when it answers first or would run on a GPU.
@@ -225,25 +249,23 @@ class LocalLlm:
         return bool(on_gpu and on_gpu())
 
     def _warm_local_ai(self, force):
-        """Load the think model of a local server (Ollama) before the first question.
-
-        At boot only if the server is already up (it is never started just for
-        this); the Load-the-AI button (force) may start it, as any question would.
-        """
-        for pid in self.chain("think"):
+        """Start the first local think server (Ollama) and load its model before
+        the first question. True when that model is ready to answer. Only when it
+        is first in the chain, or the Load-the-AI button (force) asked."""
+        for i, pid in enumerate(self.chain("think")):
             prov = self.service(pid)
             if not prov.get("autoStart"):
                 continue
-            if force:
-                up, _ = local_ai.wake(prov)
-            else:
-                up = local_ai.is_up(prov["autoStart"]["ready"], local_ai.SHORT)
-            if up:
-                local_ai.warm(prov, prov["jobs"].get("think"))
-            return
+            if i and not force:
+                return False
+            if not local_ai.wake(prov)[0]:
+                return False
+            return local_ai.warm(prov, prov["jobs"].get("think"))[0] and i == 0
+        return False
 
     def unload(self):
         """Unload LLM and STT models from memory and free GPU/RAM."""
+        getattr(self, "quit_helpers", lambda: None)()     # speaker.py
         with self._gpu("background"):
             self._resources.clear()
             self._llm = None

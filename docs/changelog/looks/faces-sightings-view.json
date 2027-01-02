@@ -1,0 +1,137 @@
+{
+ "taken": "2026-12-25T18:52:52+07:00",
+ "screens": {
+  "apps/faces/help/en.html": "c9cbdc54ff9247e0",
+  "apps/faces/help/ja.html": "8aec83b7e0084698",
+  "apps/faces/help/th.html": "b18010c2a608c9d5",
+  "apps/faces/help/zh.html": "2b2d1a16995e4a7a",
+  "apps/faces/index.html": "ddd02220932f22f3"
+ },
+ "shots": [
+  {
+   "name": "p1-phone",
+   "page": "/app/faces/#seen|wait:3500",
+   "w": 390,
+   "sha": "787bd555dc8a1e01",
+   "overflow": false,
+   "blank": false,
+   "errors": []
+  },
+  {
+   "name": "p1-desk",
+   "page": "/app/faces/#seen|wait:3500",
+   "w": 1280,
+   "sha": "597554d2531041f4",
+   "overflow": false,
+   "blank": false,
+   "errors": []
+  },
+  {
+   "name": "p2-phone",
+   "page": "/app/faces/help/en.html|eval:document.querySelector('code') && [...document.querySelectorAll('code')].find(c => c.textContent.includes('cctv/activity/')).scrollIntoView({block:'center'})|wait:600",
+   "w": 390,
+   "sha": "2c53a0a629e08fe9",
+   "overflow": false,
+   "blank": false,
+   "errors": []
+  },
+  {
+   "name": "p2-desk",
+   "page": "/app/faces/help/en.html|eval:document.querySelector('code') && [...document.querySelectorAll('code')].find(c => c.textContent.includes('cctv/activity/')).scrollIntoView({block:'center'})|wait:600",
+   "w": 1280,
+   "sha": "fc594c6ba49e9c67",
+   "overflow": false,
+   "blank": false,
+   "errors": []
+  },
+  {
+   "name": "p3-phone",
+   "page": "/app/faces/help/th.html|eval:document.querySelector('code') && [...document.querySelectorAll('code')].find(c => c.textContent.includes('cctv/activity/')).scrollIntoView({block:'center'})|wait:600",
+   "w": 390,
+   "sha": "b2c8a354c786f0eb",
+   "overflow": false,
+   "blank": false,
+   "errors": []
+  },
+  {
+   "name": "p3-desk",
+   "page": "/app/faces/help/th.html|eval:document.querySelector('code') && [...document.querySelectorAll('code')].find(c => c.textContent.includes('cctv/activity/')).scrollIntoView({block:'center'})|wait:600",
+   "w": 1280,
+   "sha": "3b6032dc4aa51e41",
+   "overflow": false,
+   "blank": false,
+   "errors": []
+  },
+  {
+   "name": "p4-phone",
+   "page": "/app/faces/help/ja.html|eval:document.querySelector('code') && [...document.querySelectorAll('code')].find(c => c.textContent.includes('cctv/activity/')).scrollIntoView({block:'center'})|wait:600",
+   "w": 390,
+   "sha": "8fbfa218c78e96c0",
+   "overflow": false,
+   "blank": false,
+   "errors": []
+  },
+  {
+   "name": "p4-desk",
+   "page": "/app/faces/help/ja.html|eval:document.querySelector('code') && [...document.querySelectorAll('code')].find(c => c.textContent.includes('cctv/activity/')).scrollIntoView({block:'center'})|wait:600",
+   "w": 1280,
+   "sha": "cc1f54b33221b837",
+   "overflow": false,
+   "blank": false,
+   "errors": []
+  },
+  {
+   "name": "p5-phone",
+   "page": "/app/faces/help/zh.html|eval:document.querySelector('code') && [...document.querySelectorAll('code')].find(c => c.textContent.includes('cctv/activity/')).scrollIntoView({block:'center'})|wait:600",
+   "w": 390,
+   "sha": "0f74d9cbb0747539",
+   "overflow": false,
+   "blank": false,
+   "errors": []
+  },
+  {
+   "name": "p5-desk",
+   "page": "/app/faces/help/zh.html|eval:document.querySelector('code') && [...document.querySelectorAll('code')].find(c => c.textContent.includes('cctv/activity/')).scrollIntoView({block:'center'})|wait:600",
+   "w": 1280,
+   "sha": "5e2d6dfd15b6abfa",
+   "overflow": false,
+   "blank": false,
+   "errors": []
+  }
+ ],
+ "machine": [],
+ "answers": {
+  "p2-desk.png: Every section heading has \"new\" joined straight onto the last word with no space or visual separation (\"Running alone or sharing a cameranew\", \"Games and photobooths at one placenew\", \"Face pictures from a cameranew\", \"Who was seen, and whennew\", \"Look at who was seennew\"), making them read like typos.": "Help files are fragments: the hub's Help window adds the style and draws the small new badge; the shooter opened the raw file. Same on main, not changed here.",
+  "p2-phone.png: Section headings also merge into \"new\" with no space (\"Face pictures from a cameranew\", \"Who was seen, and whennew\"), and the page renders as plain unstyled serif text tight against the edges.": "Help files are fragments: the hub's Help window adds the style and draws the small new badge; the shooter opened the raw file. Same on main, not changed here.",
+  "p3-desk.png: Every Thai section heading has untranslated English \"new\" stuck onto the end with no space (such as \"รูปใบหน้าจากกล้องnew\" and \"ดูว่าใครถูกเห็นบ้างnew\"), and \"Places and linked apps\" is left in English inside the Thai paragraph.": "Help files are fragments: the hub's Help window adds the style and draws the small new badge; the shooter opened the raw file. Same on main, not changed here.",
+  "p4-desk.png: Every Japanese section heading has untranslated English \"new\" stuck onto the end with no space (such as \"カメラの顔写真new\" and \"検出した人を見るnew\"), and \"Places and linked apps\" is left in English inside the Japanese paragraph.": "Help files are fragments: the hub's Help window adds the style and draws the small new badge; the shooter opened the raw file. Same on main, not changed here.",
+  "p5-desk.png: Every Chinese section heading has untranslated English \"new\" stuck onto the end with no space (such as \"来自摄像头的人脸照片new\" and \"查看看到了谁new\"), and \"Places and linked apps\" is left in English inside the Chinese paragraph.": "Help files are fragments: the hub's Help window adds the style and draws the small new badge; the shooter opened the raw file. Same on main, not changed here.",
+  "p2-desk.png: Across the desktop Help pages (p2-desk.png, p3-desk.png, p4-desk.png, p5-desk.png), the text appears completely unstyled in default serif font stretching almost edge-to-edge across the full 1280 px width, making long paragraphs hard to read; the same unstyled layout and glued English \"new\" headings also appear on p3-phone.png, p4-phone.png, and p5-phone.png.": "Help files are fragments: the hub's Help window adds the style and draws the small new badge; the shooter opened the raw file. Same on main, not changed here.",
+  "p2-desk.png: Every section heading has \"new\" glued directly onto the end with no space or badge styling (such as \"cameranew\", \"placenew\", \"whennew\", and \"seennew\"), making headings look misspelled; the same appears in p2-phone.png.": "Faces is the hub tile name and Reconize is the app inside its frame; older naming, not changed here.",
+  "p3-desk.png: Every Thai section heading has the untranslated English word \"new\" stuck directly to the end with no space (such as \"รูปใบหน้าจากกล้องnew\" and \"ดูว่าใครถูกเห็นบ้างnew\"); the same appears in p3-phone.png.": "Older Help file style: the new tag gets its spacing from the Help panel CSS; the fragment opened on its own has no CSS. Not changed by this branch.",
+  "p4-desk.png: Every Japanese section heading has the untranslated English word \"new\" stuck directly to the end with no space (such as \"カメラの顔写真new\" and \"検出した人を見るnew\"); the same appears in p4-phone.png.": "Older Help file style: the new tag gets its spacing from the Help panel CSS; the fragment opened on its own has no CSS. Not changed by this branch.",
+  "p5-desk.png: Every Chinese section heading has the untranslated English word \"new\" stuck directly to the end with no space (such as \"来自摄像头的人脸照片new\" and \"查看看到了谁new\"); the same appears in p5-phone.png.": "Older Help file style: the new tag gets its spacing from the Help panel CSS; the fragment opened on its own has no CSS. Not changed by this branch.",
+  "p2-desk.png: The Help page renders as plain unstyled black serif text on white stretching edge-to-edge across the full 1280 px width with tight margins, making paragraphs hard to read; the same unstyled layout appears in p2-phone.png, p3-desk.png, p3-phone.png, p4-desk.png, p4-phone.png, p5-desk.png, and p5-phone.png.": "The Help file is a fragment that the app shows inside its styled Help panel; opened on its own it has no CSS. Older behaviour, not changed here.",
+  "p3-phone.png: The setting name \"Places and linked apps\" is left untranslated in English inside the Thai Help text; the same untranslated English label also appears in p3-desk.png, p4-desk.png, p5-phone.png, and p5-desk.png.": "Name of a section on the friend app Reconize CCTV page, written as it appears there. Older text, not changed here.",
+  "p2-desk.png: Raw technical strings such as \"GET /health (schemaVersion, standalone, hubPresent, cameraAppPresent)\" and \"?zone=Central%20hall to /api/faces/present\" appear in the Help text without explanation for a non-technical visitor (also in p3-desk.png, p4-desk.png, and p5-desk.png).": "API paths are in the older developer part of this Help page; not changed by this branch.",
+  "p3-desk.png: The Help text tells the user to open the \"Faces\" page (\"ในหน้า Faces\"), whereas the app header in p1-desk.png and p1-phone.png is labeled \"Reconize\", which is confusing for a first-time visitor (the same English \"Faces\" page name also appears in p4-desk.png and p5-desk.png).": "Faces is the hub tile name and Reconize is the app inside its frame; older naming, not changed here."
+ },
+ "look": {
+  "by": "gemini",
+  "author": "claude",
+  "verdict": "FIX",
+  "notes": [
+   "p2-desk.png: Every section heading has \"new\" glued directly onto the end with no space or badge styling (such as \"cameranew\", \"placenew\", \"whennew\", and \"seennew\"), making headings look misspelled; the same appears in p2-phone.png.",
+   "p3-desk.png: Every Thai section heading has the untranslated English word \"new\" stuck directly to the end with no space (such as \"รูปใบหน้าจากกล้องnew\" and \"ดูว่าใครถูกเห็นบ้างnew\"); the same appears in p3-phone.png.",
+   "p4-desk.png: Every Japanese section heading has the untranslated English word \"new\" stuck directly to the end with no space (such as \"カメラの顔写真new\" and \"検出した人を見るnew\"); the same appears in p4-phone.png.",
+   "p5-desk.png: Every Chinese section heading has the untranslated English word \"new\" stuck directly to the end with no space (such as \"来自摄像头的人脸照片new\" and \"查看看到了谁new\"); the same appears in p5-phone.png.",
+   "p2-desk.png: The Help page renders as plain unstyled black serif text on white stretching edge-to-edge across the full 1280 px width with tight margins, making paragraphs hard to read; the same unstyled layout appears in p2-phone.png, p3-desk.png, p3-phone.png, p4-desk.png, p4-phone.png, p5-desk.png, and p5-phone.png.",
+   "p3-phone.png: The setting name \"Places and linked apps\" is left untranslated in English inside the Thai Help text; the same untranslated English label also appears in p3-desk.png, p4-desk.png, p5-phone.png, and p5-desk.png.",
+   "p2-desk.png: Raw technical strings such as \"GET /health (schemaVersion, standalone, hubPresent, cameraAppPresent)\" and \"?zone=Central%20hall to /api/faces/present\" appear in the Help text without explanation for a non-technical visitor (also in p3-desk.png, p4-desk.png, and p5-desk.png).",
+   "p3-desk.png: The Help text tells the user to open the \"Faces\" page (\"ในหน้า Faces\"), whereas the app header in p1-desk.png and p1-phone.png is labeled \"Reconize\", which is confusing for a first-time visitor (the same English \"Faces\" page name also appears in p4-desk.png and p5-desk.png)."
+  ],
+  "shots": "a4d069fefac76872",
+  "at": "2026-12-25T18:54:50+07:00"
+ },
+ "rounds": 5
+}

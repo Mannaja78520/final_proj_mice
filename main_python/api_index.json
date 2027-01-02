@@ -91,8 +91,22 @@
    "file": "hub_api_cameras.py"
   },
   {
+   "path": "/api/cameras/mirror",
+   "method": "GET",
+   "what": "",
+   "params": [],
+   "file": "hub_api_cameras.py"
+  },
+  {
    "path": "/api/cameras/people",
    "method": "GET",
+   "what": "",
+   "params": [],
+   "file": "hub_api_cameras.py"
+  },
+  {
+   "path": "/api/cameras/push",
+   "method": "POST",
    "what": "",
    "params": [],
    "file": "hub_api_cameras.py"
@@ -120,6 +134,13 @@
   },
   {
    "path": "/api/cameras/virtual",
+   "method": "GET",
+   "what": "",
+   "params": [],
+   "file": "hub_api_cameras.py"
+  },
+  {
+   "path": "/api/cameras/web",
    "method": "GET",
    "what": "",
    "params": [],
@@ -235,7 +256,38 @@
    "file": "hub_api_faces.py"
   },
   {
+   "path": "/api/faces/enroll/config",
+   "method": "GET",
+   "what": "",
+   "params": [],
+   "file": "hub_api_faces.py"
+  },
+  {
    "path": "/api/faces/enroll/link",
+   "method": "GET",
+   "what": "",
+   "params": [],
+   "file": "hub_api_faces.py"
+  },
+  {
+   "path": "/api/faces/enroll/random",
+   "method": "GET",
+   "what": "",
+   "params": [
+    "lang",
+    "style"
+   ],
+   "file": "hub_api_faces.py"
+  },
+  {
+   "path": "/api/faces/keep",
+   "method": "GET",
+   "what": "",
+   "params": [],
+   "file": "hub_api_faces.py"
+  },
+  {
+   "path": "/api/faces/log-store",
    "method": "GET",
    "what": "",
    "params": [],
@@ -246,6 +298,22 @@
    "method": "GET",
    "what": "",
    "params": [],
+   "file": "hub_api_faces.py"
+  },
+  {
+   "path": "/api/faces/sightings",
+   "method": "GET",
+   "what": "",
+   "params": [],
+   "file": "hub_api_faces.py"
+  },
+  {
+   "path": "/api/faces/sightings/picture",
+   "method": "GET",
+   "what": "",
+   "params": [
+    "id"
+   ],
    "file": "hub_api_faces.py"
   },
   {
@@ -270,6 +338,27 @@
    "what": "",
    "params": [],
    "file": "hub_api_faces.py"
+  },
+  {
+   "path": "/api/fallback",
+   "method": "GET",
+   "what": "",
+   "params": [],
+   "file": "hub_api_apps.py"
+  },
+  {
+   "path": "/api/fallback",
+   "method": "POST",
+   "what": "",
+   "params": [],
+   "file": "hub_api_apps.py"
+  },
+  {
+   "path": "/api/fallback/reset",
+   "method": "POST",
+   "what": "",
+   "params": [],
+   "file": "hub_api_apps.py"
   },
   {
    "path": "/api/flash",

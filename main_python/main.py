@@ -127,6 +127,8 @@ import children                                            # noqa: E402
 import extensions                                          # noqa: E402
 import web_apps                                            # noqa: E402
 import hub_auth                                            # noqa: E402
+import hub_fallback                                        # noqa: E402
+import hub_https                                           # noqa: E402
 import hub_pair                                            # noqa: E402
 import hub_questions                                       # noqa: E402
 import partner_launch
@@ -144,6 +146,17 @@ import stream_audio                                        # noqa: E402
 route_latency.LAT = route_latency.Latency(asset("config", "route_latency.json"))
 
 HUB_WEB = asset("main_python", "web")
+_FALLBACK = None
+
+
+def fallback():
+    global _FALLBACK
+    if _FALLBACK is None:
+        _FALLBACK = hub_fallback.HubFallback(
+            asset("config", "hub_fallback.default.json"),
+            DATA / ".local" / "hub_fallback.json",
+        )
+    return _FALLBACK
 # A23-1 comparison versions (brief: docs/a23_brief.md). Additive mounts
 # only - the incumbent pages at / are untouched until the user picks a
 # winner, and both folders may be absent while the designs are built.
@@ -729,7 +742,10 @@ HUBS = discovery.Finder("hubs", lambda ip: probe_hub(ip),
 # and the sweep runs behind it; only a page idle longer than that waits.
 MODULES = discovery.Finder("modules", lambda ip: probe_module(ip),
                            patient=lambda ip: _probe_patiently(ip),
-                           ttl=10, key=lambda m: m["id"], grace=45, serve_stale=60)
+                           ttl=10, key=lambda m: m["id"], grace=45, serve_stale=60,
+                           # This PC is never a board: its port 80 redirects to the hub,
+                           # which logged a 404 for /api/status on every sweep.
+                           skip_self=True)
 
 
 def lan_ips():
@@ -1804,6 +1820,25 @@ class Handler(hub_api_scheduler.SchedulerRoutes, hub_api_resources.ResourceRoute
     def send_json(self, obj, code=200):
         self.send_bytes(json.dumps(obj).encode(), code=code)
 
+    def wants_html(self, path):
+        if path.startswith("/api/"):
+            return False
+        ext = Path(path).suffix.lower()
+        if ext and ext not in (".html", ".htm") and (ext in MIME or ext in (".map", ".txt", ".pdf", ".bmp", ".stl", ".yaml", ".yml")):
+            return False
+        accept = (self.headers.get("Accept") or "").lower()
+        return "text/html" in accept
+
+    def send_not_found(self, path, msg):
+        if self.wants_html(path):
+            self.drain()
+            return self.send_bytes(
+                fallback().render_html(404).encode("utf-8"),
+                MIME[".html"],
+                404,
+            )
+        return self.send_err(msg, 404)
+
     def send_err(self, msg, code=400):
         self.drain()          # never reject a POST without reading its body
         self.send_json({"ok": False, "error": str(msg)}, code=code)
@@ -1847,10 +1882,37 @@ class Handler(hub_api_scheduler.SchedulerRoutes, hub_api_resources.ResourceRoute
                 return self.send_err("that file could not be read", 400)
             if length < 0 or length > 3 * 1024 * 1024:
                 return self.send_err("choose a file smaller than 2 MB", 400)
+        wait = 180
+        if path.startswith("/api/voice/import"):
+            # someone's voice is added, heard and deleted only at this PC
+            who = self.client_address[0]
+            if not (who.startswith("127.") or who == "::1" or who in lan_ips()) or not self.origin_is_hub():
+                self.close_connection = True
+                self.drain()
+                return self.send_json({"ok": False, "code": "this_pc_only",
+                                       "error": "do this on the PC that runs the hub"}, code=403)
+            wait = 960                  # longer than the helper's own decode + voice-making limits
+        if method == "POST" and path == "/api/voice/import":
+            try:
+                length = int(self.headers.get("Content-Length") or 0)
+            except ValueError:
+                return self.send_err("that file could not be read", 400)
+            if length < 0 or length > 64 * 1048576:
+                self.close_connection = True
+                self.drain()
+                return self.send_json({"ok": False, "code": "too_big",
+                                       "error": "choose a sound file smaller than 64 MB"}, code=400)
         base, why_not = voice_service_url()
         if not base:
             return self.send_err(
                 "the voice helper has no address - %s" % why_not, 500)
+        if path.startswith("/api/voice/import") and (
+                urllib.parse.urlsplit(base).hostname not in ("127.0.0.1", "localhost", "::1")):
+            # voice.json may point the helper at another computer: a person's voice does not go there
+            self.close_connection = True
+            self.drain()
+            return self.send_json({"ok": False, "code": "this_pc_only",
+                                   "error": "the voice helper is on another computer"}, code=403)
         try:
             target = base + (path[len("/api/voice"):] or "/")
             flat = {k: v[0] for k, v in q.items() if v}
@@ -1864,7 +1926,7 @@ class Handler(hub_api_scheduler.SchedulerRoutes, hub_api_resources.ResourceRoute
             def forward():
                 req = urllib.request.Request(target, data=sent, method=method)
                 req.add_header("Content-Type", ctype)
-                with urllib.request.urlopen(req, timeout=180) as r:
+                with urllib.request.urlopen(req, timeout=wait) as r:
                     return r.read(), r.headers.get("Content-Type")
             try:
                 got, kind = forward()
@@ -1906,8 +1968,9 @@ class Handler(hub_api_scheduler.SchedulerRoutes, hub_api_resources.ResourceRoute
                 # Three minutes gone is NOT the same as nobody listening:
                 # sending someone to start the helper would be the wrong fix.
                 return self.send_err(
-                    "the voice helper did not answer within three minutes - "
-                    "it may still be loading a model. Try again in a moment.",
+                    "the voice helper did not answer within %d minutes - "
+                    "it may still be loading a model. Try again in a moment."
+                    % (wait // 60),
                     504)
             return self.send_err(
                 "the voice helper is not running on this PC (%s). Press Start "
@@ -2149,9 +2212,16 @@ class Handler(hub_api_scheduler.SchedulerRoutes, hub_api_resources.ResourceRoute
         # Show mode: a visitor stays on the play pages (show_mode.py).
         if method == "GET" and not path.startswith("/api/"):
             show = show_mode.ShowMode(EXT)
-            if show.on() and not self.logged_in() and not show.allows(
-                    path, lambda: [a for a in hub_apps() if a.get("show", True)]):
-                return self.send_redirect(show.HOME)
+            cards = lambda: [a for a in hub_apps() if a.get("show", True)]
+            if path not in ("/fallback", "/unavailable") and show.on() and not self.logged_in() \
+                    and not show.allows(path, cards):
+                if not ALONE[0]:
+                    return self.send_redirect(show.refused_to(path, url.query))
+                # --alone has no sign-in page. When its own app is shut to guests,
+                # say so: the play page would send the visitor straight back here
+                if show.allows(ALONE[0].app["path"], cards):
+                    return self.send_redirect(show.HOME)
+                return self.send_bytes(show_mode.SHUT.encode(), MIME[".html"], 403)
 
         # A friend's game behind its own server (play_proxy.py): before the hub's
         # own routes, so its /api/state/* is not taken for one of ours.
@@ -2206,6 +2276,8 @@ class Handler(hub_api_scheduler.SchedulerRoutes, hub_api_resources.ResourceRoute
         if path in ("/", "/hub", "/admin"):     # /admin: the way in during show mode
             f = HUB_WEB / "hub.html"
             return self.send_bytes(f.read_bytes(), MIME[".html"])
+        if path in ("/fallback", "/unavailable"):
+            return self.send_bytes(fallback().render_html(404).encode("utf-8"), MIME[".html"])
         # Registered web apps. An app is a folder with an app.json (see
         # code/apps/), so a NEW tool is served and listed without touching this
         # file at all. Studio and the help page declare their historic URLs and
@@ -2217,7 +2289,7 @@ class Handler(hub_api_scheduler.SchedulerRoutes, hub_api_resources.ResourceRoute
             app_id, _, rel = rest.partition("/")
             app = app_by_id(app_id)
             if not app:
-                return self.send_err("no such app: " + app_id, 404)
+                return self.send_not_found(path, "no such app: " + app_id)
             if "/" not in rest:         # typed without the last slash: its own files would be asked one folder up
                 return self.send_redirect("/app/%s/%s" % (app_id, "?" + url.query if url.query else ""))
             base = Path(app["dir"]).resolve()
@@ -2225,7 +2297,7 @@ class Handler(hub_api_scheduler.SchedulerRoutes, hub_api_resources.ResourceRoute
             if base not in f.parents and f != base:
                 return self.send_err("forbidden", 403)
             if not f.is_file():
-                return self.send_err("not found: " + path, 404)
+                return self.send_not_found(path, "not found: " + path)
             f = hub_legacy.pick(f, self.headers.get("User-Agent"))
             return self.send_bytes(f.read_bytes(),
                                    MIME.get(f.suffix.lower(), "application/octet-stream"))
@@ -2407,7 +2479,7 @@ class Handler(hub_api_scheduler.SchedulerRoutes, hub_api_resources.ResourceRoute
             base = GEMINI_WEB if path.startswith("/g") else OX_WEB
             idx = base / "hub.html"
             if not idx.is_file():
-                return self.send_err("not built yet: %s" % base.name, 404)
+                return self.send_not_found(path, "not built yet: %s" % base.name)
             return self.send_bytes(idx.read_bytes(), MIME[".html"])
         if path.startswith("/g/"):
             base, rel = GEMINI_WEB, path[len("/g/"):]
@@ -2434,7 +2506,7 @@ class Handler(hub_api_scheduler.SchedulerRoutes, hub_api_resources.ResourceRoute
             if not any((root / "docs").resolve() in f.parents for root in _ROOTS):
                 return self.send_err("forbidden", 403)
         if not f.is_file():
-            return self.send_err("not found: " + path, 404)
+            return self.send_not_found(path, "not found: " + path)
         f = hub_legacy.pick(f, self.headers.get("User-Agent"))
         self.send_bytes(f.read_bytes(), MIME.get(f.suffix.lower(), "application/octet-stream"))
 
@@ -2481,7 +2553,7 @@ class Handler(hub_api_scheduler.SchedulerRoutes, hub_api_resources.ResourceRoute
             entry = None
         play = entry.get("play") if isinstance(entry, dict) else None
         if not isinstance(play, dict):
-            return self.send_err("no such game folder: " + pid, 404)
+            return self.send_not_found(path, "no such game folder: " + pid)
         if not rel and not path.endswith("/"):
             return self.send_redirect(path + "/")
         base = Path(entry.get("folder") or "")
@@ -2492,7 +2564,7 @@ class Handler(hub_api_scheduler.SchedulerRoutes, hub_api_resources.ResourceRoute
         if base not in f.parents or ".git" in f.relative_to(base).parts:
             return self.send_err("forbidden", 403)
         if not f.is_file():
-            return self.send_err("not found: " + path, 404)
+            return self.send_not_found(path, "not found: " + path)
         data = f.read_bytes()
         if f.suffix.lower() in (".html", ".htm"):
             data = play_proxy.inject(data, pid, play)
@@ -2566,6 +2638,8 @@ class Handler(hub_api_scheduler.SchedulerRoutes, hub_api_resources.ResourceRoute
             return self.send_json({
                 "ok": True,
                 "authed": self.logged_in(),
+                # the page draws the Guest switch and finishes a ?next= sign-in from this
+                "showMode": bool(EXT.state().get("showMode")),
                 "users": a.users() if self.logged_in() else [],
                 # who is logged in, their role, and whether they still use the
                 # shipped password - the pages show a "please change" banner
@@ -2883,13 +2957,15 @@ class Handler(hub_api_scheduler.SchedulerRoutes, hub_api_resources.ResourceRoute
                     mods.append({"dev": "usb:" + u["port"],
                                  "name": m.get("name") or u["port"],
                                  "type": m.get("type", ""), "id": m.get("id"),
-                                 "group": m.get("group", ""), "via": u["port"]})
+                                 "group": m.get("group", ""), "via": u["port"],
+                                 "chip": m.get("chip", "")})
                 for b in (u.get("rs485") or []):
                     mods.append({"dev": "usb:%s:%s" % (u["port"], b.get("id")),
                                  "name": b.get("name") or ("id %s" % b.get("id")),
                                  "type": b.get("type", ""), "id": b.get("id"),
                                  "group": b.get("group", ""),
-                                 "via": "%s #%s" % (u["port"], b.get("id"))})
+                                 "via": "%s #%s" % (u["port"], b.get("id")),
+                                 "chip": b.get("chip", "")})
             # `url` is the address this hub can be reached at from ANOTHER
             # device - the same one the QR encodes, computed in one place. The
             # page cannot work it out itself: the hub is usually opened as
@@ -3484,6 +3560,14 @@ def main():
         # type an address that reaches the OTHER machine.
         print("  short name    -> http://%s/   (no port to type)"
               % NAME_SERVER[0].name)
+    # HTTPS, only so another device's browser may use its camera (send.html). The
+    # real hub, or a check that names a port: a QC hub must not take 8443.
+    https_port = hub_https.port_for(os.environ.get("MICE_HTTPS_PORT"), os.environ.get("MICE_HUB_AUTH"),
+                                    mode.app["id"] if mode else "", PORT)
+    if https_port:
+        why = hub_https.start(HOST, https_port, Handler, Path(DATA) / ".local" / "https",
+                              [NAME_SERVER[0].name] if NAME_SERVER[0] else [], lan_ips)
+        print("  camera page   -> %s" % (hub_https.sender_url() or "not available: " + why))
     if mode:
         print("%s is running by itself (no hub needed) - other apps that run on this PC "
               "are found and joined automatically." % mode.app["name"])

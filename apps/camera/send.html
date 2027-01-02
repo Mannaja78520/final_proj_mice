@@ -1,0 +1,154 @@
+<!doctype html>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Use this device as a camera — MICE</title>
+<link rel="stylesheet" href="/mice.css">
+<script>try { var _t = (localStorage.getItem("MICE_theme") || localStorage.getItem("mice_theme")); if (_t) document.documentElement.setAttribute("data-theme", _t); } catch (e) {}</script>
+<!--
+  THE OTHER DEVICE'S SIDE (user 2026-12-25): a notebook or phone left in place
+  opens this page over HTTPS and sends its camera to the hub, which shows it like
+  any other camera. Login is needed: each frame is a POST the hub gates.
+-->
+<link rel="stylesheet" href="style.css">
+<body class="page">
+<header class="topbar"><h1>📷 Use this device as a camera</h1></header>
+<div class="card" id="loginHere" style="margin-bottom:var(--sp-4)"></div>
+<div class="card">
+  <p class="mini">The picture goes only to the hub on this network. Keep this page open and in front.</p>
+  <div class="row">
+    <label>Name shown on the hub <input id="name" maxlength="40" placeholder="Front desk"></label>
+  </div>
+  <div class="row">
+    <button id="go" type="button">Start sending</button>
+  </div>
+  <!-- its own line with room for two, and the camera choice below the button:
+       Stop must stay where Start was pressed -->
+  <p class="mini" id="say" role="status" aria-live="polite" style="min-height:3em">Not sending.</p>
+  <div class="row">
+    <label id="pickRow" hidden style="min-width:0;max-width:100%">Camera <select id="pick" style="max-width:100%"></select></label>
+  </div>
+  <video id="v" autoplay muted playsinline hidden style="width:100%;max-height:60vh;background:#000"></video>
+</div>
+<script src="/mice.js"></script>
+<script src="/MICE-ui.js"></script>
+<script src="/MICE-lang.js"></script>
+<script>
+(function () {
+  const $ = id => document.getElementById(id);
+  const video = $('v'), say = $('say'), go = $('go'), pick = $('pick');
+  const canvas = document.createElement('canvas');
+  let stream = null, run = 0, lock = null, opening = false;
+  if (window.MICELogin) window.MICELogin.mount($('loginHere'));
+
+  let id = '';
+  const newId = () => Array.from(crypto.getRandomValues(new Uint8Array(12)),
+    n => 'abcdefghijklmnopqrstuvwxyz0123456789'[n % 36]).join('');
+  try { id = localStorage.getItem('mice_cam_sender') || ''; $('name').value = localStorage.getItem('mice_cam_name') || ''; } catch (e) {}
+  if (!/^[a-z0-9]{6,20}$/.test(id)) {
+    id = newId();
+    try { localStorage.setItem('mice_cam_sender', id); } catch (e) {}
+  }
+
+  function stop(words) {
+    run++;
+    if (stream) stream.getTracks().forEach(t => t.stop());
+    if (lock) lock.release().catch(() => {});
+    stream = lock = null;
+    video.hidden = true;
+    go.disabled = $('name').disabled = false;
+    go.textContent = 'Start sending';
+    say.textContent = words || 'Not sending.';
+  }
+
+  async function open() {
+    const want = pick.value ? {deviceId: {exact: pick.value}} : {facingMode: 'user'};
+    want.width = {ideal: 1280};
+    want.height = {ideal: 720};
+    return navigator.mediaDevices.getUserMedia({video: want, audio: false});
+  }
+
+  async function listCameras() {
+    const cams = (await navigator.mediaDevices.enumerateDevices()).filter(d => d.kind === 'videoinput');
+    const now = stream && stream.getVideoTracks()[0].getSettings().deviceId;
+    pick.textContent = '';
+    cams.forEach((d, i) => pick.add(new Option(d.label || 'Camera ' + (i + 1), d.deviceId, false, d.deviceId === now)));
+    $('pickRow').hidden = cams.length < 2;
+  }
+
+  // Screens that sleep stop the camera.
+  async function stayAwake() {
+    try { if (navigator.wakeLock) lock = await navigator.wakeLock.request('screen'); } catch (e) {}
+  }
+
+  const pause = ms => new Promise(done => setTimeout(done, ms));
+
+  async function send(mine) {
+    while (mine === run) {
+      const began = Date.now();
+      if (video.videoWidth) {
+        const scale = Math.min(1, 1280 / video.videoWidth);
+        canvas.width = Math.round(video.videoWidth * scale);
+        canvas.height = Math.round(video.videoHeight * scale);
+        canvas.getContext('2d').drawImage(video, 0, 0, canvas.width, canvas.height);
+        const jpeg = await new Promise(done => canvas.toBlob(done, 'image/jpeg', 0.75));
+        try {
+          const r = await fetch('/api/cameras/push?id=' + id + '&name=' + encodeURIComponent($('name').value),
+            {method: 'POST', headers: {'Content-Type': 'image/jpeg'}, body: jpeg});
+          if (mine !== run) return;
+          if (r.status === 401) return stop('Log in first, then press Start again.');
+          if (!r.ok) {
+            say.textContent = (await r.json().catch(() => ({}))).error || 'The hub did not take the picture.';
+            await pause(2000);
+          } else say.textContent = 'Sending. Open the Cameras page on the hub to watch.';
+        } catch (e) {
+          say.textContent = 'The hub did not answer. Trying again…';
+          await pause(2000);
+        }
+      }
+      await pause(Math.max(20, 100 - (Date.now() - began)));   // at most 10 pictures a second
+    }
+  }
+
+  async function start() {
+    if (!window.isSecureContext || !navigator.mediaDevices) {
+      say.textContent = 'This browser opens a camera only on the https:// address. Copy it from the Cameras page.';
+      return;
+    }
+    if (opening) return;      // a second press must not open a second camera
+    // A new name is a new camera on the hub: whatever watches the old one (face
+    // recognition) keeps the old name, so it must not be handed the new one.
+    try {
+      const was = localStorage.getItem('mice_cam_named');
+      if (was !== null && was !== $('name').value) {
+        id = newId();
+        localStorage.setItem('mice_cam_sender', id);
+      }
+      localStorage.setItem('mice_cam_name', $('name').value);
+      localStorage.setItem('mice_cam_named', $('name').value);
+    } catch (e) {}
+    $('name').disabled = true;
+    opening = go.disabled = true;
+    const mine = ++run;
+    say.textContent = 'Opening the camera…';
+    try {
+      stream = await open();
+    } catch (e) {
+      return stop('The camera did not open. Allow it in the browser and close other programs that use it.');
+    } finally {
+      opening = go.disabled = false;
+    }
+    if (mine !== run) return;
+    stream.getVideoTracks()[0].onended = () => stop('The camera stopped.');
+    video.srcObject = stream;
+    video.hidden = false;
+    go.textContent = 'Stop';
+    await listCameras();
+    stayAwake();
+    send(mine);
+  }
+
+  go.onclick = () => (stream ? stop() : start());
+  pick.onchange = () => { if (stream) { const chosen = pick.value; stop(); pick.value = chosen; start(); } };
+  document.addEventListener('visibilitychange', () => { if (stream && !document.hidden) stayAwake(); });
+})();
+</script>

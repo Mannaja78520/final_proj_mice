@@ -344,6 +344,15 @@ def run(t):
             x.join(5)
         t.ok(loads == {"llm": 1, "stt": 1},
              "preload and a first question together load each model ONCE", loads)
+        own = []
+        b.service = lambda pid: {"jobs": {"hear": {"byLanguage": {"th": "th-model"}}}}
+        b._whisper_model = lambda mid, unload=None: (time.sleep(0.3), own.append(mid), object())[2]
+        both = [threading.Thread(target=b._own_model, args=("th",)) for _ in range(2)]
+        for x in both:
+            x.start()
+        for x in both:
+            x.join(5)
+        t.ok(own == ["th-model"], "...and a language's own hearing model once too", own)
     finally:
         for p in procs:
             if p is not None and p.poll() is None:

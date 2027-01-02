@@ -309,7 +309,7 @@ def _hooks(t, W, root):
         old_adv = (ai_advisor.build_cmd, ai_advisor.subprocess.run, ai_advisor.shutil.which,
                    AgentRegistry.enabled, sys.argv)
         try:
-            def fake_build(prov, question, cwd, lines=25, raw=False):
+            def fake_build(prov, question, cwd, lines=25, raw=False, plan=False):
                 seen_q.append(question)
                 return ["fake_advisor"]
             ai_advisor.build_cmd = fake_build
@@ -386,6 +386,7 @@ def _watcher(t, W, tmp):
             f.write(json.dumps(row("demo", usage(tokens), ts=at(minutes).isoformat())) + "\n")
 
     def merge(w, minutes):
+        w.stop_all()  # The watcher follows a merge after the worker exits and closes its logs.
         w.d._cloud_delivery = True
         w.d._merged_when["claude/demo"] = at(minutes)
         w.jobs["demo"].update(awaiting_merge=True)

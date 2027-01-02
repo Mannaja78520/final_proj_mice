@@ -66,6 +66,9 @@ class Case:
 # ---------------------------------------------------------------- paths
 from pathlib import Path  # noqa: E402
 
+# No hub a check starts may open the real HTTPS port (hub_https.port_for).
+os.environ.setdefault("MICE_HTTPS_PORT", "0")
+
 QC = Path(__file__).resolve().parent.parent
 CODE = QC.parent
 HUB = CODE / "main_python"

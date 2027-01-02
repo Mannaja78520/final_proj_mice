@@ -32,6 +32,7 @@ THE TWO FAILURES IT IS BUILT AROUND
   picture that has quietly stopped being now.
 """
 import http.client
+import io
 import json
 import os
 import socket
@@ -89,13 +90,47 @@ class CamRelay:
         self.frame = b""
         self.seq = 0                  # counts frames, so a viewer knows what is new
         self.viewers = 0
+        self._viewer_seq = 0
+        self._viewer_entries = {}
         self.error = ""
         self.thread = None
         self.hold = 0.0               # the far end's Retry-After, in seconds
         self.since = 0                # frames up to this one predate the viewers
 
     # ---------------------------------------------------------- viewers
-    def join(self):
+    def _add_viewer_locked(self, who="", detail=""):
+        self._viewer_seq += 1
+        tok = self._viewer_seq
+        self._viewer_entries[tok] = {
+            "kind": str(who or "other")[:40],
+            "detail": str(detail or "")[:80],
+            "since": time.time(),
+        }
+        return tok
+
+    def _remove_viewer_locked(self, token=None):
+        if token is not None:
+            self._viewer_entries.pop(token, None)
+        elif self._viewer_entries:
+            # a caller that gave no name has no token: drop an unnamed entry
+            # first, so a named viewer is not the one that disappears
+            keys = list(self._viewer_entries)
+            unnamed = [k for k in keys if self._viewer_entries[k]["kind"] == "other"]
+            self._viewer_entries.pop((unnamed or keys)[-1], None)
+        if not self.viewers:
+            self._viewer_entries.clear()
+
+    def viewer_list(self):
+        """Active viewers as [{kind, detail, seconds}] for the Cameras page."""
+        now = time.time()
+        with self.cond:
+            return [
+                {"kind": e["kind"], "detail": e["detail"],
+                 "seconds": max(0, int(now - e["since"]))}
+                for e in self._viewer_entries.values()
+            ]
+
+    def join(self, who="", detail=""):
         with self.cond:
             if not self.viewers:
                 # The last picture was taken while nobody watched, maybe
@@ -104,15 +139,20 @@ class CamRelay:
                 # a 200 with it before a busy webcam's 503 (2026-10-19).
                 self.since = self.seq
             self.viewers += 1
+            tok = self._add_viewer_locked(who, detail)
             self.error = ""
             self.cond.notify_all()        # wake a puller holding on for a reload
             if self.thread is None or not self.thread.is_alive():
                 self.thread = threading.Thread(target=self._pull, daemon=True)
                 self.thread.start()
+            return tok
 
-    def leave(self):
+    def leave(self, token=None):
         with self.cond:
+            if token is not None and token not in self._viewer_entries:
+                return                    # left already: do not take another's place
             self.viewers = max(0, self.viewers - 1)
+            self._remove_viewer_locked(token)
             self.cond.notify_all()
 
     def next_frame(self, seen, timeout=FRAME_WAIT):
@@ -428,6 +468,94 @@ def extract_jpegs(buf):
         buf = buf[end + 2:]
 
 
+# A webcam now and then hands over a picture with a flat grey bar across it
+# (user 2026-12-26). The bars are already there in what Windows' own camera API
+# delivers, so they are mended here: the bar is painted over with the same strip
+# of the picture before.
+BAR_RUN = 8             # this many flat grey 8x8 blocks in a row make a bar
+BAR_PART = 4            # a picture with over 1/4 of its lines grey is left alone
+BAR_REPEAT = 3          # a line grey for longer than this is part of the room
+
+
+def grey_lines(jpeg):
+    """(rows, columns) of 8x8 blocks holding a run of flat mid grey.
+
+    A lost block decodes to exactly 128, 128, 128. A real grey wall is near that
+    but not exact eight blocks in a row (measured on this PC: 62 bar lines of 62
+    found, none wrong, where "126 to 130" also marked 462 lines of wall)."""
+    from PIL import Image
+    with Image.open(io.BytesIO(jpeg)) as img:
+        img.draft("YCbCr", (img.width // 8, img.height // 8))   # one pixel a block: cheap
+        planes = img.convert("YCbCr").split()
+    try:
+        return _grey_runs_np(planes)
+    except ImportError:
+        return _grey_runs_py(planes)
+
+
+def _grey_runs_np(planes):
+    """The same search as _grey_runs_py in numpy (C), several times quicker."""
+    import numpy as np
+    y, u, v = (np.asarray(p) == 128 for p in planes)
+    flat = y & u & v
+
+    def lines(a):                              # lines holding BAR_RUN in a row
+        if a.shape[1] < BAR_RUN:
+            return set()
+        run = a[:, BAR_RUN - 1:].copy()
+        for k in range(BAR_RUN - 1):
+            run &= a[:, k:k + run.shape[1]]
+        return set(np.flatnonzero(run.any(axis=1)).tolist())
+    return lines(flat), lines(flat.T)
+
+
+def _grey_runs_py(planes):
+    mask = [bytearray(p.point([1 if v == 128 else 0 for v in range(256)]).tobytes())
+            for p in planes]
+    w, h = planes[0].size
+    flat = bytes(y & u & v for y, u, v in zip(*mask))
+    run = b"\x01" * BAR_RUN
+    return ({r for r in range(h) if run in flat[r * w:(r + 1) * w]},
+            {c for c in range(w) if run in flat[c::w]})
+
+
+class Mender:
+    """Paints a passing grey bar over with the picture before; one per stream."""
+
+    def __init__(self):
+        self.last = None                    # the picture last shown
+        self.seen = ({}, {})                # pictures in a row each line has been grey
+
+    def mend(self, jpeg):
+        try:
+            from PIL import Image
+            rows, cols = grey_lines(jpeg)
+            self.seen = tuple({n: seen.get(n, 0) + 1 for n in now}
+                              for seen, now in zip(self.seen, (rows, cols)))
+            new_rows, new_cols = ([n for n, times in seen.items() if times <= BAR_REPEAT]
+                                  for seen in self.seen)
+            out = jpeg
+            if self.last is not None and (new_rows or new_cols):
+                with Image.open(io.BytesIO(jpeg)) as img, Image.open(io.BytesIO(self.last)) as old:
+                    w, h = img.size
+                    boxes = [(0, r * 8, w, min(h, r * 8 + 8)) for r in new_rows
+                             if len(rows) * 8 * BAR_PART <= h]
+                    boxes += [(c * 8, 0, min(w, c * 8 + 8), h) for c in new_cols
+                              if len(cols) * 8 * BAR_PART <= w]
+                    if boxes and old.size == img.size:
+                        fixed = img.convert("RGB")
+                        before = old.convert("RGB")
+                        for box in boxes:
+                            fixed.paste(before.crop(box), box)
+                        buf = io.BytesIO()
+                        fixed.save(buf, "JPEG", quality=92, subsampling=1)
+                        out = buf.getvalue()
+            self.last = out
+            return out
+        except Exception:                                    # noqa: BLE001 - no PIL, odd bytes
+            return jpeg
+
+
 class FaceStreamChannel:
     """Secondary full-res/ROI stream channel sharing one PcCamRelay's single ffmpeg."""
 
@@ -436,19 +564,41 @@ class FaceStreamChannel:
         self.frame = b""
         self.seq = 0
         self.viewers = 0
+        self._viewer_seq = 0
+        self._viewer_entries = {}
         self.since = 0
 
-    def join(self):
+    def viewer_list(self):
+        now = time.time()
+        with self.parent.cond:
+            return [
+                {"kind": e["kind"], "detail": e["detail"],
+                 "seconds": max(0, int(now - e["since"]))}
+                for e in self._viewer_entries.values()
+            ]
+
+    def join(self, who="faces", detail=""):
         with self.parent.cond:
             if not self.viewers:
                 self.since = self.seq
             self.viewers += 1
+            self._viewer_seq += 1
+            tok = self._viewer_seq
+            self._viewer_entries[tok] = {
+                "kind": str(who or "faces")[:40],
+                "detail": str(detail or "")[:80],
+                "since": time.time(),
+            }
             self.parent.error = ""
             self.parent._ensure_puller_locked()
+            return tok
 
-    def leave(self):
+    def leave(self, token=None):
         with self.parent.cond:
+            if token is not None and token not in self._viewer_entries:
+                return
             self.viewers = max(0, self.viewers - 1)
+            CamRelay._remove_viewer_locked(self, token)
             self.parent.cond.notify_all()
 
     def next_frame(self, seen, timeout=FRAME_WAIT):
@@ -485,12 +635,18 @@ class FaceStreamChannel:
 TURNS = {90: "transpose=1", 180: "hflip,vflip", 270: "transpose=2"}
 
 
-def turned(run, deg):
-    """`run` (an ffmpeg command) with every -vf output turned `deg` degrees."""
-    how = TURNS.get(deg)
+def turned(run, deg, mirror=False):
+    """`run` (an ffmpeg command) with every output turned `deg` degrees, then
+    flipped left to right when `mirror` (user 2026-12-25). It is done here, at
+    the one reader, so the views, the face boxes and saved pictures agree."""
+    how = ",".join(f for f in (TURNS.get(deg), "hflip" if mirror else None) if f)
     if not how:
         return list(run)
     out = list(run)
+    if "-filter_complex" in out:       # tiled face stream: change its one input
+        at = out.index("-filter_complex") + 1
+        out[at] = out[at].replace("[0:v]", "[0:v]%s," % how, 1)
+        return out
     spots = [i + 1 for i, a in enumerate(out[:-1]) if a == "-vf"]
     for i in spots:
         out[i] = "%s,%s" % (out[i], how)
@@ -512,14 +668,22 @@ class PcCamRelay(CamRelay):
         self.plan = plan
         self.face_stream = str(face_stream or "")
         self.face_channel = FaceStreamChannel(self) if self.face_stream else None
+        self.menders = {"main": Mender(), "face": Mender()}
         self.uvc = uvc
         self.turn = 0                  # degrees clockwise (cam_sources sets it)
+        self.mirror = False            # left to right (cam_sources sets it)
         self.got_at = 0.0
         self.fails = 0                 # starts in a row that gave no picture
         self.failed_at = 0.0
 
     def total_viewers(self):
         return self.viewers + (self.face_channel.viewers if self.face_channel else 0)
+
+    def viewer_list(self):
+        out = super().viewer_list()
+        if self.face_channel:
+            out.extend(self.face_channel.viewer_list())
+        return out
 
     def _ensure_puller_locked(self):
         self.cond.notify_all()
@@ -591,7 +755,7 @@ class PcCamRelay(CamRelay):
                     for jpeg in frames:
                         self.got_at = time.time()
                         self.fails = 0
-                        self.face_channel._publish(jpeg)
+                        self.face_channel._publish(self.menders["face"].mend(jpeg))
                     if len(buf) > 8 * 1024 * 1024:
                         buf = b""
             finally:
@@ -612,8 +776,8 @@ class PcCamRelay(CamRelay):
             time.sleep(wait)
         self._apply_uvc_safe()
         stop = threading.Event()
-        turn = self.turn
-        cmd = turned(self.run, turn)
+        turn, mirror = self.turn, self.mirror
+        cmd = turned(self.run, turn, mirror)
         face_srv = None
         face_holder = {}
         if self.face_channel is not None:
@@ -645,7 +809,7 @@ class PcCamRelay(CamRelay):
                         idle_since = time.time()
                     elif time.time() - idle_since > IDLE_CLOSE:
                         return                 # nobody watching: let the webcam go
-                if self.turn != turn:
+                if self.turn != turn or self.mirror != mirror:
                     self.fails = 0
                     return                 # _pull starts it again, turned
                 chunk = proc.stdout.read1(65536)
@@ -681,5 +845,5 @@ class PcCamRelay(CamRelay):
         for jpeg in frames:
             self.got_at = time.time()
             self.fails = 0
-            self._publish(jpeg)
+            self._publish(self.menders["main"].mend(jpeg))
         return tail

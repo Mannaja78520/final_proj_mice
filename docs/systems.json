@@ -9,6 +9,7 @@
     ".claude/",
     ".agents/",
     "dist/",
+    "cctv/",
     "build/",
     "patches/",
     "patches_code/",
@@ -158,7 +159,9 @@
         "requirements.txt",
         "requirements.lock",
         "config/app_window.json",
-        "config/partners.json"
+        "config/partners.json",
+        "main_python/hub_fallback.py",
+        "config/hub_fallback.default.json"
       ],
       "depends": [
         "hub-auth",
@@ -361,7 +364,8 @@
         "main_python/app_modes.py",
         "config/app_modes.json",
         "apps/room/",
-        "main_python/command_room.py", "qc/checks/check_command_room.py",
+        "main_python/command_room.py",
+        "qc/checks/check_command_room.py",
         "main_python/tech_room.py",
         "config/room.json"
       ],
@@ -516,6 +520,7 @@
         "main_python/stream_audio.py",
         "main_python/hub_cam.py",
         "main_python/hub_api_cameras.py",
+        "main_python/hub_https.py",
         "config/cameras.json",
         "main_python/cam_ir.py",
         "tools/cam_mode_bench.py"
@@ -559,7 +564,8 @@
         "tools/help_shots.py",
         "tools/build_page_font.py",
         "docs/help_map.json",
-        "qc/data/help_drift_baseline.json"
+        "qc/data/help_drift_baseline.json",
+        "main_python/web/home/parts/fallback_settings.js"
       ],
       "checks": [
         "check_app_help",
@@ -689,6 +695,7 @@
       "files": [
         "tools/ai_watch.py",
         "tools/idle_improve.py",
+        "tools/pc_free.py",
         "tools/limitwatch/",
         "config/ai_watch.json",
         "config/ai_agents.json",
@@ -707,10 +714,15 @@
         "check_ai_roles",
         "check_review_brief",
         "check_review_gate",
+        "check_late_challenge",
         "check_run_usage",
         "check_token_budget",
         "check_quota_share",
-        "check_idle_improve"
+        "check_idle_improve",
+        "check_pc_free",
+        "check_local_ai",
+        "check_worker_checkpoints",
+        "check_task_route"
       ],
       "depends": []
     },
@@ -723,8 +735,11 @@
         "config/voice_helper.json",
         "config/voice.json",
         "config/voice_intents.json",
+        "config/voice_latin.json",
         "config/voice_providers.json",
         "config/voice_styles.json",
+        "config/voice_teasing.json",
+        "config/voice_say.json",
         "config/voice_profiles.json",
         "config/voice_profiles/",
         "config/voice_people.json",
@@ -740,6 +755,7 @@
         "tools/perf_load.py",
         "tools/perf_turn.py",
         "tools/voice_idle_measure.py",
+        "tools/voice_chain_bench.py",
         "requirements-torch-cuda.txt",
         "tools/ollama_serve.py",
         "tools/ollama_backend.py",
@@ -987,6 +1003,8 @@
         "tools/land.py",
         "tools/batch_land.py",
         "tools/ci_qc.py",
+        "tools/task_cost.py",
+        "tools/wait_for.py",
         "config/batch_qc.json",
         "tools/snapshot.py",
         "tools/save_code_patch.py",
@@ -1006,7 +1024,8 @@
         "config/rc_watchdog.json",
         "config/extra_launchers.json",
         "docs/pc_assistant.md",
-        "qc/checks/check_lab_test_api.py"
+        "qc/checks/check_lab_test_api.py",
+        "qc/checks/check_hub_fallback.py"
       ],
       "depends": []
     },
@@ -1038,6 +1057,10 @@
         "tools/handoff_lease.py",
         "tools/git_guard.py",
         "tools/gemini_guard.py",
+        "tools/hooks.py",
+        "tools/objection.py",
+        "tools/rule_check.py",
+        "config/rule_reminders.json",
         "tools/end_guard.py",
         "tools/codex_dispatch.py",
         "tools/gemini_dispatch.py",
@@ -1052,6 +1075,7 @@
         "tools/ai_advisor.py",
         "tools/stuck.py",
         "tools/local_panel.py",
+        "tools/local_ai.py",
         "tools/ai_brief.txt",
         "tools/next_batch.py",
         "tools/branch.py",
@@ -1083,6 +1107,8 @@
         "config/ai_model_tiers.json",
         "config/skills_packs.json",
         "tools/skill_pick.py",
+        "config/task_types.json",
+        "tools/task_route.py",
         "tools/skill_use.py",
         "tools/skill_updates.py",
         "tools/web_look.py",
@@ -1099,6 +1125,7 @@
         "config/handoff_fields.json",
         "config/board_repos.json",
         "tools/memory.py",
+        "tools/continuity.py",
         "tools/plan_gate.py",
         "tools/start_note.py",
         "tools/codex_dispatch.py",
@@ -1106,6 +1133,7 @@
         "handoff/",
         "tools/handoff_brief.py",
         "tools/worked.py",
+        "tools/escalate.py",
         "tools/ai_report.py",
         "tools/new_job.py",
         "config/cloud_board.json"
@@ -1114,9 +1142,11 @@
         "check_auto_merge_sweep",
         "check_auto_merge_rules",
         "check_handoff_live",
+        "check_continuity",
         "check_handoff_tidy",
         "check_handoff_fields",
         "check_new_job",
+        "check_escalate",
         "check_web_skills",
         "check_web_look",
         "check_skill_use",
@@ -1124,6 +1154,8 @@
         "check_skill_updates",
         "check_ai_failover",
         "check_end_guard",
+        "check_hooks_portable",
+        "check_rule_gates",
         "check_worked",
         "check_ai_report"
       ],

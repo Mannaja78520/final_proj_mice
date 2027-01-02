@@ -4,7 +4,7 @@ Verifies:
 1. config/llm_nvidia_runtimes.json keeps Ollama llama.cpp CUDA as shipped default and fallback,
    and declares all evaluated NVIDIA runtimes with explicit capability flags.
 2. NvidiaBenchDecider rejects faster candidates that drop Thai quality or add invented facts,
-   rejects slower or <2%-gain candidates, and selects a faster equal-or-better candidate while
+   rejects candidates that are not faster, takes a gain of 1%, and selects a faster equal-or-better candidate while
    preserving Ollama as fallback.
 3. ThaiRubricScorer grades exact FAQ hits, polite endings, and invented venue facts.
 4. bench_lock acquires exclusively and always cleans up on error.
@@ -52,14 +52,16 @@ def run(t):
     d2 = decider.decide(base, [fast_inv])
     t.ok(not d2.passed and d2.winner == "ollama_cuda", "rejects faster runtime with more invented facts", d2.reason)
 
-    # 3) Equal quality but <2% speedup -> rejected
-    tiny_gain = {"runtime": "exllamav3", "ok": True, "total_p50_s": 0.395, "score_30": 26, "ends_khrap_15": 15, "invented": 2}
-    d3 = decider.decide(base, [tiny_gain])
-    t.ok(not d3.passed and d3.winner == "ollama_cuda", "rejects <2% speedup", d3.reason)
+    # 3) Equal quality: the same speed is no gain, 1% faster is taken (user 2027-01-01)
+    same_speed = {"runtime": "exllamav3", "ok": True, "total_p50_s": 0.400, "score_30": 26, "ends_khrap_15": 15, "invented": 2}
+    d3 = decider.decide(base, [same_speed])
+    t.ok(not d3.passed and d3.winner == "ollama_cuda", "the same speed is not a gain", d3.reason)
+    small = decider.decide(base, [dict(same_speed, total_p50_s=0.395)])
+    t.ok(small.passed and small.winner == "exllamav3", "a 1% gain with equal quality is taken", small.reason)
 
-    # 4) Equal-or-better quality and >=2% faster -> selected, Ollama stays fallback
+    # 4) Equal-or-better quality and faster -> selected, Ollama stays fallback
     winner = {"runtime": "exllamav3", "ok": True, "total_p50_s": 0.280, "score_30": 26, "ends_khrap_15": 15, "invented": 2}
-    d4 = decider.decide(base, [fast_worse, tiny_gain, winner])
+    d4 = decider.decide(base, [fast_worse, same_speed, winner])
     t.ok(d4.passed and d4.winner == "exllamav3" and d4.fallback == "ollama_cuda", "selects faster equal-quality runtime", d4.reason)
 
     # Rubric scorer tests

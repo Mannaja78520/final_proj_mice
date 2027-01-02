@@ -117,6 +117,8 @@ SKIP_DIRS = {".git", ".pio", "__pycache__", "node_modules",
              ".vscode", "dist", "build",
              # _out  what tools and tests write on one PC (config/layout.json)
              "_out", ".local", "results",
+             # who was seen where (apps/faces/sight_log.py): this PC's own records
+             "cctv",
              # .claude  this machine's Claude Code settings and permissions.
              # Staging's copy is stale the moment it is made, and promoting it
              # put an old permissions file over the live one. Machine-local
@@ -158,6 +160,8 @@ SKIP_FILES = {"MiceHub.exe", "promt.md", "PLAN.html", "plan_state.js",
               # a test login over the real one, and a copy in a working
               # tree is a second place for a password to leak from.
               "faces_login.json",
+              # Which cameras the face app may keep pictures from: this PC's choice.
+              "faces_keep.json",
               # this PC's installed apps (A51-2): the machine's, like the login
               "extensions.json",
               # Keys to outside voice services (A45-1): this machine's too.

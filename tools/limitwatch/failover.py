@@ -9,6 +9,8 @@ Small, config-driven helper over config/ai_agents.json `failover` settings:
 import datetime as dt
 import re
 
+from .pinger import mark_limit
+
 UTC = dt.timezone.utc
 
 
@@ -92,12 +94,12 @@ class FailoverPolicy:
         if kind == "limit":
             reset = self.clock.parse(output or "", now) if self.clock else None
             until = reset or (now + dt.timedelta(minutes=self.registry.unknown_retry_minutes))
-            self.state.setdefault("limited", {})[agent_id] = _iso(until)
+            mark_limit(self.state, agent_id, until, now)
             self.state.setdefault("availability", {})[agent_id] = {
                 "status": "unavailable",
                 "unavailable_until": _iso(until),
                 "last_ping": _iso(now),
-                "reason": (output or "usage limit").strip()[:160],
+                "reason": "usage limit",
             }
             nxt = self._pick_next(agent_id, tier, now, is_available_fn)
             return {"action": "failover" if nxt else "queue", "kind": "limit",

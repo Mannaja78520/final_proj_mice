@@ -10,7 +10,7 @@ Per question it records: time to first word (what a streamed answer would
 feel like), time to the whole answer (what the hub waits for today, because
 openai_think does not stream), words per second. COLD = the model unloaded first
 (keep_alive 0), i.e. what the first question after a long quiet spell costs.
-Budget: 4 rounds x 2 questions; stop rule: do not tune further under 10 % gain.
+Budget: 4 rounds x 2 questions; any real gain counts (user 2027-01-01).
 """
 import argparse
 import json

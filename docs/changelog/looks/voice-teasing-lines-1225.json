@@ -1,0 +1,141 @@
+{
+ "taken": "2026-12-25T03:18:46+07:00",
+ "screens": {
+  "apps/voice/app.js": "50c92c8d78e0bb1a",
+  "apps/voice/help/en.html": "d0600aac1c636bc3",
+  "apps/voice/help/ja.html": "5818204ab380b1e3",
+  "apps/voice/help/th.html": "a8c38b284484ca7f",
+  "apps/voice/help/zh.html": "7e75b32fc078df5a",
+  "apps/voice/index.html": "50c92c8d78e0bb1a"
+ },
+ "shots": [
+  {
+   "name": "p1-phone",
+   "page": "/app/voice/|eval:for(let e=document.getElementById('q');e;e=e.parentElement){e.hidden=false}|eval:window.fetch=((f)=>(u,o)=>String(u).includes('/api/voice/ask')?Promise.resolve(new Response(JSON.stringify({ok:true,answer:'มีแต่สายชาร์จค่ะ เจอกันทุกคืน',source:'lines',lang:'th'}))):f(u,o))(window.fetch),0|eval:(document.getElementById('q').value='มีแฟนไหม', ask(), 0)|wait:1500|eval:document.getElementById('source').scrollIntoView()",
+   "w": 390,
+   "sha": "04e4f64dd382770f",
+   "overflow": false,
+   "blank": false,
+   "errors": [
+    "console: Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+   ]
+  },
+  {
+   "name": "p1-desk",
+   "page": "/app/voice/|eval:for(let e=document.getElementById('q');e;e=e.parentElement){e.hidden=false}|eval:window.fetch=((f)=>(u,o)=>String(u).includes('/api/voice/ask')?Promise.resolve(new Response(JSON.stringify({ok:true,answer:'มีแต่สายชาร์จค่ะ เจอกันทุกคืน',source:'lines',lang:'th'}))):f(u,o))(window.fetch),0|eval:(document.getElementById('q').value='มีแฟนไหม', ask(), 0)|wait:1500|eval:document.getElementById('source').scrollIntoView()",
+   "w": 1280,
+   "sha": "f16fcd464a5c119f",
+   "overflow": false,
+   "blank": false,
+   "errors": [
+    "console: Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+   ]
+  },
+  {
+   "name": "p2-phone",
+   "page": "/app/voice/help/en.html|eval:([...document.querySelectorAll('li')].find(e=>e.textContent.includes('Playful')).scrollIntoView(),0)",
+   "w": 390,
+   "sha": "6f635841170528aa",
+   "overflow": false,
+   "blank": false,
+   "errors": []
+  },
+  {
+   "name": "p2-desk",
+   "page": "/app/voice/help/en.html|eval:([...document.querySelectorAll('li')].find(e=>e.textContent.includes('Playful')).scrollIntoView(),0)",
+   "w": 1280,
+   "sha": "e75a33568e89388a",
+   "overflow": false,
+   "blank": false,
+   "errors": []
+  },
+  {
+   "name": "p3-phone",
+   "page": "/app/voice/help/th.html|eval:([...document.querySelectorAll('li')].find(e=>e.textContent.includes('ขี้เล่น')).scrollIntoView(),0)",
+   "w": 390,
+   "sha": "c1ac9ec78e1e2af5",
+   "overflow": false,
+   "blank": false,
+   "errors": []
+  },
+  {
+   "name": "p3-desk",
+   "page": "/app/voice/help/th.html|eval:([...document.querySelectorAll('li')].find(e=>e.textContent.includes('ขี้เล่น')).scrollIntoView(),0)",
+   "w": 1280,
+   "sha": "f1331f5895cce031",
+   "overflow": false,
+   "blank": false,
+   "errors": []
+  },
+  {
+   "name": "p4-phone",
+   "page": "/app/voice/help/ja.html|eval:([...document.querySelectorAll('li')].find(e=>e.textContent.includes('お茶目')).scrollIntoView(),0)",
+   "w": 390,
+   "sha": "6ff4b81e35c6568d",
+   "overflow": false,
+   "blank": false,
+   "errors": []
+  },
+  {
+   "name": "p4-desk",
+   "page": "/app/voice/help/ja.html|eval:([...document.querySelectorAll('li')].find(e=>e.textContent.includes('お茶目')).scrollIntoView(),0)",
+   "w": 1280,
+   "sha": "0921b6dc451f935a",
+   "overflow": false,
+   "blank": false,
+   "errors": []
+  },
+  {
+   "name": "p5-phone",
+   "page": "/app/voice/help/zh.html|eval:([...document.querySelectorAll('li')].find(e=>e.textContent.includes('俏皮')).scrollIntoView(),0)",
+   "w": 390,
+   "sha": "38022a00733c8cae",
+   "overflow": false,
+   "blank": false,
+   "errors": []
+  },
+  {
+   "name": "p5-desk",
+   "page": "/app/voice/help/zh.html|eval:([...document.querySelectorAll('li')].find(e=>e.textContent.includes('俏皮')).scrollIntoView(),0)",
+   "w": 1280,
+   "sha": "fe99ee8ca0ac5a32",
+   "overflow": false,
+   "blank": false,
+   "errors": []
+  }
+ ],
+ "machine": [
+  "p1-phone: console: Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
+  "p1-desk: console: Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+ ],
+ "answers": {
+  "p1-phone: console: Failed to load resource: the server responded with a status of 503 (Service Unavailable)": "503 is the demo hub having no voice helper; the same calls work on a PC with the helper",
+  "p1-desk: console: Failed to load resource: the server responded with a status of 503 (Service Unavailable)": "503 is the demo hub having no voice helper; the same calls work on a PC with the helper",
+  "p2-desk: The Help page has no styling at all. It looks like a raw document: plain serif text, no layout, no page frame. The same is true in p2-phone, p3, p4 and p5.": "The picture opened the Help fragment file alone; the app shows it inside its own styled Help view. Not changed by this branch",
+  "p2-desk: The pictures do not load. \"Voice Chat Box\" and \"Set up the speaking voice\" show as broken image icons with only their alt text. The same happens in every language (p3, p4, p5).": "The picture opened the Help fragment file alone; the app shows it inside its own styled Help view. Not changed by this branch",
+  "p2-desk: The word \"new\" is stuck onto headings with no space, for example \"The helper starts by itselfnew\", \"Speak instead of typingnew\" and \"Edit the table in Excelnew\". The same happens in p3 (\"ใหม่\"), p4 and p5.": "The picture opened the Help fragment file alone; the app shows it inside its own styled Help view. Not changed by this branch",
+  "p2-desk: The Help page starts in the middle of a paragraph about the hub and GPU memory, before the page title \"Voice — talk and give commands by voice\". It also shows technical text that a customer does not need, such as \"code/apps/voice · served at /app/voice/\" and config file names. The same happens in p3, p4 and p5.": "The picture opened the Help fragment file alone; the app shows it inside its own styled Help view. Not changed by this branch",
+  "p1-phone: On the Thai page, the answer label reads \"TH · prepared line\" in English. The headers \"PERSON ASKED:\" and \"RIG / MICE:\" are also English. The same happens in p1-desk.": "All answer labels in this app are English already (from saved answers, from local model); the new label follows them",
+  "p3-desk: The Thai Help page mixes in English words where a reader expects Thai, for example \"Load the AI, Unload the AI\", \"Robot\" and \"opening the microphone…\". The Chinese page in p5-desk keeps \"Try\" and \"helper\" in English.": "These are the real on-screen button names; this branch only added one Help step",
+  "p1-phone: The camera dropdown next to \"กล้อง\" (camera) is an empty box with only an arrow in it. The same happens in p1-desk.": "The demo hub has no camera; the camera list is not changed by this branch",
+  "p1-desk: In the top bar there is a big empty gap between the title and the \"ลองอีกครั้ง\" (try again) button. The block that shows \"super_admin\" is tall, but its content fills only the top line.": "Top bar is not changed by this branch"
+ },
+ "look": {
+  "by": "claude_agy",
+  "author": "claude",
+  "verdict": "FIX",
+  "notes": [
+   "p2-desk: The Help page has no styling at all. It looks like a raw document: plain serif text, no layout, no page frame. The same is true in p2-phone, p3, p4 and p5.",
+   "p2-desk: The pictures do not load. \"Voice Chat Box\" and \"Set up the speaking voice\" show as broken image icons with only their alt text. The same happens in every language (p3, p4, p5).",
+   "p2-desk: The word \"new\" is stuck onto headings with no space, for example \"The helper starts by itselfnew\", \"Speak instead of typingnew\" and \"Edit the table in Excelnew\". The same happens in p3 (\"ใหม่\"), p4 and p5.",
+   "p1-phone: On the Thai page, the answer label reads \"TH · prepared line\" in English. The headers \"PERSON ASKED:\" and \"RIG / MICE:\" are also English. The same happens in p1-desk.",
+   "p3-desk: The Thai Help page mixes in English words where a reader expects Thai, for example \"Load the AI, Unload the AI\", \"Robot\" and \"opening the microphone…\". The Chinese page in p5-desk keeps \"Try\" and \"helper\" in English.",
+   "p2-desk: The Help page starts in the middle of a paragraph about the hub and GPU memory, before the page title \"Voice — talk and give commands by voice\". It also shows technical text that a customer does not need, such as \"code/apps/voice · served at /app/voice/\" and config file names. The same happens in p3, p4 and p5.",
+   "p1-phone: The camera dropdown next to \"กล้อง\" (camera) is an empty box with only an arrow in it. The same happens in p1-desk.",
+   "p1-desk: In the top bar there is a big empty gap between the title and the \"ลองอีกครั้ง\" (try again) button. The block that shows \"super_admin\" is tall, but its content fills only the top line."
+  ],
+  "shots": "8cc570b3a5a2d364",
+  "at": "2026-12-25T03:19:49+07:00"
+ },
+ "rounds": 1
+}

@@ -164,6 +164,7 @@ def run(t):
 
         # speak: Gemini's bare sound gets a header, and is kept under its own name
         b._rest.clear()
+        b.cfg["google"] = {"live": True}          # off until an admin turns it on
         got, why = b.say("ห้องน้ำอยู่ชั้นสองครับ", "th")
         t.ok(got and got[:4] == b"RIFF" and got[8:12] == b"WAVE",
              "Gemini's headerless sound is wrapped so the browser plays it", repr((got or b"")[:12]))

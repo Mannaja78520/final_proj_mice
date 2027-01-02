@@ -66,6 +66,8 @@ code{background:var(--sunk);padding:1px 5px;border-radius:4px;
 .tile .pick-it small{color:var(--mut);font-size:12px}
 .tile .pick-it .now{color:var(--acc);font-size:12px;font-weight:600}
 .tile .try-it{flex:0 0 44px;border-left:1px solid var(--line)}
+.tile > button:active,.tile .try-it.busy{background:var(--line)}
+.tile.busy{opacity:.6}
 .tile > button:focus-visible{outline:2px solid var(--acc);outline-offset:-2px}
 .voice-group{margin:var(--sp-2) 0 var(--sp-1);font-size:13px;color:var(--mut)}
 
@@ -235,3 +237,22 @@ body.adv .not-adv{display:none}
   .tabbed > .tabs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .tabbed > .tabs .tab { min-width: 0; text-align: left; }
 }
+
+/* Add a voice from a file */
+.addvoice{margin:var(--sp-3) 0;border:1px solid var(--line);border-radius:var(--r-md);padding:0 var(--sp-3)}
+.addvoice[open]{padding-bottom:var(--sp-3)}
+.addvoice summary{cursor:pointer;min-height:40px;display:flex;align-items:center;font-weight:600}
+#gvoice .mini{overflow-wrap:anywhere}
+.gvswitch{display:flex;align-items:center;gap:var(--sp-2);min-height:40px;cursor:pointer}
+.addvoice audio{width:100%;max-width:420px}
+.addvoice input[type=file]{max-width:100%;min-width:0}
+.say-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto auto;gap:var(--sp-2);margin-bottom:var(--sp-2)}
+.say-row label{display:block;min-width:0;margin:0}
+.say-row input{min-width:0;width:100%}
+.say-row button{min-width:40px;min-height:40px;align-self:end}
+@media (max-width:480px){.say-row{grid-template-columns:minmax(0,1fr) auto auto;margin-bottom:var(--sp-4)}.say-row label:first-child{grid-column:1/-1}}
+.imports{list-style:none;padding:0;margin:0}
+.imports li{display:flex;gap:var(--sp-2);align-items:center;justify-content:space-between;flex-wrap:wrap}
+.imports span{overflow-wrap:anywhere;min-width:0}
+@media (pointer:coarse){.addvoice button,.addvoice input[type=text],.addvoice select{min-height:40px}}
+#importWarn { padding-left: 18px; margin: 4px 0; }

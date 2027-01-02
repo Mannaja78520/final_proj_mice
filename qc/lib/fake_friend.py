@@ -1,14 +1,15 @@
 """A fake Face_Regonize that answers what the BRIEF asks of them (system A13).
 
 The brief (Claude Doc "API ที่ขอจาก Face_Regonize", 2026-10-09) proposes
-POST /api/look, GET /api/node/{node_id}/present, strangers and call_as. Their
-real version has none of it yet, so this fake is written from the brief's own
+POST /api/look, GET /api/node/{node_id}/present, strangers and call_as. It was
+written before their version had any of it, from the brief's own
 examples, LITERALLY - not from config/partners.json. That way a typo in our
-registry fails a check instead of agreeing with itself. When their version
-lands with other names, this file and the registry change together.
+registry fails a check instead of agreeing with itself. Their main now has
+look and present (read 2027-01-01); if their names ever differ, this file and
+the registry change together.
 
 `offers` decides which of the new routes its /openapi.json lists, so one fake
-plays both their app today (nothing new) and their app after the brief.
+plays both an older copy without the new routes and one that has them.
 Everything that arrived is recorded in `calls`, for asserting on what reached
 them rather than on what our code says it sent.
 """
@@ -71,6 +72,15 @@ class FakeFriend:
                  "call_as": "พี่บอส", "codename": ""},
                 {"status": "unknown", "codename": "Amber-Otter-001"}],
             "Door": []}
+        # "Who is playing?": their answer for a place, with a real name and a
+        # web address slipped in to prove neither is passed on.
+        self.picker = {"enabled": True, "timeout_s": 90}
+        self.players = [
+            {"id": "a1", "codename": "Amber-Otter", "name": "Boss Somchai",
+             "photo": "data:image/jpeg;base64,AAAA", "closest": True, "publish": True},
+            {"id": "a2", "codename": "Blue-Fox", "photo": "http://example.test/x.jpg",
+             "closest": False, "publish": False}]
+        self.plays = []                 # every start/end that arrived
         fake = self
 
         class H(BaseHTTPRequestHandler):
@@ -107,6 +117,9 @@ class FakeFriend:
                     if "zones" in fake.offers:
                         paths["/api/zones/present"] = {"get": {"parameters": []}}
                         paths["/api/zones/names"] = {"get": {"parameters": []}}
+                    if "players" in fake.offers:
+                        paths["/api/zones/players"] = {"get": {"parameters": []}}
+                        paths["/api/zones/plays"] = {"post": {"requestBody": {}}}
                     return self._send({"openapi": "3.1.0", "paths": paths})
                 if u.path == "/api/health":
                     return self._send({"status": "ok"})
@@ -129,6 +142,10 @@ class FakeFriend:
                                        "unknown_now": sum(1 for p in people
                                                           if p["status"] != "matched"),
                                        "people": people})
+                if u.path == "/api/zones/players" and "players" in fake.offers:
+                    zone = (parse_qs(u.query).get("zone") or [""])[0]
+                    return self._send({"zone": zone, "picker": fake.picker,
+                                       "people": fake.players if zone == "Central hall" else []})
                 if u.path == "/api/node/status":
                     return self._send({"nodes": [{"node_id": "kiosk-1", "online": True,
                                                   "camera_label": "Front desk"}]})
@@ -167,6 +184,12 @@ class FakeFriend:
                     return self._send({"kept": True, "faces": [
                         dict(f, codename="Amber-Otter-%03d" % i)
                         for i, f in enumerate(fake.look_faces)]})
+                if u.path == "/api/zones/plays" and "players" in fake.offers:
+                    fake.calls.append(("POST", u.path, {}))
+                    if not self._authed():
+                        return self._send({"detail": "Not authenticated"}, 401)
+                    fake.plays.append(json.loads(body.decode("utf-8")))
+                    return self._send({"ok": True})
                 fake.calls.append(("POST", u.path, {"bytes": len(body)}))
                 return self._send({"detail": "Not Found"}, 404)
 

@@ -127,6 +127,11 @@
     "health": "/api/health",
     "folder": "{parent}/Photobooth-APOE",
     "detect": ["mice-app.json", "scripts/start-studio.ps1"],
+    "afterUpdate": [
+      { "name": "rebuild & restart studio", "when": ["frontend/**", "backend/**", "scripts/**"], "cwd": "",
+        "run": ["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass",
+                "-File", "scripts\\start-studio.ps1", "-NoBrowser"] }
+    ],
     "launch": [
       { "name": "booth", "cwd": "",
         "run": ["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass",
@@ -158,22 +163,28 @@
     // Voice's "Check who I am" sends ONE frame to `path`, which stores the
     // frame, a history row and an attendance row. So it is sent only when
     // `spec` (FastAPI's default self-description, not read from their code)
-    // lists the `dontKeep` option there. Their own version has none: the one
-    // that worked was a local patch, removed with their reset on 2026-09-29.
+    // lists the `dontKeep` option there. Their main has it again (`persist` on
+    // /upload, read 2027-01-01). It is only the fallback: /api/look is asked
+    // first when they list it.
     "look": { "path": "/api/recognition/upload", "field": "photo",
               "dontKeep": "persist=false", "spec": "/openapi.json" },
 
     // WHAT WE ASKED THEM TO BUILD (brief "API ที่ขอจาก Face_Regonize",
-    // 2026-10-09, system A13). Not in their version yet. Each route is used
-    // only once THEIR /openapi.json lists it; until then everything works as
-    // before. Names are the brief's PROPOSAL, so when theirs lands the fix is
-    // an edit here - apps/faces/friend_api.py is the only reader.
+    // 2026-10-09, system A13). Read 2027-01-01: their main (c847deb) has look
+    // and present; identify, visitors and zone* are only on their branch
+    // feature/visitor-codename. Each route is used only once THEIR
+    // /openapi.json lists it. If their names differ, the fix is an edit here -
+    // apps/faces/friend_api.py is the only reader.
     "asks": {
       "spec": "/openapi.json",
       // One JPEG in, who is where back, NOTHING stored (brief section 3).
       "look": { "path": "/api/look", "method": "post", "field": "photo",
                 "form": { "source": "{camera}", "want": "faces" },
                 "maxBytes": 2097152,
+                // Their "how sure this is a face" (0-1). An unrecognised box
+                // under it is dropped (real camera 2026-12-25: backs of heads
+                // 0.50-0.61, usable faces 0.71-0.90).
+                "sure": "face_score", "minSure": 0.65,
                 "faces": "faces", "kept": "kept", "image": "image", "took": "took_ms",
                 // What each refusal means to us. 429 = still on the last frame.
                 "codes": { "400": "badImage", "401": "login", "413": "tooBig",
@@ -197,6 +208,11 @@
                        "people": "people", "facesNow": "faces_now",
                        "unknownNow": "unknown_now", "codename": "codename" },
       "zoneNames": { "path": "/api/zones/names", "method": "get" },
+      // "Who is playing?": the people at a place with a small face picture (and
+      // the admin's on/off and wait time for that place), then what was picked.
+      "zonePlayers": { "path": "/api/zones/players", "method": "get",
+                       "query": "zone={zone}&seconds={seconds}", "maxSeconds": 60 },
+      "zonePlays": { "path": "/api/zones/plays", "method": "post" },
       // One person, in any of the answers above, the feed and history.
       "person": { "who": "name", "first": "first_name", "id": "participant_id",
                   "status": "status", "matched": "matched", "callAs": "call_as",
@@ -212,6 +228,9 @@
     // their 2026-12-01 head (hub cameras, GPU queue, hybrid embedding, phone
     // layout, machine account); read against our hub 2026-12-01.
     "testedWith": ["46e958b", "cca7b86"],   // cca7b86 (2026-12-03): opened through the hub; the diff is the help build and the opt-in NPU hook
+    // c847deb (2026-12-29), not in testedWith because it was never run here: look, present, upload, history, people and pdpa read in
+    // their code against ours on 2027-01-01, not run live. Declined people now
+    // come to us as unknown.
 
     // THEIR SWITCHES THAT KEEP OUR SIDE OF THE LINK (2026-12-01). All three
     // are off in their app until set, so nothing was using what we built:

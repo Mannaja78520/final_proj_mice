@@ -5,6 +5,12 @@
     GET  /api/faces/enroll/link   the sign-up page's address for a phone (for the QR)
     GET  /api/faces/backup    is the Sheet/Drive backup on (never the address or secret)
     POST /api/faces/backup    {on, url, secret}: set it (login - hub_auth GATED_POST)
+    GET  /api/faces/keep      cameras whose pictures the face app may keep
+    POST /api/faces/keep      {camera, on} (login - hub_auth GATED_POST)
+    GET  /api/faces/log-store where the sighting log is, and its second copy
+    POST /api/faces/log-store {copyTo} (login - hub_auth GATED_POST)
+    GET  /api/faces/sightings           the newest sightings (signed in only)
+    GET  /api/faces/sightings/picture   the picture of one of them (signed in only)
     POST /api/faces/start     start Reconize (their start file) AND our watcher (A11-1)
                               ?only=watcher: just ours (Voice, A42-4)
 
@@ -134,6 +140,18 @@ def watcher_up(timeout=0.8):
         return False
 
 
+def _cloud_enroll_url():
+    root = Path(sys.executable).parent.parent if getattr(sys, "frozen", False) else _hub.HERE.parent
+    apps_parent = str(_hub.asset("apps", "faces").parents[1])
+    if apps_parent not in sys.path:
+        sys.path.append(apps_parent)
+    try:
+        from apps.faces.enroll_cloud import public_enroll_url
+        return public_enroll_url(root)
+    except Exception:                                        # noqa: BLE001
+        return ""
+
+
 _started = {}
 
 
@@ -212,8 +230,11 @@ class FacesRoutes:
             return self.send_json(got, code)
         if path == "/api/faces/enroll/link":
             ip = _hub.lan_ip()
-            return self.send_json({"ok": True, "lan": not ip.startswith("127."),
-                                   "url": "http://%s:%d/app/faces/enroll.html" % (ip, _hub.PORT)})
+            lan = not ip.startswith("127.")
+            local_url = "http://%s:%d/app/faces/enroll.html" % (ip, _hub.PORT)
+            google_url = _cloud_enroll_url()
+            return self.send_json({"ok": True, "google": bool(google_url), "lan": lan,
+                                   "url": google_url or local_url, "localUrl": local_url})
         if path == "/api/faces/backup":
             if method != "POST":
                 got, code = ask("GET", what="/backup")
@@ -223,6 +244,66 @@ class FacesRoutes:
             except (ValueError, UnicodeDecodeError):
                 return self.send_err("that request was not readable")
             got, code = ask("POST", d if isinstance(d, dict) else {}, what="/backup")
+            return self.send_json(got, code)
+        if path == "/api/faces/keep":
+            if method != "POST":
+                got, code = ask("GET", what="/keep")
+                return self.send_json(got, code)
+            # The login cookie also travels from a page on another port of this
+            # PC, so the Origin must be this hub and the body must be JSON.
+            ctype = (self.headers.get("Content-Type") or "").split(";")[0].strip()
+            if not self.origin_is_hub() or ctype != "application/json":
+                self.drain()
+                return self.send_err("only the hub's own page may change this", 403)
+            try:
+                d = json.loads(self.body().decode("utf-8") or "{}")
+            except (ValueError, UnicodeDecodeError):
+                return self.send_err("that request was not readable")
+            got, code = ask("POST", d if isinstance(d, dict) else {}, what="/keep")
+            return self.send_json(got, code)
+        if path == "/api/faces/log-store":
+            if method != "POST":
+                got, code = ask("GET", what="/log-store")
+                # Folder paths of this PC are not for every visitor on the WiFi.
+                if code == 200 and not self.logged_in():
+                    got = {"ok": True, "hidden": True}
+                return self.send_json(got, code)
+            # The login cookie also travels from a page on another port of this
+            # PC, so the Origin must be this hub and the body must be JSON.
+            ctype = (self.headers.get("Content-Type") or "").split(";")[0].strip()
+            if not self.origin_is_hub() or ctype != "application/json":
+                self.drain()
+                return self.send_err("only the hub's own page may change this", 403)
+            try:
+                d = json.loads(self.body().decode("utf-8") or "{}")
+            except (ValueError, UnicodeDecodeError):
+                return self.send_err("that request was not readable")
+            got, code = ask("POST", d if isinstance(d, dict) else {}, what="/log-store")
+            return self.send_json(got, code)
+        if path == "/api/faces/sightings":
+            # Faces and names: never for every visitor on the WiFi.
+            if not self.logged_in():
+                return self.send_json({"ok": True, "hidden": True})
+            got, code = ask("GET", what="/sightings")
+            return self.send_json(got, code)
+        if path == "/api/faces/sightings/picture":
+            if not self.logged_in():
+                return self.send_err("sign in on the hub page first", 403)
+            from urllib.parse import urlencode
+            url = watcher() + "/sightings/picture?" + urlencode({"id": (q.get("id") or [""])[0]})
+            try:
+                with urllib.request.urlopen(url, timeout=5) as r:
+                    return self.send_bytes(r.read(), "image/jpeg")
+            except OSError:
+                return self.send_err("that picture is not there", 404)
+        if path == "/api/faces/enroll/config":
+            got, code = ask("GET", what="/enroll/config", timeout=10)
+            return self.send_json(got, code)
+        if path == "/api/faces/enroll/random":
+            from urllib.parse import urlencode
+            style = (q.get("style") or [""])[0]
+            lang = (q.get("lang") or ["th"])[0]
+            got, code = ask("GET", what="/enroll/random?" + urlencode({"style": style, "lang": lang}), timeout=10)
             return self.send_json(got, code)
         if path == "/api/faces/enroll/check":
             from urllib.parse import urlencode

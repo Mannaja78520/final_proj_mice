@@ -31,6 +31,7 @@ somebody turns it on in rules.json from the Reconize screen.
 import argparse
 import base64
 import json
+import math
 import os
 import sys
 import threading
@@ -51,6 +52,7 @@ import peers                                             # noqa: E402,F401  (rul
 import camera_share                                      # noqa: E402
 import friend_api                                        # noqa: E402
 from face_history import HistoryCursor, local_when        # noqa: E402
+from sight_log import GAP_SECONDS, SightLog                # noqa: E402
 
 HERE = Path(__file__).resolve().parent
 # The tree this copy belongs to. A working copy runs its own copy of this file
@@ -76,6 +78,10 @@ LOGIN_DEFAULT = "main_python/faces_login.default.json"
 # Which milestones fired today (A6-2). Written by the watcher alone, beside
 # the login and for the same reason: out of the served tree and out of git.
 FIRED_FILE = "main_python/faces_fired.json"
+
+# Cameras whose pictures the face app MAY keep. Off for every camera until an
+# admin ticks it on the Faces page; this PC's own choice, not in git.
+KEEP_FILE = "main_python/faces_keep.json"
 
 # Ask for a new token this long before the old one dies, so a greeting is
 # never the thing that discovers the session expired.
@@ -132,6 +138,7 @@ class State:
         self._events_lock = threading.RLock()
         self._auth_lock = threading.RLock()
         self._rules_lock = threading.Lock()
+        self._keep_lock = threading.RLock()
         self.partner_id = partner
         self.partners, self.partners_error = load("config/partners.json")
         self.watching = False
@@ -172,11 +179,31 @@ class State:
         # A report a source was not known for, seen arriving (their feed
         # starts sending strangers): shown, so the screen stops promising less.
         self.seen_reports = set()
+        # Set by main(): the who-was-seen folders (sight_log.py).
+        self.sight_log = None
+
+    def front_cfg(self):
+        """The "who gets called" setting, read again when rules.json changes."""
+        path = rules.rules_file()
+        try:
+            stamp = path.stat().st_mtime_ns
+        except OSError:
+            stamp = None
+        if getattr(self, "_front_at", (None,))[0] != (path, stamp):
+            got, why = rules.load(path)
+            self._front_at = ((path, stamp), {} if why else got.get("front") or {})
+        return self._front_at[1]
 
     def greet(self, event):
         """Hand one new arrival to the greeter, off this thread: the hub call
         can take seconds and the live feed must keep reading meanwhile."""
         if self.greeter is not None and event is not None:
+            # Their feed and history carry no box: while our own look is
+            # choosing the front person at a camera, only its choice is greeted.
+            if event.get("source") != "look" and self.front_cfg().get("on"):
+                sc = self.scenes.get(event.get("camera")) or {}
+                if time.time() - sc.get("judged", -1e12) <= float(self.look.get("holdSeconds") or 10):
+                    return
             threading.Thread(target=self.greeter.consider, args=(dict(event),),
                              daemon=True).start()
 
@@ -471,7 +498,7 @@ class State:
         stranger = friend_api.person(self.entry(), {})
         return self.sighting(ev["camera"], [stranger] * ev["faces"], "ws", ev["when"])
 
-    def sighting(self, camera, faces, source, when=""):
+    def sighting(self, camera, faces, source, when="", jpeg=None):
         """Who one camera sees in one frame -> the NEW arrivals among them.
 
         Kept per camera as the scene /present answers from. A face counts as
@@ -494,18 +521,44 @@ class State:
                     fresh.append(f)
                 sc["last"][key] = now
             sc["last"] = {k: v for k, v in sc["last"].items() if now - v <= hold * 6}
-            sc.update(at=now, when=stamp, faces=[dict(f) for f in faces], source=source)
+            sc.update(at=now, when=stamp, source=source,
+                      faces=[{k: v for k, v in f.items() if k != "codename"} for f in faces])
+            judged, who = friend_api.front(faces, self.front_cfg()) if source == "look" else (False, None)
+            stepped = None
+            if judged:
+                sc["judged"] = now
+            if who:
+                key = "id:" + (who.get("id") or who.get("who") or "") if who.get("known") else "unknown"
+                seen = sc.setdefault("front", {})
+                # Newly at the front, even if seen at the back for a while.
+                if now - seen.get(key, -1e12) > hold:
+                    stepped = who
+                seen[key] = now
+        if self.sight_log is not None:
+            # The switch is read again: it may have gone off during the look.
+            if jpeg is not None and camera not in self.kept_cameras():
+                jpeg = None
+            for f in faces:
+                self.sight_log.see(camera, f, when, source, jpeg)  # `when` empty: finer than stamp
+        def arrival(f):
+            return {"who": f.get("who") or "", "id": f.get("id") or "",
+                    "known": bool(f.get("known")), "status": f.get("status") or "",
+                    "when": stamp, "camera": camera, "hasCamera": False, "source": source,
+                    "callAs": f.get("callAs") or "", "title": f.get("title") or "",
+                    "lang": f.get("lang") or "", "box": f.get("box")}
+
         out = []
         for f in fresh:
-            ev = {"who": f.get("who") or "", "id": f.get("id") or "",
-                  "known": bool(f.get("known")), "status": f.get("status") or "",
-                  "when": stamp, "camera": camera, "hasCamera": False, "source": source,
-                  "callAs": f.get("callAs") or "", "title": f.get("title") or "",
-                  "lang": f.get("lang") or "", "box": f.get("box")}
-            kept = self.note(ev)
+            # judged: this camera calls only its front person, so the
+            # who-was-here-lately fallback in present() must not name these.
+            kept = self.note(dict(arrival(f), judged=judged))
             if kept:
                 out.append(kept)
-        return out
+        if not judged:
+            return out
+        # Everybody is counted above; only the one who stepped to the front is
+        # returned for greeting. The Greeter's own wait stops repeats.
+        return [dict(arrival(stepped), hasCamera=self.real_camera(camera))] if stepped else []
 
     def present(self, camera="", seconds=10.0, theirs=True):
         """Who is in front of `camera` now (A13-3), from the best source:
@@ -531,9 +584,11 @@ class State:
             # "not counted", not "nobody there".
             looking = bool(looks) or any(lk.status.get("state") == "looking"
                                          for lk in self.lookers if lk.camera == camera)
+            judged, who = friend_api.front(faces, self.front_cfg())
             return dict(out, **{"from": "look", "facesNow": len(faces), "looking": looking,
                                 "unknownNow": len(faces) - len(known),
-                                "people": friend_api.nearest_first(known)})
+                                "people": friend_api.nearest_first(known)},
+                        **({"front": who} if judged else {}))
         entry = self.entry()
         if theirs and camera and friend_api.offers(entry, "present", timeout=1.0)[0]:
             token, _why = self.token_now()
@@ -547,6 +602,8 @@ class State:
             for e in self.people:
                 when = _when(e.get("when"))
                 key = e.get("id") or e.get("who")
+                if e.get("judged"):
+                    continue
                 if "seq" in e and (not e.get("hasCamera") or not when or when > local_now):
                     continue
                 # Any camera at all counts only when no camera was asked for -
@@ -603,6 +660,43 @@ class State:
             out["visitors"] = [p for p in everyone if p["known"] or p["codename"]]
         return out
 
+    def players(self, zone, seconds=10.0):
+        """The people a "who is playing?" screen may offer at a place. Off (and
+        empty) whenever anything is missing, so the game simply starts."""
+        off = {"zone": zone, "picker": {"enabled": False, "timeout_s": 10},
+               "people": [], "why": ""}
+        entry = self.entry()
+        ok, why = friend_api.offers(entry, "zonePlayers", timeout=1.0)
+        token = ""
+        if ok:
+            token, why = self.token_now()
+        if not zone or not token:
+            return dict(off, why=why or "no place chosen")
+        got, why = friend_api.zone_players(entry, token, zone, seconds)
+        if not got:
+            if why.endswith("answered 401"):
+                self.invalidate_token(token)
+            return dict(off, why=why)
+        return dict(off, **got)
+
+    def play(self, d):
+        """Pass one start/end of a game to their app. -> (answer, http code)."""
+        play, why = friend_api.play_event(d)
+        if not play:
+            return {"ok": False, "error": why}, 400
+        entry = self.entry()
+        ok, why = friend_api.offers(entry, "zonePlays", timeout=1.0)
+        token = ""
+        if ok:
+            token, why = self.token_now()
+        if token:
+            ok, why = friend_api.zone_play(entry, token, play)
+            if why.endswith("answered 401"):
+                self.invalidate_token(token)
+            if ok:
+                return {"ok": True}, 200
+        return {"ok": False, "error": why or "the face app is not ready"}, 502
+
     def zones(self):
         """The places set up in their app, for a game or photobooth to pick from."""
         entry = self.entry()
@@ -642,7 +736,12 @@ class State:
 
     def note(self, event):
         with self._events_lock:
-            return self._note(event)
+            got = self._note(event)
+        # Their own cameras. Ours are logged by sighting(), with the picture.
+        if (self.sight_log is not None and got and got.get("known")
+                and got.get("hasCamera") and got.get("source") != "look"):
+            self.sight_log.see(got.get("camera"), got, got.get("when"), got.get("source"))
+        return got
 
     def _note(self, event):
         """One arrival from any source, through the same door as the poll.
@@ -1039,6 +1138,35 @@ class State:
         return FaceEnroller(api, lambda: self.token_now()[0],
                             config=BackupSettings().apply(EnrollConfig(faces_config())))
 
+    def kept_cameras(self):
+        """Names of the cameras an admin let the face app keep pictures from."""
+        path = os.environ.get("MICE_FACES_KEEP") or (CODE / KEEP_FILE)
+        try:
+            with self._keep_lock:      # Windows cannot replace a file being read
+                text = Path(path).read_text(encoding="utf-8")
+            names = json.loads(text).get("cameras")
+        except (OSError, ValueError, AttributeError):
+            return []                  # unreadable means off, never on
+        return [n for n in names if isinstance(n, str)] if isinstance(names, list) else []
+
+    def keep_settings(self, body=None):
+        """(answer, code): read the keep switches, or set one {camera, on}."""
+        if body is not None:
+            name = body.get("camera") if isinstance(body, dict) else None
+            if not isinstance(name, str) or not name.strip() or not isinstance(body.get("on"), bool):
+                return {"ok": False, "error": "send camera (its name) and on (true or false)"}, 400
+            with self._keep_lock:             # two ticks at once must not lose one
+                names = [n for n in self.kept_cameras() if n != name]
+                path = Path(os.environ.get("MICE_FACES_KEEP") or (CODE / KEEP_FILE))
+                temp = path.with_suffix(".tmp")
+                try:
+                    temp.write_text(json.dumps({"cameras": names + ([name] if body["on"] else [])}),
+                                    encoding="utf-8")
+                    os.replace(temp, path)
+                except OSError as e:
+                    return {"ok": False, "error": "could not save: %s" % e}, 500
+        return {"ok": True, "cameras": self.kept_cameras()}, 200
+
     def backup_settings(self, body=None):
         """(answer, code): read the Sheet backup switch, or save it (body)."""
         from apps.faces.enroll import BackupSettings, EnrollConfig
@@ -1069,8 +1197,23 @@ class Handler(BaseHTTPRequestHandler):
         allowed = faces_config().get("presentCorsOrigins") or []
         return origin if origin in allowed and origin != "*" else ""
 
+    def _rebound(self, path):
+        """A website can point its own name at 127.0.0.1 (DNS rebinding) and then
+        call us with no Origin. Face pictures and the picture switch answer only
+        a request that asked for this PC by its own name."""
+        if path not in ("/players", "/plays", "/keep", "/log-store", "/sightings",
+                        "/sightings/picture"):
+            return False
+        try:
+            host = urlparse("//" + (self.headers.get("Host") or "")).hostname
+        except ValueError:
+            host = None
+        return host not in LOOPBACK
+
     def do_GET(self):                                        # noqa: N802
         path = urlparse(self.path).path
+        if self._rebound(path):
+            return self._json({"ok": False, "error": "not allowed"}, 403)
         if path == "/health":
             return self._json(self.state.health())
         if path == "/state":
@@ -1113,17 +1256,52 @@ class Handler(BaseHTTPRequestHandler):
                                     if p.get("who") in codes}
             if cors:
                 # Cross-origin callers (e.g. APOE) receive alias/id only, never boxes/photos.
+                res.pop("front", None)
                 res["people"] = [
                     {"who": p.get("who") or "", "id": p.get("id") or "", "known": bool(p.get("known"))}
                     for p in (res.get("people") or []) if isinstance(p, dict) and p.get("known")
                 ]
             return self._json(res, cors_origin=cors)
+        if path == "/players":
+            from urllib.parse import parse_qs
+            q = parse_qs(urlparse(self.path).query)
+            try:
+                secs = float((q.get("seconds") or ["10"])[0])
+            except ValueError:
+                secs = 10.0
+            if not math.isfinite(secs):
+                secs = 10.0
+            # Carries face pictures: a website gets them only when it is listed
+            # in presentCorsOrigins (the game's own address).
+            return self._json(dict({"ok": True}, **self.state.players(
+                (q.get("zone") or [""])[0].strip(), secs)),
+                cors_origin=self._present_cors_origin())
         if path == "/zones":
             return self._json(dict({"ok": True}, **self.state.zones()),
                               cors_origin=self._present_cors_origin())
         if path == "/backup":
             got, code = self.state.backup_settings()
             return self._json(got, code)
+        if path == "/keep":
+            return self._json(*self.state.keep_settings())
+        if path == "/log-store":
+            log = self.state.sight_log
+            return self._json(log.view() if log else {"ok": False, "error": "no log"}, 200 if log else 503)
+        if path == "/sightings":
+            log = self.state.sight_log
+            return self._json(log.recent() if log else {"ok": False, "error": "no log"}, 200 if log else 503)
+        if path == "/sightings/picture":
+            from urllib.parse import parse_qs
+            log = self.state.sight_log
+            raw = log.picture((parse_qs(urlparse(self.path).query).get("id") or [""])[0]) if log else None
+            if raw is None:
+                return self._json({"ok": False, "error": "no such picture"}, 404)
+            self.send_response(200)
+            self.send_header("Content-Type", "image/jpeg")
+            self.send_header("Content-Length", str(len(raw)))
+            self.end_headers()
+            self.wfile.write(raw)
+            return
         if path in ("/enroll", "/enroll.html"):
             page = Path(__file__).resolve().parent / "enroll.html"
             if not page.is_file():
@@ -1135,6 +1313,21 @@ class Handler(BaseHTTPRequestHandler):
             self.end_headers()
             self.wfile.write(raw)
             return
+        if path == "/enroll/link":
+            from apps.faces.enroll_cloud import public_enroll_url
+            local_url = "http://127.0.0.1:%d/enroll" % self.server.server_port
+            google_url = public_enroll_url()
+            return self._json({"ok": True, "google": bool(google_url),
+                               "url": google_url or local_url, "localUrl": local_url})
+        if path == "/enroll/config":
+            return self._json({"ok": True, "form": self.state.enroller().config.form_config()})
+        if path == "/enroll/random":
+            from urllib.parse import parse_qs
+            q = parse_qs(urlparse(self.path).query)
+            style = (q.get("style") or [""])[0]
+            lang = (q.get("lang") or ["th"])[0]
+            got, code = self.state.enroller().random_alias(style=style, lang=lang)
+            return self._json(got, code)
         if path == "/enroll/check":
             from urllib.parse import parse_qs
             q = parse_qs(urlparse(self.path).query)
@@ -1142,8 +1335,24 @@ class Handler(BaseHTTPRequestHandler):
             got, code = self.state.enroller().check_alias(alias)
             return self._json(got, code)
         return self._json({"ok": False, "error": "no such address: %s" % path,
-                           "try": ["/health", "/state", "/presence", "/present", "/zones",
-                                   "/rules", "/enroll", "/enroll/check"]}, 404)
+                           "try": ["/health", "/state", "/presence", "/present", "/zones", "/players",
+                                   "/rules", "/enroll", "/enroll/link", "/enroll/config", "/enroll/random",
+                                   "/enroll/check"]}, 404)
+
+    def do_OPTIONS(self):                                    # noqa: N802
+        """The browser asks first before a listed game may POST /plays. Every
+        other path, and every other website, stays refused."""
+        origin = self._present_cors_origin()
+        if urlparse(self.path).path != "/plays" or not origin or self._rebound("/plays"):
+            return self._json({"ok": False, "error": "not allowed"}, 403)
+        self.send_response(204)
+        self.send_header("Access-Control-Allow-Origin", origin)
+        self.send_header("Access-Control-Allow-Methods", "POST")
+        self.send_header("Access-Control-Allow-Headers", "Content-Type")
+        self.send_header("Access-Control-Allow-Private-Network", "true")
+        self.send_header("Vary", "Origin")
+        self.send_header("Content-Length", "0")
+        self.end_headers()
 
     def do_POST(self):                                       # noqa: N802
         """A6-3: another Python program on this PC needs ONE address and ONE
@@ -1164,9 +1373,27 @@ class Handler(BaseHTTPRequestHandler):
                 "http://localhost:%d" % self.server.server_port,
             )
         )
-        if (origin and not same_loopback) or ctype != "application/json":
-            return self._json({"ok": False, "error": "only a program on this PC, "
-                               "sending JSON, may ask this"}, 403)
+        def _reject_early(body):
+            # Drain a small unread POST body before closing so Winsock sends FIN, not RST (WinError 10053).
+            try:
+                n = int(self.headers.get("Content-Length") or 0)
+                if 0 < n <= 65536:
+                    old_to = self.connection.gettimeout()
+                    self.connection.settimeout(0.2)
+                    try:
+                        self.rfile.read(n)
+                    finally:
+                        self.connection.settimeout(old_to)
+            except (OSError, ValueError):
+                pass
+            return self._json(body, 403)
+
+        if self._rebound(path):
+            return _reject_early({"ok": False, "error": "not allowed"})
+        game = self._present_cors_origin() if path == "/plays" else ""
+        if (origin and not same_loopback and not game) or ctype != "application/json":
+            return _reject_early({"ok": False, "error": "only a program on this PC, "
+                                 "sending JSON, may ask this"})
         try:
             n = int(self.headers.get("Content-Length") or 0)
             if n > 6 * 1024 * 1024:
@@ -1174,12 +1401,25 @@ class Handler(BaseHTTPRequestHandler):
             d = json.loads(self.rfile.read(n).decode("utf-8") or "{}") if n else {}
         except (ValueError, UnicodeDecodeError):
             return self._json({"ok": False, "error": "that request was not readable"}, 400)
+        if path == "/plays":
+            got, code = self.state.play(d)
+            return self._json(got, code, cors_origin=game)
         if path == "/enroll":
             got, code = self.state.enroller().enroll(d)
             return self._json(got, code)
         if path == "/backup":
             got, code = self.state.backup_settings(d)
             return self._json(got, code)
+        if path == "/keep":
+            return self._json(*self.state.keep_settings(d))
+        if path == "/log-store":
+            if not self.state.sight_log:
+                return self._json({"ok": False, "error": "no log"}, 503)
+            d = d if isinstance(d, dict) else {}
+            if "camera" in d:
+                return self._json(*self.state.sight_log.set_rule(
+                    d.get("camera"), d.get("mode"), d.get("seconds"), d.get("size")))
+            return self._json(*self.state.sight_log.set_copy_to(d.get("copyTo")))
         if path == "/count":
             return self._json(dict({"ok": True}, **self.state.count_today()))
         if path == "/rules":
@@ -1239,6 +1479,10 @@ def main(argv=None):
 
     state = State(a.partner)
     state.port = port
+    state.sight_log = SightLog(
+        os.environ.get("MICE_FACES_LOG") or CODE / "cctv" / "activity", state.codenames,
+        float(((cfg or {}).get("look") or {}).get("logGapSeconds") or GAP_SECONDS),
+        os.environ.get("MICE_FACES_LOG_SETTINGS") or CODE / ".local" / "faces_log.json").start()
     state.greeter = rules.Greeter(hub=(cfg or {}).get("hub") or "http://127.0.0.1:8642")
     fired = Path(os.environ.get("MICE_FACES_FIRED") or (CODE / FIRED_FILE))
     milestones = rules.Milestones(fired, state.greeter.post)
@@ -1352,6 +1596,9 @@ def main(argv=None):
     # and a few timed out - a venue of phones and TVs all opening the page.
     ThreadingHTTPServer.request_queue_size = 256
     httpd = ThreadingHTTPServer((host, port), Handler)
+    from apps.faces.enroll_cloud import CloudEnrollment
+    cloud_enrollment = CloudEnrollment(state.enroller)
+    cloud_enrollment.start()
     try:
         peers.announce("faces", port, caps=["faces"], name="Faces",
                        alone=not bool(camera_share.hub_peer(skip_port=port)))
@@ -1367,6 +1614,7 @@ def main(argv=None):
     except KeyboardInterrupt:
         print("\n[faces] stopped")
     finally:
+        cloud_enrollment.stop.set()
         for lk in list(state.lookers):
             lk.retire()
             getattr(lk.frames, "rest", lambda: None)()

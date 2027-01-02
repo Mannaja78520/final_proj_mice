@@ -63,6 +63,13 @@ def main():
         sys.exit("no clips: set reference.clips in config/voice_clips.json or pass --names")
     folder = Path(a.folder)
     path, seconds = joined(folder, names)
+    try:
+        encode(a, ref, folder, path, seconds, names)
+    finally:
+        Path(path).unlink(missing_ok=True)          # a copy of someone's voice: never leave it in Temp
+
+
+def encode(a, ref, folder, path, seconds, names):
     runtime = Path(a.runtime)
     sys.path.insert(0, str(runtime / "Spark-TTS"))
     import torch

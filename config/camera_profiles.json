@@ -236,7 +236,8 @@
       "maxHeight": 2160,
       "maxFps": 30,
       "preferMaxFps": false,
-      "codecAtWidth": {"minWidth": 1920, "codecs": ["mjpeg"]},
+      "codecAtWidth": {"minWidth": 1920, "codecs": ["mjpeg"], "exemptUsbIds": ["5986:1193"]},
+      "_exemptUsbIds": "Laptop FHD Camera: raw 1080p measured 30 fps on 2026-12-25 (300 frames in 10 s, 0 dropped).",
       "fallbackOnMiss": "default_command",
       "modeChoices": ["4k30", "1080p30", "720p30"],
       "features": {

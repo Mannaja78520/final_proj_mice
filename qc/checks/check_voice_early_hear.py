@@ -16,6 +16,7 @@ This runs the page's own recorder and loop in node with a fake microphone.
 import json
 import shutil
 import subprocess
+import sys
 import tempfile
 from pathlib import Path
 
@@ -50,7 +51,8 @@ globalThis.fetch = async (u, o) => {
   if (u.startsWith("/api/voice/transcribe")) {
     const rec = {at: performance.now(), signal: o && o.signal, size: o && o.body && o.body.size};
     seen.hear.push(rec);
-    return {ok: true, json: async () => ({ok: true, text: "heard " + seen.hear.length, language: "en"})};
+    return {ok: true, json: async () => ({ok: true, text: "heard " + seen.hear.length, language: "en",
+                                          complete: globalThis.isComplete === true})};
   }
   if (u.startsWith("/api/voice/ask")) {
     seen.asked.push(JSON.parse(o.body).text);
@@ -91,6 +93,10 @@ const out = {};
 out.plain = await record([[0, 300]], {endSilenceMs: 1500, earlyHearMs: 500});
 out.resumed = await record([[0, 300], [1000, 1300]], {endSilenceMs: 1500, earlyHearMs: 500});
 out.off = await record([[0, 300]], {endSilenceMs: 1500, earlyHearMs: 0});
+globalThis.isComplete = true;
+out.complete = await record([[0, 300]], {endSilenceMs: 1500, earlyHearMs: 500, completeSilenceMs: 800});
+out.completeOff = await record([[0, 300]], {endSilenceMs: 1500, earlyHearMs: 500, completeSilenceMs: 0});
+globalThis.isComplete = false;
 
 // The loop: an early hearing that held is used, with no second request.
 app.convListenOnce = async () => { app.convEarly = {speech: 1, stop: new AbortController(),
@@ -137,9 +143,40 @@ def run(t):
          json.dumps(rs))
     t.ok(not got["off"]["hears"] and got["off"]["early"] is None,
          "earlyHearMs 0 turns it off", json.dumps(got["off"]))
+    c, co = got["complete"], got["completeOff"]
+    t.ok(c["done"] < 1500 and c["early"] and c["early"].get("text") and co["done"] >= 1700,
+         "a complete saved question ends the turn after completeSilenceMs, 0 turns it off",
+         json.dumps([c, co]))
+    _complete_rule(t)
     lu = got["loopUsed"]
     t.ok(lu["hears"] == 0 and lu["asked"] == ["early words"],
          "the loop asks with the early words and sends no second hearing", json.dumps(lu))
     lf = got["loopFailed"]
     t.ok(lf["hears"] == 1 and len(lf["asked"]) == 1,
          "a failed early hearing is replaced by hearing the whole clip", json.dumps(lf))
+
+
+def _complete_rule(t):
+    """Which heard words may end the turn early (apps/voice/faq.py)."""
+    sys.path[:0] = [str(F.CODE / "apps" / "voice"), str(F.CODE / "main_python")]
+    from faq import Faq
+
+    class Saved(Faq):
+        cfg = {}
+
+        def faqs(self):
+            return [{"questions": ["where is the toilet"]},
+                    {"questions": ["what time do you open"]},
+                    {"questions": ["what time do you open on sunday"]},
+                    {"questions": ["hello"], "wholeQuestion": True}]
+
+    yes = Saved().complete_question
+    got = [yes("Where is the toilet?"), yes("where is the"), yes("hello"),
+           yes("what time do you open")]
+    t.ok(got == [True, False, False, False],
+         "only a whole saved question that starts no longer one counts", str(got))
+    got = [yes("ห้องน้ำไปทางไหนครับ"), yes("มีที่จอดรถไหมคะ"), yes("ห้องน้ำ อยู่ ที่ไหน ครับผม?"),
+           yes("น้องคะ"), yes("สวัสดีครับ"), yes("ห้องน้ำอยู่ที่ไหน"), yes("อะไรครับ"),
+           yes("ผมอยากถามอะไรหน่อยครับ")]
+    t.ok(got == [True, True, True, False, False, False, False, False],
+         "a Thai question word plus a polite particle also counts", str(got))

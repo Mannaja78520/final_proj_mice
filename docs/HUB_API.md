@@ -30,11 +30,14 @@ A `-` in the table means the code has no comment for that URL yet.
 | GET | `/api/cameras/health` | - | - | hub_api_cameras.py |
 | GET | `/api/cameras/kinds` | - | - | hub_api_cameras.py |
 | GET | `/api/cameras/live` | - | - | hub_api_cameras.py |
+| GET | `/api/cameras/mirror` | - | - | hub_api_cameras.py |
 | GET | `/api/cameras/people` | - | - | hub_api_cameras.py |
+| POST | `/api/cameras/push` | - | - | hub_api_cameras.py |
 | GET | `/api/cameras/remove` | - | - | hub_api_cameras.py |
 | GET | `/api/cameras/turn` | - | - | hub_api_cameras.py |
 | GET | `/api/cameras/use-old` | - | - | hub_api_cameras.py |
 | GET | `/api/cameras/virtual` | - | - | hub_api_cameras.py |
+| GET | `/api/cameras/web` | - | - | hub_api_cameras.py |
 | GET | `/api/diag` | - | - | hub_api_support.py |
 | POST | `/api/export` | - | - | main.py |
 | GET | `/api/extensions` | - | found | hub_api_extensions.py |
@@ -50,11 +53,20 @@ A `-` in the table means the code has no comment for that URL yet.
 | GET | `/api/faces/backup` | - | - | hub_api_faces.py |
 | GET | `/api/faces/enroll` | - | - | hub_api_faces.py |
 | GET | `/api/faces/enroll/check` | - | alias | hub_api_faces.py |
+| GET | `/api/faces/enroll/config` | - | - | hub_api_faces.py |
 | GET | `/api/faces/enroll/link` | - | - | hub_api_faces.py |
+| GET | `/api/faces/enroll/random` | - | lang, style | hub_api_faces.py |
+| GET | `/api/faces/keep` | - | - | hub_api_faces.py |
+| GET | `/api/faces/log-store` | - | - | hub_api_faces.py |
 | GET | `/api/faces/present` | - | - | hub_api_faces.py |
+| GET | `/api/faces/sightings` | - | - | hub_api_faces.py |
+| GET | `/api/faces/sightings/picture` | - | id | hub_api_faces.py |
 | GET | `/api/faces/start` | - | only | hub_api_faces.py |
 | GET | `/api/faces/state` | - | - | hub_api_faces.py |
 | GET | `/api/faces/zones` | - | - | hub_api_faces.py |
+| GET | `/api/fallback` | - | - | hub_api_apps.py |
+| POST | `/api/fallback` | - | - | hub_api_apps.py |
+| POST | `/api/fallback/reset` | - | - | hub_api_apps.py |
 | GET | `/api/flash` | - | - | hub_api_flash.py |
 | POST | `/api/flash` | - | port, type | hub_api_flash.py |
 | GET | `/api/flash/at` | flashing a board over its own cable (see Flasher) GET  /api/flash/images   what this PC could flash, and what  | ip | hub_api_flash.py |

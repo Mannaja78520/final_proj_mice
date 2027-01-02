@@ -8,11 +8,14 @@
     POST /api/cameras/remove         {id}                 (login)
     POST /api/cameras/face           {dev, on}            (login)
     POST /api/cameras/turn           {dev, deg}           (login)
+    POST /api/cameras/mirror         {dev, on}            (login)
     POST /api/cameras/live           {dev, on}            (login; start live view on open)
     POST /api/cameras/use-old        {dev, from}          (login; settings of a camera that moved)
     GET  /api/cameras/virtual        virtual camera status and driver readiness
     POST /api/cameras/virtual        {dev, on}            (login, default OFF)
     GET  /api/cameras/health         versioned camera app status/health (standalone or integrated)
+    POST /api/cameras/push?id=&name= one JPEG from another device's browser (login)
+    GET  /api/cameras/web            the https address that device opens (send.html)
 
 Pictures are not here: any camera in the list is watched at
 /api/dev/cam.stream?dev=<dev> (live) and /api/dev/cam.jpg?dev=<dev> (one
@@ -25,6 +28,8 @@ import time
 
 import cam_relay
 import cam_sources
+import cam_web
+import hub_https
 import camera_share
 import virtual_cam
 
@@ -101,6 +106,13 @@ def start_keeper():
 
 
 class CamerasRoutes:
+    def _viewer_details_allowed(self):
+        """This PC, or someone logged in. Anything unsure hides the detail."""
+        try:
+            return bool(_hub.is_self(self.client_address[0]) or self.logged_in())
+        except (AttributeError, IndexError, TypeError):
+            return False
+
     def api_cameras(self, method, path, q):
         if not path.startswith("/api/cameras"):
             return NOT_MINE
@@ -108,6 +120,10 @@ class CamerasRoutes:
             rows = cameras()
             if (q.get("face") or [""])[0] == "1":
                 rows = [r for r in rows if r["face"]]
+            if not self._viewer_details_allowed():
+                # who and how long is for everyone; addresses are not
+                for r in rows:
+                    r["viewerList"] = [dict(v, detail="") for v in r.get("viewerList") or []]
             return self.send_json({"ok": True, "cameras": rows})
         if path == "/api/cameras/kinds" and method == "GET":
             kinds = cam_sources.config().get("kinds") or {}
@@ -129,10 +145,25 @@ class CamerasRoutes:
                 port=getattr(_hub, "PORT", 0),
                 standalone=is_standalone,
                 extra={"virtualCamera": bool(virtual_cam.status().get("active"))}))
+        if path == "/api/cameras/push" and method == "POST":
+            sid, name = ((q.get(k) or [""])[0][:200] for k in ("id", "name"))
+            if int(self.headers.get("Content-Length") or 0) > cam_web.MAX_FRAME:
+                # read it first: closing on an unread body breaks the pipe on the sender
+                self.close_connection = True
+                self.drain()
+                return self.send_err("that picture is too big", 413)
+            jpeg = self.body(limit=cam_web.MAX_FRAME)
+            why = cam_web.push(sid, name, jpeg)
+            if why:
+                return self.send_err(why)
+            return self.send_json({"ok": True})
+        if path == "/api/cameras/web" and method == "GET":
+            return self.send_json({"ok": True, "url": hub_https.sender_url()})
         if method != "POST" or path not in ("/api/cameras/add", "/api/cameras/remove",
                                              "/api/cameras/face", "/api/cameras/turn",
                                              "/api/cameras/virtual", "/api/cameras/live",
-                                             "/api/cameras/use-old"):
+                                             "/api/cameras/use-old",
+                                             "/api/cameras/mirror"):
             return NOT_MINE
         try:
             d = json.loads(self.body().decode() or "{}")
@@ -169,6 +200,9 @@ class CamerasRoutes:
         if path == "/api/cameras/turn":
             if not cam_sources.set_turn(dev, d.get("deg")):
                 return self.send_err("turn by 0, 90, 180 or 270")
+            return self.send_json({"ok": True})
+        if path == "/api/cameras/mirror":
+            cam_sources.set_mirror(dev, bool(d.get("on")))
             return self.send_json({"ok": True})
         if path == "/api/cameras/use-old":
             if not cam_sources.use_old(dev, str(d.get("from") or "")):

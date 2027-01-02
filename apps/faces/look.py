@@ -1,7 +1,7 @@
 """The rig's own cameras, asked who is standing there (system A13-2).
 
 Brief section 3: an ESP32-CAM board finds people by sending frames to the
-face app's POST /api/look, which keeps nothing. The HUB sends, not the board:
+face app's POST /api/look, which keeps no picture. The HUB sends, not the board:
 their server listens on this PC only, the board takes one stream and four
 connections, and the hub already holds that one stream (cam_relay.py). So
 this reads the hub's relay of the board and passes the newest frame on.
@@ -16,8 +16,10 @@ THE RULES THE BRIEF SET, each held here:
 * 429 drops the frame, 503 waits for their model, 401 logs in again;
   a 429 that keeps coming backs off (their model was busy for over a
   minute on the PC, 2026-10-15 - asking 4 times a second only added load);
-* an answer that does not say "kept": false STOPS this camera for good -
-  their disk filling with frames is what this whole route exists to prevent.
+* every frame says keep=false, unless an admin switched pictures on for this
+  camera (Faces page). With the switch off, an answer that does not say
+  "kept": false STOPS this camera for good - their disk filling with frames
+  is what this whole route exists to prevent.
 Until their /openapi.json lists /api/look, nothing is sent at all.
 """
 import sys
@@ -53,13 +55,18 @@ def stream_path(dev, stream=""):
     return path
 
 
+def watcher_path(path):
+    """Name this reader, so the Cameras page lists it as face recognition."""
+    return path + ("&" if "?" in path else "?") + "who=faces"
+
+
 def hub_frames(hub, dev, stream=""):
     """next_frame(seen, timeout) over the hub's live view of board `dev`.
 
     Joined on the first frame asked for, so a board is not kept streaming
     while their app has no look to send it to."""
     relay = cam_relay.CamRelay(urlparse(hub).netloc or "127.0.0.1:8642",
-                               stream_path(dev, stream=stream))
+                               watcher_path(stream_path(dev, stream=stream)))
 
     def frames(seen, timeout):
         if not relay.viewers:
@@ -67,7 +74,7 @@ def hub_frames(hub, dev, stream=""):
         return relay.next_frame(seen, timeout)
     # Let the board rest again while their app has no look (step()).
     frames.rest = lambda: relay.viewers and relay.leave()
-    frames.path = relay.path
+    frames.path = stream_path(dev, stream=stream)  # which view; the tag only goes on the wire
     return frames
 
 
@@ -129,7 +136,8 @@ class CameraFrameSource:
                 self._release_inner()
                 parsed = urlparse(url)
                 path = parsed.path + (("?" + parsed.query) if parsed.query else "")
-                relay = cam_relay.CamRelay(parsed.netloc or "127.0.0.1:8642", path)
+                relay = cam_relay.CamRelay(parsed.netloc or "127.0.0.1:8642",
+                                           watcher_path(path))
 
                 def _shared(seen, timeout):
                     if not relay.viewers:
@@ -196,8 +204,11 @@ class Looker:
 
     def step(self, seen):
         """-> (seen, seconds to wait before the next round)."""
+        keep = self.camera in getattr(self.state, "kept_cameras", list)()
         if self.stopped:
-            return seen, self.idle
+            if not keep:
+                return seen, self.idle
+            self.stopped = False          # an admin has now allowed pictures
         entry = self.state.entry()
         ok, why = friend_api.offers(entry, "look")
         if not ok:
@@ -225,7 +236,10 @@ class Looker:
             self._say("no login", why)
             return seq, 5.0
         began = time.time()
-        got, faces, detail = friend_api.look(entry, token, jpeg, self.camera)
+        # Asked again: waiting for the frame and the login takes seconds, and the
+        # switch may have been turned off meanwhile.
+        keep = self.camera in getattr(self.state, "kept_cameras", list)()
+        got, faces, detail = friend_api.look(entry, token, jpeg, self.camera, keep=keep)
         self.status["sent"] += 1
         if got != "busy":
             # Any other answer ends a busy run. Only the refusals reset it
@@ -235,14 +249,18 @@ class Looker:
         if got == "ok":
             # Held in memory only, for State.visitors(); never written anywhere.
             self.last = (jpeg, time.time())
-            self.state.sighting(self.camera, faces, "look")
+            # keep: an admin allowed pictures, so the log may hold this one.
+            for ev in self.state.sighting(self.camera, faces, "look",
+                                          **({"jpeg": jpeg} if keep else {})) or []:
+                self.state.greet(ev)
             self._say("looking", "%d face(s), %s" % (len(faces), detail))
             return seq, max(0.0, self.gap - (time.time() - began))
         if got == "kept":
             self.stopped = True
             getattr(self.frames, "rest", lambda: None)()
             self._say("stopped", "the face app did not promise to keep nothing, so "
-                                 "this camera sends no more pictures until the watcher restarts")
+                                 "this camera sends no more pictures until it is ticked on the "
+                                 "Faces page or the watcher restarts")
             return seq, self.idle
         if got == "login":
             self.state.invalidate_token(token)

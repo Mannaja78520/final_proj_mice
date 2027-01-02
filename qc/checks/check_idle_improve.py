@@ -285,7 +285,7 @@ def check_round(t, tmp):
         w.d.auto_dispatch(CC.NOW + dt.timedelta(minutes=5))
         t.ok("demo" not in w.jobs and not any("DISPATCH" in e for e in w.events[n:]), "a done idle task that still says queued is not sent", "\n".join(w.events[n:]))
         from limitwatch.watcher import Watcher
-        watcher = argparse.Namespace(state=w.state, dispatcher=w.d)
+        watcher = argparse.Namespace(cfg={}, state=w.state, dispatcher=w.d)
         t.eq(Watcher.has_active_work(watcher, CC.NOW + dt.timedelta(minutes=5)), False, "and it does not keep the watcher on")
     finally:
         w.stop_all()

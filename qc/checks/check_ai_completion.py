@@ -13,6 +13,7 @@ import tempfile
 import threading
 import time
 from pathlib import Path
+from unittest.mock import patch
 
 import qc as F
 
@@ -108,9 +109,151 @@ class World:
 
 
 def run(t):
+    # Real processes and Git, but a disposable queue must not consume the live machine's heavy slot.
+    with patch("limitwatch.lease_dispatch.heavy_busy", return_value=False):
+        _run(t)
+
+
+def _gemini_replay(t, tmp):
+    import handoff_lease as L
+    from limitwatch.agents import AgentRegistry
+    from types import SimpleNamespace
+
+    for incident, previous in (("face-google-enroll", "gemini"), ("face-duplicate-report-multi-embed", "codex")):
+        w = World(tmp, incident)
+        # Use the real command template, intercept the process before it can call an AI.
+        real = AgentRegistry.load(F.CODE / "config" / "ai_agents.json")
+        w.reg.agents["gemini"]["tier_dispatch"] = real.get("gemini")["tier_dispatch"]
+        launches = []
+        w.d.popen_fn = lambda argv, **kw: launches.append(argv) or SimpleNamespace(pid=None)
+        w.d._is_ready = lambda agent, *args: agent == "gemini"
+        job = w.jobs["demo"] = dict(task="demo", agent=previous, cwd=str(w.repo), branch="claude/demo",
+                                    tier="hard", requested_model=w.reg.tier_model(previous, "hard"))
+        if previous == "gemini":
+            got = w.d.completion._again("demo", job, NOW, {}, worked=False)
+            t.eq(got, [("escalate", "demo", "gemini", "architect")], incident + " hard stall escalates")
+        else:
+            job.update(tier="architect", waiting=True, next="codex")
+            got = w.d.check_auto_jobs(NOW + dt.timedelta(hours=4))
+            t.eq(got, [("wake", "demo", "gemini", "architect")], incident + " Codex limit then Gemini wake")
+        held = L.Task("demo", w.task.read_text(encoding="utf-8"))
+        t.eq((held.owner, held.f.get("Tier")), ("gemini", "architect"), incident + " keeps the assessed tier")
+        if previous == "gemini":
+            w.jobs["demo"]["requested_model"] = "gemini-4-carbon-high"
+            w.d._start_tracked("gemini", held, "fresh_resume", w.repo, NOW + dt.timedelta(minutes=1))
+            t.eq(len(launches), 2, "fresh takeover replaces historical Carbon request")
+        tracked = w.jobs["demo"]
+        t.eq((tracked["tier"], tracked["requested_model"], tracked["requested_effort"]),
+             ("architect", "gemini-4-neon-high", "high"), incident + " tracks Neon high")
+        for argv in launches:
+            t.eq(argv[argv.index("--tier") + 1], "architect", incident + " wrapper receives original tier")
+            t.ok("--model" not in argv, incident + " no stale model override")
+
+
+def _phase_effort_replay(t, tmp):
+    """User 2027-01-01: a managed first implementation try of hard/architect work asks for medium; explicit planning,
+    evidence-triggered escalation, and failed tries ask for high, preserved across hand-over and wake. Gemini stays
+    unchanged and claude_agy is not raised. Uses real command templates with intercepted Popen."""
+    import escalate
+    import handoff_lease as L
+    from limitwatch import token_budget as TB
+    from limitwatch.agents import AgentRegistry
+    from limitwatch.jobs import record_run_usage
+    from types import SimpleNamespace
+
+    real = AgentRegistry.load(F.CODE / "config" / "ai_agents.json")
+    for agent in ("codex", "claude"):
+        w = World(tmp, "phase-" + agent)
+        w.reg.agents[agent]["tier_dispatch"] = real.get(agent)["tier_dispatch"]
+        launches = []
+        w.d.popen_fn = lambda argv, **kw: launches.append(argv) or SimpleNamespace(pid=None)
+        want_model = w.reg.resolve_tier(agent, "hard")[0]
+
+        def seen(label, want):
+            argv, job = launches[-1], w.jobs["demo"]
+            t.eq((argv[argv.index("--effort") + 1], job["requested_effort"], job["requested_model"]),
+                 (want, want, want_model), "%s %s" % (agent, label))
+
+        # 1. First hard try asks for medium and keeps the hard model.
+        w.d._dispatch_task(w.task, L.Task("demo", w.task.read_text(encoding="utf-8")), agent, "hard", NOW, w.jobs, {},
+                           cwd=w.repo, branch="claude/demo")
+        seen("first hard try asks for medium", "medium")
+        # 2. Quota wake/resume, progress resend (worked=True), and transient retry without failure keep medium.
+        w.d._start_tracked(agent, L.Task("demo", w.task.read_text(encoding="utf-8")), "fresh_resume", w.repo,
+                           NOW + dt.timedelta(minutes=1))
+        seen("wake without failure keeps medium", "medium")
+        w.d.completion._again("demo", w.jobs["demo"], NOW + dt.timedelta(minutes=1, seconds=20), None, worked=True)
+        seen("progress resend (worked=True) keeps medium", "medium")
+        w.d.completion._again("demo", w.jobs["demo"], NOW + dt.timedelta(minutes=1, seconds=40), None, worked=False,
+                              res={"kind": "transient", "action": "retry"})
+        seen("transient outage retry keeps medium", "medium")
+        t.ok(not w.state.get("token_budget", {}).get("demo", {}).get("high_effort"),
+             "%s progress resend and transient retry leave high_effort unset" % agent)
+        # 3. Retry without progress escalates hard -> architect at high and preserves high across hand-over, wake, fold, and BUSY requeue.
+        w.d.completion._again("demo", w.jobs["demo"], NOW + dt.timedelta(minutes=2), None, worked=False)
+        seen("no-progress escalation upgrades to high", "high")
+        t.ok(w.state.get("token_budget", {}).get("demo", {}).get("high_effort") is True,
+             "%s no-progress escalation persists high_effort in state" % agent)
+        w.d.completion._start_next("demo", w.jobs["demo"], agent, NOW + dt.timedelta(minutes=3), None, "HANDOFF")
+        seen("quota hand-over after escalation preserves high", "high")
+        # Even after BUSY_CODE/fold pops auto_jobs, _start_tracked and re-dispatch preserve high_effort.
+        w.d.completion.new_budget("demo", NOW + dt.timedelta(minutes=3))
+        w.jobs.pop("demo", None)
+        w.d._start_tracked(agent, L.Task("demo", w.task.read_text(encoding="utf-8")), "fresh_resume", w.repo,
+                           NOW + dt.timedelta(minutes=4))
+        seen("wake/requeue after fold or BUSY_CODE preserves high", "high")
+        # 4. Failed try (## Tried) and Stronger line keep high on fresh wake even without state.
+        w.d.completion.budget_done("demo", NOW + dt.timedelta(minutes=4))
+        text = escalate.fail(w.task.read_text(encoding="utf-8"), agent, "first way", "still broken", NOW, tier="hard")
+        for label, body in (("retry after a failed try asks for high", text),
+                            ("a Stronger line keeps high on the next wake",
+                             escalate.stronger(text, "gemini", "gemini looked at it and found the cause", NOW))):
+            w.task.write_text(body, newline="\n")
+            w.d._start_tracked(agent, L.Task("demo", body), "fresh_resume", w.repo, NOW + dt.timedelta(minutes=5))
+            seen(label, "high")
+        # 5. Explicit Role: planner starts at high on first try (both dispatch and send dry-run helper).
+        w.d.completion.budget_done("demo", NOW + dt.timedelta(minutes=5))
+        plan_body = "# demo\n\nOwner:\nStatus: doing\nQueue: auto\nRole: planner\nTier: architect\nBranch: claude/demo\n\n## Next\n1. plan\n"
+        w.task.write_text(plan_body, newline="\n")
+        plan_task = L.Task("demo", plan_body)
+        t.eq(w.d.launch_effort_for(agent, "architect", plan_task), "high",
+             "%s send dry-run helper gives Role: planner high effort" % agent)
+        w.d._dispatch_task(w.task, plan_task, agent, "architect", NOW + dt.timedelta(minutes=6), w.jobs, {},
+                           cwd=w.repo, branch="claude/demo")
+        seen("Role: planner starts at high on first try", "high")
+
+    # 6. Gemini stays unchanged and claude_agy stays medium even after a failed try.
+    for agent, want_effort in (("gemini", "high"), ("claude_agy", "medium")):
+        w = World(tmp, "phase-" + agent)
+        w.reg.agents[agent]["tier_dispatch"] = real.get(agent)["tier_dispatch"]
+        launches = []
+        w.d.popen_fn = lambda argv, **kw: launches.append(argv) or SimpleNamespace(pid=None)
+        body = escalate.fail(w.task.read_text(encoding="utf-8"), agent, "first way", "still broken", NOW, tier="hard")
+        w.task.write_text(body, newline="\n")
+        w.d._dispatch_task(w.task, L.Task("demo", body), agent, "hard", NOW, w.jobs, {}, cwd=w.repo, branch="claude/demo")
+        t.eq(w.jobs["demo"]["requested_effort"], want_effort, "%s keeps configured effort %s" % (agent, want_effort))
+        t.ok("--effort" not in launches[-1], "%s tier_dispatch argv unchanged (no --effort flag)" % agent, str(launches[-1]))
+
+    # 7. Forecast compatibility: mixed medium/high requested_effort rows still compute round_tokens cleanly.
+    usage_log = Path(tmp) / "phase-forecast" / "token_usage.jsonl"
+    for idx, eff in enumerate(("medium", "high", "medium")):
+        record_run_usage(usage_log, {"task": "p%d" % idx, "agent": "codex", "tier": "hard", "rc": 0,
+                                     "requested_model": "gpt-6.2-sol", "requested_effort": eff},
+                         {"status": "reported", "source": "codex_rollout",
+                          "input_tokens": 200_000, "cached_input_tokens": 100_000, "output_tokens": 5_000}, now=NOW)
+    rows = TB.read_rows(usage_log)
+    t.eq([r["requested_effort"] for r in rows], ["medium", "high", "medium"],
+         "token_usage.jsonl records exact medium/high requested_effort")
+    t.eq(TB.round_tokens(rows, "codex", "hard"), 205_000,
+         "round_tokens stays compatible across medium and high phase-effort rounds")
+
+
+def _run(t):
     from limitwatch.quota import AgentQuota, QuotaBucket
 
     with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as tmp:
+        _gemini_replay(t, tmp)
+        _phase_effort_replay(t, tmp)
         # An operator can reserve one provider without stopping a difficult task.
         w = World(tmp, "provider-off")
         w.reg.control_dir = Path(tmp) / "provider-off-switches"
@@ -243,6 +386,10 @@ def run(t):
         t.ok(not waits([(0, 20), (2, 6)], until=NOW + dt.timedelta(minutes=2, seconds=30)),
              "the window resets before it runs out: no hand-over", "")
         t.ok(waits([(0, 1)]), "almost nothing left: hand over even with no speed yet", "")
+        quota = AgentQuota("claude", "ok", [QuotaBucket("5h", 0, reset), QuotaBucket("week", 100)])
+        deadline, windows = w.d.completion.near_limit("claude", {"claude": quota}, NOW) or (None, ())
+        t.eq((deadline, [b.window for b in windows]), (reset, ["5h"]),
+             "the forecast excludes an unused window with no reset time")
 
         # Claude's own /usage answer is read, with no model call
         from limitwatch.quota import QuotaReader
@@ -251,7 +398,7 @@ def run(t):
         asked = []
         reader = QuotaReader(w.reg, run_fn=lambda argv, timeout: (asked.append(argv), (0, text, ""))[1])
         q = reader.read("claude", NOW)
-        got = [(b.window, round(b.left_percent), b.reset_at and b.reset_at.astimezone().strftime("%m-%d %H:%M"))
+        got = [(b.window, round(b.left_percent), b.reset_at and b.reset_at.astimezone(BKK).strftime("%m-%d %H:%M"))
                for b in q.buckets]
         t.ok(got == [("5h", 56, "12-11 15:40"), ("week", 27, "12-15 20:00")] and "/usage" in asked[0],
              "Claude quota comes from `claude -p /usage`", repr((got, asked)))
@@ -329,13 +476,52 @@ def run(t):
         got = w.d.check_auto_jobs(NOW + dt.timedelta(minutes=31))
         t.ok(got == [] and not w.d._procs,
              "quota exhaustion alone does not prove the owner stopped", repr(got))
-        # Keep takeover/WIP coverage using simulated trusted stop evidence.
+        # Stop evidence permits takeover, but supplies no dirty snapshot.
         w.d.owner_stopped = lambda *args: True
         got = w.d.check_auto_jobs(NOW + dt.timedelta(minutes=32))
-        subjects = _git(w.repo, "log", "--format=%s", "-6")
-        t.ok(got and got[0][0] == "takeover" and got[0][2] == "codex" and "WIP: gemini" in subjects,
-             "owner hit its limit mid-task: its edit is saved and the receiver takes over", repr((got, subjects, w.events[-4:])))
-        w.wait()
+        try:
+            t.ok(got and got[0][:3] == ("takeover", "demo", "codex")
+                 and _git(w.repo, "show", "origin/claude/demo:kept.py").strip() == "a = 1"
+                 and (w.repo / "kept.py").read_text().strip() == "a = 2",
+                 "an untracked stop permits takeover and retains unproven edits locally", repr(got))
+            w.wait()
+        finally:
+            w.stop_all()
+
+        w = World(tmp, "tracked-send")
+        w.task.write_text(w.task.read_text() + "\n## File status\n| File | Change | State | Verification | Commit |\n"
+                          "| old.py | owned file | modified | not run | uncommitted |\n"
+                          "| half.py | owned file | modified | not run | uncommitted |\n", encoding="utf-8")
+        (w.repo / "old.py").write_text("old = 1\n")
+        _git(w.repo, "add", "-A")
+        _git(w.repo, "commit", "-qm", "before takeover")
+        _git(w.repo, "push", "-q")
+        (w.repo / "old.py").write_text("old = 2\n")
+        _git(w.repo, "add", "old.py")
+        first = w.start("mute", "gemini")
+        try:
+            original = w.jobs.pop("demo")
+            w.d.completion.hand_in(original)
+            (w.repo / "half.py").write_text("half = 1\n")
+            w.d.completion.request({"task": "demo", "agent": "codex", "tier": "simple", "at": NOW.isoformat(),
+                                    "cwd": str(w.repo), "branch": "claude/demo", "log": ""})
+            tracked = w.d.completion.incoming_jobs().get("demo", {})
+            got = w.d.check_auto_jobs(NOW + dt.timedelta(minutes=1))
+            job = w.jobs["demo"]
+            t.ok(got == [] and first.poll() is None and tracked.get("pid") == job.get("pid") == first.pid
+                 and original.get("conversation") == job.get("conversation")
+                 and "old.py" in job.get("pre_dirty", []),
+                 "a pending send preserves the live process and its checkpoint provenance", repr(got))
+            first.kill()
+            first.wait(timeout=10)
+            got = w.d.check_auto_jobs(NOW + dt.timedelta(minutes=2))
+            t.ok(got and got[0] == ("takeover", "demo", "codex", "hard")
+                 and _git(w.repo, "show", "origin/claude/demo:half.py").strip() == "half = 1"
+                 and _git(w.repo, "show", "origin/claude/demo:old.py").strip() == "old = 1"
+                 and _git(w.repo, "diff", "--cached", "--name-only").strip() == "old.py",
+                 "tracked takeover pushes the stopped attempt's work and preserves the preexisting staged file", repr(got))
+        finally:
+            w.stop_all()
 
         w = World(tmp, "released")
         w.d.completion.request({"task": "demo", "agent": "codex", "tier": "hard", "at": NOW.isoformat(),
@@ -418,14 +604,53 @@ def run(t):
         w.start("ack")
         w.wait()
         job = w.jobs["demo"]
-        job["error"], job["same_error"] = "Boom: bad config", 1
-        Path(job["log"] + ".err").write_text("Boom: bad config\n")
+        private_error = "Boom: synthetic-private-stderr-marker"
+        Path(job["log"] + ".err").write_text(private_error + "\n")
+        w.d.completion._same_error("demo", job, 1, False, "error", NOW)
         w.d._procs.pop("demo")
         job["rc"] = 1
         w.d.completion.check(NOW + dt.timedelta(minutes=1))
         t.ok(any("SAME_ERROR" in e for e in w.events) and w.jobs["demo"]["agent"] != "claude",
              "the same error twice: another AI takes it", repr(w.events[-4:]))
+        t.ok(private_error not in json.dumps(w.state) and private_error not in w.task.read_text(),
+             "raw error text cannot enter watcher state or the task file")
         w.stop_all()
+
+        # the same before there is a pull request, with the task file removed; also when the watcher restarted (no exit code)
+        for label, code in (("goneerr", 1), ("goneunread", None)):
+            w = World(tmp, label)
+            w.start("ack")
+            w.wait()
+            job = w.jobs["demo"]
+            Path(job["log"] + ".err").write_text("Boom: bad config\n")
+            w.d.completion._same_error("demo", job, code, False, "error", NOW)
+            w.d._procs.pop("demo")
+            job["rc"] = code
+            w.task.unlink()
+            w.d._cloud_delivery = True
+            w.d._open_prs = {}
+            w.d.completion.check(NOW + dt.timedelta(minutes=1))
+            t.ok(any("SAME_ERROR" in e for e in w.events) and "- Tried " in w.task.read_text(encoding="utf-8")
+                 and w.jobs["demo"]["agent"] != "claude", "removing the task file hides no repeated error (%s)" % label, repr(w.events[-4:]))
+            w.stop_all()
+
+        # the same, but the job was sent to repair its open pull request
+        for label, code in (("repairerr", 1), ("repairunread", None)):
+            w = World(tmp, label)
+            w.start("ack")
+            w.wait()
+            job = w.jobs["demo"]
+            Path(job["log"] + ".err").write_text("Boom: bad config\n")
+            w.d.completion._same_error("demo", job, code, False, "error", NOW)
+            w.d._procs.pop("demo")
+            job["rc"] = code
+            w.task.unlink()                                # and it removed its task file: that is written again first
+            w.d._cloud_delivery = True
+            w.d._open_prs = {job["branch"]: {"mergeable": "CONFLICTING"}}
+            w.d.completion.check(NOW + dt.timedelta(minutes=1))
+            t.ok(any("SAME_ERROR" in e for e in w.events) and w.jobs["demo"]["agent"] != "claude",
+                 "the same error twice on a red pull request: another AI repairs it (%s)" % label, repr(w.events[-4:]))
+            w.stop_all()
 
     with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as tmp:
         # 9. a long task: planned once, one branch + task file per part, parts that depend wait
@@ -489,6 +714,25 @@ def run(t):
         got = w.d.check_auto_jobs(NOW + dt.timedelta(minutes=3))
         t.ok(got == [] and "demo" not in w.jobs,
              "merged proof completes the tracked PR", repr(got))
+
+        w = World(tmp, "merge-pending-limit")
+        w.task.write_text(w.task.read_text() + "\n## File status\n| File | Change | State | Verification | Commit |\n"
+                          "| half.py | owned edit | modified | not run | uncommitted |\n", encoding="utf-8")
+        w.start("ack", "gemini")
+        w.wait()
+        job = w.jobs["demo"]
+        (w.repo / "half.py").write_text("half = 1\n")
+        Path(job["log"] + ".err").write_text("usage limit\n")
+        w.d._procs.pop("demo")
+        job["rc"] = 1
+        w.d._cloud_delivery = True
+        w.d._open_prs = {job["branch"]: {"mergeable": "MERGEABLE"}}
+        got = w.d.check_auto_jobs(NOW + dt.timedelta(minutes=1))
+        saved = w.d.completion.checkpoints.load("demo") or {}
+        t.ok(got == [] and job.get("awaiting_merge") and w.state.get("limited", {}).get("gemini")
+             and saved.get("stop_reason") == "LIMIT_HIT"
+             and _git(w.repo, "show", "origin/claude/demo:half.py").strip() == "half = 1",
+             "quota exit pushes owned work and marks the provider limited before following the open PR", repr(got))
 
 
         # A model that has never attempted the strongest tier may be quota-limited.

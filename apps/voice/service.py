@@ -106,9 +106,12 @@ from face_history import HistoryCursor, local_when    # noqa: E402
 sys.path.insert(0, str(CODE / "apps" / "voice"))
 import providers                                     # noqa: E402
 import first_part                                    # noqa: E402
+import teasing                                       # noqa: E402
 import local_ai                                      # noqa: E402
 from profiles import Profiles, ProfileError, guarded, SharedLock  # noqa: E402
 from user_voice import UserVoice, PERSON as USER_PERSON  # noqa: E402
+import voice_import  # noqa: E402
+import google_voice
 # What a question asks for beyond its words (A45-24): reply language,
 # read-aloud, a new verse, Thai-letter loanwords. Data in voice_intents.json.
 import intents                                       # noqa: E402
@@ -169,6 +172,7 @@ class Brain(FaceLink, Translator, Listener, Speaker, Faq, LocalLlm, Answerer):
         self._stt_batches = {}
         self._preload_thread = None
         self._tts_lock = threading.Lock()   # protects per-line synthesis slots
+        self.helpers_state()         # made here so every copy of this brain shares it
         self.faq_err = ""            # why the answers file could not be read
         # One GPU, shared by priority (tools/jobsched.py, config/scheduler.json):
         # a live question jumps ahead of translation/helper/warm-up work.
@@ -360,7 +364,7 @@ class Brain(FaceLink, Translator, Listener, Speaker, Faq, LocalLlm, Answerer):
                 got, why = one(pid, prov)
             except providers.Refused as e:
                 got, why = None, str(e)
-                if "429" in why:
+                if "429" in why or "(503" in why:      # used up, or no room on the card
                     rest[pid] = time.time()
             except (OSError, ValueError, KeyError, IndexError, TypeError) as e:
                 got, why = None, "%s: %s" % (e.__class__.__name__, e)
@@ -391,6 +395,7 @@ class Brain(FaceLink, Translator, Listener, Speaker, Faq, LocalLlm, Answerer):
         for pid in (reg.get("providers") or {}):
             prov = self.service(pid)
             out[pid] = {"says": prov.get("says") or pid, "free": prov.get("free") or "",
+                        "kind": prov.get("kind") or "",
                         "jobs": {j: (v.get("model") or "") for j, v in prov["jobs"].items()},
                         "needsKey": providers.needs_key(prov),
                         "hasKey": bool(self.key_for(pid)) if providers.needs_key(prov) else True,
@@ -583,6 +588,11 @@ def web_page_refused(headers):
         return "the voice helper answers only by IP address or localhost"
 
 
+# One add-a-voice step at a time: a second Check would delete the first one's
+# waiting files. Its own lock, so conversations are never held up by it.
+_IMPORT_LOCK = threading.Lock()
+
+
 class VoiceHandler(BaseHTTPRequestHandler):
     brain = None                                    # set in main()
 
@@ -699,6 +709,10 @@ class VoiceHandler(BaseHTTPRequestHandler):
             except Exception as e:                      # noqa: BLE001
                 return self._json({"ok": False, "error": "the voice list could not be "
                                                          "read: %s" % e}, 500)
+        if path == "/google":
+            return self._json(self.google_view())
+        if path in ("/import", "/import/preview"):
+            return self.do_import_look(path)
         return self._json({"ok": False, "error": "unknown address"}, 404)
 
     def public_config(self):
@@ -796,13 +810,20 @@ class VoiceHandler(BaseHTTPRequestHandler):
         self.brain.maybe_reload()
         return self._json({"ok": True, **self.profile_state()})
 
-    @guarded
     def do_POST(self):                              # noqa: N802
+        if urlparse(self.path).path == "/import":
+            # minutes of work: holding the character lock would stop every question
+            # as soon as anything waited for a switch, so do_import takes it briefly
+            return None if self.refuse_web() else self.do_import()
+        return self._guarded_post()
+
+    @guarded
+    def _guarded_post(self):
         # idle unload (apps/voice/idle_unload.py): a request in flight keeps the models; the first
         # one after a sleep is the one that wakes them and gets its cost measured
         idle = getattr(self.brain, "idle_unload", None)
         path = urlparse(self.path).path
-        counted = bool(idle) and path not in ("/unload", "/stop", "/config", "/faq", "/keys", "/first")
+        counted = bool(idle) and path not in ("/unload", "/stop", "/config", "/faq", "/keys", "/first", "/google")
         if counted:
             idle.request_start(path)
         try:
@@ -826,6 +847,8 @@ class VoiceHandler(BaseHTTPRequestHandler):
             return self.do_identify()
         if path == "/keys":
             return self.do_keys()
+        if path == "/google":
+            return self.do_google()
         if path == "/transcribe":
             return self.do_transcribe()
         if path == "/first":
@@ -838,6 +861,7 @@ class VoiceHandler(BaseHTTPRequestHandler):
             return self.do_gesture()
         if path == "/preload":
             self.brain.preload(force=True)
+            self.brain.wake_voice()
             return self._json({"ok": True, "llm": self.brain.llm_status(), "stt": self.brain.stt_status()})
         if path == "/unload":
             self.brain.unload()
@@ -882,6 +906,7 @@ class VoiceHandler(BaseHTTPRequestHandler):
         person = _str(req.get("person")) or _str(req.get("name"))
         if not person:
             person = self.brain.get_detected_person()
+        google_voice.remember(person)    # named by the page: kept from Google too
         auto_detect = req.get("autoDetect", True)
         if not auto_detect:
             eff_lang = req_lang or self.brain.main_language()
@@ -930,7 +955,7 @@ class VoiceHandler(BaseHTTPRequestHandler):
             hit, score = self.brain.match_faq(question, lang=eff_lang)
             if hit:
                 faq_ans = hit.get("answer") or ""
-                if person:
+                if person and not google_voice.lines_only(self.brain):
                     faq_ans = personalize_answer(faq_ans, person, lang=hit.get("lang") or eff_lang,
                                                  address=self.brain.address_words())
                 faq_ans = self.brain.manner_saved(faq_ans, hit.get("lang") or eff_lang)
@@ -955,6 +980,16 @@ class VoiceHandler(BaseHTTPRequestHandler):
                 return self._json({"ok": False, "repeat": True, "score": score,
                                    "error": "I am not sure I heard that right "
                                             "- say it again"})
+            # Small talk under a manner with prepared lines: no model, no wait.
+            line = self.brain.teasing_line(question, person, eff_lang)
+            if line:
+                out = {"ok": True, "answer": line, "source": "lines", "lang": eff_lang}
+                move = teasing.gesture_for(question)
+                if move:
+                    out["gesture"] = move
+                if person:
+                    out["person"] = person
+                return self._answer(out)
             def early(first, voice):
                 self.brain.firsts.give(rid, first, eff_lang, voice)
                 self.brain.pre_speak(first, eff_lang, voice=voice)    # its sound starts now too
@@ -1001,6 +1036,145 @@ class VoiceHandler(BaseHTTPRequestHandler):
         if why:
             return self._json({"ok": False, "error": why}, 400)
         return self._json(dict({"ok": True}, **self.brain.services_view()))
+
+    # Google AI Studio voices (google_voice.py). The hub has already checked
+    # that the person saving or making lines is signed in.
+    def google_view(self):
+        b = self.brain
+        if not hasattr(b, "_google_prep"):
+            b._google_prep = google_voice.Preparing()
+        return {"ok": True, "settings": google_voice.settings(b.cfg),
+                "voices": google_voice.VOICES, "chosen": google_voice.chosen(b),
+                "hasKey": bool(b.key_for(google_voice.PROVIDER)),
+                "progress": b._google_prep.view(), **self.profile_state()}
+
+    def do_google(self):
+        """{action: "save", settings} | {action: "try"} |
+        {action: "prepare"} | {action: "stop"}"""
+        length = int(self.headers.get("Content-Length") or 0)
+        if length > 64 * 1024:
+            return self._json({"ok": False, "code": "too_big"}, 400)
+        try:
+            req = json.loads(self.rfile.read(length).decode("utf-8")) if length else {}
+            action = req.get("action")
+        except (ValueError, AttributeError):
+            return self._json({"ok": False, "code": "unreadable"}, 400)
+        b = self.brain
+        self.google_view()                  # makes the maker on first use
+        if action == "save":
+            if getattr(b, "profiles", None):    # the same guard as every other save
+                try:
+                    b.profiles.check(req)
+                except ProfileError as exc:
+                    return self._json({"ok": False, "code": "refused", "why": str(exc)}, 409)
+            fresh = dict(b.cfg)
+            fresh["google"] = google_voice.settings({"google": req.get("settings") or {}})
+            try:
+                b.write_store(b.cfg_path, fresh)
+            except OSError:
+                return self._json({"ok": False, "code": "not_saved"}, 500)
+            b.cfg = fresh
+            return self._json(self.google_view())
+        if action == "stop":
+            b._google_prep.stop()
+            return self._json(self.google_view())
+        if action not in ("try", "prepare"):
+            return self._json({"ok": False, "code": "unreadable"}, 400)
+        if not b.key_for(google_voice.PROVIDER):
+            return self._json({"ok": False, "code": "no_key"}, 400)
+        if action == "try":
+            with b.as_google():          # heard before Google is picked too
+                text = b.agree_text("สวัสดีค่ะ ยินดีต้อนรับนะคะ", "th")
+                sound, why = b.say(text, "th", keep=True)
+            if sound is None:
+                return self._json({"ok": False, "code": "google_said_no", "why": why}, 502)
+            return self._audio(sound)
+        started = (b.cfg_path, b._cache_folder())
+
+        def make(text, lang):
+            with b.profile_lock.shared():       # no switch in the middle of a line
+                if (b.cfg_path, b._cache_folder()) != started:
+                    b._google_prep.stop()       # the rest belongs to the other character
+                    return False, "the character was changed, so making stopped"
+                sound, why = b.say(text, lang, keep=True)
+            return getattr(b._made, "asked", True), "" if sound else (why or "no sound")
+
+        with b.as_google():              # the endings must suit Google's voice
+            lines = b.lines_to_make()
+        if not b._google_prep.start(lines, make):
+            return self._json({"ok": False, "code": "already_running"}, 409)
+        return self._json(self.google_view())
+
+    # A voice added from a file (apps/voice/voice_import.py). Only the hub on
+    # this PC may ask: the hub has already checked that the person is signed in.
+    def imports(self):
+        folder = self.brain.user_voice_folder()
+        if folder is None:
+            raise voice_import.Refused("no_character")
+        return voice_import.Imports(folder)
+
+    def _audio(self, body):
+        self.send_response(200)
+        self.send_header("Content-Type", "audio/wav")
+        self.send_header("Content-Length", str(len(body)))
+        self.send_header("Cache-Control", "no-store")
+        self.end_headers()
+        self.wfile.write(body)
+
+    def do_import_look(self, path):
+        if self.client_address[0] not in ("127.0.0.1", "::1"):
+            return self._json({"ok": False, "code": "this_pc_only"}, 403)
+        try:
+            if path == "/import":
+                return self._json({"ok": True, "voices": self.imports().listing()})
+            body = self.imports().preview(parse_qs(urlparse(self.path).query).get("id", [""])[0])
+        except voice_import.Refused as e:
+            return self._json({"ok": False, "code": str(e)}, 404)
+        self._audio(body)
+
+    @guarded
+    def import_place(self):
+        """The chosen character's imports, or None with the refusal already sent."""
+        store = getattr(self.brain, "profiles", None)
+        if store and store.active.lower() == "default":
+            return self._json({"ok": False, "code": "default_character"}, 409)
+        try:
+            return self.imports()
+        except voice_import.Refused as e:
+            return self._json({"ok": False, "code": str(e)}, 400)
+
+    def do_import(self):
+        """?step=check (the file as the body) | save | delete (JSON)."""
+        length = int(self.headers.get("Content-Length") or 0)
+        if self.client_address[0] not in ("127.0.0.1", "::1"):
+            self.close_connection = True
+            return self._json({"ok": False, "code": "this_pc_only"}, 403)
+        if length > voice_import.MOST_BYTES:
+            self.close_connection = True
+            return self._json({"ok": False, "code": "too_big"}, 400)
+        step = parse_qs(urlparse(self.path).query).get("step", [""])[0]
+        body = self.rfile.read(length) if length else b""
+        place = self.import_place()
+        if place is None:
+            return None
+        try:
+            with _IMPORT_LOCK:
+                if step == "check":
+                    return self._json(dict({"ok": True}, **place.check(body)))
+                req = json.loads(body.decode("utf-8") or "{}")
+                if step == "save":
+                    ident = place.save(req.get("id"), req.get("name"), req.get("owner"),
+                                                req.get("gender"), req.get("consent"))
+                    return self._json({"ok": True, "id": ident})
+                if step == "delete":
+                    place.delete(req.get("id"))
+                    return self._json({"ok": True})
+            return self._json({"ok": False, "code": "unreadable"}, 400)
+        except voice_import.Refused as e:
+            return self._json({"ok": False, "code": str(e)}, 400)
+        except Exception as e:                      # noqa: BLE001
+            return self._json({"ok": False, "code": "make_failed",
+                               "error": "%s: %s" % (e.__class__.__name__, e)}, 500)
 
     # Audio arrives as the request BODY, not JSON - a browser's MediaRecorder
     # stream is binary, and decoding it as text would destroy it.
@@ -1062,8 +1236,12 @@ class VoiceHandler(BaseHTTPRequestHandler):
             # The model ran fine; the recording just held no words it knew.
             return self._json({"ok": False, "error":
                                "that came out as no words - say it again"})
+        try:
+            complete = self.brain.complete_question(got["text"])
+        except Exception:                    # noqa: BLE001 - only the wait gets shorter
+            complete = False
         return self._json({"ok": True, "text": got["text"],
-                           "language": got.get("language")})
+                           "language": got.get("language"), "complete": complete})
 
     # /say answers with SOUND, not json - the browser plays the body
     # directly, so the Content-Type must be audio/wav and errors stay json.
@@ -1082,10 +1260,12 @@ class VoiceHandler(BaseHTTPRequestHandler):
         if not text:
             return self._json({"ok": False, "error":
                                "there was nothing to speak"}, 400)
+        google_voice.remember(req.get("person"))    # a greeting says whose name it carries
         try:
             voice_name = str(req.get("voice") or "").strip()
             if req.get("agree"):
-                text = self.brain.agree_text(text, req.get("lang") or "", voice_name)
+                text = self.brain.agree_text(text, req.get("lang") or detect_lang(text), voice_name,
+                                                 style=req.get("style"), person=req.get("person") or "")
             # "speed" / "pitch": the page's Try it, heard before saving.
             # Not "rate" - that is the robot speaker's sample rate below.
             folder = getattr(self.brain, "user_voice_folder", lambda: None)()
@@ -1103,7 +1283,8 @@ class VoiceHandler(BaseHTTPRequestHandler):
                 text, req.get("lang") or "", voice=voice_name,
                 rate=(str(req["speed"]) if req.get("speed") is not None else None),
                 pitch=(str(req["pitch"]) if req.get("pitch") is not None else None),
-                **({"style": str(req["style"])} if req.get("style") is not None else {}))
+                **({"style": str(req["style"])} if req.get("style") is not None else {}),
+                **({"prebuild": True} if req.get("prebuild") is True else {}))
         except Exception as e:                      # noqa: BLE001
             return self._json({"ok": False,
                                "error": "speaking failed: %s: %s"
@@ -1273,6 +1454,7 @@ def main():
     # Preload models in background
     print("[voice] preloading models in background...")
     brain.preload(force=False)
+    brain.wake_voice()                               # the own voice loads ~40 s too
     from idle_unload import IdleUnloader
     brain.idle_unload = IdleUnloader(brain)          # frees the GPU when nobody asks (config voice.json)
     brain.idle_unload.start()

@@ -4336,6 +4336,28 @@ Verdict: the full install, repeat and uninstall of the 24 December version **pas
 - 2026-12-25 after, helper on cuda:0, seed 1, seconds to make / seconds of audio: man-1 4.06/1.83 (first call), 2.42/4.73, 5.08/10.23; woman-1 1.02/2.07, 2.80/5.81, 5.18/10.53; man-3 0.85/1.77, 1.99/4.29, 3.60/7.45.
 - 2026-12-25 through the voice service, one line, 6 saved voices + own voice: 1.07-1.57 s each, all spoken by the feeling voice.
 
+## 2026-12-25 Voice teasing: prepared lines on unseen questions (claude, voice-teasing-lines)
+
+- **Setup:** owner's laptop, playful manner, Thai. Flow as the voice app runs it:
+  saved answers, then the prepared lines (`config/voice_teasing.json`), then the
+  4B model. The questions were written by the local 4B model, not by the author
+  of the lines: three sets of 10 small-talk and 10 information questions.
+- **Set 1** (seed 7, first version of the lines): small talk 0 matched, 10 fell
+  through (sentences over the 45-character limit, compliments not covered).
+  Information 10/10 fell through. Wrong matches 0.
+- **Set 2** (seed 99, temperature 1.0, lines unchanged): small talk 1 matched,
+  9 fell through. Information 10/10 fell through. Wrong matches 0.
+- **Change after sets 1 and 2:** limit 45 to 80 characters, compliment and stress
+  topics added, more blocked words.
+- **Set 3** (seed 2026, fresh): small talk 3 matched (sing, play, human, the last
+  one loosely), 7 fell through. Information 10/10 fell through. Wrong matches 0.
+- **Times, set 3:** prepared lines 3 answers, median 0.01 s; 4B 17 answers, median
+  0.39 s, maximum 3.63 s (first answer, model load).
+- **Verdict:** the matcher does not take information questions, but most
+  free-form small talk still reaches the 4B model. Its small-talk replies often
+  repeat the question, and some of its information replies state facts that are
+  not in the saved answers (a room location, parking, registration).
+
 ## 2026-12-25 Voice teasing: 4B model vs 30B model vs prepared lines (claude)
 
 - Question: can visitors be teased better than the current 4B model does.
@@ -4345,3 +4367,1182 @@ Verdict: the full install, repeat and uninstall of the 24 December version **pas
 - Prepared lines (keyword chosen; factual questions = 4B answer plus a tag with no facts): 0.00 s for chat, up to 0.42 s for facts. Most teasing, never about looks. Caveat: the lines were written knowing the 10 questions, so unseen topics are not measured.
 - Verdict: 30B not suitable as default (rule break, memory, load time). Prepared lines for chat plus 4B for facts is the candidate; the user decides.
 - Raw answers, on the lab laptop only: `.local/teasing-trial-2026-12-25/`.
+
+## 2026-12-25 Voice samples read back to find wrong words (claude, voice-persona)
+
+- Setup: 7 local voices x 7 lines (feeling voice, playful), transcribed with Thaweewat/whisper-th-medium-ct2 on CPU. Character error rate (CER) against the written line. The speech-to-text model makes mistakes of its own, so a number is a pointer to listen, not proof.
+- Mean CER per line: greeting with "ไมซ์" 7.3 (heard as "ไม่"), "เขินเลยอะ มอเตอร์..." 21.2, "...เปิดพัดลม..." 5.3, "...กินแต่ไฟ...เดี๋ยวสะดุ้ง" 17.8, "ร้องก่อนเลย..." 11.1, "ยินดีมากเลย..." 1.2, "บ๊ายบาย..." 7.0.
+- Words wrong in nearly every voice: มอเตอร์ (heard มาเตอร์ / มาเตะ), สะดุ้ง, เขิน.
+- Spelling trial (3 male voices, one round): มอเต้อ, มอ เตอร์, สะ ดุ้ง, เขิ่น, อายจัง: 0 of 3 each. ตกใจ in place of สะดุ้ง: 3 of 3.
+- Verdict: respelling does not help. The line now says เดี๋ยวตกใจ. มอเตอร์ and เขิน are unchanged and need a listener. Files (this PC only): .local/voice_samples/persona-1225/readback.json and word-tests/.
+- Under load: the camera work was testing on the same PC, so no timing is recorded.
+
+## 2026-12-25 Feeling voice runaway takes (claude, voice-persona)
+
+- One 30-letter line made 60.5 s of sound in 32.9 s; the Hub fell back to the Windows voice. With the sound capped by line length (150 + 10 per character) and a retry on the next seed: 3.8 s of sound, 9.3 s including the retries and first load; other lines 1.4-1.7 s.
+
+## 2026-12-25 Local F5-TTS-THAI voice cloning trial (claude, voice-persona)
+
+- Question: can a local model copy a voice from a short clip well enough to use for the robot.
+- Setup: lab laptop, F5-TTS-THAI base and v1 weights, reference clips of a few seconds, 7 lines per clip, read back with the Thai speech-to-text model (character error rate, CER).
+- Speed: about 1.3-1.5 s per line, first line 5.6 s. GPU memory about 2 GB.
+- CER with good reference clips: mostly under 7%, worst 26.5%. With a poor reference clip: up to 24.4%.
+- Licence: the base weights are CC BY-NC (no commercial use); the model card says cc-by-4.0. Treat as non-commercial until checked.
+- Verdict: works for a trial. Not made the default and not wired into the app. Audio stays on this PC (.local/voice_samples/persona-1225/f5-clone/); nothing listened to by a person yet.
+
+## 2026-12-25 Gacha drum on the real machine (claude, gacha-bench)
+
+- Question: does the drum stop on the hall magnet with the back-and-forth firmware, and does a game win give a prize through the Hub.
+- Setup: gacha-1 over WiFi, 4 magnets, 4 slots, speed 500, first_speed 320, center_speed 260, pause 5000 ms. New build md5 de37d490bfed8badf1464238aacc6403 (OTA). Nobody watched the machine, so balls dropping is not confirmed. Proof of turning = hall magnet counted.
+- Old build md5 d4d5ad5c: seq 17 counted the magnet at 0.91 s, ended at_hall (STOP sent by the test script during the pause, not a fault); seq 18 done, 8504 ms, 2 seek slips. The jam of 2026-12-24 did not repeat (user: power dropped then).
+
+| Run | How sent | Board ms | Magnets counted | Seek slips | Result |
+| --- | --- | --- | --- | --- | --- |
+| 19 | GDISPENSE | 8428 | 1 | 1 | done, at_hall |
+| 20 | GDISPENSE | 8480 | 1 | 2 | done, at_hall |
+| 21 | GDISPENSE | 7956 | 1 | 1 | done, at_hall |
+| 22 | GDISPENSE | 8482 | 1 | 2 | done, at_hall |
+| 23 | GDISPENSE | 8459 | 1 | 2 | done, at_hall |
+| - | GNUDGE -380 300, then GHOME | - | 1 | 2 | found magnet, at_hall |
+| - | GNUDGE 380 300, then GHOME | - | 1 | 2 | found magnet, at_hall |
+| 24 | POST /api/gacha/game | 8087 | 1 | 1 | done, at_hall |
+| 25 | POST /api/gacha/game | 8504 | 1 | 2 | done, at_hall |
+| 26 | POST /api/gacha/game | 8454 | 1 | 2 | done, at_hall |
+
+- Verdict: 8 of 8 dispenses on the new build ended on the magnet, one magnet each, no jam, stall push never needed. Every arrival goes past the magnet first and then comes back (1-2 slips): works, but the braking can be tuned. Not exercised: first prize turning 2 slots (board already primed), stall push. Raw log: `.local/gacha-bench-1225.jsonl` on the lab PC.
+
+Added later the same day: run 27 (`GDISPENSE`, user asked for one more): 8463 ms, 1 magnet counted, stopped on the Hall, `seek_slips` 2, result done.
+
+## 2026-12-25 One wait call instead of repeated status checks (claude, wait-for-1225)
+
+- Question: does `tools/wait_for.py` cut the turns spent asking "done yet?".
+- Before: one studied long RL case spent about 13% of its tokens on waiting and check turns (estimate from local logs, one case, not a mean).
+- First real uses: 2 waits on a pull request's checks (PR 711), one wake each, and both results were right (a red check, then the merge).
+- Not measured yet: the effect on total tokens. Compare after 2 weeks of use: share of calls that only check a running job, from the Claude session logs.
+- Way back: delete `tools/wait_for.py`, its check and the rule sentence.
+
+## 2026-12-25 Decision: short "Lean code" rule for all AIs (Ponytail idea), baseline
+
+- User decision 2026-12-25: adopt even for a 0.5-1% gain if quality is not worse, or if some spots are worse but the total is better. Replaces the 8-10% bar of the 2026-12-09 Ponytail trial (above).
+- Applied: one bullet in `docs/ai_rules/start_here.md`. NOT the tested 2,860-byte text: the effect of this short line is **not measured**.
+- Baseline (origin/main at 837c9596, `git log --no-merges -50 --numstat`, without `docs/`, `handoff/`, legacy web files): median added lines per commit = 88 (mean 180, 50 commits); change-log entries of kind fixed added by those commits = 25 of 54. Task mix changes this number a lot, so it is a hint, not proof.
+- Check after 50 more commits. Roll back if the user reports worse quality, or fixed entries rise while added lines did not fall: delete the bullet, `python tools/build_ai_rules.py`, `python tools/share_rules.py confirm`.
+
+## 2026-12-25 Baseline: tokens per merged pull request (claude, task-cost-1225)
+
+- Command: `python tools/task_cost.py --split 2026-12-25` (newest 100 merged PRs, this PC's Claude logs).
+- Before 2026-12-25 (90 PRs): median added code lines 105.5, commits 5, weighted tokens 2288k (60 PRs with logs).
+- From 2026-12-25 (10 PRs): lines 134, commits 8, tokens 1087k (8 PRs). Too few and too new to compare; most of them started before the new rules.
+- Limits: only 15% of all logged tokens can be tied to a merged PR (57% are in chats that never touched a task folder). Codex and Gemini are not counted. Tasks differ, so this is a hint, not proof.
+- Next: run again when 50 more PRs are merged.
+
+## 2026-12-25 One large feature built twice, with and without the "Lean code" rule (claude, token-trial-1225)
+
+- Question: does the one-line "Lean code" rule change code size or tokens on a large real task?
+- Setup: two throwaway copies of the repo at 92b72b70 (the commit before the "who is playing" picker of PR 701), same short prompt with the interface named, `claude -p --model sonnet`, run side by side. A had the rule added to CLAUDE.md, B did not. One run each.
+
+| | A (with rule) | B (without) |
+| --- | --- | --- |
+| Added code lines (no lang, help, docs, tests) | 202 | 317 |
+| Added lines in its own QC check | 182 | 158 |
+| Output tokens | 19,679 | 26,075 |
+| All tokens (input, output, cache) | 2.56M | 3.75M |
+| Cost reported by the CLI (list price) | $0.89 | $1.09 |
+| Its own check plus the existing codename check | 51 pass | 53 pass |
+
+- The check shipped with PR 701 could not grade either copy: it expects that PR's own setting and field names, which the prompt did not give. Both failed it at the same first step. So quality was not compared by an outside test, and no person used either page.
+- B also put the admin switch in the Hub and in a new file, which explains part of the size gap. A ran part of its QC with `--no-lock`, which the repo rules do not allow (throwaway copy, nothing pushed).
+- Verdict: A was smaller (36% fewer code lines, 32% fewer tokens), but one run per side cannot separate the rule from ordinary run-to-run difference. Keep the rule; judge it on the 50-commit and `tools/task_cost.py` comparisons already planned.
+
+## 2026-12-25 Gacha drum: PR 681 firmware on the real gacha-1 (claude)
+
+Setup: gacha-1 (4 magnets, 4 pockets, speed 500), WiFi, build md5 b906e6b0 sent over OTA. Hub on this PC was older than PR 722 code, with `busy_wait_s` 15 in its live config.
+
+| run | how | ms | magnets | seek_slips | result |
+|---|---|---|---|---|---|
+| GHOME | board, unaligned at start | 7930 (watch time) | 1 | 0 | done, on Hall |
+| 42 | GDISPENSE | 7832 | 1 | 0 | done |
+| 43 | GDISPENSE | 8550 | 1 | 2 | done |
+| 44 | GDISPENSE | 8205 | 1 | 1 | done |
+| 45, 46 | two Hub dispenses 0.5 s apart | 46: 7826 | 2 in all | 46: 0 | both accepted and done; second answered after 7.37 s |
+| 47 | POST /api/gacha/game (wheel win) | 8497 | 1 | 2 | done |
+
+- Verdict: 6 of 6 dispenses and 1 GHOME ended on the magnet, no jam. The older Hub logged run 45 as done under the next person's name; PR 722 keeps each turn's own name (regression test). Ball drop not watched.
+
+## 2026-12-25 Face recognition on a mirrored picture
+
+- Setup: test copy of the face data (126 people, one stored photo each), simulated camera shots, no real camera. Same shots run not mirrored and flipped left-right.
+- Not mirrored: right person 374/375, mean score 0.865, wrong match at 0.65 or higher 0.
+- Mirrored: right person 375/375, mean score 0.848, wrong match at 0.65 or higher 0.
+- Verdict: mirroring the source does not hurt recognition in this simulation. Not proven on a real camera.
+- Evidence: task camera-mirror, PR 727.
+
+## 2026-12-25 Voice: how to write an English word so the Thai voice says it whole (claude)
+
+Setup: Thai feeling voice (SparkTTS-Thai-Emotion-Control, `raw`), emotion happy, temperature 0.3, seeds 11/22/33, sentence "วันนี้หนูจะพาไปดู X นะคะ". Read back with `Thaweewat/whisper-th-medium-ct2` on CPU. The number is how many of 3 takes read back as the word (same sound counted, tone and final consonant included). No person listened.
+
+| word | written in English | written in Thai | used |
+|---|---|---|---|
+| MICE | 0/3 ("ใหม่") | ไมซ์ 0/3 (no s); มายซ์ 3/3 had an s; ม้ายส์ 2/3; ไมส 0/3; ไมซึ 0/3 (added vowel) | มายซ์ |
+| motor | 0/3 ("โมเดิร์น") | มอเตอร์ 2/3 | มอเตอร์ |
+| Photobooth | 0/3 | โฟโต้บูธ 3/3; โฟ โต้ บูธ 1/3 | โฟโต้บูธ |
+| Hub | 0/3 ("หก", "ฮอบ") | ฮับ 2/3 (heard หับ: tone off) | ฮับ |
+| AI | 3/3 | เอไอ 0/3; เอ.ไอ 0/3; เอไอย์ 0/3 | AI (pair only for หุ่นยนต์เอไอ; alone it is inside เอไอเอส) |
+| sorry | 3/3 had ซอร์ | ซอรี่ 0/3 | no pair: ซอรี่ is inside แอคเซสซอรี่ |
+| update | 3/3 | อัปเดต 3/3 | no pair |
+| Wi-Fi | 3/3 | ไวไฟ 3/3 | no pair |
+| OK | 3/3 | โอเค 3/3 | no pair |
+| Google | 2/3 | กูเกิล 0/3 | no pair |
+| check in | 2/3 | เช็กอิน 2/3 | no pair |
+| bye bye | 2/3 | บ๊ายบาย 2/3; บ๊าย บาย 1/3 | no pair |
+| robot | 0/3 ("โรบอร์ด", near) | โรบอต 0/3 (the same) | no pair |
+| APOE | 1/3 | เอโป 0/3; เอ พี โอ อี 0/3 | no pair, still open |
+
+- Spaces around a word gave byte-for-byte the same text to the model, so spacing is no fix.
+- 4 of 192 takes ran on with extra sounds ("ฮ่า ฮ่า", a stray sentence). Not part of this change.
+- Verdict: no single rule. Thai letters help some words and hurt others, so each word needs its own pair in `config/voice_say.json`. Stopped after 2 rounds.
+
+## 2026-12-25 Voice: other ready voices for Thai with English words (claude)
+
+Setup: laptop, 6 fixed sentences with no personal names (Thai chat; 3 Thai with English words, 8 such words; 1 English; 1 Japanese). Voices: current Thai feeling voice through `/say`, and `edge_tts` voices. Read back with faster-whisper `medium` (int8, CPU). "Thai" is the character match of the chat sentence after spaces and punctuation are removed; "words" is how many of the 8 foreign words read back. No person listened, and no model judged naturalness.
+
+| voice | chat | mixed (3 sentences) | words | English | Japanese | seconds per line |
+|---|---|---|---|---|---|---|
+| current feeling voice | 1.00 | 0.80, 0.81, 0.73 | 3/8 | not run (Thai only) | not run | 2.3-15.5 |
+| en-US-EmmaMultilingualNeural, plain | 0.95 | 0.96, 0.82, 0.93 | 4/8 | 1.00 | 0.92 | 1.7-6.3 |
+| en-US-EmmaMultilingualNeural, 4 words respelled | (plain) | 0.96, 0.86, 0.96 | 6/8 | (plain) | (plain) | 1.8-3.8 |
+| en-US-AvaMultilingualNeural, plain | 0.87 | 0.89, 0.73, 0.93 | 4/8 | 0.96 | 0.92 | 1.7-3.2 |
+| en-US-AvaMultilingualNeural, 4 words respelled | (plain) | 0.96, 0.89, 0.88 | 5/8 | (plain) | (plain) | 2.1 |
+| th-TH-NiwatNeural | 1.00 | 0.93, 0.74, 0.93 | 2/8 | 1.00 | no audio | 1.0-1.9 |
+
+- Respelled: MICE as ไมซ์, APOE as A P O E, sorry as ซอรี่, Photobooth as โฟโต้บูธ.
+- Emma respelled: MICE read back as "ไม่", Photobooth as "โฟโตบูต". Both are counted as missed.
+- de-DE-Seraphina and fr-FR-Vivienne multilingual drop Thai words (mixed sentences 0.00-0.20). th-TH-PremwadeeNeural returned no audio in any try (2 runs).
+- Not run: VoxCPM2 and Wayu-Paxa-TTS-Edge (not installed), OpenJaiTTS (gated), cloud services that need a key.
+
+## 2026-12-25 Voice: local Wayu-Paxa and VoxCPM2 on the same sentences (claude)
+
+Setup: same 6 sentences and read-back check as the section above. Both models installed in their own folder on D: (venv 1.2 GB plus system torch, model files 5.0 GB), run on the laptop CPU because the GPU had 4.8 GB free and was left to its owner. Wayu-Paxa-TTS-Edge preset voices f_young_clear / warm / bright, seed 11. VoxCPM2 with a designed voice (text description, no recording of any person), later sentences referring to its own first output, 10 steps. No person listened.
+
+| voice | chat | mixed (3 sentences) | words | English | Japanese | seconds per line |
+|---|---|---|---|---|---|---|
+| Wayu f_young_clear | 1.00 | 0.86, 0.93, 1.00 | 5/8 | 0.99 | cannot | 0.6-0.9 (first 7-8) |
+| Wayu f_young_warm | 1.00 | 0.88, 0.89, 1.00 | 5/8 | 0.99 | cannot | 0.6-0.9 |
+| Wayu f_young_bright | 1.00 | 0.86, 0.82, 1.00 | 4/8 | 0.99 | cannot | 0.6-1.0 |
+| Wayu, 4 words respelled | (plain) | 0.82-0.96 | 2-4/8 | (plain) | (plain) | 0.9-1.0 |
+| VoxCPM2 | 0.95 | 0.81, 0.70, 1.00 | 3/8 | 1.00 | 0.92 | 15-27 |
+| VoxCPM2, 4 words respelled | (plain) | 0.71, 0.76, 1.00 | 3/8 | (plain) | (plain) | 16-21 |
+
+- MICE read back wrong in every run of both models. Respelling did not help.
+- Verdict: neither passes all English words inside Thai. VoxCPM2 on CPU is too slow for live talk. Wayu is fast enough but its licence forbids commercial use. Not connected to the Hub.
+- Audio and transcripts stay in `.local/voice_samples/natural-1225/` (not in git).
+
+## 2026-12-25 - what one `claude -p` helper call loads (lean ping)
+
+Setup: Claude Code 2.1.346, Haiku, Windows PC, run from the repo root, two calls per variant, prompt "ok" (last four rows: "Do not use any tool. Reply with only: ok"). Number is input + cache write + cache read tokens of the call.
+
+| Flags | Call 1 | Call 2 |
+| --- | --- | --- |
+| none (old ping; call 1 ran tools) | 138155 | 66580 |
+| `--safe-mode` | 39062 | 39062 |
+| hooks off, `--strict-mcp-config --tools "" --disable-slash-commands` | 14732 | 14732 |
+| safe mode, no MCP, no tools, one-line system prompt | 939 | 939 |
+| hooks off only | 57515 | 57515 |
+| + `--strict-mcp-config` | 57249 | 57249 |
+| + `--strict-mcp-config --tools` with 8 tools | 34923 | 34923 |
+| + `--strict-mcp-config --tools "Read,Grep,Glob"` | 17479 | 17479 |
+
+Verdict: the built-in tool list is the largest part of a helper's start-up load. The ping now uses the 939 form. Worker dispatch is unchanged. Pings were about 0.6% of 15 days of Claude usage, so the saving is real but small.
+
+## 2026-12-26 Claude worker: limited tool list (same real task, one run per arm)
+
+Setup: task = the bug fixed by commit e5a5fb09 ("Hub: stop sweeping this PC for boards"), repo copy at parent 7e7ca12ff, `claude -p --model sonnet --permission-mode auto`, full project rules, memory and connectors kept. Context tokens = input + cache write + cache read, summed over the run. Grade = the original hidden test `scan_sticky`.
+
+| Arm | Tools | Turns | Context tokens | Cache write | Output | API-price USD | Seconds | Hidden test |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| a | all (production before) | 13 | 620,637 | 75,653 | 2,917 | 0.386 | 36 | 20/0 |
+| b | Read,Grep,Glob,Edit,Write,Bash,PowerShell,Skill,WebSearch,WebFetch | 13 | 1,463,583 | 187,325 | 2,696 | 0.904 | 36 | 20/0 |
+| c | b + ToolSearch | 13 | 437,373 | 44,044 | 2,958 | 0.245 | 38 | 20/0 |
+| d | c + `--strict-mcp-config` | 15 | 366,600 | 48,763 | 3,321 | 0.26 | 37 | 20/0 |
+| e | final: c + NotebookEdit,Agent,TodoWrite,TaskStop,Monitor | 15 | 347,870 | 54,962 | 3,107 | 0.28 | 33 | 20/0 |
+
+Verdict: adopt e (context -44%, price -27%, quality equal). b is rejected: without ToolSearch the context grew 2.4x (cause inferred: connector tool schemas load up front). d is rejected because it removes connectors. Limits: one sample per arm, one small task; price depends on cache warmth more than context tokens do.
+
+## 2026-12-26 Voice: OmniVoice, pronunciation search, and speed (claude)
+
+Setup: same 6 sentences as the 2026-12-25 voice records, no personal names. Judges: faster-whisper `medium`, and for Thai also a Thai Whisper `medium` model. A take passes when both hear every word and the Thai character match is 0.9 or more. Takes were searched over spellings, seeds and speed, so a pass describes the kept file, not live speech. OmniVoice (`k2-fsa/OmniVoice`, 0.6B, weights CC BY-NC) ran on the laptop GPU (4.7 GB was free) and cloned one synthetic Wayu clip, so no recording of a person was used. No person listened.
+
+| voice | words, plain text (first judge) | words, searched (first / both judges) | seconds per line | time to first sound |
+|---|---|---|---|---|
+| current feeling voice | 3/8 | not searched | 2.2-3.3 new, 0.07 repeated | same as the whole line |
+| Wayu-Paxa-TTS-Edge (CPU) | 4-5/8 | 8/8 / 7/8 | 0.6-1.0 (first 7-8) | same as the whole line |
+| OmniVoice (GPU) | 2/8 | 8/8 / 7/8 | 1.0-1.3 (first 14-21) | same as the whole line |
+
+- Both new voices: the second judge hears "sorry" as "โซรี" or "โซรี่" in every kept take. Wayu stopped after 120 takes, OmniVoice after 80 plus 60.
+- Searched spellings that passed: Wayu "MICE," at speed 0.75 with motor as มอเตอร์; OmniVoice "[M AY1 S S]," with ฮับ and มอเตอร์, and APOE as "[EY1] [P IY1] [OW1] [IY1]" (CMU sounds in brackets). OmniVoice needed 4 takes for the MICE line after 80 failed with the first spelling list.
+- OmniVoice: peak GPU memory 2.1 GB, model files 3.1 GB, load 13 s once downloaded. English sentence 1.00, Japanese 0.917.
+- Not tried (need an account or key, and the text leaves the PC). From their pages on 2026-12-26: Google Chirp 3 HD has th-TH and streaming, USD 30 per million characters with 1 million free, no custom pronunciation for Thai; Paxa TTS Flash v2 is THB 329 per million characters, about 10,000 free once for personal use, states first audio from 90 ms; Gemini TTS free tier differs between Google's two price pages.
+- Verdict: OmniVoice and Wayu are fast enough for live talk and read far more of the English words once spellings are chosen. Neither is connected to the Hub. Files: `.local/voice_samples/fixed-1226/` (not in git).
+
+## 2026-12-26 Voice: live speech on unseen lines (claude)
+
+Setup: 10 new lines written like chat answers, fixed before the first run, 7 English words in them, no personal names. One take per line, no searching. Judges: faster-whisper `medium` and a Thai Whisper `medium`. A line passes when both hear every English word and the Thai character match is 0.9 or more. Lab laptop, GPU with 4.7 GB free. The synthetic voices are clips the model made itself from a text description, so no recording of a person was used. "Thai words" means a fixed list, written before the first run, turned each English word into Thai letters. Seconds are voice synthesis only, without the chat model. No person listened, so naturalness is not judged.
+
+| setup | lines passed | English words (both judges) | median / worst seconds |
+|---|---|---|---|
+| current feeling voice | 6/10 | 6/7 | 2.0 / 8.4 |
+| OmniVoice, synthetic Wayu clip, as before | 5/10 | 5/7 | 1.1 / 2.2 |
+| the same plus `language="th"` | 5/10 | 5/7 | 1.1 / 1.4 |
+| the same plus Thai words | 6/10 | 5/7 | 1.1 / 1.2 |
+| the same, 16 steps | 6/10 | 5/7 | 0.6 / 0.7 |
+| OmniVoice, own synthetic voice, moderate pitch, Thai words | 8/10 | 7/7 | 1.1 / 1.2 |
+| OmniVoice, own synthetic voice, high pitch, Thai words | 8/10 | 7/7 | 1.2 / 1.5 |
+| the same, English words left in English | 7/10 | 5/7 | 1.1 / 1.2 |
+| high pitch, up to 3 takes picked by the Thai judge | 8/10 | 7/7 | 1.9 / 6.1 |
+| F5-TTS-THAI base, moderate / high pitch clip, Thai words | 5/10, 6/10 | 6/7, 5/7 | 1.1 / 3.3 |
+
+- F5-TTS-THAI: the `v1` model setting with this checkpoint gives unreadable audio; use `F5TTS_Base`. Peak GPU memory 2.0 GB, OmniVoice 3.2 GB. F5 base weights are CC BY-NC.
+- Picking among takes added about 0.7 s for the check and passed no more lines than one take.
+- VoxCPM2 with the Thai LoRA `dubbing-ai/SiangTTS-VoxCPM2-Thai-LoRA` (CC BY-SA 4.0) ran out of GPU memory while loading under a 4.4 GB limit. Not measured.
+- The two lines OmniVoice high pitch did not pass each passed one judge: one judge wrote the word for booth another way, and matched less well on the QR line while the other matched it fully.
+- Not solved: Thai letters for an English word that is not in the list.
+- Verdict: OmniVoice with its own synthetic voice and Thai words is the best measured for live speech here, about 1.1-1.5 s per line. It is not connected to the Hub. Files: `.local/voice_samples/live-1226/` (not in git).
+
+## 2026-12-26 local model summarising a long chat for a Prasan handoff (one trial)
+
+### Setup
+- RTX 5070 Ti Laptop 12 GB with the voice services loaded (7,196 MiB used before the model).
+- Qwen3.5-4B UD-Q4_K_XL, llama.cpp b13712 `llama-server -ngl 99 -c 32768 --reasoning off`, temperature 0, 1,500 answer tokens per part.
+- Input: one real Claude Code chat from this PC (20 text messages, tool results left out), built with Prasan `build_handoff`. All but the last 8 messages summarised in 3 parts; the last 8 kept word for word. Script and outputs: `.scratch/magnitude/bench/prasan_sum.*` (not in git).
+
+### Result (one run)
+| | before | after |
+| --- | --- | --- |
+| characters | 136,950 | 60,834 |
+| tokens (model's own tokenizer) | 39,147 | 17,276 |
+
+- Time 16.9 s. Peak GPU memory 11,561 MiB (+4,365), peak GPU use 98%. The server stayed up.
+- 14 of 14 chosen keywords survived. This check is weak: reading the summary, it states finished work as not started ("No files edited yet", "Next steps"), so an AI continuing from it could redo work.
+- 60,834 characters is still over Prasan's default `context_handoff_chars` of 48,000.
+- Waited 120 s for free memory; a first try gave up after 3 hours while another voice job used the card.
+- Not measured: effect on voice reply time, a second run, Claude's own token count, an AI actually continuing from the summary.
+- Verdict: not worth wiring into Prasan as is. It saves 56% of the text but loses the order of events, and it needs 4.4 GB of GPU memory next to voice.
+
+## 2026-12-26 Voice: drawn-out endings and reply time (claude)
+
+Setup: OmniVoice with its own synthetic high-pitch clip, lab laptop RTX 5070 Ti Laptop, model warm, 8 lines (greeting, teasing, normal, English words, long). Gates: median pitch 225-360 Hz with no 1 s window under 200 Hz, and the last 40 ms before padding under -40 dB; up to 4 seeds. Added length 0.45 s (0.25 s for lines under 16 characters), own silence trim keeping 0.25 s after the last sound. No person listened after this change.
+
+Failures found on the way: added length made one short greeting flip to a male pitch (118 Hz) and another squeak (388 Hz); one farewell line still cut at the end on the first seed. The gates catch all three.
+
+| lines (8 each) | held last sound, mean s | heard vs text said (2 judges) | voice s |
+| --- | --- | --- | --- |
+| before (model default trim, 32 steps) | 0.18 | 0.92 | about 1.05 |
+| added length, plain text | 0.19 | 0.92 | 1.0-1.2 |
+| stretched spelling | 0.29 | 0.87 | 1.0-1.3 |
+| stretched spelling and punctuation | 0.29 | 0.86 | 1.1-1.3 (3.4 with 3 takes) |
+| stretched spelling, 20 steps | - | 0.85 | 0.64-0.79 |
+
+The judge score squashes repeated letters. It counts English written in Latin letters as a mismatch.
+
+Reply time, 10 questions, Qwen2.5-0.5B, question text already known (speech recognition not included):
+
+| part | seconds |
+| --- | --- |
+| saved FAQ answer | about 0.01 |
+| model answer, GPU / CPU | 0.24-0.40 / 0.21-0.41 |
+| voice, 32 / 20 / 16 steps | 1.0-1.3 / 0.63-0.74 / 0.50-0.58 |
+| voice on CPU only, 16 / 8 steps | 10-14 / 5.5-7.2 |
+
+- Voice time barely depends on answer length (1.7-4.9 s of audio), so splitting into clauses would not help here.
+- At 20 and 16 steps one of the 10 real answers failed a gate on the first seed.
+- Weaker GPUs: not measured.
+- The 0.5B model answered "have you eaten" with a food shop on floor 1, which no saved answer says.
+- Not connected to the Hub. Files: `.local/voice_samples/lively-1226/` (not in git).
+
+## 2026-12-26 Voice: OmniVoice as the app's default voice (claude)
+
+- Setup: the owner's laptop, RTX GPU, OmniVoice 0.2.1 behind apps/voice/tts_omni on 127.0.0.1, synthetic reference clip, 8 event lines, warm model, another voice helper also on the card (total used about 3.0 GB during the app test).
+- Seconds per line by diffusion steps (mean): 10 = 0.35, 12 = 0.41, 16 = 0.55, 20 = 0.68.
+- Seconds per line, 12 steps, speed 1.2: 0.50-1.02 (mostly 0.50-0.65). Speed 1.4: 0.51-1.64. 20 steps, speed 1.2: 0.86-1.81. A slow line is a retry after a failed check.
+- Speech to text, two judges, 12 steps at speed 1.2 and 1.4: match 0.947-1.0; one judge missed the last word of line 06 at 1.2. The 20-step set was not checked this way.
+- Longest silence inside a line: 0.08-0.11 s on the line that had been split at เยี่ยมชม; 0.18-0.20 s on a line whose text has a space.
+- Through the app: new line 1.73 s, repeated line 0.03 s, helper unreachable and not installed: stand-in voice in 3.76 s.
+- Not measured: how natural it sounds (the owner judges by ear), a room speaker, weaker GPUs.
+- Verdict: made the default, with the previous feeling voice as the automatic stand-in. 12 steps.
+
+
+## 2026-12-26 local chat summary for a handoff: better prompt, second pass, bigger models
+
+### Setup
+- Follow-up to the one trial above, whose summary reported finished work as not started.
+- Same PC, llama.cpp b13712 `llama-server`, **CPU only** (`CUDA_VISIBLE_DEVICES=-1 -ngl 0 -t 8 -c 32768 --reasoning off`, temperature 0, 1,800 answer tokens per call, below-normal priority). Voice services kept the GPU; they were not touched.
+- Input: a later, longer copy of the same private chat, frozen once: 52 entries, 160,612 characters, including the progress checklists and the chat's own compaction summaries. The last 8 entries (17,993 characters) stay word for word; only the older part is summarised (41,375 Qwen tokens, 44,327 Gemma tokens), in chunks of 30,000 characters.
+- Methods: `base` = the first trial's prompt, each chunk alone. `prompt` = fixed headings DONE / OPEN / REQUIREMENTS / FILES and "finished is never OPEN". `twopass` = `prompt`, then one merge call. `rolling` = each chunk rewrites the notes so far.
+- Scripts and outputs: `.scratch/magnitude/bench/sum2.py`, `facts2.py`, `sum2/` (not in git).
+
+### Result (one run each, one chat)
+Facts: 10 statements true at the end of the summarised part (finished items, open items, user requirements), written down before reading any output. Scored by hand by the same AI that ran the trial. Stale = finished work listed again as still to do.
+
+| model | method | facts found | stale lines | seconds (CPU) | notes tokens |
+| --- | --- | --- | --- | --- | --- |
+| Qwen3.5-4B Q4_K_XL | base | 5/10 | more than 10 | 787 | 2,274 |
+| Qwen3.5-4B | prompt | 10/10 | more than 10, contradicts itself | 880 | 3,377 |
+| Qwen3.5-4B | twopass | 9/10 | 3 | 1,368 | 1,119 |
+| Qwen3.5-4B | rolling | 8/10 | about 0 | 1,320 | 1,800 |
+| Gemma 4 E4B | twopass | 9/10 | 5 | 1,034 | 1,796 |
+| Gemma 4 12B QAT q4_0 | twopass | 6/10, one requirement reversed | 7 | 2,849 | 1,397 |
+| **Qwen3.5-9B Q4_K_M** | **twopass** | **10/10** | **0** | **1,573** | **1,111** |
+
+- Extra GPU memory: 0 (CPU run).
+- Qwen3.5-9B still gave one pull request number (`#25`) that is nowhere in the input.
+- Size with Qwen3.5-9B: notes 3,882 characters + 17,993 kept = 21,875 characters, under half of Prasan's default `context_handoff_chars` of 48,000.
+- Facts collected by code instead of the model (last progress checklist + every pull request link with its state from `gh pr view`), put in front of the notes: 903 characters, 2.6 s, no model, no GPU. It gives the merged state of each linked pull request correctly; it does not remove stale lines inside the notes.
+
+### Verdict
+- Fixed for this input with Qwen3.5-9B and two passes: no finished work reported as still to do.
+- Not wired into Prasan: 26 minutes on CPU is too slow to run while handing off.
+- Not measured: GPU time and memory for these runs (about 3.4 GB was free; the 9B file alone is 5.7 GB), RAM use, a second run, a second chat, an AI actually continuing from the notes.
+
+
+## 2026-12-26 Codex availability ping context
+
+- Setup: gpt-6-luna, prompt `ok`; repo-folder baseline launched a board command and was stopped before completion. No rollout token count was recorded. The token thread reported about 57k tokens; this figure was not re-measured.
+- Empty temporary folder with `--ignore-user-config --ignore-rules --sandbox read-only`: answered once; rollout token_count input 12,274, cached 6,272, output 15. A separate empty-folder call recorded input 15,150, cached 11,520, output 5; its exact flags were not recorded.
+- Verdict: isolated folder avoids the observed repo-instruction behavior; a measured before/after reduction cannot be established from these runs.
+
+## 2026-12-27 Grey bars: raw FHD Camera stream against the decoded path
+
+- Setup: laptop FHD Camera (USB 5986:1193), 1080p unless said. "raw" = MJPG read from usbvideo.sys, bad = restart marker or end marker missing. "decoded" = NV12 through Windows' Frame Server, bad = 8 px rows of exact 128/128/128. Each cell is bad/frames.
+- 13:10-13:16 raw: 0/596; then 0/296 base, 0/296 CPU, 0/296 RAM, 0/296 720p, 0/296 480p, 0 in the exposure and sharpness runs. Files 460-536 KB at the 1080p defaults.
+- About 13:16-13:18 decoded: base 0/296, CPU 0/295, RAM 0/296, iGPU 0/295, NPU 0/296, all together 3/293.
+- 13:18-13:20, all loads on, raw and decoded in turn: raw 4/266, 3/266, 5/266, 2/266; decoded 19/264, 13/265, 1/265, 9/265. Raw files 173-217 KB.
+- 13:20-13:28 raw: CPU+iGPU 4/535, iGPU+NPU 0/535, CPU+NPU 2/536, CPU+RAM 13/535, again 8/595, 720p 6/416, 480p 7/416, 6 RAM 4/596, 24 CPU 7/566, 2 RAM 1/456, 8 CPU + 2 RAM 15/377, 16 CPU 3/377. Lost bytes per bad place 278-2,504.
+- 13:28-13:30 raw, load off/on in turn (8 CPU + 2 RAM): off 5/197, on 2/197, off 1/197, on 3/197, off 3/197, on 8/197, on at idle priority 5/197.
+- 13:30-13:32 raw: off 7/276, off 1/276, off 1/277, on 0/277, off 0/277, off 0/276. File size back to 515 KB.
+- 13:32-13:41 raw: 0 bad in 8 x 197 (three with load, up to 100 C), in 9 camera-control settings, under iGPU+NPU, Wi-Fi send, disk scan, and Bluetooth search.
+- Verdict: data is lost before Windows decodes the picture. Load is not the switch. The trigger is unknown; the fault comes in periods. Camera, cable and USB transfer are not separated.
+- Watch 13:39-14:24, raw 1080p, 10 s runs (about 197 frames): 0 bad until 14:22, then 0-2 bad per run. The camera's quality step (sum of its quantization table) went from 152 to 354-468 at 14:21.
+- 14:29-14:30, 7 s each, sizes in turn, bad per about 137 frames: 1080p 7, 17, 11; 640x480 11, 5, 2; 1280x720 11, 18, 2. 640x480 is only 1.9 MB/s at quality step 152. The place of the loss is spread over the picture.
+- Motion, 640x480, 14:30-14:33, 97 bad of 2508 (mean grey difference between the two frames before): under 0.5: 61/1777 = 3.4%; 0.5-1.0: 4/160 = 2.5%; 1.0 and up: 32/571 = 5.6%. 1080p, 14:23-14:24 and 14:27-14:28: 9 bad of 1716, under 0.5: 5/1035, 0.5-1.0: 2/419, 1.0 and up: 2/262.
+- Contrast 8 against 32: 0/580 against 0/696. Sharpness 0 against 3: 0/408 against 2/408. Weak period, no conclusion.
+- The video endpoint is isochronous (0x81, up to 3 x 980 bytes per 125 us), which has no retry.
+- Verdict, updated: neither motion nor a big picture is needed for the loss. The trigger is still unknown.
+- Guided test 14:39-14:45, raw 640x480, one run of 6317 frames, 334 bad. Per step, bad/frames: waving fast 70/1199 (5.8%), sitting still 81/1198 (6.8%), phone in airplane mode and far away 70/1199 (5.8%), phone beside the screen 37/1199 (3.1%), start and get-ready steps 76/1522. The losses come in bursts (0 in some 10 s blocks, 49 in one): 239 single frames, 33 pairs, 8 triples, one of 5. No clear period. The run just before (14:36-14:38): 46/1884.
+- Screen refresh (60 against 240 Hz, 14:47) and brightness (14:49): INVALID, not "0 bad". A clock overflow in the test script put no frame in any block. To do again.
+- Driver history, read 14:54-14:58: usbvideo.sys, USBXHCI.SYS, UsbHub3.sys and ucx01000.sys were replaced on 2026-12-09 at 06:37 (inf version 10.0.26100.10248). The oldest record of grey bars found in the repo is from 2026-12-24, and no camera recording from before 2026-12-09 was found. The order in time fits a driver fault but does not prove it. Studio Effects and the Frame Server are not in the raw path, so they are not needed for the fault.
+- The user reports grey bars from a phone camera through the Windows share as well. Not measured here. That picture comes over Wi-Fi, so it can be another fault that looks the same.
+- Verdict, updated: motion and a near phone do not raise the loss. Camera, cable, USB circuit and Windows driver are still not separated. A run of the same camera under another system (Linux from a USB stick) would separate the driver from the hardware. Not run.
+- Windows Camera app: the user looked and saw grey bars there too (told 15:33). Seen by eye, no count.
+- Ubuntu run 15:54-16:14 (kernel 7.0.0-31-generic, same laptop, camera and port, incomplete frames kept with nodrop=1, 20 blocks of one minute, 1920x1080 and 640x480 in turn): 0 bad of 23901. USB driver counters per block: about 479,670 packets, 0 errors, 0 invalid. One skipped picture number per block, always in its first 10 s (the start of the stream). About 20 pictures/s, files 515-570 KB and 88-104 KB. The saved first minute: 1194 frames, 0 lost.
+- Verdict, updated: this points to the Windows side, but does not prove it. Windows also had a clean period of about 50 minutes, and the PC was restarted between the two systems, so a state cleared by the restart is an open explanation. Decisive next: the same blocks in Windows after the restart (boot 16:49).
+- Windows after the restart, 16:54-17:14 (boot 16:49), same 20 blocks, raw path: 297 bad of 23900. Bad per block, 1920 and 640 in turn: 0 0 0 0 3 0 1 14 24 29 20 1 0 0 1 20 90 94 0 0. The 1080p quality step moved from 152 to 250-576 in the bad blocks and was back at 152 at 17:12; 640x480 stayed at 152. All at 20.0 pictures/s.
+- 17:16-17:21, 640x480: 1 bad of 5992.
+- Verdict, updated: the same camera, port and sizes gave 0 of 23901 in Ubuntu and 297 of 23900 in Windows within 80 minutes, with a restart on both sides. A restart does not clear the fault. This points to the Windows side but is weak evidence: the fault comes in periods, and Windows itself was clean for 50 minutes the same day (13:32-14:22), so 20 clean minutes in Ubuntu can be chance. The camera or its cable is not ruled out.
+- 17:21-17:23, 640x480 with a log of the PC state: 29 bad of 1995, in 18 of 38 log steps. No value (CPU, disk, network, interrupts, input, any program) followed the bad steps clearly; the largest rank correlation was -0.40 among about 40 values, so it can be chance.
+- 17:24-17:30, suspects switched in random 8 s blocks: screen 60 Hz 4 bad of 800, 240 Hz 2 of 959, all in the first blocks; brightness 31 and 100: 0 of 1835; control: 0 of 1918. The fault ended by itself, so this decides nothing.
+- 17:34, infrared half of the camera streaming at the same time (640x360, 15/s): 0 bad of 799, without it 0 of 799. Quiet period, so it only shows that the infrared stream does not start the fault. An earlier infrared run at 17:32 is invalid: the infrared stream did not open (error 1169).
+- 17:35-18:56, catch.py, 640x480: 139 short checks (55597 pictures); 7 had bad pictures, all between 18:19 and 18:30. Windows was clean 17:35-18:19 (44 minutes).
+- Suspects switched in random 8 s blocks while the fault was there. 18:19-18:21 four busy loops: on 48 bad of 960, off 22 of 960. 18:22-18:24 screen: 240 Hz 36 of 799 (31 in the first block), 60 Hz 9 of 882. 18:26-18:28 brightness: 100 gave 32 of 809, 31 gave 16 of 960. 18:29-18:31 busy loops again: on 6 of 957, off 2 of 959.
+- Verdict: the fault was there in both states of all three, so processor idle, screen refresh rate and screen brightness are not needed for it. The counts change too much from block to block to compare the two states. The cause is still not proven.
+## 2026-12-31 Grey bars: USB packet record of the FHD Camera in Windows
+
+- Setup: same laptop, camera (USB 5986:1193) and port, on mains power. Windows event trace of the USB host controller (UCX, status of every video packet) with the raw stream read from usbvideo.sys at the same time. Only counts kept, no pictures.
+- Short trace 18:50: 40,378 failed of 692,224 packets (5.8%).
+- 20-minute trace 18:57-19:18 (1239 s): 9,298,947 packets good, 411,644 failed with 0xC0030000 (4.2%), 1 failed with 0xC0000011. For comparison Ubuntu 2026-12-27 counted 0 errors in about 479,670 packets per one-minute block.
+- The failed share is 0 at the start, rises to about 9% at 415-550 s, is 0 at 975-1000 s, rises again and is 0 from about 1170 s. Bad pictures follow it.
+- Longest run of failed packets in the 50 ms of a picture, bad/pictures: none 0/4262; 1-3 0/47; 4-5 15/9651 (0.2%); 6-7 126/6194 (2.0%); 8 175/611 (28.6%); 9 152/732 (20.8%); 10 and more 38/203 (18.7%). One packet slot is 125 us, so 8 is 1 ms.
+- 97% of the 506 bad pictures have a failed run of 6 or more; 33.5% of the good ones have one too. A run of 8 or more: 71.7% of the bad, 5.4% of the good.
+- The failures repeat every 2.0142 ms (496.463-496.475 Hz) in both traces and sit in a window of about 0.5-0.6 ms (width at half height). Runs of 8-9 are longer than that window: they are in its tails, this is not explained yet. 32768 Hz / 66 = 496.485 Hz is close (20-44 ppm), which hints at a 2 ms timer on a 32.768 kHz clock. That is a guess.
+- Other devices on the same controller (keyboard and mouse receivers, Bluetooth, keyboard light): their transfers do not clearly line up with the failures.
+- Challenge by an AI of another vendor: agrees with a periodic failure of USB delivery and with the host side as the leading idea. It does not accept "the host does not ask in time", a named driver, or the clock as proven. 0xC0030000 would fit a missed service slot, and damage on the wire would normally give 0xC0000011; no Microsoft text was found that confirms this.
+- Windows history: KB5135566 on 2026-12-09 replaced usbvideo, usbxhci, ucx01000, usbhub3 and usbccgp together; Intel, Killer, NVIDIA and MSI drivers came the same day, VirtualBox 7.2.22 and Intel graphics on 2026-12-12. No picture record from before 2026-12-09 exists. No public report of this fault with that update was found.
+- Verdict: the grey bars are lost USB packets, in a regular beat, before the picture is decoded. Random cable noise, sensor and decoder do not fit. The Windows side (driver, power management or host controller) is the leading suspect, not proven. Not run: switching charger, keyboard and mouse, USB power saving, VirtualBox and usbipd filters, or the update off and on; a Ubuntu run of hours.
+- Unplug test 19:33-19:40, 1080p, 20 s runs, bad pictures of about 397, in order. Busy CPU on, off, on, off (runs overlap the steps by about 2 s): 29, 15, 30, 5. Charger out, plugging in, in, out, back in: 0, 0 of 379, 6, 1, 4, then 7 with the charger in. USB keyboard and mouse out: 0; back in: 1, 1, 1; out: 14, 2, 4; back in: 28, 26.
+- The run with 4 bad pictures had the keyboard and mouse out for its whole 20 s. So these two are not needed for the fault. Charger: few bad pictures in both states, no conclusion. Busy CPU: more with it on here and in one of two earlier tests, so it may make the fault worse; the fault also comes without it.
+- Mistake in this test: the USB packets were NOT recorded. The script read an old "running" status and did not start the recorder. Only the picture counts exist.
+- Found while checking: the FHD Camera is set as "Shared" in usbipd 5.3.0 (since 2026-03-09), and usbipd uses the USB filter driver VBoxUSBMon. That driver was replaced by version 7.2.22 when VirtualBox was updated on 2026-12-12, 12 days before the oldest record of the bars. A suspect that fits the dates, not proven. Next test (done below): this filter and USB power saving off and on in turn, with the packets recorded.
+- Switch test 19:47-19:52, 1080p, packets recorded (2,424,138 good, 30,773 failed with 0xC0030000, 1 with 0xC0000011). Failed share before switching 3.92%. USB power saving off, on, five times: 2.96, 2.55, 2.31, 2.03, 1.79, 1.47, 0.88, 0.93, 0.54, 0.69%. usbipd and VBoxUSBMon stopped, started, four times: 1.07, 1.15, 1.18, 0.83, 0.51, 0.07, 0.00, 0.00%. The share fell slowly and did not follow either switch, so neither is needed for the fault. All settings were put back.
+- Bad pictures of about 397 in that test, per 20 s run: 13, 11, 5, 6, 0, 0, 1, 1, 5, 1, 0, 0, 0, 0, 0.
+- The beat does not come from the camera's picture clock: the camera's picture time stayed at 50.0400 ms (66.720 ms at 15/s), the failures are spread evenly over the picture, and the beat stayed at 496.47 Hz when the picture rate changed.
+- The beat gets slower when the failed share rises, 20 s slices: correlation -0.89 (52 slices, 20-minute trace) and -0.87 (13 slices, switch test). About 496.473 Hz at 0.5%, 496.4655 Hz at 8.2%, 496.462 Hz at 9.3%. One slice breaks the rule (496.467 Hz, 0.28%). A 32.768 kHz crystal slows down when it warms up, so heat inside the laptop is one idea. It is a guess.
+- Other USB devices on the controller, 20 s slices of the 20-minute trace: no transfer kind follows the failed share (strongest correlation -0.31, that is less traffic with more failures).
+- Intel lists erratum 010 for the 800 Series chipset: the USB controller can miss USB 2.0 isochronous IN packets under traffic on several ports, no workaround and no fix. Source: Intel document 832375, read only through a search summary because the site refused the direct read. The summary says it was seen only with a USB 3.2 Bulk Stream device. None is in use here, so it shows that such a loss can happen in this chipset, not that it is this case.
+- Heat and load test 19:58-20:34, five steps of 7 minutes, 1080p, 20 s runs of about 397 pictures. Load = all but two processor threads busy at idle priority (CPU 92-100%). Bad pictures: idle 0 in 19 runs; load 0 in 19 runs (85-96 C); idle 0 in 19 runs; load 0 in the first 5 runs, then 4, 5, 27, 11, 12, 7, 13, 6, 6, 4, 12, 32, 0, 7 (from 20:22:09 to 20:27); idle 6, 0, 15, 1, then 0 in 15 runs (up to 97 C with 0 bad). Verdict: a busy or hot processor alone does not start the fault. The heat of the USB chip itself was not measured, so that idea stays open.
+- Windows jobs near the 20:22 start: automatic maintenance ran 20:20:47-20:25:28. On this day it also ran at 18:40, 18:49, 19:14 and 20:31, and it did not run at the 19:33 and 19:47 faults, so it is not needed for the fault. The Quick Share job starts at 20:22:10, but it repeats every 15 minutes and most of its starts had no fault. Not run: Intel, MSI, Nahimic and Killer background services off and on (prepared, needs one administrator start).
+- Service test 20:37-23:37, 1080p, 531 runs of 20 s, about 397 pictures each (about 210,000): 0 bad. The fault never came, so no service was switched off; that test is still not run. All suspect drivers, KB5135566 and the background services were in place and running the whole time, on mains power.
+- USB packets in the same 3 hours: the recorder keeps only the newest part. From about 21:43 to 23:38 it holds 404,000 camera requests with 0 failed packets, so the 2 ms beat was absent, not just too weak to see.
+- What this changes: Windows can be clean for 3 hours, so the clean 20-minute Ubuntu run of 2026-12-27 does not show that Windows or its driver is the cause. The driver stays a suspect, no stronger than the camera, its cable or electrical noise inside the laptop. Fault times that day: 18:50, 18:57-19:18, 19:33-19:40, 19:47-19:50, 20:22-20:28; none from 20:28 to 23:37.
+- Now watching without a switch: `pw.py` in the scratch folder reads the camera shared next to the Hub (Windows Frame Server, read only), 20 s of every minute, and writes counts with processor load, charger and minutes since the last key press. Checked with a drawn bar: a 64-pixel bar is found, plain noise is not.
+- Result of that watch, 2026-12-31 23:48 to 2027-01-01 01:39 (stopped early, the user paused all work): 2,391 bad of 46,054 pictures in 112 runs. The first bad pictures came at 00:45. The worst minutes were 00:55-01:04 (up to 281 of 399 at 00:59) with the laptop on mains power, processor load 43-98% and nobody touching it (no key or mouse for 6 to 15 minutes). Bars were still there at 01:39 (26 of 399). USB packets were not recorded and no suspect was switched.
+- Windows event logs 00:38-01:12 against that watch: nothing stands out as the start. Around 00:45 there are an Edge component check, Wi-Fi driver information and the download service; around 00:54 an app clean-up that also ran at 00:42 without bars, and key store entries. No USB, camera, driver or power event was seen. The virtual switch, PowerShell and Security logs were left out. One 20 s sample on 2027-01-01 12:11: 0 bad of 599 pictures at 84% processor load.
+- Driver check 2027-01-01, read only: the camera and its whole USB path use only Microsoft's own drivers (usbvideo, usbccgp, usbhub3, usbxhci, ucx01000, all 10.0.26100.10248), signatures valid, no device error, no driver of another maker in the camera's driver stack. All were replaced on 2026-12-09 at 06:37 by KB5135566; the version before was 10.0.26100.10068 for usbvideo. The old driver package was removed from the driver store the same morning, so Device Manager has no older camera driver to go back to. Files for undoing the update are still there for usbvideo and usbhub3, none was seen for usbxhci; whether the update can really be removed was not tested.
+- New finding in that check: the laptop's BIOS changed the same morning. Windows Update installed the MSI firmware package E17S3IMS 1.0.1.3 (BIOS .113, dated 2026-10-06) on 2026-12-09 at 05:42, and .113 is the BIOS running now. The package before it was .112. So the date 2026-12-09 fits the BIOS as well as the Windows drivers, and the two cannot be told apart by date. Ubuntu on 2026-12-27 ran on the same new BIOS; its 20 clean minutes are too short to clear the BIOS.
+- Web search 2027-01-01: no report found of this fault with KB5135566 or with this laptop's BIOS. What the check cannot tell: a healthy, signed driver can still have a fault, so it neither clears nor proves the driver. Separating test: a long Ubuntu run, overnight, on the same BIOS. Bars there = not the Windows driver.
+- Watch 2027-01-01 from 12:19, same reader: 0 bad in every minute to 12:27, then bad pictures of about 599 per minute from 12:28: 86, 82, 107, 177, 242, 97, 165, 68, 79, 39, 22 (12:38). Processor load 58-100%. The service test was armed at 12:38:33 by the user, the raw reader then saw 3 of 403 and 1 of 412, and 0 in all runs to 12:49. The bars had faded by themselves before any service was switched, so that test is still not run. It stays armed until about 15:38 and starts by itself when 5 or more bad pictures come in one run.
+- Service test, run 2027-01-01 13:22:45 to 13:28:32 while bars showed (trace to the end, 8,520,064 packets, only failure code 0xC0030000). Each group of vendor services was stopped 4 times for 12 s and started again. Failed packets with the group off: Intel (dptftcs, ipfsvc) 1.25, 3.06, 2.11, 3.40%; MSI (4 services) 2.50, 2.66, 3.80, 1.14%; Nahimic and Killer (4 services) 3.02, 0.36, 3.47, 0.00%. With them on again: 0.00 to 3.59%. The faults rose and faded slowly and did not follow any switch, so these 10 running services are not needed for the fault. All 10 run again. Before the fault: 0.008% of 5,744,768 packets.
+- Watch 13:00 to 14:38 the same day: 1,138 bad of 62,114 pictures, in groups at 13:22-13:27, 13:35, 14:00, 14:07, 14:14-14:18 and 14:33-14:35. The last group was on battery (18 bad of 2,112), so the mains adapter is not needed. The PC went down without a clean shutdown (event 41 at the 14:43 start, cause not known), which ended the watch. Restarted 19:21: 49 of 396, 29 of 398, 8 of 394, so the fault is still there after a restart.
+- Repair in the Hub (Mender of PR 743, code of origin/main) fed with live FHD Camera pictures 19:22 to 19:24: 87 of 2,377 pictures had a bar, 0 had one after the repair. Median 4.8 and 5.4 ms, p95 30.0 and 8.6 ms with the processor at 62-81%. Pictures were re-encoded to JPEG from the shared reader, so this is the real camera and the real repair code but not the running Hub. Other programs that open the camera themselves still get the bars.
+- Repair looked at by eye, 20:56 to 21:02: 112 of 9,051 live pictures had a bar, 0 after the repair. Median step at the edge of the strip: 33.4 grey levels with the bar, 2.3 after the repair, 1.7 in the picture near it. Still scenes look whole. In fast movement the strip from the picture before is shifted and shows as a thin line for one picture. Same limits as the test above.
+- From 19:21 to 21:42 the bars were there in 135 of 141 runs (4,905 bad of 55,909 pictures). In this state a 2 hour Ubuntu run tells much more than the 20 minute one, if Windows shows bars again right after it.
+- Roll back check, nothing changed: Windows lists one matching driver each for the camera (usbvideo.inf), the composite device (usb.inf) and the host controller 8086:7F6E (usbxhci.inf), all Microsoft 10.0.26100.10248. So there is no older driver to pick. Only removing the Windows update is left. The package list shows 10253, 10251, 10248 and 1742, not the earlier 10068, so it is not known whether removal brings the old USB driver back.
+- Old pictures: 7 stills of 2026-09-22 and 1 of 2026-12-14 in the Camera Roll have no bar. Too few to say that the fault was absent then.
+
+- Ubuntu run 2027-01-01 22:10:58-22:45:20 (kernel 7.0.0-31, same BIOS .113, camera at 1080p, 10 minutes idle then 10 minutes all cores busy, in turn): the bars are there too, so the Windows camera driver is not needed for the fault. Idle 20 minutes: 1,115 bad of 22,432 pictures and 25 waits of 3 s without a picture. Busy 14 minutes: 3,050 bad of 12,133 and 80 waits. Minutes 1-12 clean, 13-24 bad (four of them idle), 25-32 clean, 33-34 bad. Both bad periods began 2-3 minutes into the load; the fault also went on without load.
+- End of that run: camera (port 4) error -110 at 22:45:26. Then ports 7 (22:47:10) and 8 (22:49:18), the external mouse and keyboard, disconnected and every try to start them again failed with -110, also after the port power cycle. Camera, mouse and keyboard share one USB controller (8086:7F6E). The mouse worked again after the restart into Windows. The user says that the ports died by themselves, no cable was touched. The kernel log kept only 22:31:43 and later: 1,920 controller messages in four bursts, all for the camera; 1,667 status 13, 189 status 1, 1 status 4. No "HC died" line.
+- BIOS check 2027-01-01: installed E17S3IMS.113. MSI's support page for this model offers only .113 (2026-11-06) and an Intel ME firmware tool, no older BIOS. BIOS stays a suspect, not proven. Nothing was flashed. Windows logged no USB controller error.
+- Intel's 800-series chipset errata (document 832375, read 2027-01-01, https://edc.intel.com/content/www/us/en/design/products/platforms/details/arrow-lake-s/800-series-chipset-family-platform-controller-hub-pch-specification-upd/errata-details/), all "No Fix" and without a workaround: 010, with traffic on several ports the USB controller can miss the time slot of USB 2.0 isochronous IN devices, so packets are lost (Intel saw it only with a USB 3.2 bulk stream device); 009, several split transaction errors can hang the controller; 007, a full-speed port can stay dead after an unplug until the controller is reset (seen only in a synthetic test). 010 fits the bars and a hung controller fits the dead ports. Both are guesses: the pages read do not name this laptop's chipset.
+- Windows after the 22:52 restart, load test cut short at about 23:12 because the user restarts the laptop: no bar in about 7 minutes of full load (0 of 5932 pictures, about 82 C) and none in the idle reads before it. Load alone again did not start the fault; too short to clear it.
+- Challenge by a second AI: the kernel messages before the end are all for the camera and do not by themselves show a fault of the whole controller; camera or cable is less likely, not excluded. Deciding test: count the controller's result code per packet under Linux while bars show. Missed Service Error = host side (camera and cable nearly cleared), USB Transaction Error = camera, cable or signal, Babble Detected = the camera sends too much. `E:/camtest/cam.py` now records this and the full kernel log. Tried on Linux without a camera first; `E:/camtest/cam.py` was then run with the camera, next point.
+- Deciding test, Ubuntu 2027-01-01 23:32:01-23:39:02 (booted 23:28:38, kernel and BIOS as before, 1080p, all cores busy from the start, `cam.py --find`). Results of the controller for the camera's video endpoint, per minute (bad pictures / Missed Service Error / USB Transaction Error / Ring Overrun): minutes 1-3 0 / 0 / 0 / 0; minute 4 9 of 1,196 / 72 / 1 / 0; minute 5 97 of 1,196 / 982 / 4 / 0; minute 6 472 of 1,078 / 2,033 / 52 / 2; minute 7 105 of 179 / 809 / 15 / 3, and no picture after its first 10 s. Total 683 bad of 7,255, 3,896 missed services against 72 transaction errors. The load was the same all the time, so the load alone did not set the start. No over-current, "HC died" or thermal line in the kernel log.
+- What the code means: the xHCI specification (4.10.3.2) says that the controller could not finish the transfer in its time slot, for example because of slow memory access (DMA) or a full event ring. Requests that software posts too late normally also give a Ring Overrun (4.10.3.1); there were none in minutes 4 and 5 against 1,054 missed services. So the computer side is strongly favoured: the USB controller in the chipset, its path to memory, its power or heat, or the firmware. The camera and its cable are much less likely, not excluded: slow memory access alone does not explain the 72 transaction errors, which fit a signal, clock or power fault. Not separated: BIOS, chip, power and heat. That the dead mouse and keyboard ports are the same fault is likely, not proven.
+- Guess, not tested: the chipset slows itself in a fixed beat as it warms up. Test: in a bad period switch the fans to full and back, and see whether the bars follow. Windows count running again since 23:44. A second AI argued against this: late software and a babbling camera are unlikely, the heat idea is weak because minute 5 had 50 clean seconds at the same load and two Windows load tests stayed clean. Its next test: a wired USB microphone or headset on the same controller, recorded together with the camera in a bad period. Both miss their slots at the same moments = shared controller, clock or power; only the camera fails in 3 or more bad minutes = check the camera module, its port and supply first.
+
+## 2026-12-27 Voice: why the default voice sounds unnatural (claude)
+
+- Report: the owner listened to one test file of the default OmniVoice voice and said it is not natural. The file was made by calling the helper directly: 12 steps, speed 1.0, a formal announcement line. The sample the owner had liked before was 20 steps with everyday spoken lines, same reference clip.
+- Setup: same laptop and model, helper functions of apps/voice/tts_omni, 4 lines (formal, spoken, teasing, guiding), 3 fixed seeds each, so 12 files per row. One factor changed per row against "20 steps". Pitch spread = standard deviation in semitones inside a file (from the helper's own pitch tracker); pause = total quiet over 0.1 s.
+
+| changed | speech s | median pitch Hz | pitch spread | pause s | make s | tries |
+| --- | --- | --- | --- | --- | --- | --- |
+| 20 steps (base) | 2.61 | 263 | 2.20 | 0.05 | 1.09 | 1.00 |
+| 12 steps (as reported) | 2.58 | 262 | 2.30 | 0.02 | 0.36 | 1.00 |
+| 32 steps | 2.59 | 266 | 2.25 | 0.03 | 1.24 | 1.08 |
+| 12 steps, speed 1.2 | 2.44 | 260 | 2.34 | 0.00 | 0.56 | 1.42 |
+| speed 0.85 | 2.81 | 274 | 2.12 | 0.14 | 0.63 | 1.00 |
+| commas for spaces | 2.68 | 266 | 2.35 | 0.02 | 0.74 | 1.17 |
+| guidance 1.3 | 2.62 | 263 | 2.16 | 0.06 | 0.83 | 1.08 |
+| guidance 3.0 | 2.67 | 270 | 2.35 | 0.08 | 1.04 | 1.08 |
+| new reference ya_mod_1 | 2.79 | 253 | 2.85 | 0.19 | 1.05 | 1.00 |
+| new reference ya_mod_3 | 2.77 | 246 | 2.62 | 0.04 | 1.46 | 1.17 |
+| new reference teen_mod_1 | 2.69 | 247 | 2.67 | 0.09 | 1.66 | 1.42 |
+| new reference teen_mod_3 | 2.78 | 263 | 2.72 | 0.09 | 1.73 | 1.42 |
+
+- The make times are not comparable: two jobs shared the graphics card.
+- The current reference clip is itself flat: pitch spread 1.6. The 16 new references (synthetic, made from a description with a chatty line, no real person) spread 2.0-3.0.
+- On the formal line alone: 1.9-2.4 with the current reference at 12 steps, 3.1-3.4 with ya_mod_1.
+- Speech to text, one judge, 48 files (12 steps and three new references): match 0.94-1.0; one guiding line heard a wrong word for "booth" with ya_mod_3.
+- Verdict: steps, speed, commas and guidance hardly change how flat the voice is; the reference clip does. Whether flatness is what the owner heard is NOT proven until the owner listens.
+- Not run: listening by a person, a room speaker, the new references through the app, the other eight condition sets through speech to text.
+- Files: `.local/voice_samples/natural2-1227/` with make.py and judge.py (not in git).
+
+### Follow-up the same day: the wording was the problem, not only the clip
+
+- Owner's ear, 2026-12-27 14:12: sample B (teen_mod_3) good, sample 0 (current clip) also good, "but the words are still not that natural", naming the formal welcome line. So the flat clip was NOT the main cause.
+- Setup: voice B, helper functions, Thai whisper medium reads each file back. Match = letters in common, 1.0 is identical. One judge, no person.
+- Welcome and other lines, 10 lines x 2 seeds, 20 steps, speed 1.0: 20 of 20 made in 1 try, match 0.93-1.0. Pitch spread: formal welcome 2.77/2.89; spoken welcomes 2.53/2.16, 2.77/2.54, 3.53/2.63; "back again" 3.19/3.33; cannot-answer old 3.29/3.09, new 3.51/3.71. Pitch spread does not separate old from new wording.
+- Whisper heard one extra polite word at the end of 3 of those 20 files.
+- Repeat sign: "กลับดีๆ" heard as "กลับดี" 4 of 4; written out "ดีดี" heard in full 2 of 2. Fixed in the helper (say_repeats).
+- Digits: "Welcome2024" heard wrong 5 of 5 (12 steps, speed 1.2); number written in Thai words heard right 4 of 4, and 3 of 3 through the fixed helper. "8:00 - 17:30" and "1,521" right 2 of 2 each. Fixed in the helper (say_numbers).
+- All 30 real saved lines (23 answers, cannot-answer, 6 face greetings) at the app's 12 steps and speed 1.2: 27 of 30 in 1 try, the rest 2-3 tries, no faults left; match 0.91-1.0 except the WiFi line 0.77 (the digits above).
+- Weak spots left: the robot's name is heard as ไมซ์, ไมค์, ไม้ or Mays, both when written MICE and ไมซ์ (8 takes each); a better spelling was found later the same day, see "The robot's name" below. "มีค่ะ น้ำดื่ม" was slurred in 3 of 3 and was reworded. The lift line heard "พี่เจ้าหน้าที่" wrong with the app's own seed, right with 4 other seeds.
+- Real helper over HTTP with the new clip, 7 lines: 0.37-1.12 s each on the laptop graphics card.
+- Not run: a person judging the 30 lines, a room speaker, the whole voice app with a microphone.
+- Files: `.local/voice_samples/wording-1227/` (not in git).
+
+
+### The robot's name, more spellings (2026-12-27, evening)
+
+- Question: OmniVoice drops the last s of the name, so it sounds like ไม้. Does another spelling keep it?
+- Setup: laptop graphics card, synthetic reference clip B, 12 steps, speed 1.2, 4 or 6 seeds. Two judges: whisper-th-medium reads the clip back; a measure of the hiss after the vowel (s counted from 40 ms). Whisper alone is weak here, ไม้ is a real word.
+- Round 1, 56 clips, 7 spellings, 2 lines, heard with an s: ไมซ์ 8/8, มายซ์ 7/8, MICE 5/8, mice 5/8, ไมส์ 2/8, มายส์ 0/8, ม้ายส์ 0/8. These short lines looked better than real ones.
+- Round 2, 96 clips, 4 real sentences, with and without spaces, 6 seeds, name heard right: มายซ์ (what the app said until now) 8/48, ไมซ์ 19/48. In "น้อง … อยู่ตรงนี้" both 0/12.
+- Round 3, 132 clips, 11 spellings, 2 lines, 6 seeds, hiss of 40 ms or more: มายซ์, มายส์, ไมส์ 0/12, ไมซ์ 1/12, ไมซ 6/12, mysse 6/12, MICE, Mice, มายซ์ส, ไมซ์ส์ 7/12, มายสึ 12/12. Not used: มายสึ (heard as an extra syllable) and ไมซ (heard as ไมโซ or ไม่ซอ). ไมซ์ส์ was read back right 10/12.
+- Round 4, 48 clips, ไมซ์ส์ in the round 2 sentences: 39/48 (6/12, 10/12, 11/12, 12/12 by sentence; with spaces 21/24, without 18/24).
+- Verdict: the OmniVoice helper now writes ไมซ์ส์ (say_name). The weak place left is "น้อง … อยู่ตรงนี้", 6/12. The other feeling voice keeps มายซ์ (right 3/3 on 2026-12-25) and was not tried with the new spelling.
+- Live try on the laptop after the merge (17:42, rebuilt MiceHub.exe, cameras kept off): two camera-style greetings and one line with the name went through the Hub queue and ended done (9.3 s for the first line while the model loaded, then 2.6 and 3.6 s with the playing time). The voice helper alone: 0.48-1.12 s for a new line, 0.03-0.04 s for a repeated one. Four of four lines read back right, ครับ became ค่ะ / คะ, the visitor name จ้า stayed.
+- Not run: a person listening, a room speaker.
+- Files: `.local/voice_samples/wording-1227/real/` (not in git).
+
+## 2026-12-27 Face station: detector size and which chip (claude)
+
+### Setup
+- Windows laptop, Core Ultra 9 275HX, RTX 5070 Ti Laptop, Intel iGPU (GPU.0), Intel NPU; openvino 2026.5.0; InsightFace buffalo_l. No camera was opened: recorded clips and the bench gallery only.
+- Friend app at the code of ChocolateOwO/Face_Regonize PR 15 for the clip runs. Bench: `tools/face_ov_bench.py`, 125 registered people, 640x360 frames.
+
+### Detector size on a clip of people walking past (browser, iGPU detect + NPU recognise forced, runs interleaved)
+| size | visible face without a box, each run % | stray boxes, each run % | scans per second | server ms |
+| --- | --- | --- | --- | --- |
+| 320 | 26.3 / 28.4 / 29.2 / 28.4 | 3.2 / 3.7 / 5.3 / 2.2 | 17.4-22.3 | 12-16 |
+| 384 | 19.2 / 20.2 / 20.9 / 17.7 | 4.8 / 7.3 / 6.6 / 5.1 | 16.4-18.9 | 25-27 |
+| 512 (3 runs) | 18.6 / 19.2 / 19.5 | 9.2-9.6 | 14.3-15.9 | 30-34 |
+
+- Sitting clip: 320 and 384 both 18.4 scans per second, box more than 25 % off 1.3 / 1.4 %, no missing or extra box.
+
+### Bench `size`: faces found of 125 / right / wrong
+| engine, size | 16 px | 20 px | 24 px | 32 px | 48 px | step p50 / p95 ms |
+| --- | --- | --- | --- | --- | --- | --- |
+| CUDA 320 | 28 found | 67/66/1 | 72/71/1 | 109/108/1 | 123/122/1 | 9.7 / 14.3 |
+| CUDA 384 | 66 found | 93/91/1 | 107/106/1 | 121/120/1 | 123/122/1 | 10.6 / 15.8 |
+| iGPU+NPU 320 | 30/30/0 | 67/66/1 | 72/71/1 | 110/109/1 | 123/122/1 | 12.8 / 15.9 |
+| iGPU+NPU 384 | 66/64/0 | 93/91/1 | 107/106/1 | 121/120/1 | 123/122/1 | 17.1 / 20.7 |
+| iGPU+NPU 448 | 82/81/0 | 102/100/1 | 120/119/1 | 123/122/1 | 123/122/1 | 20.7 / 24.0 |
+| iGPU+NPU 512 | 104/102/1 | 115/114/1 | 121/120/1 | 123/122/1 | 123/122/1 | 24.0 / 26.6 |
+
+### Bench `auto`, size 320, 40 s under load
+| engine for both steps | p95 ms | same person % | faces lost |
+| --- | --- | --- | --- |
+| CUDA (used until now) | 42.6 | 99.21 | 0 |
+| OpenVINO iGPU | 22.1 | 99.21 | 0 |
+| OpenVINO NPU | 64.1 | 99.21 | 0 |
+| OpenVINO CPU | 91.7 | 99.21 | 0 |
+| onnxruntime CPU | 998.3 | 99.21 | 0 |
+
+- Then two rounds, step p95 / p99: iGPU+NPU 29.8 / 33.1 and 26.6 / 33.2 ms; iGPU alone 26.3 / 29.7 and 23.9 / 26.9 ms. Late steps 0 of 400 in all four. Package power swung between runs (43.5-66.1 W), so no power verdict.
+- Windows' own `Windows.Media.FaceAnalysis.FaceDetector` on the same clips: 45 of 70 walking faces, 101 of 101 sitting, 0 false of 25 empty pictures, p50 11.3 ms, about 14.7 ms of CPU time per picture. It finds faces but gives no names.
+
+### Verdict
+- iGPU for both steps, size 320: passes the accuracy tolerance and is the fastest under load. Saved as this PC's verdict and checked by starting the engine without forcing: both steps on GPU.0. Deleting `.local/face/face_openvino.json` goes back to CUDA.
+- Size 384 is the best trade-off for walking people (about 28 to 20 % missing, stray boxes about 4 to 6 %) but stays opt-in. A verdict holds for one size only: at 384 the engine started on CUDA.
+- Not measured: a real camera with the new code, eight real cameras, the NUC, `auto` at 384.
+
+## 2026-12-27 Camera greetings: คะ vs ค่ะ endings (claude, recorded by gemini)
+
+### Setup
+- Voice B (OmniVoice), clips generated locally and read back by Thai Whisper.
+- Raw data on this PC only: `.local/voice_samples/wording-1227/real/kha/` (`lines_heard.json`, `lines2_heard.json`, `lines.json`, `p0..p3_{q,s}_{1..5}.wav`).
+
+### Trial 1: initial greeting lines (`lines_heard.json`)
+- 17 lines x 3 seeds = 51 clips: 49/51 exact particle endings as asked.
+- Miss 1 (`entry-known-1_2`): said `อ้าว คุณแมน มาแล้วหรอคะ สวัสดีค่ะ`, heard `อ้าว คุณแมนมาแล้วเหรอคะ` (last words lost; want `['คะ', 'ค่ะ']`, got `['คะ']`, match 0.81).
+- Miss 2 (`exit-known-1_0`): said `อ้าว คุณแมน จะกลับแล้วหรอคะ ไว้เจอกันใหม่นะคะ`, heard `คุณแมนจะกลับแล้ว เราค่าไว้เจอกันใหม่นะคะ` (want `['คะ', 'คะ']`, got `['คะ']`, match 0.86).
+
+### Trial 2: replacement wordings (`lines2_heard.json`)
+6 wordings x 3 names (`แมน`, `ฟ้า`, `กิตติ`) x 2 seeds = 36 clips: 33/36 exact particle endings as asked.
+
+| ID | Wording pattern | Exact endings | Misses |
+| --- | --- | --- | --- |
+| `w1` | `อ้าว คุณ… มาแล้วหรอคะ ยินดีต้อนรับนะคะ` | 5/6 | `w1_1_0` heard `ยินดีต้อนรับนะฮะ` |
+| `w2` | `คุณ… มาแล้วหรอคะ ดีใจจังเลยค่ะ` | 6/6 | none |
+| `w3` | `อ้าว คุณ… มาแล้วหรอคะ` | 6/6 | none |
+| `g1` | `จะกลับแล้วหรอคะ คุณ… ไว้เจอกันใหม่นะคะ` | 4/6 | `g1_0_0`, `g1_2_1` heard `จะกลับแล้วหรอกค่ะ` |
+| `g2` | `เดินทางกลับดีๆ นะคะ คุณ…` | 6/6 | none |
+| `g3` | `กลับบ้านดีๆ นะคะ คุณ…` | 6/6 | none |
+
+### Pitch check (40 clips, `p0..p3_{q,s}_{1..5}.wav`)
+- 4 lines x 5 seeds x 2 endings, last third of the last syllable against the line median:
+  - `คะ`: -1.2 to +3.7 semitones (6 readings near +15 are pitch-tracker errors).
+  - `ค่ะ`: -5.3 to -10.0 semitones in 18 of 20 clips; the other 2 were -0.5 and -1.2.
+- The later whole-line pitch run cut phrases wrongly in places and is not used here.
+
+### Verdict
+- Shipped `apps/faces/rules.json` uses the clean wordings; `config/voice.json` `answer.askWords` / `tellWords` drive `apps/voice/speaker.py` `one_particle` (`ค่ะ` -> `คะ` for questions and `นะ`).
+- Not run: human listening test, room speaker.
+
+## 2026-12-24 Face on the NPU under a live CCTV load (Face_Regonize `feature/visitor-codename`, same PC as 2026-12-02, claude)
+
+Question (user): is the NPU better than the RTX for fast face boxes (CCTV, about 12 scans per second)?
+Setup: Core Ultra 9 275HX, RTX 5070 Ti Laptop 12 GB, Arc iGPU, NPU, OpenVINO 2026.5.0, buffalo_l, det 320. New side: det on `GPU.0`, embed on `NPU`
+(`apps/faces/ov_session.py`, `FACE_OV_FORCE`). Load: one 1280x720 frame with 3 faces, sent to the local server's `recognize-central` at 12/s for 60 s
+(every 6th scan saved), no camera; idle 20 s before each. A VirtualBox VM and other work ran on the PC at the same time.
+
+| Run | nvidia util % | nvidia W | VRAM MB | reply median / p95 ms | scans/s | CPU package W idle / load | total CPU % idle / load |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| CUDA 1 | 15.4 | 25.1 | 1530 | 35.7 / 62.4 | 12.0 | 12.9 / 24.3 | 13.2 / 32.5 |
+| iGPU+NPU 1 | 0.0 | 5.4 | 142 | 65.0 / 98.1 | 12.0 | 45.6 / 36.6 | 80.1 / 56.1 |
+| CUDA 2 | 13.8 | 23.9 | 1556 | 36.6 / 71.2 | 12.0 | 53.7 / 31.9 | 81.7 / 57.4 |
+| iGPU+NPU 2 | 0.0 | 5.4 | 142 | 60.4 / 88.1 | 12.0 | 53.8 / 33.5 | 80.6 / 47.9 |
+| iGPU+NPU 3 | 0.0 | 5.2 | 142 | 68.1 / 99.4 | 12.0 | 23.7 / 41.5 | 33.1 / 72.1 |
+| CUDA 3 | 20.6 | 24.7 | 1514 | 34.7 / 60.4 | 12.0 | 37.9 / 27.7 | 61.5 / 35.7 |
+
+**Accuracy** (421 test photos, 826 faces found by both, 340,725 face pairs, CUDA as reference): found by CUDA only 1, by OpenVINO only 2; embedding cosine
+median 0.9996, min 0.9833. Same-person decisions that change (all on OpenVINO / stored CUDA embedding against a new OpenVINO one):
+at 0.35: 19 / 12 of 4830; at 0.45: 17 / 10 of 4305; at 0.55: 31 / 23 of 3651. One image (all its faces): 16.8 ms CUDA, 30.7 ms OpenVINO, median.
+
+Verdict: at 12 scans/s the iGPU+NPU pair keeps up, takes the NVIDIA card to idle (about 19 W and 1.4 GB VRAM less) and decides almost the same;
+each reply is about 30 ms slower. **Whole-PC power is not concluded**: the CPU package watts (Windows Energy Meter, RAPL) moved with the other load
+(idle 13 to 54 W), so no net saving is claimed. Not tested: the real camera, more than 3 faces (each face is one NPU inference, so a crowd may not keep 12/s).
+The try server for this branch now uses iGPU+NPU.
+
+### 2026-12-24 (later) Every detect + recognise chip pair, same PC and load (claude)
+
+Question (user): is there an NVIDIA + NPU pair (NVIDIA first, NPU checks), and is it better? Same load as above (12 scans/s, 3 faces, 60 s, two rounds),
+switched on the running server with `PUT /api/node/face-device`. The MICE hub and another try server (idle) ran at the same time; package watts move with them.
+
+| Detect + recognise | reply median ms (r1 / r2) | p95 ms | NVIDIA W | CPU package W | scans/s | accuracy vs NVIDIA+NVIDIA: cosine median / min, match decisions changed at 0.45 |
+| --- | --- | --- | --- | --- | --- | --- |
+| iGPU + NPU | 64.2 / 64.4 | 102 / 118 | 6.5 / 7.3 | 39.4 / 33.6 | 11.7 / 12.0 | 0.9996 / 0.9833, 10 of 340,725 |
+| NVIDIA + NPU | 63.5 / 72.9 | 102 / 129 | 16.4 / 16.5 | 35.3 / 34.9 | 12.0 / 11.9 | 1.0000 / 1.0000, 1 of 341,551 |
+| NVIDIA + NVIDIA | 41.4 / 39.0 | 84 / 75 | 28.5 / 28.0 | 40.2 / 36.5 | 12.0 / 12.0 | reference |
+| iGPU + NVIDIA | 44.4 / 42.4 | 87 / 79 | 23.2 / 23.9 | 36.3 / 35.4 | 12.0 / 12.0 | 0.9996 / 0.9833, 10 of 340,725 |
+| CPU + CPU | 2391 / 2179 | 3021 / 3075 | 5.4 / 5.4 | 26.4 / 26.6 | 0.8 / 0.8 | 0.99998 / 0.9988, 4 of 341,551 |
+
+Verdict: NVIDIA + NPU is not better. It is as slow as iGPU + NPU (the NPU recognising each face in turn sets the time) and keeps the NVIDIA card awake.
+Least power: iGPU + NPU (NVIDIA + package about 43 W, against 52 NVIDIA+NPU, 59 iGPU+NVIDIA, 67 NVIDIA), and Auto stays on it. Fastest reply: NVIDIA + NVIDIA.
+The small accuracy difference comes from where detection runs, not from the NPU. CPU alone cannot do live boxes. Accuracy set: 421 photos, about 827 faces.
+
+## 2026-12-28 AI worker checkpoint replay and matched CLI trials
+
+The FaceReg incident recorded 222 Gemini reads across 90 unique paths in three attempts and no commits. One retry had 65 reads across 46 paths, 35 of which had appeared in earlier attempts. The disposable Git replay feeds 65 reads across 46 paths into the watcher. It checks that the stopped attempt leaves its owned work on origin before the next launch, and that the retry receives counts and prior findings. The 19 repeated reads in the replay are repeats within the same attempt.
+
+### Matched Codex trial at 18:03–18:05 Bangkok time
+
+Two fresh, read-only Codex CLI sessions used `gpt-6-luna` at low effort on the same Windows PC. Both investigated the same five files from `d2d49df5` and had 120 seconds per session. The second arm received five verified settings and the path to check for the unresolved stall question. Both returned the same six correct values (`55`, `12`, `20`, `45`, `8`, and `false`, in question order). Both token totals came from the same native rollout collector.
+
+| Metric | Without retained findings | With retained findings |
+| --- | ---: | ---: |
+| Elapsed seconds | 94.95 | 21.39 |
+| Total input tokens | 188785 | 43371 |
+| Cached input tokens | 171566 | 31585 |
+| Uncached input tokens | 17219 | 11786 |
+| Output tokens | 1027 | 146 |
+| Read events | 3 | 0 |
+| Repeated read events within the attempt | 0 | 0 |
+| Search events | 3 | 1 |
+| Error events | 2 | 0 |
+
+Total input fell 77.0%, uncached input 31.6%, and elapsed time 77.5% in this one matched pair. The CLI trial measures use of retained findings. The Git replay covers automatic checkpoint publication and retry launch. This single pair does not estimate savings for other jobs or providers.
+
+Local metrics are in `.local/ai-scratch/watch-checkpoint-trial/codex-baseline.json` and `.local/ai-scratch/watch-checkpoint-trial/codex-checkpoint.json`. The fixed input files are `config/ai_agents.json`, `tools/limitwatch/activity.py`, `tools/limitwatch/completion.py`, `tools/limitwatch/lease_dispatch.py`, and `tools/limitwatch/jobs.py` at the source SHA above.
+
+Pending at 18:01 +0700: Gemini weekly quota was 2% (below the 3% floor) and Claude weekly quota was 0%. Their matched CLI trials still need to run, with Gemini recorded before Claude.
+
+### Matched Gemini and Claude trials, 2026-12-29 20:03–20:06 Bangkok time
+
+Same source revision, six expected values, 120-second limit per arm, and checkpoint brief as the Codex pair. Gemini used gemini-helium-low. Both accepted Gemini sessions explicitly prohibited shell use and allowed direct reads only. Claude used claude-sonnet-5-5 with Read, Grep and Glob. Read usage from the native provider collector in both arms. Models did not report actual effort.
+
+| Provider and metric | Without retained findings | With retained findings |
+| --- | ---: | ---: |
+| Gemini uncached input | 52420 | 15205 |
+| Gemini cache-read input | 79842 | 59584 |
+| Gemini output | 956 | 615 |
+| Gemini elapsed seconds | 17.48 | 13.81 |
+| Gemini read events | 3 | 1 |
+| Claude ordinary input | 14 | 6 |
+| Claude cache-read input | 161393 | 62008 |
+| Claude cache-write input | 24296 | 17080 |
+| Claude output | 2699 | 983 |
+| Claude elapsed seconds | 24.75 | 12.05 |
+| Claude read events | 4 | 1 |
+
+All four measured arms returned the same six correct values. Gemini total input, including cache reads, fell 43.5% (132262 to 74789). Claude total input, including cache reads and writes, fell 57.4% (185703 to 79094). These are observed workload counts rather than billing estimates. The raw trial records are under the task worktree's .local/ai-scratch/watch-checkpoint-trial and watch-checkpoint-verified-retry folders.
+
+The first Gemini baseline failed after attempting a denied shell command (10.77 s, 30744 input, 342 output, no cache reads) and is excluded. The initial Claude baseline command succeeded, but the harness assumed the JSON type was the first key on the result line. Parsing the provider record by its type verified the original unchanged baseline answer against all six expected values. The checkpoint used the same prompt, tools and model.
+
+## 2026-12-31 Virtual camera: idle when no program reads it
+
+Setup: this PC (Windows 11), real UnityCapture driver, made-up 1080p and 640x480 JPEGs from a fake relay at 30 fps (no camera opened), ffmpeg dshow as the reader of "Unity Video Capture". CPU is the whole test process, percent of one core. Other sessions were using the PC, so CPU and frame rates vary between runs; old and new were run alternately. Harness: a session scratchpad script, not kept in the repo.
+
+| Source | Phase | Before (CPU, frames/s) | After (CPU, frames/s) |
+| --- | --- | --- | --- |
+| 640x480 | nobody reading | 26%, 29.6 | 10%, 5.4 (includes the first 2 s at full rate) |
+| 640x480 | program reading | 48%, ffmpeg 30 fps | 50%, 28.1, ffmpeg 29 fps |
+| 640x480 | program closed | 54% | 11% |
+| 1920x1080 | nobody reading, run 1 | 94%, 27.2 | 19%, 5.0 |
+| 1920x1080 | program reading, run 1 | 80%, 29.7 | 96%, 17.9 (old pacing: Event.wait) |
+| 1920x1080 | nobody reading, runs 2 and 3 | 99%, 19.2 / 99%, 19.6 | 20%, 4.1 / 21%, 4.0 |
+| 1920x1080 | program reading, runs 2 and 3 | 97%, 19.2 / 99%, 18.0 | 71%, 27.1 / 90%, 16.4 |
+
+Verdict: keep. Unread CPU drops to about a fifth. With a reader the rate is in the same range as before (16-27 against 18-19 frames/s in the alternate runs). The 30 fps seen in run 1 did not repeat for the old code either, so it was the PC's load. A 1080p source can still fill one core while it is read: decode and resize cost stays. Not tried: a real camera, Linux, the OBS backend (no reader detection there, so it behaves as before).
+
+## 2026-12-31 Gemini calibration and admission replay
+
+All times UTC+7. Compared 32e28953 and 6889bb7d on the same Windows checkout.
+One deterministic pass per version. Stop if the baseline cannot reproduce logged Gemini forecasts.
+Local inputs in the main checkout under `.local/ai_watch/gemini-quota-replay/` (SHA-256 prefixes)
+were `events.log` ad66518170be, `quota_history.jsonl` 7c2499328254 and `token_usage.jsonl` 1f06f1cc98fb.
+The task checkout retains `.local/ai_watch/gemini-replay-analysis.py` and `gemini-replay-1798720143647034200.json` locally.
+
+- For each Dec 29 WAIT_QUOTA event, use the preceding 200 or fewer snapshots, last sample at most 360 seconds old, 0.5 point minimum change, and only completed usage rows available by that time. Use the existing hard-tier P75 over task medians, raw tokens including cache reads, share.fits with the 3-point reserve and original reset times. No recorded holds available, so neither replay adds holds.
+- Of 3,176 snapshots, 61 usage rows and 144 waits, 94 waits met freshness, 50 lacked a recent sample. Both logged Gemini forecasts matched for all 94 after separating an adjacent Codex forecast in eight messages. Both versions admitted 0/94. Elapsed 0.078 s through replay and round comparison. This selected set contains only waits.
+- At 17:31:45, 30,088,264 raw tokens with 43.4893/60.7829 points left (5h/week) needed 152.160/38.006 points before and 159.369/42.522 after. Across waits the median moved from 146.596/37.974 to 153.371/42.009. The Main round never ran on Gemini in these events. No actual cost can be assigned to it.
+- History lacks per-model counts. Replay isolates the adjacent-counter guard, including falls above an older pending anchor. It cannot replay the new per-file counter or undo historical pool mixing. A prior drop-only diagnostic used a different guard. In the last 200 samples, 18/194 same-reset 5h and 20/198 weekly steps fell, including 12 and 13 respectively while usage rose.
+
+For conversion alone, multiply the pre-start point cost per token by each round's recorded raw total. Compare with account change between the nearest outside observations within six minutes of each endpoint. Of 61 rows, 4 lacked elapsed time, 23 more lacked usage, 5 lacked brackets, 21 had another logged Gemini round inside the bracket. Of 16 remaining window pairs, 6 lacked a consistent reset or window, 1 had no prior fit, 1 had no positive change. Unlogged work and reporting lag remain possible.
+
+| December end | Model | Raw tokens | Window | Before | After | Observed points |
+| --- | --- | ---: | --- | ---: | ---: | ---: |
+| 24 18:12 | Helium Medium | 2826763 | week | 1.254 | 1.293 | 6.126 |
+| 24 20:44 | Helium Medium | 10278058 | 5h | 19.099 | 18.845 | 22.778 |
+| 24 20:44 | Helium Medium | 10278058 | week | 2.816 | 4.909 | 6.959 |
+| 26 16:27 | Helium Medium | 907468 | 5h | 9.164 | 3.494 | 11.193 |
+| 27 20:06 | Helium Medium | 2017454 | 5h | 10.054 | 7.633 | 0.298 |
+| 28 11:02 | Carbon High | 13275852 | 5h | 57.726 | 57.523 | 52.487 |
+| 28 11:02 | Carbon High | 13275852 | week | 16.343 | 16.252 | 12.427 |
+| 29 22:06 | Carbon High | 13407574 | week | 31.307 | 18.607 | 14.170 |
+
+Mean absolute error worsened from 5.176 to 6.001 points for 5h and improved from 7.517 to 3.786 weekly. Four comparisons per window cannot justify changing model policy. The overlapping Dec 24 Neon High round (30.09M, 31.54/7.85 points) and partial Dec 29 duplicate run (43.16 points) stay outside this comparison.
+
+### Independent pool observations on Dec 31
+
+- At 19:29 the same 100 most recent AGY files stayed stable through both reads. Independent per-model sums gave 106,233,605 Gemini and 4,726,692 Claude tokens. Cold and cached collection returned 106,233,605 in 0.2075 and 0.1127 s. Earlier 360-file schema sample had 2,398 Gemini and 57 Claude rows with nonzero usage. Samples taken at different times cannot be subtracted.
+- The first 33 local `gemini-quota-pool-observations.jsonl` readings span 19:01:36 to 19:28:08. At 19:01:36 three worker lifetimes overlapped. Two Helium Medium rounds ended at 19:01:41 and 19:10:01 (598.15 and 824.29 s, 6,858,290 and 5,394,461 raw tokens). A Claude Sonnet 5.5 Medium round ended at 19:10:01 (1,554.43 s, 4,415,447 raw tokens). All three began before sampling.
+- At 19:01:36, 19:10:32 and 19:28:08, Gemini 5h/week remaining was 87.465950/96.866490, 83.907986/95.227000 and 74.902280/93.142240. Claude via AGY was 59.141606/79.570806, 55.797870/77.898940 and 55.797870/77.898940. Independent movement supports separate accounting. These partial pool changes include other activity and cannot be assigned to workers. No extra benchmark workers were launched.
+
+## 2027-01-01 Virtual camera: OpenCV decode, one thread
+
+Setup: this PC, made-up JPEGs (gradient plus noise, quality 85), output 1280x720, 90 frames a run, three runs of each, run alternately. CPU is process time per frame; other sessions were using the PC.
+
+| Source | Pillow (before) | OpenCV default threads | OpenCV 1 thread |
+| --- | --- | --- | --- |
+| 1920x1080 | 23.8 / 26.4 / 24.3 ms | 17.7 / 15.3 / 16.0 ms | 10.4 / 12.0 / 9.9 ms |
+| 1280x720 | 6.4 / 7.8 / 7.6 ms | 4.5 / 4.7 / 4.7 ms | 3.8 / 3.8 / 3.8 ms |
+| 640x480 | 9.9 / 10.6 / 12.0 ms | 8.7 / 7.6 / 8.0 ms | 4.0 / 3.0 / 3.3 ms |
+
+Colour through the real UnityCapture driver (BGR in, read back by ffmpeg): sent (230,120,20), read (229,120,18).
+
+Verdict: keep OpenCV with one thread; Pillow stays as the fallback. These numbers are decode and resize only; a full end-to-end run with a reader was not repeated. Not tried: a real camera, Linux, the packaged exe (it may not load OpenCV and then uses Pillow).
+
+## 2027-01-01 Claude-AGY pool observations and native Claude calibration guards
+
+Setup: this PC (Windows 11), isolated temp `QuotaCalibrator` replay on a frozen copy of local telemetry from `mice_system/.local/ai_watch/` (SHA-256 prefixes: `calibration.json` `298607771b78`, `quota_history.jsonl` `974e913de921`, `gemini-quota-pool-observations.jsonl` `8b04ae72468a`), `min_delta_percent = 0.5`, shipped `config/ai_promos.json`. No paid AI inference calls were made.
+
+| Corpus | Rows | Counter drops | Rows with `resets_at` | Window / kind | Before (tok/1%, p25..p75, n) | After (tok/1%, p25..p75, n) |
+| --- | ---: | ---: | ---: | --- | --- | --- |
+| Live Claude buffer (`calibration.json`) | 200 | 20 | 2 | `5h` promo | `3,067,145` (`1,034,021..3,866,682`, n=32) | none (0 verified pairs) |
+| Live Claude buffer (`calibration.json`) | 200 | 20 | 2 | `week` promo | `13,625,992` (`6,575,245..17,096,966`, n=6) | none (0 verified pairs) |
+| Full Claude history (`quota_history.jsonl`) | 2,257 | 375 | 418 | `5h` normal | `2,290,779` (`1,000,716..3,564,782`, n=47) | `2,394,255` (`779,868..4,098,807`, n=30) |
+| Full Claude history (`quota_history.jsonl`) | 2,257 | 375 | 418 | `5h` promo | `3,055,212` (`1,821,800..4,647,631`, n=306) | `1,662,142` (`1,662,142..1,662,142`, n=1) |
+| Full Claude history (`quota_history.jsonl`) | 2,257 | 375 | 418 | `week` normal | `10,557,852` (`5,196,939..20,436,141`, n=9) | `11,275,612` (`9,217,624..124,195,246`, n=8) |
+| Full Claude history (`quota_history.jsonl`) | 2,257 | 375 | 418 | `week` promo | `19,924,014` (`15,183,915..25,762,618`, n=85) | `3,369,726` (`3,369,726..3,369,726`, n=1) |
+
+- Live `claude -p /usage` read (2027-01-01 12:21 +0700, zero model cost) emitted `Current session: 33% used · 51m of 5h · resets Jan 1, 4:30pm (Asia/Bangkok)` and `Current week (all models): 44% used · day 3 of 7 · resets Jan 5, 8pm (Asia/Bangkok)`. Legacy `CLAUDE_LINE` returned `reset_at = None` for both; updated parser returned `2027-01-01T16:30:00+07:00` and `2027-01-05T20:00:00+07:00`.
+- Replaying all 99 lines of `gemini-quota-pool-observations.jsonl` (89 distinct `observed_at` timestamps, 10 repeated cached reads, 10 distinct `claude_agy` bucket transitions from 59.1416% to 0.0% 5h left and 79.5708% to 50.0% week left): before fix `claude_agy` recorded 0 rows in `quota_history.jsonl`; after fix `claude_agy` recorded 89 observation-only rows (`provider="agy"`, `pool="Claude and GPT models"`, `observation_only=true`, no `tokens` key, `tokens_per_percent("claude_agy") == {}`), skipping all 10 cached repeats and keeping `gemini` (`68` rows) unaffected.
+- Verdict: keep. Refusing null-reset pairings and counter drops removes all unverified intervals from the legacy 200-snapshot Claude buffer (`claude_basis = claude-dedupe-guard-v1`, superseding PR #798 `claude-dedupe-v1` whose live `calibration.json` on 2027-01-02 still had 85/86 `resets_at: null` Claude snapshots), while the fixed `/usage` parser ensures new post-deploy Claude readings carry verified `resets_at` timestamps and cumulative `CLAUDE_BASIS` file caching (with message-id deduplication and `claude*` model filtering) prevents rolling-50 eviction drops or rising-total undercounts. Codex was not modified. Not measured here: post-deploy live watcher tick after merge to main.
+
+## 2027-01-01 When to compact a chat: replay of 157 real chats
+
+Question (user): is compacting near 200k tokens too early when long text is pasted in, so that compacting itself costs more?
+
+Setup: the call logs of 157 Claude chats on this PC since 2026-12-11 (17,853 calls, 620 real compactions). Each chat was replayed with another compaction point; tokens are weighted with the API prices (cache read 0.1, cache write, output). A summary is assumed to cost 6k tokens. Control: replay at 190k gives 626 compactions and 586M weighted tokens, the real logs 620 and 535M, so the replay counts right and costs about 10% high.
+
+| Compact at | All 157 chats | 16 chats that grow fast | 47 other long chats |
+| --- | ---: | ---: | ---: |
+| 190k (before) | 0 | 0 | 0 |
+| 200k | -2.3% | -3.5% | not kept |
+| 220k | -3.4% | -6.0% | -2.9% |
+| 250k | -2.9% | -6.8% | -1.8% |
+| 270k | -1.0% | -5.0% | not kept |
+| 300k | +1.0% | -3.9% | +2.8% |
+| 350k | +6.6% | +2.2% | not kept |
+| 400k | +11.8% | +6.2% | +15.0% |
+
+- Longer pasted text (growth per call made larger, against 200k): twice as fast 250k -6.8%, 300k -5.4%, 400k +2.4%; three times as fast 250k -10.2%, 300k -11.2%, 400k -6.5%, 500k +1.3%.
+- 250k needs 253 compactions instead of 626.
+- What a chat starts with matters more than the point: 90k instead of 130k after a compaction gives -14% at 200k.
+
+Verdict: the user is right that 190k was too early, and most so with long pastes. 250k is within half a percent of the cheapest point and loses the least detail, so `CLAUDE_AUTOCOMPACT_PCT_OVERRIDE` went from 50 to 66 of the 400k window. 400k is dearer. Not measured: answer quality after fewer compactions, and a live week with the new setting.
+
+## 2027-01-01 What fills a chat before the first word
+
+Setup: first call of the logged chats of this PC, and the size of each part in characters.
+
+First call: median 97,834 tokens. System prompt about 60.7k characters, skill list 30.0k, `CLAUDE.md` 23.8k, connector instructions about 21.7k, names of tools not loaded 16.4k, memory index about 11k, the user's own `CLAUDE.md` 3.9k.
+
+| Entry file | Before | After |
+| --- | ---: | ---: |
+| `CLAUDE.md` | 23,814 bytes | 16,248 bytes |
+| `AGENTS.md` | 26,276 | 18,939 |
+| `GEMINI.md` | 24,323 | 16,986 |
+| `AI_RULES.md` | 22,746 | 16,749 |
+
+Verdict: the rules were about a sixth of what we can change; connectors nobody uses here (ChEMBL, Clinical Trials, bioRxiv, PubMed, a second Canva) are the next part and are the user's to switch off. A chat that changes files reads the pack once and pays about the old size; every other chat pays a third less for rules. Not measured: a live token count per chat after the change.
+
+## 2027-01-01 Mix languages: where our own Python is slow (claude, lang-hotspots)
+
+Setup: this PC (Core Ultra 9 275HX), busy with other sessions (processor load 93 %, GPU 100 %), made-up sound and pictures, best of 3 to 20 runs, wall time. Script: a throw-away bench calling the app functions.
+
+| Job | Before | After |
+| --- | --- | --- |
+| `stream_audio.wav_pcm`, 60 s stereo 44.1 kHz to 22.05 kHz | 2611 ms | 349 ms (numpy) |
+| `stream_audio.wav_pcm`, 10 s mono 24 kHz to 22.05 kHz | 168 ms | 31 ms (numpy) |
+| `cam_relay.Mender.mend`, one picture 640x480 / 1280x720 / 1920x1080 | 1.5 / 3.7 / 9.6 ms | not changed yet |
+| `motion_smooth.Smoother.vias`, 120 keys x 8 joints | 401 ms | not changed yet |
+
+`grey_lines` on 1920x1080: 5.6 ms of 7.8 ms is the JPEG decode (already C), so porting its Python part can gain about 2 ms a picture at most.
+
+Verdict: keep numpy for the WAV path. No new compiled language for these: the heavy engines are already C/C++, and numpy needs no compiler at install. Not tried: a real board speaker, the packaged exe.
+
+## 2027-01-01 Local Muse Glimmer 1.5 30B vs Haiku and Sonnet on real repo bugs (local-muse-0101)
+
+Setup: laptop RTX 5070 Ti 12 GB, Magnitude 0.3.60, Muse EQ2 8.67 GB, context 64K. Bench script `D:/local-ai/repo_bench/run_three.sh` (Claude Code `--bare`, short system prompt, `ANTHROPIC_BASE_URL=http://127.0.0.1:10100/inference/anthropic`). Each task is a real past bug verified by its real QC check (without fix all fail; with real fix all pass). Cloud USD is reported by Claude Code; local model costs $0 quota.
+
+Speed (Muse EQ2, Voice service running, 9.3-9.9 GB VRAM): 26.9 tokens/s, 0.49 s first token, 13,361-token prompt 13.12 s, 3 streams 55.9 tokens/s combined. Neural drafter dropped when VRAM is short. Own test sets: agent 6/6, coding 10/10, hard 11/11, Thai 11/12 (said 76 provinces). Older 4B models: coding 6, 9, 10; hard 9/11.
+
+### Real-bug benchmark (`D:/local-ai/repo_bench/results.txt`)
+
+| Model | Task | Time | Score | Turns | Out tok | USD (API est.) | Note |
+| --- | --- | ---: | --- | ---: | ---: | ---: | --- |
+| haiku | gface | 25 s | 22/0 | 14 | 2,698 | 0.010 | pass |
+| haiku | ext | 35 s | 53/0 | 16 | 4,813 | 0.012 | pass |
+| haiku | systems | 395 s | 19/1 | 41 | 76,310 | 0.220 | invalid: permission list blocked `systems.py build` |
+| haiku | systems | 57 s | 20/0 | 20 | 6,781 | 0.013 | pass (rerun) |
+| haiku | voice | 92 s | 29/0 | 36 | 15,781 | 0.023 | pass |
+| haiku | cam | 30 s | 9/0 | 11 | 2,399 | 0.005 | pass |
+| haiku | booth | 2 s | 27/1 | 1 | 0 | 0.000 | quota hit (5-hour limit) |
+| sonnet | gface | 33 s | 22/0 | 14 | 2,031 | 0.079 | pass |
+| sonnet | ext | 23 s | 53/0 | 9 | 1,889 | 0.055 | pass |
+| sonnet | systems | 37 s | 19/1 | 10 | 2,350 | 0.084 | invalid: permission list blocked `systems.py build` |
+| sonnet | systems | 74 s | 20/0 | 11 | 2,421 | 0.085 | pass (rerun) |
+| sonnet | voice | 44 s | 29/0 | 15 | 5,227 | 0.149 | pass |
+| sonnet | cam | 2 s | 8/1 | 1 | 0 | 0.000 | quota hit (5-hour limit) |
+| sonnet | booth | 2 s | 27/1 | 1 | 0 | 0.000 | quota hit (5-hour limit) |
+| muse | gface | 77 s | 22/0 | 10 | 1,076 | 0.077 | pass ($0 local) |
+| muse | ext | 122 s | 53/0 | 12 | 2,397 | 0.108 | pass ($0 local) |
+| muse | systems | 207 s | 4/4 | - | - | - | stopped: permission list blocked `systems.py build` |
+| muse | systems | 288 s | 20/0 | 12 | 3,539 | 0.206 | pass ($0 local) |
+| muse | voice | 587 s | 29/0 | 16 | 5,463 | 0.297 | pass ($0 local) |
+| muse | cam | 86 s | 9/0 | 6 | 909 | 0.089 | pass ($0 local) |
+| muse | booth | 233 s | 28/0 | 22 | 3,665 | 0.279 | pass ($0 local) |
+| muse17 | gface | 249 s | 22/0 | 11 | 1,106 | 0.092 | pass ($0 local) |
+| muse17 | ext | 558 s | 53/0 | 11 | 2,236 | 0.190 | pass ($0 local) |
+| muse17 | cam | 299 s | 9/0 | 10 | 1,173 | 0.095 | pass ($0 local) |
+| muse17 | booth | 945 s | 28/0 | 16 | 3,410 | 0.215 | pass ($0 local) |
+| muse17 | systems | 873 s | 20/0 | 19 | 3,381 | 0.263 | pass ($0 local) |
+| muse17 | voice | 1388 s | 29/0 | 24 | 5,940 | 0.338 | pass ($0 local) |
+
+### End-to-end runner (`python tools/local_ai.py run`)
+
+| Job | State | Time | Turns | Out tok | Files | Check |
+| --- | --- | ---: | ---: | ---: | ---: | --- |
+| gface | passed | 134 s | 15 | 1,838 | 1 (`main_python/hub_api_gacha.py`) | `check_gacha_routes` (22/0) |
+| ext | passed | 187 s | 13 | 2,460 | 1 (`main_python/extensions.py`) | `check_extensions` (53/0) |
+| cam | passed | 468 s | 9 | 1,193 | 1 (`apps/camera/cam_stream.py`) | `check_cam_viewers` (9/0) |
+| booth | passed | 239 s | 19 | 3,769 | 2 (`main_python/hub_api_apps.py`, `shared/web/MICE-ui.js`) | `check_ways_in` (28/0) |
+
+After `tools/local_ai.py run` finished, Magnitude stopped and GPU memory returned to 16 MiB / 12,227 MiB (0%).
+
+Verdict: Muse EQ2 passed 6/6 real repo bugs (86-587 s) and 4/4 jobs through `tools/local_ai.py run` (134-468 s) at $0 cloud quota; slower than Haiku (25-92 s) and Sonnet (23-74 s) when cloud quota is available, but works when cloud quota is exhausted. Diffs for `gface`, `ext`, `cam`, and `booth` were minimal and exact. Not tested: Muse as a code reviewer, speed with Voice closed.
+
+
+## 2027-01-01 Live view for slow screens: MJPEG, per-viewer size, WebRTC
+
+Setup: this PC (24 threads). Made-up 1280x720 frames at 30 fps (gradient, noise, moving circle; JPEG quality 85, about 170 kB a frame), the real `cam_relay` fan-out, headless Chrome with a canvas reading a time stamp in the picture. Latency is publish to picture on screen, one clock. `current` = MJPEG as on main, `fit` = `fit=auto` (this change), WebRTC = aiortc 1.18.1 with its default bitrate (software encoders). Link cap = a proxy on this PC (TCP 8 kB pieces; UDP with a 150 ms queue), not real WiFi. "1 core" = Chrome pinned to one core, which is not a slow phone. Hardware video decode/encode was not forced or checked. One run per row, 12 s after 6 s warm-up; other sessions used the PC. Bandwidth of uncapped WebRTC rows without the proxy reads 0 (not counted).
+
+| mode | cap Mbit/s | Chrome cores | fps | p50 ms | p95 ms | width | Mbit/s | Chrome CPU % of one core |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| current | - | all | 30.1 | 45 | 50 | 1280 | 39.9 | 64.4 |
+| fit | - | all | 30.0 | 46 | 50 | 1280 | 39.9 | 103.7 |
+| webrtc:H264 | - | all | 30.0 | 47 | 56 | 1280 | 1.5 | 36.7 |
+| webrtc:VP8 | - | all | 28.5 | 100 | 116 | 1280 | 2.4 | 66.4 |
+| current | - | 1 | 29.1 | 49 | 66 | 1280 | 40.4 | 41.2 |
+| fit | - | 1 | 27.7 | 45 | 76 | 1280 | 39.9 | 54.6 |
+| webrtc:H264 | - | 1 | 28.8 | 73 | 92 | 1280 | 1.4 | 36.9 |
+| webrtc:VP8 | - | 1 | 29.5 | 91 | 114 | 1280 | 0.8 | 35.0 |
+| current | 8 | all | 5.6 | 572 | 615 | 1280 | 8.1 | 37.3 |
+| fit | 8 | all | 24.5 | 321 | 347 | 854 | 7.4 | 55.3 |
+| webrtc:H264 | 8 | all | 29.9 | 74 | 96 | 1280 | 1.4 | 75.8 |
+| webrtc:VP8 | 8 | all | 28.7 | 109 | 141 | 1280 | 2.2 | 46.7 |
+| current | 8 | 1 | 5.5 | 573 | 618 | 1280 | 7.9 | 31.6 |
+| fit | 8 | 1 | 27.5 | 274 | 330 | 640 | 6.5 | 33.0 |
+| webrtc:H264 | 8 | 1 | 28.3 | 84 | 120 | 1280 | 1.4 | 37.1 |
+| webrtc:VP8 | 8 | 1 | 28.6 | 95 | 129 | 1280 | 1.9 | 35.4 |
+| current | 3 | all | 2.2 | 1425 | 1494 | 1280 | 3.2 | 44.0 |
+| fit | 3 | all | 28.9 | 396 | 718 | 426 | 2.8 | 33.6 |
+| webrtc:H264 | 3 | all | 29.6 | 90 | 118 | 1280 | 1.4 | 51.6 |
+| webrtc:VP8 | 3 | all | 29.4 | 112 | 152 | 1280 | 1.5 | 46.0 |
+| current | 3 | 1 | 2.2 | 1436 | 1515 | 1280 | 3.6 | 33.4 |
+| fit | 3 | 1 | 18.0 | 713 | 772 | 640 | 2.9 | 32.0 |
+| webrtc:H264 | 3 | 1 | 28.5 | 119 | 150 | 1280 | 1.2 | 43.7 |
+| webrtc:VP8 | 3 | 1 | 28.0 | 116 | 143 | 1280 | 1.0 | 36.8 |
+
+Hub CPU, no cap, second run with OpenCV on one thread (percent of one core above the idle made-up camera; noise is about +-15):
+
+| mode | viewers | fps each | p50 ms | p95 ms | Hub CPU % |
+| --- | --- | --- | --- | --- | --- |
+| current | 1 | 29.9 | 46 | 56 | 6.4 |
+| fit | 1 | 29.4 | 50 | 56 | 2.7 |
+| webrtc:H264 | 1 | 30.0 | 62 | 78 | 113.4 |
+| webrtc:VP8 | 1 | 29.0 | 100 | 116 | 42.7 |
+| current | 4 | 30.1 | 47 | 56 | 15.5 |
+| fit | 4 | 30.1 | 46 | 53 | -6.8 |
+| webrtc:H264 | 4 | 20.4 | 166 | 208 | 324.5 |
+| webrtc:VP8 | 4 | 12.1 | 257 | 596 | 10.5 |
+
+Verdict: ship `fit`. At an 8 Mbit/s cap it went from 5.6 fps / 0.57 s to 24-28 fps / 0.27-0.32 s, at 3 Mbit/s from 2.2 fps / 1.4 s to 18-29 fps / 0.4-0.7 s, with a smaller picture. WebRTC was better on delay (about 0.1 s) and bandwidth (1-2 Mbit/s) but H264 cost the Hub about 1.1 core per viewer (4 viewers: 3.2 cores, 20 fps) and needs aiortc and open UDP; not added, the owner decides. Not tried: real WiFi, a real weak device, an old TV, a real camera, hardware encoders, the packaged exe.
+
+Not explained: at 3 Mbit with a one-core client, fit stayed at 640 wide with 18 fps and 713 ms instead of going down to 426. The size step was not logged, so it is unknown whether the run ended early or the queue built up past the Hub socket. The code changed after these runs (backoff fix, narrow pictures recompressed); the runs were not repeated.
+
+## 2027-01-01 Live view fitted to the screen: packaged exe and the real laptop camera
+
+Setup: `MiceHub.exe` built from branch claude/cam-webrtc-0101 (PyInstaller 6.21.0), run from a scratch folder on port 8791, camera "FHD Camera" only (1920x1080), a socket client on the same PC reading at a capped rate for 20 s; fps and size are from the last 10 s. The LAN rows go to the PC's own WiFi address, so they do not cross the radio.
+
+| Address | Client rate | fit | fps | Width | Average KB per frame |
+|---|---|---|---|---|---|
+| 127.0.0.1 | free | off | 30.0 | 1920 | 119 |
+| 127.0.0.1 | free | on | 30.1 | 1920 | 120 |
+| 127.0.0.1 | 250 KB/s | off | 2.0 | 1920 | 119 |
+| 127.0.0.1 | 250 KB/s | on | 28.9 | 426 | 8 |
+| 127.0.0.1 | 100 KB/s | on | 11.5 | 426 | 8 |
+| 192.168.100.26 | free | off | 29.9 | 1920 | 128 |
+| 192.168.100.26 | free | on | 30.0 | 1920 | 130 |
+| 192.168.100.26 | 250 KB/s | off | 2.0 | 1920 | 127 |
+| 192.168.100.26 | 250 KB/s | on | 28.5 | 426 | 9 |
+| 192.168.100.26 | 100 KB/s | on | 11.4 | 426 | 9 |
+
+Chrome on the same PC, `watch.html` at 390 and 1280 px: the picture showed, 0 console errors. It was 1280 wide there, not 1920; why was not checked. Delay was not measured. Not tried: a second device over real WiFi, an old TV.
+
+Verdict: the packaged hub fits the real camera picture to a slow reader and leaves a fast one at full size.
+
+## 2027-01-01 Shared H.264 encode and sharpness at the same bandwidth (not built into the Hub)
+
+Hypothesis: one H.264 encode shared by all viewers costs far less CPU than one per viewer, and looks sharper than fitted MJPEG at the same bandwidth. Budget: one round each. Stop rule: drop any part with little gain. Hub PC (Core Ultra 7 155H), aiortc 1.18.1, PyAV 18.1.0, scratch scripts (not in the repo).
+
+CPU (made-up 1280x720 30 fps, loopback, % of one core, viewers in another process, all rows with a result held about 30 fps):
+
+| viewers | encode per viewer | shared libx264 | shared h264_qsv | shared h264_nvenc |
+|---|---|---|---|---|
+| 1 | 71 | 21 | 6 | 6 |
+| 4 | 257 | 27 | 10 | 10 |
+| 8 | 407 | 20 | 12 | 7 |
+| 16 | no result in 2 minutes | 17 | 22 | 18 |
+
+Sharpness: 90 raw frames from "FHD Camera" (1920x1080, held in memory, never saved), a still scene, plus a made camera pan cut from the same frames. Every picture scaled back to 1920x1080; luma PSNR dB / block SSIM. MJPEG fps is bandwidth divided by frame size (not a network run).
+
+| 2 Mbit | fps | still | pan |
+|---|---|---|---|
+| MJPEG 426 q55 (what fit picks) | 28 | 30.1 / 0.899 | 30.6 / 0.905 |
+| H.264 libx264 1280 | 30 | 37.0 / 0.964 | 36.9 / 0.960 |
+| H.264 qsv 1920 | 30 | 40.7 / 0.974 | 40.6 / 0.974 |
+| H.264 nvenc 1920 | 30 | 40.5 / 0.974 | 40.7 / 0.974 |
+
+At 8 Mbit: MJPEG 854 q70 at 30 fps 34.8 / 0.954 (still); H.264 qsv 1920 42.5 / 0.980.
+
+Result: both hypotheses hold on these inputs. Sharing is the large gain; the GPU saves a little more CPU and is clearly sharper than ultrafast libx264 at 1920. Not measured: moving people, a low-light scene, WebRTC over real WiFi, delay, a weak viewer device.
+
+## 2027-01-01 H.264 against today's MJPEG: Hub cost, and sharpness with movement and low light
+
+Same PC and versions as the entry above. Scratch scripts, not in the repo. Correction to the entry above: its CPU table fed the encoder raw frames, so it left out decoding the camera's JPEG, which is the largest cost.
+
+Hub cost, made 1920x1080 30 fps JPEG input (198 KB a frame), H.264 at 4 Mbit shared, viewers in another process, 10 s, all at about 30 fps. CPU is % of one core, RAM is peak working set.
+
+| path | 1 viewer CPU / RAM | 8 viewers CPU / RAM | GPU (video engine) |
+|---|---|---|---|
+| MJPEG full (today) | 2% / 53 MB | 12% / 54 MB | none |
+| MJPEG fit 426 (PR 799) | 19% / 56 MB | 18% / 56 MB | none |
+| H.264 libx264 | 92% / 131 MB | 96% / 155 MB | none |
+| H.264 qsv encode, CPU JPEG decode | 70% / 226 MB | 78% / 251 MB | 11% |
+| H.264 qsv encode + mjpeg_qsv decode | 23% / 302 MB | 36% / 321 MB | 18% |
+
+Sharpness, made scenes of 90 frames 1920x1080 (drawn room, three moving figures, sensor noise; "dark" is 0.22 light with more noise), scored against the noisy frame: SSIM / fps at 2 Mbit.
+
+| path | people moving | dark |
+|---|---|---|
+| MJPEG 426 q55 | 0.603 / 17 | 0.576 / 30 |
+| MJPEG 1920 q80 | 0.956 / 0.8 | 0.824 / 0.7 |
+| H.264 qsv 1920 | 0.881 / 30 | 0.631 / 30 |
+| H.264 libx264 1920 | 0.834 / 30 | 0.620 / 30 |
+
+Verdict: H.264 costs more of the Hub than MJPEG, so use it only for a viewer that cannot take the full picture. With movement it is far better than fitted MJPEG; in the dark the gain is small. Not measured: real people, real WiFi, delay, a weak viewer device.
+
+## 2027-01-01 Mix languages, second round: pose smoothing and grey-bar search on numpy (claude, lang-hotspots-2)
+
+Setup: this PC, busy with other sessions, made-up poses and pictures, best of 3 (smoothing) and 30 (search) runs.
+
+| Job | Plain Python | numpy |
+| --- | --- | --- |
+| `motion_smooth.Smoother.vias`, 120 keys x 8 joints | 211 ms | 68 ms |
+| grey-bar line search, 640x480 | 0.26 ms | 0.11 ms |
+| grey-bar line search, 1280x720 | 0.69 ms | 0.10 ms |
+| grey-bar line search, 1920x1080 | 1.45 ms | 0.13 ms |
+
+Same answers: 42900 via speeds on 200 made-up dances, 0 differ. The whole `grey_lines` at 1080p is 8.5 ms, mostly the JPEG decode, so a picture is at most about 15 % quicker there. The earlier 401 ms for the smoothing was on a busier PC with other poses.
+
+Verdict: keep both. No compiled code of our own: numpy is already required, so nothing new to install. Not tried: a real camera with grey bars, a real robot, the packaged exe.
+
+## 2027-01-01 Local Muse Glimmer 1.5 30B vs Opus 5.5: fixing and finding bugs (local-muse-use-0101)
+
+Same PC, same method as the section above: a real past bug of this repo is put back, the model works alone, and the real QC check judges. Cloud models through Claude Code with the same short prompt. USD is the API price that Claude Code reports; the local model costs no quota. "muse" is the 8.67 GB build (Magnitude), "muse17" the 17 GB build split between graphics card and RAM. Every answer and diff stays in `D:/local-ai/repo_bench` and `D:/local-ai/review_bench` on this PC.
+
+### Fix the bug: 10 bugs, one run each
+
+| Bug (its check) | Opus 5.5 | Haiku | muse | muse17 |
+| --- | --- | --- | --- | --- |
+| gface | pass, 30 s | pass, 25 s | pass, 77 s | pass, 249 s |
+| ext | pass, 26 s | pass, 35 s | pass, 122 s | pass, 558 s |
+| cam | pass, 88 s | pass, 30 s | pass, 86 s | pass, 299 s |
+| systems | pass, 325 s | pass, 57 s | pass, 288 s | pass, 873 s |
+| voice | pass, 104 s | pass, 92 s | pass, 587 s | pass, 1388 s |
+| booth | pass, 109 s | pass, 52 s, $0.010 | pass, 233 s | pass, 945 s |
+| update | pass, 62 s, $0.292 | pass, 65 s, $0.018 | pass, 280 s | pass, 799 s |
+| gacha | pass, 90 s, $0.267 | pass, 49 s, $0.014 | pass, 261 s | pass, 669 s |
+| endguard | pass, 73 s, $0.259 | pass, 86 s, $0.017 | pass, 355 s | not run |
+| calib | pass, 134 s, $0.586 | pass, 375 s, $0.089 | pass, 521 s | not run |
+
+Opus 5.5 cost $0.05 to $0.36 on each of the first six. Sonnet passed cam (16 s, $0.042) and booth (45 s, $0.085) after its quota came back, so 6 of 6 of the first six.
+
+### What the checks did not catch
+
+Two of the four hard bugs have a case that the QC check does not test. I wrote one extra test for each.
+
+| Extra case | Opus 5.5 | Haiku | muse | muse17 |
+| --- | --- | --- | --- | --- |
+| gacha: two people press at the same moment | right | finishes, but under the wrong person | still jams | right |
+| update: build time in Thai time, release time in UTC | offers the update | offers the update | does not offer a real update | does not offer a real update |
+
+Changed lines in the diff (Opus 5.5 / Haiku / muse): update 36 / 48 / 57, gacha 23 / 17 / 32, endguard 87 / 62 / 153, calib 93 / 126 / 56.
+
+### Find the bug: 7 pieces of code with a real past bug, 3 clean pieces, no hint
+
+| Model and question | Found | False alarm on clean code | Time each |
+| --- | --- | --- | --- |
+| Opus 5.5, "name a bug only if sure" | 6 of 7 (missed gface) | 0 of 3 | 7 to 26 s |
+| Opus 5.5, "three most likely bugs" | 7 of 7 | always names three | 14 to 102 s |
+| muse, "name a bug only if sure" | 3 of 7, and another real bug in the update code | 0 of 3 | 35 to 253 s |
+| muse, "three most likely bugs" | 5 of 7 (missed cam and calib) | always names three | 80 to 342 s |
+| muse17, "three most likely bugs" | 6 of 7 (missed gface) | always names three | 118 to 304 s |
+
+Second run of the four pieces that were hard to find (cam, gface, update, calib), "three most likely bugs":
+
+| Model | Found in the second run | Found in both runs together | Time each |
+| --- | --- | --- | --- |
+| muse17 | 4 of 4 | 7 of 8 | 147 to 236 s |
+| muse | 0 of 4 (update: only a neighbouring fault, the date text formats) | 2 of 8 | 52 to 65 s |
+
+So for the search muse17 is used (`tools/local_ai.py find` with `.local/local_ai_finder.json` in the main checkout on this PC), for fixing the smaller and 2 to 4 times faster muse.
+
+### The command as people use it: the line that says what the code is for
+
+In the comparison every piece started with one line about the code. The first version of `tools/local_ai.py find` did not send such a line. Same three pieces, functions that work together in one piece, muse17:
+
+| Piece | Without the line | With the line, run 1 | With the line, run 2 | Time each |
+| --- | --- | --- | --- | --- |
+| calib | missed | named first, 70% | named first, 75% | about 3 to 4 minutes |
+| gacha | missed the jam, named the wrong person (third) | named first, 85% | named first, 85% | about 2 to 3 minutes |
+| update | named first, 80% | named first, 85% | named first, 85% | about 3 to 5 minutes |
+
+So the command now asks for that line (`--about`). Without it the scores above do not hold.
+
+### First real job
+
+`tools/local_ai.py run` gave muse a real open bug: the Claude quota calibration counted one message several times. 759 s, no quota, `check_ai_calibration` from 41 passed, 5 failed to 46 passed, 0 failed. The diff had 29 lines added, 9 removed. The full check run then found one mistake (2 lines too many, `check_quota_share` crashed), and Codex found one thing that the task text had not asked for (tokens of the local model were counted as Claude's). Claude fixed both. On the newest 50 Claude transcripts of this PC the total went from 811.0 M to 360.4 M tokens; Codex and Gemini totals did not change.
+
+### First real search
+
+`tools/local_ai.py find` with muse17 on three files of today that nobody had complained about (`tools/continuity.py`, `apps/camera/cam_relay.py`, `apps/faces/enroll_cloud.py`, 1,304 lines): 19 minutes, 9 suspicions. Claude checked each against the code: no proven bug. 8 were wrong, harmless or meant to be so; 1 is a weak spot without a known way to reach it (`_run_duplicate_alerts` catches fewer kinds of errors than its neighbour `run`). So the search is for a place where a fault was reported, not for combing healthy files.
+
+Verdict: muse17 is about as good as Opus 5.5 at naming the bug in a piece of code that somebody reported (6 of 7 and then 4 of 4, Opus 5.5 7 of 7), 3 to 8 times slower and without quota. At fixing, both local builds pass every check like Opus 5.5, but leave cases that no check covers; muse17 left fewer than muse. So: local models for small fixes with a red check and for the first search after a report; Opus 5.5 or stronger for hard fixes and for reading the diff. Haiku passes the same checks fast and for about a cent when there is cloud quota, and also left one wrong case.
+
+Limits: one run per cell except the second search run, so a difference of a few seconds means nothing. The extra cases were written by the person who read the diffs, after reading them. Both ways of asking were tried on the same 10 pieces. Not tested: Opus 5.6, Codex and Gemini on these bugs, muse at high effort on the whole set (it thought too long on the first pieces), and speed with Voice closed.
+
+## 2027-01-02 Local Muse Glimmer 1.5 30B: repeating a search, a memory, and working alone while the PC is free (local-ai-idle-0101)
+
+Setup: owner's laptop (Core Ultra 9 275HX, 32 GB RAM, RTX 5070 Ti Laptop 12 GB). muse17 = the 17 GB build in llama.cpp, split over card and RAM. muse = the 8.67 GB build in Magnitude. Answers and scripts: `D:/local-ai/review_bench` (not in git).
+
+### Does asking again and again find the bug?
+
+muse17, the one bug that it had missed (gface) and the 3 clean pieces, 3 searches each ("three most likely bugs"), then the model judges its own list.
+
+| | Result |
+| --- | --- |
+| gface | named in 1 of 3 searches (2 of 5 with the earlier runs) |
+| clean pieces | 27 suspicions in 9 searches; after its own check 5 were still called real, and none is a bug that can happen now |
+| time | 94 to 247 s for a search, 59 to 169 s for its own check |
+
+So repeating helps to find, but the model cannot say by itself when it is done: something else has to judge (a red test, or a stronger AI).
+
+### Does a memory help?
+
+| | Result |
+| --- | --- |
+| The search is told "these were checked and are wrong, name 3 others" with its earlier list | gface named first in 3 of 3 searches (282, 369 and 381 s) |
+| Without that list | 1 of 3 |
+| Its own check with five lines of notes from earlier mistakes (1 run, 145 s) | the real bug kept, one wrong suspicion kept out, one more called real that nobody verified |
+
+So `tools/local_ai.py find ... --again` now sends its earlier list for the same piece along.
+
+Limits: one bug only. The notes were tried once; the notes together with the search were not tried.
+
+### Reading jobs (`tools/local_ai.py add <name> "<question>"`, muse)
+
+Seven task files summed up in 151 s. It gave line numbers and said itself that one file did not exist in that checkout. Claude compared what it called left, waiting and blocked for the other six with the files: all six match.
+
+### Stopping when the PC is needed (real tries 2027-01-02 02:32 to 02:34, not simulated)
+
+| What happened | Result |
+| --- | --- |
+| Mouse events (without movement) while the model worked | stopped within about 5 s of the first event, card at 0 MiB 1.1 s later |
+| Another program (a voice test, about 47% of the card) started | stopped, naming that program; the job stays paused |
+| First try of all | stopped after 26 s by mistake: Windows' own "System" process moves graphics memory while the model loads. That process is now ignored, with a check |
+
+### Working alone (2027-01-02 05:36 to 07:40, same rules as AI Watch uses, nobody at the PC)
+
+Between other sessions' QC runs and voice tests: 22 starts. Each run ended by itself when its jobs were done or when a QC run or another program needed the PC (one crashed, one was ended by Claude), and after that only memory of other programs was left on the card. All 5 jobs finished, 4 of them after stops, in the same talk. `mid-json` was refused once, because a test of Claude had written a file in its folder: right. What real use showed, each fixed and with a check:
+
+| Seen | Cause | Now |
+| --- | --- | --- |
+| A job stopped for "claude.exe" | the Claude app draws on the Intel chip, 0% on the NVIDIA card | only the card of the model counts |
+| "free" while 7 to 9 GB of the card were in use | a loaded program that waits uses no time on the card | 10,500 MB must be free (Muse takes 10,100) |
+| Model loaded again 4 times within a minute | no rest after a stop | rest of 5 minutes |
+| "graphics counters cannot be read", 4 times | NOT found: 887 and 16,799 reads in a row without a fault | one such look stops nothing, two in a row stop; the Windows code is written down |
+| Log counts wrong by half (75-80 for 147, 45 for 102) | `--bare` of Claude Code 2.1.346 takes Grep, Glob and Write away without a word, so it counted by eye | `--safe-mode`; the same question again: the day's counts of two kinds compared, both exact (285, 40), 350 s instead of 220 s |
+| Crash on a PC without Magnitude | `release` called it anyway | skipped |
+
+All benches before this (fixes 10 of 10 and the three jobs below) ran with `--bare`, so without Grep, Glob and Write.
+
+- After PR #815 merged (07:53): AI Watch loaded the new code by itself at 07:57:40 and started the waiting job `done-leftovers` at 08:00:06, nobody pressed anything. Finished in 123 s, graphics card back at 0 MiB at 08:02:44. Checked by hand: 3 of 3 files with "Status: done" found, 4 of 4 quoted lines exact. One of them was out of date (it asks to follow PR #639, merged 2026-12-23): it reports what a file says, not whether it is still true.
+
+### Graphics card alone against processor alone (2027-01-02 08:30 to 08:47, llama.cpp, no QC running, each run twice)
+
+Question of the user: when the processor is the slow part, is it better to leave the graphics card out? Same file, whole model on one side, a 1,305 to 1,400 token text read and 100 tokens written.
+
+| Model | Where | Reads tok/s | Writes tok/s | Start s |
+|---|---|---:|---:|---:|
+| Dense, Qwen3.5 9B Q4_K_M (5.7 GB) | graphics card | 3412, 3504 | 84.3, 84.9 | 7.7, 5.6 |
+| | processor | 174, 172 | 11.2, 11.6 | 5.6, 6.6 |
+| MoE, Typhoon 2.5 30B-A3B IQ2_XXS (8.2 GB) | graphics card | 4108, 4117 | 175, 173 | 8.6, 7.7 |
+| | processor | 184, 180 | 24.1, 26.3 | 3.6, 3.6 |
+
+- No: a model that fits on the card reads about 20 times and writes about 7 times faster there. A model that is half on the card (the 17 GB Muse, 4.9 tok/s) is held back by the half in RAM, so the cure is a smaller build (8.67 GB Muse: 26.9 tok/s), not leaving the card out.
+- Not measured: Muse itself on the processor alone. The 8.67 GB build loads only in Magnitude, and the 17 GB build did not fit in the 11 to 12 GB of free RAM.
+
+### Long text on the 17 GB Muse (2027-01-02 08:48 to 09:01, llama.cpp, half on the card, one run each)
+
+Question of the user: is RAM plus swap enough for long text? 32 GB RAM, 32 GB Windows swap. Real files of this repo as the text, 1,200 tokens written.
+
+| Context | Text read | Reads tok/s | Writes tok/s | Whole answer s | Card | Free RAM | Swap used |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| 32k | 21,931 | 631 | 7.6 | 192.7 | 10.3 GB | 0.7 GB | 1.25 GB |
+| 65k | 52,323 | 585 | 5.7 | 299.8 | 10.3 GB | 1.0 then 0.8 GB | 1.16 GB |
+| 65k, text from the SSD after a restart | 65 new | 62 | 5.4 | 222.3 | 10.3 GB | 0.3 GB | 1.61 GB |
+
+- Yes, 52,000 tokens work and little swap is used, so more swap would not help. Writing is the slow part, not reading: about 210 of the 300 s.
+- The text that was read can be kept: 1,024 MB saved in 0.9 s, loaded after a restart in 1.1 s. That saves the 90 s of reading, not the writing.
+- Not judged: how good the answers are. All three were cut at 1,200 tokens, much of it spent on thinking. Each setting ran once.
+
+### Middle jobs that a cloud AI had done before (muse, a red test first, one try each, worked alone)
+
+| Job | Done before by | Muse | Read by Claude |
+| --- | --- | --- | --- |
+| mid-parent: Stop hook also looks at the folder above (#755) | Gemini | passed, 318 s | same behaviour; one broken line in the transcript makes it skip every worktree, and a folder name anywhere in the text counts as used |
+| mid-links: links between tasks (#800) | Sonnet | passed, 591 s | works; finished tasks keep an owner, a wrong task name is not refused |
+| mid-json: the board as JSON (#791) | Sonnet | passed, 346 s | WRONG on live data: all 112 merged PRs without number and title, because it never added them to the question to GitHub; the test feeds ready data and cannot see it. Sonnet's version had them |
+
+So 3 of 3 pass their test and 1 of 3 is broken in real use. It can take middle jobs that wait anyway, but not alone: a stronger AI reads the diff and runs it once with real data. It is not as good as Sonnet.
+
+Limits: one try per job, the tests were written by a cloud AI, no time of the cloud AI was kept, and the seconds count only the time that Muse worked, not the waiting.
+
+## 2027-01-02 Grey bars: made on demand with disk reading, removed with the fan
+
+- Setup: same laptop (BIOS E17S3IMS.113), camera and port, Windows, mains power, 1920x1080, 20 s reads of about 396 pictures. bad/pictures. Two SSDs: Micron 2500 (C:, E:) behind the chipset that also holds the camera's USB controller, WD SN5000 (D:) on the processor. Temperatures: processor zone, Micron sensor, WD composite sensor; the chipset has no readable sensor.
+- 2027-01-01 23:49-23:51 all cores busy: 0/2384. 23:52-23:58 uneven load with a virus scan running: 288/7133. The load guard failed once: 102 C, load stopped.
+- Gentle processor load, fan Auto: MSI Center "Extreme Performance" 0/11116, "MSI AI Engine" 0/12249. Load swings (10 busy programs on and off), AI Engine: 0/8727.
+- 00:47 memory copying and disk reading added, AI Engine: 0/3172 for 3 minutes, then 904/2771, up to 263/396.
+- 00:56-01:08 parts switched: with disk reading up to 388/396, also at 14% processor use and 66 C (343/395). Reading off and on three times: bad falls in each pause (to 42, 0 and 0 per read) and comes back in each reading part.
+- Correction: until 01:17 the part called diskE followed a folder link and read the WD disk, not the Micron. Labels diskE = WD, diskC = Micron.
+- Extreme Performance with both disks read: up to 254/399, so the AI Engine mode is not needed.
+- One disk: Micron only, right after both: 119, 44, 3 per read. WD only: 0/5953 in 5 minutes, WD at 68 and then 83 C. Both again at 01:25: 21/397 in the first full read, then up to 356/399 (2458/3567).
+- Fan, both disks read all the time: Cooler Boost at 01:28:53: 363, 303, 246, 162, 39, 10, 16, 4, 2, 0. Auto at 01:33:15: 0, 6, 65, 182, 249, 304, 283, 357. Cooler Boost at 01:36:24: 0 from 01:38:53 (0/2374).
+- Own fan curve, both fans: about 101% (second point left at 36%): 0/1986, then bars again after 2.5 minutes, 522/1978. About 126%: 2665/4357, no recovery in 4 minutes.
+- Cooler Boost at 01:49:52: 0 from 01:51:39, then 0/29749 until 02:19 with both disks read at 1.6-1.9 GB/s.
+- In the Cooler Boost rounds Micron stayed at 70-75 C and the WD at about 82 C while the bars went away. So neither the SSD sensors nor the processor zone show the part that matters.
+- The swap file is on the WD disk; peak use since start 189 MB, so it did not cause these bars.
+- Verdict: too little cooling inside the PC brings the bars, shown by three fan rounds on and one return to Auto. Which part overheats (chipset is the guess) and why (fan curve of the BIOS, thermal contact, worn part) is not known. MSI Center settings may carry over into Ubuntu (told by the user), so the Ubuntu runs say nothing about the mode.
+- Not run: the same test in Ubuntu with Cooler Boost, the dead USB ports under heat, a normal working day with the fan raised, a look inside the PC.
+
+## 2027-01-02 Voice: end the turn sooner on a whole saved question
+
+- Setup: PC, RTX 5070; hearing measured earlier today with the app's batched faster-whisper "small" float16 on 10 synthetic Thai clips (`.local/voice_samples/wording-1227`), graphics card busy with other jobs.
+- Hearing: 0.24 s median (batched, the app's path). The 1.45 s reported in chat came from the non-batched path and was wrong for the app.
+- Change: `conversation.completeSilenceMs` 800 in place of `endSilenceMs` 1500 when the early hearing is a whole saved question (match 0.95+, not a social reply, not the start of a longer one).
+- Coverage: 284 of 302 saved non-social questions qualify (typed text, not spoken). The test costs 4.4 ms per question.
+- Result: expected wait after the last word 1.5 s to 0.8 s. Checked with a simulated microphone only; not tried with a person.
+
+## 2027-01-02 Voice: where the wait for a new spoken answer goes (claude)
+
+- Setup: the owner's laptop, RTX GPU, OmniVoice helper from this branch on its own port, voice person:nong, 12 steps, speed 1.2, short Thai lines. Measured through `Brain.say` (not through the Hub or a browser).
+- One new line, helper alone: 0.46, 0.47, 0.50, 0.68, 1.03 (2 tries), 1.99 (4 tries) s. Through `Brain.say`: 0.45-0.87 s; profile of one call: 0.554 s, of which 0.551 s waiting for the helper. Cached line 0.005-0.006 s. The 1.73 s of 2026-12-26 did not show again.
+- 23 saved answers, helper in the same process: median 0.39 s, 90th percentile 0.44 s, max 1.95 s; 22 passed first time, 1 failed all 4 takes (pitch check).
+- The failing kind of line: ending ครับ with English or a code, e.g. "รหัส WiFi คือ Welcome2024 ครับ": the takes come out at 0.34-0.52 of the reference pitch (a low, male-sounding voice), 4 takes, about 1.8 s, then another voice speaks. The same line with ค่ะ passed on take 3 (1.3 s). 5 of 7 wording variants failed. The app's own answers are changed to the voice's ค่ะ, so this shows mainly on typed text.
+- Helper load, disk already read once: import torch 3.3 s, import omnivoice 10.3 s, weights 5-8 s, reference prompt 1.5-5.7 s, first generate 10-12.6 s (second 0.4 s). The first start measured 74 s. Another voice speaks during this time.
+- Not measured: Hub and browser time on top, a load right after a reboot, weaker GPUs. Sound unchanged, no ear test.
+- Verdict: generation is not worth changing without changing the sound (fewer steps). The app adds about 0.01 s. Change made: the own voice's helper now starts with Voice and /preload instead of at the first new line.
