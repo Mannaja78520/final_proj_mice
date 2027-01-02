@@ -20,7 +20,7 @@ A QC run that has printed its report ends at once. Also record the last numbers 
 - 2027-01-02: found while waiting for a quiet PC; not asked for by the user, needed by every thread (coordinator told).
 
 ## Objections
-- Is it only one thread's problem? No: `cam-h264` (report 03:23), `system-map` (since 04:49) and `timings-0101` (since 06:09) all stood still at 08:05 with one worker each.
+- Is it only one thread's problem? No: `cam-h264` (report 03:23), `system-map` (since 04:49) and `timings-0101` (since 06:09) all stood still at 08:05 with one worker each (checked: `qc/lib/check_pool.py` gives every check a limit, but nothing limits the exit).
 
 ## Doing now
 - `qc/lib/check_pool.py`: a function that stops the workers still there after the report, names them, and exits without a wait. Why: Python joins them without a limit. Checked by `check_hard_timeout` (a worker that answers and stays 90 s).
