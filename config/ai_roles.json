@@ -3,6 +3,7 @@
   "roles": {
     "planner": {
       "tier": "architect",
+      "full_effort": true,
       "prompt": "Role planner: assess, challenge, grill consequential uncertainty, define acceptance, keep coupled work together and split only when beneficial. Edit no code. Output assessed plan, tier and dependencies."
     },
     "implementer": {
