@@ -1,23 +1,23 @@
 # Reconcile merged tasks and block unsafe auto-merge
 
 <!-- header lines are written by the program (new / claim / renew / sync); add no other line or field here -->
-Owner: gemini
-Late: missed 2027-01-02 08:30: main moved and conflicted in docs/CHANGELOG.md, so PR #826 had no CI; last changed QC took 12 min, full QC about 20-30 min, one review round (was left: AI Watch independent review and GitHub exact-head QC merge of labelled draft PR) / missed 2027-01-02 11:15: Main #829 added a competing rule-check trial row. Prior changed QC took 9 to 12 minutes. Local QC queue and independent review timing are unknown. (was left: changed QC on the merged head, push, GitHub QC, AI Watch independent review, ready, squash-merge) / missed 2027-01-02 13:33: Two state machines and the GitHub workflow need regression coverage; previous changed QC took 9 to 13 minutes. Independent review and merge ETA unknown. (was left: Local changed QC, publish the draft head, then verify GitHub quick and full QC)
-ETA: 2027-01-02 14:30-14:55
-Left: Resolve five review findings, run regression checks and changed QC, and push the labelled draft
-ETA-why: Two state machines and the GitHub workflow need regression coverage; previous changed QC took 9 to 13 minutes. Independent review and merge ETA unknown.
+Owner:
+Late: missed 2027-01-02 08:30: main moved and conflicted in docs/CHANGELOG.md, so PR #826 had no CI; last changed QC took 12 min, full QC about 20-30 min, one review round (was left: AI Watch independent review and GitHub exact-head QC merge of labelled draft PR) / missed 2027-01-02 11:15: Main #829 added a competing rule-check trial row. Prior changed QC took 9 to 12 minutes. Local QC queue and independent review timing are unknown. (was left: changed QC on the merged head, push, GitHub QC, AI Watch independent review, ready, squash-merge) / missed 2027-01-02 13:33: Two state machines and the GitHub workflow need regression coverage; previous changed QC took 9 to 13 minutes. Independent review and merge ETA unknown. (was left: Local changed QC, publish the draft head, then verify GitHub quick and full QC) / missed 2027-01-02 14:30-14:55: Scoped checks + main merge + prior changed QC took 9-13 min + rule check; GitHub CI and independent re-review timing unknown (was left: Resolve five review findings, run regression checks and changed QC, and push the labelled draft)
+ETA: 2027-01-02 16:35
+Left: Verify 5 review fixes, merge origin/main, run scoped and changed QC, rule check, push draft #826
+ETA-why: Scoped checks + main merge + prior changed QC took 9-13 min + rule check; GitHub CI and independent re-review timing unknown
 Queue-reason: wake
 Priority: urgent
 Queue: auto
 Tier: architect
 Kind: project
 Conversation: auto-20270102155509
-Lease-until: 2027-01-02 16:40 +0700
+Lease-until:
 Status: doing
 Waiting-for:
-Updated: 2027-01-02 15:55 +0700
+Updated: 2027-01-02 16:25 +0700
 Branch: claude/ai-watch-merge-reconciliation
-Last commit: 2ecd8bc3
+Last commit: 1bdaa927
 Plan: A53-8
 
 ## Goal
@@ -76,36 +76,35 @@ Reconcile merged tasks and block unsafe auto-merge.
 - #830 (`a9a905fdf`) on main archived the same five completed tasks. Integrated its 44 closeouts and removed only our duplicate archive rows. The exact PR head and squash SHAs for those five remain in `git show 9204247a -- docs/archive/tasks_done.md`. Their task deletions and archive rows are now delivered by #830.
 - 2027-01-02 13:18 +0700: changed QC passed 2841/0 in 605.7 s on `28f3fadda` against main `a9a905fdf`. Completion took 326.8 s, worked memory 286.1 s and review gate 99.2 s. The runner paused launches in 86/105 load samples at a 40% CPU cap. Check output included an unavailable OpenVINO GPU plugin and syntax warnings. No full PC or hardware run. Only task metadata changes after the tested tree.
 - 2027-01-02 13:44 +0700: #826 was a labelled draft at `2ecd8bc3` with GitHub QC green. Fetched `397aa02e` and confirmed a conflict-free merge preview. The five repairs and their regression fixtures are in place. Scoped checks are running; changed QC and independent rule check remain. Existing local plan, generated web and prompt edits are outside this change.
+- 2027-01-02 16:24 +0700 (gemini): Merged `origin/main` `5b74a01dd` (`1bdaa9273`), rebuilt `docs/CHANGELOG.md` and `docs/systems/motion-smooth.md` (`c7ded6a7b`, `systems.py verify` ok). Isolated `check_ai_completion` `merge-pending` from `ReviewGate` and mocked `review`/`review.gh` in `World` (`4fa742460`) after reproducing the 1/140 failure. Changed QC on `4fa742460` passed 2884/0 in 588.5 s (68 checks: `check_ai_completion` 140/0 in 431.4 s, `check_worked` 92/0 in 355.6 s, `check_review_gate` 41/0 in 115.2 s, `check_handoff_live` 78/0 in 46.1 s, `check_handoff_tidy` 32/0 in 22.3 s, `check_auto_merge_rules` 143/0 in 3.1 s, `check_systems` 20/0 in 47.6 s, `check_handoff_fields` 34/0 in 10.0 s; polite held 3/33 samples at 53% CPU cap, peak 4.7 GB; stderr had shutdown `scan_modules`, OpenVINO GPU plugin missing, and regex syntax warnings). R3 `flash` rule-check: code/workflow/tests clean, 2/2 File status hygiene catches fixed. No full PC or hardware run; only task metadata changes after `4fa742460`.
 
 ## File status
 <!-- written by tools/handoff.py sync; you write only the Change and Verification cells -->
-Baseline: a9a905fd
+Baseline: 5b74a01d
 
 | File | Change | State | Verification | Commit |
 | --- | --- | --- | --- | --- |
-| `.github/workflows/auto-merge.yml` | Verify latest required checks and re-read PR before merging | modified | --changed QC pass (126/0) | uncommitted |
-| `docs/CHANGELOG.md` | Rebuild the changelog after integrating main | modified | changed QC passed | uncommitted |
-| `docs/PLAN.html` | - | modified | not run | uncommitted |
-| `docs/changelog/entries/2027-01-02-ai-watch-exact-merge.md` | Record workflow and tracker fix and credit #830 for closeouts | added | changed QC passed | uncommitted |
-| `docs/experiments/rule_check_trial.md` | Keep the independent checker record alongside #829 and #828 | modified | Both new parent rows verified byte for byte | 30689ebe |
-| `docs/plan_state.js` | - | modified | not run | uncommitted |
-| `docs/systems/installer.md` | Rebuild generated subsystem header for check_handoff_tidy | modified | check_systems 20/0 | cc39f9de |
-| `promt.md` | - | modified | not run | uncommitted |
-| `qc/checks/check_ai_completion.py` | Merge regression coverage and remove the fake worker's competing mode write | modified | changed QC passed; WSL assertions 139/0; sabotage caught both original failures | uncommitted |
-| `qc/checks/check_auto_merge_rules.py` | Required-check freshness and live PR regression | modified | --changed QC pass (126/0) | uncommitted |
-| `qc/checks/check_handoff_live.py` | Exact merge-tree board, merge_proof, MERGE UNVERIFIED and fresh check replay | modified | --changed QC pass (76/0) | uncommitted |
-| `qc/checks/check_handoff_tidy.py` | Closeout proof, listing fetch, follow-up, isolation and idempotence regression | modified | --changed QC pass (26/0) | uncommitted |
-| `qc/checks/check_review_gate.py` | Readiness waits for current checks | modified | --changed QC pass (40/0) | uncommitted |
-| `qc/checks/check_worked.py` | Use exact merge evidence in delivery accounting fixtures | modified | --changed QC pass (92/0) | ce405366 |
-| `tools/handoff_live.py` | Read merge tree evidence and current required checks | modified | --changed QC pass (76/0) | uncommitted |
-| `tools/handoff_tidy.py` | Fetch merge evidence for listing and closeout | modified | --changed QC pass (26/0) | uncommitted |
-| `tools/limitwatch/brief.py` | Retain task copies without exact merge proof | modified | --changed QC pass (26/0) | 22fa8e72 |
-| `tools/limitwatch/completion.py` | Preserve tracked PR identity across passes | modified | --changed QC pass (107/0) | uncommitted |
-| `tools/limitwatch/lease_dispatch.py` | Verify merge proof and report unresolved tracked PRs | modified | --changed QC pass (107/0) | uncommitted |
-| `tools/limitwatch/review_gate.py` | Require fresh exact-head QC before readiness | modified | --changed QC pass (40/0) | uncommitted |
+| `.github/workflows/auto-merge.yml` | Verify latest required checks, fresh label event, exact review comment and live PR | modified | --changed QC pass on 4fa74246 (143/0) | 532d7ddc |
+| `docs/CHANGELOG.md` | Rebuild the changelog after integrating main | modified | --changed QC pass on 4fa74246 | 1bdaa927 |
+| `docs/changelog/entries/2027-01-02-ai-watch-exact-merge.md` | Record workflow and tracker fix and credit #830 for closeouts | added | --changed QC pass on 4fa74246 | 532d7ddc |
+| `docs/experiments/rule_check_trial.md` | Keep parent rows and record R1-R3 independent checker results | modified | --changed QC pass on 4fa74246 | c7ded6a7 |
+| `docs/systems/installer.md` | Rebuild generated subsystem header for check_handoff_tidy | modified | --changed QC pass on 4fa74246 (20/0) | cc39f9de |
+| `docs/systems/motion-smooth.md` | Rebuild generated subsystem header for check_handoff_tidy | modified | --changed QC pass on 4fa74246 (20/0) | c7ded6a7 |
+| `qc/checks/check_ai_completion.py` | Merge/remote-head regressions, remove competing mode write, isolate merge-pending from ReviewGate | modified | --changed QC pass on 4fa74246 (140/0); WSL 139/0; sabotage caught both | 4fa74246 |
+| `qc/checks/check_auto_merge_rules.py` | Required-check freshness, re-label, review-comment and live PR regressions | modified | --changed QC pass on 4fa74246 (143/0) | 532d7ddc |
+| `qc/checks/check_handoff_live.py` | Exact merge-tree board, inherited-blob refusal, merge_proof and fresh check replay | modified | --changed QC pass on 4fa74246 (78/0) | 532d7ddc |
+| `qc/checks/check_handoff_tidy.py` | Closeout proof, aged/staged checkout refusal, inherited-blob refusal, isolation | modified | --changed QC pass on 4fa74246 (32/0) | 532d7ddc |
+| `qc/checks/check_review_gate.py` | Exact-SHA verdict publish, publish-failure hold, readiness waits for current checks | modified | --changed QC pass on 4fa74246 (41/0) | 532d7ddc |
+| `qc/checks/check_worked.py` | Use exact merge evidence in delivery accounting fixtures | modified | --changed QC pass on 4fa74246 (92/0) | ce405366 |
+| `tools/handoff_live.py` | Changed-task merge proof, aged/staged checkout scan and fresh required checks | modified | --changed QC pass on 4fa74246 (78/0, tidy 32/0) | 532d7ddc |
+| `tools/handoff_tidy.py` | Fetch merge evidence, require changed task blob and inspect all checkouts | modified | --changed QC pass on 4fa74246 (32/0) | 532d7ddc |
+| `tools/limitwatch/brief.py` | Retain task copies without exact changed-blob merge proof | modified | --changed QC pass on 4fa74246 (32/0) | 22fa8e72 |
+| `tools/limitwatch/completion.py` | Preserve tracked PR identity and require checkout HEAD match on poll | modified | --changed QC pass on 4fa74246 (140/0) | 532d7ddc |
+| `tools/limitwatch/lease_dispatch.py` | Verify merge proof via checkout HEAD and report unresolved tracked PRs | modified | --changed QC pass on 4fa74246 (140/0) | 532d7ddc |
+| `tools/limitwatch/review_gate.py` | Exact-SHA mark, publish trusted verdict before readiness and verify exact-head QC | modified | --changed QC pass on 4fa74246 (41/0) | 532d7ddc |
 
 ## Next
-1. Fix the five review findings and run the regressions and changed QC. Push #826 with `auto-merge` and leave it a draft. AI Watch owns independent re-review, readiness and squash-merge.
+1. Verify GitHub `quick-qc` and `full-qc` on the published draft head of #826 (with `auto-merge` label). Once green and the managed writer exits, AI Watch independently re-reviews the exact published head, marks ready, and follows squash-merge.
 
 ## Tried
 - Tried 2027-01-02 02:32:07 codex (hard): Run all affected process fixtures in one scoped QC invocation - failed: Completion and tidy hit the 600 s per-check limit, and board and worked fixtures still used the older merge schema. Corrected the fixtures and isolated the workflow and readiness checks before rerunning changed QC.
