@@ -1,7 +1,7 @@
 # Voice: join a ready-made name sound to a ready-made answer
 
 <!-- header lines are written by the program (new / claim / renew / sync); add no other line or field here. Part of a bigger task or waiting for one: python tools/handoff.py link <name> --part-of X --after Y -->
-Owner:
+Owner: claude:cloud-0102
 Queue-reason: waiting for provider capacity
 Priority: urgent
 Queue: auto
@@ -10,11 +10,11 @@ ETA: 2027-01-02 13:20
 Left: Muse writes the join, review, real Voice try, Help, PR
 ETA-why: Muse jobs took 2-10 min here, then about 30 min of review and docs
 Kind: project
-Conversation: 9f38dfc8
-Lease-until:
+Conversation: cloud-thread-0102
+Lease-until: 2027-01-02 14:44 +0700
 Status: doing
 Waiting-for:
-Updated: 2027-01-02 12:33 +0700
+Updated: 2027-01-02 12:44 +0700
 Branch: claude/voice-names
 Last commit: -
 Plan: -
