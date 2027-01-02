@@ -7,6 +7,7 @@ joined; anything else is made whole as before.
 """
 import array
 import importlib.util
+import inspect
 import io
 import json
 import math
@@ -161,6 +162,15 @@ def _speak(t, brain, svc, tmp):
         worker.join(20)
         t.ok(said == ["คุณกนกวรรณ"],
              "the name's sound is made ahead", said)
+    t.eq(brain.pre_name("กนกวรรณ และ วิชัย"), None,
+         "two people: nothing made ahead (a join only takes one name)")
+    fl = sys.modules["face_link"].FaceLink.__new__(sys.modules["face_link"].FaceLink)
+    seen = []
+    fl.pre_name = seen.append
+    fl._saw("กนกวรรณ")
+    t.eq(seen, ["กนกวรรณ"], "a known face hands the name to the speaking half")
+    t.ok(inspect.getsource(sys.modules["face_link"].FaceLink).count("self._saw(person)") >= 2,
+         "both ways of knowing a face call it", None)
     brain.helper_held = lambda: False
     t.eq(brain.pre_name("วิชัย"), None, "no own voice loaded: nothing is started")
 

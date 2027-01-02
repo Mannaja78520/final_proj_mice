@@ -1166,7 +1166,7 @@ class Speaker:
             return None                         # never loads a voice just for a face
         line = self._named("\u00a7", person, "th")     # the words /ask will put in front
         head = self._bare_name(line[:-1].strip()) if line.endswith("\u00a7") else ""
-        if not head:
+        if not head or len(head.split()) > 1:    # two people: a join only takes one name
             return None
         worker = threading.Thread(target=self.say, args=(head, "th"), kwargs={"prebuild": True},
                                   name="pre-name", daemon=True)

@@ -14,9 +14,9 @@ Conversation: cloud-thread-0102
 Lease-until: 2027-01-02 14:44 +0700
 Status: doing
 Waiting-for:
-Updated: 2027-01-02 12:44 +0700
+Updated: 2027-01-02 12:55 +0700
 Branch: claude/voice-names
-Last commit: -
+Last commit: deb6b7be
 Plan: -
 
 ## Goal
@@ -31,25 +31,41 @@ Join a ready-made name sound to a ready-made answer sound instead of synthesisin
 - Muse writes apps/voice/name_join.py; the check is written first (user and coordinator 2027-01-02).
 
 ## Objections
-- No gain for a new model answer: synthesis takes ~0.45 s whatever the length, so only an answer already on disk helps (trial, splice.py against apps/voice/tts_omni/server.py on 127.0.0.1:8780).
+- No gain for a new model answer: synthesis takes ~0.45 s whatever the length, so only an answer already on disk helps (trial, splice.py against `apps/voice/tts_omni/server.py` on 127.0.0.1:8780).
 - A name said alone is slower: พุฒิพงศ์ joined 2.98 s against 2.42 s whole; loudness differed up to 5.5 dB before matching (same trial).
 - A name take sometimes needs a second try (~1 s), so it is made when the face is seen.
-- The saved-answer sweep (apps/voice/speaker.py sync_faq_audio) made the raw answer while /ask says manner_saved(answer) (apps/voice/service.py): the ready sound was missed. Fixed here.
+- The saved-answer sweep (`apps/voice/speaker.py` sync_faq_audio) made the raw answer while /ask says manner_saved(answer) (`apps/voice/service.py`): the ready sound was missed. Fixed here.
 
 ## Doing now
-2027-01-02: Claude's weekly quota is 98% used, handing over. Code works (check_voice_name_join 34 ok; real helper timings in docs/experiments/experiment-records.md). Left, in order:
-1. `python qc/run_qc.py --changed --quiet` (last run before the fake-class fix: 18 fails; the helper/hub ones showed MemoryError while the local model held memory, not re-run since). After any QC run: `git checkout -q -- apps/camera/index.html apps/voice/index.html apps/voice/index.legacy.html main_python/web nong/main_python_set_nong/web`.
-2. Help text changed in apps/voice/help/*.html: run the web skills, `python tools/web_look.py shoot --page "/help"`, `review`, add `Web skills:` to the change-log entry, `python tools/changelog.py build`.
-3. `python tools/rule_check.py brief` to another AI, then `record`.
-4. Draft PR with auto-merge. Keep face.joinName false until the user has heard the joins.
+2027-01-02 13:30 claude:cloud-0102 (cloud session, no GPU, no browser): took the queued task, merged origin/main, fixed the two review findings, opened the draft PR. Left for the PC (needs a browser and the real voice), in order:
+1. Help pages `apps/voice/help/*.html` changed: run the web skills, `python tools/web_look.py shoot --page "/help"`, `review`, add `Web skills:` and `Web proof:` to `docs/changelog/entries/2027-01-02-voice-name-join.md`, `python tools/changelog.py build`. The cloud has no Chromium (download refused), so `check_web_look` and `check_web_skills` stay red until this is done.
+2. `check_character_dirs` needs Edge/Chromium: red in the cloud only, not caused by this branch.
+3. Real Voice try on the laptop with `face.joinName` true; keep it false in the repo until the user has heard the joins.
+4. Then mark the draft PR ready (independent review done, see Done).
 
 ## File status
 <!-- written by tools/handoff.py sync; you write only the Change and Verification cells -->
-Baseline: <starting SHA; reconcile owned commits, working diff and untracked files>
+Baseline: 4c9c879c
 
 | File | Change | State | Verification | Commit |
 | --- | --- | --- | --- | --- |
-| `<repo/relative/path>` | <short change> | pending | not run | uncommitted |
+| `apps/voice/answerer.py` | first address word before a bare name | modified | check_voice_name_join 37 ok (cloud) | 9e5bf628 |
+| `apps/voice/face_link.py` | a known face calls pre_name | modified | check_voice_name_join 37 ok (cloud) | 436ebe73 |
+| `apps/voice/help/en.html` | Help: name joining | modified | web look not run (no browser in the cloud) | 3929fe30 |
+| `apps/voice/help/ja.html` | Help: name joining | modified | web look not run (no browser in the cloud) | 3929fe30 |
+| `apps/voice/help/th.html` | Help: name joining | modified | web look not run (no browser in the cloud) | 3929fe30 |
+| `apps/voice/help/zh.html` | Help: name joining | modified | web look not run (no browser in the cloud) | 3929fe30 |
+| `apps/voice/name_join.py` | join name WAV to answer WAV | added | check_voice_name_join 37 ok (cloud) | 5e6308b5 |
+| `apps/voice/speaker.py` | join when the answer is cached; pre_name; sweep caches manner wording | modified | check_voice_name_join 37 ok (cloud) | uncommitted |
+| `config/voice.json` | face.joinName false | modified | check_voice_name_join 37 ok (cloud) | 9e5bf628 |
+| `docs/CHANGELOG.md` | - | modified | not run | uncommitted |
+| `docs/changelog/entries/2027-01-02-voice-name-join.md` | - | added | not run | 436ebe73 |
+| `docs/experiments/experiment-records.md` | - | modified | not run | 436ebe73 |
+| `docs/experiments/rule_check_trial.md` | - | modified | not run | uncommitted |
+| `docs/systems/app-voice.md` | - | modified | not run | 436ebe73 |
+| `docs/systems/motion-smooth.md` | - | modified | not run | 436ebe73 |
+| `docs/systems/qc.md` | - | modified | not run | 436ebe73 |
+| `qc/checks/check_voice_name_join.py` | join, wiring and two-people cases | added | red before fix, 37 ok after (cloud) | uncommitted |
 
 <One latest row per owned source/generated/test/config/doc file, including additions,
 deletions and renames. Use exact paths; link evidence and label quick/full or
@@ -60,13 +76,15 @@ For this handoff file itself, Commit may be `this checkpoint`.>
 - <file:line - what it does / why it matters; so the next AI does not read it again>
 
 ## Done
-- <what landed, with PR or commit and how it was verified>
+- 2027-01-02 cloud: `python qc/run_qc.py --quiet check_voice_name_join` 37 ok, `check_voice_teasing` 791 ok (run in the cloud).
+- Independent review (Claude Opus, fresh context, argued against): APPROVE, one finding fixed: two people seen made a name sound ahead that no join could use; `pre_name` now skips it. Checked the cache key, the make() contract, threads, WAV edge cases and joinName false.
+- Rule check (`tools/rule_check.py brief`): 3 found, 3 real: no check for the `FaceLink._saw` wiring (added), the 34 ok claim had no shown run (re-run above), Help web look not done (left for the PC).
 
 ## Next
-1. <the next concrete step, with the command if there is one>
+1. The steps under Doing now, on the PC.
 
 ## Blocked
-- <what it waits on: robot, user account, a person, a decision; or "nothing">
+- A browser for the Help pictures (PC), and a person hearing the joins before `face.joinName` goes on.
 
 ## Tried
 - Tried 2027-01-02 12:24:42 claude (normal): a code change - failed: still red: check_voice_name_join, check_voice_teasing
