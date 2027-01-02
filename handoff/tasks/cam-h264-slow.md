@@ -1,23 +1,23 @@
 # Live view: a slow viewer gets H.264 over WebRTC (everyone else keeps MJPEG)
 
 <!-- header lines are written by the program (new / claim / renew / sync); add no other line or field here -->
-Owner: gemini
+Owner:
 Late: missed 2027-01-02 00:30: resumed after pause; helper/route/js/tests exist, verifying packaging, real camera and QC (was left: helper process, hub route, page switch, check, Help, review, PR)
 Priority: urgent
-Queue-reason: resend
+Queue-reason: token limit, turn 2
 Queue: auto
-ETA: 2027-01-02 17:30
-Left: merge main, verify spec/exe, FHD Camera + throttled browser test, web_look, changed QC, rule_check, draft PR
-ETA-why: resumed after pause; helper/route/js/tests exist, verifying packaging, real camera and QC
+ETA: 2027-01-02 17:55
+Left: commit rtc_service/check fixes, web_look shoot+review, build MiceHub.exe, real FHD Camera + throttled browser test, changed QC, rule_check, draft PR
+ETA-why: resumed after earlier early stop; verifying uncommitted GPU-fallback/keyframe fixes, web_look, exe build, real FHD Camera test, changed QC, and draft PR
 Tier: hard
 Kind: project
 Conversation: auto-20270102171552
-Lease-until: 2027-01-02 18:00 +0700
+Lease-until:
 Status: doing
 Waiting-for:
-Updated: 2027-01-02 17:15 +0700
+Updated: 2027-01-02 17:34 +0700
 Branch: claude/cam-h264-0101
-Last commit: 60dee987
+Last commit: 9f1011e1
 Plan: -
 
 ## Goal
@@ -70,7 +70,7 @@ Order: first prove shared H.264 at 3 Mbit to a second device over real WiFi (scr
 
 ## File status
 <!-- written by tools/handoff.py sync; you write only the Change and Verification cells -->
-Baseline: 3b4b6287
+Baseline: 5b74a01d
 
 | File | Change | State | Verification | Commit |
 | --- | --- | --- | --- | --- |
@@ -78,19 +78,29 @@ Baseline: 3b4b6287
 | `apps/camera/app.js` | - | modified | not run | 60dee987 |
 | `apps/camera/cam_rtc.py` | - | added | not run | 60dee987 |
 | `apps/camera/cam_stream.py` | - | modified | not run | 60dee987 |
+| `apps/camera/help/en.html` | - | modified | not run | 7a23e0e5 |
+| `apps/camera/help/ja.html` | - | modified | not run | 7a23e0e5 |
+| `apps/camera/help/th.html` | - | modified | not run | 7a23e0e5 |
+| `apps/camera/help/zh.html` | - | modified | not run | 7a23e0e5 |
 | `apps/camera/index.html` | - | modified | not run | 60dee987 |
 | `apps/camera/index.template.html` | - | modified | not run | 60dee987 |
 | `apps/camera/requirements-rtc.txt` | - | added | not run | 60dee987 |
-| `apps/camera/rtc.js` | - | added | not run | 60dee987 |
-| `apps/camera/rtc_service.py` | - | added | not run | 60dee987 |
+| `apps/camera/rtc.js` | - | added | not run | 3d8fc8e9 |
+| `apps/camera/rtc_service.py` | - | added | not run | uncommitted |
 | `apps/camera/watch.html` | - | modified | not run | 60dee987 |
 | `config/camera_rtc.json` | - | added | not run | 60dee987 |
-| `docs/CHANGELOG.md` | - | modified | not run | eaeccb85 |
+| `docs/CHANGELOG.md` | - | modified | not run | 3d8fc8e9 |
 | `docs/changelog/entries/2027-01-01-h264-slow-viewer-study.md` | - | added | not run | eaeccb85 |
+| `docs/changelog/entries/2027-01-02-h264-slow-viewer.md` | - | added | not run | 3d8fc8e9 |
 | `docs/experiments/experiment-records.md` | - | modified | not run | 3c1642c8 |
+| `docs/systems.json` | - | modified | not run | 3d8fc8e9 |
+| `docs/systems/app-camera.md` | - | modified | not run | 3d8fc8e9 |
+| `docs/systems/hub-media.md` | - | modified | not run | 3d8fc8e9 |
+| `docs/systems/motion-smooth.md` | - | modified | not run | 3d8fc8e9 |
+| `docs/systems/qc.md` | - | modified | not run | 3d8fc8e9 |
 | `main_python/main.py` | - | modified | not run | 60dee987 |
 | `main_python/voice_helper.py` | - | modified | not run | 60dee987 |
-| `qc/checks/check_cam_rtc.py` | - | added | not run | 60dee987 |
+| `qc/checks/check_cam_rtc.py` | - | added | not run | uncommitted |
 
 ## Paused 2027-01-01 22:55 (user: grey-bar/USB work comes first)
 - Done since the reboot: one Help sentence in apps/camera/help/{en,th,ja,zh}.html.
