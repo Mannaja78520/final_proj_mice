@@ -23,9 +23,6 @@
   "The Hub did not send the AI task list. Check that the Hub is running, then try again.": "Hub 未返回 AI 任务列表。请确认 Hub 正在运行，然后重试。",
   "Task files are unavailable": "任务文件不可用",
   "This Hub does not have AI task files set up yet. Open the Hub or check again later.": "此 Hub 尚未设置 AI 任务文件。请打开 Hub 或稍后再试。",
-  "Check again": "重新检查",
-  "Ask a Hub administrator to view AI work.": "请向 Hub 管理员申请查看 AI 工作。",
-  "Sign in to view AI work.": "请登录以查看 AI 工作。",
   "Loading AI tasks": "正在加载 AI 任务",
   "Reading what the AI assistants are working on and what they finished. This takes a moment.": "正在读取 AI 助手正在进行和已完成的任务，请稍候。"
  }

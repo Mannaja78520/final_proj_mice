@@ -23,9 +23,6 @@
   "The Hub did not send the AI task list. Check that the Hub is running, then try again.": "Hub ไม่ได้ส่งรายการงาน AI มา ตรวจสอบว่า Hub กำลังทำงานอยู่ แล้วลองอีกครั้ง",
   "Task files are unavailable": "ไม่พบไฟล์ติดตามงาน",
   "This Hub does not have AI task files set up yet. Open the Hub or check again later.": "Hub เครื่องนี้ยังไม่ได้ตั้งค่าไฟล์ติดตามงาน AI เปิดหน้า Hub หรือลองตรวจสอบใหม่อีกครั้งภายหลัง",
-  "Check again": "ตรวจสอบอีกครั้ง",
-  "Ask a Hub administrator to view AI work.": "กรุณาขอสิทธิ์ผู้ดูแล Hub เพื่อดูงาน AI",
-  "Sign in to view AI work.": "เข้าสู่ระบบเพื่อดูงาน AI",
   "Loading AI tasks": "กำลังโหลดงาน AI",
   "Reading what the AI assistants are working on and what they finished. This takes a moment.": "กำลังอ่านงานที่ AI กำลังทำอยู่และงานที่ทำเสร็จแล้ว รอสักครู่"
  }

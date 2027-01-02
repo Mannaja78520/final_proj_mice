@@ -23,9 +23,6 @@
   "The Hub did not send the AI task list. Check that the Hub is running, then try again.": "Hub から AI タスク一覧を受信できませんでした。Hub が起動しているか確認して再度お試しください。",
   "Task files are unavailable": "タスクファイルを利用できません",
   "This Hub does not have AI task files set up yet. Open the Hub or check again later.": "この Hub では AI タスクファイルがまだ設定されていません。Hub を開くか、後で再度確認してください。",
-  "Check again": "もう一度確認",
-  "Ask a Hub administrator to view AI work.": "AI の作業を表示するには Hub 管理者に依頼してください。",
-  "Sign in to view AI work.": "AI の作業を見るにはサインインしてください。",
   "Loading AI tasks": "AI タスクを読み込み中",
   "Reading what the AI assistants are working on and what they finished. This takes a moment.": "AI アシスタントが進めている作業と完了した作業を読み取っています。少しお待ちください。"
  }

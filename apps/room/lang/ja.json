@@ -87,7 +87,6 @@
   "There are no apps installed on this PC right now. Check again after installing an app.": "この PC にはまだアプリがインストールされていません。インストール後に再度確認してください。",
   "Could not load the command room": "コマンドルームを読み込めませんでした",
   "The Hub did not answer in time. Check that it is running, then try again.": "Hub が時間内に応答しませんでした。起動しているか確認して再度お試しください。",
-  "Check again": "もう一度確認",
   "Checking every app": "すべてのアプリを確認中",
   "Reading live status for every app on this PC. This takes a moment.": "この PC のすべてのアプリの最新状態を読み取っています。少しお待ちください。"
  }

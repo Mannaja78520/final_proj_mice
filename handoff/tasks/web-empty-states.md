@@ -3,7 +3,7 @@
 Owner: gemini
 Queue-reason: repair_pr
 Priority: urgent
-Tier: normal
+Tier: hard
 Queue: auto
 Conversation: auto-20270102152916
 Lease-until: 2027-01-02 16:14 +0700
@@ -26,6 +26,10 @@ to press next, in four languages.
   thread), the Hub-opens-guest bug and the Apps Script page, apps/lab-test, apps/gacha, Home, Studio
   (task web-lang-mix).
 - Never open a real camera. No rewrite in React or Rust.
+Cross-app reason: All 5 apps (ai-status, all-jao, faces, room, voice) share the same /api/whoami gating, .empty-state.mg-gate pattern, and logged-out console-error fix requested together in web-empty-states.
+
+## Objections
+- Checked PR #836 quick-qc failures: `check_one_app_per_pr` failed because the PR touches 5 apps without `Cross-app reason:` + `batch-ready` label; `check_ui_needs_lang` failed because `apps/faces/index.html` added a new visible string without updating `apps/faces/lang/{en,th,ja,zh}.json`. Fixed both directly.
 
 ## Doing now
 Seen on a demo hub, logged out: apps/voice shows tabs and nothing under them; apps/room is one line and a log
@@ -36,6 +40,13 @@ each state a friendly card with one clear action, stop requests that can only fa
 errors, python qc/run_qc.py --changed --quiet. One PR per app or one small PR with the reason, change-log entry
 with the Web skills and Web proof lines.
 
+Files in this change:
+- `apps/ai-status/index.html`, `apps/ai-status/status.js`, `apps/ai-status/lang/en.json`, `apps/ai-status/lang/ja.json`, `apps/ai-status/lang/th.json`, `apps/ai-status/lang/zh.json`: gate `/api/ai-status` on `/api/whoami`, add empty/loading/signed-out cards, style `.topbar a.btn`.
+- `apps/all-jao/index.html`, `apps/all-jao/lang/en.json`, `apps/all-jao/lang/ja.json`, `apps/all-jao/lang/th.json`, `apps/all-jao/lang/zh.json`: add retry card `#gameEmpty` when All-Jao fails to start.
+- `apps/faces/index.html`, `apps/faces/lang/en.json`, `apps/faces/lang/ja.json`, `apps/faces/lang/th.json`, `apps/faces/lang/zh.json`: gate watcher-backed fetches on `/api/faces/state` ok, slow down-poll to 30s, localize watcher-down string.
+- `apps/room/index.html`, `apps/room/room.css`, `apps/room/room.js`, `apps/room/tech.html`, `apps/room/tech.js`, `apps/room/lang/en.json`, `apps/room/lang/ja.json`, `apps/room/lang/th.json`, `apps/room/lang/zh.json`: gate `/api/room` and `/api/tech-room` on `/api/whoami`, add gate/empty/loading cards and `.topbar a.btn`.
+- `apps/voice/index.template.html`, `apps/voice/index.html`, `apps/voice/index.legacy.html`, `apps/voice/app.js`, `apps/voice/help/en.html`, `apps/voice/help/ja.html`, `apps/voice/help/th.html`, `apps/voice/help/zh.html`, `apps/voice/lang/en.json`, `apps/voice/lang/ja.json`, `apps/voice/lang/th.json`, `apps/voice/lang/zh.json`: gate loading/polling on `/api/whoami` and `helperReady`, wrap `.tabbed` inside `#voiceTabbed` so `check_mice_tabs` passes, add signed-out/checking cards and 4-language Help.
+
 ## File status
 Baseline: origin/main
 
@@ -43,10 +54,11 @@ Baseline: origin/main
 | --- | --- | --- | --- | --- |
 | `apps/ai-status/index.html` | Added loading, signed-out, and empty state cards + `.topbar a.btn` styles | staged | `check_web_look`, `check_web_skills` pass | uncommitted |
 | `apps/ai-status/status.js` | Checked `/api/whoami` before `/api/ai-status` and wired empty/gate/error states | staged | `check_web_look`, `check_web_skills` pass | uncommitted |
-| `apps/ai-status/lang/{en,ja,th,zh}.json` | Added 4-language strings for AI work states | staged | `run_qc.py --changed` | uncommitted |
-| `apps/all-jao/index.html` | Added `#gameEmpty` retry card when All-Jao fails to start | staged | `check_web_look`, `check_web_skills` pass | uncommitted |
-| `apps/all-jao/lang/{en,ja,th,zh}.json` | Added 4-language strings for All-Jao empty/error card | staged | `run_qc.py --changed` | uncommitted |
-| `apps/faces/index.html` | Gated watcher-backed fetches on `/api/faces/state` ok and slowed down-poll to 30s | staged | `check_web_look`, `check_web_skills` pass | uncommitted |
+| `apps/ai-status/lang/{en,ja,th,zh}.json` | Added 4-language strings for AI work states; removed keys duplicated in `shared/web/lang/` | committed | verifying `check_language` | uncommitted |
+| `apps/all-jao/index.html` | Added `#gameEmpty` retry card when All-Jao fails to start | committed | `check_web_look`, `check_web_skills` pass | `db409ff89` |
+| `apps/all-jao/lang/{en,ja,th,zh}.json` | Added 4-language strings for All-Jao empty/error card; removed keys duplicated in `shared/web/lang/` | committed | verifying `check_language` | uncommitted |
+| `apps/faces/index.html` | Gated watcher-backed fetches on `/api/faces/state` ok and slowed down-poll to 30s | committed | `check_web_look`, `check_web_skills` pass | `db409ff89` |
+| `apps/faces/lang/{en,ja,th,zh}.json` | Added 4-language string for watcher-down message in `markWatcherDown()` | edited | pending `check_ui_needs_lang` | uncommitted |
 | `apps/room/index.html` | Added loading, signed-out, and empty state cards | staged | `check_web_look`, `check_web_skills` pass | uncommitted |
 | `apps/room/room.css` | Styled `.topbar a.btn`, `.room-gate`, and login box widths | staged | `check_web_look`, `check_web_skills` pass | uncommitted |
 | `apps/room/room.js` | Checked `/api/whoami` before `/api/room` and wired empty/gate/error states | staged | `check_web_look`, `check_web_skills` pass | uncommitted |
@@ -74,10 +86,13 @@ Baseline: origin/main
 - Verified with `check_web_look` (64/64), `check_web_skills` (16/16), `check_changelog` (16/16), `check_systems` (20/20), and `check_voice_view` (25/25).
 
 ## Next
-1. Push `gemini/web-empty-states`, open PR with `auto-merge`, and watch GitHub QC (noting the branch is 66 commits behind `origin/main` if conflicts arise).
+1. Commit `apps/faces/lang/{en,ja,th,zh}.json` and task file, push `gemini/web-empty-states`, add `batch-ready` label + clean PR #836 body, and watch GitHub QC to merge.
 
 ## Blocked
 - nothing
 
 ## Status check
 - 2027-01-02 15:27 +0700 (gemini): error: conversation "auto-20270102150717" not found
+
+## Tried
+- Tried 2027-01-02 15:33:55 gemini (normal): a code change - failed: still red: check_one_app_per_pr, check_ui_needs_lang

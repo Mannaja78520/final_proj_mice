@@ -87,7 +87,6 @@
   "There are no apps installed on this PC right now. Check again after installing an app.": "此电脑上尚未安装任何应用。请在安装应用后重新检查。",
   "Could not load the command room": "无法加载指挥室",
   "The Hub did not answer in time. Check that it is running, then try again.": "Hub 未及时响应。请确认 Hub 正在运行，然后重试。",
-  "Check again": "重新检查",
   "Checking every app": "正在检查所有应用",
   "Reading live status for every app on this PC. This takes a moment.": "正在读取此电脑上所有应用的实时状态，请稍候。"
  }

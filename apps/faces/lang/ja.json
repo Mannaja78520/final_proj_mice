@@ -127,6 +127,7 @@
     "Recognised": "認識した",
     "Not recognised": "認識できず",
     "Stopped to look": "立ち止まって見た",
-    "Nothing yet. Stand in front of a camera that MICE looks through.": "まだありません。MICEが見ているカメラの前に立ってください。"
+    "Nothing yet. Stand in front of a camera that MICE looks through.": "まだありません。MICEが見ているカメラの前に立ってください。",
+    "The face helper is not running on this PC. Press Start following Reconize, then reload.": "この PC で顔認識ヘルパーが動いていません。「Reconize の監視を開始」を押してから再読み込みしてください。"
   }
 }

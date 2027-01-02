@@ -87,7 +87,6 @@
   "There are no apps installed on this PC right now. Check again after installing an app.": "ยังไม่มีแอปติดตั้งในเครื่องนี้ ลองตรวจสอบอีกครั้งหลังติดตั้งแอปแล้ว",
   "Could not load the command room": "โหลดห้องบัญชาการไม่สำเร็จ",
   "The Hub did not answer in time. Check that it is running, then try again.": "Hub ไม่ตอบกลับทันเวลา ตรวจสอบว่า Hub กำลังทำงานอยู่ แล้วลองอีกครั้ง",
-  "Check again": "ตรวจสอบอีกครั้ง",
   "Checking every app": "กำลังตรวจสอบทุกแอป",
   "Reading live status for every app on this PC. This takes a moment.": "กำลังอ่านสถานะล่าสุดของทุกแอปในเครื่องนี้ รอสักครู่"
  }
