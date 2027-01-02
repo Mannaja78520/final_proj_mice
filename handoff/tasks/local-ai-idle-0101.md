@@ -2,18 +2,19 @@
 
 <!-- header lines are written by the program (new / claim / renew / sync); add no other line or field here -->
 Owner: claude
-ETA: 2027-01-02 07:30
+Late: missed 2027-01-02 07:30: real use showed more faults, all fixed; the last QC waits its turn (was left: last QC, ready, merge)
+ETA: 2027-01-02 08:45
 Left: last QC, ready, merge
-ETA-why: real use showed 6 faults, all fixed with checks; QC takes its turn with other tasks
+ETA-why: real use showed more faults, all fixed; the last QC waits its turn
 Tier: normal
 Kind: project
 Conversation:
-Lease-until: 2027-01-02 06:51 +0700
+Lease-until: 2027-01-02 08:27 +0700
 Status: doing
 Waiting-for:
-Updated: 2027-01-02 06:06 +0700
+Updated: 2027-01-02 07:49 +0700
 Branch: claude/local-ai-idle-0101
-Last commit: e825306c
+Last commit: 8d7a887f
 Plan: -
 
 ## Goal
@@ -41,35 +42,35 @@ User, 2027-01-01 (20:59 to 21:57): the model on this PC (Muse) works small and m
 
 ## File status
 <!-- written by tools/handoff.py sync; you write only the Change and Verification cells -->
-Baseline: 195e337a
+Baseline: 2a6ffbc9
 
 | File | Change | State | Verification | Commit |
 | --- | --- | --- | --- | --- |
 | `config/ai_watch.json` | switch `local_jobs` | modified | `run_qc.py --changed` green 2027-01-02 03:10 | 78f0d69d |
-| `docs/CHANGELOG.md` | generated | modified | `run_qc.py --changed` green 2027-01-02 03:10 | uncommitted |
-| `docs/ai_rules/packs/task_work.md` | which jobs go to the local model | modified | `run_qc.py --changed` green 2027-01-02 03:10 | 1b1cce83 |
+| `docs/CHANGELOG.md` | generated | modified | `run_qc.py --changed` green 2027-01-02 03:10 | 1b1cce83 |
+| `docs/ai_rules/packs/task_work.md` | which jobs go to the local model | modified | `run_qc.py --changed` green 2027-01-02 03:10 | 8d7a887f |
 | `docs/archive/tasks_done.md` | closed local-muse-use-0101 | modified | `run_qc.py --changed` green 2027-01-02 03:10 | 96a4bb02 |
 | `docs/changelog/entries/2027-01-01-local-ai-idle-0101.md` | change log entry | added | `run_qc.py --changed` green 2027-01-02 03:10 | 1b1cce83 |
-| `docs/experiments/experiment-records.md` | search, memory and pause results | modified | `run_qc.py --changed` green 2027-01-02 03:10 | 86b5ce56 |
+| `docs/experiments/experiment-records.md` | search, memory and pause results | modified | `run_qc.py --changed` green 2027-01-02 03:10 | 8d7a887f |
 | `docs/experiments/rule_check_trial.md` | one checker row | modified | `run_qc.py --changed` green 2027-01-02 03:10 | ca313f5f |
 | `docs/systems.json` | new file and checks | modified | `run_qc.py --changed` green 2027-01-02 03:10 | 34f66c61 |
 | `docs/systems/agents.md` | generated | modified | `run_qc.py --changed` green 2027-01-02 03:10 | 34f66c61 |
 | `docs/systems/ai-watch.md` | generated | modified | `run_qc.py --changed` green 2027-01-02 03:10 | 34f66c61 |
-| `docs/systems/app-voice.md` | generated | modified | `run_qc.py --changed` green 2027-01-02 03:10 | uncommitted |
+| `docs/systems/app-voice.md` | generated | modified | `run_qc.py --changed` green 2027-01-02 03:10 | 34f66c61 |
 | `docs/systems/motion-smooth.md` | generated | modified | `run_qc.py --changed` green 2027-01-02 03:10 | 34f66c61 |
 | `docs/systems/qc.md` | generated | modified | `run_qc.py --changed` green 2027-01-02 03:10 | 34f66c61 |
 | `handoff/tasks/local-muse-use-0101.md` | closed | deleted | `run_qc.py --changed` green 2027-01-02 03:10 | 96a4bb02 |
 | `qc/checks/check_idle_improve.py` | stand-in watcher gets settings | modified | `run_qc.py --changed` green 2027-01-02 03:10 | 740e07ea |
 | `qc/checks/check_late_challenge.py` | stand-in watcher gets settings | modified | `run_qc.py --changed` green 2027-01-02 03:10 | 740e07ea |
 | `qc/checks/check_local_ai.py` | queue, pause, reading jobs | modified | `run_qc.py --changed` green 2027-01-02 03:10 | 78f0d69d |
-| `qc/checks/check_pc_free.py` | free or busy PC | added | `run_qc.py --changed` green 2027-01-02 03:10 | 78f0d69d |
+| `qc/checks/check_pc_free.py` | free or busy PC | added | `run_qc.py --changed` green 2027-01-02 03:10 | 94c57937 |
 | `tools/ai_watch.py` | starts the jobs | modified | `run_qc.py --changed` green 2027-01-02 03:10 | 34f66c61 |
 | `tools/handoff.py` | jobs on the board | modified | `run_qc.py --changed` green 2027-01-02 03:10 | 1d97413e |
 | `tools/limitwatch/watcher.py` | waiting jobs count as work | modified | `run_qc.py --changed` green 2027-01-02 03:10 | 34f66c61 |
 | `tools/local_ai.py` | queue, pause and go on, find --again | modified | `run_qc.py --changed` green 2027-01-02 03:10 | 78f0d69d |
-| `tools/pc_free.py` | is the PC free | added | `run_qc.py --changed` green 2027-01-02 03:10 | 78f0d69d |
+| `tools/pc_free.py` | is the PC free | added | `run_qc.py --changed` green 2027-01-02 03:10 | 94c57937 |
 | `tools/rc_watchdog.ps1` | counts waiting jobs | modified | `run_qc.py --changed` green 2027-01-02 03:10 | 632595ff |
-| `tools/shared_rules/checked.txt` | rules read again | modified | `run_qc.py --changed` green 2027-01-02 03:10 | 1b1cce83 |
+| `tools/shared_rules/checked.txt` | rules read again | modified | `run_qc.py --changed` green 2027-01-02 03:10 | 8d7a887f |
 
 <One latest row per owned source/generated/test/config/doc file, including additions,
 deletions and renames. Use exact paths; link evidence and label quick/full or
