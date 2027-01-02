@@ -1,18 +1,18 @@
 # Choose Codex and Claude effort by execution phase
 
 <!-- header lines are written by the program (new / claim / renew / sync); add no other line or field here -->
-Owner: gemini
+Owner:
 Late: missed 2027-01-02 06:30: baseline QC found 7 failures and Claude advisor reviewed the simpler plan; ~30 min for edits, QC, rule check and draft PR (was left: code, QC checks, rule sentence, changelog, PR)
 ETA: 2027-01-02 07:10
 Left: revert escalate.better, add Role:planner and no-progress escalation effort, add fixture tests, run scoped QC and open draft PR
 ETA-why: baseline QC found 7 failures and Claude advisor reviewed the simpler plan; ~30 min for edits, QC, rule check and draft PR
-Queue-reason: wake
+Queue-reason: token limit, turn 2
 Priority: urgent
 Queue: auto
 Tier: architect
 Kind: project
 Conversation: auto-20270102061517
-Lease-until: 2027-01-02 07:51 +0700
+Lease-until:
 Status: doing
 Waiting-for:
 Updated: 2027-01-02 07:06 +0700
