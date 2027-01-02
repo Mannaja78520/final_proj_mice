@@ -1,21 +1,21 @@
 # Surface blocked tasks and show consistent provider readiness
 
 <!-- header lines are written by the program (new / claim / renew / sync); add no other line or field here -->
-Owner:
+Owner: claude
 Late: missed 2027-01-01 19:00: PR #787 conflicts with main, current head has no CI, and a replay proved that a local-only blocker emits a stale GitHub link (was left: Independent AI Watch review of draft PR #787, ready, squash-merge) / missed 2027-01-01 20:04: AI Watch takes over after the managed writer exits. The independent reviewer and GitHub run times are not known. (was left: Finish restored-code QC and push the reviewed draft checkpoint) / missed 2027-01-02 00:40: Two focused review test additions plus changed QC (~20 min) (was left: Local changed QC on ded799bbc, then hand the draft to AI Watch review) / missed 2027-01-02 01:15: Parallel --changed QC passed 70/73 (2758 passed); 3 heavy checks hit 600s timeout under PC load (was left: Add QC coverage for watcher has_active_work and ai_watch cmd_status readiness, verify red/green, run changed QC and push draft PR #787) / missed 2027-01-02 01:40: External io_load.py on C:/ and D:/ slowed git-fixture temp dirs past 600s limit (was left: Verify check_ai_failover, check_ai_completion, check_worked green, update task file and push draft PR #787)
 ETA: 2027-01-02 02:20
 Left: Verify check_ai_failover, check_ai_completion, check_worked green using E: temp dir (avoiding C: io_load.py contention), update task file and push draft PR #787
 ETA-why: External io_load.py on C:/ and D:/ slowed git-fixture temp dirs past 600s limit
-Queue-reason: review_fix
+Queue-reason: wake
 Priority: urgent
 Queue: auto
 Tier: architect
 Kind: project
-Conversation: auto-20270102004107
-Lease-until:
+Conversation: auto-20270102084749
+Lease-until: 2027-01-02 09:32 +0700
 Status: doing
 Waiting-for:
-Updated: 2027-01-02 02:28 +0700
+Updated: 2027-01-02 08:47 +0700
 Branch: claude/ai-watch-blocked-notices
 Last commit: 07c6407e
 Plan: A53-7
