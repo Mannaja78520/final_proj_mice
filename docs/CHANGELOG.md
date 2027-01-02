@@ -17,6 +17,11 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Method:* the helper marks a whole saved question; the page then waits conversation.completeSilenceMs (800, 0 = off).
   - *Numbers:* wait after the last word 1.5 s to about 0.8 s (simulated microphone); 284 of 302 saved questions qualify. docs/experiments/experiment-records.md.
   - *By:* 2027-01-02 02:37 claude - Voice answers a saved question about 0.7 s sooner
+- Numbers for the local AI Muse on the graphics card, on the processor and with long text — `ai`
+  - *Problem:* Nobody knew if the local AI runs better without the graphics card, or if this PC has enough memory for very long text.
+  - *Method:* The same model ran on the card alone and on the processor alone, twice each. The larger Muse then read two long texts, and one of them again from a saved copy.
+  - *Numbers:* the card writes about 7 times and reads about 20 times faster; 52,323 tokens of text work, with 1.2 to 1.6 GB of swap used (docs/experiments/experiment-records.md).
+  - *By:* 2027-01-02 09:05 claude - measured both and wrote the records
 
 **Fixed**
 
@@ -44,6 +49,11 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Problem:* two RS485 boards on different PCs with one ID and type showed as one row.
   - *Method:* each PC now sends the chip; a board without one is told apart by PC and cable.
   - *By:* 2027-01-02 02:29 claude - RS485 boards on two PCs with the same ID stay two rows
+- The checks end when they are finished, instead of staying open for hours — `qc`
+  - *Problem:* On 2027-01-02 three AIs waited 2 to 5 hours for checks that had already printed their result. One check had left a process behind, and Python waits for it without a limit.
+  - *Method:* After the report, a process that is still there is named and stopped, and the run ends with its own result.
+  - *Numbers:* a check that leaves something running for 90 s held the run for 90 s before, and no longer holds it.
+  - *By:* 2027-01-02 08:13 claude - a finished run stops what a check left behind and ends; a test that failed before
 - AI Watch verifies the PR head before completing a task — `tools`
   - *Problem:* A reused branch could make a managed run appear delivered by another PR.
   - *Method:* Track the PR and head, verify the merged task copy, and require current GitHub Actions QC before readiness and auto-merge.

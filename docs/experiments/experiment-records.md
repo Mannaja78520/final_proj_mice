@@ -5469,6 +5469,36 @@ Between other sessions' QC runs and voice tests: 22 starts. Each run ended by it
 
 All benches before this (fixes 10 of 10 and the three jobs below) ran with `--bare`, so without Grep, Glob and Write.
 
+- After PR #815 merged (07:53): AI Watch loaded the new code by itself at 07:57:40 and started the waiting job `done-leftovers` at 08:00:06, nobody pressed anything. Finished in 123 s, graphics card back at 0 MiB at 08:02:44. Checked by hand: 3 of 3 files with "Status: done" found, 4 of 4 quoted lines exact. One of them was out of date (it asks to follow PR #639, merged 2026-12-23): it reports what a file says, not whether it is still true.
+
+### Graphics card alone against processor alone (2027-01-02 08:30 to 08:47, llama.cpp, no QC running, each run twice)
+
+Question of the user: when the processor is the slow part, is it better to leave the graphics card out? Same file, whole model on one side, a 1,305 to 1,400 token text read and 100 tokens written.
+
+| Model | Where | Reads tok/s | Writes tok/s | Start s |
+|---|---|---:|---:|---:|
+| Dense, Qwen3.5 9B Q4_K_M (5.7 GB) | graphics card | 3412, 3504 | 84.3, 84.9 | 7.7, 5.6 |
+| | processor | 174, 172 | 11.2, 11.6 | 5.6, 6.6 |
+| MoE, Typhoon 2.5 30B-A3B IQ2_XXS (8.2 GB) | graphics card | 4108, 4117 | 175, 173 | 8.6, 7.7 |
+| | processor | 184, 180 | 24.1, 26.3 | 3.6, 3.6 |
+
+- No: a model that fits on the card reads about 20 times and writes about 7 times faster there. A model that is half on the card (the 17 GB Muse, 4.9 tok/s) is held back by the half in RAM, so the cure is a smaller build (8.67 GB Muse: 26.9 tok/s), not leaving the card out.
+- Not measured: Muse itself on the processor alone. The 8.67 GB build loads only in Magnitude, and the 17 GB build did not fit in the 11 to 12 GB of free RAM.
+
+### Long text on the 17 GB Muse (2027-01-02 08:48 to 09:01, llama.cpp, half on the card, one run each)
+
+Question of the user: is RAM plus swap enough for long text? 32 GB RAM, 32 GB Windows swap. Real files of this repo as the text, 1,200 tokens written.
+
+| Context | Text read | Reads tok/s | Writes tok/s | Whole answer s | Card | Free RAM | Swap used |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| 32k | 21,931 | 631 | 7.6 | 192.7 | 10.3 GB | 0.7 GB | 1.25 GB |
+| 65k | 52,323 | 585 | 5.7 | 299.8 | 10.3 GB | 1.0 then 0.8 GB | 1.16 GB |
+| 65k, text from the SSD after a restart | 65 new | 62 | 5.4 | 222.3 | 10.3 GB | 0.3 GB | 1.61 GB |
+
+- Yes, 52,000 tokens work and little swap is used, so more swap would not help. Writing is the slow part, not reading: about 210 of the 300 s.
+- The text that was read can be kept: 1,024 MB saved in 0.9 s, loaded after a restart in 1.1 s. That saves the 90 s of reading, not the writing.
+- Not judged: how good the answers are. All three were cut at 1,200 tokens, much of it spent on thinking. Each setting ran once.
+
 ### Middle jobs that a cloud AI had done before (muse, a red test first, one try each, worked alone)
 
 | Job | Done before by | Muse | Read by Claude |
