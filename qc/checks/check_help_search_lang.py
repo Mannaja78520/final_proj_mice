@@ -106,13 +106,13 @@ def run(t):
          [m for m in marks if m.startswith("error~")])
     for lang in ("th", "ja", "zh"):
         search = next((m for m in marks if m.startswith("S~" + lang + "~")), "")
-        if search:
+        if t.ok(search, f"{lang}: the search ran"):
             _, _, target, shown, total = search.split("~")
             visible_ids = shown.split(",") if shown else []
             t.ok(target in visible_ids, f"{lang}: searching a native heading piece shows its section ({target})", search)
             t.ok(len(visible_ids) < int(total), f"{lang}: at least one other section is hidden", search)
         empty = next((m for m in marks if m.startswith("E~" + lang + "~")), "")
-        if empty:
+        if t.ok(empty, f"{lang}: the nonsense search ran"):
             # E~lang~allHidden~noneShown~hasNative~isEnglish
             parts = empty.split("~")
             t.ok(len(parts) == 6 and parts[2] == "true" and parts[3] == "true",

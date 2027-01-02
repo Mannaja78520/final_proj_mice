@@ -6,7 +6,7 @@ Queue: auto
 ETA: 2027-01-02 15:30
 Left: four test jobs, reading them, QC and the pull request
 ETA-why: one job took 5 to 10 minutes, and the card is shared
-Tier: normal
+Tier: hard
 Kind: project
 Conversation: auto-20270102145327
 Lease-until: 2027-01-02 15:38 +0700
@@ -31,10 +31,15 @@ User 2027-01-02: "ทุกงานเลยให้มันเขียน�
 - Record each agreed requirement or decision, its date and source (chat/thread or document), and supersession when applicable. Keep unresolved questions separate. Do not put private data in this public repo.
 
 ## Objections
-<before any code: what is wrong, unclear or missing in the ask, and what you checked, with a `file`, `command` or PR #>
+Checked `nong/main_python_set_nong/web/app_parts/project_save_load.js`, `qc/checks/check_studio_double_save.py`, `qc/checks/check_help_search_lang.py`, `qc/checks/check_voice_start_page.py`, `qc/checks/check_gacha_first_kind.py`, and `docs/changelog/entries/2027-01-02-web-save-twice.md`:
+- `check_help_search_lang.py` originally used `if search:` / `if empty:`, which silently skipped assertions if a mark was missing. Fixed to `if t.ok(search, ...)` / `if t.ok(empty, ...)`.
+- `project_save_load.js` had an extra unreachable `return saveAllInFlight;` line after the IIFE return. Removed.
+- `docs/changelog/entries/2027-01-02-web-save-twice.md` was untracked and missing `Fixed before: no`. Added `Fixed before: no` and rebuilt `docs/CHANGELOG.md`.
+- `docs/systems/studio.md`, `app-voice.md`, `app-gacha.md`, `qc.md` were out of date after the four new checks; rebuilt with `python tools/systems.py build`.
+- `check_web_look` requires a real picture of `/studio/` (and an AI look) because `project_save_load.js` is in `nong/main_python_set_nong/web/app_parts/`.
 
 ## Doing now
-<written and pushed BEFORE each step: what you are about to do, the files, the approach>
+Finishing metadata/QC gates (`check_changelog`, `check_web_skills`, `check_web_look`, `check_systems`), running `python qc/run_qc.py --changed --quiet`, committing owned changes, pushing `claude/muse-web-cases`, opening a draft PR for review, and running `python tools/rule_check.py`.
 
 ## File status
 <!-- written by tools/handoff.py sync; you write only the Change and Verification cells -->
@@ -60,3 +65,6 @@ For this handoff file itself, Commit may be `this checkpoint`.>
 
 ## Blocked
 - <what it waits on: robot, user account, a person, a decision; or "nothing">
+
+## Tried
+- Tried 2027-01-02 15:02:17 gemini (normal): a code change - failed: still red: check_web_skills, check_web_look

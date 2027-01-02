@@ -253,7 +253,7 @@ async function savedNamesNow(kind) {
 let saveAllInFlight = null;
 function saveAll() {
   if (saveAllInFlight) return saveAllInFlight;
-  return saveAllInFlight = (async function saveAllInner() {
+  return saveAllInFlight = (async () => {
   if (typeof sequenceAudio !== "undefined" && !sequenceAudio.readyForSave()) return false;
   const name = cleanName($("projName").value || "my_move");
   setWorkName(name);
@@ -302,7 +302,6 @@ function saveAll() {
                  : ". No .yaml: every move is suspended, so there is nothing to play");
   return true;
   })().finally(() => { saveAllInFlight = null; });
-  return saveAllInFlight;
 }
 // Asks before something replaces the timeline. Resolves true to go ahead.
 function askUnsaved(what) {
