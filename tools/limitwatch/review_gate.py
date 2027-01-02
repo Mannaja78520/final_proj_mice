@@ -8,11 +8,10 @@ not merge drafts), asks an advisor to read the diff (read only), and then
 - nobody can read it -> the PR waits as a draft; that is never a pass
 Another vendor reads it when one is free. If none is, the strongest AI of the writer's own vendor does, in a
 fresh chat that knows nothing of the work and has the role of an expert who argues against it.
-The verdict belongs to the changed lines, so merging main into the branch does not ask for a new review.
+The verdict belongs to the exact PR head. Auto-merge checks the published verdict before squashing.
 Settings: config/ai_agents.json `review`, and the `review` argv of each agent.
 """
 import datetime as dt
-import hashlib
 import json
 import re
 import subprocess
@@ -93,15 +92,13 @@ class ReviewGate:
         return out if rc == 0 else None
 
     def mark(self, job, pr):
-        """Names the changed lines of the PR's head; "" when they cannot be read yet."""
+        """Return the PR head when the reviewer can read its diff."""
         r, oid = job.setdefault("review", {}), pr.get("headRefOid")
-        if oid and r.get("oid") != oid:
-            diff = self._diff(job, oid)
-            if diff is None:
+        if oid and r.get("mark") != oid:
+            if self._diff(job, oid) is None:
                 return ""
-            lines = [ln for ln in diff.splitlines() if ln[:1] in "+-"]
-            r.update(oid=oid, mark=hashlib.sha1("\n".join(lines).encode("utf-8")).hexdigest())
-        return r.get("mark", "") if oid else ""
+            r.update(oid=oid, mark=oid)
+        return oid or ""
 
     # ---- hold and release ------------------------------------------------------------
     def hold(self, name, job, pr, now):
@@ -125,6 +122,24 @@ class ReviewGate:
             mark = self.mark(job, pr)
             if not mark or job["review"].get("approved") != mark:
                 self.hold(name, job, pr, now)
+                self.publish(name, job, pr, "pending")
+
+    def publish(self, name, job, pr, verdict):
+        """Register the review gate on GitHub, then publish approval for the reviewed SHA."""
+        r, number = job["review"], pr.get("number")
+        if not number:
+            return False
+        published = r.get("published") or {}
+        if published.get("pr") == number and (verdict == "pending" or published.get("verdict") == verdict):
+            return True
+        message = "AI Watch independent review is required." if verdict == "pending" else (
+            "AI Watch independent review approved commit `%s`." % verdict)
+        body = "<!-- ai-watch-review:%s -->\n%s" % (verdict, message)
+        if self.gh(["pr", "comment", str(number), "--body", body], self.d.repo_root) != 0:
+            self.d.event("REVIEW_PUBLISH_FAILED %s: PR %s" % (name, number))
+            return False
+        r["published"] = {"pr": number, "verdict": verdict}
+        return True
 
     # ---- one pass ---------------------------------------------------------------------
     def step(self, name, job, pr, now, quotas):
@@ -135,19 +150,23 @@ class ReviewGate:
         r = job["review"]
         if not mark:                                 # not fetched yet: unread is never let through
             self.hold(name, job, pr, now)
+            self.publish(name, job, pr, "pending")
             return []
         if r.get("approved") == mark:
             if not pr.get("isDraft"):
-                return None
+                return None if self.publish(name, job, pr, mark) else []
             asked = r.get("ready_at")                # the PR list may be older than our last call
             if not asked or now - dt.datetime.fromisoformat(asked) >= dt.timedelta(minutes=5):
                 if not self.exact_head_ready(self.d.repo_root, pr.get("number"), pr.get("headRefOid")):
                     return []
                 r["ready_at"] = _iso(now)
+                if not self.publish(name, job, pr, mark):
+                    return []
                 ok = self.gh(["pr", "ready", str(pr.get("number"))], self.d.repo_root) == 0
                 self.d.event("%s %s: PR %s" % ("REVIEW_RELEASE" if ok else "REVIEW_RELEASE_FAILED", name, pr.get("number")))
             return []
         self.hold(name, job, pr, now)
+        self.publish(name, job, pr, "pending")
         if r.get("pid"):
             key = name + "-review"
             popen = self.d._procs.get(key)

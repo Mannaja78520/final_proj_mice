@@ -31,7 +31,7 @@ from limitwatch.failover import FailoverPolicy
 from limitwatch.late_challenge import answer_for
 from limitwatch.pinger import AgentPinger
 from limitwatch.quota import QuotaReader
-from limitwatch.worktrees import list_worktrees, main_worktree
+from limitwatch.worktrees import is_git_repo, list_worktrees, main_worktree
 
 CONFIG = "config/board_repos.json"
 CLOUD_CONFIG = "config/cloud_board.json"
@@ -425,7 +425,7 @@ def refs(root, now, merged_heads=()):
     return found
 
 
-def task_copies(root, now, branches):
+def task_copies(root, now, branches, checkout_names=()):
     """{task name: [{text, source, branch}]} from origin/main, each branch that changed it, and every checkout."""
     root = pathlib.Path(root)
     wanted = []                                                   # (spec, task, source, branch, commit time)
@@ -460,18 +460,37 @@ def task_copies(root, now, branches):
         if spec in texts and (source == "main" or not (task in gone and gone[task] >= when)):
             copies.setdefault(task, []).append({"text": texts[spec], "source": source, "branch": branch})
     # Checkouts: a lease claimed, yielded, queued, or just lapsed but not committed yet is only visible here.
-    wts = list_worktrees(root) or [{"path": root, "branch": ""}]
-    for wt in wts:
+    wts = list_worktrees(root)
+    if checkout_names and not wts and is_git_repo(root):
+        raise OSError("could not list worktrees for task closeout")
+    checkout_specs = []
+    checkout_paths = ["handoff/tasks/%s.md" % name for name in sorted(set(checkout_names))]
+    for wt in wts or [{"path": root, "branch": ""}]:
         tree, wt_branch = wt["path"], wt.get("branch", "")
-        for f in (tree / "handoff" / "tasks").glob("*.md"):
+        mine = tree.resolve() == root.resolve()
+        staged = set()
+        if checkout_names and not mine and tree.is_dir():
+            rc, out, err = run(["git", "--literal-pathspecs", "diff", "--cached", "--name-only",
+                                "--no-renames", "-z", "--", *checkout_paths], tree)
+            if rc:
+                raise OSError("could not inspect staged changes in %s: %s" % (tree, err.strip()))
+            staged = set(out.split("\0"))
+        paths = (tree / p for p in checkout_paths) if checkout_names else (tree / "handoff" / "tasks").glob("*.md")
+        for f in paths:
+            dirty = "handoff/tasks/" + f.name in staged
             try:
-                if now.timestamp() - f.stat().st_mtime > 86400:
+                if not checkout_names and now.timestamp() - f.stat().st_mtime > 86400:
                     continue
                 text = f.read_text(encoding="utf-8", errors="replace")
+            except FileNotFoundError:
+                if not dirty:
+                    continue
+                text = ""
             except OSError:
+                if checkout_names:
+                    raise
                 continue
-            mine = tree.resolve() == root.resolve()
-            if f.stem in gone:
+            if not checkout_names and f.stem in gone:
                 upd = _updated(text)
                 if upd is None or upd.timestamp() <= gone[f.stem]:
                     continue
@@ -479,14 +498,22 @@ def task_copies(root, now, branches):
             queued = task.f.get("Queue", "").strip().lower() in ("auto", "paused")
             end = task.lease_end()
             recent_lease = end is not None and now - end.astimezone() <= datetime.timedelta(hours=24)
-            if mine or task.live(now) or queued or recent_lease:
-                copies.setdefault(f.stem, []).append({
+            if checkout_names or mine or task.live(now) or queued or recent_lease:
+                copy = {
                     "text": text,
                     "source": "checkout " + tree.name,
                     "branch": wt_branch,
                     "worktree": str(tree),
                     "path": str(f),
-                })
+                }
+                copies.setdefault(f.stem, []).append(copy)
+                if checkout_names and not mine:
+                    copy["dirty"] = dirty
+                    checkout_specs.append(("%s:handoff/tasks/%s" % (wt.get("head", ""), f.name), copy))
+    if checkout_specs:
+        committed = _blobs(root, sorted({spec for spec, _ in checkout_specs}))
+        for spec, copy in checkout_specs:
+            copy["dirty"] |= spec not in committed or copy["text"] != committed[spec].replace("\r\n", "\n")
     return copies
 
 
@@ -769,19 +796,35 @@ def _merged_at(info):
     return out
 
 
+def merged_task_paths(root, oid, run=run):
+    """Task paths introduced or changed by the commit landed on main."""
+    rc, out, _ = run(["git", "diff", "--name-only", "--no-renames", oid + "^", oid, "--", "handoff/tasks/"], root)
+    return set(out.splitlines()) if rc == 0 else set()
+
+
 def merged_files(root, copies, info):
-    """Read the task blobs from the latest proven merge per branch, in one Git call."""
+    """Read the task blobs changed by the latest proven merge per branch."""
     prs = {}
     for pr in ((info or {}).get("merged") or {}).get("nodes") or []:
         if merge_proof(pr):
             branch = pr["headRefName"]
             if pr["mergedAt"] > prs.get(branch, {}).get("mergedAt", ""):
                 prs[branch] = pr
-    specs = {}
+    candidates = {}
     for name, versions in copies.items():
         for copy in versions:
             for branch in {copy.get("branch"), L.fields(copy["text"]).get("Branch")} & prs.keys():
-                specs[name, branch] = "%s:handoff/tasks/%s.md" % (merge_proof(prs[branch]), name)
+                candidates[name, branch] = merge_proof(prs[branch])
+    if not candidates:
+        return {}
+    oids = sorted(set(candidates.values()))
+    with concurrent.futures.ThreadPoolExecutor(8) as pool:
+        changed = dict(zip(oids, pool.map(lambda oid: merged_task_paths(root, oid), oids)))
+    specs = {}
+    for (name, branch), oid in candidates.items():
+        path = "handoff/tasks/%s.md" % name
+        if path in changed[oid]:
+            specs[name, branch] = "%s:%s" % (oid, path)
     blobs = _blobs(root, sorted(set(specs.values())))
     return {key: blobs[spec] for key, spec in specs.items() if spec in blobs}
 

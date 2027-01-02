@@ -70,7 +70,11 @@ def finished(task, pr, now):
 
 
 def delivered_file(root, task, pr, run):
-    rc, text, _ = run(["git", "show", "%s:handoff/tasks/%s.md" % (pr[3], task.name)], root)
+    import handoff_live as live
+    path = "handoff/tasks/%s.md" % task.name
+    if path not in live.merged_task_paths(root, pr[3], run):
+        return False
+    rc, text, _ = run(["git", "show", "%s:%s" % (pr[3], path)], root)
     return rc == 0 and text.replace("\r\n", "\n") == task.text.replace("\r\n", "\n")
 
 
@@ -78,7 +82,11 @@ def held_elsewhere(root, names, now):
     """{task: who holds it} from every branch and checkout, not only the file in this one."""
     import handoff_live as live                              # it imports this module
     from limitwatch import owner_proof
-    copies, main, held = live.task_copies(root, now, live.refs(root, now)), live.main_worktree(root), {}
+    try:
+        copies = live.task_copies(root, now, live.refs(root, now), checkout_names=names)
+    except OSError as e:
+        raise SystemExit("not closed: could not inspect worktrees: %s" % e)
+    main, held = live.main_worktree(root), {}
     for name in names:
         versions = copies.get(name, [])
         task = L.Task(name, live.newest(versions)["text"]) if versions else None
@@ -89,6 +97,8 @@ def held_elsewhere(root, names, now):
             held[name] = "a paused queue"
         elif owner_proof.running(main, name):
             held[name] = "a worker that still runs"
+        elif any(copy.get("dirty") for copy in versions):
+            held[name] = "uncommitted changes in another checkout"
         else:
             path = pathlib.Path(root) / "handoff" / "tasks" / (name + ".md")
             if path.is_file():

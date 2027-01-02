@@ -149,6 +149,15 @@ class LeaseDispatcher:
                 return True
         return False
 
+    def job_checkout_head(self, job):
+        if not self.has_git or not job.get("cwd"):
+            return ""
+        try:
+            rc, tip, _ = self._default_git("rev-parse", "HEAD", cwd=job["cwd"])
+        except OSError:
+            return ""
+        return tip.strip() if rc == 0 else ""
+
     def job_merged(self, job):
         """Verify the tracked PR and exact head before clearing a managed run."""
         branch = job.get("branch", "")
@@ -163,17 +172,14 @@ class LeaseDispatcher:
                 except (TypeError, ValueError):
                     started = None
                 if started and started.tzinfo:
-                    try:
-                        rc, tip, _ = self._default_git("rev-parse", "HEAD", cwd=job["cwd"])
-                    except OSError:
-                        rc, tip = 1, ""
-                    if not rc:
+                    tip = self.job_checkout_head(job)
+                    if tip:
                         candidates = [pr] if pr else ([] if number else self._merged_prs.values())
                         matches = [p for p in candidates if p["headRefName"] == branch
-                                   and p["headRefOid"] == tip.strip()
+                                   and p["headRefOid"] == tip
                                    and _t(p["mergedAt"].replace("Z", "+00:00")) >= started]
                         if len(matches) == 1:
-                            pr, head = matches[0], tip.strip()
+                            pr, head = matches[0], tip
             if pr and pr["headRefOid"] != head and job.get("unverified_pr_head") != pr["headRefOid"]:
                 job["unverified_pr_head"] = pr["headRefOid"]
                 self.event("PR_MERGE_UNVERIFIED #%s: merged head %s differs from tracked head %s"

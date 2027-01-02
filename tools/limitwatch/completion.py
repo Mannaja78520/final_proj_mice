@@ -612,8 +612,10 @@ class CompletionTracker:
         pr = self.d._open_prs.get(job.get("branch", ""))
         if pr is None or (job.get("pr_number") and job["pr_number"] != pr.get("number")):
             return None
-        if pr.get("number") and pr.get("headRefOid"):
-            job.update(pr_number=pr["number"], pr_head=pr["headRefOid"])
+        if pr.get("number") and (head := pr.get("headRefOid")):
+            job["pr_number"] = pr["number"]
+            if head != job.get("pr_head") and head == self.d.job_checkout_head(job):
+                job["pr_head"] = head
         if any(node.get("name") == "auto-merge" for node in (pr.get("labels") or {}).get("nodes") or []):
             job["saw_auto_merge"] = True
         return pr

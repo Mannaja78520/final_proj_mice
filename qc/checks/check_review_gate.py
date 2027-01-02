@@ -81,7 +81,9 @@ def run(t):
         w, _ = _world(tmp, "unread", "VERDICT: APPROVE")
         w.d._open_prs["claude/demo"]["headRefOid"] = "f" * 40
         got = _step(w, C, 1)
-        t.ok(got == [] and w.gh == [["pr", "ready", "7", "--undo"]], "a change that cannot be read yet is held", repr((got, w.gh)))
+        t.ok(got == [] and w.gh[0] == ["pr", "ready", "7", "--undo"] and
+             w.gh[1][-1].startswith("<!-- ai-watch-review:pending -->"),
+             "an unreadable head is held and registered for review", repr((got, w.gh)))
         (w.repo / "code.py").write_text("x = 'สวัสดี'\n", encoding="utf-8")
         C._git(w.repo, "commit", "-qam", "thai")
         w.pr(C, draft=True)
@@ -90,7 +92,7 @@ def run(t):
         t.ok("สวัสดี" in brief, "Thai text in the change reaches the reviewer", brief[-300:])
         w.wait()
 
-        # approve: held, read by another vendor, released, and main moving on asks nothing new
+        # approve: held, read by another vendor and released for the exact head
         w, _ = _world(tmp, "approve", "fine\nVERDICT: APPROVE")
         got = _step(w, C, 1)
         r = w.jobs["demo"]["review"]
@@ -104,10 +106,19 @@ def run(t):
         _step(w, C, 2)
         t.ok(r.get("approved") and "demo" in w.jobs, "the approval is kept with the job", repr((r, w.events[-3:])))
         w.gh.clear()
+        gate = w.d.completion.review
+        record = gate.gh
+        gate.gh = lambda args, cwd: record(args, cwd) or int(args[:2] == ["pr", "comment"])
         got = _step(w, C, 3)
-        t.ok(w.gh == [["pr", "ready", "7"]] and got == [], "an approved PR is marked ready once", repr((w.gh, got)))
-        got = _step(w, C, 4)
-        t.ok(len(w.gh) == 1 and got == [], "an old PR list right after that starts no repair", repr((w.gh, got)))
+        t.ok(got == [] and len(w.gh) == 1 and w.gh[0][:2] == ["pr", "comment"],
+             "an approval publication failure leaves the PR a draft", repr(w.gh))
+        gate.gh = record
+        w.gh.clear()
+        got = _step(w, C, 8)
+        t.ok(got == [] and len(w.gh) == 2 and w.gh[0][-1].startswith("<!-- ai-watch-review:%s -->" % r["oid"])
+             and w.gh[1] == ["pr", "ready", "7"], "approved SHA is published before readiness", repr(w.gh))
+        got = _step(w, C, 9)
+        t.ok(len(w.gh) == 2 and got == [], "an old PR list right after that starts no repair", repr((w.gh, got)))
         w.pr(C, draft=False)
         w.gh.clear()
         C._git(w.repo, "checkout", "-q", "main")
@@ -119,7 +130,9 @@ def run(t):
         C._git(w.repo, "merge", "-q", "--no-edit", "main")
         w.pr(C, draft=False)
         got = _step(w, C, 20)
-        t.ok(got == [] and w.gh == [], "merging main into the branch keeps the approval", repr((got, w.gh, w.events[-2:])))
+        t.ok(got and got[0][0] == "review" and w.gh == [["pr", "ready", "7", "--undo"]],
+             "a new head with the same diff requires a new review", repr((got, w.gh, w.events[-2:])))
+        w.gh.clear()
         (w.repo / "code.py").write_text("x = 2\n")
         C._git(w.repo, "commit", "-qam", "new code")
         w.pr(C, draft=False)
@@ -189,7 +202,7 @@ def run(t):
             w.reg.set_enabled(agent, False)
         got = _step(w, C, 1)
         t.ok(got == [] and any(e.startswith("NO_INDEPENDENT_REVIEW") for e in w.events)
-             and w.gh == [["pr", "ready", "7", "--undo"]], "nobody is free: the PR waits as a draft", repr((got, w.gh, w.events[-2:])))
+             and w.gh[0] == ["pr", "ready", "7", "--undo"], "nobody is free: the PR waits as a draft", repr((got, w.gh, w.events[-2:])))
 
         quota = AgentQuota("codex", "ok", [QuotaBucket("5h", 100.0, C.NOW + dt.timedelta(hours=5)),
                                           QuotaBucket("week", 89.0, C.NOW + dt.timedelta(days=2))],

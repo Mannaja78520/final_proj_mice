@@ -702,7 +702,8 @@ def _run(t):
         w.start("ack")
         w.wait()
         w.d._cloud_delivery = True
-        w.d._open_prs = {"claude/demo": {"number": 5, "headRefOid": "exact", "mergeable": "MERGEABLE"}}
+        exact = _git(w.repo, "rev-parse", "HEAD").strip()
+        w.d._open_prs = {"claude/demo": {"number": 5, "headRefOid": exact, "mergeable": "MERGEABLE"}}
         got = w.d.check_auto_jobs(NOW + dt.timedelta(minutes=1))
         t.ok(got == [] and w.jobs["demo"].get("awaiting_merge"),
              "open PR is tracked without redispatch or declaring done", repr(got))
@@ -725,6 +726,9 @@ def _run(t):
              "historical merge cannot complete a reopened branch")
         got = w.d.check_auto_jobs(NOW + dt.timedelta(minutes=2))
         t.ok(got == [] and "demo" in w.jobs, "reopened PR remains tracked", repr(got))
+        pr["headRefOid"] = "wrong"
+        w.d.check_auto_jobs(NOW + dt.timedelta(minutes=2))
+        t.eq(w.jobs["demo"].get("pr_head"), exact, "a polled remote-only head cannot replace the checkout proof")
         w.d._open_prs.clear()
         t.ok(not w.d.is_done(L.Task("demo", w.task.read_text())), "a queued task updated after an old merge remains runnable")
         t.ok(not w.d.job_merged(w.jobs["demo"]), "old merge does not complete a newer managed run")
@@ -758,13 +762,16 @@ def _run(t):
         with patch.object(w.d, "is_done", return_value=True):
             w.d.completion._check_ended("demo", w.jobs["demo"], 0, NOW + dt.timedelta(minutes=3), {})
         t.ok("demo" in w.jobs, "an ended tracked run cannot fall back to task-level merge evidence")
+        (w.repo / "repair.py").write_text("fixed = True\n")
+        _git(w.repo, "add", "repair.py")
+        _git(w.repo, "commit", "-qm", "repair")
         pr["headRefOid"] = _git(w.repo, "rev-parse", "HEAD").strip()
         with patch.object(w.d, "_default_git", side_effect=FileNotFoundError):
             t.ok(not w.d.job_merged(w.jobs["demo"]), "missing worktree leaves a different merged head pending")
         t.ok(w.d.job_merged(w.jobs["demo"]), "the tracked PR can merge a repaired checkout head before polling")
         legacy = dict(w.jobs["demo"], pr_number=None, pr_head=None)
         t.ok(w.d.job_merged(legacy), "a legacy run can prove its unique exact checkout head")
-        pr["headRefOid"] = "exact"
+        pr["headRefOid"] = exact
         w.d._open_prs["claude/demo"] = {"number": 6, "headRefOid": "new-task"}
         got = w.d.check_auto_jobs(NOW + dt.timedelta(minutes=3))
         t.ok(got == [] and "demo" not in w.jobs,

@@ -4,6 +4,7 @@ Uses a temporary folder and a fake `gh`: no network and no real task file is tou
 """
 import datetime as dt
 import json
+import os
 import subprocess
 import sys
 import tempfile
@@ -37,6 +38,8 @@ def run(t):
                       isCrossRepository=False, mergeCommit={"oid": "squash"})
 
     def gh(cmd, cwd):
+        if cmd[:2] == ["git", "diff"]:
+            return 0, "handoff/tasks/old.md\n", ""
         if cmd[:2] == ["git", "show"]:
             return 0, TASK % ("", "", "2026-12-19 10:00 +0700", "old", "test on the robot"), ""
         return 0, json.dumps(prs.get(cmd[cmd.index("--head") + 1], [])), ""
@@ -106,10 +109,12 @@ def run(t):
         put("old", "2026-12-19 10:00 +0700")
         files = [str(folder / (n + ".md")) for n in ("old", "again", "fresh")]
         info = {"merged": {"nodes": [p[0] for p in prs.values()]}}
-        with patch.object(HL, "_blobs", return_value={"squash:handoff/tasks/old.md": (folder / "old.md").read_text()}):
+        with (patch.object(HL, "merged_task_paths", return_value={"handoff/tasks/old.md"}),
+              patch.object(HL, "_blobs", return_value={"squash:handoff/tasks/old.md": (folder / "old.md").read_text()})):
             t.eq(len(brief.open_tasks(files, (root, info))), 3, "the brief retains an exact merged copy with next steps")
         put("old", "2026-12-19 10:00 +0700", step="nothing")
-        with patch.object(HL, "_blobs", return_value={"squash:handoff/tasks/old.md": (folder / "old.md").read_text()}):
+        with (patch.object(HL, "merged_task_paths", return_value={"handoff/tasks/old.md"}),
+              patch.object(HL, "_blobs", return_value={"squash:handoff/tasks/old.md": (folder / "old.md").read_text()})):
             t.eq([Path(p).stem for p in brief.open_tasks(files, (root, info))], ["again", "fresh"],
                  "the brief drops only a proven merged copy without follow-up steps")
         t.eq(len(brief.open_tasks(files)), 3, "without GitHub evidence no task is hidden")
@@ -160,3 +165,38 @@ def run(t):
         git("update-ref", "refs/remotes/origin/main", "HEAD")
         copies = HL.task_copies(root, now, HL.refs(root, now))
         t.ok(any(c["source"] == "main" for c in copies.get("lost", [])), "a task made again on main shows on the board", "")
+
+        lost = kept.parent / "lost.md"
+        task = tidy.L.Task("lost", lost.read_text(encoding="utf-8"))
+        changed_head = git("rev-parse", "HEAD").stdout.decode().strip()
+        t.ok(tidy.delivered_file(root, task, (7, NOW, "head", changed_head), HL.run),
+             "a matching task changed by the delivered commit passes closeout proof")
+        (root / "unrelated.txt").write_text("different project\n")
+        git("add", "unrelated.txt")
+        git("commit", "-qm", "unrelated")
+        inherited_head = git("rev-parse", "HEAD").stdout.decode().strip()
+        t.ok(not tidy.delivered_file(root, task, (7, NOW, "head", inherited_head), HL.run),
+             "a matching task inherited by an unrelated commit fails closeout proof")
+
+        checkout = root / "older-copy"
+        git("worktree", "add", "-qb", "older-copy", str(checkout))
+        other = checkout / lost.relative_to(root)
+        other.write_text(task.text + "\nUncommitted owner evidence.\n", encoding="utf-8")
+        aged = now.timestamp() - 2 * 86400
+        os.utime(other, (aged, aged))
+        copies = HL.task_copies(root, now, [])
+        t.ok(all(c.get("worktree") != str(checkout) for c in copies.get("lost", [])),
+             "the live board still uses its age cutoff")
+        with patch.object(HL, "refs", return_value=[]):
+            try:
+                tidy.main(["--close", "lost", "--why", "x"], root, gh, now)
+                got = "closed"
+            except SystemExit as e:
+                got = str(e.code)
+            t.contains(got, "uncommitted changes in another checkout", "tidy refuses an aged checkout edit")
+            t.ok(lost.is_file() and "Uncommitted owner evidence." in other.read_text(encoding="utf-8"),
+                 "refused closeout preserves both task files")
+            git("-C", str(checkout), "add", "handoff/tasks/lost.md")
+            other.write_text(task.text, encoding="utf-8")
+            t.contains(tidy.held_elsewhere(root, ["lost"], now).get("lost", ""), "uncommitted changes",
+                       "tidy preserves staged changes even when the file on disk matches HEAD")

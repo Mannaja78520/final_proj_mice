@@ -71,7 +71,9 @@ def _board_json(t, HL, now):
     for pr in merges:
         pr.update(baseRefName="main", isCrossRepository=False, mergeCommit={"oid": str(pr["number"])})
     blobs = {f"{i}:handoff/tasks/{name}.md": data["copies"][name][0]["text"] for i, name in ((5, "a"), (6, "b"))}
-    with patch.object(HL, "_blobs", return_value=blobs):
+    changed = {"5": {"handoff/tasks/a.md"}, "6": {"handoff/tasks/b.md"}}
+    with (patch.object(HL, "_blobs", return_value=blobs),
+          patch.object(HL, "merged_task_paths", side_effect=lambda root, oid: changed[oid])):
         out = HL.board_json(data)
     states = {r["task"]: r["state"] for r in out["tasks"]}
     t.eq(states, {"a": "done", "b": "merged", "c": "waiting", "d": "review", "e": "idle"},
@@ -79,8 +81,14 @@ def _board_json(t, HL, now):
     t.eq([r["pr"] for r in out["merged_prs"]], [5, 6], "board --json lists recently merged PRs")
     t.ok(json.loads(json.dumps(out))["tasks"][2]["waiting"] == "the user's click", "board --json says what a task waits for",
          str(out["tasks"][2]))
-    blobs["5:handoff/tasks/a.md"] += "\n## Next\nA newer task with the same Updated stamp.\n"
-    with patch.object(HL, "_blobs", return_value=blobs):
+    with (patch.object(HL, "_blobs", return_value=blobs),
+          patch.object(HL, "merged_task_paths", side_effect=lambda root, oid: changed[oid])):
+        changed["5"].clear()
+        t.eq(HL.board_json(data)["tasks"][0]["state"], "idle", "a reused branch cannot prove delivery with an inherited blob")
+        t.ok(any("MERGE UNVERIFIED task a:" in p for p in HL.digest(data)["problems"]),
+             "an inherited blob leaves the task flagged for reconciliation")
+        changed["5"].add("handoff/tasks/a.md")
+        blobs["5:handoff/tasks/a.md"] += "\n## Next\nA newer task with the same Updated stamp.\n"
         t.eq(HL.board_json(data)["tasks"][0]["state"], "idle", "board refuses delivery when the exact merge blob differs")
         t.ok(any("MERGE UNVERIFIED task a:" in p for p in HL.digest(data)["problems"]),
              "digest flags a task whose published copy differs from the merge blob")
