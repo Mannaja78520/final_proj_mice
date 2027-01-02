@@ -44,6 +44,11 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Problem:* two RS485 boards on different PCs with one ID and type showed as one row.
   - *Method:* each PC now sends the chip; a board without one is told apart by PC and cable.
   - *By:* 2027-01-02 02:29 claude - RS485 boards on two PCs with the same ID stay two rows
+- The checks end when they are finished, instead of staying open for hours — `qc`
+  - *Problem:* On 2027-01-02 three AIs waited 2 to 5 hours for checks that had already printed their result. One check had left a process behind, and Python waits for it without a limit.
+  - *Method:* After the report, a process that is still there is named and stopped, and the run ends with its own result.
+  - *Numbers:* a check that leaves something running for 90 s held the run for 90 s before, and no longer holds it.
+  - *By:* 2027-01-02 08:13 claude - a finished run stops what a check left behind and ends; a test that failed before
 
 ## 2027-01-01
 
