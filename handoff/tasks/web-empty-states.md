@@ -96,3 +96,16 @@ Baseline: origin/main
 
 ## Tried
 - Tried 2027-01-02 15:33:55 gemini (normal): a code change - failed: still red: check_one_app_per_pr, check_ui_needs_lang
+
+## Plan review
+- Round 1 fixes applied:
+  - Voice (`apps/voice/app.js`): added `_authSeq` stale-response guard in `load()` and `startHealthPolling()`, and called `stopHealthPolling()` on sign-out.
+  - Faces (`apps/faces/index.html`): guarded `loadSeen()` when `watcherReady === false` and called `loadSeen()` on watcher recovery when visible.
+  - All-Jao (`apps/all-jao/index.html`): routed failed `this.partner.load()` to `#gameEmpty` via `showEmpty()` and wired Retry button to `retry()`.
+  - Technician (`apps/room/tech.html`, `apps/room/tech.js`): added `#tech-empty` error/retry card reusing existing translated copy and wired `#tech-retry` to `refresh()`.
+- Round 1, codex: CHANGES
+  - Voice keeps polling `/api/voice/health` after sign-out if a model was loading. An in-flight health response can also mark the helper ready again. Stop polling on sign-out and ignore responses from the previous session. [app.js](/E:/final_proj/MICE/wt_gemini-web-empty-states/apps/voice/app.js:3943)
+  - Faces still fetches `/api/faces/sightings` when “Who was seen” opens or refreshes, even after the watcher is known to be down. Guard `loadSeen()` and refresh the open tab when the watcher recovers. [index.html](/E:/final_proj/MICE/wt_gemini-web-empty-states/apps/faces/index.html:331)
+  - All-Jao returns early when partner setup fails, before the code that reveals the retry card. Route that failure through the same card. [index.html](/E:/final_proj/MICE/wt_gemini-web-empty-states/apps/all-jao/index.html:56)
+  - The Technician page still leaves the body hidden on a failed first load and offers no visible retry action. Give it the same error and retry treatment as Command room. [tech.js](/E:/final_proj/MICE/wt_gemini-web-empty-states/apps/room/tech.js:85)
+  - Add regression checks for sign-out during Voice polling, opening Faces with the watcher down, and a failed first load on All-Jao and Technician. The planned screenshot pass does not exercise those paths.

@@ -615,12 +615,14 @@ class VoiceApp extends (typeof MICE !== 'undefined' && MICE.App ? MICE.App : Obj
 
   async load(){
   this.helperReady = false;
+  const authSeq = this._authSeq || 0;
   this.$("retry").hidden = true;
   this.$("down").hidden = true;
   this.$("ready").hidden = true;
   const tabbed = this.$("voiceTabbed");
   const loading = this.$("voiceLoading");
   if (this.authed === false) {
+    this.stopHealthPolling();
     if (loading) loading.hidden = true;
     if (tabbed) tabbed.hidden = true;
     const gate = this.$("voiceSignedOut");
@@ -635,7 +637,11 @@ class VoiceApp extends (typeof MICE !== 'undefined' && MICE.App ? MICE.App : Obj
   let r;
   try {
     r = await fetch("/api/voice/health").then(r => r.json());
-  } catch(e) { return this.down("The hub did not answer."); }
+  } catch(e) {
+    if (authSeq !== (this._authSeq || 0) || this.authed === false) return;
+    return this.down("The hub did not answer.");
+  }
+  if (authSeq !== (this._authSeq || 0) || this.authed === false) return;
   if (!r.ok) {
     this.down(this.human(r.error));
     // The hub started it for us (A55-1): wait with a clock, not a dead end.
@@ -809,9 +815,12 @@ class VoiceApp extends (typeof MICE !== 'undefined' && MICE.App ? MICE.App : Obj
   }
 
   startHealthPolling() {
-    if (this.pollTimer) return;
+    if (this.pollTimer || this.authed === false) return;
+    const authSeq = this._authSeq || 0;
     this.pollTimer = setInterval(async () => {
+      if (this.authed === false || authSeq !== (this._authSeq || 0)) return this.stopHealthPolling();
       const result = await MICE.Api.get("/api/voice/health");
+      if (this.authed === false || authSeq !== (this._authSeq || 0)) return this.stopHealthPolling();
       if (!result.ok || !result.data.parts) return this.modelFailure(result.says);
       const parts = result.data.parts;
       this.updateParts(parts);
@@ -3943,9 +3952,11 @@ static SAMPLES = {
     const applyAuth = authed => {
       const was = this.authed;
       this.authed = !!authed;
+      if (was !== this.authed) this._authSeq = (this._authSeq || 0) + 1;
       const gate = this.$("voiceSignedOut");
       if (gate) gate.hidden = this.authed;
       if (!this.authed) {
+        this.stopHealthPolling();
         const loading = this.$("voiceLoading");
         if (loading) loading.hidden = true;
       }

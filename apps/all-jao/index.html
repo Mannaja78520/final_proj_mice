@@ -31,7 +31,7 @@
   <section class="empty-state mg-gate" id="gameEmpty" hidden style="margin-top:var(--sp-3)">
     <b id="gameEmptyTitle">All-Jao Games is not running yet</b>
     <p id="gameEmptyBody">The game server did not answer yet. Check that All-Jao Games is installed on this PC, then try again.</p>
-    <button type="button" class="primary" onclick="look()">Try again</button>
+    <button type="button" class="primary" onclick="allJaoApp.retry()">Try again</button>
   </section>
 
   <!-- Embedded Live Game Iframe -->
@@ -53,12 +53,31 @@ class AllJaoApp extends MICE.App {
     });
   }
 
+  showEmpty(words) {
+    const empty = this.$("gameEmpty");
+    if (!empty || MICE.Visitor.on()) return;
+    const body = this.$("gameEmptyBody");
+    if (body && words) body.textContent = words;
+    empty.hidden = false;
+  }
+
   async init() {
+    this.partnerReady = false;
+    const empty = this.$("gameEmpty");
+    if (empty) empty.hidden = true;
     const links = await this.partner.load();
-    if (!links) return;
+    if (!links) {
+      this.showEmpty("The game server did not answer yet. Check that All-Jao Games is installed on this PC, then try again.");
+      return;
+    }
+    this.partnerReady = true;
     const where = this.$("where");
     if (where) where.textContent = "app " + this.partner.url("open") + " · folder " + (links.folder || "All-Jao-Games");
     await this.look();
+  }
+
+  retry() {
+    return this.partnerReady ? this.look() : this.init();
   }
 
   showFrame(where) {
