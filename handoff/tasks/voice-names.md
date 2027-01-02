@@ -34,7 +34,11 @@ Join a ready-made name sound to a ready-made answer sound instead of synthesisin
 - The saved-answer sweep (apps/voice/speaker.py sync_faq_audio) made the raw answer while /ask says manner_saved(answer) (apps/voice/service.py): the ready sound was missed. Fixed here.
 
 ## Doing now
-Integration: apps/voice/speaker.py, apps/voice/face_link.py, apps/voice/answerer.py, config/voice.json, qc/checks/check_voice_name_join.py (red until apps/voice/name_join.py exists). Then Muse writes apps/voice/name_join.py, I review, try it through Voice, Help in apps/voice/help/en.html, apps/voice/help/th.html, apps/voice/help/zh.html, apps/voice/help/ja.html, change log and docs/experiments/experiment-records.md, then PR.
+2027-01-02: Claude's weekly quota is 98% used, handing over. Code works (check_voice_name_join 34 ok; real helper timings in docs/experiments/experiment-records.md). Left, in order:
+1. `python qc/run_qc.py --changed --quiet` (last run before the fake-class fix: 18 fails; the helper/hub ones showed MemoryError while the local model held memory, not re-run since). After any QC run: `git checkout -q -- apps/camera/index.html apps/voice/index.html apps/voice/index.legacy.html main_python/web nong/main_python_set_nong/web`.
+2. Help text changed in apps/voice/help/*.html: run the web skills, `python tools/web_look.py shoot --page "/help"`, `review`, add `Web skills:` to the change-log entry, `python tools/changelog.py build`.
+3. `python tools/rule_check.py brief` to another AI, then `record`.
+4. Draft PR with auto-merge. Keep face.joinName false until the user has heard the joins.
 
 ## File status
 <!-- written by tools/handoff.py sync; you write only the Change and Verification cells -->

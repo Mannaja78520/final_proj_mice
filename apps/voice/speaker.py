@@ -1146,8 +1146,18 @@ class Speaker:
         made = self._cached(path, ident)
         if not made:
             return None
+        head = self._bare_name(head)
         name, _why = self._spoken(ident, head, "", "", lambda: synth(head))
         return name_join.join(name, made) if name else None
+
+    def _bare_name(self, head):
+        """"คุณXค่ะ" -> "คุณX": said alone with the ending, the own voice often
+        failed its checks (พุฒิพงศ์: none passed; 2 names of 8 took 4 takes,
+        PC 2027-01-02); the answer behind it keeps its own ending."""
+        for p in sorted(self.particles(), key=len, reverse=True):
+            if p and head.endswith(p):
+                return head[:-len(p)]
+        return head
 
     def pre_name(self, person):
         """Make the name's sound as soon as a face is known, before any question.
@@ -1155,7 +1165,7 @@ class Speaker:
         if not (person and (self.cfg.get("face") or {}).get("joinName") and self.helper_held()):
             return None                         # never loads a voice just for a face
         line = self._named("\u00a7", person, "th")     # the words /ask will put in front
-        head = line[:-1].strip() if line.endswith("\u00a7") else ""
+        head = self._bare_name(line[:-1].strip()) if line.endswith("\u00a7") else ""
         if not head:
             return None
         worker = threading.Thread(target=self.say, args=(head, "th"), kwargs={"prebuild": True},

@@ -134,15 +134,15 @@ def _speak(t, brain, svc, tmp):
     _, calls = say(REST)
     t.eq(calls, [REST], "the saved answer is made once")
     joined, calls = say("คุณสมชายครับ " + REST)
-    t.eq(calls, ["คุณสมชายครับ"], "only the name is made")
+    t.eq(calls, ["คุณสมชาย"], "only the name is made, without its ending")
     t.ok(joined and 1.5 < len(_read(joined)[0]) / RATE < 2.4, "the name and the answer are one sound", None)
     again, calls = say("คุณสมชายครับ " + REST)
     t.eq((again == joined, calls), (True, []), "the joined line is kept")
     _, calls = say("คุณสมชายครับ เดินตรงไปค่ะ")
     t.eq(calls, ["คุณสมชายครับ เดินตรงไปค่ะ"], "an answer not made yet is spoken whole")
-    broken.add("คุณแพรวครับ")
+    broken.add("คุณแพรว")
     _, calls = say("คุณแพรวครับ " + REST)
-    t.eq(calls, ["คุณแพรวครับ", "คุณแพรวครับ " + REST], "a name that fails: the whole line")
+    t.eq(calls, ["คุณแพรว", "คุณแพรวครับ " + REST], "a name that fails: the whole line")
     brain.cfg["face"]["joinName"] = False
     _, calls = say("คุณณัฐครับ " + REST)
     t.eq(calls, ["คุณณัฐครับ " + REST], "switched off: whole, as before")
@@ -159,7 +159,7 @@ def _speak(t, brain, svc, tmp):
     worker = brain.pre_name("กนกวรรณ")
     if t.ok(worker, "seeing a face starts making the name", None):
         worker.join(20)
-        t.ok(len(said) == 1 and said[0].startswith("คุณกนกวรรณ") and REST not in said[0],
+        t.ok(said == ["คุณกนกวรรณ"],
              "the name's sound is made ahead", said)
     brain.helper_held = lambda: False
     t.eq(brain.pre_name("วิชัย"), None, "no own voice loaded: nothing is started")
