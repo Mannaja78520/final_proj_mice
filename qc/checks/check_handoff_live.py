@@ -409,6 +409,22 @@ def _merged_task_not_working(t, L, HL, now):
     t.ok(any("STALE lease, task live" in p and "expired over 3 days" in p for p in old["problems"]),
          "old expired lease remains a board problem", str(old["problems"]))
     t.ok(any("STALE lease, task live" in p for p in d["problems"]), "an unmerged lapsed task is still flagged STALE", str(d["problems"]))
+    t.ok(any("process termination unverified" in p for p in d["problems"] if "STALE lease, task live" in p),
+         "lease expiry does not assert worker termination", str(d["problems"]))
+
+    gated = task("codex/gated", now, "codex:A")
+    gated = L.set_field(L.set_field(gated, "Queue", "auto"), "Waiting-for", "person")
+    gated += ("\n## Blocked\n- Decision: Approve the local access prompt.\n- Step: Verify the board.\n"
+              "- Evidence: Access approval is pending.\n")
+    waiting = L.set_field(gated, "Waiting-for", "hardware")
+    data = board({"gated": [{"text": gated, "source": "codex/gated", "branch": "codex/gated"}],
+                  "hardware": [{"text": waiting, "source": "codex/gated", "branch": "codex/gated"}]}, [])
+    d = HL.digest(data)
+    notices = [p for p in d["problems"] if p.startswith("NEEDS_PERSON")]
+    t.ok(not d["queued"] and not d["working"] and len(d["waiting"]) == 2,
+         "person and hardware waits stay distinct from live and queued work", str(d))
+    t.ok(len(notices) == 1 and "Approve the local access prompt" in notices[0] and "gated.md#blocked" in notices[0],
+         "only a person wait gets an actionable notice on the board", str(notices))
 
     # Same branch name reused after the merge: a copy written later, or a new open PR, is live work again.
     reused = task("codex/done", now - datetime.timedelta(minutes=2), "codex:A")
@@ -505,7 +521,8 @@ def _branch_lease_and_send(t, handoff, L, HL, now):
         with patch.object(HL, "QuotaReader", return_value=None):
             rc, board_out = _call(handoff, "board")
             rc_json, json_out = _call(handoff, "board", "--json")
-        t.ok(rc == 0 and "codex | limited until" in board_out and "gemini | free" in board_out and "claude | unknown" in board_out,
+        t.ok(rc == 0 and "codex | ON, limited until" in board_out
+             and "gemini | ON | quota unknown" in board_out and "claude | ON | quota unknown" in board_out,
              "board ends with AI status lines from saved watcher state", board_out[-300:])
         t.ok(rc_json == 0 and "tasks" in json.loads(json_out),
              "board --json prints the board as JSON", json_out[:200])

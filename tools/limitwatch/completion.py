@@ -336,15 +336,22 @@ class CompletionTracker:
             if big and ours:
                 text = path.read_text(encoding="utf-8")
                 text = L.set_field(L.set_field(text, "Status", "blocked"), "Waiting-for", "person")
-                path.write_bytes((text.rstrip() + "\n\n## Blocked\n%s (%s)\n" % (reason, why)).encode("utf-8"))
+                path.write_bytes((text.rstrip() + "\n\n## Blocked\n"
+                                  "- Decision: Approve splitting the task into smaller deliverables.\n"
+                                  "- Step: Resume implementation within the task's token budget.\n"
+                                  "- Evidence: %s (%s)\n" % (reason, why)).encode("utf-8"))
 
-        self.checkpoint(job, now, "BUDGET_FOLD", update_task=requeue)
+        checkpoint = self.checkpoint(job, now, "BUDGET_FOLD", update_task=requeue)
         self.d.state["auto_jobs"].pop(name, None)
         if ours is False:                                    # paused, or another AI took it over while this round ran
             self.d.event("BUDGET_STOP %s: %s; saved, its task file is not ours to change" % (name, why))
             return []
         if big:
             rec["folds"] = 0                                 # sent again by a person = a new start
+            task = self._task(name, job)
+            if task:
+                local_path = None if (checkpoint or {}).get("state") == "pushed" else self._task_path(name, job)
+                self.d.notice_person(task, local_path=local_path)
             self.d.event("BLOCKED %s: %s; saved (%s)" % (name, reason, why))
             return [("blocked", name, job["agent"], job.get("tier"))]
         self.d.event("BUDGET_QUEUE %s: %s; saved, back in the queue (%s)" % (name, why, reason))
@@ -432,38 +439,78 @@ class CompletionTracker:
         remote = L.Task(task_path.stem, text)
         return remote.owner == local.owner and remote.f.get("Conversation", "") == conversation
 
-    def checkpoint(self, job, now, reason, update_task=None):
+    def reviewed_task(self, job, path, reviewed_head):
+        """Read the reviewed writer's task, including a committed deletion, without changing the checkout."""
+        branch, cwd = job.get("branch", ""), path.parents[2]
+        git = self.d._default_git
+        if not reviewed_head or is_protected_branch(branch):
+            return None
+        rc, current, _ = git("symbolic-ref", "--quiet", "--short", "HEAD", cwd=cwd)
+        if rc or current.strip() != branch or git("rev-parse", "HEAD", cwd=cwd)[1].strip() != reviewed_head:
+            return None
+        rc, remote, _ = git("ls-remote", "--exit-code", "origin", "refs/heads/" + branch, cwd=cwd)
+        if rc or remote.split()[:1] != [reviewed_head]:
+            return None
+        text = self._task_from_git(path)
+        if text is None:
+            return None
+        original = path.read_text(encoding="utf-8") if path.is_file() else None
+        committed = L.Task(path.stem, text)
+        local = L.Task(path.stem, original) if original is not None else committed
+        for task in (committed, local):
+            if task.waiting or task.f.get("Queue") == "paused":
+                return None
+            if task.owner and self.d.registry.resolve(task.owner) != job["agent"]:
+                return None
+            expected = job.get("conversation")
+            if expected and task.f.get("Conversation", "") != expected:
+                return None
+            if not expected and not self._legacy_lease_matches(job, task):
+                return None
+        return local.text, original
+
+    def checkpoint(self, job, now, reason, update_task=None, reviewed_head=None):
         """Preserve an attempt before its lease changes and record what a fresh session can use."""
         try:
-            task_only = self.d.has_git and (not job.get("conversation") or not isinstance(job.get("pre_dirty"), list))
+            task_only = self.d.has_git and (bool(reviewed_head) or not job.get("conversation")
+                                           or not isinstance(job.get("pre_dirty"), list))
             if task_only:
-                self.d.event("WIP_LOCAL %s: no verified pre-launch snapshot" % job["task"])
+                if not reviewed_head:
+                    self.d.event("WIP_LOCAL %s: no verified pre-launch snapshot" % job["task"])
                 if update_task is None:
                     return
-            result = self.save_wip(job, update_task=update_task, task_only=task_only)
+            result = self.save_wip(job, update_task=update_task, task_only=task_only, reviewed_head=reviewed_head)
             if not task_only and (result is not None or not self.d.has_git):
                 job["activity"] = observe_job(job, now=now)
                 self.checkpoints.save(job["task"], job, now, reason, wip_info=result)
+            return result
         except OSError:
             self.d.event("WIP_LOCAL %s: checkpoint could not be written" % job["task"])
         finally:
             drop_cached_job(job)
 
-    def save_wip(self, job, update_task=None, task_only=False):
+    def save_wip(self, job, update_task=None, task_only=False, reviewed_head=None):
         """Checkpoint only owned task files; retain unrelated staged and local work."""
         cwd = job.get("cwd")
         if not (self.d.has_git and cwd) or is_protected_branch(job.get("branch", "")):
             return
         relative_task = "handoff/tasks/%s.md" % job.get("task", "")
         task_path = Path(cwd) / relative_task
-        if update_task is not None or job.get("conversation"):
+        if reviewed_head:
+            reviewed = self.reviewed_task(job, task_path, reviewed_head)
+            if reviewed is None:
+                self.d.event("WIP_LOCAL %s: reviewed task ownership or head changed" % job["task"])
+                return
+            if update_task is None or update_task(task_path, *reviewed) is False:
+                return
+        elif update_task is not None or job.get("conversation"):
             if not self._checkpoint_owner(job, task_path):
                 self.d.event("WIP_LOCAL %s: attempt ownership could not be verified" % job["task"])
                 return
         if not task_path.is_file():
             return
-        if update_task is not None:
-            update_task(task_path)
+        if not reviewed_head and update_task is not None and update_task(task_path) is False:
+            return
         import handoff_fields as HF
         owned = {relative_task}
         if not task_only:
@@ -530,6 +577,8 @@ class CompletionTracker:
             d.state["auto_jobs"].pop(name, None)
             return []
         task = L.Task(name, path.read_text(encoding="utf-8"))
+        if self._hold_waiting(name, job, task, now):
+            return []
         owner = d.registry.resolve(task.owner)
         if task.owner:
             if not d.owner_stopped(task, owner, quotas, now):
@@ -595,6 +644,8 @@ class CompletionTracker:
                 actions += self._follow_merge(name, job, now, quotas)
                 continue
             if job.get("waiting"):
+                if self._hold_waiting(name, job, self._task(name, job), now):
+                    continue
                 if job.get("not_before") and now < _t(job["not_before"]):
                     continue
                 actions += self._start_next(name, job, job.get("next") or job["agent"], now, quotas, "WAKE")
@@ -607,6 +658,39 @@ class CompletionTracker:
                 actions += self._check_ended(name, job, rc, now, quotas)
         return actions
 
+    def _task_path(self, name, job):
+        return Path(job.get("cwd") or self.d.repo_root) / "handoff" / "tasks" / (name + ".md")
+
+    def _task(self, name, job):
+        path = self._task_path(name, job)
+        local = L.Task(name, path.read_text(encoding="utf-8")) if path.is_file() else None
+        branch = job.get("branch")
+        if branch and not self.d._unsure_reason and not (local and (local.waiting or local.f.get("Queue") == "paused")):
+            for current_name, task, copy in self.d._capacity_entries:
+                if current_name == name and task.branch == branch and task.waiting and not copy.get("unsure"):
+                    return task
+        return local
+
+    def _hold_waiting(self, name, job, task, now, *, ended=False):
+        if not task or not task.waiting:
+            return False
+        d = self.d
+        self.review.hold_running(name, job, d._open_prs.get(job.get("branch", "")), now)
+        checkpoint = self.checkpoint(job, now, "WAITING") if ended else None
+        local_path = None if (checkpoint or {}).get("state") == "pushed" else self._task_path(name, job)
+        d.notice_person(task, local_path=local_path)
+        review = job.get("review") or {}
+        reviewer = d._procs.get(name + "-review")
+        alive = self.procs.alive(review, reviewer)
+        if alive and _t(review.get("at")) and now - _t(review["at"]) >= dt.timedelta(minutes=self.review.minutes):
+            if self.procs.stop(review, reviewer):
+                d.event("REVIEW_STOPPED %s: reviewer timed out while the task waits" % name)
+                alive = False
+        if not alive:
+            d._procs.pop(name + "-review", None)
+            d.state["auto_jobs"].pop(name, None)
+        return True
+
     def _follow_merge(self, name, job, now, quotas):
         d = self.d
         branch = job.get("branch", "")
@@ -618,6 +702,8 @@ class CompletionTracker:
             d.event("AUTO_DONE %s: merged delivery verified" % name)
             return []
         if d._unsure_reason:
+            return []
+        if self._hold_waiting(name, job, self._task(name, job), now):
             return []
         if OS.waited_too_long(job, now):
             return OS.end(self, name, job, now, "its pull request did not merge within a day")
@@ -656,17 +742,25 @@ class CompletionTracker:
 
     def _bring_back(self, name, job):
         """The path of the task file; a file that the worker removed is written again from git."""
-        d, cwd = self.d, Path(job.get("cwd") or self.d.repo_root)
-        relative = "handoff/tasks/%s.md" % name
-        path = cwd / relative
+        path = self._task_path(name, job)
         if not path.is_file():
-            rc, deletion, _ = d._default_git("log", "-1", "--diff-filter=D", "--format=%H", "--", relative, cwd=cwd)
-            rc_head, text, _ = d._default_git("show", "HEAD:" + relative, cwd=cwd)
-            if rc_head != 0 and rc == 0 and deletion.strip():
-                rc_head, text, _ = d._default_git("show", deletion.strip() + "^:" + relative, cwd=cwd)
-            if rc_head == 0:
+            text = self._task_from_git(path)
+            if text is not None:
+                path.parent.mkdir(parents=True, exist_ok=True)
                 path.write_bytes(text.encode("utf-8"))
         return path
+
+    def _task_from_git(self, path):
+        cwd = path.parents[2]
+        relative = path.relative_to(cwd).as_posix()
+        git = self.d._default_git
+        rc, text, _ = git("show", "HEAD:" + relative, cwd=cwd)
+        if rc:
+            rc, deletion, _ = git("log", "-1", "--diff-filter=D", "--format=%H", "--", relative, cwd=cwd)
+            if rc or not deletion.strip():
+                return None
+            rc, text, _ = git("show", deletion.strip() + "^:" + relative, cwd=cwd)
+        return text if rc == 0 else None
 
     # ---- worked memory --------------------------------------------------------------
     def _task_title(self, cwd, name):
@@ -735,9 +829,8 @@ class CompletionTracker:
         if activity["last_event_at"] or self.log_size(job) > int(job.get("log_offset", 0)) + int(job.get("err_offset", 0)):
             job["activity_seen"] = True
         self.review.hold_running(name, job, d._open_prs.get(job.get("branch", "")), now)
-        task_path = Path(job.get("cwd") or d.repo_root) / "handoff" / "tasks" / (name + ".md")
-        if task_path.is_file():
-            task = L.Task(name, task_path.read_text(encoding="utf-8"))
+        task = self._task(name, job)
+        if task:
             if task.f.get("Queue") == "paused":
                 if not self._stop(job, popen, now):
                     return []
@@ -745,6 +838,12 @@ class CompletionTracker:
                                 path.write_bytes(L.release(path.read_text(encoding="utf-8"), now).encode("utf-8")))
                 d.state["auto_jobs"].pop(name, None)
                 d.event("PAUSED %s: managed worker stopped; work retained" % name)
+                return []
+            if task.waiting:
+                if self._stop(job, popen, now):
+                    self._hold_waiting(name, job, task, now, ended=True)
+                else:
+                    d.notice_person(task, local_path=self._task_path(name, job))
                 return []
         if job.get("one_shot"):
             return OS.step(self, name, job, popen, now, quotas)
@@ -848,6 +947,10 @@ class CompletionTracker:
         drop_cached_job(job)
         jobs = d.state["auto_jobs"]
         path = Path(job.get("cwd") or d.repo_root) / "handoff" / "tasks" / (name + ".md")
+        task = self._task(name, job)
+        if self._hold_waiting(name, job, task, now, ended=True):
+            self._record_round_usage(job, rc, now)
+            return []
         if rc == BUSY_CODE or (rc is None and BUSY_MSG in _tail("%s.err" % job.get("log"), offset=job.get("err_offset", 0))):
             if job.get("pending_send"):
                 return self._start_next(name, job, agent, now, quotas, "TAKEOVER")
@@ -858,7 +961,7 @@ class CompletionTracker:
         self._record_round_usage(job, rc, now)
         branch = job.get("branch", "")
         if d._cloud_delivery and branch in d._open_prs:
-            if path.is_file() and L.Task(name, path.read_text(encoding="utf-8")).f.get("Queue") == "paused":
+            if task and task.f.get("Queue") == "paused":
                 jobs.pop(name, None)
                 return []
             worked, output, kind = self._how_it_ended(job, rc)
@@ -903,10 +1006,6 @@ class CompletionTracker:
             jobs.pop(name, None)
             d.event("PAUSED %s: explicit user pause" % name)
             return []
-        if task.status == "blocked" and not job.get("one_shot"):
-            jobs.pop(name, None)
-            d.event("BLOCKED %s: needs a person (see its ## Blocked)" % name)
-            return [("blocked", name, agent, job.get("tier"))]
         worked, output, kind = self._how_it_ended(job, rc)
         res = d.failover.record_outcome(agent, name, rc, output, now, tier=job.get("tier"),
                                         is_available_fn=lambda a, t: self._free(a, job, t, quotas))
@@ -1043,8 +1142,10 @@ class CompletionTracker:
         jobs = d.state["auto_jobs"]
         wt = Path(job.get("cwd") or d.repo_root)
         path = wt / "handoff" / "tasks" / (name + ".md")
-        text = path.read_text(encoding="utf-8") if path.is_file() else ""
-        fields = L.fields(text)
+        task = self._task(name, job)
+        if self._hold_waiting(name, job, task, now):
+            return []
+        text, fields = (task.text, task.f) if task else ("", {})
         if fields.get("Queue") == "paused":
             jobs.pop(name, None)
             d.event("PAUSED %s: explicit user pause" % name)

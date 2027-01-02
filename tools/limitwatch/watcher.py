@@ -112,9 +112,9 @@ class Watcher:
 
     def event(self, text):
         line = "%s %s" % (self.now().astimezone().strftime("%Y-%m-%d %H:%M:%S"), text)
-        self.state["events"] = (self.state["events"] + [line])[-200:]
         with open(self.out / "events.log", "a", encoding="utf-8", newline="") as f:
             f.write(line + "\n")
+        self.state["events"] = (self.state["events"] + [line])[-200:]
 
     def _expand(self, s):
         from .quota import expand_home
@@ -146,6 +146,10 @@ class Watcher:
         availability = self.state.get("availability", {})
         for _, task, copy in entries:
             if self.dispatcher and self.dispatcher.is_done(task, copy):
+                continue
+            if self.dispatcher and not copy.get("unsure") and self.dispatcher.needs_person_notice(task):
+                return True
+            if task.waiting or task.f.get("Queue") == "paused":
                 continue
             if task.status == "done" and (not self.dispatcher or "One-shot" in task.f):
                 continue

@@ -9,3 +9,4 @@ Started 2027-01-02. One row per delivery. `real` = a miss that was fixed and tha
 | 2027-01-02 | rs485-two-hubs | 0 | 0 | claude sonnet read the diff: CLEAN |
 | 2027-01-01 | face-signup-settings | 6 | 4 | look record overwritten, setup tabs untested, swallowed error, help full stop |
 | 2027-01-02 | agy-quota-observations | 0 | 0 | gemini flash_lite read full diff and task file: CLEAN |
+| 2027-01-02 | ai-watch-blocked-notices | 3 | 1 | stale verification cells in task file; cmd_status fetch and BUDGET_FOLD decision were false alarms |

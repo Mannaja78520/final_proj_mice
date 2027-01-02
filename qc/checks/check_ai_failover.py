@@ -72,6 +72,7 @@ def run(t):
     _check_old_tasks_stay_asleep(t, LeaseDispatcher, AgentRegistry, L, cfg, now)
     _check_board_send_yield_and_autostart(t, ai_watch, handoff, L, HL, cfg, AgentQuota, QuotaBucket, now)
     _check_watcher_autostop(t, ai_watch, Watcher, L, cfg, now)
+    _check_cmd_status_readiness(t, ai_watch, Watcher, L, cfg, AgentQuota, QuotaBucket, QuotaReader, now)
     _check_worktree_end_to_end(t, ai_watch, Watcher, LeaseDispatcher, AgentRegistry, AgentPinger, ResetClock, L, HL, cfg, now)
 
 
@@ -430,10 +431,28 @@ def _check_board_send_yield_and_autostart(t, ai_watch, handoff, L, HL, cfg, Agen
                 return AgentQuota(aid, "ok", [QuotaBucket("5h", left, real + dt.timedelta(hours=1))], observed_at=real)
 
         ais = HL.ai_statuses(repo, now, quota_reader=FakeQR())
-        t.ok(any("gemini | paused until" in line and "3 failures in a row" in line for line in ais),
+        t.ok(any("gemini | ON, paused until" in line and "3 failures in a row" in line for line in ais),
              "board shows paused AI and cooldown reason", str(ais))
         t.ok(any("codex |" in line and "2%" in line and "[LOW" in line for line in ais),
              "board shows low quota percent and reset time", str(ais))
+        dispatcher, quotas = HL.provider_readings(repo, now, FakeQR())
+        held_lines = HL.provider_lines(dispatcher, quotas, now, True)
+        t.ok(all("tier fit none" in next(line for line in held_lines if line.startswith(aid + " |"))
+                 for aid in ("codex", "gemini")), "low quota and cooldown leave no startable tier", str(held_lines))
+        dispatcher.registry.set_enabled("claude", False)
+        off = next(line for line in HL.provider_lines(dispatcher, quotas, now, True) if line.startswith("claude |"))
+        t.ok("claude | OFF" in off and "tier fit none" in off, "disabled provider has no startable tier", off)
+        dispatcher.registry.set_enabled("claude", True)
+        quotas["codex"] = AgentQuota("codex", "ok", [QuotaBucket("5h", 80, now + dt.timedelta(hours=1))], observed_at=now)
+        held = L.Task("heavy", "Owner: codex\nTier: hard\nLease-until: %s\n" % L.stamp(now + dt.timedelta(minutes=30)))
+        dispatcher._capacity_entries = [(held.name, held, {})]
+        codex = next(line for line in HL.provider_lines(dispatcher, quotas, now, True) if line.startswith("codex |"))
+        t.ok("codex | ON | 5h 80% left" in codex and "slots 1/" in codex and "tier fit none" in codex,
+             "quota can be open when active weight leaves no compatible tier", codex)
+        gated = L.Task(held.name, L.set_field(held.text, "Waiting-for", "person"))
+        dispatcher._capacity_entries = [(gated.name, gated, {})]
+        codex = next(line for line in HL.provider_lines(dispatcher, quotas, now, True) if line.startswith("codex |"))
+        t.ok("slots 0/" in codex and "tier fit simple" in codex, "a person-only lease leaves capacity for independent work", codex)
 
         rendered = HL.render({
             "now": now, "repos": [], "fetch_error": "", "github_error": "", "github": {},
@@ -534,6 +553,33 @@ def _check_watcher_autostop(t, ai_watch, Watcher, L, cfg, now):
                                           tier="simple", updated=L.stamp(now)), encoding="utf-8")
         t.eq(w.has_active_work(now), True, "queued task counts as active work")
 
+        # Person wait stays active until notified, then lets watcher auto-stop; non-person wait auto-stops immediately
+        out.mkdir(parents=True, exist_ok=True)
+        person_unnotified = (
+            L.set_field(BASE_TASK.format(owner="", lease="", status="blocked", queue="",
+                                         tier="simple", updated=L.stamp(now)), "Waiting-for", "person")
+            + "\n## Blocked\nDecision: Approve layout\nStep: Continue wiring\n"
+        )
+        tfile.write_text(person_unnotified, encoding="utf-8")
+        t.eq(watched.has_active_work(now), True, "watcher stays active while a person gate still needs notice")
+        watched.dispatcher.notice_person(L.Task("t1", person_unnotified), local_path=str(tfile))
+        person_notified = (
+            L.set_field(BASE_TASK.format(owner="claude:1", lease=L.stamp(now + dt.timedelta(minutes=20)),
+                                         status="doing", queue="auto", tier="simple", updated=L.stamp(now)),
+                        "Waiting-for", "person")
+            + "\n## Blocked\nDecision: Approve layout\nStep: Continue wiring\n"
+        )
+        tfile.write_text(person_notified, encoding="utf-8")
+        t.eq(watched.has_active_work(now), False, "notified person wait lets watcher auto-stop even with live lease or auto queue")
+        hardware_wait = L.set_field(
+            BASE_TASK.format(owner="claude:1", lease=L.stamp(now + dt.timedelta(minutes=20)),
+                             status="doing", queue="auto", tier="simple", updated=L.stamp(now)),
+            "Waiting-for", "hardware",
+        )
+        tfile.write_text(hardware_wait, encoding="utf-8")
+        t.eq(watched.has_active_work(now), False, "non-person wait lets watcher with dispatcher auto-stop")
+        t.eq(w.has_active_work(now), False, "non-person wait lets watcher without dispatcher auto-stop")
+
         # cmd_run exits by itself when idle (in-process with fake make, no real subprocess)
         tfile.unlink()
         old_make = ai_watch.make
@@ -552,6 +598,82 @@ def _check_watcher_autostop(t, ai_watch, Watcher, L, cfg, now):
             ai_watch.make = old_make
             ai_watch.refresh_board = old_refresh
             ai_watch.nap = old_nap
+
+
+def _check_cmd_status_readiness(t, ai_watch, Watcher, L, cfg, AgentQuota, QuotaBucket, QuotaReader, now):
+    with tempfile.TemporaryDirectory(prefix="qc_status_ready_") as d:
+        root = Path(d)
+        tasks = root / "handoff" / "tasks"
+        tasks.mkdir(parents=True)
+        (root / "config").mkdir(parents=True)
+        (root / "config" / "ai_agents.json").write_text(json.dumps(cfg), encoding="utf-8")
+        wcfg = json.loads((F.CODE / "config" / "ai_watch.json").read_text(encoding="utf-8"))
+        wcfg["agents_config"] = "config/ai_agents.json"
+        wcfg["providers"] = {"codex": {"auto_resume": False, "sources": [], "limit_patterns": [], "long_patterns": []}}
+        cfg_path = root / "config" / "ai_watch.json"
+        cfg_path.write_text(json.dumps(wcfg), encoding="utf-8")
+
+        (tasks / "t1.md").write_text(
+            BASE_TASK.format(owner="claude:1", lease=L.stamp(now + dt.timedelta(minutes=20)),
+                             status="doing", queue="", tier="simple", updated=L.stamp(now)),
+            encoding="utf-8",
+        )
+        out = root / "custom_out"
+        out.mkdir(parents=True)
+        state = {
+            "limited": {
+                "claude": (now + dt.timedelta(hours=2)).isoformat(),
+                "gemini": (now + dt.timedelta(hours=2)).isoformat(),
+            },
+            "limit_observed_at": {
+                "claude": (now - dt.timedelta(minutes=30)).isoformat(),
+                "gemini": (now - dt.timedelta(minutes=30)).isoformat(),
+            },
+            "availability": {},
+            "events": [],
+            "jobs": [],
+            "goals": {},
+            "reassigned": {},
+            "auto_jobs": {},
+        }
+        state_path = out / "state.json"
+        state_path.write_text(json.dumps(state), encoding="utf-8")
+        state_before = state_path.read_bytes()
+        (out / "provider_disabled").mkdir(parents=True)
+        (out / "provider_disabled" / "codex").write_text("off\n", encoding="utf-8")
+
+        def fake_quota(self, aid, when=None):
+            at = when or now
+            if aid == "claude":
+                return AgentQuota(aid, "ok", [QuotaBucket("5h", 85, at + dt.timedelta(hours=3))], observed_at=at, live=True)
+            if aid == "codex":
+                return AgentQuota(aid, "ok", [QuotaBucket("5h", 90, at + dt.timedelta(hours=3))], observed_at=at, live=True)
+            return AgentQuota(aid, "unknown")
+
+        fake_layout = type("Layout", (), {"real": root, "work": root, "data": {"out": {"home": "_out"}}})()
+        args = type("A", (), {"config": str(cfg_path), "out": str(out), "all": False, "events": 15})()
+        buf = io.StringIO()
+        with (patch.object(ai_watch, "LAYOUT", fake_layout),
+              patch.object(ai_watch, "Watcher", lambda *a, **kw: Watcher(*a, now=lambda: now, home=d, **kw)),
+              patch.object(QuotaReader, "read", fake_quota),
+              patch.object(QuotaReader, "read_live", fake_quota),
+              redirect_stdout(buf)):
+            rc = ai_watch.cmd_status(args)
+        out_text = buf.getvalue()
+        lines = {line.split(" | ", 1)[0]: line for line in out_text.splitlines() if " | " in line}
+        t.eq(rc, 0, "cmd_status with configured dispatcher exits cleanly")
+        t.ok("AI Watch: OFF" in out_text, "cmd_status reports watcher OFF state", out_text)
+        t.ok("OFF, disabled" in lines.get("codex", "") and "tier fit none" in lines.get("codex", ""),
+             "cmd_status honors --out provider_disabled switch for codex", lines.get("codex", out_text))
+        t.ok("ON, limited until" in lines.get("gemini", "") and "tier fit none" in lines.get("gemini", ""),
+             "cmd_status reads --out state.json limit for gemini", lines.get("gemini", out_text))
+        claude_line = lines.get("claude", "")
+        t.ok(claude_line.startswith("claude | ON | ") and "limited" not in claude_line
+             and "slots 1/" in claude_line and "tier fit " in claude_line
+             and "tier fit none" not in claude_line and "tier fit unknown" not in claude_line,
+             "cmd_status reconciles fresh claude quota and reports live slot and tier fit", claude_line or out_text)
+        t.eq(state_path.read_bytes(), state_before, "cmd_status does not modify --out state.json")
+        t.eq((out / "events.log").exists(), False, "cmd_status stays read-only and does not write events.log")
 
 
 def _check_worktree_end_to_end(t, ai_watch, Watcher, LeaseDispatcher, AgentRegistry, AgentPinger, ResetClock, L, HL, cfg, now):
@@ -821,7 +943,7 @@ def _check_worktree_end_to_end(t, ai_watch, Watcher, LeaseDispatcher, AgentRegis
                 new = send(early.stem, "--agent", aid, "--dry-run")
                 t.ok("chosen" in new and "skipped" not in new, "send chooses %s after its early reset" % aid, new)
             ais = HL.ai_statuses(main_repo, observed, quota_reader=RealQuota())
-            t.ok(all(any(line.startswith(aid + " | free |") for line in ais) for aid in reg.ids()),
+            t.ok(all(any(line.startswith(aid + " | ON |") for line in ais) for aid in reg.ids()),
                  "board recognizes early recovery for all four providers", str(ais))
 
             from limitwatch import quota as quota_module
@@ -853,7 +975,7 @@ def _check_worktree_end_to_end(t, ai_watch, Watcher, LeaseDispatcher, AgentRegis
                 out = send(early.stem, "--agent", "codex", "--dry-run", quota=None)
                 t.ok("chosen" in out and "skipped" not in out, "cold send probes live Codex quota after recovery", out)
                 ais = HL.ai_statuses(main_repo, observed)
-                t.ok(any(line.startswith("codex | free | 5h 80% left") for line in ais),
+                t.ok(any(line.startswith("codex | ON | 5h 80% left") for line in ais),
                      "cold board shows live Codex quota after recovery", str(ais))
                 rpc_up = False
                 out = send(early.stem, "--agent", "codex", "--dry-run", quota=None)
@@ -1033,6 +1155,14 @@ def _check_worktree_end_to_end(t, ai_watch, Watcher, LeaseDispatcher, AgentRegis
             waits.write_text(text, encoding="utf-8")
             out = send("task-waits", "--tier", "normal")
             t.ok("not sent: BLOCKED" in out and no_start("task-waits"), "a claim refused before its commit leaves no branch behind", out)
+            out = send("task-waits", "--tier", "normal", "--dry-run")
+            t.ok("not sent: BLOCKED" in out and "chosen " not in out, "manual dry run respects an existing wait", out)
+            try:
+                handoff.cmd_queue("task-waits", "normal")
+            except SystemExit as exc:
+                t.contains(str(exc), "not queued: BLOCKED", "manual queue respects an existing wait")
+            else:
+                t.ok(False, "manual queue respects an existing wait")
             waits.unlink()
             cloud = new_file.parent / "task-cloud.md"
             cloud.write_text(queued("task-cloud", "").replace(L.stamp(now), real), encoding="utf-8")

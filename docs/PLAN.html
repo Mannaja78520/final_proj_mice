@@ -601,7 +601,7 @@ The timestamp is when the status last changed — when a task was picked up, or
 when it landed.</p>
 
 <pre id="state"><code>STATE
-# RUNNING: changed QC 2030/1, only check_escalate; cleared by Gemini advisor, rerun 77/0, started 2027-01-01 02:42
+# RUNNING: QC 10/74 checks, started 2027-01-01 20:49
 
 # A0  Groundwork — the duplication that makes every later area harder
 A0-1: done 2026-08-18  — this file
@@ -1689,6 +1689,7 @@ A0-36: done   2026-12-21 23:57  agent=codex:ai-persistence-escalation  — Revie
 A53-3: todo   2026-12-30 00:09  agent=open  — Save AI Watch worker checkpoints and carry verified findings into fresh attempts. Handoff: watch-worker-checkpoints. HANDOFF from codex:auto-20261228173157 2026-12-28 18:14: Waiting for Gemini capacity to run the matched trial, then Claude. Record both before opening the labeled draft. See handoff/tasks/watch-worker-checkpoints.md. HANDOFF from codex:auto-20261229221236 2026-12-29 23:06: Review fixes passed changed-file QC (2600/0). AI Watch follows draft PR #763 through exact-head CI, independent review and merge. Then verify safe watcher deployment per handoff/tasks/watch-worker-checkpoints.md. HANDOFF from codex:auto-20261229232055 2026-12-30 00:09: Round 2 review repairs passed changed-file QC (2995/0). AI Watch follows draft PR #763 through exact-head CI, fresh independent review, squash merge, and safe watcher verification.
 A53-4: done   2027-01-01 00:09  agent=gemini:auto-20261231235621  — gemini-quota-calibration, isolate AGY token pools and verify dispatch replay HANDOFF from gemini:auto-20261231195043 2026-12-31 20:15: Changed QC 1074/0 passed. AI Watch follows draft PR #767 through exact-head CI, independent review, readiness, and squash merge. See handoff/tasks/gemini-quota-calibration.md.
 A53-5: qc     2027-01-01 12:30  agent=gemini:auto-20270101120657  — agy-quota-observations, separate Claude AGY history and guard native Claude reset windows and counter drops
+A53-7: todo   2027-01-01 20:47  agent=open  — AI Watch person-gate notices, independent dispatch and consistent provider status. Handoff: ai-watch-blocked-notices. HANDOFF from codex:auto-20270101185037 2027-01-01 20:03: AI Watch reviews draft PR #787 after this writer exits. Mark ready after independent approval, then verify GitHub quick and full QC and squash merge. HANDOFF from codex:auto-20270101201819 2027-01-01 20:47: After this review-fix writer exits, AI Watch re-reviews labeled draft PR #787, marks it ready only on approval, and verifies GitHub quick/full QC and squash merge.
 gemini-plan-worker-routing: doing  2027-01-01 00:27  agent=codex:send-20270101002431  — Separate Gemini planning from worker routing in AI Watch
 ai-watch-reopened-task-1222: done   2026-12-22 00:27  agent=codex:final-watch-reopened-1222  — AI Watch must continue a queued project after a historical merge
 ai-workflow-model-telemetry: done   2026-12-21 19:37  agent=codex:model-telemetry-1221  — Provider-neutral model telemetry and read-only advisor

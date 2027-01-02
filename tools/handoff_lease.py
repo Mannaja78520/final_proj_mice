@@ -21,6 +21,7 @@ Standard library only; the pure parts take `now` and `git` as arguments so QC ca
 import datetime
 import re
 import subprocess
+from urllib.parse import quote
 
 STAMP = "%Y-%m-%d %H:%M %z"
 LOST_AFTER_MIN = 30           # lease ended this long ago while Status is doing: the owner stalled or hit a limit (tag LOST)
@@ -78,6 +79,9 @@ class Task:
 
     owner = property(lambda s: s.f.get("Owner", ""))
     status = property(lambda s: s.f.get("Status", "").lower() or "doing")
+    waiting_for = property(lambda s: s.f.get("Waiting-for", ""))
+    waiting = property(lambda s: s.status == "blocked" or bool(s.waiting_for))
+    needs_person = property(lambda s: s.waiting_for.lower() == "person" and s.status != "done")
     last_commit = property(lambda s: s.f.get("Last commit", ""))
     branch = property(lambda s: "main" if s.f.get("Branch", "")[:1] in ("", "<") else s.f["Branch"])   # "<...>" = unfilled template
 
@@ -98,8 +102,8 @@ class Task:
             return "STOP", "Status done" + (" and its last commit is on origin" if done_on_origin else "")
         if self.f.get("Queue") == "paused":
             return "BLOCKED", "explicit user pause"
-        if self.status == "blocked" or self.f.get("Waiting-for", "").strip():
-            return "BLOCKED", "task is waiting: %s" % (self.f.get("Waiting-for", "").strip() or "Status blocked")
+        if self.waiting:
+            return "BLOCKED", "task is waiting: %s" % (self.waiting_for or "Status blocked")
         if self.owner and self.owner != agent and self.live(now):
             return "HANDS_OFF", "%s holds a live lease until %s" % (self.owner, self.f.get("Lease-until"))
         if head and seen and head != seen and not head.startswith(seen) and not seen.startswith(head):
@@ -152,10 +156,39 @@ def next_step(text, width=80):
     return re.sub(r"^[0-9]+[.)]\s*|^[-*]\s*", "", first)[:width]
 
 
+def person_notice(task, repo=None, *, ref=None, local_path=None):
+    """Summarize the operator handoff from its curated task fields."""
+    from limitwatch.activity import redact_text
+
+    path = "handoff/tasks/%s.md" % task.name
+    link = str(local_path) if local_path else (
+        "https://github.com/%s/blob/%s/%s" % (repo, quote(ref, safe=""), quote(path)) if repo and ref else path)
+    sections = re.findall(r"^## Blocked[^\S\n]*\n(.*?)(?=^## |\Z)", task.text, re.M | re.S)
+    lines = [line.strip().lstrip("-* ") for line in (sections[-1] if sections else "").splitlines() if line.strip()]
+    explicit = {}
+    for line in lines:
+        key, _, value = line.partition(":")
+        if key.lower() in ("decision", "step", "evidence") and value.strip():
+            explicit[key.lower()] = value.strip()
+    legacy = lines[0] if lines and not explicit else ""
+    evidence = "Waiting-for: person in the task header"
+    if legacy:
+        evidence = " ".join(lines[1:]) or "## Blocked in the task file"
+    details = (
+        explicit.get("decision") or legacy or "Resolve the recorded person gate",
+        explicit.get("step") or next_step(task.text, width=240) or "Continue after the recorded decision",
+        explicit.get("evidence") or evidence,
+    )
+    return "NEEDS_PERSON %s | decision: %s | step: %s | evidence: %s | %s%s" % (
+        task.name, *(redact_text(detail).replace("|", "/") for detail in details), link, "#blocked" if sections else "")
+
+
 def board_line(task, now, verified=None):
     """TAG | task | owner AI | lease until | last commit | next step. verified = done-on-origin (None = not checked)."""
     if task.status == "done":
         tag = "DONE" if verified else "UNFINISHED"        # a self-reported done with no commit on origin is not done
+    elif task.waiting:
+        tag = "BLOCKED" if task.needs_person else "WAITING"
     elif task.lost(now):
         tag = "LOST"
     elif task.live(now):
@@ -170,7 +203,7 @@ def board_line(task, now, verified=None):
 
 def board(tasks, now, verify=None):
     rows = [board_line(t, now, verify(t) if verify and t.status == "done" else None) for t in tasks]
-    order = {"WORKING": 0, "LOST": 1, "UNFINISHED": 2, "DONE": 3}
+    order = {"BLOCKED": 0, "WORKING": 1, "WAITING": 2, "LOST": 3, "UNFINISHED": 4, "DONE": 5}
     rows.sort(key=lambda r: (order.get(r.split(" | ", 1)[0], 9), r))
     return "%s\n%s\nTAG | task | owner AI (vendor, conversation) | lease until | last commit | next step\n%s\n%s" % (
         BOARD_START, RULE, "\n".join(rows) or "(no open tasks)", BOARD_END)

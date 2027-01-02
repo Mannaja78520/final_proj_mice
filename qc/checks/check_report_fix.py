@@ -138,11 +138,13 @@ def run(t):
         t.ok(not LeaseDispatcher.waits_for_person(fake_d, branch), "%s: the job is not finished yet" % label)
     fake_d._open_prs[branch] = draft
     touched = []
-    task = type("T", (), {"name": "x", "branch": branch, "f": {}, "status": "doing", "live": lambda self, now: False})()
+    task = type("T", (), {"name": "x", "branch": branch, "f": {}, "status": "doing", "waiting": False,
+                          "needs_person": False, "live": lambda self, now: False})()
     disp = type("D", (), {"now": lambda self: dt.datetime.now().astimezone(), "discover_tasks": lambda self, *a, **k: [("x", task, {})],
                           "quota_reader": None, "_unsure_reason": "", "state": {"reassigned": {"x": {}}}, "_open_prs": {branch: draft},
                           "is_done": lambda self, *a: False, "refresh_board": lambda self, *a: None,
                           "waits_for_person": LeaseDispatcher.waits_for_person, "closed_by_person": LeaseDispatcher.closed_by_person,
+                          "observe_person_gates": LeaseDispatcher.observe_person_gates,
                           "_try_return": lambda self, *a: touched.append(a)})()
     t.ok(LeaseDispatcher.tick(disp) == [] and not touched and not disp.state["reassigned"],
          "a healthy draft-report PR is never handed back to an AI")

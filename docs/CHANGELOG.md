@@ -204,6 +204,10 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Problem:* the session-start note, the web check skill, the Studio rules and the QC runner contradicted the shared rules.
   - *Method:* point them at the shared rules; replace rules written twice in HANDOFF.md and the QC pack with pointers.
   - *By:* 2027-01-01 17:31 claude - AI rule files no longer contradict each other
+- Show AI Watch blockers and available capacity clearly — `tools`
+  - *Problem:* A recorded person gate could still send a worker back to a pull request, and recovered quota looked like an open worker slot.
+  - *Method:* Hold waiting tasks, post one local notice for each person gate, and show provider quota and worker capacity separately.
+  - *By:* 2027-01-01 12:35 codex - Show AI Watch blockers and available capacity clearly
 
 ## 2026-12-31
 
