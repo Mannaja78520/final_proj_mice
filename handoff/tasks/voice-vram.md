@@ -1,21 +1,21 @@
 # Voice: less graphics memory for the startup models, and one listening model for Thai and English?
 
 <!-- header lines are written by the program (new / claim / renew / sync); add no other line or field here. Part of a bigger task or waiting for one: python tools/handoff.py link <name> --part-of X --after Y -->
-Owner: gemini
+Owner:
 Late: missed 2027-01-02 14:35: 3 of 9 STT configs already saved; ~10m GPU benches + 20m code/tests/QC/PR (was left: STT bench, Typhoon VRAM check, OmniVoice VRAM bench, zero-loss code + QC + draft PR)
 ETA: 2027-01-02 17:10
 Left: remaining STT configs, Typhoon VRAM check, OmniVoice VRAM/quality bench, zero-loss code + QC + draft PR
 ETA-why: 3 of 9 STT configs already saved; ~10m GPU benches + 20m code/tests/QC/PR
-Queue-reason: wake
+Queue-reason: token limit, turn 2
 Priority: urgent
 Tier: hard
 Queue: auto
 Kind: project
 Conversation: auto-20270102163053
-Lease-until: 2027-01-02 17:15 +0700
+Lease-until:
 Status: doing
 Waiting-for:
-Updated: 2027-01-02 16:37 +0700
+Updated: 2027-01-02 16:46 +0700
 Branch: claude/voice-vram
 Last commit: 049bd361
 Plan: -
