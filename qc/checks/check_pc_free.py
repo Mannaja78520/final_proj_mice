@@ -83,7 +83,7 @@ def run(t):
         with tempfile.TemporaryDirectory(prefix="qc_pc_rest_", ignore_cleanup_errors=True) as box, \
                 mock.patch.object(local_ai, "JOBS", Path(box)), mock.patch.object(local_ai.subprocess, "Popen") as began, \
                 mock.patch.object(local_ai.shutil, "which", lambda x: x), mock.patch.object(local_ai, "release"):
-            (Path(box) / "a.json").write_text('{"name": "a", "state": "paused", "text": "x"}', encoding="utf-8")
+            (Path(box) / "a.json").write_text('{"name": "a", "state": "paused", "text": "x", "checks": [], "cwd": "."}', encoding="utf-8")
             begin = lambda: bool(local_ai.start_when_free(P.USUAL, "python", 0))                       # noqa: E731
             t.ok(begin(), "a paused job goes on when the PC is free")
             with mock.patch.object(local_ai, "serve", lambda busy: (None, "game.exe uses the graphics card")):
@@ -92,7 +92,7 @@ def run(t):
             os.utime(Path(box) / "pc_needed", (1, 1))
             t.ok(begin(), "and goes on after the rest")
             with mock.patch.object(local_ai, "serve", lambda busy: (None, "")), \
-                    mock.patch.object(local_ai, "work", lambda job, exe, busy: dict(job, why="game.exe uses the graphics card")):
+                    mock.patch.object(local_ai, "work", lambda job, exe, busy, busy_test: dict(job, why="game.exe uses the graphics card")):
                 local_ai.run_jobs(free=True)
             t.ok(not begin(), "the same after a job that had to stop in the middle")
             t.eq(began.call_count, 2, "started twice, not four times")

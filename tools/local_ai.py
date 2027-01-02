@@ -363,12 +363,12 @@ def work(job, exe, busy=lambda: "", busy_test=None):
             save(job)
         began = time.monotonic()
         verdict, said, why = judge(job, busy_test or busy)
-        job = dict(job, test_seconds=(job.get("test_seconds") or 0) + round(time.monotonic() - began), mark=mark(job["cwd"]), why=why)
+        job = dict(job, test_seconds=(job.get("test_seconds") or 0) + round(time.monotonic() - began), why=why)
         if why:
-            return job                     # still `testing`: the next start runs the test again, without the model
-        job = dict(job, testing=False, rounds=(job.get("rounds") or 0) + 1)
+            return job                     # still `testing`, with the mark from before: the next start runs the test again
+        job = dict(job, mark=mark(job["cwd"]), testing=False, rounds=(job.get("rounds") or 0) + 1)
         if job.get("own") and not job.get("own_red"):
-            if verdict == "red" and re.search(r"[1-9]\d* failed", said) and not changes(job["cwd"])[0]:
+            if verdict == "red" and re.search(r"[1-9]\d* failed", said) and changes(job["cwd"]) == ([], ["qc/checks/%s.py" % job["own"]]):
                 job = dict(job, own_red=own_test(job), news="Your test fails now, as it should:\n%s\n\nNow do the work itself, then stop. The test runs again." % said)
             else:
                 job = dict(job, news="That is no test yet: it must come to a line that fails before the work is done, and nothing else may be changed. It said:\n%s" % said)
@@ -407,9 +407,9 @@ def write(job, exe, busy):
         out = {"result": (said + err).strip()[-500:] or "no answer"}
     job = dict(job, begun=True, turns=(job.get("turns") or 0) + (out.get("num_turns") or 0), said=str(out.get("result"))[:1500],
                tokens=(job.get("tokens") or 0) + ((out.get("usage") or {}).get("output_tokens") or 0))
-    if out.get("is_error", True) and ("InsufficientMemory" in job["said"] or "enough GPU memory" in job["said"]):
+    if out.get("is_error", True) and re.search(r"InsufficientMemory|enough GPU memory|API Error: 409", job["said"]):
         return dict(job, mark=now, retry_at=time.time() + RETRY_MINUTES * 60,
-                    why="not enough free graphics memory now: close a game or the voice model, then run again")
+                    why="the model could not be loaded now (a game or the voice model may hold the graphics memory): run again later")
     if not coding(job):
         if code is None or out.get("is_error") or not out.get("result"):
             return dict(job, state="failed", why=err.strip()[-100:] if code is None else "no answer")
