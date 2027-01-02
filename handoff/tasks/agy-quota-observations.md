@@ -2,23 +2,23 @@
 
 <!-- header lines are written by the program (new / claim / renew / sync); add no other line or field here -->
 Owner: gemini
-Late: missed 2027-01-01 13:20: origin/main merged #798 into calibration.py; reconciling conflicts, re-verifying checks and changed QC (~25m) (was left: Finish changed QC (33 checks under PC RAM/CPU polite pacing), verify check_ai_watch load flake, push, open draft PR)
-ETA: 2027-01-02 05:55
-Left: AI Watch independent review on draft PR #818, GitHub quick-qc + full-qc squash-merge, post-deploy live check
-ETA-why: Draft PR #818 opened with auto-merge; awaiting independent review, CI (~15m) and post-merge watcher tick (~10m)
+Late: missed 2027-01-01 13:20: origin/main merged #798 into calibration.py; reconciling conflicts, re-verifying checks and changed QC (~25m) (was left: Finish changed QC (33 checks under PC RAM/CPU polite pacing), verify check_ai_watch load flake, push, open draft PR) / missed 2027-01-02 05:55: PR #818 linux (1) failed in check_ai_completion.py:302 (.astimezone() without BKK); fix + rule_check + changed QC (~15m) + GitHub CI (~10m) (was left: AI Watch independent review on draft PR #818, GitHub quick-qc + full-qc squash-merge, post-deploy live check)
+ETA: 2027-01-02 07:45
+Left: Fix check_ai_completion UTC TZ failure on PR #818, run rule_check trial, changed QC, push for green CI and AI Watch independent review
+ETA-why: PR #818 linux (1) failed in check_ai_completion.py:302 (.astimezone() without BKK); fix + rule_check + changed QC (~15m) + GitHub CI (~10m)
 Queue-reason: wake
 Priority: urgent
 Queue: auto
 Tier: architect
 Kind: project
 Conversation: auto-20270102070928
-Lease-until: 2027-01-02 07:54 +0700
+Lease-until: 2027-01-02 08:03 +0700
 Status: doing
 Waiting-for:
-Updated: 2027-01-02 07:09 +0700
+Updated: 2027-01-02 07:32 +0700
 After: gemini-quota-calibration
 Branch: claude/agy-quota-observations
-Last commit: 52984bbd
+Last commit: 385fbad0
 Plan: A53-5
 
 ## Goal
@@ -53,7 +53,7 @@ Checked `tools/limitwatch/calibration.py`, `tools/limitwatch/quota.py`, `config/
 5. Post-deployment verification after merge (once main checkout updates and live AI Watch ticks): confirm `quota_history.jsonl` records a fresh `claude_agy` observation-only row (`pool: "Claude and GPT models"`, `observed_at`, `left_percent`/`used_percent`/`resets_at`, no `tokens`), `calibration.json` records `claude_basis: "claude-dedupe-guard-v1"` with no `claude_agy` fit, and new native Claude snapshots carry parsed non-null `resets_at`.
 
 ## Doing now
-Draft PR #818 (`https://github.com/Mannaja78520/final_proj_mice/pull/818`, label `auto-merge`) opened on `97e6f0630` and left as draft for AI Watch independent review -> ready -> GitHub `quick-qc` + `full-qc` -> squash-merge -> post-deployment live watcher verification.
+Draft PR #818 (`https://github.com/Mannaja78520/final_proj_mice/pull/818`, label `auto-merge`) updated with `385fbad0d` (`check_ai_completion.py:302` UTC TZ fix, `origin/main` merge, `rule_check` trial CLEAN 0/0, changed QC 1539/0); verifying GitHub `quick-qc` + `full-qc` green while keeping draft for AI Watch independent review -> squash-merge -> post-deploy live watcher check.
 
 ## Facts found
 - Existing quota_history held 2,004 Claude CLI and 3,199 Gemini snapshots at inspection, zero Claude-through-AGY snapshots despite seven worker usage rows. The temporary direct AGY sampler captures both separate pools now.
@@ -75,6 +75,7 @@ Draft PR #818 (`https://github.com/Mannaja78520/final_proj_mice/pull/818`, label
 - 2027-01-01 12:32 +0700: standalone `check_ai_calibration` 90/0 (15.6s), `check_quota_share` 100/0 (3.2s), reversible 8-case isolated mutation proof 8/8 caught and restored 90/0 (2m41s).
 - 2027-01-02 05:06 +0700 gemini (`send-20270102045905`): merged `origin/main` (`d0680207`, including PR #798 `claude-dedupe-v1`); verified live `mice_system/.local/ai_watch/calibration.json` under `claude-dedupe-v1` still had 85/86 `resets_at: null` Claude snapshots (`5h 2.84M n=30`, `week 9.23M n=19`). Combined #798 deduplication + `claude*` model filter with our verified-reset guard under `CLAUDE_BASIS = "claude-dedupe-guard-v1"`, tested migration from `"claude-dedupe-v1"`, passed targeted QC 246/0 (78.5s: `check_ai_calibration` 98/0, `check_quota_share` 100/0, `check_changelog` 16/0, `check_rule_gates` 32/0) and `tools/sabotage.py` 4/4 caught & restored (2m42s).
 - 2027-01-02 05:23 +0700 gemini (`send-20270102045905`): rebuilt `docs/systems/job-scheduler.md` and `docs/systems/motion-smooth.md` (`systems.py build`), proved `check_full_test` failure in managed scratch was caused solely by `TMPDIR` inside worktree (`52/0` green with standard `TEMP`), and passed `python qc/run_qc.py --changed --quiet` 1539/0 (285.4s) + `check_escalate` 77/0 (43.9s) on clean committed tree.
+- 2027-01-02 07:33 +0700 gemini (`auto-20270102070928`): PR #818 `linux (1)` failed in `qc/checks/check_ai_completion.py:302` because `.astimezone()` formatted `(Asia/Bangkok)` resets in host UTC (`12-11 08:40`/`12-15 13:00`) once `_claude_reset()` honored `(Asia/Bangkok)`; fixed to `.astimezone(BKK)` (UTC/BKK repro `12-11 08:40` vs `12-11 15:40`), merged `origin/main` (`22341888`), rebuilt `docs/CHANGELOG.md`, ran `rule_check.py` trial (`flash_lite` subagent: CLEAN, 0/0, 4/10), passed `python qc/run_qc.py --changed --quiet` 1539/0 in 424.4s (`check_ai_completion` 95/0).
 - Skills used: mice-debugging, mice-contract-check, mice-verification, token-thrift.
 
 ## Blocked
@@ -82,21 +83,23 @@ None (live `gemini-pool-v1` prerequisite verified 2027-01-01).
 
 ## File status
 <!-- written by tools/handoff.py sync; you write only the Change and Verification cells -->
-Baseline: d0680207
+Baseline: 22341888
 
 | File | Change | State | Verification | Commit |
 | --- | --- | --- | --- | --- |
-| `config/ai_calibration.default.json` | Add `claude_agy` `quota_observation` source | modified | changed QC 1539/0 + 4/4 sabotage | 52984bbd |
-| `docs/CHANGELOG.md` | Generated changelog entry | modified | changed QC 1539/0 (`check_changelog` 16/0) | 52984bbd |
+| `config/ai_calibration.default.json` | Add `claude_agy` `quota_observation` source | modified | changed QC 1539/0 + 4/4 sabotage | afc57291 |
+| `docs/CHANGELOG.md` | Generated changelog entry | modified | changed QC 1539/0 (`check_changelog` 16/0) | afc57291 |
 | `docs/PLAN.html` | Mark A53-5 at qc with current session | modified | changed QC 1539/0 | afc57291 |
-| `docs/changelog/entries/2027-01-01-agy-quota-observations.md` | Describe AGY observation & Claude guard changes | added | changed QC 1539/0 (`check_changelog` 16/0) | 52984bbd |
-| `docs/experiments/experiment-records.md` | Record frozen-corpus replay & live /usage proof | modified | isolated replay on SHA-256 frozen inputs | 52984bbd |
+| `docs/changelog/entries/2027-01-01-agy-quota-observations.md` | Describe AGY observation & Claude guard changes | added | changed QC 1539/0 (`check_changelog` 16/0) | afc57291 |
+| `docs/experiments/experiment-records.md` | Record frozen-corpus replay & live /usage proof | modified | isolated replay on SHA-256 frozen inputs | afc57291 |
+| `docs/experiments/rule_check_trial.md` | Record before-delivery rule checker trial row (`flash_lite`: CLEAN, 0/0) | modified | `rule_check.py` 4/10 + changed QC 1539/0 | 385fbad0 |
 | `docs/plan_state.js` | Publish updated A53-5 state | modified | changed QC 1539/0 | afc57291 |
-| `docs/systems/job-scheduler.md` | Rebuild header via `systems.py build` (`check_ai_calibration`) | modified | changed QC 1539/0 (`check_systems` clean) | 52984bbd |
-| `docs/systems/motion-smooth.md` | Rebuild header via `systems.py build` (`check_ai_calibration`) | modified | changed QC 1539/0 (`check_systems` clean) | 52984bbd |
-| `qc/checks/check_ai_calibration.py` | Add AGY pool, /usage, pinger, eviction, guard & #798 migration tests | modified | changed QC 1539/0 (`check_ai_calibration` 98/0) + 4/4 sabotage | 52984bbd |
-| `tools/limitwatch/calibration.py` | Add observation-only AGY history, `claude-dedupe-guard-v1` & guards | modified | changed QC 1539/0 + 4/4 sabotage + `check_escalate` 77/0 | 52984bbd |
-| `tools/limitwatch/quota.py` | Carry AGY pool on AgentQuota, parse modern/legacy Claude /usage via ResetClock.zone | modified | changed QC 1539/0 + live /usage + 4/4 sabotage | 52984bbd |
+| `docs/systems/job-scheduler.md` | Rebuild header via `systems.py build` (`check_ai_calibration`) | modified | changed QC 1539/0 (`check_systems` clean) | uncommitted |
+| `docs/systems/motion-smooth.md` | Rebuild header via `systems.py build` (`check_ai_calibration`) | modified | changed QC 1539/0 (`check_systems` clean) | uncommitted |
+| `qc/checks/check_ai_calibration.py` | Add AGY pool, /usage, pinger, eviction, guard & #798 migration tests | modified | changed QC 1539/0 (`check_ai_calibration` 98/0) + 4/4 sabotage | afc57291 |
+| `qc/checks/check_ai_completion.py` | Format `(Asia/Bangkok)` reset in `BKK` so UTC Linux CI matches | modified | UTC/BKK repro + changed QC 1539/0 (`check_ai_completion` 95/0) | 385fbad0 |
+| `tools/limitwatch/calibration.py` | Add observation-only AGY history, `claude-dedupe-guard-v1` & guards | modified | changed QC 1539/0 + 4/4 sabotage + `check_escalate` 77/0 | afc57291 |
+| `tools/limitwatch/quota.py` | Carry AGY pool on AgentQuota, parse modern/legacy Claude /usage via ResetClock.zone | modified | changed QC 1539/0 + live /usage + 4/4 sabotage | afc57291 |
 
 ## Next
 1. Leave draft PR #818 (`auto-merge`) as a draft so AI Watch runs independent review, marks it ready, and follows GitHub `quick-qc` + `full-qc` to squash-merge.
