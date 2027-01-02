@@ -23,7 +23,7 @@ Self-update, the diagnostics text and problem reports.
 
 - [hub](hub.md)
 
-## Checks that test it (12)
+## Checks that test it (13)
 
 - `check_app_handout`
 - `check_diagnostics`
@@ -34,8 +34,9 @@ Self-update, the diagnostics text and problem reports.
 - `check_report_fix`
 - `check_report_pictures`
 - `check_reports_paging`
+- `check_reports_refused`
 - `check_self_update`
 - `check_stale_build`
 - `check_translate`
 
-Run them: `python qc/run_qc.py --no-build check_app_handout check_diagnostics check_handler_scope check_partner_version check_post_keepalive check_report_button check_report_fix check_report_pictures check_reports_paging check_self_update check_stale_build check_translate`
+Run them: `python qc/run_qc.py --no-build check_app_handout check_diagnostics check_handler_scope check_partner_version check_post_keepalive check_report_button check_report_fix check_report_pictures check_reports_paging check_reports_refused check_self_update check_stale_build check_translate`

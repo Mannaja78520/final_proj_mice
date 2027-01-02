@@ -1,0 +1,48 @@
+{
+ "taken": "2027-01-02T17:22:57+07:00",
+ "screens": {
+  "main_python/web/home/parts/complaints.js": "5d844ff7c9fdf86e",
+  "main_python/web/hub.html": "5d844ff7c9fdf86e"
+ },
+ "shots": [
+  {
+   "name": "p1-phone",
+   "page": "/",
+   "w": 390,
+   "sha": "9ee3b54f372cccf7",
+   "overflow": false,
+   "blank": false,
+   "errors": []
+  },
+  {
+   "name": "p1-desk",
+   "page": "/",
+   "w": 1280,
+   "sha": "d742290a0c065f3f",
+   "overflow": false,
+   "blank": false,
+   "errors": []
+  }
+ ],
+ "machine": [],
+ "answers": {
+  "p1-phone.png: The navigation fades at the right edge of the Firmware label. The Problem reports tab and its message are out of view.": "Out of scope for this 3-line loadComplaints() error-handling fix; the horizontal tab bar is pre-existing and Problem reports refusal state is verified by browser QC check_reports_refused.",
+  "p1-desk.png: Home is selected and the Problem reports tab is visible, but the screenshot does not show the failure message.": "The live demo hub returns HTTP 200 for /api/reports so the failure banner does not trigger on a healthy hub; the HTTP 500/401 refusal banner is verified in headless Edge by check_reports_refused (8 passed, 0 failed).",
+  "p1-desk.png: The last tool card sits alone on the left, leaving two columns of blank space beside it.": "Pre-existing Home page tool card grid layout, untouched by this complaints.js change.",
+  "p1-phone.png: The Guest mode panel mixes the English word “Guest” into its Thai heading and button.": "Pre-existing Guest mode Thai label, untouched by this complaints.js change."
+ },
+ "look": {
+  "by": "codex",
+  "author": "gemini",
+  "verdict": "FIX",
+  "notes": [
+   "p1-phone.png: The navigation fades at the right edge of the Firmware label. The Problem reports tab and its message are out of view.",
+   "p1-desk.png: Home is selected and the Problem reports tab is visible, but the screenshot does not show the failure message.",
+   "p1-desk.png: The last tool card sits alone on the left, leaving two columns of blank space beside it.",
+   "p1-phone.png: The Guest mode panel mixes the English word “Guest” into its Thai heading and button."
+  ],
+  "shots": "5b400f53a92a6565",
+  "at": "2027-01-02T17:23:43+07:00"
+ },
+ "rounds": 1
+}

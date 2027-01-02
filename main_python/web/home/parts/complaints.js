@@ -21,7 +21,9 @@ async function loadComplaints(){
   if(!el) return;
   el.textContent = 'loading…';
   try{
-    const r = await fetch('/api/reports').then(x => x.json());
+    const res = await fetch('/api/reports');
+    const r = await res.json().catch(() => ({}));
+    if (!res.ok || r.ok === false) throw new Error((r && r.error) || ('HTTP ' + res.status));
     var list = r.reports || [];
     if(!list.length){
       el.innerHTML = '<div class="mini">No reports yet.</div>';
